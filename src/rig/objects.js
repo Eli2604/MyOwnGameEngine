@@ -5,6 +5,8 @@
  */
 import { MELEE, REACT, PAIR_D } from '../ai/melee.js';
 import { normalizeKind } from '../ai/human.js';
+import { SPECIES } from '../models/animal.js';
+import { BREEDS } from '../models/dog.js';
 
 /** The rig's objects, in the drop-down's order. */
 export const RIG_OBJECTS = [
@@ -52,13 +54,26 @@ export function rigKind(what) {
 }
 
 /** Scene object types (models/index.js) the rig can open, and as what. */
-export const RIG_TYPES = { squad: 'squad', enemy: 'human', dragon: 'dragon', car: 'car', jet: 'jet', boat: 'boat', jetFlight: 'jetFlight', catacombs: 'phoenix', helicopter: 'helicopter', rowBoat: 'rowBoat' };
+export const RIG_TYPES = { squad: 'squad', enemy: 'human', dragon: 'dragon', car: 'car', jet: 'jet', boat: 'boat', jetFlight: 'jetFlight', catacombs: 'phoenix', helicopter: 'helicopter', rowBoat: 'rowBoat', dog: 'dog', animal: 'animal', suv: 'suv', tank: 'tank', motorcycle: 'motorcycle' };
+/**
+ * Scene objects the Rig shows on a stand-in of their own (rig/standIn.js: on the human's stage, its
+ * clips and skills; no rig object of their own): as an agent of that kind would be.
+ */
+export const STAND_IN_TYPES = { dog: 'dog', animal: 'animal', suv: 'vehicle', tank: 'vehicle', motorcycle: 'vehicle' };
 
 /** What the rig should show for a scene object ({ type, params }), or null if it has no rig. */
 export function rigTargetFor(o) {
   const kind = o && RIG_TYPES[o.type];
   if (!kind) return null;
   const p = o.params ?? {};
+  // (a dog, an animal, an SUV, a tank, a motorbike: the human's stage with it stood in: rig/standIn.js)
+  if (STAND_IN_TYPES[o.type]) {
+    const k = STAND_IN_TYPES[o.type];
+    const name = p.name || null;
+    if (k === 'dog') return { kind: 'human', standIn: { kind: 'dog', name, dog: { breed: p.breed ?? 'shepherd', size: p.size ?? 1, tracking: p.tracking ?? 0.8, hunting: p.hunting ?? 0.6, guarding: p.guarding ?? 0.7, search: p.search ?? 0.6 } } };
+    if (k === 'animal') return { kind: 'human', standIn: { kind: 'animal', name, animal: { species: p.species ?? 'cat', coat: p.coat ?? 'auto', size: p.size ?? 1, hunts: !!p.hunts, ...(p.body ? { body: p.body } : {}) } } };
+    return { kind: 'human', standIn: { kind: 'vehicle', name, vehicle: { type: o.type, paint: p.bodyColor ?? '#2f5fa8' } } };
+  }
   if (kind === 'human') return { kind, loadout: p.flameTrooper ? 'torch' : 'rifle' };
   if (kind === 'squad') return { kind, unit: p.unit, flameTrooper: !!p.flameTrooper, droneOperator: !!p.droneOperator };
   if (VEHICLES.includes(kind) || VEHICLE_GROUPS[kind]) return { kind, params: { ...p } };
@@ -66,6 +81,39 @@ export function rigTargetFor(o) {
   if (kind === 'phoenix') return p.phoenix === false ? null : { kind };
   if (kind === 'helicopter') return { kind, params: { ...p } };
   return { kind };
+}
+
+/**
+ * A rigged object of the 📦 Objects library (its entry: rig { kind: 'quadruped', like }; a camel made
+ * from a photo) in the Rig: on the human's stage as a stand-in, the animal it is fitted like with its
+ * own body (rig/standIn.js; render/fittedBeast.js). null: not rigged.
+ */
+export function rigTargetForEntry(E) {
+  if (E?.rig?.kind !== 'quadruped') return null;
+  return { kind: 'human', standIn: { kind: 'animal', name: E.name, entry: E.id, animal: { species: E.rig.like ?? 'horse', coat: 'auto', size: 1, hunts: false, body: E.id } } };
+}
+
+/**
+ * Every creature and vehicle an agent (and a squad's member) can be, in the Rig's lists beside its
+ * objects: each dog breed, each animal species, the vehicles with no rig object of their own. A pick
+ * ('dog:shepherd', 'sp:cat', 'veh:tank') opens it on a stand-in (rig/standIn.js), as its agent would be.
+ * → [{ group, items: [{ value, label }] }]
+ */
+const STAND_IN_VEHICLES = { suv: 'SUV', tank: 'Tank', motorcycle: 'Motorbike' };
+export function rigCreatures() {
+  return [
+    { group: 'Dogs', items: Object.entries(BREEDS).map(([k, B]) => ({ value: `dog:${k}`, label: B.label ?? k })) },
+    { group: 'Animals', items: Object.entries(SPECIES).map(([k, S]) => ({ value: `sp:${k}`, label: S.label.replace(/ \(.*\)$/, '') })) },
+    { group: 'Vehicles (stand-in)', items: Object.entries(STAND_IN_VEHICLES).map(([k, l]) => ({ value: `veh:${k}`, label: l })) },
+  ];
+}
+/** A pick of rigCreatures() as what the Rig shows (null: not one). */
+export function rigTargetForCreature(v) {
+  const [t, k] = String(v ?? '').split(':');
+  if (t === 'dog' && BREEDS[k]) return { kind: 'human', standIn: { kind: 'dog', name: BREEDS[k].label ?? k, pick: v, dog: { breed: k, size: 1, tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6 } } };
+  if (t === 'sp' && SPECIES[k]) return { kind: 'human', standIn: { kind: 'animal', name: SPECIES[k].label.replace(/ \(.*\)$/, ''), pick: v, animal: { species: k, coat: 'auto', size: 1, hunts: false } } };
+  if (t === 'veh' && STAND_IN_VEHICLES[k]) return { kind: 'human', standIn: { kind: 'vehicle', name: STAND_IN_VEHICLES[k], pick: v, vehicle: { type: k, paint: '#2f5fa8' } } };
+  return null;
 }
 
 /** The editor's button for it. */
@@ -81,6 +129,11 @@ export const RIG_BUTTON = {
   boat: '🦴 Rig the boat (sea, cruise, hit parts)',
   helicopter: '🦴 Rig the helicopter (flight, crew, door guns, fast-rope, hit parts, crashes)',
   rowBoat: '🦴 Rig the row boat (afloat: load, waves, holed, hit parts)',
+  dog: '🦴 Rig the dog (its animations, skills, groom)',
+  animal: '🦴 Rig the animal (its animations, instincts, groom)',
+  suv: '🦴 Rig the SUV (its animations, crew)',
+  tank: '🦴 Rig the tank (its animations, crew)',
+  motorcycle: '🦴 Rig the motorbike (its animations, rider)',
   parts: '🦴 Rig its parts (doors, hatches, ramps; getting in and out; sound)',
 };
 

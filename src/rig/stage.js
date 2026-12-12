@@ -36,6 +36,8 @@ import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { openCreatureGroom } from './groomPanel.js';
+import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
+import { libraryEntries, onRegistered, getEntry } from '../models/modelLibrary.js';
 import * as THREE from 'three';
 import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
 import { flashBang } from '../audio/radio.js';
@@ -43,7 +45,7 @@ import { DragonRig } from './dragon.js';
 import { PhoenixRig } from './phoenix.js';
 import { HeliRig } from './heli.js';
 import { VehicleRig } from './vehicles.js';
-import { RIG_OBJECTS, VEHICLE_STAGE, rigKind, PARKOUR_ACTS, parkourHeight, EVADE_ACTS, CASUALTY_ACTS, MELEE_ACTS, PEEK_ACTS } from './objects.js';
+import { rigTargetForEntry, rigCreatures, rigTargetForCreature, RIG_OBJECTS, VEHICLE_STAGE, rigKind, PARKOUR_ACTS, parkourHeight, EVADE_ACTS, CASUALTY_ACTS, MELEE_ACTS, PEEK_ACTS } from './objects.js';
 import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
@@ -71,13 +73,15 @@ import { SkeletonView, FlowViz, figureSkeleton, chainSkeleton, samplesFrom, TRAI
 import { dragonZones } from '../ai/dragon.js';
 import { mountClipEditor } from '../editor/clipEditor.js';
 import { ADJ_BONES, setKey } from '../operator/animAdjust.js';
-import { forgetCustom } from '../operator/rig.js';
+import { forgetCustom, REST } from '../operator/rig.js';
+import { retarget, restLocalOf } from './videoMocap.js';
 import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { openNewClip, openClipEditor } from './overlays.js';
 import { GROUP_NAMES } from '../editor/animations.js';
 import { loadLibrary, saveLibrary, putAgent, outfitFor, loadKindClips, saveKindClips, mergedNodeClips, nodeClipsOf, addNodeClip, removeNodeClip } from '../ai/agents.js';
 import { setOverlaySection, shownOverlay, closeOverlays } from '../ui/overlay.js';
 import { animationGroups } from '../editor/animations.js';
+import { openBeastKeys, skeletonLines } from './beastClipPanel.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
 import { diveSummary } from '../ai/dive.js';
@@ -242,9 +246,11 @@ const CSS = `
 .rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none!important}
 .rigst.ed .rig-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:var(--dockB,8px);display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none;z-index:12;min-width:0}
 .rigst.ed .rig-strip > *{pointer-events:auto}
-.rigst.ed .rig-strip .transport.transport{position:static;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
-.rigst.ed .rig-strip .forcebox{position:static;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
+.rigst.ed .rig-strip .transport.transport{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
+.rigst.ed .rig-strip .forcebox{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
 .rigst.ed:not([data-section="anim"]):not([data-section="dragon"]):not([data-section="phoenix"]):not([data-section="heli"]):not([data-section="vehicle"]):not([data-section="parts"]) .rig-strip{display:none}
+.rigst.standin [data-pane="anim"] > :not([data-id="standInAnims"]):not([data-id="openAnims"]),.rigst:not(.standin) [data-id="standInAnims"],.rigst:not(.standin) [data-id="standInSkills"],.rigst.standin .rig-strip .transport{display:none!important}
+.siRow{display:flex;gap:6px;align-items:center;margin:4px 0 8px}.siRow b{flex:1;font-weight:600}.siSkills{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px;margin:6px 0}.siSkills span:nth-child(odd){opacity:.7}
 .prPart{margin:4px 0 8px}.prLim{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:11px}.prLim input{width:56px}.prClips button{font-size:11px}.prKeys{font-size:11px;opacity:.85;margin:4px 0}
 .soundtrack{font-size:12px}.stHead{font-weight:600;margin:2px 0 4px}.stStrip{position:relative;height:30px;background:#1d2229;border:1px solid #39424e;border-radius:4px;margin:4px 0;overflow:hidden}.stNow{position:absolute;top:0;bottom:0;width:2px;background:#ffcc55}.stMark{position:absolute;top:3px;height:12px;min-width:12px;padding:0 2px;font-size:10px;line-height:12px;background:#4b7fd0;color:#fff;border-radius:3px;cursor:pointer}.stMark.music{top:16px;background:#8a5fc8}.stMark.on{outline:2px solid #ffcc55}.stRow{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:3px;border-bottom:1px solid #2b323b}.stRow.on{background:#2a3340}.stRow select{max-width:150px}.stNum{width:54px}.stVol{width:64px}.stTrack{width:90px}.stAdd{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.stAdd select{max-width:170px}.stBreak{flex-basis:100%;height:0}
 .soundtrack input,.soundtrack select,.soundtrack button{width:auto!important;min-width:0;flex:0 0 auto}.soundtrack .stNum{width:54px!important}.soundtrack .stVol{width:64px!important}.soundtrack .stTrack{width:90px!important}.soundtrack select{max-width:150px!important}.prClips button{white-space:normal;height:auto!important;min-height:22px;line-height:1.2}
@@ -323,12 +329,14 @@ const HTML = `
   <section data-pane="body" hidden><div data-id="bodyPanel"></div></section>
 
   <section data-pane="anim">
+    <div data-id="standInAnims"></div>
     <div class="sumbox" data-id="animSum" aria-live="polite"></div>
     <button type="button" class="big" data-id="openAnims" title="Every clip, in groups as the skill tree is, beside the figure: a card plays it on him; one his skills or gear rule out is greyed, with why">🎬 Open animations</button>
     <label class="sl"><span>Obstacle</span><input type="range" data-id="pkH" min="0.45" max="3.3" step="0.05" value="0.9"><output data-id="pkHo">0.90 m</output></label>
     <div class="row">
       <button data-id="tgAll" type="button" aria-pressed="false">Apply to all</button>
       <button data-id="tgFire" type="button" aria-pressed="false">Damage on click</button>
+      <button data-id="tgPull" type="button" aria-pressed="false" title="His clothes simulated close up: drag a garment with the mouse to see how it gives and falls back (his clothes by patterns: Looks › 👕 Garments by pattern…)">✋ Pull the cloth</button>
     </div>
     <details class="clipEdit" data-id="clipEdit" open><summary class="lab">✏️ Edit the clip (at the frame shown)</summary><div data-id="clipEditBody"></div></details>
     <p class="hint">Click a soldier to select him. Grenade and flash-bang throws land 9 m in front of him; Radio keys the chest radio. Moving clips (walk, run, aim-walk, crawl, swim) send him round a small loop. Once-only clips (reload, jump, signals, hit) return to the previous state. Object › Squad puts a fire team in formation (Apply to all on: they play together; pick a member to work on him alone). Cover and hostiles are in the world.</p>
@@ -354,6 +362,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
 
   <section data-pane="skills" hidden>
     <div data-id="kindSkills"></div>
+    <div data-id="standInSkills"></div>
     <label class="sl" data-human><span>Deployed as</span><select data-id="archSel" style="grid-column:2/4" aria-label="Deployed as"></select></label>
     <div class="sumbox" data-id="skillSum" aria-live="polite"></div>
     <button type="button" class="big" data-id="openTree" title="The full-size tree beside the figure: click a discipline to open it, a skill to learn or forget it (he shows its act)">🌳 Open skill tree</button>
@@ -521,12 +530,12 @@ export function mountRig(root, opts = {}) {
       .then((ui) => (objPropsUI = ui))
       .catch(() => {});
   const $$ = (sel) => root.querySelectorAll(sel);
-  const toast = (m) => {
+  const toast = (m, ms = 1600) => {
     const t = $('toast');
     t.textContent = m;
     t.style.opacity = 1;
     clearTimeout(toast.h);
-    toast.h = setTimeout(() => (t.style.opacity = 0), 1600);
+    toast.h = setTimeout(() => (t.style.opacity = 0), ms);
   };
   if (opts.onExit) {
     $('back').hidden = false;
@@ -1195,7 +1204,7 @@ export function mountRig(root, opts = {}) {
   }
 
   /* ================= UI ================= */
-  let selected = null, allMode = false, fireMode = false;
+  let selected = null, allMode = false, fireMode = false, pullOn = false;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.52, 40), new THREE.MeshBasicMaterial({ color: '#f1ead8', transparent: true, opacity: 0.8, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.02;
@@ -1444,12 +1453,15 @@ export function mountRig(root, opts = {}) {
     applyAgent: (e, Ag) => applyAgent(e, Ag),
     onAgent: (Ag) => {
       showSections(Ag.kind);
+      syncStandIn(Ag);
+      syncCompanion(Ag);
       opts.onAgent?.(Ag);
     },
     placeSquad: opts.placeSquad ? (node) => opts.placeSquad(node) : null,
     openGroups: opts.openGroups ? (Ag) => opts.openGroups(Ag) : null,
     openSkills,
     openAnims,
+    showAnims: () => openAnims(),
     treeSummary: (el) => drawTreeSummary(el, selected),
     archetypes: ARCHETYPE_KEYS.map((k) => [k, ARCHETYPES[k].label]),
     deployAs: (k) => selected && deployAs(selected, k),
@@ -1505,7 +1517,13 @@ export function mountRig(root, opts = {}) {
     anatomyMode: () => anatomyMode,
     // the sculpt mode (rig/sculptPanel.js): his muscle, fat, skin and brushes, the figure large beside its panel
     // a dog's or an animal's groom on a stand-in (rig/groomPanel.js)
-    openGroom: (A) => openGroomStandIn(A),
+    // (✂ Groom… for every kind: a man's in the sculpt mode's Groom tab, on him; a dog's or an animal's on its own)
+    openGroom: (A) => {
+      if (A?.kind !== 'human') return openGroomStandIn(A);
+      const S = agentOpts?.openSculpt?.();
+      S?.setTab?.('groom');
+      return S;
+    },
     openSculpt: () => {
       const man = selected;
       if (!man) return null;
@@ -1548,9 +1566,194 @@ export function mountRig(root, opts = {}) {
       reframe: () => resize(),
       setGroom: (g, base) => agentUI?.setGroom?.(g, base),
       // (the men on the stage out of the way meanwhile)
-      hideOthers: (on) => soldiers.forEach((s) => (s.fig.group.visible = !on)),
-      onClose: () => (root.classList.remove('sculpting'), resize()),
+      hideOthers: (on) => ((standInGroom = on), soldiers.forEach((s) => (s.fig.group.visible = !on))),
+      // (its stand-in built again with its coat as groomed)
+      onClose: () => (root.classList.remove('sculpting'), resize(), syncStandIn(agentUI?.agent())),
     });
+  }
+  /* ---------- a dog's, an animal's or a vehicle's agent: its own figure in the human's place (rig/standIn.js) ---------- */
+  // eslint-disable-next-line no-var
+  var standIn = null, standInGroom = false, standInFor = null, standInCam = null, standInName = null, standInAgent = null, standInPaint = null;
+  /**
+   * The agent picked (the 🦴 Rig picker's Dogs, Animals, Vehicles): one not human stood in for by its
+   * own figure (the men hidden, the camera on it), its clips in the Animations section (held: one
+   * picked plays), its kind's skills in Skills. A human again (or another object): the men back.
+   */
+  /** 🦴 Keys: the stand-in's moves by keys and IK (rig/beastClipPanel.js). */
+  // eslint-disable-next-line no-var
+  var keysEd = null, standInBones = null;
+  function openKeys() {
+    if (!standIn?.keys) return toast(standIn ? 'It has no bones to key' : 'Its figure is still being built');
+    keysEd?.close();
+    setStandInBones(false);
+    const clips = animationGroups(standInAgent ?? {}).flatMap((g) => g.clips.map((c) => ({ id: c.id, label: c.label })));
+    const D = docked(() => {});
+    keysEd = openBeastKeys({ S: standIn, scene, camera, renderer, controls, name: standInName, clips, host: D.host, onSaved: () => drawStandIn(standInAgent), onClose: () => ((keysEd = null), D.onClose(), drawStandIn(standInAgent)) });
+    D.onOpen();
+  }
+  function setStandInBones(on) {
+    if (standInBones) {
+      scene.remove(standInBones);
+      standInBones.userData.dispose();
+      standInBones = null;
+    }
+    if (on && standIn?.keys) scene.add((standInBones = skeletonLines(standIn.figure)));
+  }
+  async function syncStandIn(Ag) {
+    const key = kind === 'human' && standsIn(Ag) ? standInKey(Ag) : null;
+    if (!key && (kind === 'human' || kind === 'squad')) needHumans();
+    drawStandIn(key ? Ag : null);
+    standInAgent = key ? Ag : null;
+    standInName = key ? Ag.name || (Ag.kind === 'animal' ? Ag.animal?.species ?? 'animal' : Ag.kind === 'vehicle' ? Ag.vehicle?.type ?? 'vehicle' : 'dog') : null;
+    if (key === standInFor) return void edRefresh();
+    // (its clips' panel was the one before's: closed; a human's opens on him)
+    if (standInFor) animsOv?.overlay?.close();
+    standInFor = key;
+    keysEd?.close();
+    keysEd = null;
+    setStandInBones(false);
+    if (standIn) {
+      standIn.dispose();
+      standIn = null;
+    }
+    if (!key) {
+      root.classList.remove('standin');
+      for (const s of soldiers) s.fig.group.visible = true;
+      if (standInCam) {
+        camera.position.copy(standInCam.p);
+        controls.target.copy(standInCam.t);
+        controls.update?.();
+        standInCam = null;
+      }
+      edRefresh();
+      return;
+    }
+    root.classList.add('standin');
+    let S;
+    try {
+      S = await buildStandIn(Ag);
+    } catch (err) {
+      console.warn('[rig] stand-in', err);
+      toast(`Its figure could not be built: ${err?.message ?? err}`);
+      return;
+    }
+    if (standInFor !== key || disposed) return void S.dispose();
+    standIn = S;
+    scene.add(S.root);
+    // the camera on it, from its side, framed by its height (kept: back to the men after)
+    standInCam ??= { p: camera.position.clone(), t: controls.target.clone() };
+    const c = new THREE.Vector3(0, S.tall * 0.6, 0), r = Math.max(0.6, S.tall * 1.6);
+    controls.target.copy(c);
+    camera.position.copy(c).add(new THREE.Vector3(r * 2.0, r * 0.7, r * 1.4));
+    controls.update?.();
+    drawStandIn(Ag);
+    edRefresh();
+  }
+  /* ---------- a human's companion at his heel (the agent's Companion: a dog walking with him) ---------- */
+  // eslint-disable-next-line no-var
+  var companion = null, companionFor = null, companionC = null;
+  async function syncCompanion(Ag) {
+    const cA = kind === 'human' && Ag?.kind === 'human' && Ag.companion ? companionAgent(Ag.companion, agentUI?.library() ?? []) : null;
+    const key = cA ? `${Ag.companion.pick}|${Ag.companion.side}|${standInKey(cA)}` : null;
+    if (companionC && Ag?.companion) companionC.side = Ag.companion.side;
+    if (key === companionFor) return;
+    companionFor = key;
+    companion?.dispose();
+    companion = null;
+    if (!key) return;
+    let S;
+    try {
+      S = await buildStandIn(cA);
+    } catch (err) {
+      console.warn('[rig] companion', err);
+      return;
+    }
+    if (companionFor !== key || disposed) return void S.dispose();
+    companion = S;
+    companion.kindOf = cA.kind;
+    const man = soldiers[0];
+    const p = man ? heelSpot(man.d.p, man.d.yaw ?? 0, Ag.companion.side) : [0.9, 0, 0];
+    companionC = { p, yaw: man?.d.yaw ?? 0, still: 2, side: Ag.companion.side };
+    scene.add(S.root);
+  }
+  /** Each frame: at his heel (walks, trots, sits as he goes and stops); hidden while he is not on the stage. */
+  function stepCompanion(dt) {
+    if (!companion) return;
+    const man = selected ?? soldiers[0];
+    const on = !!man && people() && man.fig.group.visible !== false;
+    companion.root.visible = on;
+    if (!on) return;
+    companion.drive(heelStep(companionC, { p: man.d.p, yaw: man.d.yaw ?? 0 }, dt, companion.kindOf));
+    companion.root.position.set(companionC.p[0], 0, companionC.p[2]);
+    companion.root.rotation.y = companionC.yaw;
+    companion.update(dt);
+  }
+  /** The stand-in's Animations (its kind's clips as cards: a click plays it on it; ▶/⏸) and its kind's skills. */
+  function drawStandIn(Ag) {
+    const an = $('standInAnims'), sk = $('standInSkills');
+    if (!an || !sk) return;
+    an.replaceChildren();
+    sk.replaceChildren();
+    if (!Ag) return;
+    const row = mk('div', 'siRow');
+    const now = mk('b', '', '');
+    const pp = mk('button', '', '');
+    pp.type = 'button';
+    pp.dataset.id = 'standInPlay';
+    const paint = () => {
+      const S = standIn;
+      now.textContent = S ? `${S.clip}${S.playing ? '' : ' (held)'}` : 'Building its figure…';
+      pp.textContent = S?.playing ? '⏸ Pause' : '▶ Play';
+      pp.disabled = !S;
+    };
+    pp.addEventListener('click', () => {
+      if (!standIn) return;
+      if (standIn.playing) standIn.pause();
+      else standIn.resume();
+      paint();
+    });
+    row.append(now, pp);
+    // (a dog's or an animal's: its bones shown, its moves by keys and IK: rig/beastClipPanel.js; its own saved moves played)
+    const keyRow = mk('div', 'siRow');
+    if (Ag.kind !== 'vehicle') {
+      const kb = mk('button', '', '🦴 Keys…');
+      kb.type = 'button';
+      kb.dataset.id = 'standInKeys';
+      kb.title = 'Its bones, and its moves by keys: bake one of its moves (a jump, a rear) and change it with IK on its feet and head, or make a new one';
+      kb.addEventListener('click', () => openKeys());
+      const bb = mk('button', '', '🦴 Bones');
+      bb.type = 'button';
+      bb.dataset.id = 'standInBones';
+      bb.setAttribute('aria-pressed', String(!!standInBones));
+      bb.title = 'Its skeleton drawn over it';
+      bb.addEventListener('click', () => {
+        setStandInBones(!standInBones);
+        bb.setAttribute('aria-pressed', String(!!standInBones));
+      });
+      keyRow.append(kb, bb);
+      const mine = standIn?.keys ? Object.values(standIn.keys.clipsFor(standIn.figKey)) : [];
+      for (const c of mine) {
+        const b = mk('button', '', '▶ ' + c.label + (c.label === c.id ? '' : ` (${c.id})`));
+        b.type = 'button';
+        b.title = 'Its own move by keys (saved in 🦴 Keys)';
+        b.addEventListener('click', () => (standIn?.play(c.id), paint()));
+        keyRow.append(b);
+      }
+    }
+    an.append(mk('div', 'lab', 'Its animations'), row, keyRow, mk('p', 'hint', Ag.kind === 'vehicle' ? '🎬 Open animations: its clips, as a human’s are, a card played on the spot (its wheels and body). The full acts with physics: Object › Car, Vehicle parts.' : '🎬 Open animations: its clips, as a human’s are; a card plays it on the spot (its gaits on a treadmill). Nothing plays until one is picked.'));
+    standInPaint = paint;
+    paint();
+    // (its kind's own: a dog's sliders are the agent panel's, above; an animal's instincts, a vehicle's seats)
+    if (Ag.kind !== 'dog') {
+      sk.append(mk('div', 'lab', Ag.kind === 'vehicle' ? 'Its crew' : 'Its instincts (its species’)'));
+      const grid = mk('div', 'siSkills', '');
+      for (const r of skillRows(Ag)) {
+        const a = mk('span', '', r.label), b = mk('span', '', r.value);
+        if (r.hint) a.title = b.title = r.hint;
+        grid.append(a, b);
+      }
+      sk.append(grid);
+    }
   }
   /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
   function deployAs(e, key) {
@@ -1686,6 +1889,17 @@ export function mountRig(root, opts = {}) {
   }
   /** The animations overlay beside him: the groups of cards; a card plays it on him; greyed, with why, what he cannot do. */
   function openAnims() {
+    // (a dog's, an animal's, a vehicle's agent or a rigged object: its clips in the same panel, played on its stand-in)
+    if (standInFor) {
+      if (tabsEl.querySelector('button.on')?.dataset.tab !== 'anim') clickTab('anim');
+      animsOv = openAnimsOverlay({ name: standInName ?? 'its stand-in' }, {
+        agent: () => standInAgent,
+        play: (id) => (standIn?.play(id), standInPaint?.(), edRefresh()),
+        subtitle: 'Its own clips, as its kind has them; a card plays it on it (on the spot), ▶ / ⏸ in the Clips section',
+        ...docked(() => (animsOv = null)),
+      });
+      return animsOv;
+    }
     if (!selected) return null;
     const e = selected;
     if (tabsEl.querySelector('button.on')?.dataset.tab !== 'anim') clickTab('anim');
@@ -1807,6 +2021,8 @@ export function mountRig(root, opts = {}) {
       clips,
       groups: clipGroups,
       create: (spec) => {
+        // (motion capture from a video: tracked and retargeted first, then made as any other clip)
+        if (spec.from === 'video') return createFromVideo(spec, pre);
         const info = spec.source ? clipInfo(spec.source) : null;
         const c = newClip(spec, info);
         // (a name taken: a number after it)
@@ -1829,6 +2045,29 @@ export function mountRig(root, opts = {}) {
       stack: !!pre.stack,
       ...docked(() => {}),
     });
+  }
+  /** A new animation from a video (FEAT-3): the person tracked (rig/videoMocapRun.js), retargeted onto the rig (rig/videoMocap.js). */
+  async function createFromVideo(spec, pre = {}) {
+    const e = selected;
+    if (!e) return 'Select a figure first';
+    const V = spec.video ?? {};
+    const { trackVideo } = await import('./videoMocapRun.js');
+    const frames = await trackVideo(V.file, { model: V.model, onProgress: V.onProgress });
+    V.onProgress?.(1, 'Turning the motion into keys…');
+    const r = retarget(frames, { rest: REST, restLocal: restLocalOf(A.clips._rest), mirror: !!V.mirror });
+    if (!r) return `Nobody was found in the video (${frames.length} frames looked at): the whole body should be in view.`;
+    const c = newClip({ name: spec.name, label: spec.label, group: spec.group, length: r.length, loop: false });
+    let id = c.id, n = 2;
+    while (customLibrary().clips[id] || LABELS[id]) id = c.id + n++;
+    c.id = id;
+    c.length = r.length;
+    c.bones = r.bones;
+    c.root = r.root;
+    customLibrary().clips[id] = c;
+    keepCustom();
+    if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
+    openClipEdit(id);
+    return `Made from ${r.seen} of ${r.frames} frames (${r.length.toFixed(1)} s): ${V.file?.name ?? 'the video'}.`;
   }
   /** A new animation in its editor beside him: he plays it at the editor's time. */
   function openClipEdit(id) {
@@ -2369,6 +2608,7 @@ export function mountRig(root, opts = {}) {
     const shown = e.fig.shown;
     if (TR.pick) {
       // (an act picked: he plays it; a parkour act's name is its clip's)
+      TR.startHeld = false;
       const k = TR.pick;
       TR.pick = null;
       trAdopt(shown === k || PARKOUR_ACTS[k] || parkourMoveOf(k) ? k : shown);
@@ -2379,6 +2619,12 @@ export function mountRig(root, opts = {}) {
     }
     const c = trClip(e);
     if (!c) return;
+    // (the Rig opened: he stands held at his clip's start; nothing plays until ▶ or a clip is picked)
+    if (TR.startHeld) {
+      TR.startHeld = false;
+      TR.clock.t = 0;
+      trPause();
+    }
     if (TR.held) {
       TR.clock.advance(dt, c.T, c.loops);
       trHold(e, c, TR.clock.u(c.T, c.loops));
@@ -2694,6 +2940,11 @@ export function mountRig(root, opts = {}) {
   });
   // (in the editor: in the bottom strip, with the Force box)
   ED?.strip.append(TR.bar.el);
+  // the clip transport and the Force box: moved (⠿: to an edge, or floating anywhere), resized, folded (✕) as the docks are (ui/panes.js)
+  if (ED) {
+    registerPane(TR.bar.el, { module: 'rig', id: 'transport', label: 'Clip transport', side: 'bottom', sides: ['bottom', 'float', 'left', 'right'], size: 96, onChange: () => edReady && resize() });
+    registerPane($('forceBox'), { module: 'rig', id: 'forces', label: 'Forces', side: 'bottom', sides: ['bottom', 'float', 'left', 'right'], size: 140, onChange: () => edReady && resize() });
+  }
   {
     const host = (TR.saveHost = document.createElement('span'));
     host.className = 'saveHost';
@@ -2773,6 +3024,13 @@ export function mountRig(root, opts = {}) {
     f1.setAttribute('aria-pressed', String(v));
   });
   tg('tgZones', (v) => ((zonesByHand = v), showHitZones()));
+  tg('tgPull', (v) => {
+    pullOn = v;
+    for (const e of soldiers) e.fig.cloth?.setPull(v);
+    if (!v) return;
+    const dressed = soldiers.some((e) => e.fig.cloth?.items?.length);
+    toast(dressed ? '✋ Drag his clothes with the mouse (the view turns again when you let go)' : 'He wears no garments cut by pattern yet: Agent › Looks › 👕 Garments by pattern… (try the Soldier’s set), then pull at them here', dressed ? 3000 : 6000);
+  });
   tg('tgDrop', (v) => (dropOnDeath = v));
   $$('[data-det]').forEach((b) => (b.onclick = () => selected?.detach(b.dataset.det)));
   $('reequip').onclick = () => selected?.reequip();
@@ -2993,7 +3251,49 @@ export function mountRig(root, opts = {}) {
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
   let down = null;
   renderer.domElement.addEventListener('pointerdown', (ev) => (down = [ev.clientX, ev.clientY]));
+  // ✋ Pull the cloth: a garment taken where the mouse goes down (before the view's orbit: capture), dragged on a
+  // plane facing the camera through where it was taken, let go anywhere (operator/clothFigure.js grab, drag, letGo)
+  const pull = { cloth: null, plane: new THREE.Plane(), p: new THREE.Vector3() };
+  const pullRay = (ev) => {
+    const r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    return ray.ray;
+  };
+  renderer.domElement.addEventListener('pointerdown', (ev) => {
+    if (!pullOn || !people() || ev.button !== 0) return;
+    const R = pullRay(ev), o = R.origin.toArray(), d = R.direction.toArray();
+    let best = null;
+    for (const e of soldiers) {
+      const C = e.fig.cloth;
+      if (!C?.items?.length || !e.fig.group.visible) continue;
+      const h = C.grab(o, d);
+      if (!h) continue;
+      if (best && best.h.t <= h.t) C.letGo();
+      else (best?.C.letGo(), (best = { C, h }));
+    }
+    if (!best) return;
+    pull.cloth = best.C;
+    R.at(best.h.t, pull.p);
+    pull.plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), pull.p);
+    controls.enabled = false;
+    renderer.domElement.setPointerCapture?.(ev.pointerId);
+  }, true);
+  renderer.domElement.addEventListener('pointermove', (ev) => {
+    if (!pull.cloth) return;
+    if (pullRay(ev).intersectPlane(pull.plane, pull.p)) pull.cloth.drag(pull.p.toArray());
+  });
+  const pullEnd = () => {
+    if (!pull.cloth) return;
+    pull.cloth.letGo();
+    pull.cloth = null;
+    controls.enabled = true;
+  };
+  renderer.domElement.addEventListener('pointerup', pullEnd);
+  renderer.domElement.addEventListener('pointercancel', pullEnd);
   renderer.domElement.addEventListener('pointerup', (ev) => {
+    // (the men's click: not while the dragon, a vehicle, the parts or a stand-in is on the stage; those pick their own)
+    if (!people()) return;
     if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 6) return;
     const r = renderer.domElement.getBoundingClientRect();
     mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
@@ -3045,7 +3345,7 @@ export function mountRig(root, opts = {}) {
   let heliRig = null; // (rig/heli.js, built the first time it is picked)
   const vehicleRig = new VehicleRig({ scene, camera, controls, renderer, toast, $, qs });
   /** The soldiers are on the stage (not the dragon or a vehicle). */
-  const people = () => !dragonRig?.active && !phoenixRig?.active && !heliRig?.active && !vehicleRig.active && !partsRig?.active;
+  const people = () => !dragonRig?.active && !phoenixRig?.active && !heliRig?.active && !vehicleRig.active && !partsRig?.active && !standIn;
   /* ================= the rigged parts: vehicles' and doors' moving parts, their clips, getting in and out (rig/partsRig.js) ================= */
   function makePartsRig() {
     const r = new PartsRig({ scene, camera, controls, clock: TR.clock, toast, makeFigure: () => (A ? new OperatorFigure(A, { zones: false, loadout: 'unarmed' }) : null) });
@@ -3110,7 +3410,35 @@ export function mountRig(root, opts = {}) {
   let kind = 'human';
   const objSel = $('objSel');
   for (const o of RIG_OBJECTS) objSel.appendChild(Object.assign(document.createElement('option'), { value: o.kind, textContent: o.label }));
-  objSel.onchange = () => setKind(objSel.value);
+  // every dog breed, animal species and stand-in vehicle (what a squad's member can be): on a stand-in (rig/standIn.js)
+  for (const g of rigCreatures()) {
+    const og = document.createElement('optgroup');
+    og.label = g.group;
+    for (const it of g.items) og.appendChild(Object.assign(document.createElement('option'), { value: it.value, textContent: it.label }));
+    objSel.appendChild(og);
+  }
+  // the rigged objects of the 📦 Objects library (a camel made from a photo): on a stand-in (rig/standIn.js), listed as they come in
+  const rigGroup = document.createElement('optgroup');
+  rigGroup.label = 'Rigged objects (📦 Objects)';
+  function listRigged() {
+    const was = objSel.value;
+    rigGroup.replaceChildren(...libraryEntries().filter((E) => rigTargetForEntry(E)).sort((a, b) => a.name.localeCompare(b.name)).map((E) => Object.assign(document.createElement('option'), { value: `obj:${E.id}`, textContent: `${E.name} (rigged like a ${E.rig.like ?? 'horse'})` })));
+    if (rigGroup.children.length && !rigGroup.parentNode) objSel.appendChild(rigGroup);
+    else if (!rigGroup.children.length) rigGroup.remove();
+    objSel.value = was;
+  }
+  listRigged();
+  const offRigged = onRegistered(listRigged);
+  objSel.onchange = () => {
+    const v = objSel.value;
+    if (v.startsWith('obj:')) {
+      const T = rigTargetForEntry(getEntry(v.slice(4)));
+      return T ? selectWhat(T) : setKind('human');
+    }
+    const C = rigTargetForCreature(v);
+    if (C) return selectWhat(C);
+    setKind(v);
+  };
   const STATS = {
     dragon: 'The simulation’s dragon · ai/dragon.js',
     phoenix: 'The simulation’s phoenix · ai/phoenix.js · render/phoenix.js',
@@ -3158,6 +3486,7 @@ export function mountRig(root, opts = {}) {
     $('selBox').hidden = !man;
     $('squadBox').hidden = kind !== 'squad';
     statsEl.textContent = man ? humanStats() : STATS[kind];
+    if (kind === 'squad' || (man && !what.standIn && !standsIn(agentUI?.agent?.()))) needHumans();
     if (man) {
       const t = tabsEl.querySelector('button.on')?.dataset.tab;
       openTab(['anim', 'hit', 'gear', 'skills', 'agent', 'looks', 'body'].includes(t) ? t : 'anim');
@@ -3172,6 +3501,9 @@ export function mountRig(root, opts = {}) {
       }
       arrange(kind);
     } else openTab(pane);
+    // (a dog's, an animal's or a vehicle's agent: its own figure in the human's place; another object: none)
+    syncStandIn(man ? agentUI?.agent() : null);
+    syncCompanion(man ? agentUI?.agent() : null);
     opts.onKind?.(kind);
     edRefresh();
   }
@@ -3188,6 +3520,19 @@ export function mountRig(root, opts = {}) {
   function selectWhat(what = {}) {
     setKind(rigKind(what), what);
     if (kind !== 'human') return;
+    // (a dog, an animal, a vehicle of the world: its agent of the library if one is like it, else it as it is: rig/standIn.js)
+    if (what.standIn) {
+      const S = what.standIn;
+      const lib = agentUI?.library() ?? [];
+      const like = lib.find((a) => a.kind === S.kind && (S.name ? a.name === S.name : false)) ?? lib.find((a) => a.kind === S.kind && (S.kind === 'dog' ? a.dog?.breed === S.dog.breed : S.kind === 'animal' ? a.animal?.species === S.animal.species : a.vehicle?.type === S.vehicle.type));
+      if (like && !S.entry && !S.pick) return void agentUI.select(like.name);
+      showSections(S.kind);
+      if (S.entry) objSel.value = `obj:${S.entry}`;
+      else if (S.pick) objSel.value = S.pick;
+      // (shown in the agent panel as one not yet of the library: its looks, skills, groom edited on it)
+      if (agentUI?.show) return void agentUI.show(S);
+      return void syncStandIn(S);
+    }
     if (!A) return void (pending = what);
     const e = soldiers[0];
     if (!e) return;
@@ -3224,7 +3569,17 @@ export function mountRig(root, opts = {}) {
     const name = (o?.label ?? kind).replace(/ \(.*\)$/, '');
     ED.top.replaceChildren(mk('h3', '', name));
     ED.gui.title(man && selected ? `${selected.name}` : name);
-    if (man) {
+    if (man && standInFor) {
+      // (a dog's, an animal's, a vehicle's agent or a rigged object on its stand-in: it, not the men)
+      const nm = standInName ?? 'Its stand-in';
+      ED.top.replaceChildren(mk('h3', '', nm));
+      ED.gui.title(nm);
+      ED.top.append(mk('h4', '', 'On the stage'));
+      const box = mk('div', 'list tree');
+      box.append(btn('on', 'Its clips in the Clips section, its skills in Skills', () => clickTab('anim'), mk('span', 'n', '1'), nm, mk('span', 'tag', standIn ? standIn.clip : '…')));
+      ED.top.append(box);
+      ED.top.append(mk('div', 'tools', btn('add', 'Its clips, as a human’s are, beside it: a card plays it on it', () => openAnims(), '🎬 Clips…')));
+    } else if (man) {
       ED.top.append(mk('h4', '', kind === 'squad' ? 'The team' : 'On the stage'));
       const box = mk('div', 'list tree');
       soldiers.forEach((e, i) => {
@@ -3282,7 +3637,25 @@ export function mountRig(root, opts = {}) {
   const prog = {};
   const LATER = [];
   let disposed = false, ready = false;
-  const readyP = loadOperatorAssets({ lod: qs.get('lod') || 'game', sync: !!qs.get('sync'), onProgress: (n, p) => {
+  // the soldiers' sculpt only when a human or a squad is shown (a dog's, an animal's, a vehicle's stand-in, the dragon,
+  // a jet need none of it); kept in this browser after the first time (operator/sculptCache.js)
+  // (var: asked for by the panels being set up above, before this runs: then once it has)
+  // eslint-disable-next-line no-var
+  var readyOk = null, humansAsked = false, humansInit = false, humansEarly = false;
+  const readyP = new Promise((ok) => (readyOk = ok));
+  $('build').hidden = true;
+  function needHumans() {
+    if (!humansInit) return void (humansEarly = true);
+    if (humansAsked || disposed) return;
+    humansAsked = true;
+    $('build').hidden = false;
+    loadHumans().then(() => readyOk());
+  }
+  humansInit = true;
+  if (humansEarly) setTimeout(needHumans, 0);
+  // (nothing asked for once the editor has said what to show: a human, as ever)
+  setTimeout(() => !standInFor && (kind === 'human' || kind === 'squad') && needHumans(), 0);
+  const loadHumans = () => loadOperatorAssets({ lod: qs.get('lod') || 'game', sync: !!qs.get('sync'), onProgress: (n, p) => {
     prog[n] = p;
     const groups = {};
     for (const [k, b] of Object.entries(BAR)) (groups[b] ??= []).push(prog[k] ?? 0);
@@ -3637,6 +4010,13 @@ export function mountRig(root, opts = {}) {
     if (frozen) dt = 0;
     if (A) trStep(frozen ? 0 : dt);
     if (A && people()) tick(dt);
+    // his clothes: pulled at (✋ Pull the cloth) and moving on while the transport holds his pose (his own update ran with no time)
+    if (A && people()) for (const e of soldiers) {
+      const C = e.fig.cloth;
+      if (!C) continue;
+      C.setPull(pullOn);
+      if (e === TR.e && TR.held && !frozen) C.update(dt);
+    }
     if (animEd) stepAnimEdit(frozen ? 0 : dt);
     if (A) trAfter();
     if (selected) {
@@ -3655,6 +4035,13 @@ export function mountRig(root, opts = {}) {
     }
     vehicleRig.update(dt);
     partsRig?.update(dt);
+    stepCompanion(frozen ? 0 : dt);
+    if (standIn) {
+      standIn.update(frozen ? 0 : dt);
+      standInBones?.userData.update();
+      standIn.root.visible = !standInGroom;
+      for (const s of soldiers) s.fig.group.visible = false;
+    }
     if (partsRig?.active) TR.bar?.tick();
     if (A) trSkeleton();
     controls.update();
@@ -3696,6 +4083,7 @@ export function mountRig(root, opts = {}) {
     if (shown || disposed) return;
     shown = true;
     TR.live = true;
+    TR.startHeld = !qs.get('anim') && !qs.get('play');
     root.hidden = false;
     addEventListener('resize', resize);
     resize();
@@ -3715,6 +4103,9 @@ export function mountRig(root, opts = {}) {
     root.hidden = true;
   }
   function dispose() {
+    offRigged();
+    standIn?.dispose();
+    companion?.dispose();
     hide();
     closeOverlays(root);
     disposed = true;
@@ -3731,6 +4122,7 @@ export function mountRig(root, opts = {}) {
     soldiers.length = 0;
     controls.dispose();
     renderer.dispose();
+    if (renderer.domElement?.dataset) renderer.domElement.dataset.released = '1'; // (ui/pageLife.js watchGpuContext: on purpose)
     renderer.forceContextLoss();
     root.innerHTML = '';
     root.classList.remove('rigst');
@@ -3752,8 +4144,11 @@ export function mountRig(root, opts = {}) {
       return agentUI;
     },
     dispose,
-    /** Resolves once the soldiers are sculpted and on the field. */
-    ready: readyP,
+    /** Resolves once the soldiers are sculpted and on the field (asked for: they are sculpted now, if they were not). */
+    get ready() {
+      needHumans();
+      return readyP;
+    },
     get shown() {
       return shown;
     },

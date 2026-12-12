@@ -29,12 +29,14 @@
  *    an apron) move with his motion and the wind; the rest is held where the skin carries it, and
  *    what is live is tethered to there (it never runs away). Capsules of his posed limbs are the
  *    body; iterations by tier. A net of the one line simulation (sim/lines.js makeMeshCloth; PLAN3
- *    EX), so a blade's stroke cuts it (LiveCloth.cut).
+ *    EX), so a blade's stroke cuts it (LiveCloth.cut). Held by a hand (LiveCloth.hold: the Rig's ✋ Pull
+ *    the cloth) and let go (release); with { all: true } every vertex but the pinned ones is live (the
+ *    Rig's close-up: any garment can be pulled at, tethered to his skin).
  *
  *   drapeGarment(g, opts) → D: { pos, nrm, idx, uv, panel, si, sw, live, depth, edges, rest, …, stats }
  *   drapeCloth(cloth, opts) → [D…] in layer order (each over the ones under it)
  *   panelMesh(panel, h, ease) / placePanel(panel, M, ease) / bodyDistance(p, grow)
- *   LiveCloth(D), clothLod(tier, dist, near), BONE_NAMES, bodyCapsules(L)
+ *   LiveCloth(D, { all }), clothLod(tier, dist, near), BONE_NAMES, bodyCapsules(L)
  */
 import { SC } from '../operator/sculpt.js';
 import { tissueOf, surfaceWeights, surfaceOffset, surfaceValues, armFrames, NCH } from './bodyLayers.js';
@@ -1199,13 +1201,15 @@ export function bodyCapsules(L = null) {
  * ([x, y, z, gust] m/s), opts { iters, sub, mat, wet (0..1: heavier), g }) → its positions (pos).
  */
 export class LiveCloth {
-  constructor(D) {
+  constructor(D, o = {}) {
     this.D = D;
     this.n = D.n;
     this.pos = null;
     this.t = 0;
-    // (only the constraints with a live end: the rest is the skin's)
-    const L = D.live;
+    // (only the constraints with a live end: the rest is the skin's; all: the whole garment but what is pinned on him)
+    const L = (this.live = o.all ? D.live.map((v, i) => (D.pin?.[i] ? 0 : Math.max(v, 0.75))) : D.live);
+    this.all = !!o.all;
+    this.holds = new Map(); // drape vertex → [x, y, z] (world): held by a hand
     const id = new Int32Array(D.n).fill(-1);
     const pts = [];
     const idOf = (v) => (id[v] >= 0 ? id[v] : ((id[v] = pts.length), pts.push(v), id[v]));
@@ -1241,7 +1245,7 @@ export class LiveCloth {
   /** Its net for a cloth (CLOTH_MATERIALS entry), made on first use; again when its cloth changes. */
   netFor(mat = CLOTH_MATERIALS.cotton) {
     if (this.net && this.mat === mat) return this.net;
-    const D = this.D, pts = this.pts, P = this.pos ?? D.pos;
+    const D = this.D, pts = this.pts, P = this.pos ?? D.pos, LV = this.live;
     const key = Object.keys(CLOTH_MATERIALS).find((k) => CLOTH_MATERIALS[k] === mat) ?? 'cotton';
     const C = CLOTHS[key] ?? CLOTHS.cotton;
     const pos = new Float64Array(pts.length * 3), free = new Uint8Array(pts.length), tether = new Float32Array(pts.length);
@@ -1250,8 +1254,8 @@ export class LiveCloth {
       pos[q * 3] = P[v * 3];
       pos[q * 3 + 1] = P[v * 3 + 1];
       pos[q * 3 + 2] = P[v * 3 + 2];
-      free[q] = D.live[v] > 0 ? 1 : 0;
-      tether[q] = D.live[v] * 0.35;
+      free[q] = LV[v] > 0 ? 1 : 0;
+      tether[q] = LV[v] * 0.35;
     }
     // (its own weight and fold from the garment's table, its strength and stretch from the shared one)
     // (the wind's share he lets through to his clothes is LIVE_WIND's: not the weave's again)
@@ -1274,8 +1278,8 @@ export class LiveCloth {
   }
   step(dt, skinned, caps, wind = [0, 0, 0, 0], o = {}) {
     if (!this.pos || this.pos.length !== skinned.length) this.reset(skinned);
-    const { pos, D, pts } = this;
-    const L = D.live;
+    const { pos, pts, D } = this;
+    const L = this.live;
     const iters = o.iters ?? 4, sub = o.sub ?? 1;
     const N = this.netFor(o.mat ?? CLOTH_MATERIALS.cotton);
     this.t += dt;
@@ -1309,7 +1313,33 @@ export class LiveCloth {
     N.wetNow = (o.wet ?? 0) * 0.6;
     N.sub = Math.max(2, Math.min(6, Math.round(iters * sub * 0.6)));
     N.asleep = false;
+    // (held by a hand: put where the hand is, weightless while held; its neighbours follow by the cloth)
+    for (const [v, p] of this.holds) {
+      const q = this.id[v];
+      if (q < 0) continue;
+      if (N.w0[q] > 0) (N.held ??= new Map()).set(q, N.w0[q]), (N.w0[q] = 0);
+      // (no further from where his skin carries it than the cloth reaches: it is sewn on him)
+      const q3 = q * 3, ex = p[0] - home[q3], ey = p[1] - home[q3 + 1], ez = p[2] - home[q3 + 2];
+      const dd = Math.hypot(ex, ey, ez), mx = (N.tether?.[q] ?? 0.3) * 1.3, f = dd > mx ? mx / dd : 1;
+      x[q3] = px[q3] = home[q3] + ex * f;
+      x[q3 + 1] = px[q3 + 1] = home[q3 + 1] + ey * f;
+      x[q3 + 2] = px[q3 + 2] = home[q3 + 2] + ez * f;
+    }
     stepNet(N, Math.min(1 / 30, dt), env);
+    // (all: what is not live as worn (a fitted shirt) eases back onto where his skin carries it once let go)
+    if (this.all) {
+      // (a damped spring: it does not sag under its own weight as worn, and comes back without ringing)
+      const k = 1 - Math.exp(-14 * Math.min(1 / 30, dt));
+      for (let q = 0; q < pts.length; q++) {
+        if (D.live[pts[q]] > 0 || !(L[pts[q]] > 0) || this.holds.has(pts[q])) continue;
+        const q3 = q * 3;
+        for (let c = 0; c < 3; c++) {
+          const v = x[q3 + c] - px[q3 + c];
+          x[q3 + c] += (home[q3 + c] - x[q3 + c]) * k;
+          px[q3 + c] = x[q3 + c] - v * 0.5;
+        }
+      }
+    }
     for (let q = 0; q < pts.length; q++) {
       if (!(L[pts[q]] > 0)) continue;
       const v3 = pts[q] * 3, q3 = q * 3;
@@ -1348,6 +1378,39 @@ export class LiveCloth {
     N.events.length = 0;
     this.cuts++;
     return n;
+  }
+  /**
+   * The live vertex nearest a ray (o, d: world; d unit) within r of it, in its live positions
+   * (this.pos: the last step's) → { v, t (along the ray), dist } or null.
+   */
+  nearest(o, d, r = 0.06) {
+    const P = this.pos;
+    if (!P) return null;
+    let best = null;
+    for (let i = 0; i < this.n; i++) {
+      if (!(this.live[i] > 0)) continue;
+      const ex = P[i * 3] - o[0], ey = P[i * 3 + 1] - o[1], ez = P[i * 3 + 2] - o[2];
+      const t = ex * d[0] + ey * d[1] + ez * d[2];
+      if (t <= 0) continue;
+      const dist = Math.hypot(ex - t * d[0], ey - t * d[1], ez - t * d[2]);
+      if (dist < r && (!best || t + dist * 4 < best.t + best.dist * 4)) best = { v: i, t, dist };
+    }
+    return best;
+  }
+  /** Held by a hand at p (world): the vertex goes there each step and drags the cloth round it (live vertices only). */
+  hold(v, p) {
+    if (!(this.live[v] > 0)) return false;
+    this.holds.set(v, [p[0], p[1], p[2]]);
+    return true;
+  }
+  /** Let go: it falls back by the cloth and its tether to where his skin carries it. */
+  release(v = null) {
+    const N = this.net;
+    for (const k of v == null ? [...this.holds.keys()] : [v]) {
+      this.holds.delete(k);
+      const q = this.id[k];
+      if (N?.held?.has(q)) (N.w0[q] = N.held.get(q)), N.held.delete(q);
+    }
   }
   /** The drape's triangles that are left (its index without the ones cut away), or null: all of them. */
   index() {

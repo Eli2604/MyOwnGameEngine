@@ -75,6 +75,8 @@ export function expandGroup(p) {
     E.forEach((e, k) => {
       e.p = [men[k].slot[0], 0, men[k].slot[2]];
       e.group = name;
+      // (the group's morale, live: the squad AI brings it down and breaks off when it falls: ai/strategy.js)
+      if (G.behaviour.morale?.on) e.moraleLive = G.behaviour.morale;
     });
     out.enemies.push(...E);
   }

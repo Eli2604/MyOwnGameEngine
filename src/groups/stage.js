@@ -29,6 +29,7 @@
 import * as THREE from 'three';
 import { mountGroupsPanel } from './panel.js';
 import { previewWorld, stepGroup } from '../ai/groupBehaviour.js';
+import { moraleLabel } from '../ai/groupMorale.js';
 import { homePolygon } from '../ai/groups.js';
 import { EnemyRenderer } from '../render/enemies.js';
 import { DogRenderer } from '../render/dogs.js';
@@ -344,6 +345,8 @@ export function mountGroups(root, opts = {}) {
       // (in small steps: a flock of sixty stays smooth)
       const n = Math.max(1, Math.ceil(dt / 0.034));
       for (let k = 0; k < n; k++) stepGroup(W, dt / n);
+      const mr = root.querySelector('[data-id="grpMoraleRead"]');
+      if (mr) mr.textContent = W.morale ? `Morale ${moraleLabel(W.morale)}` : '';
     }
     if (W) {
       // (a renderer that fails is said once, not every frame, and stops neither the panel nor the view)

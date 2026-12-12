@@ -545,7 +545,7 @@ the answers and what they change in the roadmap are here.
 | D3 | CC-BY assets | **No: CC0 only** for assets (textures, HDRIs, models, scans, mocap, hair). No credits screen. Code under a permissive licence vendored per D2 keeps its licence file, which is not an on-screen credit |
 | D4 | a real person's scan | **No scan at all** (it is CC-BY, so out under D3): pores and wrinkles procedural |
 | D5 | asset storage | **Everything in the repo** (no LFS, no CDN); keep sizes in check by resolution per tier |
-| D6 | a big NVIDIA GPU | **The user has or will get one**: FEAT-4 (TRELLIS.2, UniRig) can be planned against a local GPU service |
+| D6 | a big NVIDIA GPU | **Not needed for TRELLIS.2 (2026-12-12):** trellis.cpp (MIT, a C++/GGML port, Windows binaries for Vulkan) runs it on the laptop's AMD Radeon 780M as a local service (FEAT-4). UniRig stays NVIDIA-only (CUDA libraries): our own skeleton fitting instead |
 | D7 | offline tools on the laptop | **No installs**: no Blender, MakeHuman, basisu/toktx, gltfpack, Rhubarb, Meshroom. Asset work done in the engine or by node scripts |
 | D8 | non-open free assets out of the repo | **Yes** (implied by D3: Megascans/Fab and Mixamo are not used at all) |
 | D9 | mocap data | **No mocap data** (100STYLE is CC-BY; CMU not used either): hand-made and procedural clips; capture from video (FEAT-3, MediaPipe, Apache-2.0 code) later |
@@ -563,7 +563,7 @@ the answers and what they change in the roadmap are here.
 - **A8:** no KTX2/Basis (no encoder without installs, and none vendored); model optimisation (meshopt-style reindexing, quantisation) in JS; textures at 1K in the repo and 2K/4K only where a tier needs them, as WebP where the browser decodes it.
 - **A9:** leaf atlases from CC0 scans only, or made procedurally.
 - **A10:** no 100STYLE or CMU data: motion matching over the engine's own clips (hand-made and procedural), foot locking and the BVH import kept for clips the user brings; MediaPipe face capture in the Rig stays (code, Apache-2.0).
-- **FEAT-4:** planned against the user's own NVIDIA GPU (D6), still reached through the assistant's tools as an outside service.
+- **FEAT-4:** TRELLIS.2 through trellis.cpp's local server on this laptop (Vulkan, AMD Radeon 780M; D6), reached through the assistant's tools as an outside service; a bigger GPU only makes it faster.
 - **The repo's size (D5, no compression):** each phase that adds textures reports the MB it adds; 2K/4K only for high and ultra.
 
 The questions as they were put:
@@ -646,7 +646,7 @@ the terms come from quotes of the official page).
 | ArmorPaint | texture painting | zlib | yes | — | offline | optional |
 | Instant Meshes | retopology | BSD-3 | yes | — | offline | optional |
 | Blender | DCC | GPL | tool only | — | offline | proposed (D7) |
-| TRELLIS.2 | image → 3D | MIT code and weights (nvdiffrast etc.: NVIDIA licences, to check) | yes | notice | NVIDIA ≥24 GB | already chosen (D6) |
+| TRELLIS.2 | image → 3D | MIT code and weights; through trellis.cpp (MIT, no nvdiffrast); its image encoder DINOv3 under Meta's own licence (to check) | yes | notice | any Vulkan GPU (780M: test 2026-12-12) | already chosen (D6) |
 | Spark (World Labs) | Gaussian splats | MIT | yes | notice | WebGL2, three ≥0.180 | later (scanned backdrops) |
 
 **Red flags (not to use, or only with care).**

@@ -1,0 +1,109 @@
+/**
+ * How an object of the library moves, set on its entry (📦 Objects › Physics › Motion; the assistant's
+ * rigObject and setObjectWind, editor/assistantGenerate.js): a skeleton fitted to it (objects/rigFit.js:
+ * a camel that walks as a horse does) or its sway in the wind (objects/wind.js: a palm's trunk and
+ * leaves). Read from its mesh as the world places it (render/importedModels.js). In a browser.
+ */
+import { normalizeEntry } from '../models/modelLibrary.js';
+import { loadImportedModel } from '../render/importedModels.js';
+import { fitQuadruped, rigWeights, rigSummary, turnY } from './rigFit.js';
+import { meshesWind, normalizeWind, WIND_MODES } from './wind.js';
+import { normalizePhys, normalizeKind, partWindOf, movesByParts } from './partPhysics.js';
+
+/** Its meshes as the world places them: [{ wp (xyz, one frame), uv, map, colors, tint, name }]. */
+async function placedMeshes(id) {
+  const THREE = await import('three');
+  const g = await loadImportedModel(id);
+  g.updateMatrixWorld(true);
+  const out = [];
+  const v = new THREE.Vector3();
+  g.traverse((m) => {
+    if (!m.isMesh) return;
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+    const p = geo.getAttribute('position');
+    const wp = new Float32Array(p.count * 3);
+    for (let k = 0; k < p.count; k++) v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld).toArray(wp, k * 3);
+    const b = m.material;
+    out.push({ wp, uv: geo.getAttribute('uv'), map: b?.map, colors: b?.vertexColors ? geo.getAttribute('color') : null, tint: b?.color && !b.map ? [b.color.r * 255, b.color.g * 255, b.color.b * 255] : null, name: b?.name ?? '' });
+  });
+  if (!out.length) throw new Error('It has no mesh to read.');
+  return out;
+}
+
+/**
+ * Fit a four-legged skeleton to it and keep it on its entry. o: { forward ('+x' | '-x' | '+z' | '-z':
+ * where its head is; else found), like ('horse' …: how it moves), height (m: its size as an animal) }.
+ * → { entry, rig, summary }.
+ */
+export async function rigObject(store, id, o = {}) {
+  const E = await store.get(id);
+  if (!E) throw new Error(`No object ${id} in the library.`);
+  const list = await placedMeshes(id);
+  const n = list.reduce((s, x) => s + x.wp.length, 0);
+  const pos = new Float32Array(n);
+  let k = 0;
+  for (const x of list) pos.set(x.wp, k), (k += x.wp.length);
+  const rig = fitQuadruped(pos, o);
+  const share = rigSummary(rigWeights(turnY(pos, rig.yaw).map((v) => v * rig.scale), rig));
+  const entry = await store.save(normalizeEntry({ ...E, rig }));
+  const pct = (v) => `${Math.round(v * 100)} %`;
+  return {
+    entry,
+    rig,
+    share,
+    summary: `${E.name}: rigged as a four-legged animal (moves as a ${rig.like}): its head towards ${rig.forward}, ${rig.height.toFixed(2)} m high, ${rig.length.toFixed(2)} m long, shoulder ${rig.shoulder.toFixed(2)} m; its vertices go with its legs ${pct(share.legs)}, body ${pct(share.body)}, neck ${pct(share.neck)}, head ${pct(share.head)}, tail ${pct(share.tail)}. Placed, it is an animal with it as its body.`,
+  };
+}
+
+/** Its rig taken off (a still object again). → its entry. */
+export async function unrigObject(store, id) {
+  const E = await store.get(id);
+  if (!E) throw new Error(`No object ${id} in the library.`);
+  const { rig: _r, ...rest } = E;
+  return store.save(normalizeEntry(rest));
+}
+
+/**
+ * How it sways in the wind (objects/wind.js), kept on its entry: wind { leaves ('colour' | 'height' |
+ * 'parts' | 'none'), strength, leafFrom }, parts { name: a role ('trunk', 'leaves', 'glass'…) | 'none' |
+ * { role, wind, stiffness, hit } } (its parts' physics: objects/partPhysics.js), kind (a plant, a vehicle…).
+ * → { entry, summary }.
+ */
+export async function setObjectWind(store, id, wind, parts = null, kind = null) {
+  const E = await store.get(id);
+  if (!E) throw new Error(`No object ${id} in the library.`);
+  let P = E.parts;
+  if (parts) {
+    const names = E.parts.map((p) => p.name);
+    for (const w of Object.keys(parts)) if (!names.some((nm) => nm === w || nm.toLowerCase() === w.toLowerCase())) throw new Error(`No part "${w}" (its parts: ${names.join(', ')}).`);
+    P = E.parts.map((p) => {
+      const k = Object.keys(parts).find((w) => w === p.name || w.toLowerCase() === p.name.toLowerCase());
+      if (!k) return p;
+      const { wind: _w, phys: _p, ...rest } = p;
+      const v = parts[k];
+      if (v === 'none' || v == null) return rest;
+      const phys = normalizePhys(typeof v === 'string' ? { role: v } : v);
+      return phys ? { ...rest, phys } : rest;
+    });
+  }
+  // (wind undefined: as it was; null or 'none': still as a whole, its parts as they are)
+  const W = wind === undefined ? normalizeWind(E.wind) : wind === null || wind?.leaves === 'none' ? null : normalizeWind({ ...(E.wind ?? {}), ...wind });
+  const { wind: _old, ...rest } = E;
+  const entry = await store.save(normalizeEntry({ ...rest, parts: P, ...(W ? { wind: W } : {}), ...(normalizeKind(kind) ? { kind } : {}) }));
+  if (!W && movesByParts(entry)) {
+    const moving = entry.parts.filter((p) => partWindOf(p)).map((p) => `${p.name.replace(/^object \/ /, '')} (${p.phys?.role ?? p.wind})`);
+    return { entry, summary: `${E.name}: its parts in the wind: ${moving.join(', ')}.` };
+  }
+  if (!W) return { entry, summary: `${E.name}: still in the wind.` };
+  // (the summary counts its vertices: when its files aren't in this browser the change still stands)
+  let list;
+  try { list = await placedMeshes(id); } catch { return { entry, summary: `${E.name}: sways in the wind (${WIND_MODES[W.leaves]}, strength ${W.strength}).` }; }
+  const partWind = Object.fromEntries(entry.parts.filter((p) => partWindOf(p)).map((p) => [String(p.name).replace(/^object \/ /, ''), partWindOf(p)]));
+  const R = meshesWind(list.map((x) => ({ ...x, part: partWind[x.name] })), W);
+  const pct = (v) => `${Math.round(v * 100)} %`;
+  return {
+    entry,
+    leaves: R.summary.leaves,
+    summary: `${E.name}: sways in the wind (${WIND_MODES[W.leaves]}, strength ${W.strength}): leaves ${pct(R.summary.leaves)} of its vertices, moving ${pct(R.summary.moving)}${W.leaves === 'parts' && !Object.keys(partWind).length ? ': no part is marked trunk or leaves yet (parts)' : ''}.`,
+  };
+}

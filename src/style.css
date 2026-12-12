@@ -2386,3 +2386,7 @@ body.assistantOn :is(#props, .ed-props) {
   white-space: nowrap;
   flex: none;
 }
+
+/* the item shown's Duplicate, Rename, Delete at the head of its module's second row (editor.js libActs) */
+.toolrow > .libActs { display: inline-flex; gap: 4px; margin-right: 10px; padding-right: 10px; border-right: 1px solid rgba(255, 255, 255, 0.15); }
+.toolrow > .libActs:empty { display: none; }

@@ -28,6 +28,10 @@ export const OBJECT_BRUSHES = { ...BRUSHES, mask: { label: 'Mask', note: 'the br
 
 const HIST = 16;
 
+/** The order of every undo step (the mesh's here, an object's settings: objects/panel.js): Ctrl+Z takes the latest of either. */
+let UNDO_SEQ = 0;
+export const nextUndoSeq = () => ++UNDO_SEQ;
+
 export class MeshSculpt {
   constructor(mesh, { subdivide = true, layers = null } = {}) {
     this.mesh = mesh;
@@ -181,7 +185,7 @@ export class MeshSculpt {
   }
   /** (a step of the undo: the mesh, the mask and the layers as they are; doc: the layers' own step with it) */
   push(doc = false, kind = '') {
-    this.undoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc, kind });
+    this.undoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc, kind, seq: nextUndoSeq() });
     if (this.undoStack.length > HIST) this.undoStack.shift();
     this.redoStack.length = 0;
   }
@@ -207,7 +211,7 @@ export class MeshSculpt {
   undo() {
     const s = this.undoStack.pop();
     if (!s) return false;
-    this.redoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc: s.doc, kind: s.kind });
+    this.redoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc: s.doc, kind: s.kind, seq: s.seq });
     if (s.doc) s.layers?.doc.undo();
     this.restore(s);
     return true;
@@ -215,7 +219,7 @@ export class MeshSculpt {
   redo() {
     const s = this.redoStack.pop();
     if (!s) return false;
-    this.undoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc: s.doc, kind: s.kind });
+    this.undoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc: s.doc, kind: s.kind, seq: s.seq });
     if (s.doc) s.layers?.doc.redo();
     this.restore(s);
     return true;

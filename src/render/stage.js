@@ -279,6 +279,7 @@ class EditorStage {
     this.fill.dispose();
     this.life.free();
     this.renderer.dispose();
+    if (this.renderer.domElement?.dataset) this.renderer.domElement.dataset.released = '1'; // (ui/pageLife.js watchGpuContext: on purpose)
     this.renderer.forceContextLoss();
   }
 }

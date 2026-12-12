@@ -1,5 +1,5 @@
 // (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
-import { installPageLife, releaseRenderer } from './ui/pageLife.js';
+import { installPageLife, releaseRenderer, watchGpuContext } from './ui/pageLife.js';
 import { loadMark, loadHas, loadReset, loadTimes, loadStart } from './ui/loadTimes.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
@@ -198,8 +198,13 @@ function zoneDesc(name) {
   // residents and traffic), within, how it is exposed; without it a city walked or driven into over a border, or run as
   // a neighbour, had no residents and no traffic. Not its group or origin: the railway and the terminal are attached
   // by main.js to the place that runs, and a city entered so has no commuters; PLAN3 GF)
+  // (its settings first: settingsOf fills in an indoor place's own weather (zd.weather a new object) the first
+  // time; taken after it, the first description (the prebuild's want) had the bare one and every later one the
+  // full one, so the world built ahead was refused at the door (prebuild.take: another signature) and the HQ
+  // corridor voxelised again on the main thread as you went in)
+  const weather = settingsOf(zd);
   const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects };
-  return { name: zd.name, world: zd.world, objects: zd.objects, weather: settingsOf(zd), exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, within: zd.within, zone: name, zones: { [name]: zone } };
+  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, within: zd.within, zone: name, zones: { [name]: zone } };
 }
 
 /** Where you are: the current zone, or the scene. */
@@ -700,6 +705,10 @@ function updateProxies(now = false, light = false) {
     for (const [name, z] of Object.entries(scene.zones ?? {})) {
       if (z.within === scene.zone && z.indoor && !zoneSims[name]) prebuild.want(name, zoneDesc(name), 5000);
     }
+  // (and the other way: opened inside one (?scenario=hallwaySprinklers: the HQ corridor), the place it is in
+  // built ahead too, so its door out does not voxelise the whole camp island on the main thread, 3-5 s)
+  const within = scene.zones?.[scene.zone]?.indoor ? scene.zones[scene.zone].within : null;
+  if (!light && within && scene.zones[within] && !zoneSims[within]) prebuild.want(within, zoneDesc(within), 5000);
   const here = scene.zones?.[scene.zone]?.origin;
   if (!here) return view.proxies.update([]);
   const list = [];
@@ -2530,6 +2539,8 @@ document.addEventListener('visibilitychange', () => {
  * cache, the page loads again.
  */
 let pageGone = false;
+// (the view's GPU context lost, e.g. to TRELLIS on a shared-memory GPU: said over the view, with a Reload)
+watchGpuContext();
 installPageLife({
   teardown: () => {
     pageGone = true;

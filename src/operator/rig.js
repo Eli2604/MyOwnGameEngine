@@ -80,6 +80,7 @@ import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature,
 import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
+import { cachedParts, keepPart } from './sculptCache.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
 import { workers } from '../ui/workers.js';
@@ -4396,8 +4397,10 @@ export function sculptParts(names, H, { onProgress, sync = false } = {}) {
     const P = sculptState.pending;
     for (const n of names) P.set(key(n), { t0: nowMs(), last: nowMs(), p: 0, tries: 0, where: 'queued' });
     let finished = false;
-    const done = (d) => {
+    const done = (d, kept = false) => {
       if (finished || !d || results[d.n]) return;
+      // (sculpted: kept in this browser for the next visit, operator/sculptCache.js)
+      if (!kept) keepPart(key(d.n), d);
       results[d.n] = d;
       P.delete(key(d.n));
       onProgress?.(d.n, 1);
@@ -4478,6 +4481,21 @@ export function sculptParts(names, H, { onProgress, sync = false } = {}) {
       }
       w.postMessage({ list: list.map((n) => ({ n, h: H[n] })) });
     };
+    // the parts kept in this browser from an earlier visit first (none in Node, sync): only the rest sculpted
+    const start = (todo) => {
+      if (!todo.length) return;
+      dealOut(todo);
+    };
+    if (sync) return void start(names);
+    cachedParts(names.map(key)).then(
+      (got) => {
+        const todo = [];
+        names.forEach((n, i) => (got[i] ? done({ ...got[i], n }, true) : todo.push(n)));
+        start(todo);
+      },
+      () => start(names),
+    );
+    function dealOut(names) {
     const pool = Math.max(1, Math.min(4, names.length, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2));
     // each worker its own list, the heaviest parts dealt first to the lightest list: a worker goes
     // from one part to the next by itself (the page's thread, busy building the scene, used to hand
@@ -4489,6 +4507,7 @@ export function sculptParts(names, H, { onProgress, sync = false } = {}) {
       L.w += SCULPT_COST[n] ?? 1;
     }
     for (const L of lists) if (L.names.length) run(L.names, 0);
+    }
   });
 }
 /** Roughly what each part costs to sculpt (s, one thread: dealing them out evenly). */

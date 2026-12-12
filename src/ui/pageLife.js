@@ -103,11 +103,17 @@ export function releaseRenderer(renderer) {
   } catch {
     // (disposed already)
   }
+  markReleased(renderer);
   try {
     renderer.forceContextLoss?.();
   } catch {
     // (lost already)
   }
+}
+/** A renderer whose context is let go on purpose (watchGpuContext says nothing of it). */
+export function markReleased(renderer) {
+  const c = renderer?.domElement;
+  if (c?.dataset) c.dataset.released = '1';
 }
 
 /**
@@ -144,4 +150,60 @@ export function installPageLife(o = {}, win = globalThis.window) {
 if (typeof window !== 'undefined') {
   trackWorkers();
   trackAudio();
+}
+
+/**
+ * The view's GPU context lost (the browser takes it back when the GPU runs out of memory or resets: another
+ * program on the GPU, e.g. TRELLIS.2 making a model on an integrated GPU that shares 4 GB). three.js asks for
+ * it back and rebuilds what it drew when it comes; till then, and if it never does (a browser that blocked
+ * the page's 3D after a reset), the view would stay black without a word. This says so, over the canvas:
+ * what happened, that the panes still work (save the scene: File › Save), and a Reload.
+ * Every canvas of the page: one listener on the window (capture: the events don't bubble).
+ * Returns { lost: () => the canvases lost now, remove() }.
+ */
+export function watchGpuContext(win = globalThis.window, { reloadAfter = 5000, reload = () => win.location.reload() } = {}) {
+  if (!win?.addEventListener) return { lost: () => [], remove() {} };
+  const doc = win.document;
+  const lost = new Map();
+  const note = (canvas) => {
+    const r = canvas.getBoundingClientRect?.() ?? { left: 0, top: 0, width: 400, height: 200 };
+    const el = doc.createElement('div');
+    el.className = 'gpu-lost';
+    el.setAttribute('role', 'alert');
+    Object.assign(el.style, { position: 'fixed', left: `${r.left + r.width / 2}px`, top: `${r.top + r.height / 2}px`, transform: 'translate(-50%, -50%)', maxWidth: '440px', padding: '14px 18px', background: 'rgba(20, 22, 28, 0.94)', color: '#e8e8e8', border: '1px solid #c84', borderRadius: '8px', font: '13px/1.45 system-ui, sans-serif', zIndex: 2147483000, boxShadow: '0 4px 24px rgba(0,0,0,0.5)' });
+    el.innerHTML = '<b>The view lost the GPU.</b><br>The browser took back its graphics memory (another program used the GPU, e.g. a 3D model being made by TRELLIS). It is asked back: the view returns by itself if the browser allows it. The panes still work: save your scene first (File › Save), then <button type="button" class="gpu-lost-reload" style="margin-top:6px">Reload</button><span class="gpu-lost-wait"> (waiting…)</span>';
+    el.querySelector('.gpu-lost-reload').addEventListener('click', () => reload());
+    doc.body.append(el);
+    const t = setTimeout(() => {
+      const w = el.querySelector('.gpu-lost-wait');
+      if (w) w.textContent = ' — it hasn’t come back by itself.';
+    }, reloadAfter);
+    return { el, t };
+  };
+  const onLost = (e) => {
+    const c = e.target;
+    // (let go on purpose: a module closed, the page gone; or no longer shown)
+    if (!c || lost.has(c) || c.dataset?.released || c.isConnected === false) return;
+    e.preventDefault?.(); // (asked back: three.js's renderer does the same)
+    console.warn('The view lost its WebGL context', e.statusMessage ?? '');
+    lost.set(c, note(c));
+  };
+  const onRestored = (e) => {
+    const n = lost.get(e.target);
+    if (!n) return;
+    clearTimeout(n.t);
+    n.el.remove();
+    lost.delete(e.target);
+  };
+  win.addEventListener('webglcontextlost', onLost, true);
+  win.addEventListener('webglcontextrestored', onRestored, true);
+  return {
+    lost: () => [...lost.keys()],
+    remove() {
+      win.removeEventListener('webglcontextlost', onLost, true);
+      win.removeEventListener('webglcontextrestored', onRestored, true);
+      for (const n of lost.values()) (clearTimeout(n.t), n.el.remove());
+      lost.clear();
+    },
+  };
 }

@@ -430,6 +430,14 @@ test('GA: a pane resized and moved: its place and size kept per module, the host
   const m = mk();
   registerPane(m, { module: 'groups', id: 'tl', label: 'Timeline', side: 'bottom', sides: ['bottom', 'float'] });
   assert.equal(PA.movePane('groups', 'tl', { side: 'left' }), false);
+  // its size: kept from one side to the other; not carried to the bottom (a width is not a height)
+  PA.movePane('groups', 'members', { side: 'left' });
+  PA.resizePane('groups', 'members', 500);
+  PA.movePane('groups', 'members', { side: 'right' });
+  assert.equal(PA.paneState('groups', 'members').size, 500, 'left → right: as wide');
+  PA.movePane('groups', 'members', { side: 'bottom' });
+  assert.equal(PA.paneState('groups', 'members').size ?? null, null, 'to the bottom: its own height');
+  PA.movePane('groups', 'members', { side: 'left' });
   // Reset layout: where they were, as wide, the CSS's again
   resetPanes('groups');
   assert.equal(PA.paneState('groups', 'members').side, 'left');
@@ -494,4 +502,22 @@ test('GA: the Groups’ members change places (a figure dragged on the stage ont
   menu.querySelectorAll('.ctxItem').find((b) => b.dataset.label === '↓ A place back').click();
   assert.deepEqual(M(), [['Officer', 1], ['Foot soldier', 1], ['Medic', 1], ['Foot soldier', 1]]);
   P.dispose();
+});
+
+test('a module’s display options (not panes): in the View menu, chosen there', async () => {
+  const PA = await import('../src/ui/panes.js');
+  let view = 'shaded';
+  const told = [];
+  const off = PA.onPanes((e) => told.push(e));
+  PA.registerViewOptions('objects', () => [{ title: 'Display (Z)', items: ['shaded', 'wire'].map((k) => ({ key: k, label: k, on: view === k, select: () => (view = k) })) }]);
+  const G = PA.viewOptionsOf('objects');
+  assert.equal(G[0].title, 'Display (Z)');
+  assert.deepEqual(G[0].items.map((i) => i.on), [true, false]);
+  G[0].items[1].select();
+  assert.deepEqual(PA.viewOptionsOf('objects')[0].items.map((i) => i.on), [false, true]);
+  assert.ok(told.some((e) => e.viewOptions), 'the View menu told');
+  assert.deepEqual(PA.viewOptionsOf('scene'), []);
+  PA.registerViewOptions('objects', null);
+  assert.deepEqual(PA.viewOptionsOf('objects'), []);
+  off?.();
 });

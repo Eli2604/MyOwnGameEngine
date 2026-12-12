@@ -35,6 +35,7 @@
 import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon } from '../ai/groups.js';
 import { KINDS, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../ai/agents.js';
 import { SQUAD_TREE } from '../ai/squadSkills.js';
+import { MORALE_CAUSES } from '../ai/groupMorale.js';
 import { openOverlay, setOverlaySection } from '../ui/overlay.js';
 import { mk, slider as rangeRow } from '../ui/dom.js';
 import { registerPane, typing } from '../ui/panes.js';
@@ -527,6 +528,19 @@ export function mountGroupsPanel(root, o = {}) {
       to.append(slider('Flee: alarmed at (m)', B.flee.at, 1, 120, 1, (v) => ((B.flee.at = v), touch())));
       to.append(slider('Flee: calm again at (m)', B.flee.to, 2, 200, 1, (v) => ((B.flee.to = v), touch())));
     }
+    // its morale (ai/groupMorale.js): what brings it down, where it breaks and flees, where it rallies
+    const Mo = B.morale;
+    to.append(check('Morale (they break and flee when it falls)', Mo.on, (v) => ((Mo.on = v), touch(), draw()), 'grpMorale'));
+    if (Mo.on) {
+      const pc = (v) => Math.round(v * 100);
+      to.append(slider('Morale at the start (%)', pc(Mo.start), 5, 100, 5, (v) => ((Mo.start = v / 100), touch()), 'grpMoraleStart'));
+      to.append(slider('Breaks and flees below (%)', pc(Mo.breakAt), 0, 90, 5, (v) => ((Mo.breakAt = v / 100), (Mo.rallyAt = Math.max(Mo.rallyAt, Mo.breakAt + 0.05)), touch(), draw()), 'grpMoraleBreak'));
+      to.append(slider('Rallies again at (%)', pc(Mo.rallyAt), 5, 100, 5, (v) => ((Mo.rallyAt = Math.max(v / 100, Mo.breakAt + 0.05)), touch()), 'grpMoraleRally'));
+      to.append(slider('Comes back when quiet (% a minute)', Math.round(Mo.recover * 6000), 0, 120, 1, (v) => ((Mo.recover = v / 6000), touch()), 'grpMoraleRecover'));
+      to.append(mk('div', 'sub', 'What brings it down (× its weight: 0 not at all, 1 as usual)'));
+      const BASE = { losses: 0.6, leaderDown: 0.25, outnumbered: 0.03, underFire: 0.04, blasts: 0.08 };
+      for (const [c, label] of Object.entries(MORALE_CAUSES)) to.append(slider(label, +(Mo.k[c] / BASE[c]).toFixed(2), 0, 3, 0.05, (v) => ((Mo.k[c] = +(v * BASE[c]).toFixed(3)), touch()), `grpMoraleK-${c}`));
+    }
     if (B.mode === 'tactics' || B.mode === 'crew' || B.mode === 'patrol') {
       to.append(mk('div', 'lab', 'Tactics: what the team has drilled together (its skill tree as a group)'));
       for (const D of Object.values(SQUAD_TREE)) {
@@ -650,7 +664,10 @@ export function mountGroupsPanel(root, o = {}) {
   const pause = btn('⏸', () => o.preview?.pause?.(), 'Pause', '', 'grpPause');
   const reset = btn('↺ Reset', () => o.preview?.reset?.(), 'Back in formation', '', 'grpReset');
   const threat = btn('⚠ Threat', () => o.preview?.threat?.(), 'A threat comes near them (do they flee?)', '', 'grpThreat');
-  strip.append(play, pause, reset, threat);
+  // (its morale in the preview, as it goes: ai/groupMorale.js)
+  const moraleRead = mk('span', 'readout', '');
+  moraleRead.dataset.id = 'grpMoraleRead';
+  strip.append(play, pause, reset, threat, moraleRead);
 
   function section(k) {
     if (!GROUP_SECTIONS.some((s) => s[0] === k)) return;

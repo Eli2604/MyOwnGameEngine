@@ -104,7 +104,8 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
     transform: { scale: 1, up: 'y', rot: [0, 0, 0], pivot: entry?.transform?.pivot ?? 'base' },
     collision: entry?.collision ?? { mode: 'voxels', cell: cellFor(B.size) },
     // (a region's look, PLAN3 FZ: kept with its part; drawn here and in the world, objects/looks.js)
-    parts: mesh.regions.map((r) => ({ name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}) })),
+    // (its physics, FEAT-165: the part's role, wind, stiffness, what a hit does; objects/partPhysics.js)
+    parts: mesh.regions.map((r) => ({ name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}), ...(r.phys ? { phys: r.phys } : {}) })),
     rev: (entry?.rev ?? 0) + 1,
   });
   E.shape = computeShape(root, E, meshParts(root)).shape;
@@ -138,7 +139,7 @@ export async function loadDesign(store, id) {
       const part = E.parts[k];
       const n = named[k];
       const layers = part?.layers ?? n?.layers ?? null;
-      return { name: n?.name ?? String(part?.name ?? r.name).replace(/^object \/ /, ''), color: n?.color ?? part?.color ?? r.color, material: part?.material ?? n?.material ?? r.material, ...(n?.map ? { map: n.map } : {}), ...(n?.maps ? { maps: n.maps } : {}), ...(n?.tex ? { tex: n.tex } : {}), ...(part?.look ? { look: part.look } : n?.look ? { look: n.look } : {}), ...(layers?.length ? { layers: normalizeLayers(layers) } : {}) };
+      return { name: n?.name ?? String(part?.name ?? r.name).replace(/^object \/ /, ''), color: n?.color ?? part?.color ?? r.color, material: part?.material ?? n?.material ?? r.material, ...(n?.map ? { map: n.map } : {}), ...(n?.maps ? { maps: n.maps } : {}), ...(n?.tex ? { tex: n.tex } : {}), ...(part?.look ? { look: part.look } : n?.look ? { look: n.look } : {}), ...(layers?.length ? { layers: normalizeLayers(layers) } : {}), ...(part?.phys ? { phys: part.phys } : {}) };
     });
     // (glTF's v runs down the image: back to three.js's)
     if (m.uv) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
@@ -153,7 +154,7 @@ export async function loadDesign(store, id) {
     // (its other maps kept too, each in its slot: normal, roughness (+ metalness, glTF's), occlusion, emissive)
     const slots = m.uv ? await regionSlotMaps(root, files, m.materials) : [];
     delete m.materials;
-    m.regions = m.regions.map((r, k) => ({ ...r, material: E.parts[k]?.material ?? r.material, ...(maps[k] ? { map: maps[k] } : {}), ...(slots[k] ? { maps: slots[k] } : {}), ...(E.parts[k]?.look ? { look: E.parts[k].look } : {}), ...(E.parts[k]?.layers?.length ? { layers: normalizeLayers(E.parts[k].layers) } : {}) }));
+    m.regions = m.regions.map((r, k) => ({ ...r, material: E.parts[k]?.material ?? r.material, ...(maps[k] ? { map: maps[k] } : {}), ...(slots[k] ? { maps: slots[k] } : {}), ...(E.parts[k]?.look ? { look: E.parts[k].look } : {}), ...(E.parts[k]?.layers?.length ? { layers: normalizeLayers(E.parts[k].layers) } : {}), ...(E.parts[k]?.phys ? { phys: E.parts[k].phys } : {}) }));
     if (!maps.some(Boolean) && !slots.some(Boolean)) m.uv = null;
     else if (uvFlipFor(files)) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
   }

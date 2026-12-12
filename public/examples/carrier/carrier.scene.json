@@ -1912,9 +1912,9 @@
         "exposure": "indoor",
         "world": {
          "size": [
-          17,
+          14,
           4.2,
-          7.6
+          8
          ],
          "h": 0.1
         },
@@ -1938,19 +1938,21 @@
          {
           "type": "hallway",
           "params": {
+           "length": 12,
+           "roomDepth": 3,
            "sprinklers": true,
            "exitTo": "..",
            "exitLabel": "Door: out to the base"
           },
-          "x": 9.5,
-          "z": 2
+          "x": 7,
+          "z": 2.4
          }
         ],
         "within": "camp",
         "box": [
-         -8.5,
+         -7,
          4.4,
-         192.7
+         192.5
         ]
        }
       ]
@@ -2401,8 +2403,8 @@
        "crownRadius": 1.7,
        "seed": 31
       },
-      "x": 76,
-      "z": 40,
+      "x": 87.5,
+      "z": 44,
       "y": "auto"
      },
      {
@@ -2470,9 +2472,9 @@
     "exposure": "indoor",
     "world": {
      "size": [
-      17,
+      14,
       4.2,
-      7.6
+      8
      ],
      "h": 0.1
     },
@@ -2496,19 +2498,21 @@
      {
       "type": "hallway",
       "params": {
+       "length": 12,
+       "roomDepth": 3,
        "sprinklers": true,
        "exitTo": "..",
        "exitLabel": "Door: out to the base"
       },
-      "x": 9.5,
-      "z": 2
+      "x": 7,
+      "z": 2.4
      }
     ],
     "within": "camp",
     "box": [
-     -8.5,
+     -7,
      4.4,
-     192.7
+     192.5
     ]
    }
   }

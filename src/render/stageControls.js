@@ -3,9 +3,11 @@
  * view moves the same in each (the same buttons, damping, zoom and limits), and one rule for framing
  * the view between the docks that are open (a dock folded to its tab gives the view its room).
  *
- *   stageOrbit(camera, dom, { min, max, brush })   OrbitControls: left drag turns, right drag pans,
- *       the wheel zooms to the target, damped; never under the ground; min / max distance (m). brush: the left button is a brush's
- *       (the Objects' sculpting): the right turns, the middle pans.
+ *   stageOrbit(camera, dom, { min, max })   OrbitControls: left drag turns, right drag pans, the
+ *       middle and the wheel zoom to the target, damped; never under the ground; min / max distance (m).
+ *       The same buttons in every stage.
+ *   leftForTool(controls, dom, wants)   a left press a tool wants (wants(e): a brush on the object, a
+ *       pick, a cut: the Objects') is the tool's, the view still; any other left drag turns the view.
  *   frameBetweenDocks(camera, stage, docks, w, h)   the picture moved over to the free part between
  *       the docks on the screen (their boxes measured), the subject framed in it.
  */
@@ -25,8 +27,25 @@ export function stageOrbit(camera, dom, { min = 1, max = 45, brush = false } = {
   c.minDistance = min;
   c.maxDistance = max;
   c.maxPolarAngle = STAGE_ORBIT.polar;
-  c.mouseButtons = brush ? { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE } : { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+  // (brush: kept for the callers; the buttons are the same everywhere: a tool takes its left presses by leftForTool)
+  void brush;
+  c.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   return c;
+}
+
+/** A left press a tool wants is the tool's (the orbit off until the button is let go); others turn the view. */
+export function leftForTool(controls, dom, wants) {
+  const on = () => (controls.enabled = true);
+  dom.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.button !== 0 || !wants(e)) return;
+      controls.enabled = false;
+      globalThis.addEventListener?.('pointerup', on, { once: true });
+      globalThis.addEventListener?.('pointercancel', on, { once: true });
+    },
+    { capture: true },
+  );
 }
 
 /**

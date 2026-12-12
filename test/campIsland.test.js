@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene, placeBoxes, openScenario } from '../src/scenarios.js';
-import { CAMP_AT, PAD_TOP, campDeployPoint, CAMP_ISLAND_SEA, HQ_AT, HQ_PLACE, HELIPAD_AT, GATE_AT } from '../src/campIsland.js';
+import { CAMP_AT, PAD_TOP, campDeployPoint, CAMP_ISLAND_SEA, HQ_AT, HQ_PLACE, HELIPAD_AT, GATE_AT, CAMP_ISLAND_TERRAIN, CAMP_ISLAND_CENTRE } from '../src/campIsland.js';
+import { campIslandLayout } from '../src/models/campIsland.js';
 import { buildWorld, createSimulation, spawnFloor } from '../src/sim/createSimulation.js';
 import { traceVoxels } from '../src/ai/sight.js';
 import { MATERIALS } from '../src/sim/materials.js';
@@ -105,6 +106,48 @@ test('the landing ground behind the ridge: the walk-in start, out of sight of th
   assert.ok(crest[1] > PAD_TOP + 5, `a ridge between (${crest[1].toFixed(1)} m)`);
   assert.ok(!blocked(top, eye), 'the landing seen from the crest');
   assert.ok(!blocked(top, [CAMP_AT[0] + 12.5, PAD_TOP + 1.6, CAMP_AT[1]]), 'the round seen from the crest');
+});
+
+test('the camp island trees: off the pad (on the ridge and by the landing), their crowns in leaf at its 0.5 m voxels', () => {
+  const L = campIslandLayout(CAMP_ISLAND_TERRAIN);
+  const [CX, CZ] = CAMP_ISLAND_CENTRE;
+  const trees = zone.objects.filter((o) => o.type === 'tree');
+  assert.ok(trees.length >= 4);
+  for (const t of trees) assert.ok(!L.inPad(t.x - CX, t.z - CZ), `the ${t.params.species} at ${t.x}, ${t.z}: not on the base's pad`);
+  // (at 0.5 m the twigs took every voxel of a crown and it was drawn bare: models/tree.js foliageOverTwigs)
+  for (const t of trees) {
+    const { world: w } = buildWorld({ world: { size: [12, 12, 12], h: zone.world.h, ground: 'none' }, objects: [{ type: 'tree', params: t.params, x: 6, z: 6 }] });
+    const n = {};
+    for (let k = 0; k < w.solidCount; k++) {
+      const m = MATERIALS[w.mat[w.solids[k]]].name;
+      n[m] = (n[m] ?? 0) + 1;
+    }
+    const leaf = (n.leaves ?? 0) + (n.needles ?? 0);
+    assert.ok(leaf >= 40 && leaf > 0.3 * w.solidCount, `the ${t.params.species}'s crown: ${JSON.stringify(n)}`);
+  }
+});
+
+test("the headquarters' corridor place fits the building: its box on the building's footprint, the corridor inside its walls", () => {
+  const hq = zone.objects.find((o) => o.type === 'hqBuilding');
+  const place = hq.children.find((c) => c.type === 'place');
+  const { width, depth } = hq.params;
+  // the place's box (the overview's, where clicking it takes you in) is the building's footprint, no more
+  const box = placeBoxes(sc).find((b) => b.name === HQ_PLACE);
+  assert.ok(Math.abs(box.max[0] - box.min[0] - width) < 1e-9 && Math.abs(box.max[2] - box.min[2] - depth) < 1e-9, `box ${box.max[0] - box.min[0]} x ${box.max[2] - box.min[2]} on a ${width} x ${depth} building`);
+  const [cx, cz] = [(box.min[0] + box.max[0]) / 2 - zone.origin[0], (box.min[2] + box.max[2]) / 2 - zone.origin[2]];
+  assert.ok(Math.abs(cx - hq.x) < 1e-9 && Math.abs(cz - hq.z) < 1e-9, 'centred on the building');
+  // built: what is in it (the corridor, its offices) within the building's walls (0.3 m)
+  const w = buildWorld({ world: place.world, objects: place.objects }).world;
+  const mn = [Infinity, Infinity], mx = [-Infinity, -Infinity];
+  for (let k = 0; k < w.solidCount; k++) {
+    const c = w.coords(w.solids[k]);
+    if (c[1] === 0) continue; // (the ground layer)
+    for (const [a, i] of [[0, 0], [1, 2]]) {
+      mn[a] = Math.min(mn[a], c[i] * w.h);
+      mx[a] = Math.max(mx[a], (c[i] + 1) * w.h);
+    }
+  }
+  assert.ok(mn[0] >= 0.3 - 1e-6 && mx[0] <= width - 0.3 + 1e-6 && mn[1] >= 0.3 - 1e-6 && mx[1] <= depth - 0.3 + 1e-6, `the corridor ${mn.map((v) => v.toFixed(1))}..${mx.map((v) => v.toFixed(1))} inside the ${width} x ${depth} m building`);
 });
 
 test('the military base round the camp: blast walls with a gate, the headquarters (its corridor a place inside), barracks, a helipad, a vehicle park', LONG, () => {

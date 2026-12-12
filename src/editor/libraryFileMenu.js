@@ -314,6 +314,9 @@ export class LibraryFileMenu {
             summary: itemSummary(kind, it),
             thumbnailUrl: kind === 'object' && it.thumb ? it.thumb : svgUrl(itemThumbnail(kind, it)),
           }));
+          // (the Rig's: whatever else it rigs, after the agents: its rig objects, every dog breed, species and
+          // stand-in vehicle, the rigged objects of 📦 Objects: rig/objects.js; opened on the Rig)
+          if (kind === 'agent') projects.push(...(await me.rigOthers()));
           const categories = [...new Set(projects.map((p) => p.category))];
           return { categories, projects };
         },
@@ -322,7 +325,7 @@ export class LibraryFileMenu {
           title: `Open ${e.title}: into your ${K.plural}`,
           acts: [el('button', { title: `Into your ${K.plural}, opened in the module`, onclick: go(() => me.openExample(kind, e.id)) }, '⤒ Open')],
         }),
-        yourCard: (e, go) => ({
+        yourCard: (e, go) => (e.rig ? { open: go(() => me.openRig(e)), title: `Open ${e.title} on the Rig`, acts: [] } : {
           open: go(() => me.select(kind, e.name)),
           title: `Open ${e.title}`,
           acts: [el('button', { title: `${e.title} as a ${K.ext} file`, onclick: go(() => me.exportItems(kind, e.name)) }, '⤓ Export')],
@@ -334,6 +337,32 @@ export class LibraryFileMenu {
         ],
       },
     };
+  }
+  /** The Rig's other things for its Open dialog: its rig objects, the creatures (stand-ins), the rigged objects. */
+  async rigOthers() {
+    const O = await import('../rig/objects.js');
+    const { libraryEntries } = await import('../models/modelLibrary.js');
+    const card = (icon, name, category, summary, rig) => ({ id: 'rig:' + category + ':' + name, name, title: name, category, summary, rig, thumbnailUrl: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48"><rect width="64" height="48" rx="6" fill="#2a2e35"/><text x="32" y="33" font-size="24" text-anchor="middle">${icon}</text></svg>`) });
+    const out = [];
+    for (const o of O.RIG_OBJECTS) if (o.kind !== 'human') out.push(card('🦴', o.label, 'Rig objects', O.RIG_BUTTON?.[o.kind] ?? '', { kind: o.kind }));
+    for (const g of O.rigCreatures()) {
+      const icon = /dog/i.test(g.group) ? '🐕' : /vehicle/i.test(g.group) ? '🚙' : '🐾';
+      for (const it of g.items) out.push(card(icon, it.label, g.group, 'Its clips, skills, keys and groom on its own figure', { creature: it.value, label: it.label }));
+    }
+    for (const E of libraryEntries().filter((x) => O.rigTargetForEntry(x)).sort((a, b) => a.name.localeCompare(b.name))) out.push(card('📦', E.name, 'Rigged objects (📦 Objects)', `Rigged like a ${E.rig?.like ?? 'horse'}`, { entry: E.id, label: E.name }));
+    return out;
+  }
+  /** One of the Rig's other things opened on it. */
+  async openRig(e) {
+    const ed = this.ed, O = await import('../rig/objects.js');
+    if (e.rig.kind) {
+      ed.setRigKind?.(e.rig.kind, true);
+      return ed.setMode('rig', { kind: e.rig.kind });
+    }
+    const { getEntry } = await import('../models/modelLibrary.js');
+    const target = e.rig.creature ? O.rigTargetForCreature(e.rig.creature) : O.rigTargetForEntry(getEntry(e.rig.entry));
+    await ed.setMode('rig', target);
+    ed.topBar?.setSelection?.('rig', e.rig.label);
   }
   async openDialog(kind, o = {}) {
     if (kind === 'object') await this.refreshObjectName();

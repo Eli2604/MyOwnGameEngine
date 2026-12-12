@@ -1,0 +1,302 @@
+import * as THREE from 'three';
+
+/**
+ * A creature's clips by keys (the Rig's 🦴 Keys for any animal or dog: a camel of the library, a horse, a cat, a
+ * shepherd dog…; rig/beastClipPanel.js the editor). Its bones are whatever its figure has (bonesOf: a skinned beast's
+ * skeleton, F.b; a dog's or a small animal's jointed parts: its body, neck, head, jaw, legs' tops and lows, tail), its
+ * IK handles found from them (ikHandles: each leg to its foot, the head on its neck, the tail, the body moved). Its
+ * built-in moves are made by code each frame (render/beasts.js poseBeast, render/animals.js, render/dogs.js);
+ * here one is baked into keys (each bone's turn, its body's place, its lift off the ground and its roll), edited
+ * (a hoof, the head dragged by IK: ikChain; a bone turned), saved, and played in its place: in the Rig and in the
+ * world (render/animals.js poseAnimal reads clipFor).
+ *
+ *  clip: { v: 1, id, label, len (s), loop, keys: [{ t, q: { bone: [x, y, z, w] }, body: [x, y, z] (its offset
+ *          from rest), lift (m), roll (rad) }] }
+ *  bakeClip(F, poseFn, id, o)   the built-in move sampled into keys (a gait over one stride, an act over its own time)
+ *  sampleClip(clip, t) → a pose; applyPose(F, pose); keyPose(F) → the pose on F now
+ *  ikChain(bones, end, target)  a chain turned so its end reaches target (world), CCD
+ *  clipsFor(key), saveClip(key, clip), removeClip(key, id), clipFor(key, id): kept in this browser (localStorage),
+ *  keyed by the figure (its library entry's id, else its species: figureKey)
+ */
+const STORE = 'fireSim.beastClips';
+const R4 = (v) => Math.round(v * 1e4) / 1e4;
+let CACHE = null;
+const readAll = () => {
+  if (CACHE) return CACHE;
+  try {
+    CACHE = JSON.parse(globalThis.localStorage?.getItem(STORE) ?? '{}') ?? {};
+  } catch {
+    CACHE = {};
+  }
+  return CACHE;
+};
+const writeAll = () => {
+  try {
+    globalThis.localStorage?.setItem(STORE, JSON.stringify(CACHE ?? {}));
+  } catch (e) {
+    console.warn('[beastClips] not saved', e);
+  }
+};
+
+/** The key a figure's clips are kept under (set where it is built: its library entry, its species, a dog's breed). */
+export const figureKey = (F) => F?.clipKey ?? (F?.fitted ? 'entry:' + F.fitted : 'species:' + (F?.species ?? F?.kind ?? 'animal'));
+
+/**
+ * Its bones by name (cached on F): a skinned beast's (F.b); else its jointed parts (body, neck, head, jaw, the
+ * legs' top and low by leg, the tail's pieces, the ears). Each one's rest place kept (userData.rest).
+ */
+export function bonesOf(F) {
+  if (F._bones) return F._bones;
+  let B = {};
+  if (F.b) B = { ...F.b };
+  else {
+    for (const n of ['body', 'neck', 'head', 'jaw']) if (F[n]?.isObject3D) B[n] = F[n];
+    for (const [id, L] of Object.entries(F.legs ?? {})) {
+      if (L?.top?.isObject3D) B[id + 'top'] = L.top;
+      if (L?.low?.isObject3D) B[id + 'low'] = L.low;
+    }
+    (Array.isArray(F.tail) ? F.tail : []).forEach((o, i) => o?.isObject3D && (B['tail' + i] = o));
+    (Array.isArray(F.ears) ? F.ears : []).forEach((e, i) => (e?.m ?? e)?.isObject3D && (B['ear' + i] = e.m ?? e));
+  }
+  for (const o of Object.values(B)) o.userData.rest ??= o.position.clone();
+  return (F._bones = B);
+}
+const _bb = new THREE.Box3(), _bc = new THREE.Vector3();
+/** A point at the far end of a part (its lowest, a foot; else its furthest from its joint): an Object3D in it, made once. */
+function tipOf(o, down = true) {
+  let t = o.children.find((c) => c.name === '_tip');
+  if (t) return t;
+  o.updateWorldMatrix(true, true);
+  _bb.makeEmpty();
+  o.traverse((m) => m.isMesh && m.geometry && _bb.union(new THREE.Box3().setFromObject(m)));
+  t = new THREE.Object3D();
+  t.name = '_tip';
+  if (!_bb.isEmpty()) {
+    _bb.getCenter(_bc);
+    const p = down ? new THREE.Vector3(_bc.x, _bb.min.y, _bc.z) : _bc.clone();
+    t.position.copy(o.worldToLocal(p));
+  }
+  o.add(t);
+  return t;
+}
+
+/** A clip cleaned (its keys in order, numbers kept to 4 places), or null. */
+export function normalizeClip(c) {
+  if (!c || typeof c !== 'object' || !Array.isArray(c.keys)) return null;
+  const len = Math.min(60, Math.max(0.1, +c.len || 1));
+  const keys = c.keys
+    .filter((k) => k && Number.isFinite(+k.t))
+    .map((k) => ({
+      t: R4(Math.min(len, Math.max(0, +k.t))),
+      q: Object.fromEntries(Object.entries(k.q ?? {}).filter(([, v]) => Array.isArray(v) && v.length === 4 && v.every(Number.isFinite)).map(([n, v]) => [n, v.map(R4)])),
+      body: Array.isArray(k.body) && k.body.length === 3 && k.body.every(Number.isFinite) ? k.body.map(R4) : [0, 0, 0],
+      lift: Number.isFinite(+k.lift) ? R4(+k.lift) : 0,
+      roll: Number.isFinite(+k.roll) ? R4(+k.roll) : 0,
+    }))
+    .sort((a, b) => a.t - b.t);
+  if (!keys.length) return null;
+  const id = String(c.id ?? 'clip').replace(/[^\w-]/g, '').slice(0, 32) || 'clip';
+  return { v: 1, id, label: String(c.label ?? id).slice(0, 48), len, loop: c.loop !== false, keys };
+}
+
+/** The pose on F now: each bone's turn, its body's offset from rest, the root's lift and roll. */
+export function keyPose(F, root = F.root) {
+  const q = {}, Bn = bonesOf(F);
+  for (const [n, o] of Object.entries(Bn)) q[n] = [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w].map(R4);
+  const b = Bn.body, r = b?.userData.rest;
+  return { q, body: b ? [b.position.x - r.x, b.position.y - r.y, b.position.z - r.z].map(R4) : [0, 0, 0], lift: R4(root?.position.y ?? 0), roll: R4(root?.rotation.z ?? 0) };
+}
+
+/** A pose put on F (bones not in it: at rest). */
+export function applyPose(F, P, root = F.root) {
+  const Bn = bonesOf(F);
+  for (const [n, o] of Object.entries(Bn)) {
+    const v = P.q[n];
+    if (v) o.quaternion.set(v[0], v[1], v[2], v[3]);
+    else o.quaternion.identity();
+    o.position.copy(o.userData.rest);
+  }
+  Bn.body?.position.add(new THREE.Vector3(...P.body));
+  if (root) {
+    root.position.y = P.lift;
+    root.rotation.z = P.roll;
+  }
+}
+
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+/** The clip's pose at t (looped or held at its ends), between its two keys (bones slerped). */
+export function sampleClip(c, t) {
+  const K = c.keys;
+  if (c.loop) t = ((t % c.len) + c.len) % c.len;
+  else t = Math.min(c.len, Math.max(0, t));
+  let i = K.length - 1;
+  for (let k = 0; k < K.length; k++) if (K[k].t > t) { i = k - 1; break; }
+  let A, B, f;
+  if (i < 0) {
+    // before the first key: from the last (looped) or held
+    A = c.loop ? K[K.length - 1] : K[0];
+    B = K[0];
+    const span = c.loop ? K[0].t + c.len - K[K.length - 1].t : 1;
+    f = c.loop && span > 0 ? (t + c.len - K[K.length - 1].t) / span : 1;
+  } else if (i === K.length - 1) {
+    A = K[i];
+    B = c.loop ? K[0] : K[i];
+    const span = c.loop ? K[0].t + c.len - K[i].t : 1;
+    f = c.loop && span > 0 ? (t - K[i].t) / span : 0;
+  } else {
+    A = K[i];
+    B = K[i + 1];
+    f = (t - A.t) / Math.max(1e-6, B.t - A.t);
+  }
+  f = Math.min(1, Math.max(0, f));
+  // (eased in and out between keys: a pose held at a key, as a hand-keyed clip reads)
+  const s = f * f * (3 - 2 * f);
+  const q = {};
+  for (const n of new Set([...Object.keys(A.q), ...Object.keys(B.q)])) {
+    const a = A.q[n] ?? [0, 0, 0, 1], b = B.q[n] ?? [0, 0, 0, 1];
+    _qa.set(...a).slerp(_qb.set(...b), s);
+    q[n] = [_qa.x, _qa.y, _qa.z, _qa.w];
+  }
+  const L = (x, y) => x + (y - x) * s;
+  return { q, body: A.body.map((v, k) => L(v, B.body[k])), lift: L(A.lift, B.lift), roll: L(A.roll, B.roll) };
+}
+
+/**
+ * The built-in move baked into keys: poseFn(F, anim, t, dt) run from its start (a gait: over one stride, its phase from
+ * 0 round to 1 again; an act: over o.len), a key every o.step s. → a clip.
+ */
+export function bakeClip(F, poseFn, id, o = {}) {
+  const root = o.root ?? F.root;
+  const step = o.step ?? 0.1, dt = 1 / 60;
+  F.phase = 0;
+  let len = o.len ?? null;
+  if (!len && o.gait) {
+    // (how long one stride takes: its phase round once)
+    let t = 0, last = 0;
+    for (; t < 10; t += dt) {
+      poseFn(id, t, dt);
+      if (F.phase < last) break;
+      last = F.phase;
+    }
+    len = Math.max(0.2, t);
+    F.phase = 0;
+  }
+  len ??= 1.6;
+  const keys = [];
+  let t = 0, next = 0;
+  poseFn(id, 0, 0);
+  while (next <= len - step / 2 + 1e-6) {
+    while (t < next - 1e-9) {
+      const d = Math.min(dt, next - t);
+      t += d;
+      poseFn(id, t, d);
+    }
+    keys.push({ t: R4(next), ...keyPose(F, root) });
+    next += step;
+  }
+  return normalizeClip({ id, label: o.label ?? id, len, loop: o.loop !== false, keys });
+}
+
+/** The key at t (within a frame of it) or where one would go: index, or -1. */
+export const keyAt = (c, t, near = 1 / 30) => c.keys.findIndex((k) => Math.abs(k.t - t) <= near);
+
+/** The pose on F set as the key at t (a new key there if none is). → its index. */
+export function setKey(c, t, F, root = F.root) {
+  const P = keyPose(F, root);
+  let i = keyAt(c, t);
+  if (i >= 0) c.keys[i] = { ...c.keys[i], ...P };
+  else {
+    c.keys.push({ t: R4(t), ...P });
+    c.keys.sort((a, b) => a.t - b.t);
+    i = keyAt(c, t);
+  }
+  return i;
+}
+
+const _e = new THREE.Vector3(), _j = new THREE.Vector3(), _to = new THREE.Vector3(), _a = new THREE.Vector3(), _ax = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _pw = new THREE.Quaternion();
+/**
+ * A chain of bones (root first) turned so the end (an Object3D: the hoof's bone, the head) comes to target (world),
+ * by cyclic coordinate descent; each joint's turn per pass at most maxStep rad. → the distance left (m).
+ */
+export function ikChain(chain, end, target, iters = 12, maxStep = 0.6) {
+  let d = Infinity;
+  for (let it = 0; it < iters; it++) {
+    for (let k = chain.length - 1; k >= 0; k--) {
+      const j = chain[k];
+      j.updateWorldMatrix(true, true);
+      end.getWorldPosition(_e);
+      j.getWorldPosition(_j);
+      _a.subVectors(_e, _j);
+      _to.subVectors(target, _j);
+      if (_a.lengthSq() < 1e-10 || _to.lengthSq() < 1e-10) continue;
+      _a.normalize();
+      _to.normalize();
+      let ang = Math.acos(Math.min(1, Math.max(-1, _a.dot(_to))));
+      if (ang < 1e-5) continue;
+      ang = Math.min(ang, maxStep);
+      _ax.crossVectors(_a, _to);
+      if (_ax.lengthSq() < 1e-12) continue;
+      _ax.normalize();
+      // (the turn in the world, into the joint's parent's frame)
+      j.parent.getWorldQuaternion(_pw);
+      _ax.applyQuaternion(_pw.invert());
+      _q.setFromAxisAngle(_ax, ang);
+      j.quaternion.premultiply(_q);
+    }
+    chain[0].updateWorldMatrix(true, true);
+    d = end.getWorldPosition(_e).distanceTo(target);
+    if (d < 1e-3) break;
+  }
+  return d;
+}
+
+const LEG_LABEL = { LF: 'Left fore foot', RF: 'Right fore foot', LH: 'Left hind foot', RH: 'Right hind foot', FL: 'Left fore foot', FR: 'Right fore foot', BL: 'Left hind foot', BR: 'Right hind foot' };
+/**
+ * Its IK handles, found from its bones: each leg to its foot (a skinned beast's bones 0-2, its end the hoof; a jointed
+ * one's top and low, its end the low's tip), its head on its neck, its tail's tip, its body (moved, not turned).
+ */
+export function ikHandles(F) {
+  const b = bonesOf(F), out = [];
+  if (F.b) {
+    for (const L of ['LF', 'RF', 'LH', 'RH']) if (b[L + '0'] && b[L + '3']) out.push({ id: L, label: LEG_LABEL[L], chain: [b[L + '0'], b[L + '1'], b[L + '2']].filter(Boolean), end: b[L + '3'] });
+    if (b.head && b.neck) out.push({ id: 'head', label: 'Head', chain: [b.neck, b.neck2].filter(Boolean), end: b.head });
+    const tl = ['tail0', 'tail1', 'tail2', 'tail3'].filter((n) => b[n]);
+    if (tl.length > 1) out.push({ id: 'tail', label: 'Tail', chain: tl.slice(0, -1).map((n) => b[n]), end: tipOf(b[tl.at(-1)], false) });
+  } else {
+    for (const id of Object.keys(F.legs ?? {})) if (b[id + 'top'] && b[id + 'low']) out.push({ id, label: LEG_LABEL[id] ?? 'Leg ' + id, chain: [b[id + 'top'], b[id + 'low']], end: tipOf(b[id + 'low']) });
+    if (b.head && b.neck) out.push({ id: 'head', label: 'Head', chain: [b.neck], end: b.head });
+    const tl = Object.keys(b).filter((n) => /^tail\d+$/.test(n));
+    if (tl.length > 1) out.push({ id: 'tail', label: 'Tail', chain: tl.slice(0, -1).map((n) => b[n]), end: tipOf(b[tl.at(-1)], false) });
+  }
+  if (b.body) out.push({ id: 'body', label: 'Body (moved)', body: true, end: b.body });
+  return out;
+}
+
+/** Its clips saved (id → clip). */
+export function clipsFor(key) {
+  const all = readAll()[key] ?? {};
+  return Object.fromEntries(Object.entries(all).map(([id, c]) => [id, normalizeClip(c)]).filter(([, c]) => c));
+}
+const NORM = new WeakMap();
+export const clipFor = (key, id) => {
+  const c = readAll()[key]?.[id];
+  if (!c) return null;
+  if (!NORM.has(c)) NORM.set(c, normalizeClip(c));
+  return NORM.get(c);
+};
+export function saveClip(key, clip) {
+  const c = normalizeClip(clip);
+  if (!c) return null;
+  const all = readAll();
+  (all[key] ??= {})[c.id] = c;
+  writeAll();
+  return c;
+}
+export function removeClip(key, id) {
+  const all = readAll();
+  if (all[key]) delete all[key][id];
+  writeAll();
+}
+/** (the tests': the cache forgotten) */
+export const _resetClipCache = () => (CACHE = null);

@@ -75,6 +75,12 @@ export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
 const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null, sculpt: null, voice: null };
 
+/** A human's companion ({ pick: 'dog:<breed>' | 'sp:<species>' | 'agent:<name>', side: 'left' | 'right' }), or null. */
+export function normalizeCompanion(c) {
+  const pick = typeof c?.pick === 'string' ? c.pick.slice(0, 60) : '';
+  if (!/^(dog|sp|agent):.+/.test(pick)) return null;
+  return { pick, side: c.side === 'right' ? 'right' : 'left' };
+}
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
   o.name = String(o.name || 'Agent').slice(0, 40);
@@ -122,6 +128,11 @@ export function normalizeAgent(a = {}) {
   if (o.kind === 'vehicle' && !VEHICLE_TYPES[o.vehicle.type]) o.vehicle.type = 'car';
   // (a human's body: his skeleton's proportions, sim/body.js; the average man: null)
   o.body = o.kind === 'human' ? normalizeBody(a.body) : null;
+  // (a human's companion animal at his heel: a breed 'dog:shepherd', a species 'sp:cat' or an agent of the
+  // library 'agent:Rex'; on his left or right; none: no key. The Rig shows it with him: rig/standIn.js heelStep)
+  const comp = o.kind === 'human' ? normalizeCompanion(a.companion) : null;
+  if (comp) o.companion = comp;
+  else delete o.companion;
   // (a human's voice as set in the Rig, audio/voice.js: only what was set; none: his body's and his seed's)
   o.voice = o.kind === 'human' ? normalizeVoice(a.voice) : null;
   // (a human's clips adjusted his way: only what changes something kept)

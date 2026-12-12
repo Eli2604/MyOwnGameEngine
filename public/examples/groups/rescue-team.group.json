@@ -74,6 +74,20 @@
      "at": 18,
      "to": 45
     },
+    "morale": {
+     "on": true,
+     "start": 0.8,
+     "breakAt": 0.3,
+     "rallyAt": 0.55,
+     "recover": 0.01,
+     "k": {
+      "losses": 0.6,
+      "leaderDown": 0.25,
+      "outnumbered": 0.03,
+      "underFire": 0.04,
+      "blasts": 0.08
+     }
+    },
     "drill": {
      "order": "form",
      "then": "advance",

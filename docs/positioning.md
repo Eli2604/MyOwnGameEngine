@@ -89,6 +89,65 @@ geometry, film-grade real-time rendering, decades of tools, large teams and mark
 plan's best-on-the-web look scaled by the hardware (and WebGPU, A15), with Blender for the film frame, and by staying
 in the lane where they are weak: **browser-first, simulation-first, built with AI**.
 
+## Next to the specialist tools: D5 Render (lighting) and Gaea (terrain)
+
+Written 2026-12-12. These two are not engines. Each is the best at one thing we also do: D5 Render at the lit,
+rendered frame, Gaea at the eroded landscape. The stance is the same as with Blender: **we take their output in or send
+ours to them, never compete with them head-on, and never ship them or their content.**
+
+| | What it is | Where it is strongest | Our stance |
+|---|---|---|---|
+| **D5 Render** (Dimension 5; proprietary; a free Community edition and paid Pro; Windows only, a DX12 GPU: GTX 1060 / RX 6400 / Arc A3 at least, no Mac, no web) | A real-time ray-traced renderer for architecture, interiors and landscape: GI, reflections, an asset library, people and trees, stills, video, panoramas | The **lit frame**: physically based GI and reflections at interactive rates, with a one-click good look. Models come in from SketchUp, Revit, Rhino, Archicad, 3ds Max, Blender, C4D and Vectorworks (LiveSync), or as glTF/GLB, FBX, OBJ, Alembic, 3DS, DAE, STL (and, since 3.0, experimental Gaussian splats) | **The lighting bar, and a place to send a shot.** We don't render archviz stills; a scene or shot goes to D5 as glTF (FEAT-164) when someone wants that frame |
+| **Gaea** (QuadSpinner; proprietary; Community edition free for non-commercial use, Indie / Professional / Enterprise paid; Windows) | A node-based terrain generator: primitives, erosion, rivers and sediment, snow, masks, colour maps | The **eroded landscape**: hydraulic and thermal erosion, deposits, flow and wear masks, at film resolution. Exports heightmaps (32-bit EXR or .r32, 16-bit PNG / TIFF / RAW), masks and colour maps, tiles, meshes (OBJ, FBX) and XYZ points | **The terrain's source, in.** A Gaea heightmap and its masks become one of our terrains (FEAT-163); from there the world simulates on it |
+
+### D5 Render: what we take from it, what we send it
+
+- **What it does better.** Light. Ray-traced GI, reflections and soft shadows on a desktop GPU, tuned for a still or a
+  walk-through; a large library of lit assets. Our lighting is real-time in a browser on any GPU, from integrated
+  graphics up (a sun, a sky, a fixed light rig, and probe GI planned in the [AAA plan](plans/AAA-plan.md) §1.11, A4,
+  A13). It will not match D5's frame on an RTX card, and it doesn't need to.
+- **What we do that it doesn't.** Anything that moves by itself. D5 renders a fixed scene, maybe animated by keys;
+  it has no simulation, no game, no agents, and nothing runs in a browser. Our fire, smoke, water, weather and
+  people are live.
+- **How we integrate.** One way only: our scene goes **to** D5, and nothing comes back.
+  - **A scene or shot as glTF (GLB)**, which D5 imports directly: meshes with PBR materials (base colour, normal,
+    roughness, metalness), the camera, and the sun's direction and time of day. It can share the exporter with
+    FEAT-140 (the shot to Blender). Fire, smoke and water are baked to meshes or left out: D5 has no volumes from us.
+  - **Through Blender**: our glTF into Blender (FEAT-140), then D5's Blender LiveSync. This is for a user who already
+    works that way.
+  - We found **no public API or SDK** for D5 (December 2026), so there is no live link from the editor and no tool for
+    the assistant. If D5 publishes one, FEAT-141's shape (a separate program behind its own bridge) fits.
+- **The lighting bar.** D5's frames are a reference for what our GI should approach (shade lit by the sky, coloured
+  bounce, dark interiors). They are a reference only: its asset library is licensed for use in D5, so nothing from it
+  enters the engine.
+- **On this machine** (Radeon 780M, integrated), D5's listed minimum (RX 6400) is not met: not tried.
+
+### Gaea: its terrain in our world
+
+- **What it does better.** Erosion and the masks that come from it: where water ran, where sediment settled, where
+  rock is bare. It does this at resolutions and quality our in-browser terrain tools won't reach. Our terrain is a
+  voxel field edited live (brushes, areas, forests), and its own erosion is still planned (AAA plan §1.x, referencing
+  SimpleHydrology's maths).
+- **What we do that it doesn't.** A world on the terrain: water that flows and floods on it, fire across its forests,
+  weather, people and vehicles crossing it, seamless areas side by side. Gaea ends at the files it exports.
+- **How we integrate (FEAT-163).** One way: Gaea's files come **in**.
+  - **The heightmap** (16-bit PNG, 32-bit EXR or .r32, or RAW, with its size in metres and its height range) becomes a
+    terrain's height map ([models/terrainHeightmap.js](../src/models/terrainHeightmap.js), `params.heightmap`, the
+    same grid "Take over this ground" fills) at the scene's voxel size.
+  - **Its masks** (flow, deposits, rock, snow, grass) choose each column's surface from our palette (grass, sand,
+    rock, snow, mud). Its **colour map** tints them.
+  - **Tiles** (Gaea's tiled build) become areas side by side, for a world bigger than one scene.
+  - From there it is our terrain like any other: brushes, areas and forests on top, and the sim runs on it.
+- **No live link.** Gaea runs on its own, and the user exports. A command-line build exists in its paid editions,
+  so a "rebuild in Gaea" button could run it if the user has it. That is for later, and it needs Gaea installed by
+  the user (the agents install nothing: AAA plan D7).
+- **Licences.** The user's Gaea licence governs what they export: the Community edition is non-commercial. That is
+  between the user and QuadSpinner. The engine reads plain image files and ships no Gaea code or content (Gaea stays in
+  the AAA plan's proprietary list).
+
+**In one line:** D5 Render is where a finished scene can go for its best still. Gaea is where a landscape can come from.
+The world in between is lived in here.
+
 ## How to read this with the plans
 
 The look against AAA: the [AAA plan](plans/AAA-plan.md). How the engine runs: the [engine plan](plans/engine-plan.md).

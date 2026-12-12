@@ -185,6 +185,7 @@ test('pickToolGroups: object work calls for objects, other questions do not', ()
 
 test('pickToolGroups: every group, by phrasings that must pick it and near misses that must not (GH)', () => {
   const cases = {
+    generate: { yes: ['make a 3D model from this photo', 'turn these pictures into 3D models', 'mesh this point cloud', 'import the scan.ply as an object', 'an animation from this video of me dancing', 'motion capture from a video', 'generate a 3D model of the camel', 'rig the camel like a horse', 'make the palm sway in the wind'], no: ['take a picture of the scene', 'record a video of the battle', 'paint the photo frame red', 'scan the area for enemies', 'open the rig clip', 'set the wind to 8 m/s'] },
     scene: { yes: ['put a crate next to the house', 'make the wall taller', 'delete the selected car'], no: [] },
     world: { yes: ['make it rain at dusk', 'raise the ground by the river', 'plant a forest on the hill', 'pause the simulation', 'set the time to 6 o’clock'], no: ['play the movie from the start', 'put the crate on the ground', 'plant a bomb at the door', 'play the conversation with Mara'] },
     files: { yes: ['open the rescue team example', 'export the scene as a file', 'save the scene', 'import this agent file'], no: ['open the door of the barn', 'the soldier opens up with his rifle'] },
@@ -213,10 +214,11 @@ test('pickToolGroups: every group, by phrasings that must pick it and near misse
 test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, GH), look + objects fits a small window', () => {
   const size = (g) => mcpToolTokens(toolsOfGroups(g));
   // GH's sizes with a little room: a description grown back past these is a regression to look at
-  const ceiling = { look: 1100, scene: 1400, world: 1750, files: 1360, notes: 1100, agents: 2200, body: 3900, animation: 980, groups: 1100, materials: 1270, objects: 2550, movie: 2100, scripts: 6500 };
+  const ceiling = { look: 1100, scene: 1400, world: 1750, files: 1360, notes: 1100, agents: 2200, body: 3900, animation: 980, groups: 1100, materials: 1270, objects: 2550, generate: 2400, movie: 2100, scripts: 6500 };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
   assert.ok(size(['look', 'scene', 'world']) < 4200, `look,scene,world ${size(['look', 'scene', 'world'])}`);
-  assert.ok(mcpToolTokens(TOOLS) < 27000, `all ${mcpToolTokens(TOOLS)}`);
+  // (27000 in GH; 27300 with objectMotion: a rig and the wind for the library's objects, one tool)
+  assert.ok(mcpToolTokens(TOOLS) < 27300, `all ${mcpToolTokens(TOOLS)}`);
 });

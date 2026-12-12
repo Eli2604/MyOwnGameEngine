@@ -398,7 +398,7 @@ export class PropsRenderer {
         return colossusFigure(pr);
       case 'statueMesh': {
         // a scanned object over its voxels, losing what is blown off, sooted, glowing (render/statue.js)
-        this.drawings.push(new StatueDrawing(pr, this.world, g));
+        this.drawings.push(new StatueDrawing(pr, this.world, g, this.windU));
         return g;
       }
       case 'gltf': {

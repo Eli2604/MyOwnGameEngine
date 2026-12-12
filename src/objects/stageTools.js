@@ -22,6 +22,7 @@
  *   const T = stageTools({ scene, camera, renderer, canvas, holder, root, panel: () => panel, view: () => mesh, hitAt, redraw });
  */
 import * as THREE from 'three';
+import { registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { cloneMesh, toGeometry, weldMap, primitive } from './design.js';
 import { booleanAsync } from './csg.js';
@@ -118,7 +119,7 @@ export function stageTools(ctx) {
       if (want && wire.parent !== view) view.add(wire);
       if (!want && wire.parent) wire.parent.remove(wire);
     }
-    menuSel.value = k;
+    viewOptionsChanged('objects');
   }
   function setView(k) {
     if (!VIEW_MODES[k]) return;
@@ -131,17 +132,8 @@ export function stageTools(ctx) {
     applyView();
     pie.hidden = true;
   }
-  // the menu on the stage (top middle) and the Z menu
-  const bar = document.createElement('div');
-  bar.className = 'obj-viewbar';
-  bar.title = 'How the object is drawn (Z, then 1–8)';
-  const menuSel = document.createElement('select');
-  menuSel.dataset.id = 'objView';
-  Object.entries(VIEW_MODES).forEach(([k, l], i) => menuSel.add(new Option(`${i + 1} ${l}`, k, false, k === S.view)));
-  menuSel.addEventListener('change', () => setView(menuSel.value));
-  const lab = document.createElement('span');
-  lab.textContent = 'View';
-  bar.append(lab, menuSel);
+  // how the object is drawn: in the top bar's View menu (not a pane of its own), and the Z menu on the stage
+  registerViewOptions('objects', () => [{ title: 'Display (Z)', items: Object.entries(VIEW_MODES).map(([k, l], i) => ({ key: k, label: l, hint: String(i + 1), on: S.view === k, select: () => setView(k) })) }]);
   const pie = document.createElement('div');
   pie.className = 'obj-viewpie';
   pie.hidden = true;
@@ -153,7 +145,7 @@ export function stageTools(ctx) {
     b.addEventListener('click', () => setView(k));
     pie.append(b);
   });
-  root.append(bar, pie);
+  root.append(pie);
 
   /* ---------------- the gizmo ---------------- */
   const gizmo = new TransformControls(camera, renderer.domElement);
@@ -664,11 +656,23 @@ export function stageTools(ctx) {
 
   /* ---------------- the pointer and the keys ---------------- */
   let down = null;
+  /**
+   * Does the tool want this left press (else the view turns, as in the Rig and the Groups)? The gizmo's
+   * handle; in Edit a cut, a press on the object (a pick, a box), Shift or Ctrl (a box from anywhere);
+   * the boolean's ghost on the object.
+   */
+  function wantsLeft(e) {
+    if (gizmo.enabled && gizmo.axis) return true;
+    if (S.section === 'edit') return !!cutMode.kind || e.shiftKey || e.ctrlKey || !!ctx.hitAt(e);
+    if (S.section === 'shape' && G.on && !G.placed) return !!ctx.hitAt(e);
+    return false;
+  }
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     if (cutMode.kind && S.section === 'edit') return void (cutClick(e) && drawEdit());
     if (gizmo.enabled && gizmo.axis) return; // (the gizmo's)
-    if (S.section === 'edit' || (S.section === 'shape' && G.on)) down = { x: e.clientX, y: e.clientY, moved: false };
+    // (off the object, no Shift or Ctrl: the view turns; a click there without a drag still lets go of the pick)
+    if (S.section === 'edit' || (S.section === 'shape' && G.on)) down = { x: e.clientX, y: e.clientY, moved: false, orbit: !wantsLeft(e) };
   });
   canvas.addEventListener('pointermove', (e) => {
     if (cutMode.kind && S.section === 'edit') {
@@ -679,7 +683,7 @@ export function stageTools(ctx) {
     }
     if (down && S.section === 'edit') {
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true;
-      if (down.moved) {
+      if (down.moved && !down.orbit) {
         const r = root.getBoundingClientRect();
         Object.assign(boxEl.style, { left: `${Math.min(down.x, e.clientX) - r.left}px`, top: `${Math.min(down.y, e.clientY) - r.top}px`, width: `${Math.abs(e.clientX - down.x)}px`, height: `${Math.abs(e.clientY - down.y)}px` });
         boxEl.hidden = false;
@@ -694,7 +698,9 @@ export function stageTools(ctx) {
     boxEl.hidden = true;
     if (!d || e.button !== 0) return;
     if (S.section === 'edit') {
-      if (d.moved) boxSelect(d.x, d.y, e.clientX, e.clientY, e.shiftKey);
+      if (d.orbit) {
+        if (!d.moved) clickEdit(e);
+      } else if (d.moved) boxSelect(d.x, d.y, e.clientX, e.clientY, e.shiftKey);
       else clickEdit(e);
     } else if (S.section === 'shape' && G.on && !G.placed && !d.moved && ctx.hitAt(e)) applyGhost();
   });
@@ -770,8 +776,31 @@ export function stageTools(ctx) {
    */
   function lookThumb(look) {
     const k = lookKey(look);
-    if (!thumbs.has(k)) thumbs.set(k, (queue = queue.then(() => drawBall(look)).catch(() => null)));
+    if (!thumbs.has(k)) {
+      // (made once in this browser: kept between visits, as each takes a shader and its pattern's bake)
+      const kept = keptThumbs()[k];
+      thumbs.set(k, kept ? Promise.resolve(kept) : (queue = queue.then(() => drawBall(look)).then((url) => (url && keepThumb(k, url), url)).catch(() => null)));
+    }
     return thumbs.get(k);
+  }
+  const THUMB_KEY = 'fireSim.lookThumbs.v1';
+  let kept = null;
+  function keptThumbs() {
+    if (kept) return kept;
+    try {
+      kept = JSON.parse(globalThis.localStorage?.getItem(THUMB_KEY) ?? '{}') ?? {};
+    } catch {
+      kept = {};
+    }
+    return kept;
+  }
+  function keepThumb(k, url) {
+    keptThumbs()[k] = url;
+    try {
+      globalThis.localStorage?.setItem(THUMB_KEY, JSON.stringify(kept));
+    } catch {
+      // (full: kept for this visit only)
+    }
   }
   let queue = Promise.resolve();
   const TS = 72;
@@ -859,6 +888,7 @@ export function stageTools(ctx) {
     setView,
     applyView,
     key,
+    wantsLeft,
     lookThumb,
     previewLook,
     gizmo,

@@ -1,0 +1,280 @@
+/**
+ * A dog's, an animal's or a vehicle's agent on the Rig's stage (the Rig's own figure is the human:
+ * an agent of another kind stood in for by its own, as the world builds it). Its clips (editor/
+ * animations.js animationGroups: a dog's, its species', the vehicle's) played on it, from a stand
+ * (held until one is picked: nothing plays by itself); its skills as its kind has them.
+ *
+ *   STAND_IN_KINDS · standsIn(A) · standInKey(A) · clipMotion(A, id) → { anim, speed }
+ *   skillRows(A) → [{ label, value, hint? }] (what the Skills section shows beside the editable ones)
+ *   buildStandIn(A) → { root, kind, tall, clip, playing, play(id), pause(), resume(), update(dt), dispose() }
+ *
+ * No three.js at the top: the pure parts are tested as they are (test/rigStandIn.test.js).
+ */
+import { SPECIES } from '../models/animal.js';
+import { VEHICLE_TYPES } from '../ai/agents.js';
+import { vehiclePosts, POSTS } from '../ai/crewSkills.js';
+import { rigTargetForCreature } from './objects.js';
+
+export const STAND_IN_KINDS = ['dog', 'animal', 'vehicle'];
+/** Is this agent stood in for (not the human figure)? */
+export const standsIn = (A) => !!A && STAND_IN_KINDS.includes(A.kind);
+/** A short fingerprint of a groom (sim/groom.js): the stand-in built again when it is groomed. */
+function hashOf(v) {
+  if (!v) return '0';
+  const s = JSON.stringify(v);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+/** What the stand-in is built from (a change in it, its groom too: built again). */
+export function standInKey(A) {
+  if (!standsIn(A)) return null;
+  if (A.kind === 'dog') return `dog:${A.dog?.breed}:${A.dog?.size}:${hashOf(A.dog?.groom)}`;
+  if (A.kind === 'animal') return `animal:${A.animal?.species}:${A.animal?.coat}:${A.animal?.size}:${A.animal?.body ?? ''}:${hashOf(A.animal?.groom)}`;
+  return `vehicle:${A.vehicle?.type}:${A.vehicle?.paint}`;
+}
+
+/** A dog's gaits (m/s: render/dogs.js poseDog walks under 2.2, trots under 5.5, gallops above). */
+const DOG_SPEED = { walk: 1.2, trot: 3.6, gallop: 8 };
+/** An animal's moving clips that are one of its gaits by another name. */
+const GAIT_ALIAS = { bound: 'run', hop: 'walk', scurry: 'trot', slither: 'walk', run: 'run', walk: 'walk', trot: 'trot', canter: 'canter', gallop: 'run' };
+/** The vehicles' moving clips. */
+const VEHICLE_MOVING = new Set(['drive', 'ride', 'taxi', 'cruise', 'row', 'steer', 'lean', 'wheelie']);
+
+/** A clip of the agent's as its figure's pose: { anim, speed } (on the spot: a treadmill). */
+export function clipMotion(A, id) {
+  if (A?.kind === 'dog') return { anim: id, speed: DOG_SPEED[id] ?? 0 };
+  if (A?.kind === 'animal') {
+    const g = SPECIES[A.animal?.species]?.gaits ?? {};
+    const k = GAIT_ALIAS[id];
+    const speed = k ? g[k] ?? g.walk ?? 1 : 0;
+    return { anim: id, speed };
+  }
+  return { anim: id, speed: VEHICLE_MOVING.has(id) ? (id === 'wheelie' ? 6 : 8) : 0 };
+}
+
+const pct = (v) => `${Math.round((v ?? 0) * 100)}%`;
+/** What the Skills section shows of the agent's kind (read-only: its kind's own; a dog's sliders are the agent panel's). */
+export function skillRows(A) {
+  if (A?.kind === 'animal') {
+    const S = SPECIES[A.animal?.species] ?? SPECIES.cat;
+    const g = S.gaits ?? {};
+    const rows = [
+      { label: 'Sight', value: `${S.sight ?? '–'} m`, hint: 'How far it sees a man' },
+      { label: 'Hearing', value: `× ${S.hear ?? 1}`, hint: 'Its ears against a man’s noise' },
+      { label: 'Nose', value: `× ${S.nose ?? 1}`, hint: 'Its scent of a man upwind' },
+      { label: 'Alert at', value: `${S.alertAt ?? '–'} m` },
+      { label: 'Flees at', value: S.fleeAt != null ? `${S.fleeAt} m (${S.flee ?? 'away'})` : '–' },
+      { label: 'Top speed', value: `${Math.max(0, ...Object.values(g))} m/s` },
+    ];
+    if (S.jump != null) rows.push({ label: 'Jumps', value: `${S.jump} m` });
+    if (S.bite) rows.push({ label: 'Bite', value: `${S.bite}`, hint: 'A hunter’s: it stalks a man when set to hunt' });
+    if (S.gore) rows.push({ label: 'Gore', value: `${S.gore}` });
+    if (S.strikeAt) rows.push({ label: 'Strikes at', value: `${S.strikeAt} m` });
+    return rows;
+  }
+  if (A?.kind === 'vehicle') {
+    const t = A.vehicle?.type ?? 'car';
+    const posts = vehiclePosts(t === 'tank' ? 'tank' : 'car', t === 'motorcycle' ? 1 : t === 'tank' ? 4 : 3);
+    return [
+      { label: 'Type', value: VEHICLE_TYPES[t]?.label ?? t },
+      ...posts.map((p, i) => ({ label: `Seat ${i + 1}`, value: POSTS[p]?.label ?? p, hint: `Its crew’s skill at it: ${(POSTS[p]?.[t === 'tank' ? 'tank' : 'nodes'] ?? POSTS[p]?.nodes ?? []).join(', ')}` })),
+    ];
+  }
+  if (A?.kind === 'dog') {
+    const d = A.dog ?? {};
+    return [{ label: 'Tracking', value: pct(d.tracking) }, { label: 'Hunting', value: pct(d.hunting) }, { label: 'Guarding', value: pct(d.guarding) }, { label: 'Search', value: pct(d.search) }];
+  }
+  return [];
+}
+
+/* ---------- a human's companion at his heel (the agent's companion: ai/agents.js normalizeCompanion) ---------- */
+/**
+ * Where it walks: at his side, 0.9 m out and 0.3 m back (the world's heel: sim/dogs.js), on his left
+ * (or right). p: his position, yaw: his heading.
+ */
+export function heelSpot(p, yaw, side = 'left') {
+  const s = side === 'right' ? -1 : 1;
+  return [p[0] + s * Math.cos(yaw) * 0.9 - Math.sin(yaw) * 0.3, p[1], p[2] - s * Math.sin(yaw) * 0.9 - Math.cos(yaw) * 0.3];
+}
+/** The companion as an agent its stand-in is built from (a breed's, a species', or the library's agent), or null. */
+export function companionAgent(c, lib = []) {
+  if (!c?.pick) return null;
+  if (c.pick.startsWith('agent:')) {
+    const a = lib.find((q) => q.name === c.pick.slice(6) && (q.kind === 'dog' || q.kind === 'animal'));
+    return a ?? null;
+  }
+  return rigTargetForCreature(c.pick)?.standIn ?? null;
+}
+/**
+ * One step at heel: C { p, yaw, still } (its own; changed here) after the man (man { p, yaw }). It goes
+ * to its spot at a gait for how far off it is, faces his way there, sits (a dog) when he has stood a
+ * moment. → { anim, speed } (its clip: rig/standIn.js clipMotion's).
+ */
+export function heelStep(C, man, dt, kind = 'dog') {
+  const want = heelSpot(man.p, man.yaw ?? 0, C.side);
+  const dx = want[0] - C.p[0], dz = want[2] - C.p[2], dd = Math.hypot(dx, dz);
+  if (dd > 0.25 && dt > 0) {
+    const v = Math.min(dd > 6 ? 9 : dd > 2 ? 4 : 1.4, dd / dt);
+    C.p[0] += (dx / dd) * v * dt;
+    C.p[2] += (dz / dd) * v * dt;
+    // (heading where it goes: the same yaw as the men's, x = cos, z = -sin)
+    C.yaw = Math.atan2(-dz, dx);
+    C.still = 0;
+    const anim = kind === 'dog' ? (v > 5.5 ? 'gallop' : v > 2.2 ? 'trot' : 'walk') : v > 3 ? 'run' : 'walk';
+    return { anim, speed: v };
+  }
+  C.yaw = man.yaw ?? 0;
+  C.still = (C.still ?? 0) + dt;
+  return { anim: kind === 'dog' && C.still > 1.5 ? 'sit' : 'stand', speed: 0 };
+}
+
+/** The figure built as the world builds it, standing at the origin. */
+export async function buildStandIn(A) {
+  const THREE = await import('three');
+  let F = null, root, poseFn, tall = 1, M = null;
+  if (A.kind === 'dog') {
+    const dogs = await import('../render/dogs.js');
+    const animals = await import('../render/animals.js');
+    const { BREEDS } = await import('../models/dog.js');
+    F = dogs.buildDog(A.dog?.breed ?? 'shepherd', A.dog?.size ?? 1);
+    if (!F.beast && !F.world) animals.mergeCreature(F);
+    // (its coat as groomed, as the world draws it: render/furGroom.js)
+    try {
+      dogs.applyDogGroom(F, { breed: A.dog?.breed ?? 'shepherd', size: A.dog?.size ?? 1, groom: A.dog?.groom ?? null });
+    } catch (e) {
+      console.warn('[rig] stand-in fur', e);
+    }
+    root = F.root;
+    tall = (BREEDS[A.dog?.breed]?.withers ?? 0.6) * (A.dog?.size ?? 1);
+    poseFn = (m, t, dt) => dogs.poseDog(F, { anim: m.anim, speed: m.speed }, t, dt);
+  } else if (A.kind === 'animal') {
+    const animals = await import('../render/animals.js');
+    const { COATS } = await import('../models/animal.js');
+    const sp = SPECIES[A.animal?.species] ? A.animal.species : 'cat';
+    const coat = A.animal?.coat && A.animal.coat !== 'auto' && COATS[A.animal.coat] ? A.animal.coat : SPECIES[sp].coats[0];
+    F = animals.buildAnimal(sp, coat, A.animal?.size ?? 1, A.animal?.body ? { meshId: A.animal.body } : {});
+    if (!F.beast && !F.world) animals.mergeCreature(F);
+    // (its coat or fur as groomed; a skinned beast, a bird, a snake have none: render/furGroom.js)
+    if (!F.beast)
+      try {
+        animals.applyAnimalGroom(F, { species: sp, coat, size: A.animal?.size ?? 1, groom: A.animal?.groom ?? null });
+      } catch (e) {
+        console.warn('[rig] stand-in fur', e);
+      }
+    root = F.root;
+    tall = (SPECIES[sp]?.shoulder ?? 0.4) * (A.animal?.size ?? 1);
+    // (what the world adds to the poses: a leap's arc and its legs through it, a rear up and down again, the dead
+    // laid on its side: sim/animals.js, render/animals.js; here on the spot, over and over)
+    poseFn = (m, t, dt) => {
+      let anim = m.anim, lift = 0;
+      const a = { species: sp, anim, speed: m.speed };
+      if (anim === 'jump' || anim === 'pounce') {
+        const u = (t % 1.6) / 1.6;
+        if (u < 0.6) {
+          const f = u / 0.6;
+          a.leapF = f;
+          lift = 4 * 0.35 * tall * f * (1 - f);
+        } else a.anim = 'stand';
+      } else if (anim === 'rear' && (t % 3) / 3 > 0.55) a.anim = 'stand';
+      a.dead = a.anim === 'dead';
+      animals.poseAnimal(F, a, t, dt);
+      root.position.y = lift;
+      root.rotation.z = a.dead ? Math.PI / 2 : 0;
+    };
+  } else {
+    const t = A.vehicle?.type ?? 'car';
+    const params = VEHICLE_TYPES[t]?.paint ? { bodyColor: A.vehicle?.paint } : {};
+    if (t === 'suv') M = (await import('./suvMesh.js')).buildSuvMesh(params);
+    else if (t === 'tank') M = (await import('./tankMesh.js')).buildTankMesh(params);
+    else if (t === 'motorcycle') M = (await import('./motorcycleMesh.js')).buildMotorcycleMesh(params);
+    else M = (await import('./vehicleMeshes.js')).buildCarMesh(params);
+    root = M.group;
+    const box = new THREE.Box3().setFromObject(root);
+    tall = Math.max(0.5, box.max.y - box.min.y);
+    let spin = 0;
+    poseFn = (m, time, dt) => {
+      // (on the spot: its wheels turned at its speed, its body on its springs)
+      spin += (m.speed * dt) / 0.35;
+      for (const w of M.wheels ?? []) if (w.spin) w.spin.rotation.z = -spin;
+      if (M.wheelF) M.wheelF.rotation.z = -spin;
+      if (M.wheelR) M.wheelR.rotation.z = -spin;
+      if (M.body) {
+        M.body.position.y = m.anim === 'idle' ? 0.004 * Math.sin(time * 30) : m.speed ? 0.01 * Math.sin(time * 9) : 0;
+        M.body.rotation.x = m.anim === 'lean' || m.anim === 'steer' || m.anim === 'turn' ? 0.12 * Math.sin(time * 1.5) : 0;
+        M.body.rotation.z = m.anim === 'wheelie' ? 0.35 : 0;
+      }
+    };
+  }
+  root.traverse?.((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+  // (its fur's wind and weather each frame it is drawn, as in the world)
+  if (F?.shells?.length) {
+    const fg = await import('../render/furGroom.js');
+    let last = performance.now();
+    for (const m of F.shells)
+      m.onBeforeRender = () => {
+        const now = performance.now();
+        fg.updateCreatureFur(F, Math.min(0.1, (now - last) / 1000));
+        last = now;
+      };
+  }
+  // (a dog's or an animal's clips by keys, rig/beastClips.js: a saved one plays in place of its built-in move; the editor's own while it is open)
+  let BC = F ? await import('./beastClips.js') : null;
+  if (BC && !Object.keys(BC.bonesOf(F)).length) BC = null;
+  const first = A.kind === 'vehicle' ? 'idle' : A.kind === 'animal' && SPECIES[A.animal?.species]?.kind === 'snake' ? 'coil' : 'stand';
+  const S = {
+    root,
+    kind: A.kind,
+    figure: F ?? M,
+    tall,
+    clip: first,
+    motion: clipMotion(A, first),
+    /** Held (the Rig opens on a still pose: nothing plays until a clip is picked or ▶ pressed). */
+    playing: false,
+    t: 0,
+    /** A beast's: its clips by keys (rig/beastClips.js), the key they are kept under, the one being edited (or null). */
+    keys: BC,
+    figKey: BC ? BC.figureKey(F) : null,
+    editing: null,
+    /** The clip that plays now: the one edited, a saved one of this id, else null (its built-in move). */
+    keyed() {
+      return S.editing ?? (BC ? BC.clipFor(S.figKey, S.clip) : null);
+    },
+    /** Its built-in move id at t (for a bake): the pose by code, as if nothing were saved. */
+    poseBuiltIn(id, t, dt) {
+      poseFn(clipMotion(A, id), t, dt);
+    },
+    play(id) {
+      S.clip = id;
+      S.motion = clipMotion(A, id);
+      S.playing = true;
+    },
+    pause() {
+      S.playing = false;
+    },
+    resume() {
+      S.playing = true;
+    },
+    /** Moved by another (at heel): its pose this frame. */
+    drive(m) {
+      S.clip = m.anim;
+      S.motion = m;
+      S.playing = true;
+    },
+    update(dt) {
+      const d = S.playing ? dt : 0;
+      S.t += d;
+      const K = S.keyed();
+      if (K) BC.applyPose(F, BC.sampleClip(K, S.t), root);
+      else poseFn(S.motion, S.t, d);
+      root.updateMatrixWorld?.(true);
+    },
+    dispose() {
+      root.parent?.remove(root);
+      if (M?.dispose) M.dispose();
+      else root.traverse?.((o) => o.geometry?.dispose?.());
+    },
+  };
+  S.update(0);
+  return S;
+}

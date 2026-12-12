@@ -37,6 +37,7 @@ import { badlyHit, roundsLeft, ARMS } from './soldier.js';
 import { retreatWanted, startRetreat, stepRetreat } from './retreat.js';
 import { friendliesOf } from './retreatRadio.js';
 import { experienceOf, aggressionOf, moraleK } from './experience.js';
+import { newMorale, stepMorale } from './groupMorale.js';
 import { canClimb } from './climbAI.js';
 import { rockFrame } from './climb.js';
 
@@ -205,6 +206,11 @@ export function choose(sq, a, not = null) {
   // exposed a way round he will still take (a recruit sees fewer, an old hand more)
   const lead = sq.members().find((m) => m.squad === 'CMD' && !m.dead) ?? sq.members().find((m) => !m.dead);
   const mk = moraleK(lead), agg = aggressionOf(lead), coverK = experienceOf(lead).cover;
+  // (the group's morale broken: they flee, ai/groupMorale.js; the retreat to the rally point, else break contact)
+  if (sq.morale?.state === 'fleeing') {
+    if (can('retreat')) return { kind: 'retreat', why: 'morale broken' };
+    if (can('withdraw')) return { kind: 'withdraw', why: 'morale broken' };
+  }
   // ordered back, or too hurt to hold (ai/retreat.js)
   // (the friendly teams fighting beside them count for their strength: two teams against one, it is not the two that fall back)
   const r = can('retreat') ? retreatWanted(sq, a.friends ? { ...a, fit: a.fit + a.friends } : a) : null;
@@ -328,7 +334,36 @@ export function apply(sq, s, a, quiet = false) {
  * Each step after contact: decide (once in contact), carry the strategy through its phases, look
  * at it again every few seconds. Returns true while the strategy has the squad (no bounds).
  */
+/**
+ * The group's morale a step on (a group of 👥 Groups with Morale on: its men's moraleLive): what
+ * happened to it since the last step, read off its men. → its state (sq.morale), or null.
+ */
+export function stepSquadMorale(sq, dt) {
+  const ms = sq.members().filter((m) => m.squad !== 'UAV');
+  const cfg = ms.find((m) => m.moraleLive)?.moraleLive;
+  if (!cfg?.on) return null;
+  const M = (sq.morale ??= { ...newMorale(cfg), lostN: 0, leadDown: false, size: ms.length });
+  const now = sq.host?.now?.() ?? sq.time ?? 0;
+  const lostN = ms.filter((m) => m.dead || m.down || badlyHit(m)).length;
+  const cmd = ms.find((m) => m.squad === 'CMD') ?? ms[0];
+  const leadDown = !!cmd && (cmd.dead || cmd.down || badlyHit(cmd));
+  const al = ms.filter((m) => !m.dead && !m.down && !badlyHit(m));
+  const known = sq.knownHostiles?.() ?? sq.seen ?? [];
+  const enemies = sq.contacted ? Math.max(known.length, sq.threat ? 1 : 0) : 0;
+  const fire = al.length ? al.filter((m) => (m.shotAt && now - m.shotAt.time < 2) || (m.lastHitT != null && now - m.lastHitT < 2)).length / al.length : 0;
+  const blasts = ms.filter((m) => m.blastT != null && m.blastT > (M.blastSeen ?? -Infinity)).length;
+  M.blastSeen = now;
+  stepMorale(M, cfg, { lost: Math.max(0, lostN - M.lostN), size: M.size, leaderDown: leadDown && !M.leadDown, ratio: al.length ? enemies / al.length : enemies ? 9 : 0, fire, blasts }, dt);
+  // (broken: the plan looked at again now)
+  if (M.state === 'fleeing' && M.was !== 'fleeing') sq.stratT = 0;
+  M.was = M.state;
+  M.lostN = lostN;
+  M.leadDown = leadDown;
+  return M;
+}
+
 export function stepStrategy(sq, dt) {
+  stepSquadMorale(sq, dt);
   if (!sq.threat || !sq.contacted || sq.pursuit || sq.breach || sq.clearing) return false;
   const T = sq.threat;
   const al = sq.members().filter((m) => !m.dead && m.squad !== 'UAV');

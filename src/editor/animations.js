@@ -42,6 +42,9 @@ export const ANIMAL_CLIPS = {
   rabbit: { stand: 'Stand', hop: 'Hop', run: 'Run (zigzag)', graze: 'Graze', sitUp: 'Sit up (ears up)', thump: 'Thump', freeze: 'Freeze' },
   mouse: { stand: 'Stand', walk: 'Walk', scurry: 'Scurry', run: 'Run', sniff: 'Sniff', wash: 'Wash its face', hide: 'Into the nest' },
   snake: { coil: 'Lie coiled', bask: 'Bask (stretched out)', slither: 'Slither', rise: 'Rise', strike: 'Strike' },
+  // (the hoofed beasts and a rigged object fitted to one, a camel: render/beasts.js poseBeast; the fox's own body)
+  ungulate: { stand: 'Stand', walk: 'Walk', trot: 'Trot', canter: 'Canter', run: 'Gallop', graze: 'Graze', alert: 'Alert (head up)', lie: 'Lie down', jump: 'Jump', rear: 'Rear', dead: 'Down (dead)' },
+  fox: { stand: 'Stand', walk: 'Walk', trot: 'Trot', run: 'Run', alert: 'Alert', lie: 'Lie down', jump: 'Jump' },
   bird: { stand: 'Stand', walk: 'Walk', hop: 'Hop', peck: 'Peck', preen: 'Preen', takeOff: 'Take off', fly: 'Fly (flapping)', glide: 'Glide', soar: 'Soar (circling on a thermal)', land: 'Land', perch: 'Perch' },
 };
 /** A vehicle's (rig/objects.js VEHICLE_ACTS: the car's; a tank's, a motorbike's own). */

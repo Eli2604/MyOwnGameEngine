@@ -179,7 +179,26 @@ export function mountAgentPanel(el, o) {
     notes.placeholder = 'Who he is, what he is for';
     notes.addEventListener('input', () => ((A.notes = notes.value), touch()));
     el.append(field('Notes', notes));
-    el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: this stage shows the humans; it is drawn in the world`));
+    // (his companion animal at heel: a dog, a cat... walking with him; the Rig shows it beside him)
+    if (A.kind === 'human') {
+      const opts = [['', 'None'], ...lib.filter((q) => q.kind === 'dog' || q.kind === 'animal').map((q) => [`agent:${q.name}`, `${q.name} (an agent)`]), ...Object.keys(BREEDS).map((k) => [`dog:${k}`, `Dog: ${BREEDS[k].label ?? k}`]), ...ANIMALS.map((k) => [`sp:${k}`, `${SPECIES[k].label}`])];
+      const setComp = (pick, side) => {
+        A.companion = pick ? { pick, side: side ?? A.companion?.side ?? 'left' } : undefined;
+        if (!pick) delete A.companion;
+        touch();
+        draw();
+        o.onAgent?.(A);
+      };
+      const cs = sel(opts, A.companion?.pick ?? '', (v) => setComp(v));
+      cs.dataset.id = 'agentCompanion';
+      el.append(field('Companion (at heel)', cs));
+      if (A.companion) {
+        const ss = sel([['left', 'On his left'], ['right', 'On his right']], A.companion.side, (v) => setComp(A.companion.pick, v));
+        ss.dataset.id = 'agentCompanionSide';
+        el.append(field('Its side', ss));
+      }
+    }
+    el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: on its own figure here, as the world draws it`));
     if (A.kind === 'human') drawVoice(el);
     // what he carries and wears (PLAN3 EV: rig/agentKitPanel.js; the choices ai/agentKit.js), shown on him as they are set
     if (A.kind === 'human')
@@ -214,9 +233,9 @@ export function mountAgentPanel(el, o) {
     if (!current) row.append(btn('💾 Keep as a new agent', () => { const n = newAgent(lib, { name: A.name, kind: A.kind }); current = A.name = n.name; bound = o.selected?.() ?? null; save(); draw(); o.onAgent?.(A); }, 'Into the library under its name', '', 'agentKeep'));
     if (A.kind !== 'human') row.append(btn('🎬 Its animations', animsOf, 'What it does in the world', ''));
     // (the squad designer moved to the 👥 Groups module: its members, formation, tactics; in the editor this opens it there)
-    row.append(btn(o.openGroups ? '👥 Groups: squads…' : '🪖 Squad designer…', () => (o.openGroups ? o.openGroups(A) : squadDesigner(lib, o)), o.openGroups ? 'Squads, patrols and crews of agents from the library: designed in 👥 Groups (members, formation, tactics), placed in the world' : 'A squad of agents from the library: placed in the world', '', 'openGroups'));
+    row.append(btn(o.openGroups ? '👥 New group with it…' : '🪖 Squad designer…', () => (o.openGroups ? o.openGroups(A) : squadDesigner(lib, o)), o.openGroups ? `A new squad in 👥 Groups with ${A.name || 'it'} its first member (members, formation, tactics), placed in the world` : 'A squad of agents from the library: placed in the world', '', 'openGroups'));
     el.append(row);
-    el.append(mk('p', 'hint', 'New, duplicate, rename and delete agents in the top bar: 🦴 Rig ▾.'));
+    el.append(mk('p', 'hint', 'New and open agents: 🦴 Rig ▾ (File); duplicate, rename and delete the one shown: the second row.'));
   }
   /**
    * His voice (audio/voice.js): each field his own once moved (else his body's and his name's: shown as
@@ -285,6 +304,8 @@ export function mountAgentPanel(el, o) {
   /** Its animations (not a human: a list of what it does in the world; not played on this stage). */
   function animsOf() {
     if (A.kind === 'human') return o.openAnims?.();
+    // (the Rig: its clips on its own figure, the Animations section; rig/standIn.js)
+    if (o.showAnims) return o.showAnims(A);
     return openOverlay({
       title: `Animations: ${A.name}`,
       subtitle: `What a ${describeAgent(A)} does (in the world: this stage shows the humans)`,
@@ -308,11 +329,15 @@ export function mountAgentPanel(el, o) {
           to.append(field(F.label, input));
         }
       }
+      // (his hair, beard, brows and body hair: the same ✂ Groom… as a dog's or an animal's coat; the sculpt mode's Groom tab)
+      head(to, 'Looks · Hair & fur');
+      groomButton(to);
     } else if (A.kind === 'dog') {
       head(to, 'Looks (drawn in the world: models/dog.js)');
       to.append(field('Breed (build, coat)', sel(Object.keys(BREEDS).map((k) => [k, BREEDS[k].label ?? k]), A.dog.breed, (v) => ((A.dog.breed = v), ch()))));
       to.append(field('Size', Object.assign(inp('range', A.dog.size, (v) => ((A.dog.size = v), ch())), { min: 0.6, max: 1.3, step: 0.05 })));
       to.append(field('Markings', sel(MARKINGS, A.dog.markings, (v) => ((A.dog.markings = v), ch()))));
+      head(to, 'Looks · Hair & fur');
       groomButton(to);
     } else if (A.kind === 'animal') {
       head(to, 'Looks: its coat, fur or feathers (drawn in the world: render/animals.js)');
@@ -320,6 +345,7 @@ export function mountAgentPanel(el, o) {
       to.append(field('Coat', sel(['auto', ...SPECIES[A.animal.species].coats], A.animal.coat, (v) => ((A.animal.coat = v), ch()))));
       to.append(field('Size', Object.assign(inp('range', A.animal.size, (v) => ((A.animal.size = v), ch())), { min: 0.7, max: 1.3, step: 0.05 })));
       to.append(field('Markings', sel(MARKINGS, A.animal.markings, (v) => ((A.animal.markings = v), ch()))));
+      head(to, 'Looks · Hair & fur');
       groomButton(to);
     } else {
       head(to, 'Looks');
@@ -327,17 +353,22 @@ export function mountAgentPanel(el, o) {
       if (VEHICLE_TYPES[A.vehicle.type].paint) to.append(field('Paint', inp('color', A.vehicle.paint, (v) => ((A.vehicle.paint = v), ch()))));
     }
   }
-  /** ✂ Groom…: its coat brushed on a stand-in of its kind (rig/groomPanel.js openCreatureGroom; sim/groom.js). */
+  /**
+   * ✂ Groom…: the same for every kind with hair or fur (one place: Looks · Hair & fur): a man's hair, beard,
+   * brows and body hair (the sculpt mode's Groom tab), a dog's or an animal's coat (on its figure; rig/groomPanel.js;
+   * sim/groom.js). Comb, cut, grow, thin, clump, curl, paint.
+   */
   function groomButton(to) {
     if (!o.openGroom) return;
     const b = mk('button');
     b.type = 'button';
     b.textContent = '✂ Groom…';
-    b.title = 'Its coat brushed on a stand-in of its kind: comb, cut, grow, thin, clump, curl, paint, markings';
+    b.title = A.kind === 'human' ? 'His hair, beard, brows and body hair brushed on him: comb, cut, grow, thin, clump, curl, paint' : 'Its coat brushed on it: comb, cut, grow, thin, clump, curl, paint, markings';
     b.dataset.id = 'openGroom';
     b.addEventListener('click', () => o.openGroom(A));
-    const g = (A.kind === 'dog' ? A.dog : A.animal)?.groom;
-    to.append(field(g ? `Groom (${g.cells ? 'brushed' : 'regions'})` : 'Groom (its breed’s coat)', b));
+    const g = A.kind === 'human' ? A.looks?.groom : (A.kind === 'dog' ? A.dog : A.animal)?.groom;
+    const base = A.kind === 'human' ? 'his style’s' : A.kind === 'dog' ? 'its breed’s coat' : 'its species’ coat';
+    to.append(field(g ? `Groom (${g.cells ? 'brushed' : 'regions'})` : `Groom (${base})`, b));
   }
   function drawBody(to) {
     if (split) to.replaceChildren();
@@ -385,6 +416,21 @@ export function mountAgentPanel(el, o) {
     /** The kit section drawn again (his kit changed on the figure: the Gear tab, a preset). */
     refreshKit: () => kitUI?.refresh(),
     agent: () => A,
+    /**
+     * One not of the library shown and edited (a breed, a species, a vehicle or a rigged object picked in the
+     * Rig's lists, a squad's member): its looks, skills, groom; "💾 Keep as a new agent" puts it in the library.
+     */
+    show(a) {
+      clearTimeout(pending);
+      if (state === 'saving') save();
+      A = normalizeAgent(JSON.parse(JSON.stringify(a)));
+      current = null;
+      bound = null;
+      state = 'none';
+      draw();
+      o.onAgent?.(A);
+      return A;
+    },
     current: () => current,
     save,
     select,
@@ -434,8 +480,8 @@ export function mountAgentPanel(el, o) {
 
 /** The Rig's sections for an agent's kind (the top bar's second row: rig/stage.js shows these tabs). */
 export function sectionsFor(kind) {
-  if (kind === 'dog') return ['agent', 'looks', 'skills', 'anim'];
-  if (kind === 'animal' || kind === 'vehicle') return ['agent', 'looks', 'anim'];
+  // (a dog's, an animal's, a vehicle's own: its skills, its clips on its stand-in: rig/standIn.js)
+  if (kind === 'dog' || kind === 'animal' || kind === 'vehicle') return ['agent', 'looks', 'skills', 'anim'];
   return ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit'];
 }
 
