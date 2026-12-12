@@ -50,6 +50,12 @@ flowchart LR
 - **The bridge** (scripts/mcp-server.mjs) only listens on 127.0.0.1, needs the token it prints, and
   refuses other hosts and origins; nothing leaves the machine unless the user points a tool at a GPU
   service of their own.
+- **Groups for a small model** (TOOL_GROUPS; PLAN3 GG): every request carries its tools, so a local model gets a few
+  groups. The editor pane picks them from the question's words (`pickToolGroups`) and the model asks for more with
+  `moreTools`; the bridge takes `--tools <groups>` and, with a subset, offers `loadTools` / `unloadTools`, which change
+  the list while connected and send `notifications/tools/list_changed` (`--no-load` for a client that lists its tools
+  only when it connects, as Continue does). `node scripts/mcp-server.mjs --sizes` prints each group's size (its
+  tools/list JSON, ~4 characters a token).
 - **The table's parts**: the base tools (assistantApi.js), the studio (assistantStudio.js, PLAN3 FR: a scene and
   people from nothing, a movie), the authoring tools (assistantAuthoring.js, PLAN3 FT: face and groom brushes,
   garment patterns, clip keys, base sculpts, groups, the material library) and the script tools
