@@ -28,6 +28,7 @@ import { nextCameraName } from '../cinema/sequence.js';
 import { defaultParams } from '../models/index.js';
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
+import { askConfirm } from '../ui/dialogs.js';
 
 const r2 = (v) => +(+v).toFixed(2);
 const STORE = 'filmPane';
@@ -407,7 +408,7 @@ export class FilmPane {
         this.lookField('Look ', B.look, (v) => this.change(() => (v ? (B.look = v) : delete B.look))),
         B.enter && !Array.isArray(B.enter) ? el('p', { class: 'muted' }, `Its setup: ⚙ ${B.enter.hook} (the film’s code)`) : null,
         film ? el('div', { class: 'row' }, el('button', { type: 'button', title: 'A shot of this beat where the view is, looking where it looks, at the film’s moment in it (0 s if it is not playing)', onclick: () => this.addShot(P.bi) }, '＋ Shot from view')) : null,
-        el('div', { class: 'row' }, el('button', { type: 'button', class: 'x', onclick: () => confirm(`Delete the beat “${B.title ?? B.id}” and its cues?`) && this.change(() => (sc.beats.splice(P.bi, 1), (this.pick = null))) }, '🗑 Delete beat')),
+        el('div', { class: 'row' }, el('button', { type: 'button', class: 'x', onclick: async () => (await askConfirm(`Delete the beat “${B.title ?? B.id}” and its cues?`, { ok: 'Delete', danger: true })) && this.change(() => (sc.beats.splice(P.bi, 1), (this.pick = null))) }, '🗑 Delete beat')),
       );
       return;
     }
@@ -477,7 +478,7 @@ export class FilmPane {
         { class: 'row' },
         el('button', { type: 'button', title: 'Where the view is, looking where it looks', onclick: fromView }, '📷 From view'),
         el('button', { type: 'button', title: 'Play the film from this shot', onclick: () => this.playFilm(B.id, typeof sh.at === 'number' ? sh.at + 0.5 : 0) }, '▶ Play from it'),
-        el('button', { type: 'button', class: 'x', onclick: () => confirm(`Delete the shot “${sh.name ?? sh.key ?? P.si + 1}”?`) && this.change(() => (B.shots.splice(P.si, 1), (this.pick = null))) }, '🗑 Delete shot'),
+        el('button', { type: 'button', class: 'x', onclick: async () => (await askConfirm(`Delete the shot “${sh.name ?? sh.key ?? P.si + 1}”?`, { ok: 'Delete', danger: true })) && this.change(() => (B.shots.splice(P.si, 1), (this.pick = null))) }, '🗑 Delete shot'),
       ),
       el('datalist', { id: 'filmCams' }, ...['static', 'follow', 'track', 'orbit', 'handheld', 'cctv'].map((v) => el('option', { value: v }))),
     );

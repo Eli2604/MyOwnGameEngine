@@ -111,7 +111,7 @@ export function squadFolders(gui, ob, change, rebuild, ctx = {}) {
     // (his figure in the world: the squad's men in order)
     const figure = () => (ctx.world?.()?.enemies ?? []).filter((e) => e.objIndex === ctx.index)[i] ?? null;
     f.add({ tree: () => openSkills() }, 'tree').name(`🌳 Skill tree… (${(own(i).skills ?? cur().skills ?? []).length || 'the role’s'} skills)`);
-    f.add({ anims: () => openAnims() }, 'anims').name('🎬 Animations… (what his skills and gear allow; click: he plays it)');
+    f.add({ anims: () => openAnims() }, 'anims').name('🎬 Clips… (what his skills and gear allow; click: he plays it)');
     const openSkills = () =>
       openOverlay({
         title: `Skill tree: ${who()}`,
@@ -139,7 +139,7 @@ export function squadFolders(gui, ob, change, rebuild, ctx = {}) {
       });
     const openAnims = () =>
       openOverlay({
-        title: `Animations: ${who()}`,
+        title: `Clips: ${who()}`,
         subtitle: 'By what he can do: his skills and his gear (greyed: not for him, and why)',
         wide: true,
         mount: (body) =>

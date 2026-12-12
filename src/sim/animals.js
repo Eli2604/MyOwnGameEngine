@@ -926,6 +926,8 @@ function biteStep(sim, a, S, m, dir, dt) {
 
 /** Towards goal at speed (round what is in the way, along a path when it has to; a cat jumps up onto what is low). */
 function move(sim, a, goal, speed, dt, S) {
+  // (shot in a leg: it limps, slower: sim/wounds.js, models/creatureZones.js)
+  if (a.limp) speed *= 1 - a.limp;
   if (S.waterShy != null) {
     // afraid of water (sim/waterShy.js): along the bank in a fright, stopped at the edge on a stroll
     goal = shyStep(sim, a, goal, S, !!(a.fear || a.fleeing || a.hunts), speed, dt);

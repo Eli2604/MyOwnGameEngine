@@ -82,6 +82,8 @@ import { loadLibrary, saveLibrary, putAgent, outfitFor, loadKindClips, saveKindC
 import { setOverlaySection, shownOverlay, closeOverlays } from '../ui/overlay.js';
 import { animationGroups } from '../editor/animations.js';
 import { openBeastKeys, skeletonLines } from './beastClipPanel.js';
+import { creatureHitZones } from './creatureHitZones.js';
+import { notify } from '../ui/dialogs.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
 import { diveSummary } from '../ai/dive.js';
@@ -249,7 +251,7 @@ const CSS = `
 .rigst.ed .rig-strip .transport.transport{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
 .rigst.ed .rig-strip .forcebox{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
 .rigst.ed:not([data-section="anim"]):not([data-section="dragon"]):not([data-section="phoenix"]):not([data-section="heli"]):not([data-section="vehicle"]):not([data-section="parts"]) .rig-strip{display:none}
-.rigst.standin [data-pane="anim"] > :not([data-id="standInAnims"]):not([data-id="openAnims"]),.rigst:not(.standin) [data-id="standInAnims"],.rigst:not(.standin) [data-id="standInSkills"],.rigst.standin .rig-strip .transport{display:none!important}
+.rigst.standin [data-pane="anim"] > :not([data-id="standInAnims"]):not([data-id="openAnims"]),.rigst:not(.standin) [data-id="standInAnims"],.rigst:not(.standin) [data-id="standInSkills"],.rigst.standin .rig-strip .transport:not(.siTr),.rigst:not(.standin) .siTr,.rigst.standin [data-pane="hit"] > :not([data-id="standInZones"]),.rigst:not(.standin) [data-id="standInZones"]{display:none!important}
 .siRow{display:flex;gap:6px;align-items:center;margin:4px 0 8px}.siRow b{flex:1;font-weight:600}.siSkills{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px;margin:6px 0}.siSkills span:nth-child(odd){opacity:.7}
 .prPart{margin:4px 0 8px}.prLim{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:11px}.prLim input{width:56px}.prClips button{font-size:11px}.prKeys{font-size:11px;opacity:.85;margin:4px 0}
 .soundtrack{font-size:12px}.stHead{font-weight:600;margin:2px 0 4px}.stStrip{position:relative;height:30px;background:#1d2229;border:1px solid #39424e;border-radius:4px;margin:4px 0;overflow:hidden}.stNow{position:absolute;top:0;bottom:0;width:2px;background:#ffcc55}.stMark{position:absolute;top:3px;height:12px;min-width:12px;padding:0 2px;font-size:10px;line-height:12px;background:#4b7fd0;color:#fff;border-radius:3px;cursor:pointer}.stMark.music{top:16px;background:#8a5fc8}.stMark.on{outline:2px solid #ffcc55}.stRow{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:3px;border-bottom:1px solid #2b323b}.stRow.on{background:#2a3340}.stRow select{max-width:150px}.stNum{width:54px}.stVol{width:64px}.stTrack{width:90px}.stAdd{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.stAdd select{max-width:170px}.stBreak{flex-basis:100%;height:0}
@@ -331,7 +333,7 @@ const HTML = `
   <section data-pane="anim">
     <div data-id="standInAnims"></div>
     <div class="sumbox" data-id="animSum" aria-live="polite"></div>
-    <button type="button" class="big" data-id="openAnims" title="Every clip, in groups as the skill tree is, beside the figure: a card plays it on him; one his skills or gear rule out is greyed, with why">🎬 Open animations</button>
+    <button type="button" class="big" data-id="openAnims" title="Every clip, in groups as the skill tree is, beside the figure: a card plays it on him; one his skills or gear rule out is greyed, with why">🎬 Open clips</button>
     <label class="sl"><span>Obstacle</span><input type="range" data-id="pkH" min="0.45" max="3.3" step="0.05" value="0.9"><output data-id="pkHo">0.90 m</output></label>
     <div class="row">
       <button data-id="tgAll" type="button" aria-pressed="false">Apply to all</button>
@@ -357,6 +359,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <label class="sl"><span>Radius</span><input type="range" data-id="zR" min="0.03" max="0.35" step="0.005"><output data-id="zRo"></output></label>
     <label class="sl"><span>Length</span><input type="range" data-id="zL" min="0.5" max="1.8" step="0.01"><output data-id="zLo"></output></label>
     <label class="sl"><span>Damage ×</span><input type="range" data-id="zM" min="0.1" max="5" step="0.1"><output data-id="zMo"></output></label>
+    <div data-id="standInZones"></div>
     <p class="hint" data-id="lastHit">Changes apply to every soldier, in the world too (the simulation uses this table). Clicks register on these cylinders: a headshot (×4) kills in one hit.</p>
   </section>
 
@@ -530,13 +533,8 @@ export function mountRig(root, opts = {}) {
       .then((ui) => (objPropsUI = ui))
       .catch(() => {});
   const $$ = (sel) => root.querySelectorAll(sel);
-  const toast = (m, ms = 1600) => {
-    const t = $('toast');
-    t.textContent = m;
-    t.style.opacity = 1;
-    clearTimeout(toast.h);
-    toast.h = setTimeout(() => (t.style.opacity = 0), ms);
-  };
+  // (the editor's one place for messages: ui/dialogs.js; the Rig's own replace each other)
+  const toast = (m, ms = 1600) => notify(m, { key: 'rig', ms: Math.max(ms, 2200) });
   if (opts.onExit) {
     $('back').hidden = false;
     $('back').onclick = () => opts.onExit();
@@ -594,6 +592,11 @@ export function mountRig(root, opts = {}) {
     strip.dataset.id = 'strip';
     strip.append($('forceBox'));
     root.append(strip);
+    // (a creature's or a vehicle's own transport: its clip, ▶ / ⏸, the time scrubbed, the speed, its keys: siTransport)
+    var siTr = document.createElement('div');
+    siTr.className = 'transport siTr';
+    siTr.dataset.id = 'siTransport';
+    strip.append(siTr);
     tabsEl.className = 'rigTabs';
     ED = { list, props, gui, acts, top, actsHead, bottom, strip, zoneKey: null };
     // (a hit on the figure picks its zone in the select: the list follows)
@@ -1581,7 +1584,47 @@ export function mountRig(root, opts = {}) {
    */
   /** 🦴 Keys: the stand-in's moves by keys and IK (rig/beastClipPanel.js). */
   // eslint-disable-next-line no-var
-  var keysEd = null, standInBones = null;
+  var keysEd = null, standInBones = null, standInZones = null, standInZonePick = null;
+  /** Its hit zones drawn on it (models/creatureZones.js) while the Hit zones section is open; its list in the section. */
+  function setStandInZones(on) {
+    if (standInZones && (!on || standInZones.F !== standIn?.figure)) {
+      standInZones.dispose();
+      standInZones = null;
+    }
+    if (on && !standInZones && standIn?.figure && standIn.kind !== 'vehicle') {
+      standInZones = creatureHitZones(standIn.figure, standIn.tall);
+      standInZones.F = standIn.figure;
+      scene.add(standInZones.group);
+      standInZones.light(standInZonePick);
+    }
+    drawStandInZones();
+  }
+  function drawStandInZones() {
+    const host = $('standInZones');
+    if (!host) return;
+    host.replaceChildren();
+    if (!standInAgent || standInAgent.kind === 'vehicle') return;
+    host.append(mk('div', 'lab', 'Its hit zones'));
+    const list = mk('div', 'list zones');
+    for (const z of standInZones?.zones ?? []) {
+      const b = mk('button', z.k === standInZonePick ? 'on' : '', '');
+      b.type = 'button';
+      b.dataset.zone = z.k;
+      const dot = mk('span', 'swatch', '');
+      dot.style.cssText = `display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.4em;background:${z.color}`;
+      b.append(dot, `${z.label} ×${z.mult}`);
+      b.title = z.effect;
+      b.addEventListener('click', () => pickStandInZone(standInZonePick === z.k ? null : z.k));
+      list.append(b);
+    }
+    const Z = standInZones?.zones.find((z) => z.k === standInZonePick);
+    host.append(list, mk('p', 'hint', Z ? `${Z.label}: ×${Z.mult} damage; ${Z.effect}.` : 'Every four-legged creature’s: a round in the world does its zone’s × (the head drops it, a leg makes it limp). Click a zone on it, or in the list.'));
+  }
+  function pickStandInZone(k) {
+    standInZonePick = k;
+    standInZones?.light(k);
+    drawStandInZones();
+  }
   function openKeys() {
     if (!standIn?.keys) return toast(standIn ? 'It has no bones to key' : 'Its figure is still being built');
     keysEd?.close();
@@ -1616,6 +1659,8 @@ export function mountRig(root, opts = {}) {
       standIn.dispose();
       standIn = null;
     }
+    setStandInZones(false);
+    standInZonePick = null;
     if (!key) {
       root.classList.remove('standin');
       for (const s of soldiers) s.fig.group.visible = true;
@@ -1647,6 +1692,7 @@ export function mountRig(root, opts = {}) {
     camera.position.copy(c).add(new THREE.Vector3(r * 2.0, r * 0.7, r * 1.4));
     controls.update?.();
     drawStandIn(Ag);
+    setStandInZones(root.dataset.section === 'hit');
     edRefresh();
   }
   /* ---------- a human's companion at his heel (the agent's Companion: a dog walking with him) ---------- */
@@ -1740,9 +1786,10 @@ export function mountRig(root, opts = {}) {
         keyRow.append(b);
       }
     }
-    an.append(mk('div', 'lab', 'Its animations'), row, keyRow, mk('p', 'hint', Ag.kind === 'vehicle' ? '🎬 Open animations: its clips, as a human’s are, a card played on the spot (its wheels and body). The full acts with physics: Object › Car, Vehicle parts.' : '🎬 Open animations: its clips, as a human’s are; a card plays it on the spot (its gaits on a treadmill). Nothing plays until one is picked.'));
-    standInPaint = paint;
+    an.append(mk('div', 'lab', 'Its clips'), row, keyRow, mk('p', 'hint', Ag.kind === 'vehicle' ? '🎬 Open clips: its clips, as a human’s are, a card played on the spot (its wheels and body). The full acts with physics: Object › Car, Vehicle parts.' : '🎬 Open clips: its clips, as a human’s are; a card plays it on the spot (its gaits on a treadmill). Nothing plays until one is picked.'));
+    standInPaint = () => (paint(), paintSiTr());
     paint();
+    buildSiTr(Ag);
     // (its kind's own: a dog's sliders are the agent panel's, above; an animal's instincts, a vehicle's seats)
     if (Ag.kind !== 'dog') {
       sk.append(mk('div', 'lab', Ag.kind === 'vehicle' ? 'Its crew' : 'Its instincts (its species’)'));
@@ -1754,6 +1801,74 @@ export function mountRig(root, opts = {}) {
       }
       sk.append(grid);
     }
+  }
+  /** A creature's (or vehicle's) transport in the strip: its clip, ▶ / ⏸, its time scrubbed (held), its speed, 🦴 Keys. */
+  let siSpeed = 1, siScrub = null, siTime = null, siPP = null, siSel = null;
+  function buildSiTr(Ag) {
+    if (typeof siTr === 'undefined' || !siTr) return;
+    siTr.replaceChildren();
+    if (!Ag) return;
+    siSel = mk('select', '', '');
+    siSel.setAttribute('aria-label', 'Its clip');
+    const opts = [];
+    for (const g of animationGroups(Ag)) for (const c of g.clips ?? []) if (c.allowed !== false) opts.push([c.id, `${g.group}: ${c.label ?? c.id}`]);
+    for (const c of standIn?.keys ? Object.values(standIn.keys.clipsFor(standIn.figKey)) : []) if (!opts.some((o) => o[0] === c.id)) opts.push([c.id, `By keys: ${c.label ?? c.id}`]);
+    if (!opts.some((o) => o[0] === standIn?.clip) && standIn) opts.unshift([standIn.clip, standIn.clip]);
+    for (const [v, t] of opts) siSel.append(Object.assign(document.createElement('option'), { value: v, textContent: t }));
+    siSel.onchange = () => {
+      if (!standIn) return;
+      standIn.play(siSel.value);
+      standIn.t = 0;
+      standInPaint?.();
+    };
+    const rw = mk('button', '', '⏮');
+    rw.type = 'button';
+    rw.title = 'To its start';
+    rw.onclick = () => standIn && ((standIn.t = 0), standIn.update(0), paintSiTr());
+    siPP = mk('button', '', '▶');
+    siPP.type = 'button';
+    siPP.dataset.id = 'siPlay';
+    siPP.onclick = () => {
+      if (!standIn) return;
+      if (standIn.playing) standIn.pause();
+      else standIn.resume();
+      standInPaint?.();
+    };
+    siScrub = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 0.001, value: 0 });
+    siScrub.setAttribute('aria-label', 'Its time');
+    siScrub.style.flex = '1 1 160px';
+    siScrub.oninput = () => {
+      if (!standIn) return;
+      standIn.pause();
+      standIn.t = +siScrub.value * siLen();
+      standIn.update(0);
+      standInPaint?.();
+    };
+    siTime = mk('output', '', '');
+    const sp = mk('select', '', '');
+    sp.setAttribute('aria-label', 'Speed');
+    for (const v of [0.25, 0.5, 1, 1.5, 2]) sp.append(Object.assign(document.createElement('option'), { value: v, textContent: `×${v}`, selected: v === siSpeed }));
+    sp.onchange = () => (siSpeed = +sp.value);
+    siTr.append(siSel, rw, siPP, siScrub, siTime, sp);
+    if (Ag.kind !== 'vehicle') {
+      const kb = mk('button', '', '🦴 Keys…');
+      kb.type = 'button';
+      kb.title = 'Its moves by keys and IK (bake this clip, change it, save it as its own)';
+      kb.onclick = () => openKeys();
+      siTr.append(kb);
+    }
+    paintSiTr();
+  }
+  /** Its clip's length (s): a clip by keys its own, a built-in gait one cycle (2 s). */
+  const siLen = () => standIn?.keyed()?.length ?? 2;
+  function paintSiTr() {
+    if (!siPP || !standIn) return;
+    siPP.textContent = standIn.playing ? '⏸' : '▶';
+    siPP.title = standIn.playing ? 'Pause' : 'Play';
+    if (siSel && siSel.value !== standIn.clip) siSel.value = standIn.clip;
+    const L = siLen(), t = ((standIn.t % L) + L) % L;
+    if (document.activeElement !== siScrub) siScrub.value = String(t / L);
+    siTime.textContent = `${t.toFixed(2)} / ${L.toFixed(2)} s`;
   }
   /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
   function deployAs(e, key) {
@@ -1820,6 +1935,7 @@ export function mountRig(root, opts = {}) {
     // the Hit zones section: the zones drawn on him (over his body: x-ray), the one picked lit; off again after
     zonesBySection = t === 'hit' || t === 'dragon' || t === 'phoenix' || t === 'heli' || t === 'vehicle';
     showHitZones();
+    setStandInZones(t === 'hit');
     edRefresh();
     resize();
   }
@@ -3292,6 +3408,15 @@ export function mountRig(root, opts = {}) {
   renderer.domElement.addEventListener('pointerup', pullEnd);
   renderer.domElement.addEventListener('pointercancel', pullEnd);
   renderer.domElement.addEventListener('pointerup', (ev) => {
+    // (a stand-in's zone clicked: picked in its list)
+    if (!standInZones || !down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 6) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    const z = standInZones.pick(ray);
+    if (z) pickStandInZone(z.k);
+  });
+  renderer.domElement.addEventListener('pointerup', (ev) => {
     // (the men's click: not while the dragon, a vehicle, the parts or a stand-in is on the stage; those pick their own)
     if (!people()) return;
     if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 6) return;
@@ -4037,8 +4162,10 @@ export function mountRig(root, opts = {}) {
     partsRig?.update(dt);
     stepCompanion(frozen ? 0 : dt);
     if (standIn) {
-      standIn.update(frozen ? 0 : dt);
+      standIn.update(frozen ? 0 : dt * siSpeed);
+      if (standIn.playing) paintSiTr();
       standInBones?.userData.update();
+      standInZones?.update();
       standIn.root.visible = !standInGroom;
       for (const s of soldiers) s.fig.group.visible = false;
     }

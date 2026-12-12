@@ -50,6 +50,7 @@ import { natureAction } from '../sim/nature.js';
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import { cullDynamic, alwaysDrawn } from '../render/culling.js';
+import { askConfirm } from '../ui/dialogs.js';
 
 const DEG = 180 / Math.PI;
 // (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
@@ -913,7 +914,7 @@ export class TerrainMode {
     const fl = gui.addFolder('Brush layer').close();
     const stats = layerStats(D);
     fl.add({ s: stats }, 's').name('Cells').disable();
-    fl.add({ clear: () => { if (!D || !confirm('Clear everything the brushes did on this terrain?')) return; ed.snapshot(); T.ob.params.layer = null; ed.rebuild(); } }, 'clear').name('Clear the brush layer');
+    fl.add({ clear: async () => { if (!D || !(await askConfirm('Clear everything the brushes did on this terrain?', { ok: 'Clear', danger: true }))) return; ed.snapshot(); T.ob.params.layer = null; ed.rebuild(); } }, 'clear').name('Clear the brush layer');
     P.scrollTop = scroll;
     this.drawTopo(T);
     this.showWind(this.wind.on);

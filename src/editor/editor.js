@@ -64,6 +64,7 @@ import { openContextMenu } from '../ui/contextMenu.js';
 import { mountTree, treeTools, foldHeadings, rememberFolders } from '../ui/tree.js';
 import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
+import { askText, askConfirm, notify } from '../ui/dialogs.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -294,7 +295,7 @@ export class Editor {
   /** The object editor for an imported object's model. */
   async editModel(id) {
     const e = getEntry(id) ?? (await modelStore().get(id));
-    if (!e) return alert('This model is not in the library of this browser.');
+    if (!e) return notify('This model is not in the library of this browser.', { error: true });
     const { openObjectEditor } = await import('./modelLibraryUi.js');
     openObjectEditor(e, { onPlace: (type, params) => this.placeFromLibrary(type, params) });
   }
@@ -690,7 +691,7 @@ export class Editor {
             'div',
             { class: 'row' },
             item(name, async () => (await this.files.confirmLeave()) && (this.open(cloneScene(mine[name])), this.files.opened({ name }))),
-            el('button', { class: 'x', title: 'Delete', onclick: (e) => (e.stopPropagation(), confirm(`Delete "${name}"?`) && (store.drop(name), this.toggleMenu(true))) }, '✕'),
+            el('button', { class: 'x', title: 'Delete', onclick: async (e) => (e.stopPropagation(), (await askConfirm(`Delete "${name}"?`, { ok: 'Delete', danger: true })) && (store.drop(name), this.toggleMenu(true))) }, '✕'),
           ),
         );
     }
@@ -736,7 +737,7 @@ export class Editor {
   }
 
   /** Duplicate, rename or delete an agent of the library (the stage's own copy read again). */
-  agentAct(what, name) {
+  async agentAct(what, name) {
     const lib = ensureLibrary();
     if (what === 'duplicate') {
       const a = duplicateAgent(lib, name);
@@ -746,15 +747,15 @@ export class Editor {
       return this.selectAgent(a.name);
     }
     if (what === 'rename') {
-      const to = prompt(`Rename the agent "${name}" to:`, name);
+      const to = await askText(`Rename the agent "${name}" to:`, name);
       if (!to || to.trim() === name) return;
-      if (!renameAgent(lib, name, to)) return alert(`"${to.trim()}": that name is taken (or empty).`);
+      if (!renameAgent(lib, name, to)) return notify(`"${to.trim()}": that name is taken (or empty).`, { error: true });
       saveLibrary(lib);
       this.stages.rig?.agents?.reload();
       return this.selectAgent(to.trim());
     }
     if (what === 'delete') {
-      if (!confirm(`Delete the agent "${name}" from the library?`)) return;
+      if (!(await askConfirm(`Delete the agent "${name}" from the library?`, { ok: 'Delete', danger: true }))) return;
       deleteAgent(lib, name);
       saveLibrary(lib);
       this.rigAgent = lib.find((a) => a.kind === 'human')?.name ?? null;
@@ -854,7 +855,7 @@ export class Editor {
   }
 
   /** Duplicate, rename or delete a group of the library. */
-  groupAct(what, id) {
+  async groupAct(what, id) {
     const lib = ensureGroups();
     const G = lib.find((g) => g.id === id);
     if (!G) return;
@@ -864,14 +865,14 @@ export class Editor {
       return c && this.selectGroup(c.id);
     }
     if (what === 'rename') {
-      const to = prompt(`Rename the group "${G.name}" to:`, G.name);
+      const to = await askText(`Rename the group "${G.name}" to:`, G.name);
       if (!to || to.trim() === G.name) return;
-      if (!renameGroup(lib, id, to)) return alert(`"${to.trim()}": that name is taken (or empty).`);
+      if (!renameGroup(lib, id, to)) return notify(`"${to.trim()}": that name is taken (or empty).`, { error: true });
       saveGroups(lib);
       return this.selectGroup(id);
     }
     if (what === 'delete') {
-      if (!confirm(`Delete the group "${G.name}" from the library? (Scenes that hold it keep their copy.)`)) return;
+      if (!(await askConfirm(`Delete the group "${G.name}" from the library? (Scenes that hold it keep their copy.)`, { ok: 'Delete', danger: true }))) return;
       deleteGroup(lib, id);
       saveGroups(lib);
       this.groupId = lib[0]?.id ?? null;
@@ -970,14 +971,14 @@ export class Editor {
       return c && this.selectObject(c.id);
     }
     if (what === 'rename') {
-      const to = prompt(`Rename the object "${E.name}" to:`, E.name);
+      const to = await askText(`Rename the object "${E.name}" to:`, E.name);
       if (to == null) return;
-      if (!(await L.renameObject(S, E.id, to))) return alert(`"${to.trim()}": that name is taken (or empty).`);
+      if (!(await L.renameObject(S, E.id, to))) return notify(`"${to.trim()}": that name is taken (or empty).`, { error: true });
       if (this.mode === 'objects') await this.stages.objects?.select(E.id);
       return this.showObjectSelection(getEntry(E.id));
     }
     if (what === 'delete') {
-      if (!confirm(`Delete the object "${E.name}" from the library? (Scenes keep its copy when it was small; else a missing-object sign named after it stands there.)`)) return;
+      if (!(await askConfirm(`Delete the object "${E.name}" from the library? (Scenes keep its copy when it was small; else a missing-object sign named after it stands there.)`, { ok: 'Delete', danger: true }))) return;
       await L.deleteObject(S, E.id);
       const rest = await S.list();
       this.objectId = rest[0]?.id ?? null;
@@ -1034,14 +1035,14 @@ export class Editor {
     this.setMode('edit');
   }
 
-  save() {
+  async save() {
     const C = this.ctx;
-    const name = prompt('Save this scene in this browser as:', C.scene.name ?? 'My scene');
+    const name = await askText('Save this scene in this browser as:', C.scene.name ?? 'My scene');
     if (!name) return;
     const desc = sceneJson(C.scene, C.weather());
     desc.name = name;
     C.scene.name = name;
-    if (!store.put(name, desc)) alert('This browser would not keep it (storage off or full): use Export JSON.');
+    if (!store.put(name, desc)) notify('This browser would not keep it (storage off or full): use Export JSON.', { error: true });
     // (a version in its history too: editor/versions.js)
     this.versions.keep(name, JSON.stringify(desc), { note: 'saved in this browser' }).catch(() => {});
   }
@@ -1066,7 +1067,7 @@ export class Editor {
         el('button', {
           class: 'ov-btn main',
           onclick: async () => {
-            const note = prompt('A note for this version:', '') ?? null;
+            const note = await askText('A note for this version:', '');
             if (note === null) return;
             await this.versions.keep(key, this.state(), { note });
             draw();
@@ -1214,7 +1215,7 @@ export class Editor {
       );
     if (this.sel >= 0) {
       const gm = (m, label, key) => el('button', { class: (this.gizmoMode ?? 'translate') === m ? 'on' : '', title: `${label} (${key})`, onclick: () => ((this.gizmoMode = m), this.placeGizmo(), this.refresh()) }, label);
-      o.append(el('div', { class: 'tools gm' }, gm('translate', '✥ Move', 'W'), gm('rotate', '⟳ Turn', 'T')));
+      o.append(el('div', { class: 'tools gm' }, gm('translate', '✥ Move', 'G'), gm('rotate', '⟳ Turn', 'R')));
     }
     // the notes (editor/annotationsUi.js): filtered, a click goes there
     this.annotations?.listInto(o);
@@ -1739,7 +1740,7 @@ export class Editor {
     this.rebuild();
   }
   /** Delete a place in an object (and all in it). */
-  removePlace(pl) {
+  async removePlace(pl) {
     const find = (list) => {
       for (const n of list ?? []) {
         if (n === pl) return list;
@@ -1749,7 +1750,7 @@ export class Editor {
       return null;
     };
     const list = find(this.ctx.scene.objects);
-    if (!list || !confirm(`Delete "${pl.name ?? pl.key}" and everything in it?`)) return;
+    if (!list || !(await askConfirm(`Delete "${pl.name ?? pl.key}" and everything in it?`, { ok: 'Delete', danger: true }))) return;
     this.snapshot();
     list.splice(list.indexOf(pl), 1);
     this.sel = -1;
@@ -1870,13 +1871,13 @@ export class Editor {
     if (moduleOf(this.mode) === 'scene' && this.mode !== 'camp' && this.files.key(e)) return;
     // the same keys in the Rig, Groups, Objects, Story: their files (editor/libraryFileMenu.js)
     if (kindOfModule(this.mode) && this.libraryFiles.key(kindOfModule(this.mode), e)) return;
-    // modes: P play, E edit, R rig (not while typing; not in the camp's own stage keys; in the
+    // modes: P play, E edit, Shift+R rig (R alone turns the gizmo, as in 📦 Objects: G moves, R turns) (not while typing; not in the camp's own stage keys; in the
     // Rig as in Edit world, its overlays aside: the animation and clip editors take keys there)
     if (e.code === 'Escape' && !this.menu.hidden) return this.toggleMenu(false);
     if (!e.ctrlKey && !e.metaKey && !e.altKey && this.mode !== 'camp') {
       if (e.code === 'KeyP' && this.mode !== 'play') return this.setMode('play');
       if (e.code === 'KeyE' && this.mode !== 'edit') return this.setMode('edit');
-      if (e.code === 'KeyR' && this.mode === 'edit') return this.setMode('rig', this.rigTarget());
+      if (e.code === 'KeyR' && e.shiftKey && this.mode === 'edit') return this.setMode('rig', this.rigTarget());
     }
     if (this.mode === 'terrain') return this.terrainMode.key(e); // (its tools, the view, undo)
     if (this.mode !== 'edit') return;
@@ -1903,7 +1904,7 @@ export class Editor {
       this.gizmoMode = 'translate';
       this.placeGizmo();
       this.refresh();
-    } else if (e.code === 'KeyT') {
+    } else if (e.code === 'KeyT' || (e.code === 'KeyR' && !e.shiftKey && !e.ctrlKey && !e.metaKey)) {
       this.gizmoMode = 'rotate';
       this.placeGizmo();
       this.refresh();

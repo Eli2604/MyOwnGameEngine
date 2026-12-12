@@ -90,6 +90,7 @@ import { sceneSound } from './audio/sceneSound.js';
 import { sceneKit } from './audio/ambience.js';
 import { cursor } from './sim/events.js';
 import { Owned } from './render/rendererSet.js';
+import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -1323,7 +1324,7 @@ const io = {
         if (!desc.world || !Array.isArray(desc.objects ?? Object.values(desc.zones ?? {})[0]?.objects)) throw new Error('Not a scene file');
         editor.open(desc);
       } catch (e) {
-        alert(`Could not load scene: ${e.message}`);
+        fail(`Could not load scene: ${e.message}`);
       }
     };
     input.click();
@@ -1835,11 +1836,7 @@ const settings = loadSettings();
 setPlayerVoice(settings.voice);
 /** A line of text over the view for a few seconds (a story's message when you are not walking). */
 function toast(t) {
-  const d = document.createElement('div');
-  d.textContent = t;
-  d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:50;background:rgba(18,18,22,.9);color:#eee;padding:10px 16px;border-radius:8px;font:14px system-ui';
-  document.body.append(d);
-  setTimeout(() => d.remove(), 4000);
+  notify(t, { ms: 4000 });
 }
 // a story played (story/runner.js; made in the Story mode: story/storyPage.js)
 const story = new StoryRunner({

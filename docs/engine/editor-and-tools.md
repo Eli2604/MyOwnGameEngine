@@ -46,7 +46,7 @@ at the top has two levels (`src/editor/topBar.js`):
 - **The selections are used across the editor** and kept in this browser
   (`fireEditor.rigObject`, `fireEditor.storyline`): the Rig's object is what Edit world's
   *+ Add* palette offers first (*From the Rig*) and what the Rig opens on; the Story's storyline is
-  the one ▶ Run plays in Play. P, E and R keep working (P and E in the Rig too); `?mode=` opens a
+  the one ▶ Run plays in Play. P, E and Shift+R keep working (P and E in the Rig too; in Edit world, as in 📦 Objects, G moves the gizmo and R turns it; W and T still do); `?mode=` opens a
   mode as before.
 
 The modes:
@@ -1250,6 +1250,10 @@ place of the built-in move, in the Rig and in the world (render/animals.js `pose
 `poseDog` read `clipFor`); a new id is a move of its own (▶ under its animations). **↺ Built-in again**
 removes it. Kept in this browser (`fireSim.beastClips`) by its body's entry, its species or its breed.
 
+**A creature's Hit zones and Clips** (a dog's or an animal's agent in the Rig): its Hit zones section draws the zones of models/creatureZones.js on its bones (rig/creatureHitZones.js: the head ×3, the heart and lungs ×2.2, the neck, belly, haunch, legs and tail), following its pose; a click on one, or in the list, tells what a round there does. The simulation uses the same table (sim/wounds.js: a round that meets an animal takes its zone's ×; a leg makes it limp, slower). Its Clips section has its own transport along the bottom, as a human's: the clip, ⏮ ▶/⏸, its time scrubbed (held there), ×0.25..×2 and 🦴 Keys….
+
+**Dialogs and messages** (ui/dialogs.js): the editor asks in its own small dialogs (`askText`, `askConfirm`: Enter / Esc, a red button for a delete), never the browser's prompt / confirm / alert, and every module's messages show in one place, bottom middle (`notify`; a problem in red, `fail`). In Edit world, as in 📦 Objects, G moves the gizmo and R turns it (W and T still do); Shift+R opens the Rig.
+
 **✋ Pull the cloth** (Animations › beside Damage on click; operator/clothFigure.js `setPull`, `grab`, `drag`,
 `letGo`; sim/clothDrape.js `LiveCloth { all }`, `hold`, `release`, `nearest`). His clothes by pattern are
 simulated close up, every garment (all but its pinned edges and the shoes), whatever the quality; drag a
@@ -1601,7 +1605,7 @@ where squads, patrols and crews of the library's agents are made, named and plac
 [*Groups*](#groups-the--groups-module)). Outside the editor (the Rig's page on its own) the button is still
 the old **🪖 Squad designer…** overlay (rig/agentPanel.js `squadDesigner`).
 
-In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Animations… (the same overlays over the
+In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Clips… (the same overlays over the
 view).
 
 Tests: test/rigAgents.test.js (the presets, the picker by kind, new / duplicate / rename / delete,
@@ -1617,7 +1621,7 @@ figures load).
 
 The clips stay what operator/rig.js makes them (pose functions sampled into the mixer's tracks);
 the editor lays **adjustments** over them, one agent's way of playing them. **✏️ Edit** on a card in
-🎬 Open animations opens it on that clip (rig/overlays.js `openAnimEditor`, editor/animEditor.js
+🎬 Open clips opens it on that clip (rig/overlays.js `openAnimEditor`, editor/animEditor.js
 `mountAnimEditor`), docked down the left like the other overlays, the figure playing the clip live
 beside it at the editor's time.
 

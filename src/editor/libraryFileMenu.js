@@ -27,6 +27,7 @@ import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { modelStore } from './modelStore.js';
 import { el } from '../ui/dom.js';
+import { fail, notify } from '../ui/dialogs.js';
 
 const MODULE_KIND = { rig: 'agent', groups: 'group', objects: 'object', story: 'story' };
 export const kindOfModule = (m) => MODULE_KIND[m] ?? null;
@@ -105,7 +106,7 @@ export class LibraryFileMenu {
     try {
       file = await this.fileOf(kind, name ? [name] : null);
     } catch (e) {
-      alert(`Could not export: ${e.message}`);
+      fail(`Could not export: ${e.message}`);
       return null;
     }
     const fname = name ? itemFileName(kind, name) : `all-${K.plural}${K.ext}`;
@@ -124,7 +125,7 @@ export class LibraryFileMenu {
       }
     }
     const { saveFile } = await import('../ui/saveFile.js');
-    const r = await saveFile(new Blob([text], { type: 'application/json' }), fname).catch((e) => (alert(e.message), 'failed'));
+    const r = await saveFile(new Blob([text], { type: 'application/json' }), fname).catch((e) => (fail(e.message), 'failed'));
     if (r === 'failed' || r === 'declined') return null;
     this.lastExport = { name: fname, text };
     return fname;
@@ -143,7 +144,7 @@ export class LibraryFileMenu {
       R = readItemFile(text, { want });
     } catch (e) {
       if (quiet) throw e;
-      alert(`Could not import it: ${e.message}`);
+      fail(`Could not import it: ${e.message}`);
       return null;
     }
     const L = await this.libs();
@@ -417,8 +418,6 @@ export class LibraryFileMenu {
 
   toast(t) {
     if (typeof document === 'undefined') return;
-    const d = el('div', { class: 'fileToast' }, t);
-    document.body.append(d);
-    setTimeout(() => d.remove(), 3500);
+    notify(t);
   }
 }

@@ -74,7 +74,8 @@ test('File › Open… in the Rig: the agents’ examples (thumbnails, categorie
   const ed = editor();
   const LF = ed.libraryFiles;
   const shown = LF.openDialog('agent');
-  await tick();
+  // (its cards come after the Rig's other kinds are read: creatures, vehicles, rigged objects)
+  for (let i = 0; i < 200 && !document.querySelector('.openDialog'); i++) await tick();
   const dlg = document.querySelector('.openDialog');
   assert.equal(dlg.getAttribute('data-kind'), 'agent');
   const cards = () => dlg.querySelectorAll('.exCard');

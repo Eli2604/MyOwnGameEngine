@@ -10,6 +10,7 @@ import { openContextMenu, closeContextMenu, contextMenuOpen } from '../ui/contex
 import { registerPane, typing } from '../ui/panes.js';
 import { mountTree, treeTools } from '../ui/tree.js';
 import { storyHistory, connectNodes, copyNodes, pasteNodes, duplicateNodes, deleteSelection, reverseEdge, setStart, fitView, zoomView, panView, nodesInBox } from './boardOps.js';
+import { fail, askText, notify } from '../ui/dialogs.js';
 
 /**
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
@@ -45,11 +46,12 @@ export function mountStory(root, o = {}) {
 .story .st-main{flex:1;display:flex;flex-direction:column;min-width:0}
 .story .st-bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid #2a2e35;align-items:center}
 .story button,.story select,.story input,.story textarea{background:#23262c;color:#e6e6e6;border:1px solid #3a3f48;border-radius:6px;padding:5px 8px;font:inherit}
-.story button.on{background:#e8673a;border-color:#e8673a;color:#fff}
+.story button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .story .st-board{position:relative;flex:1;min-height:0;display:flex}
 .story svg{flex:1;width:100%;min-height:0;cursor:default;outline:none;background:radial-gradient(#1a1d22 1px,transparent 1px) 0 0/22px 22px;user-select:none}
+.story .hint{color:#9aa0a6}
 .story .st-hint{position:absolute;left:10px;bottom:8px;color:#8a9098;font-size:11.5px;pointer-events:none;background:rgba(18,20,24,.8);padding:3px 8px;border-radius:5px}
-.story .st-hint.connecting{color:#fff;background:rgba(232,103,58,.85)}
+.story .st-hint.connecting{color:#fff;background:color-mix(in srgb,var(--accent) 85%,transparent)}
 .story .st-side{position:relative;width:320px;border-left:1px solid #2a2e35;padding:10px;overflow:auto;box-sizing:border-box}
 .story .st-side h3{margin:4px 0 8px;font-size:14px;padding-right:22px}
 .story .st-side label{display:block;margin:6px 0 2px;color:#9aa0a6;font-size:12px}
@@ -61,14 +63,14 @@ export function mountStory(root, o = {}) {
 .story .st-node rect.box{rx:10;stroke-width:2}
 .story .st-node text{fill:#eee;font-size:12px;pointer-events:none}
 .story .st-node.sel rect.box{stroke:#ffb38a}
-.story .st-node .st-port{fill:#e8673a;stroke:#121418;stroke-width:2;opacity:0;cursor:crosshair;transition:opacity .12s}
+.story .st-node .st-port{fill:var(--accent);stroke:#121418;stroke-width:2;opacity:0;cursor:crosshair;transition:opacity .12s}
 .story .st-node:hover .st-port,.story .st-node.sel .st-port{opacity:1}
 .story .st-node.target rect.box{stroke:#ffd166;stroke-width:3}
 .story .st-edge path{fill:none;stroke:#6b7280;stroke-width:2}
-.story .st-edge.sel path,.story .st-edge.lit path{stroke:#e8673a}
+.story .st-edge.sel path,.story .st-edge.lit path{stroke:var(--accent)}
 .story .st-edge:hover path.line{stroke:#9aa3b0}
 .story .st-edge text{fill:#aab;font-size:11px}
-.story .st-ghost{fill:none;stroke:#e8673a;stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
+.story .st-ghost{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
 .story .st-runs div{display:flex;gap:6px;align-items:center;margin:3px 0}
 .story .st-zoom{position:absolute;right:10px;bottom:8px;display:flex;gap:2px;align-items:center;background:rgba(18,20,24,.85);border:1px solid #2a2e35;border-radius:7px;padding:2px}
 .story .st-zoom button{padding:2px 8px;border:0;background:none;min-width:26px}
@@ -76,8 +78,8 @@ export function mountStory(root, o = {}) {
 .story .st-zoom .pct{min-width:48px;text-align:center;color:#9aa0a6;font-size:11.5px}
 .story .st-mini{position:absolute;right:10px;bottom:44px;width:170px;height:106px;background:rgba(18,20,24,.88);border:1px solid #2a2e35;border-radius:6px;cursor:pointer}
 .story .st-mini rect.n{fill:#6b7280}
-.story .st-mini rect.v{fill:rgba(232,103,58,.12);stroke:#e8673a;stroke-width:1.5;vector-effect:non-scaling-stroke}
-.story .st-band{fill:rgba(232,103,58,.12);stroke:#e8673a;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.story .st-mini rect.v{fill:color-mix(in srgb,var(--accent) 12%,transparent);stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.story .st-band{fill:color-mix(in srgb,var(--accent) 12%,transparent);stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
 .story svg.panning{cursor:grabbing}
 .story svg.space{cursor:grab}
 </style>
@@ -203,14 +205,14 @@ export function mountStory(root, o = {}) {
           save();
           draw();
         } catch (e) {
-          alert(`Could not read it: ${e.message}`);
+          fail(`Could not read it: ${e.message}`);
         }
       };
       i.click();
     });
     const lines = storylines(S);
     const info = document.createElement('span');
-    info.style.color = '#9aa0a6';
+    info.className = 'hint';
     info.textContent = `${S.nodes.length} nodes · ${S.edges.length} choices · ${lines.length} storylines`;
     info.title = 'Right-click the board, a node or a choice for its actions · drag a node’s ● to another to connect · Delete removes · Ctrl+Z undo';
     B.append(info);
@@ -220,8 +222,10 @@ export function mountStory(root, o = {}) {
     }
   };
   /** A new storyline, named by you, selected. */
-  function create() {
-    const s = newStory(prompt('Its name?', 'A story') || 'A story');
+  async function create() {
+    const n = await askText('Its name?', 'A story');
+    if (n == null) return;
+    const s = newStory(n || 'A story');
     stories.push(s);
     S = s;
     sel = null;
@@ -882,7 +886,7 @@ export function mountStory(root, o = {}) {
         const F = trainForm(e.action.train);
         const upd = (k) => (v) => {
           const r = trainOfForm({ ...trainForm(e.action.train), [k]: v });
-          if (r.unknown.length) alert(`Not known (left out): ${r.unknown.join(', ')}`);
+          if (r.unknown.length) notify(`Not known (left out): ${r.unknown.join(', ')}`, { error: true });
           act({ train: r.train });
         };
         field('…who (empty: you; else a man by his name)', text(F.who, upd('who')));
@@ -898,7 +902,7 @@ export function mountStory(root, o = {}) {
       h(S.name);
       field('Story name', text(S.name, (v) => (S.name = v)));
       const p = document.createElement('p');
-      p.style.color = '#9aa0a6';
+      p.className = 'hint';
       p.textContent = 'Click a node or a choice to edit it; drag nodes (Shift-click: more than one); drag a node’s ● handle to another for a choice. Right-click the board, a node or a choice for its menu; Delete removes, Ctrl+D duplicates, Ctrl+Z undoes. ▶ Run (▶ Play story) runs it in Play: the path you take lights up here.';
       P.append(p);
       // the storylines, their conversations and their nodes by kind: a tree that folds (ui/tree.js)

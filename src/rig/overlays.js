@@ -213,7 +213,7 @@ export function mountNodeCard(el, e, o = {}) {
 export function openAnimsOverlay(e, o = {}) {
   const out = { overlay: null, ui: null };
   out.overlay = openOverlay({
-    title: `Animations: ${e.name}`,
+    title: `Clips: ${e.name}`,
     subtitle: o.subtitle ?? 'In groups as the skill tree is; a card plays it on him (greyed: his skills or gear rule it out, and why)',
     dock: 'left',
     host: o.host ?? null,

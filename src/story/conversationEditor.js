@@ -1,4 +1,5 @@
 import { WHO, ATTITUDES, newConversation, addLine, addReply, lineOf, removeLine, removeReply, moveReply, startTalk, lineNow, repliesNow, choose, paths } from './dialogue.js';
+import { askText, askConfirm } from '../ui/dialogs.js';
 
 /**
  * The conversation editor (in the Story mode's 💬 overlay: story/storyPage.js): the story's
@@ -84,15 +85,17 @@ export function mountConversations(root, o) {
     left.append(sel(S.conversations.map((c) => [c.id, c.name]), C?.id, (v) => ((C = S.conversations.find((c) => c.id === v)), (preview = null), draw())));
     left.append(
       el('div', { style: 'display:flex;gap:6px;margin-top:6px' },
-        el('button', { onclick: () => {
-          C = newConversation(prompt('Its name?', 'A conversation') || 'A conversation');
+        el('button', { onclick: async () => {
+          const n = await askText('Its name?', 'A conversation');
+          if (n == null) return;
+          C = newConversation(n || 'A conversation');
           S.conversations.push(C);
           preview = null;
           save();
           draw();
         } }, '+ New'),
-        C && el('button', { onclick: () => {
-          if (!confirm(`Delete “${C.name}”?`)) return;
+        C && el('button', { onclick: async () => {
+          if (!(await askConfirm(`Delete “${C.name}”?`, { ok: 'Delete', danger: true }))) return;
           S.conversations = S.conversations.filter((c) => c !== C);
           for (const n of S.nodes) if (n.conversation === C.id) delete n.conversation;
           C = S.conversations[0] ?? null;
