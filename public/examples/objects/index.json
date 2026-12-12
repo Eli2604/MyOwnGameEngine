@@ -68,7 +68,7 @@
    "thumbnail": "objects/frigate.svg",
    "file": "objects/frigate.object.json",
    "summary": "The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards…",
-   "bytes": 498619
+   "bytes": 499275
   },
   {
    "id": "pirate-frigate",
@@ -77,7 +77,7 @@
    "thumbnail": "objects/pirate-frigate.svg",
    "file": "objects/pirate-frigate.object.json",
    "summary": "The pirate of the intro movie: the same frigate under the black flag (src/ship/nations.js), rigged as ours is (her rudder, wheel, capstan, yards, gaff and guns on pivots).",
-   "bytes": 498611
+   "bytes": 499267
   }
  ]
 }
