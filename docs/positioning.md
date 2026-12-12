@@ -1,4 +1,4 @@
-# Where the engine stands: next to Blender, Godot and Jolt
+# Where the engine stands: next to Blender, Godot and Jolt, Unity and Unreal
 
 Written 2026-12-12 from the user's direction: **integrate with Blender for film, lead as a live-world game engine, and
 add what a game maker would otherwise leave for**. The items named here are in the
@@ -61,6 +61,28 @@ better, and what we do about it.
   stacks of bodies and complex constraints. **We measure ours against it** (bodies a frame, stacking, joints) and, if it
   falls short, vendor a WebAssembly build of Jolt for the rigid bodies while the voxel world, the fluids, the heat and
   the cloth stay ours (FEAT-157).
+
+## Next to the commercial engines: Unity and Unreal
+
+| | Where it is strongest | Where we differ | Our stance |
+|---|---|---|---|
+| **Unreal Engine** (Epic; source available, a royalty on a game's revenue past a threshold) | The AAA benchmark: Lumen GI, Nanite geometry, MetaHuman people, Chaos physics and destruction, Niagara effects, Sequencer and Movie Render Queue for film, World Partition for big worlds, Blueprints and C++ | No web export (only pixel streaming from a server); destruction is pre-fractured geometry and fluids are separate effect systems, where ours is one live voxel simulation; the game's systems are yours to build or buy | **The quality bar** for the AAA plan; MetaHuman is the reference for our people's look, never a source (its assets are licensed for use in Unreal only) |
+| **Unity** (Unity Technologies; free under a revenue threshold, paid plans above) | Breadth: every platform including mobile and consoles, C#, the biggest asset store, URP/HDRP, many tutorials and developers | Its web build is a cut-down runtime; systems come from the asset store; no shared world simulation | **The breadth bar** for FEAT-152–155 (logic, packaging, multiplayer, UI): what a developer expects to find |
+
+**What we have that they do not:**
+- **The web as home**, not an export target: the editor and the game run in a browser, nothing installed, scaled by the
+  hardware. Unreal has no web build; Unity's is limited.
+- **One live simulation** under everything (fire, air, water, heat, destruction, cloth, sand), built while you edit.
+- **The game's systems built in** (agents, groups, stories, vehicles, seamless areas) rather than assembled from a store.
+- **An AI that builds with you through one tool table**, every edit previewed and undoable, open to any MCP client and
+  to local models. Both engines are adding assistants and community MCP plugins exist; ours is the engine's own
+  editing path, not a layer over it.
+- **Open and free**, with no royalty or seat.
+
+**What they have that we will not match head-on:** native performance on high-end PCs and consoles, Nanite-scale
+geometry, film-grade real-time rendering, decades of tools, large teams and marketplaces. We meet that with the AAA
+plan's best-on-the-web look scaled by the hardware (and WebGPU, A15), with Blender for the film frame, and by staying
+in the lane where they are weak: **browser-first, simulation-first, built with AI**.
 
 ## How to read this with the plans
 
