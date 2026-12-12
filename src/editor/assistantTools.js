@@ -290,20 +290,35 @@ export const TOOL_GROUPS = {
   scripts: { about: 'scripts: their steps (beats, cues, actions), events, dialogue; play one, fire an event', tools: ['listScripts', 'getScript', 'listScriptEvents', 'createScript', 'updateScript', 'deleteScript', 'addScriptStep', 'updateScriptStep', 'deleteScriptStep', 'moveScriptStep', 'setScriptEvent', 'deleteScriptEvent', 'playScript', 'getScriptState', 'fireEvent', 'chooseReply'] },
 };
 
-/** The words that call for a group (look is always there; scene when no other group is called). */
+/**
+ * The 📦 Objects' words (PLAN3 GH): one of the mesh operations' own words calls for the group; a word
+ * that also means something in the world (a bridge, layers, rust, a texture, thicker, a hole, its
+ * edges…) calls for it only with an object's word beside it (the lid, the crate, the object…):
+ * "make the lid thicker" does, "build a bridge over the river" and "a rusty car" do not.
+ */
+const OBJ_OWN = /📦|\b(objects? module|mesh(es)?\b|extrud|bevel|inset|loop ?cuts?|knife|boolean|uvs?\b|unwrap|decals?\b|edge wear|wireframe|x-?ray|vert(ex|ices)\b|normal (map|slot)|texture slot|material layers?)/i;
+const OBJ_SHARED = /\b(bridge|layers?|rust(y|ed)?|textures?|thick(er|en)?|thin(ner)?|holes?|faces\b|edges?|slots?|smooth(er|en)?|subdivid|chamfer|round(ed)? off|hollow|seams?)\b/i;
+const OBJ_THING = /\b(the object|this object|objects?\b(?! (in|of) the (scene|world))|lids?|crates?|box(es)?|barrels?|props?\b|model\b|chest\b|trim\b|handles?|knob|mugs?|bottles?|vases?|its (faces|edges|top|sides?))/i;
+const OBJECT_WORDS = { test: (t) => OBJ_OWN.test(t) || (OBJ_SHARED.test(t) && OBJ_THING.test(t)) };
+
+/**
+ * The words that call for a group (look is always there; scene when no other group is called). A word
+ * with a common other sense is fenced (GH): "play" not before the movie, "open" not before a door,
+ * "story" not in "a two-story house", "face" alone is a turn, not a face to sculpt.
+ */
 const GROUP_WORDS = {
   scene: /\b(add|place|put|insert|spawn|drop|build|move|shift|push|slide|turn|rotate|face|delete|remove|erase|resiz|scal|bigger|smaller|taller|wider|longer|shorter|paint|colou?r|repaint|change|set|replace|swap|duplicate|copy|undo|redo|apply|discard|on top|next to|beside|behind|in front)/i,
-  world: /\b(weather|rain|snow|storm|wind|fog|mist|sun|cloud|temperature|°c|time of day|night|dawn|dusk|morning|evening|noon|midnight|o'?clock|terrain|hill|mountain|valley|ground|flatten|raise|lower|dig|crater|forest|trees?|woods?|plant|play\b|pause|simulat|people|who is)/i,
-  files: /\b(new scene|open|load|save|export|import|file)\b/i,
-  notes: /\b(notes?|annotat|comments?|todo|questions?|resolve)/i,
-  agents: /\b(agents?|soldiers?|humans?|person|persons|characters?|npcs?|dogs?|horses?|animals?|kit|weapons?|rifle|pistol|gun|helmet|armou?r|voice|skills?|looks|skin|library)/i,
-  body: /\b(body|bodies|sculpt|face|nose|eyes?|jaw|groom|hair|beard|cloth|garments?|dress|shirt|trousers|pants|jacket|coat|sleeve|pattern)/i,
-  animation: /\b(animat|clips?|pose|keyframe|walk cycle|gesture)/i,
-  groups: /\b(groups?|squads?|teams?|platoons?|units?)\b/i,
-  materials: /\b(materials?|textures?|brick|wood|metal|steel|stone|concrete|glass|fabric|marble)/i,
-  objects: /📦|\b(objects? module|mesh|extrude|bevel|inset|loop ?cut|knife|bridge|boolean|uv|unwrap|textures?|layers?|rust|decal|edge wear|wireframe|x-?ray)/i,
-  movie: /\b(movie|film|shots?|camera|record|video|cinemat|footage)/i,
-  scripts: /\b(scripts?|cues?|triggers?|events?|dialog|conversation|story|beats?|steps?)\b/i,
+  world: /\b(weather|rain(s|ing|y)?\b|snow|storm|wind(s|y)?\b|fog|mist\b|misty|sun(ny|shine|rise|set)?\b|cloud|temperature|time of day|night|dawn|dusk|morning|evening|noon|midnight|o['’]?clock|terrain|hills?\b|mountain|valley|(?<!on the )ground\b|flatten|dig\b|crater|forest|trees?\b|woods\b|plant(s|ed)?\b(?! (a|the) (bomb|charge|mine|explosive))|simulat|people\b|who is|(play|pause|resume)\b(?! (the |a |his |her )?(movie|film|script|clip|animation|video|recording|story|conversation|sequence)))|°c/i,
+  files: /\b(new scene|save|export|import|files?\b|examples?\b|load\b|open\b(?! (the |a |that |this )?(door|window|gate|hatch|fire|lid))(?! up))/i,
+  notes: /\b(notes?\b|annotat|comments?\b|todo|resolve|open questions?|questions? (left|pinned|in the scene))/i,
+  agents: /\b(agents?|soldiers?|humans?|person|persons|characters?|npcs?|dogs?|horses?|animals?|kit\b|weapons?|rifle|pistol|gun\b|helmet|armou?r|voice|skills?|medics?|(his|her|their|the agent['’]?s?) looks\b|skin (tone|colou?r)|the rig\b)/i,
+  body: /\b(bod(y|ies)\b(?! of water)|sculpt|nose|eyes?\b|jaw|groom|hair|beard|cloth(es|ing)?\b|garments?|dress|shirt|trousers|pants|jacket|coat\b(?! of)|sleeve|muscl|face (sculpt|preset)|(his|her|the soldier['’]?s?|the agent['’]?s?) face\b|cheek|chin\b|scars?\b)/i,
+  animation: /\b(animat|clips?\b|pose\b|poses\b|keyframe|walk cycle|gesture)/i,
+  groups: /\b(groups?\b(?! in the animations)|squads?|teams?|platoons?|units?\b(?! of)|patrols?\b|formations?)/i,
+  materials: /\b(materials?|textures?|brick|wood\b|wooden|metal\b|metallic|steel|stone\b|concrete|glass|fabric|marble|roughness|metalness)/i,
+  objects: OBJECT_WORDS,
+  movie: /\b(movie|film\b|films|(?<!(was|got|been|is|get) )shots?\b|(?<!(security|cctv|surveillance) )cameras?\b|record(ing)?\b(?! of)|video|cinemat|footage)/i,
+  scripts: /\b(scripts?|cues?\b|(?<!(pull|pulls|pulled|squeeze) the )triggers?\b|events?\b|dialog|conversations?|(?<![a-z0-9]-)(?<![0-9] )stor(y|ies)\b(?![- ]?(house|building|tower|high))|beats?\b(?! (the|him|her|them|up))|steps?\b(?! (up|down|to|forward|back|north|south|east|west|away|aside|of))|repl(y|ies))/i,
 };
 
 /** The groups a request needs, from its words: look always, scene when nothing else is called. */
