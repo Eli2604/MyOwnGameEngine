@@ -1,5 +1,10 @@
 # Where the engine stands: next to Blender, Godot and Jolt, Unity and Unreal
 
+**Live worlds. Built with AI. Played anywhere.**
+*Where the world simulates itself, and AI builds it with you: in your browser, at the best your hardware can give.*
+
+(The tagline, chosen by the user on 2026-12-12: the live simulation, the AI that builds, the browser and the hardware in one line.)
+
 Written 2026-12-12 from the user's direction: **integrate with Blender for film, lead as a live-world game engine, and
 add what a game maker would otherwise leave for**. The items named here are in the
 [features plan](plans/features-plan.md) ("Next to Blender…" and "Next to Godot…") and the

@@ -1,5 +1,8 @@
 # My own game engine
 
+**Live worlds. Built with AI. Played anywhere.**
+*Where the world simulates itself, and AI builds it with you: in your browser, at the best your hardware can give.*
+
 A browser-based game engine and world editor, built around a physically inspired simulation
 (fire, heat, water, weather, destruction) on parameterisable 3D models.
 Objects are built from voxels of real materials. Heat conducts through them, they
