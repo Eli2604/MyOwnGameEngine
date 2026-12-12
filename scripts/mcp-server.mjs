@@ -14,6 +14,8 @@
  *     the editor pane's moreTools does. For a client that never re-reads its list (Continue, which
  *     lists tools only when it connects): --no-load, and the groups it needs in --tools.
  *   --sizes: each group's size in tokens (its tools/list JSON, ~4 characters a token), then exit.
+ *     With --ollama <model> [--base <url>] (PLAN3 GH): also in that model's own tokens, counted by the
+ *     local Ollama (scripts/toolTokens.mjs).
  *
  *   Claude Code:  claude mcp add engine -- node <repo>/scripts/mcp-server.mjs
  *   Other clients ({ "mcpServers": { "engine": { "command": "node", "args": ["<repo>/scripts/mcp-server.mjs"] } } })
@@ -51,8 +53,20 @@ const arg = (k) => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 if (argv.includes('--help') || argv.includes('-h')) {
-  process.stderr.write(`node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>] [--no-load] [--sizes]  (an MCP server over stdio; the editor connects on 127.0.0.1:<port>; --tools: tool names and groups, comma-separated: ${Object.keys(TOOL_GROUPS).join(', ')}, all; with a subset, loadTools / unloadTools change it while connected unless --no-load; --sizes: each group's size in tokens, then exit)\n`);
+  process.stderr.write(`node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>] [--no-load] [--sizes [--ollama <model>]]  (an MCP server over stdio; the editor connects on 127.0.0.1:<port>; --tools: tool names and groups, comma-separated: ${Object.keys(TOOL_GROUPS).join(', ')}, all; with a subset, loadTools / unloadTools change it while connected unless --no-load; --sizes: each group's size in tokens, then exit)\n`);
   process.exit(0);
+}
+if (argv.includes('--sizes') && arg('--ollama')) {
+  // (GH: the model's own count, from the local Ollama; scripts/toolTokens.mjs)
+  const { measureToolTokens, formatRows } = await import('./toolTokens.mjs');
+  try {
+    process.stdout.write(formatRows(await measureToolTokens({ model: arg('--ollama'), base: arg('--base') })));
+    process.exit(0);
+  } catch (e) {
+    process.stderr.write(`${e.message}
+`);
+    process.exit(2);
+  }
 }
 if (argv.includes('--sizes')) {
   // (GG: the same measure for every group: its tools/list JSON, ~4 characters a token)
