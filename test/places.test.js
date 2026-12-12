@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { SCENARIOS, SCENARIO_ALIASES, LAKESIDE_AUTUMN, resolveScenario, openScenario, placeBoxes, placeOrigin, zoneScene, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, LAKESIDE_AUTUMN, resolveScenario, openScenario, placeBoxes, placeOrigin, zoneScene, cloneScene, surroundingsOf } from '../src/scenarios.js';
+import { liftPlaces } from '../src/models/composite.js';
 import { PlacesOverlay, placeNear, farDistance } from '../src/render/places.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { F_BURNING } from '../src/sim/world.js';
@@ -229,4 +230,47 @@ test('the places list says of every place where it is, its size in metres and it
   assert.match(f('catacombs').title, /36 m wide × 34 m deep × 4.2 m high/);
   assert.match(f('catacombs').title, /schematic/);
   assert.match(f('lake').title, /At 240, 1.8, 150 m in the world/);
+});
+
+test('the place drawn round an indoor place: only where its box lies on what holds it, in the open, not afloat', () => {
+  const plain = { sea: { level: 1 } };
+  const any = () => plain;
+  // the catacombs: a hand-placed schematic box under the church, within nothing: nothing round them
+  const fz = SCENARIOS.fantasy.zones;
+  const cat = Object.keys(fz).find((k) => /catacomb/i.test(fz[k].name ?? ''));
+  assert.ok(cat && fz[cat].box && !fz[cat].within);
+  assert.equal(surroundingsOf(fz, cat, any), null);
+  // below deck: in the carrier, a ship afloat (its world's sea has a ship): its hull would close over it
+  assert.equal(sc.zones.below.within, 'deck');
+  assert.equal(surroundingsOf(sc.zones, 'below', () => ({ sea: { level: 4, ship: {} } })), null);
+  // the lower decks: within below deck, itself indoors with no origin
+  assert.equal(surroundingsOf(sc.zones, 'lower', any), null);
+  // the places in the open have none
+  for (const [n, z] of Object.entries(sc.zones)) if (z.origin) assert.equal(surroundingsOf(sc.zones, n, any), null, n);
+  // a city's building insides: round those not turned in the city, the city; not round a turned one
+  const pz = SCENARIOS.portCity.zones;
+  const ins = Object.entries(pz).filter(([, z]) => z.interior && z.within === 'city');
+  assert.ok(ins.some(([, z]) => z.boxTurned) && ins.some(([, z]) => !z.boxTurned));
+  for (const [n, z] of ins) assert.equal(surroundingsOf(pz, n, any)?.name ?? null, z.boxTurned ? null : 'city', n);
+});
+
+test('a place in a turned object is marked turned (its box square to the world is not its outline)', () => {
+  const room = (key) => ({ type: 'place', key, indoor: true, world: { size: [4, 3, 2], h: 0.1 }, x: 0, y: 0, z: 0, objects: [] });
+  const scene = {
+    zones: {
+      out: {
+        origin: [0, 0, 0],
+        world: { size: [40, 10, 40], h: 0.5 },
+        objects: [
+          { type: 'hqBuilding', params: {}, x: 10, z: 10, y: 0, children: [room('straight')] },
+          { type: 'hqBuilding', params: {}, x: 30, z: 30, y: 0, rotation: 90, children: [room('turned')] },
+        ],
+      },
+    },
+  };
+  liftPlaces(scene);
+  assert.ok(!scene.zones.straight.boxTurned && scene.zones.turned.boxTurned);
+  assert.deepEqual(scene.zones.straight.box, [8, 0.5, 9]);
+  assert.equal(surroundingsOf(scene.zones, 'straight', () => ({}))?.name, 'out');
+  assert.equal(surroundingsOf(scene.zones, 'turned', () => ({})), null);
 });

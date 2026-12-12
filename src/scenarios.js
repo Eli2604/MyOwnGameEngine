@@ -155,6 +155,31 @@ export function placeOrigin(zd) {
 }
 
 /**
+ * The place drawn round an indoor place (its surroundings: main.js updateProxies): the place in the open it is
+ * `within`, when the indoor place's box lies on what holds it (a place lifted from an object's children,
+ * models/composite.js liftPlaces: the HQ corridor in the headquarters, a city building's inside in the city), so
+ * that its world drawn round it at that box puts the camp, the street, beyond its walls where they are. Not:
+ *  - a place with an origin of its own (it is in the open), or no box, or a hand-placed schematic one (no
+ *    `within`: the catacombs under the church, a spot for the overview only);
+ *  - a place whose frame is turned in the one it is in (`boxTurned`: its box, square to the world, is not its outline);
+ *  - one within another indoor place (the lower decks, in below deck) or within a place with no origin;
+ *  - one within a ship afloat (its world's sea has a `ship`: the carrier's below deck; the hull is drawn as a
+ *    whole mesh round its slice, render/hull.js, that would close over the place, and the ship heels and settles);
+ *  - one whose view says `surroundings: false`.
+ * worldOf(name): the outer place's world (built, or built ahead), or null: not drawn until it is there (its
+ * placeholder, a hill or a box, would stand over the place). Returns { name, world } or null.
+ */
+export function surroundingsOf(zones, name, worldOf = () => null) {
+  const zd = zones?.[name];
+  if (!zd?.indoor || zd.origin || !zd.box || !zd.within || zd.boxTurned || zd.view?.surroundings === false) return null;
+  const out = zones[zd.within];
+  if (!out?.origin || out.indoor) return null;
+  const world = worldOf(zd.within);
+  if (!world || world.sea?.ship) return null;
+  return { name: zd.within, world };
+}
+
+/**
  * The places of a world (zones with an origin, or a schematic box) as boxes:
  * { name, label, min, max, schematic } in world metres.
  */

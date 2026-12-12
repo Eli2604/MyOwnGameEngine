@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, SCENARIO_ALIASES, cloneScene, placeBoxes, openScenario } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, cloneScene, placeBoxes, openScenario, surroundingsOf } from '../src/scenarios.js';
 import { CAMP_AT, PAD_TOP, campDeployPoint, CAMP_ISLAND_SEA, HQ_AT, HQ_PLACE, HELIPAD_AT, GATE_AT, CAMP_ISLAND_TERRAIN, CAMP_ISLAND_CENTRE } from '../src/campIsland.js';
 import { campIslandLayout } from '../src/models/campIsland.js';
 import { buildWorld, createSimulation, spawnFloor } from '../src/sim/createSimulation.js';
@@ -148,6 +148,24 @@ test("the headquarters' corridor place fits the building: its box on the buildin
     }
   }
   assert.ok(mn[0] >= 0.3 - 1e-6 && mx[0] <= width - 0.3 + 1e-6 && mn[1] >= 0.3 - 1e-6 && mx[1] <= depth - 0.3 + 1e-6, `the corridor ${mn.map((v) => v.toFixed(1))}..${mx.map((v) => v.toFixed(1))} inside the ${width} x ${depth} m building`);
+});
+
+test('inside the headquarters the camp is drawn round the corridor: its box on the pad, the camp once it is built', () => {
+  const place = sc.zones[HQ_PLACE];
+  // (not before the camp's world is there: its placeholder hill would stand over the corridor)
+  assert.equal(surroundingsOf(sc.zones, HQ_PLACE), null);
+  const camp = { sea: { level: 2 } };
+  const s = surroundingsOf(sc.zones, HQ_PLACE, (n) => (n === 'camp' ? camp : null));
+  assert.equal(s?.name, 'camp');
+  assert.equal(s.world, camp);
+  assert.ok(!place.boxTurned, 'the building is not turned: its box is its outline');
+  // the corridor's floor on the pad's top, where the building stands: the camp round it at the right height
+  assert.ok(Math.abs(place.box[1] - (zone.origin[1] + PAD_TOP)) < 1e-9, `floor ${place.box[1]} on the pad ${zone.origin[1] + PAD_TOP}`);
+  // (the camp itself, in the open, has nothing drawn round it; nor has the corridor of a copy whose view says no)
+  assert.equal(surroundingsOf(sc.zones, 'camp', () => camp), null);
+  const c = cloneScene(sc);
+  c.zones[HQ_PLACE].view = { ...c.zones[HQ_PLACE].view, surroundings: false };
+  assert.equal(surroundingsOf(c.zones, HQ_PLACE, () => camp), null);
 });
 
 test('the military base round the camp: blast walls with a gate, the headquarters (its corridor a place inside), barracks, a helipad, a vehicle park', LONG, () => {

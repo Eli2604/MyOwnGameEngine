@@ -154,7 +154,10 @@ under another (below deck, the catacombs: no origin). sim/areas.js holds the rul
   big enough (`updateProxies`: over 36 px) is built ahead in a worker (sim/prebuild.js, prebuild.worker.js: its
   world only, never simulated; at most 600 MB of them, the one not asked for longest let go), and taken as it is
   when you go there. Indoor children of the zone you are in (the HQ's corridor, a city's buildings near the
-  camera: `interiorsNear`) are built ahead too (commits 903df07f, 30ece278), so a door opens at once.
+  camera: `interiorsNear`) are built ahead too (commits 903df07f, 30ece278), so a door opens at once. (Asked for
+  through main.js `wantPlace`: a place's description made and measured once while it waits, then only its priority
+  changed (sim/prebuild.js `rewant`); the indoor children loop leaves the city's building insides to
+  `interiorsNear`: every one of them was asked for, its description made and serialised again, every second.)
 - **Simulated**: only the zone you are in steps. Every other one built is frozen as it was left (`zoneSims`, its
   air solver's GPU memory released), never let go while the scene is loaded.
 - **Drawn**: the zone you are in by the view's renderers (render/view.js `setWorld`: the world's surface, props,
@@ -650,7 +653,29 @@ own `objects`, which may hold places again. `liftPlaces` (run on every scenario,
 is the place object itself (editing the zone edits the object), with its schematic `box` where
 it lies in the world and `within`: the place it is in (a portal `to: '..'` leads there). A
 scene of one world with a place put in it becomes a world of places (its world the zone
-`main`).
+`main`). `boxTurned` marks a place whose frame is turned in the one it is in (its parent, or
+itself, turned or tilted): its box, square to the world, is not its outline there.
+
+**The place round an indoor place** (main.js `updateProxies`, scenarios.js `surroundingsOf`):
+inside a building in the open (the HQ corridor in the camp) the place it is `within` is drawn
+round it as the places beside one in the open are (render/proxies.js, render/scenery.js, from its
+world built or built ahead), placed by the indoor place's `box`; the building that holds it is cut
+away over that box from its floor up (render/scenery.js `setCut`: clipping planes on the materials
+only the scenery and the stand-ins draw with, so the HQ's shell, roof, units and mast are not
+drawn over the corridor), and its ground is that place's sea out to the horizon (render/view.js
+`setSurround`) instead of a plain floor. Nothing is drawn round it until that world is there (its
+placeholder hill would stand over it); from inside, the other places in the open are not built
+ahead for it. In Edit (zoomed out the corridor reads inside the camp) and in Play (through its
+windows and its door; main.js `SURROUND.play`).
+Measured (headless Edge, SwiftShader, the camp at its coarse level): at eye height in the corridor
+48 → 64 draw calls, 125 k → 323 k triangles; zoomed out over it 43 → 94 calls, 141 k → 352 k; the camp
+is drawn within the tier's areas budget as any neighbour in the open is (render/scenery.js schedule).
+Not round: a place with a
+hand-placed schematic box and no `within` (the catacombs under the church), a turned one
+(`boxTurned`: some of the city's building insides), one within an indoor place (the lower decks),
+one within a ship afloat (below deck: the carrier's hull is one mesh round its slice that would
+close over it, and the ship heels and settles), or one whose `view.surroundings` is `false`. The
+city's building insides that are not turned have the city round them.
 
 The **aircraft carrier** (`carrier`, `models/carrier.js`) is one: the hull and flight deck, and
 in it the 16 jets, the flight of four, a tow tractor, gas bottles and drums, and **Below deck**

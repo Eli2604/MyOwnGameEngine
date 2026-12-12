@@ -340,7 +340,13 @@ export class WorldSurface {
   restore(world, st) {
     Object.assign(this, st);
     this.landed = [];
-    for (const b of this.batches) if (b.mesh) this.group.add(b.mesh);
+    // (drawn with this one's material: a world kept by the view's surface and taken by the scenery's is drawn with
+    // the scenery's, which may be cut round the place you are in: render/scenery.js setCut)
+    for (const b of this.batches)
+      if (b.mesh) {
+        b.mesh.material = this.material;
+        this.group.add(b.mesh);
+      }
     this.memo(world.N);
     // (each chunk's hash against its voxels now: findDirty marks the ones that changed)
     this.version = -1;
