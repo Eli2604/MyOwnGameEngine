@@ -214,6 +214,9 @@ export class PlaceScenery {
         // (its people, its water, its lights: PLAN3 FU)
         this.neighbourLife(it, f, view, dt);
       }
+      // (a city's residents and traffic: at the coarse level too, as soon as it runs; its full surface comes in last)
+      if (objects || full) this.cityLife(it, view, dt);
+      else if (it.cityLife) it.cityLife.group.visible = false;
     });
   }
 
@@ -256,26 +259,6 @@ export class PlaceScenery {
       }
       f.people.mesh.visible = true;
     } else if (f.people) f.people.mesh.visible = false;
-    // a city's residents out of doors and its traffic (src/city/life.js, world.city: a neighbour city that runs, built
-    // or near), drawn as the city you are in draws them far off (render/cityLife.js), within the tier's people and
-    // traffic, placed five times a second; PLAN3 GF
-    const capT = A.traffic ?? 0;
-    if (w.city && !w.city.view && near < (A.peopleFar ?? 0) && (cap > 0 || capT > 0)) {
-      if (!f.cityLife) {
-        f.cityLife = new CityLifeRenderer(f.group, { maxPeople: Math.max(1, cap), maxCars: capT, countAs: 'city:' + it.name });
-        f.cityLife.setWorld(w);
-        f.cityLifeT = 1;
-      }
-      f.cityLife.maxPeople = Math.min(f.cityLife.people.max ?? cap, cap);
-      f.cityLife.maxCars = Math.min(f.cityLife.bodies.sedan.cap, capT);
-      f.cityLifeT += dt;
-      if (f.cityLifeT >= 0.2) {
-        f.cityLifeT = 0;
-        f.cityLife.update(dt, cam);
-        f.cityLife.group.traverse((o) => o.isMesh && (o.castShadow = false));
-      }
-      f.cityLife.group.visible = true;
-    } else if (f.cityLife) f.cityLife.group.visible = false;
     // its water (ponds, channels, a pool: not the sea, the one sea drawn round you)
     if (!f.water) {
       f.water = new InlandWaterRenderer(f.group);
@@ -300,6 +283,41 @@ export class PlaceScenery {
         requestLight({ pos: [o.x + h.pos[0], o.y + h.pos[1] + 0.25, o.z + h.pos[2]], color: 0xff9a4a, intensity: 6.5 * fl, range: 9, decay: 2, ttl: 0, priority: 0.6, key: 'area:' + it.name + ':' + k });
       }
     }
+  }
+
+  /**
+   * A neighbour city's residents out of doors and its traffic (src/city/life.js, world.city: a city that runs, near or
+   * walked out of), drawn as the city you are in draws them far off (render/cityLife.js, a renderer of its own in the
+   * place's group), within the tier's people and traffic (render/quality.js areas), placed five times a second; at its
+   * coarse level too (its full surface is the last to come in); PLAN3 GF. Called in the place's own frame (local).
+   */
+  cityLife(it, view, dt) {
+    const A = LIVE.areas ?? {};
+    const w = it.world;
+    const cam = lod.cam;
+    const near = cam ? Math.hypot(cam[0] - w.size[0] / 2, cam[2] - w.size[2] / 2) - Math.hypot(w.size[0], w.size[2]) / 2 : 0;
+    const cap = (A.people ?? 0) > 0 && near < (A.peopleFar ?? 0) ? A.people : 0;
+    const capT = near < (A.peopleFar ?? 0) ? A.traffic ?? 0 : 0;
+    if (!w.city || w.city.view || !(cap > 0 || capT > 0)) {
+      if (it.cityLife) it.cityLife.group.visible = false;
+      return;
+    }
+    if (!it.cityLife || it.cityLife.world !== w) {
+      it.cityLife?.group.removeFromParent();
+      it.cityLife = new CityLifeRenderer(it.group, { maxPeople: Math.max(1, cap), maxCars: Math.max(1, capT), countAs: 'city:' + it.name });
+      it.cityLife.setWorld(w);
+      it.cityLifeT = 1;
+    }
+    const L = it.cityLife;
+    L.maxPeople = Math.min(L.people.max ?? cap, cap);
+    L.maxCars = Math.min(L.bodies.sedan.cap, capT);
+    it.cityLifeT += dt;
+    if (it.cityLifeT >= 0.2) {
+      it.cityLifeT = 0;
+      L.update(dt, cam);
+      L.group.traverse((o) => o.isMesh && (o.castShadow = false));
+    }
+    L.group.visible = true;
   }
 
   /** The schedule of the places by the camera's distance (sim/areas.js areaSchedule; the places' frame: the one you are in). */
@@ -492,6 +510,11 @@ export class PlaceScenery {
   }
 
   drop(it) {
+    if (it.cityLife) {
+      it.cityLife.group.removeFromParent();
+      it.cityLife.setWorld(null);
+      it.cityLife = null;
+    }
     this.dropFull(it);
     this.dropObjects(it);
     it.coarse?.mesh?.dispose(); // (its box and material are shared)
