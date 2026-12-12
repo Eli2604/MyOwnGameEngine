@@ -46,7 +46,7 @@ at the top has two levels (`src/editor/topBar.js`):
 - **The selections are used across the editor** and kept in this browser
   (`fireEditor.rigObject`, `fireEditor.storyline`): the Rig's object is what Edit world's
   *+ Add* palette offers first (*From the Rig*) and what the Rig opens on; the Story's storyline is
-  the one ▶ Run plays in Play. P, E and R keep working (P and E in the Rig too); `?mode=` opens a
+  the one ▶ Run plays in Play. P, E and Shift+R keep working (P and E in the Rig too; in Edit world, as in 📦 Objects, G moves the gizmo and R turns it; W and T still do); `?mode=` opens a
   mode as before.
 
 The modes:
@@ -1062,7 +1062,8 @@ items: id, title, category, thumbnail, file, summary, size). Made from the code 
 `node scripts/scenes.mjs export`, compared by `check`: the agents' presets (Foot soldier … Jeep) and the rescue team's
 people (Lena, Tom, Ines, Ravi, Kaya the dog, Jonas: scenes/rescueTeam.js), the groups' presets and the rescue team's
 two groups (Rescue team, Casualty), five designed objects (objects/examples.js: a pine crate, a steel drum, a traffic
-cone, a rubber ball, a clay pot cut by a boolean), the two stories of story/examples.js (their generated ids made
+cone, a rubber ball, a clay pot cut by a boolean) and, under *From the intro movie (rigged)*, the kraken, the frigate
+and the pirate frigate (objects/krakenObject.js, objects/shipObject.js: below, in 📦 Objects), the two stories of story/examples.js (their generated ids made
 stable). Tests: test/libraryFiles.test.js, test/libraryFileMenu.test.js.
 
 **Adding an example:** write the scene in src/scenarios.js as before (and give it a card in
@@ -1212,6 +1213,21 @@ kept for the next visit (`fireSim.rigAgent`), shown in the bar, and is what Edit
 Rig** places: one guard (models/enemy.js `agent`: his name, tree, gear, looks, body, clips) where
 you click.
 
+**A companion at heel** (Agent › **Companion (at heel)**: a dog breed, a species or a dog or animal agent of
+the library, on his left or right; ai/agents.js `normalizeCompanion`). The Rig walks it beside him
+(rig/standIn.js `heelStep`). In the world it comes with him wherever he is placed: Edit world's **From the
+Rig** (models/enemy.js `agent`), a squad of agents (models/squad.js) and a 👥 group's man (models/agentGroup.js)
+carry it as `companion` (ai/agents.js `companionSpec`: a breed's or a species' as it is; a library agent's
+from the library, else from its copy kept in him, `companion.agentDef`, which groups and the From the Rig
+button copy in so the scene stands without the library: `withCompanionDef`, ai/groups.js `withAgentDefs`),
+and models/voxelizer.js `placeObject` spawns it with him (sim/companions.js `companionCreature`): a **dog**
+is a working dog (sim/dogs.js) with him as its `handler` at heel on his side (`heelSide`; in his squad,
+`unit`, it takes the squad's orders as its dogs do: track, search, hunt, back to heel), sitting when he
+stops; an **animal** (sim/animals.js `followStep`, `a.handler`) follows him at its spot (further out for a big
+beast: `heelOffset`, a horse led a body's width off) at a pace for how far it is (a bird flies to catch up),
+faces his way there, a cat sitting when he has stood a moment; neither sleeps on the way nor joins a herd
+or flock of its kind. One heel spot for all of them (sim/companions.js `heelSpot`; the Rig's too).
+
 **Saving: autosave.** Every change, in the Rig's sections or on the figure (his tree, gear, body,
 the clips added to his tree, a clip adjusted), is written to the agent in the library a moment
 later; the Agent section says **● Saving…**, then **✓ Saved: "Knight"** (or ⚠ when the browser
@@ -1237,11 +1253,21 @@ The Rig's rigged objects of 📦 Objects (a camel made from a photo) are in its 
 turns, pans and zooms with the same buttons (the dragon's, phoenix's, helicopter's and vehicles' clicks no longer
 swallow the pointerup the orbit ends its drag on).
 
+An object rigged **as an octopus** or **on pivots** (📦 Objects: the kraken, the frigates) is listed there too
+(*rigged as an octopus* / *rigged on pivots: a ship…*, rig/objects.js `rigListLabel`) and opens on a stand-in
+of kind `'rigged'` (rig/standIn.js; render/riggedObject.js `buildRiggedFigure`: its bones from the rig, its own
+mesh skinned to them, shown about 3.6 m across so a ship fits the Rig's view). Its sections are Animations and
+Skills (rig/agentPanel.js `sectionsFor`): **Animations** its `RIG_CLIPS` (editor/animations.js: *The octopus* or
+*Its moving parts*), played by code (`poseRigged`: the arms stirring, swimming up off the ground, the front arms
+reaching and curling in, the leading arm rearing and lashing down; the rudder and wheel, yards braced, guns
+elevated, the capstan round); **Skills** what it is rigged as, its bones, IK chains and pivots.
+
 **🦴 Keys: any creature's moves by keys and IK** (rig/beastClips.js, rig/beastClipPanel.js). A dog or an
 animal on a stand-in (a camel, a horse, a cat, a shepherd) has **🦴 Bones** (its skeleton drawn over it) and
 **🦴 Keys…** beside its ▶ Play. Its bones are whatever its figure has (`bonesOf`: a skinned beast's skeleton,
 or a jointed figure's body, neck, head, jaw, legs and tail), its IK handles found from them (`ikHandles`:
-each foot on its leg, the head on its neck, the tail's tip, the body moved). Start from any of its moves,
+each foot on its leg, the head on its neck, the tail's tip, the body moved; a rigged object's own chains,
+`F.chains`: each octopus arm to its tip and its mantle; a skeleton named `<chain><i>_<k>`, each such chain). Start from any of its moves,
 baked into keys (`bakeClip`: a gait over one stride, an act over its own time, a key every 0.1 s), or from
 it standing; drag an orange ball (its chain follows: CCD, `ikChain`), the green one (its body), or click a
 bone line to turn it: every change keys the frame shown. The timeline: the frame (a slider), its keys, ◀ ▶,
@@ -1249,6 +1275,23 @@ bone line to turn it: every change keys the frame shown. The timeline: the frame
 place of the built-in move, in the Rig and in the world (render/animals.js `poseAnimal`, render/dogs.js
 `poseDog` read `clipFor`); a new id is a move of its own (▶ under its animations). **↺ Built-in again**
 removes it. Kept in this browser (`fireSim.beastClips`) by its body's entry, its species or its breed.
+
+**A creature's Hit zones and Clips** (a dog's or an animal's agent in the Rig): its Hit zones section draws the zones of models/creatureZones.js on its bones (rig/creatureHitZones.js: the head ×3, the heart and lungs ×2.2, the neck, belly, haunch, legs and tail), following its pose; a click on one, or in the list, tells what a round there does. The simulation uses the same table (sim/wounds.js: a round that meets an animal takes its zone's ×; a leg makes it limp, slower). Its Clips section has its own transport along the bottom, as a human's: the clip, ⏮ ▶/⏸, its time scrubbed (held there), ×0.25..×2 and 🦴 Keys….
+
+**Dialogs and messages** (ui/dialogs.js): the editor asks in its own small dialogs (`askText`, `askConfirm`: Enter / Esc, a red button for a delete), never the browser's prompt / confirm / alert, and every module's messages show in one place, bottom middle (`notify`; a problem in red, `fail`). In Edit world, as in 📦 Objects, G moves the gizmo and R turns it (W and T still do); Shift+R opens the Rig.
+
+**⤓ .glb** (a rigged object of 📦 Objects on its stand-in: **⤓ Export rigged .glb (with its moves)** beside 🦴 Keys,
+as the Objects module exports it, above; a human: **⤓ .glb** under the list of men, for the man selected;
+operator/figureGlb.js `writeFigureGlb`). The man's file: his skinned body, carrier and sling on his skeleton
+(operator/rig.js `BONES`: 22 bones, root … footL, with the weapon, mag, bag and drone bones), his helmet, pack and
+weapons on their bones, and his clips as glTF animations (those his agent may play: editor/animations.js
+`animationGroups`, allowed), each **sampled as a figure plays it** (`fig.play`, held a frame at a time by
+`setPhase`, `update`: his weapon's style and the clips' adjustments in it, not only the raw keys) at 30 fps over its
+length, every bone's turn and the place of those that move; sampled on a figure of his own (the same assets and
+loadout: a draw or a holster moves his kit, so the one on the stage is left as it is), the tracks put on his
+bones; written by three.js's GLTFExporter (skin, inverse binds, animations; a few clips at a time, the page
+drawn between: all of his some 300 clips are about 12 MB of keys). Not in his file: his body's fit to his own
+proportions (sim/body.js: the clips are the average man's) and what the world lays over them (aim, IK to a ledge).
 
 **✋ Pull the cloth** (Animations › beside Damage on click; operator/clothFigure.js `setPull`, `grab`, `drag`,
 `letGo`; sim/clothDrape.js `LiveCloth { all }`, `hold`, `release`, `nearest`). His clothes by pattern are
@@ -1601,7 +1644,7 @@ where squads, patrols and crews of the library's agents are made, named and plac
 [*Groups*](#groups-the--groups-module)). Outside the editor (the Rig's page on its own) the button is still
 the old **🪖 Squad designer…** overlay (rig/agentPanel.js `squadDesigner`).
 
-In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Animations… (the same overlays over the
+In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Clips… (the same overlays over the
 view).
 
 Tests: test/rigAgents.test.js (the presets, the picker by kind, new / duplicate / rename / delete,
@@ -1617,7 +1660,7 @@ figures load).
 
 The clips stay what operator/rig.js makes them (pose functions sampled into the mixer's tracks);
 the editor lays **adjustments** over them, one agent's way of playing them. **✏️ Edit** on a card in
-🎬 Open animations opens it on that clip (rig/overlays.js `openAnimEditor`, editor/animEditor.js
+🎬 Open clips opens it on that clip (rig/overlays.js `openAnimEditor`, editor/animEditor.js
 `mountAnimEditor`), docked down the left like the other overlays, the figure playing the clip live
 beside it at the editor's time.
 
@@ -2096,6 +2139,23 @@ file, a scan or a photo: src/objects/panel.js `openNewObject`), **Duplicate**, *
 (the module) and a **📦** on each of your models (it opens there); its *Place* and *Edit* work as
 before.
 
+**Creatures as objects** (src/objects/creatures.js). File › **Open…** › *yours* (and the picker's **🐾
+Creatures: dogs, animals, a human…**) lists, after your objects and read-only, every dog breed, every animal
+species and a human under *Creatures: dogs / animals / people* (editor/libraryFileMenu.js `objectCreatures`,
+`creatureCard`), the same ones the Rig and the Groups pick from. **Open** on a dog or an animal makes it an
+object of yours once (`saveCreatureObject`): its figure as the world builds it (render/dogs.js `buildDog`,
+render/animals.js `buildAnimal`, at rest; the fur's shells and what is hidden left out) baked into a designed
+`.glb` (objects/library.js `saveDesign`) under the heading *Creatures* (`design.creature`: its pick), its feet
+at 0, its head towards +z, its parts the figure's own as regions (Body, Neck, Head, Leg LF…, Tail; one a part
+and colour; skin, its teeth and claws bone); a four-legged one also **rigged** (objects/rigFit.js
+`fitQuadruped`, moving as a horse, cattle, a sheep or, for a dog, a cat, a fox, a hare, a deer: `creatureLike`),
+so placed it is an animal with it as its body. It is then an object like any other: sculpted, re-skinned
+(materials, layers), given parts and physics. Opened again, the object made from it opens (the card says
+*Made an object: …*); **＋ New copy** makes another. **↗ Open in 🦴 Rig** opens it on its stand-in (rig/objects.js
+`rigTargetForCreature`). A human's figure needs the Rig's sculpt assets (operator/rig.js), so his card opens the
+Rig. (A source and not a stage of its own: the Objects stage edits library entries, and the Rig already shows the
+creature live; Open turning it into an entry keeps one way to edit both.)
+
 **The stage** (src/objects/stage.js; the panels src/objects/panel.js), by the editor's layout rule:
 the object, its size and faces and its **regions** in the left dock (the one painted ★), the section's
 panel in the right dock, the sections in the bar's second row (**Shape · Edit · Sculpt · Materials ·
@@ -2230,8 +2290,68 @@ drawn mesh is read again).
   row's own middle, a pixel and a half in from its edge, over the photo with the subject's colours bled
   past its edge, `bleedSubject`, so neither the seam nor the texture's filtering takes the background in). **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo, its regions' maps) or **STL**
   (its normals split at the crease angle in GLB and OBJ; STL's are flat by nature), as downloads; an
-  imported one's original files; the whole library as JSON and back.
+  imported one's original files; the whole library as JSON and back. (Why JSON at all: a single object already
+  goes out as a standard GLB / OBJ / STL any tool loads; the JSON is only the library bundle, every object and
+  its entry in one file.)
+- **⤓ Export rigged .glb (with its moves)** (a rigged object only: objects/riggedGlb.js `writeRiggedGlb`, written
+  by objects/glb.js `writeGlb`'s `skin` and `animations`): one standard **glTF 2.0 binary** that Blender and any
+  glTF reader load skinned and moving (the Khronos glTF validator: no errors, no warnings). Its mesh with its
+  materials and textures as the plain GLB writes them, turned into its bones' frame (the rig's yaw and scale: its
+  head along +z, glTF's front), **skinned**: `JOINTS_0` / `WEIGHTS_0` (objects/rigFit.js `rigWeights`, as
+  render/fittedBeast.js skins it in the world; four a vertex, summing to 1), the skin with its inverse bind
+  matrices, its **joints named by bone** (`RIG_BONES`: body, hips, chest, neck … LF0–LF3 …, tail0–3) under a
+  **root** joint (its lift and its roll). Its **moves as glTF animations**: each built-in move (stand, walk, trot,
+  canter, gallop as `run`, graze, alert, lie, jump, rear, dead: render/beasts.js `poseBeast` as the Rig plays it on
+  the spot, rig/standIn.js `animalPoser`) **baked at 30 fps** (rig/beastClips.js `bakeClip`: a gait over one stride,
+  an act over its own time), a move **saved by keys** for it in the Rig (🦴 Keys, `clipsFor('entry:' + id)`) in its
+  built-in's place and any new one after them; a rotation channel for each bone that turns, a translation for its
+  body and its root (`clipAnimation`), linear, each animation's `extras.fireSim` { id, label, loop, keyed }. **The
+  engine's own in extras**: each material's sim material, its part's physics and wind (`phys`, `wind`), and the
+  scene's `extras.fireSim` (`format: 'fireSim.riggedObject'`): its name, tags, kind, weight, wind, collision, the rig
+  in the file's frame and where it came from (forward, yaw, scale), its parts, its keyed clips, its moves, fps.
+  **Imported again** (⤒ 3D files…, editor/modelStore.js `importFiles` → `riggedImport`): its rig (as the file's
+  frame: no turn, no scale; its transform kept as the file is, pivot at the origin), its parts' materials,
+  physics and wind, its kind and wind, and its keyed moves saved for the new entry; its skinned mesh read as a
+  plain one in its rest pose (models/meshTools.js `unskin`: the world skins it again from its rig). The Rig's
+  stand-in for a rigged object has the same button (beside 🦴 Keys; `exportRiggedEntry`, read from the store).
 - **Place**: into the scene where Edit world's view looks.
+
+**Rigs other than four legs** (objects/rigFit.js; Physics › How it moves). Besides *🐪 Rig as a four-legged
+animal* (docs/engine/local-3d-generation.md), an entry's `rig` may be:
+
+- **`kind: 'octopus'`** (*🐙 Rig as an octopus*, `fitOctopus`, found from the vertices of a mesh lying with its
+  arms spread round it): `body` (at the ground under the head), `head`, `mantle`, `mantle1` (its tip), and each
+  of its 8 arms a chain of 6 bones (`arm<i>_<k>`) to its `tips[i]`. Forward is where the mantle leans away from;
+  the arms are the low vertices beyond the head's radius, split by their angle round it and followed outwards
+  band by band, then ordered round it from the front (`armLabel`: *Arm 1 (front left)* …). Its skin weights
+  (`rigWeights`): each vertex to its nearest bone and the next one on the same chain (never two arms).
+  *Fit again* finds them again.
+- **`kind: 'pivots'`** (written by code; the frigates'): its moving parts on hinges. `body` and `pivots`, each
+  `{ name, label, role, parent, at, axis, min, max, parts }`: `role` one of `rudder, wheel, capstan, yard, gaff,
+  gun, hinge, boat, other`; `parts` the regions it carries, whose vertices go wholly to it (the nearest pivot
+  listing the part: a gun's barrel to its own trunnions); every other part is the body's.
+
+`describeRig` says what a rig is; `RIG_CLIPS` its moves (an octopus: stand, idle, swim, grab, strike; pivots:
+stand, steer, brace, guns, capstan, all). Placed in a world they stay still objects (their parts and phys roles
+as any object's); their moves play in the Rig (below and in the Rig's section).
+
+**The movie's kraken and frigates as examples** (File › Open… › Examples › *From the intro movie (rigged)*;
+objects/examples.js `build()`):
+
+- **Kraken** (objects/krakenObject.js `krakenMesh`): the film's body and eyes (render/kraken.js
+  `bodyGeometry`, `eyeGeometry`), its mantle leaning back, eight tapered arms lying out round it with their tips
+  curled; regions Head, Mantle, Underside, Eyes, Arms, Arm undersides (suckers), all of skin; about 5 600
+  triangles, 123 × 29 × 123 m. Rigged by `fitOctopus` from its own vertices, as any object would be.
+- **Frigate** and **Pirate frigate** (objects/shipObject.js `shipMesh({ nation })`): the frigate's hull lofted
+  from ship/frigateLayout.js (render/frigateHull.js `hullPoint`; copper, the wales, the ochre strake, oak),
+  decks, masts, tops and yards (oak, pine), the sails as the film sets them (`sailGrid`, cotton canvas: thin
+  closed slabs, so the voxels have no walls between them), staysails, spanker, the ensign in its nation's colours,
+  36 iron guns on carriages, rudder and tiller, the double wheel, the capstan, the launch; about 8 300 triangles.
+  Her rig of 43 pivots: each gun on its trunnions (elevation), the rudder (on its raked post), the wheel, the
+  capstan, the yards of each mast with their sails (bracing), the gaff with the spanker and the ensign.
+
+Their meshes are built by objects/meshBuild.js (`MeshBuild`: triangles and three.js geometries into
+regions, welded; `centreOnBase`). Tests: test/riggedObjects.test.js.
 
 **Used everywhere:**
 
@@ -2305,7 +2425,15 @@ autosaved; a region added and filled; weight; the exports; Place; + New object�
 kept and folded; the crease angle kept; the layout rule at 1280×720 and 1920×1080), test/topBar.test.js
 (the five modules), test/kitFollow.test.js (an object carried: on the hand, back, belt; two hands and
 over the shoulder with the hands on it; saved with the agent and carried by his man in a squad),
-test/story.test.js (an object spawned where said, seen by the condition, removed by its tag).
+test/story.test.js (an object spawned where said, seen by the condition, removed by its tag),
+test/riggedGlb.test.js (a rigged object's .glb: its joints by bone, their inverse binds at their rest, weights
+summing to 1, its head along +z, the materials' sim materials, physics and wind, every built-in move and the keyed
+ones with their lengths at 30 fps, unit quaternions, the extras; read by three.js's GLTFLoader: a SkinnedMesh on its
+skeleton, the walk's hooves, head and tail where the engine's figure has them, a vertex at rest unmoved; imported
+into another store: its rig, transform, parts, kind, wind and keyed moves as they were, exported again the same;
+a still object refused; the human figure's .glb: his 22 bones, his clips sampled, one he cannot play left out, his
+place and clip on the stage kept, his foot stepping in the walk), test/riggedGlbPanel.test.js (the button for a
+rigged object only, the .glb downloaded).
 
 ## Models from real 3D files (the model library)
 
@@ -2377,7 +2505,8 @@ in test/fixtures: `chair.glb`, `post.obj` and `post.mtl`, made by test/fixtures/
 ## Story (the storylines)
 
 **📖 Story**, the fourth mode beside Play, Edit world and the Rig, draws the storylines as a graph
-(story/storyPage.js): the start, scenes (a scenario and a place in it), moments, endings, and between
+(story/storyPage.js): the start, scenes (a scenario and a place in it), moments, talks, movies
+([Movies in a story](#movies-in-a-story)), endings, and between
 them the player's **choices**, each with its condition: an event of the world (an agent killed, found
 by a dog, a crash, a door opened, the phoenix freed, a place reached…), so many times, of someone
 (name or unit); a place reached; a time in the node; a flag or a counter; or all / any / not of these
@@ -2393,6 +2522,37 @@ who, where, within how far, the disciplines, the nodes he came for, the master: 
 from the start to the endings. **▶ Run** (in the bar's second row; the storyline is the one picked in **📖 Story ▾**) plays it from its start: the world's events go through
 it each frame (story/runner.js), the path taken lights up in the graph, and an ending keeps the
 playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import as JSON.
+
+### Movies in a story
+
+A **movie** node (**+ Movie here** in the board's menu; story/story.js `kind: 'movie'`) plays a movie
+at that point of the story: a film of the game (`film`: story.js `MOVIES`, the scenes that are films:
+`intro` the [intro movie](#the-intro-movie-srcintro), `officeMovie`, `spellHall`), or a sequence of the
+🎬 Movie of the place you are in (`sequence`: its name in the Movie panel, saved with the scene;
+cinema/director.js `playMovie`). Its side panel picks the movie and whether it **can be skipped**
+(`skip: false`: no skip button, Esc does nothing). In Play the story **waits** there: the runner
+(story/runner.js `playMovie`) hands it to main.js (`playStoryMovie`: a film's scene opened if it is not
+the one shown, then played by the intro's player; at its end you walk where the film leaves you) on
+the first frame it can (in Play, nothing loading, no other film playing). Its edges wait till it
+**ends or is skipped** (story.js `waiting`, `watched(run, how)`: `ended`, `skipped`, or `missing` when
+it could not be played, and the story goes on); a choice *at once* then follows it, and a choice's
+time in the node counts from the movie's end. The run's path keeps `{ movie, how }`, so a replay goes
+through it; a movie node come to again plays again. Read back from a file or the browser's store a
+movie node is made sound (`normalizeNodes`: one film or one sequence, `skip` only when false). The
+assistant's story tools take it (`addScriptStep` / `updateScriptStep` fields `film`, `sequence`, `skip`;
+`listScriptEvents`' words list the films; `getScriptState` shows the movie playing).
+
+**Castaway on Wreck Point** (story/examples.js `wreckStory`, an example story,
+public/examples/stories/castaway-on-wreck-point.story.json) is a story of the Fantasy world that
+begins with the intro: Start → the movie *A passage on a frigate* (the intro, skippable) → *The beach
+at Wreck Point* (the intro's scene, place `wreck`: the movie already leaves you there) → *Alone on the
+sand* (8 s) → *Wreckage on the tideline* (15 s, the flag `salvaged`) → *Castaway* at nightfall (45 s),
+or *Taken by the sea* if you wade out and are swept away.
+
+Limits: not played through in the browser here (the runner, the hooks and the story are tested in
+node: test/storyMovie.test.js); a sequence is the Movie of the place you are in when the node is
+reached (none by that name: `missing`, the story goes on); a film other than the intro ends where its
+own hand-over leaves you (the office raid's lab, the spell hall).
 
 ### Conversations with agents
 
@@ -2424,7 +2584,8 @@ starts with **The castle gate** (story/examples.js): the guard at the Fantasy ca
 past (with the smith's errand), bribed with the story's gold, asked for another way in (the postern)
 or fought; and **Riots in the streets** (`riotStory`): a riot in the city, joined, helped against,
 a shop stood by, or slipped away from (*The city's police and riots* in
-[people-and-ai.md](people-and-ai.md#the-citys-police-and-riots)).
+[people-and-ai.md](people-and-ai.md#the-citys-police-and-riots)); and **Castaway on Wreck Point**
+(`wreckStory`), which begins with the intro movie ([Movies in a story](#movies-in-a-story)).
 
 ## Terrain (the ground from above)
 

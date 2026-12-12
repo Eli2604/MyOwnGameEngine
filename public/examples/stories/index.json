@@ -23,6 +23,15 @@
    "file": "stories/riots-in-the-streets.story.json",
    "summary": "14 nodes · 16 choices · 3 conversations",
    "bytes": 10081
+  },
+  {
+   "id": "castaway-on-wreck-point",
+   "title": "Castaway on Wreck Point",
+   "category": "Storylines",
+   "thumbnail": "stories/castaway-on-wreck-point.svg",
+   "file": "stories/castaway-on-wreck-point.story.json",
+   "summary": "7 nodes · 7 choices",
+   "bytes": 2791
   }
  ]
 }

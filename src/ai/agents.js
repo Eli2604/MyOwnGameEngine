@@ -1,4 +1,5 @@
 import { SPECIES } from '../models/animal.js';
+import { BREEDS } from '../models/dog.js';
 import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: the sim and the prebuild worker import this)
 import { normalizeBody } from '../sim/body.js';
 import { SCULPTS, sculptBody, sculptedLooks } from './archetypes.js';
@@ -79,7 +80,43 @@ const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, ar
 export function normalizeCompanion(c) {
   const pick = typeof c?.pick === 'string' ? c.pick.slice(0, 60) : '';
   if (!/^(dog|sp|agent):.+/.test(pick)) return null;
-  return { pick, side: c.side === 'right' ? 'right' : 'left' };
+  const o = { pick, side: c.side === 'right' ? 'right' : 'left' };
+  // (an agent of the library's copied in, so a scene that holds him stands without the library: withCompanionDef)
+  if (pick.startsWith('agent:') && (c.agentDef?.kind === 'dog' || c.agentDef?.kind === 'animal')) o.agentDef = normalizeAgent(c.agentDef);
+  return o;
+}
+/** The agent with his companion's library agent copied into it (companion.agentDef), when it is one of the library's ('agent:<name>'). */
+export function withCompanionDef(a, lib = []) {
+  const C = a?.kind === 'human' ? normalizeCompanion(a.companion) : null;
+  if (!C?.pick.startsWith('agent:')) return a;
+  const L = (lib ?? []).find((q) => q?.name === C.pick.slice(6) && (q.kind === 'dog' || q.kind === 'animal'));
+  return L ? { ...a, companion: { ...C, agentDef: normalizeAgent(L) } } : a;
+}
+/**
+ * A human's companion as the world spawns it at his heel (sim/companions.js): a dog { kind: 'dog', breed,
+ * size, skills, groom } or an animal { kind: 'animal', species, coat, size, groom }, with its name and his
+ * side of it (left / right). A breed's ('dog:husky') and a species' ('sp:cat') as they come; a library
+ * agent's ('agent:Rex', a dog or an animal) from the library, else its copy (agentDef); none: null.
+ */
+export function companionSpec(c, lib = []) {
+  const C = normalizeCompanion(c);
+  if (!C) return null;
+  const i = C.pick.indexOf(':');
+  const k = C.pick.slice(0, i), ref = C.pick.slice(i + 1);
+  let A = null;
+  if (k === 'dog') A = BREEDS[ref] ? normalizeAgent({ name: BREEDS[ref].label, kind: 'dog', dog: { breed: ref } }) : null;
+  else if (k === 'sp') A = SPECIES[ref] ? normalizeAgent({ name: SPECIES[ref].label, kind: 'animal', animal: { species: ref } }) : null;
+  else {
+    const L = (lib ?? []).find((q) => q?.name === ref && (q.kind === 'dog' || q.kind === 'animal'));
+    A = L ? normalizeAgent(L) : C.agentDef ?? null;
+  }
+  if (!A) return null;
+  if (A.kind === 'dog') {
+    const D = A.dog;
+    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}) };
+  }
+  const N = A.animal;
+  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}) };
 }
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
@@ -313,11 +350,15 @@ export function animOf(a, sets = null) {
   return A.kind === 'human' ? mergeSets(sets?.[A.archetype], A.anim) : null;
 }
 
-/** An agent as a man of a squad (models/squad.js men[i]: his own role, experience, kit, tree, looks, name, his clips adjusted his way). */
-export function agentToMan(a, animSets = null) {
+/**
+ * An agent as a man of a squad (models/squad.js men[i]: his own role, experience, kit, tree, looks, name, his clips adjusted his way;
+ * his companion at heel as the world spawns it, companionSpec: from lib, the agents' library, or its copy in him).
+ */
+export function agentToMan(a, animSets = null, lib = []) {
   const A = normalizeAgent(a);
   const anim = animOf(A, animSets);
-  return { name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
+  const comp = A.kind === 'human' ? companionSpec(A.companion, lib) : null;
+  return { ...(comp ? { companion: comp } : {}), name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
 }
 
 /** The vehicles a squad may have. */
@@ -331,7 +372,7 @@ export const SQUAD_VEHICLES = { none: null, jeep: { type: 'car', params: { heavy
  * men when they mount) as its children. animSets: the archetypes' animation adjustments
  * (loadAnimSets), folded into each man's own so the scene stands on its own.
  */
-export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', members = [], tactics = null, vehicle = 'none' } = {}, { animSets = null } = {}) {
+export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', members = [], tactics = null, vehicle = 'none' } = {}, { animSets = null, lib = [] } = {}) {
   const A = members.map(normalizeAgent);
   const men = A.filter((a) => a.kind === 'human');
   const dogs = A.filter((a) => a.kind === 'dog');
@@ -343,7 +384,7 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
   vs.forEach((v, k) => children.push({ type: v.type, params: { ...v.params, side, ...(v.type === 'motorcycle' ? {} : { crewBoard: 'walk in' }) }, x: 5 + k * 5, z: -4, y: 'auto' }));
   // its members at their posts by their skills (the best at the wheel, the medic, the fire archers),
   // and what its skills make of its tactics (ai/crewSkills.js groupTactics: the leader's aggression, the team's morale)
-  const menDef = men.map((m) => agentToMan(m, animSets));
+  const menDef = men.map((m) => agentToMan(m, animSets, lib));
   const T = groupTactics(menDef, Array.isArray(tactics) ? tactics : null, { vehicle: vs[0]?.type ?? null });
   return {
     type: 'squad',

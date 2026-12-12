@@ -124,6 +124,33 @@ export function riotStory() {
   return s;
 }
 
+/**
+ * Castaway on Wreck Point: a story of the Fantasy world that begins with the intro movie (a movie node:
+ * src/intro/, the passage on a frigate, the pirates, the kraken, the wreck). The movie hands you over
+ * on the beach of Wreck Point, where the intro's scene (?scenario=intro: the Fantasy world with Wreck
+ * Point, src/intro/introScene.js) leaves you walking; the story waits till it ends or is skipped (Esc,
+ * the skip button), then goes on: the beach, the wreck on the reef, the wreckage on the tideline, and
+ * the night on the islet, or the sea if you wade out too far (swept).
+ */
+export function wreckStory() {
+  const s = newStory('Castaway on Wreck Point');
+  const start = s.nodes[0];
+  const movie = addNode(s, { kind: 'movie', label: 'A passage on a frigate', film: 'intro', x: 280, y: 200 });
+  const beach = addNode(s, { kind: 'scene', label: 'The beach at Wreck Point', scene: 'intro', place: 'wreck', text: 'You wake on the sand of Wreck Point. Out on the reef the frigate lies broken, her masts gone.', x: 480, y: 200 });
+  const alone = addNode(s, { kind: 'moment', label: 'Alone on the sand', text: 'Nobody else came ashore. The tide is going out.', x: 700, y: 200 });
+  const wreckage = addNode(s, { kind: 'moment', label: 'Wreckage on the tideline', text: 'The sea has given some of her back: a cask of biscuit, a coil of rope, a sailor’s knife among the spars.', x: 920, y: 200 });
+  const endNight = addNode(s, { kind: 'ending', label: 'Castaway', text: 'Night falls on Wreck Point. You build a fire of her spars and watch for a sail.', x: 1140, y: 200 });
+  const endSea = addNode(s, { kind: 'ending', label: 'Taken by the sea', text: 'The sea that spared you once takes you back.', x: 920, y: 360 });
+  addEdge(s, start.id, movie.id, { label: 'The game begins' });
+  addEdge(s, movie.id, beach.id, { label: 'Washed ashore (the movie over or skipped)' });
+  addEdge(s, beach.id, alone.id, { label: 'On your feet', when: { time: 8 } });
+  addEdge(s, alone.id, endSea.id, { label: 'Waded out to the wreck', when: { event: 'swept' } });
+  addEdge(s, alone.id, wreckage.id, { label: 'Along the tideline', when: { time: 15 }, set: { flags: { salvaged: true } } });
+  addEdge(s, wreckage.id, endSea.id, { label: 'Waded out to the wreck', when: { event: 'swept' } });
+  addEdge(s, wreckage.id, endNight.id, { label: 'Night falls', when: { time: 45 } });
+  return s;
+}
+
 /** A story's generated ids (st…, n…, e…, cv…, l…, r… with a time in them) made stable: s1, n1, e1… in order. */
 export function stableStory(S, key) {
   const map = new Map();
@@ -152,4 +179,4 @@ export function stableStory(S, key) {
  * The default library: the stories the Story mode starts with (story/storyPage.js), each by its name; their ids
  * stable (stableStory), so the Story's seeded copy and its example file (public/examples/stories/, PLAN3 FW) are the same story.
  */
-export const exampleStories = () => [stableStory(gateStory(), 'gate'), stableStory(riotStory(), 'riot')];
+export const exampleStories = () => [stableStory(gateStory(), 'gate'), stableStory(riotStory(), 'riot'), stableStory(wreckStory(), 'wreck')];

@@ -10,7 +10,8 @@
  *   const P = new IntroPlayer(ctx).start()
  *   ctx: { scene, view, zones (main.js zonesApi), activateZone, weatherHere, syncWeather, prebuild(name),
  *          startWalk({ p, yaw }), dialogueBox, onEnd, held() (the loading screen up), ready() (the scene all in:
- *          main.js sceneReady) }
+ *          main.js sceneReady), skippable (false: no skip button, Esc does nothing: a story's movie node) }
+ *   P.skipped: it was skipped (Esc, the button) rather than played to its end
  *
  * Held (src/intro/filmHold.js) while a place comes in: after a jump, and when the film moves to
  * another place, the film and the world wait (P.holding: main.js holds the world too) till the
@@ -99,6 +100,8 @@ export class IntroPlayer {
       if (kind === 'script' && !this.done) this.skip();
     };
     D.playScript(this);
+    // (a story's movie that cannot be skipped: Esc does nothing, cinema/director.js)
+    D.locked = C.skippable === false;
     // (and held at its start till the scene is all in, the figures too (ctx.ready; at most 40 s, or 150 s while their
     // sculpt still moves on: ctx.busy): the loading screen gives up on the figures after its own 20 s, and the film
     // began with them still the stand-ins, and the spell hall's with its magicians in the outfit's cone)
@@ -210,6 +213,7 @@ export class IntroPlayer {
 
   skip() {
     if (this.done) return;
+    this.skipped = true;
     this.hold.release('skip');
     this.I.skip();
   }
@@ -238,6 +242,7 @@ export class IntroPlayer {
     this.skipEl?.remove();
     const D = this.D;
     D.onStop = null;
+    D.locked = false;
     if (D.active) D.stop();
     this.ctx.startWalk?.(h);
     this.ctx.onEnd?.(h);
@@ -260,6 +265,7 @@ body.cinema .dlg { bottom: 9%; }`;
     this.captionEl = document.createElement('div');
     this.captionEl.className = 'intro-caption';
     document.body.append(this.captionEl);
+    if (this.ctx.skippable === false) return;
     this.skipEl = document.createElement('button');
     this.skipEl.className = 'intro-skip';
     this.skipEl.textContent = this.film.skipLabel;

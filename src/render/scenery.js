@@ -320,6 +320,27 @@ export class PlaceScenery {
     L.group.visible = true;
   }
 
+  /**
+   * A box cut out of what is drawn of the other places and their stand-ins (render/proxies.js): an indoor place
+   * drawn with the place it is in round it (main.js updateProxies), the building that holds it (the HQ's shell,
+   * its roof, its mast) is not drawn over it: its own world is what is drawn in its box. box: { min: [x, y, z],
+   * max: [x, , z] } in the frame of the place you are in, from its floor up (nothing over it either), or null.
+   * Clipping planes (three.js, renderer.localClippingEnabled) on the materials only these draw with: the coarse
+   * surfaces', the stand-ins' columns', each place's full surface's (or voxels'); not the props', which share the
+   * material library's with the place you are in (and no prop stands in a building's footprint).
+   */
+  setCut(box, proxies) {
+    const key = box ? [...box.min, box.max[0], box.max[2]].join() : '';
+    if (key === (this.cutKey ?? '')) return;
+    this.cutKey = key;
+    const P = (x, y, z, c) => new THREE.Plane(new THREE.Vector3(x, y, z), c);
+    // (each plane's normal out of the box: inside it every distance is negative, and only there is it cut: clipIntersection)
+    this.cut = box ? [P(-1, 0, 0, box.min[0]), P(1, 0, 0, -box.max[0]), P(0, 0, -1, box.min[2]), P(0, 0, 1, -box.max[2]), P(0, -1, 0, box.min[1])] : null;
+    cutMaterial(this.coarseMat, this.cut);
+    cutMaterial(proxies?.mat, this.cut);
+    for (const it of this.items.values()) cutMaterial(it.full?.surface?.material ?? it.full?.voxels?.material, this.cut);
+  }
+
   /** The schedule of the places by the camera's distance (sim/areas.js areaSchedule; the places' frame: the one you are in). */
   scheduleOf(proxies) {
     const cam = lod.cam;
@@ -437,10 +458,12 @@ export class PlaceScenery {
     it.group.add(f.group);
     const w = it.world;
     const alive = () => it.full === f;
+    const cut = () => this.cut ?? null; // (setCut's, when it is made)
     this.jobs.push(
       (function* () {
         if (view.surfaceMode === 'smooth') {
           const S = (f.surface = new WorldSurface(f.group));
+          cutMaterial(S.material, cut());
           S.firstBudgetMs = 6; // (in the background: a few ms a frame, not the 120 of a scene's first meshing)
           S.budgetMs = 4;
           S.firstSendMs = 4; // (the workers' jobs gathered on this thread: 4 ms a frame of them, not as many as are free)
@@ -466,6 +489,7 @@ export class PlaceScenery {
         } else {
           f.voxels = new VoxelRenderer(f.group);
           f.voxels.mode = view.voxels.mode;
+          cutMaterial(f.voxels.material, cut());
           f.voxels.setWorld(w);
           f.voxels.update(0);
           finishStatic(f.voxels.mesh);
@@ -528,6 +552,14 @@ export class PlaceScenery {
     this.items.clear();
     this.jobs.length = 0;
   }
+}
+
+/** A material clipped by setCut's planes (null: not clipped). */
+function cutMaterial(m, planes) {
+  if (!m || (m.clippingPlanes ?? null) === planes) return;
+  m.clippingPlanes = planes;
+  m.clipIntersection = !!planes;
+  m.needsUpdate = true;
 }
 
 /** A voxel mesh that no longer changes: no shadow of its own (far off), culled by its bounds. */

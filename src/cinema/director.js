@@ -30,6 +30,7 @@ import { migrateMovie, sequenceOf, clipAt, sequenceDuration, clockToMovie } from
 import { CinePost } from '../render/cinePost.js';
 import { ScriptPlayer } from './scriptPlayer.js';
 import { lookOf } from './filmLook.js';
+import { fail } from '../ui/dialogs.js';
 
 /** The effect values a key can carry (models/camera.js keyEffects). */
 export const FX_KEYS = ['exposure', 'whiteBalance', 'tint', 'gradeAmount', 'grain', 'vignette', 'chromatic', 'distortion', 'bloom', 'streaks', 'shake'];
@@ -206,6 +207,9 @@ export class Director {
         }
         e.preventDefault();
         e.stopImmediatePropagation();
+        // (a movie that cannot be skipped: a story's movie node with skip: false, story/runner.js)
+        if (this.locked) return;
+        this.skipped = true;
         this.stop();
       },
       true,
@@ -351,6 +355,7 @@ export class Director {
     this.active = true;
     this.kind = kind;
     this.name = name;
+    this.skipped = false; // (Esc: stopped before its end)
     this.smoothPos = this.smoothLook = null;
     this.shotIndex = -1;
     this.started = performance.now();
@@ -413,7 +418,7 @@ export class Director {
     const movie = migrateMovie(C.place()?.movie);
     const seq = sequenceOf(movie, sequence);
     if (!seq?.clips?.length) {
-      alert('The movie has no clips yet: put cameras on the timeline in the 🎬 Movie panel.');
+      fail('The movie has no clips yet: put cameras on the timeline in the 🎬 Movie panel.');
       return;
     }
     if (this.active) this.stop();
@@ -468,6 +473,7 @@ export class Director {
     const kind = this.kind;
     this.active = false;
     this.kind = null;
+    this.locked = false;
     this.bar.hidden = true;
     const s = this.saved;
     if (s) {
@@ -504,7 +510,7 @@ export class Director {
   startRecording() {
     const canvas = this.view.renderer.domElement;
     if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
-      alert('This browser cannot record the canvas (no MediaRecorder): the movie plays without recording.');
+      fail('This browser cannot record the canvas (no MediaRecorder): the movie plays without recording.');
       return;
     }
     const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
@@ -520,7 +526,7 @@ export class Director {
       // (on a shared page through its downloads capability, the viewer asked; else a download link: ui/saveFile.js)
       saveFile(blob, `${name}.${type.includes('mp4') ? 'mp4' : 'webm'}`)
         .then((r) => this.onSaved?.(r))
-        .catch((e) => alert(`The film could not be saved: ${e.message}`));
+        .catch((e) => fail(`The film could not be saved: ${e.message}`));
     };
     rec.start(500);
     this.recorder = rec;

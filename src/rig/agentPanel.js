@@ -10,6 +10,7 @@ import { VOICE_FIELDS, VOICE_KEYS, VOCALS, resolveVoice, normalizeVoice, speechF
 import { voiceSay, playVocal } from '../audio/radio.js';
 import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
 import { mountKitSection } from './agentKitPanel.js';
+import { fail } from '../ui/dialogs.js';
 
 /**
  * The Rig's agent (PLAN3 V; the named agents of the Rig's picker): one agent of the library
@@ -231,7 +232,7 @@ export function mountAgentPanel(el, o) {
     el.append(statusEl);
     const row = mk('div', 'row');
     if (!current) row.append(btn('💾 Keep as a new agent', () => { const n = newAgent(lib, { name: A.name, kind: A.kind }); current = A.name = n.name; bound = o.selected?.() ?? null; save(); draw(); o.onAgent?.(A); }, 'Into the library under its name', '', 'agentKeep'));
-    if (A.kind !== 'human') row.append(btn('🎬 Its animations', animsOf, 'What it does in the world', ''));
+    if (A.kind !== 'human') row.append(btn('🎬 Its clips', animsOf, 'What it does in the world', ''));
     // (the squad designer moved to the 👥 Groups module: its members, formation, tactics; in the editor this opens it there)
     row.append(btn(o.openGroups ? '👥 New group with it…' : '🪖 Squad designer…', () => (o.openGroups ? o.openGroups(A) : squadDesigner(lib, o)), o.openGroups ? `A new squad in 👥 Groups with ${A.name || 'it'} its first member (members, formation, tactics), placed in the world` : 'A squad of agents from the library: placed in the world', '', 'openGroups'));
     el.append(row);
@@ -307,7 +308,7 @@ export function mountAgentPanel(el, o) {
     // (the Rig: its clips on its own figure, the Animations section; rig/standIn.js)
     if (o.showAnims) return o.showAnims(A);
     return openOverlay({
-      title: `Animations: ${A.name}`,
+      title: `Clips: ${A.name}`,
       subtitle: `What a ${describeAgent(A)} does (in the world: this stage shows the humans)`,
       wide: true,
       host: o.host ?? null,
@@ -481,7 +482,10 @@ export function mountAgentPanel(el, o) {
 /** The Rig's sections for an agent's kind (the top bar's second row: rig/stage.js shows these tabs). */
 export function sectionsFor(kind) {
   // (a dog's, an animal's, a vehicle's own: its skills, its clips on its stand-in: rig/standIn.js)
-  if (kind === 'dog' || kind === 'animal' || kind === 'vehicle') return ['agent', 'looks', 'skills', 'anim'];
+  if (kind === 'dog' || kind === 'animal') return ['agent', 'looks', 'skills', 'anim', 'hit'];
+  if (kind === 'vehicle') return ['agent', 'looks', 'skills', 'anim'];
+  // (a rigged object of 📦 Objects, an octopus or a ship's parts on pivots: no agent of the library; its clips first, its rig)
+  if (kind === 'rigged') return ['anim', 'skills'];
   return ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit'];
 }
 
@@ -614,9 +618,9 @@ export function squadDesigner(lib, o = {}) {
         go.textContent = 'Place in the world';
         go.addEventListener('click', () => {
           const members = lib.flatMap((a) => Array.from({ length: S.counts[a.name] ?? 0 }, () => a));
-          if (!members.some((a) => a.kind === 'human')) return alert('A squad needs at least one man.');
-          if (!o.placeSquad) return alert('Open the Rig from the editor (Edit world) to place it in a world.');
-          o.placeSquad(squadFromAgents({ name: S.name, unit: S.unit, side: S.side, members, tactics: S.tactics, vehicle: S.vehicle }));
+          if (!members.some((a) => a.kind === 'human')) return fail('A squad needs at least one man.');
+          if (!o.placeSquad) return fail('Open the Rig from the editor (Edit world) to place it in a world.');
+          o.placeSquad(squadFromAgents({ name: S.name, unit: S.unit, side: S.side, members, tactics: S.tactics, vehicle: S.vehicle }, { lib }));
           close();
         });
         left.append(go);

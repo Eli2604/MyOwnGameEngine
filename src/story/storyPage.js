@@ -1,5 +1,5 @@
 import { saveFile } from '../ui/saveFile.js';
-import { NODE_KINDS, EVENTS, newStory, addNode, nodeOf, storylines, loadStories, saveStories } from './story.js';
+import { NODE_KINDS, EVENTS, MOVIES, newStory, addNode, nodeOf, storylines, loadStories, saveStories, normalizeNodes } from './story.js';
 import { newConversation, endingsOf, replyOf } from './dialogue.js';
 import { exampleStories } from './examples.js';
 import { loadGroups } from '../ai/groups.js';
@@ -10,18 +10,21 @@ import { openContextMenu, closeContextMenu, contextMenuOpen } from '../ui/contex
 import { registerPane, typing } from '../ui/panes.js';
 import { mountTree, treeTools } from '../ui/tree.js';
 import { storyHistory, connectNodes, copyNodes, pasteNodes, duplicateNodes, deleteSelection, reverseEdge, setStart, fitView, zoomView, panView, nodesInBox } from './boardOps.js';
+import { fail, askText, notify } from '../ui/dialogs.js';
 
 /**
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
  *
  *  - Nodes (drag them; Shift/Ctrl-click: more than one): the start, scenes (a scenario to play, a
- *    place in it), moments (what happens in one), talks, endings. Choices (edges): drag from a node's
+ *    place in it), moments (what happens in one), talks, movies (the intro or another film, or a sequence
+ *    of the place's 🎬 Movie: the story waits till it ends or is skipped; skippable or not), endings.
+ *    Choices (edges): drag from a node's
  *    ● handle to another node, or right-click a node › Connect from here and click the one it leads to;
  *    each with its condition (an event of the world, so many times, matching a name or a unit; a
  *    place reached; a time in the node; a flag; a counter; or all / any / not of these as JSON),
  *    what it sets (flags, counters) and what the game does (load a scene, show a message).
  *  - The board's menus (PLAN3 FY, ui/contextMenu.js): right-click the board (add a scene, moment,
- *    ending or talk there; paste; select all; fit; the conversations; undo, redo), a node (connect
+ *    ending, talk or movie there; paste; select all; fit; the conversations; undo, redo), a node (connect
  *    from here, edit, duplicate, delete, set as start, play from here), a choice (edit its condition
  *    and effects, reverse, delete). Keys (not while typing): Delete / Backspace the selection, Ctrl+D
  *    duplicate, Ctrl+A all, Ctrl+C / Ctrl+V, Esc (a connection left), Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z):
@@ -45,11 +48,12 @@ export function mountStory(root, o = {}) {
 .story .st-main{flex:1;display:flex;flex-direction:column;min-width:0}
 .story .st-bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid #2a2e35;align-items:center}
 .story button,.story select,.story input,.story textarea{background:#23262c;color:#e6e6e6;border:1px solid #3a3f48;border-radius:6px;padding:5px 8px;font:inherit}
-.story button.on{background:#e8673a;border-color:#e8673a;color:#fff}
+.story button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .story .st-board{position:relative;flex:1;min-height:0;display:flex}
 .story svg{flex:1;width:100%;min-height:0;cursor:default;outline:none;background:radial-gradient(#1a1d22 1px,transparent 1px) 0 0/22px 22px;user-select:none}
+.story .hint{color:#9aa0a6}
 .story .st-hint{position:absolute;left:10px;bottom:8px;color:#8a9098;font-size:11.5px;pointer-events:none;background:rgba(18,20,24,.8);padding:3px 8px;border-radius:5px}
-.story .st-hint.connecting{color:#fff;background:rgba(232,103,58,.85)}
+.story .st-hint.connecting{color:#fff;background:color-mix(in srgb,var(--accent) 85%,transparent)}
 .story .st-side{position:relative;width:320px;border-left:1px solid #2a2e35;padding:10px;overflow:auto;box-sizing:border-box}
 .story .st-side h3{margin:4px 0 8px;font-size:14px;padding-right:22px}
 .story .st-side label{display:block;margin:6px 0 2px;color:#9aa0a6;font-size:12px}
@@ -61,14 +65,14 @@ export function mountStory(root, o = {}) {
 .story .st-node rect.box{rx:10;stroke-width:2}
 .story .st-node text{fill:#eee;font-size:12px;pointer-events:none}
 .story .st-node.sel rect.box{stroke:#ffb38a}
-.story .st-node .st-port{fill:#e8673a;stroke:#121418;stroke-width:2;opacity:0;cursor:crosshair;transition:opacity .12s}
+.story .st-node .st-port{fill:var(--accent);stroke:#121418;stroke-width:2;opacity:0;cursor:crosshair;transition:opacity .12s}
 .story .st-node:hover .st-port,.story .st-node.sel .st-port{opacity:1}
 .story .st-node.target rect.box{stroke:#ffd166;stroke-width:3}
 .story .st-edge path{fill:none;stroke:#6b7280;stroke-width:2}
-.story .st-edge.sel path,.story .st-edge.lit path{stroke:#e8673a}
+.story .st-edge.sel path,.story .st-edge.lit path{stroke:var(--accent)}
 .story .st-edge:hover path.line{stroke:#9aa3b0}
 .story .st-edge text{fill:#aab;font-size:11px}
-.story .st-ghost{fill:none;stroke:#e8673a;stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
+.story .st-ghost{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
 .story .st-runs div{display:flex;gap:6px;align-items:center;margin:3px 0}
 .story .st-zoom{position:absolute;right:10px;bottom:8px;display:flex;gap:2px;align-items:center;background:rgba(18,20,24,.85);border:1px solid #2a2e35;border-radius:7px;padding:2px}
 .story .st-zoom button{padding:2px 8px;border:0;background:none;min-width:26px}
@@ -76,8 +80,8 @@ export function mountStory(root, o = {}) {
 .story .st-zoom .pct{min-width:48px;text-align:center;color:#9aa0a6;font-size:11.5px}
 .story .st-mini{position:absolute;right:10px;bottom:44px;width:170px;height:106px;background:rgba(18,20,24,.88);border:1px solid #2a2e35;border-radius:6px;cursor:pointer}
 .story .st-mini rect.n{fill:#6b7280}
-.story .st-mini rect.v{fill:rgba(232,103,58,.12);stroke:#e8673a;stroke-width:1.5;vector-effect:non-scaling-stroke}
-.story .st-band{fill:rgba(232,103,58,.12);stroke:#e8673a;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.story .st-mini rect.v{fill:color-mix(in srgb,var(--accent) 12%,transparent);stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.story .st-band{fill:color-mix(in srgb,var(--accent) 12%,transparent);stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
 .story svg.panning{cursor:grabbing}
 .story svg.space{cursor:grab}
 </style>
@@ -151,7 +155,7 @@ export function mountStory(root, o = {}) {
       return [];
     }
   };
-  const C = { node: { start: '#3b6e4a', scene: '#2f4f74', moment: '#5b4a7a', talk: '#7a6230', ending: '#7a3b3b' } };
+  const C = { node: { start: '#3b6e4a', scene: '#2f4f74', moment: '#5b4a7a', talk: '#7a6230', movie: '#2c6a6e', ending: '#7a3b3b' } };
   // 💬 the conversation editor (an overlay), on one of the story's conversations
   const talks = async (id = null) => {
     const [{ openOverlay }, { mountConversations }] = await Promise.all([import('../ui/overlay.js'), import('./conversationEditor.js')]);
@@ -198,19 +202,20 @@ export function mountStory(root, o = {}) {
           const s = JSON.parse(await i.files[0].text());
           if (!Array.isArray(s.nodes) || !Array.isArray(s.edges)) throw new Error('not a story');
           s.conversations ??= [];
+          normalizeNodes(s);
           stories.push(s);
           S = s;
           save();
           draw();
         } catch (e) {
-          alert(`Could not read it: ${e.message}`);
+          fail(`Could not read it: ${e.message}`);
         }
       };
       i.click();
     });
     const lines = storylines(S);
     const info = document.createElement('span');
-    info.style.color = '#9aa0a6';
+    info.className = 'hint';
     info.textContent = `${S.nodes.length} nodes · ${S.edges.length} choices · ${lines.length} storylines`;
     info.title = 'Right-click the board, a node or a choice for its actions · drag a node’s ● to another to connect · Delete removes · Ctrl+Z undo';
     B.append(info);
@@ -220,8 +225,10 @@ export function mountStory(root, o = {}) {
     }
   };
   /** A new storyline, named by you, selected. */
-  function create() {
-    const s = newStory(prompt('Its name?', 'A story') || 'A story');
+  async function create() {
+    const n = await askText('Its name?', 'A story');
+    if (n == null) return;
+    const s = newStory(n || 'A story');
     stories.push(s);
     S = s;
     sel = null;
@@ -254,7 +261,7 @@ export function mountStory(root, o = {}) {
         if (!S.conversations.length) S.conversations.push(newConversation('A conversation'));
         const c = S.conversations[0];
         n = addNode(S, { kind: 'talk', label: `Talk: ${c.name}`, with: c.with, conversation: c.id, ...p });
-      } else n = addNode(S, { kind, label: { scene: 'A scene', moment: 'A moment', ending: 'An ending' }[kind] ?? NODE_KINDS[kind], ...(kind === 'scene' ? { scene: o.scenes?.[0]?.[0] } : {}), ...p });
+      } else n = addNode(S, { kind, label: { scene: 'A scene', moment: 'A moment', ending: 'An ending', movie: 'A movie' }[kind] ?? NODE_KINDS[kind], ...(kind === 'scene' ? { scene: o.scenes?.[0]?.[0] } : {}), ...(kind === 'movie' ? { film: 'intro' } : {}), ...p });
       selectNode(n.id);
       return n;
     });
@@ -314,6 +321,7 @@ export function mountStory(root, o = {}) {
         { label: '+ Moment here', action: () => addKind('moment', at), title: 'What happens in a scene' },
         { label: '+ Ending here', action: () => addKind('ending', at) },
         { label: '+ Talk here', action: () => addKind('talk', at), title: 'A conversation with an agent: open in Play while the story is here' },
+        { label: '+ Movie here', action: () => addKind('movie', at), title: 'A movie played here (the intro, another film, a sequence of the place’s 🎬 Movie): the story waits till it ends or is skipped' },
         '-',
         { label: 'Paste', key: 'Ctrl+V', disabled: !clip, action: () => paste(at) },
         { label: 'Select all', key: 'Ctrl+A', action: selectAll },
@@ -450,7 +458,7 @@ export function mountStory(root, o = {}) {
       const t1 = mk('text', { x: 10, y: 18 });
       t1.textContent = n.label;
       const t2 = mk('text', { x: 10, y: 35, style: 'fill:#bbb;font-size:11px' });
-      t2.textContent = `${NODE_KINDS[n.kind]}${n.kind === 'talk' ? ` · with ${n.with || 'anyone'}` : ''}${n.scene ? ` · ${n.scene}` : ''}${n.place ? ` › ${n.place}` : ''}${here ? ' · you are here' : ''}`;
+      t2.textContent = `${NODE_KINDS[n.kind]}${n.kind === 'talk' ? ` · with ${n.with || 'anyone'}` : ''}${n.kind === 'movie' ? ` · 🎬 ${n.sequence != null ? `sequence ${n.sequence}` : n.film ?? 'intro'}${n.skip === false ? ' · no skip' : ''}` : ''}${n.scene ? ` · ${n.scene}` : ''}${n.place ? ` › ${n.place}` : ''}${here ? ' · you are here' : ''}`;
       const tip = mk('title');
       tip.textContent = `${n.label}: drag to move · drag its ● to another node: a choice · right-click: connect, duplicate, delete, play from here`;
       g.append(tip, t1, t2);
@@ -758,7 +766,31 @@ export function mountStory(root, o = {}) {
       if (!n) return;
       h(`${NODE_KINDS[n.kind]}: ${n.label}`);
       field('Name', text(n.label, (v) => (n.label = v)));
-      if (n.kind !== 'start') field('Kind', select(Object.entries(NODE_KINDS).filter(([k]) => k !== 'start'), n.kind, (v) => (n.kind = v)));
+      if (n.kind !== 'start') field('Kind', select(Object.entries(NODE_KINDS).filter(([k]) => k !== 'start'), n.kind, (v) => ((n.kind = v), v === 'movie' && n.film == null && n.sequence == null && (n.film = 'intro'))));
+      if (n.kind === 'movie') {
+        // the movie: a film of the game (story.js MOVIES), or a sequence of the 🎬 Movie of the place he is in (by its name)
+        const SEQ = '(seq)';
+        const film = n.sequence != null && !n.film ? SEQ : n.film ?? 'intro';
+        const opts = Object.entries(MOVIES);
+        if (film !== SEQ && !(film in MOVIES)) opts.push([film, film]);
+        field('Movie', select([...opts, [SEQ, 'A sequence of the place’s 🎬 Movie…']], film, (v) => {
+          if (v === SEQ) (delete n.film, (n.sequence ??= ''));
+          else (delete n.sequence, (n.film = v));
+        }));
+        if (film === SEQ) field('The sequence (its name in the 🎬 Movie panel of the place he is in)', text(n.sequence, (v) => (n.sequence = v)));
+        const sk = document.createElement('input');
+        sk.type = 'checkbox';
+        sk.checked = n.skip !== false;
+        sk.addEventListener('change', () => (hist().snap(), sk.checked ? delete n.skip : (n.skip = false), save(), draw()));
+        const lab = document.createElement('label');
+        lab.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:8px';
+        lab.append(sk, 'Can be skipped (Esc, the skip button)');
+        P.append(lab);
+        const tip = document.createElement('p');
+        tip.style.cssText = 'color:#8a9098;font-size:11.5px;margin:6px 0';
+        tip.textContent = 'In Play the story waits here while the movie plays, then goes on along this node’s choices (a choice “at once” follows it as soon as it is over).';
+        P.append(tip);
+      }
       if (n.kind === 'scene') {
         field('Scenario', select(o.scenes ?? [], n.scene, (v) => (n.scene = v)));
         field('Place in it (a zone; empty: its own start)', text(n.place, (v) => (n.place = v || undefined)));
@@ -882,7 +914,7 @@ export function mountStory(root, o = {}) {
         const F = trainForm(e.action.train);
         const upd = (k) => (v) => {
           const r = trainOfForm({ ...trainForm(e.action.train), [k]: v });
-          if (r.unknown.length) alert(`Not known (left out): ${r.unknown.join(', ')}`);
+          if (r.unknown.length) notify(`Not known (left out): ${r.unknown.join(', ')}`, { error: true });
           act({ train: r.train });
         };
         field('…who (empty: you; else a man by his name)', text(F.who, upd('who')));
@@ -898,7 +930,7 @@ export function mountStory(root, o = {}) {
       h(S.name);
       field('Story name', text(S.name, (v) => (S.name = v)));
       const p = document.createElement('p');
-      p.style.color = '#9aa0a6';
+      p.className = 'hint';
       p.textContent = 'Click a node or a choice to edit it; drag nodes (Shift-click: more than one); drag a node’s ● handle to another for a choice. Right-click the board, a node or a choice for its menu; Delete removes, Ctrl+D duplicates, Ctrl+Z undoes. ▶ Run (▶ Play story) runs it in Play: the path you take lights up here.';
       P.append(p);
       // the storylines, their conversations and their nodes by kind: a tree that folds (ui/tree.js)

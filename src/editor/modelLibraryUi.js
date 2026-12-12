@@ -30,6 +30,7 @@ import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTR
 import { importedParams } from '../models/imported.js';
 import { el } from '../ui/dom.js';
 import { editorStage } from '../render/stage.js';
+import { fail, askConfirm } from '../ui/dialogs.js';
 
 const ACCEPT = [...MODEL_EXT, ...EXTRA_EXT].map((x) => `.${x}`).join(',');
 const matLabel = (m) => MATERIALS[MAT[m]]?.label ?? m;
@@ -244,7 +245,7 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
       mine ? el('button', { class: 'ov-btn', onclick: () => (ov.close(), openObjectEditor(e, { onPlace, onDone: () => openModelLibrary({ onPlace, groups, onOpenObjects }) })) }, 'Edit') : null,
       mine && onOpenObjects ? el('button', { class: 'ov-btn', title: 'Open it in the 📦 Objects module: sculpt, booleans, paint its materials, export', onclick: () => (ov.close(), onOpenObjects(e.id)) }, '📦') : null,
       mine
-        ? el('button', { class: 'ov-btn', title: 'Delete from the library', onclick: async () => confirm(`Delete "${e.name}" from the library?`) && (await S.remove(e.id), reload()) }, '✕')
+        ? el('button', { class: 'ov-btn', title: 'Delete from the library', onclick: async () => (await askConfirm(`Delete "${e.name}" from the library?`, { ok: 'Delete', danger: true })) && (await S.remove(e.id), reload()) }, '✕')
         : null,
     );
     const sub = mine ? [`${(e.shape?.size ?? []).map((v) => v.toFixed(2)).join(' × ')} m`, ...e.tags].filter(Boolean).join(' · ') : `project · ${e.tags.slice(1).join(', ')}`;
@@ -294,7 +295,7 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
   const S = modelStore();
   const e = normalizeEntry(JSON.parse(JSON.stringify(entry0)));
   if (!root) root = await S.model(e.id).catch(() => null);
-  if (!root) return alert(`The files of "${e.name}" are not in this browser's library: import the model or the library file again.`);
+  if (!root) return fail(`The files of "${e.name}" are not in this browser's library: import the model or the library file again.`);
   const parts = meshParts(root);
   // (an entry from before its parts changed: as many as the model has)
   while (e.parts.length < parts.length) e.parts.push({ name: parts[e.parts.length].name, color: parts[e.parts.length].color, material: 'wood' });

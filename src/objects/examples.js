@@ -5,15 +5,22 @@
  * scripts/scenes.mjs writes them to public/examples/objects/ as .object.json files
  * (editor/libraryFiles.js); the Open dialog's Examples for 📦 Objects lists them.
  *
+ * And the intro movie's kraken and frigates (OBJECT_EXAMPLES' build: baked from the code that builds them,
+ * objects/krakenObject.js, objects/shipObject.js) under *From the intro movie (rigged)*: the kraken rigged as an
+ * octopus (its arms in chains), the frigate and the pirate with their moving parts on pivots (objects/rigFit.js).
+ *
  * exampleObjects(store) → [{ id, entry }] saved into store (a ModelStore: in memory for the script);
  * their ids and dates fixed (the files the same on every export).
  */
 import { primitive, transformMesh } from './design.js';
 import { booleanMesh } from './csg.js';
 import { saveDesign } from './library.js';
+import { KRAKEN } from '../sim/kraken.js';
 
 const S = (x, y, z, tx = 0, ty = 0, tz = 0) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, tx, ty, tz, 1];
 const paint = (m, region) => ((m.regions = [region]), m);
+/** The heading of the intro movie's objects in the Open dialog and the picker. */
+export const MOVIE = 'From the intro movie (rigged)';
 
 /** The recipes: { id, name, tags, mesh() → a designed mesh }. */
 export const OBJECT_EXAMPLES = [
@@ -41,6 +48,22 @@ export const OBJECT_EXAMPLES = [
       return booleanMesh(outer, inner, 'subtract');
     },
   },
+  // the intro movie's (src/intro/): baked from the code that builds them, rigged (build → { mesh, rig })
+  {
+    id: 'example-kraken', name: 'Kraken', tags: ['kraken', 'octopus', 'sea monster', 'rigged', 'movie'], category: MOVIE, kind: 'creature', kg: KRAKEN.mass,
+    notes: 'The intro movie’s kraken (sim/kraken.js, render/kraken.js): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its tip), its head and mantle; in the Rig it idles, swims, grabs and strikes.',
+    build: async () => (await import('./krakenObject.js')).krakenExample(),
+  },
+  {
+    id: 'example-frigate', name: 'Frigate', tags: ['frigate', 'ship', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
+    notes: 'The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards and sails, the gaff, each gun’s barrel.',
+    build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'spain' }),
+  },
+  {
+    id: 'example-pirate-frigate', name: 'Pirate frigate', tags: ['frigate', 'ship', 'pirates', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
+    notes: 'The pirate of the intro movie: the same frigate under the black flag (src/ship/nations.js), rigged as ours is (her rudder, wheel, capstan, yards, gaff and guns on pivots).',
+    build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'pirates' }),
+  },
 ];
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -49,9 +72,10 @@ const T0 = Date.UTC(2026, 0, 1);
 export async function exampleObjects(store) {
   const out = [];
   for (const X of OBJECT_EXAMPLES) {
-    const m = X.mesh();
-    const entry = { id: X.id, name: X.name, tags: X.tags, created: T0, rev: 0 };
-    const E = await saveDesign(store, m, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: X.name, design: { from: 'example' } });
+    // (a recipe that builds its mesh and its rig: the movie's, rigged; its heading, kind and weight kept)
+    const B = X.build ? await X.build() : { mesh: X.mesh() };
+    const entry = { id: X.id, name: X.name, tags: X.tags, created: T0, rev: 0, ...(B.rig ? { rig: B.rig } : {}), ...(X.category ? { category: X.category } : {}), ...(X.kind ? { kind: X.kind } : {}), ...(X.kg ? { kg: X.kg } : {}) };
+    const E = await saveDesign(store, B.mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: X.name, design: { from: 'example' } });
     out.push({ id: X.id, entry: E, notes: X.notes });
   }
   return out;

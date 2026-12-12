@@ -42,6 +42,7 @@ import { FilmPane } from './filmPane.js';
 import { beatTimes, cueTime, moveCue, actionText, condText } from '../cinema/filmScript.js';
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
+import { fail, askText, askConfirm } from '../ui/dialogs.js';
 
 const SEL_COLOR = 0xffa040;
 const CAM_COLOR = 0xe8eef8;
@@ -1112,7 +1113,7 @@ export class CinemaEditing {
   addShot(name) {
     const cams = this.cameras();
     if (!cams.length) {
-      alert('There is no camera here yet: Edit world › + Add › Cinema › Film camera.');
+      fail('There is no camera here yet: Edit world › + Add › Cinema › Film camera.');
       return;
     }
     const S = this.seq();
@@ -1167,13 +1168,13 @@ export class CinemaEditing {
         {},
         `🎬 ${place.label ?? place.name ?? ed.ctx.scene.name ?? 'Movie'}`,
         seqSel,
-        hb('✎', 'Rename this sequence', () => {
-          const n = prompt('Name of this sequence:', S.name);
+        hb('✎', 'Rename this sequence', async () => {
+          const n = await askText('Name of this sequence:', S.name);
           if (n != null) this.changeMovie((m) => renameSequence(m, this.seqIndex, n));
         }),
         hb('＋', 'A new, empty sequence', () => this.changeMovie((m) => (this.seqIndex = addSequence(m, 'Sequence')))),
         hb('⧉', 'Duplicate this sequence', () => this.changeMovie((m, s) => (this.seqIndex = addSequence(m, s.name, s)))),
-        hb('🗑', 'Delete this sequence', () => confirm(`Delete the sequence “${S.name}”?`) && this.changeMovie((m) => (removeSequence(m, this.seqIndex), (this.seqIndex = m.active)))),
+        hb('🗑', 'Delete this sequence', async () => (await askConfirm(`Delete the sequence “${S.name}”?`, { ok: 'Delete', danger: true })) && this.changeMovie((m) => (removeSequence(m, this.seqIndex), (this.seqIndex = m.active)))),
         el('label', { class: 'muted', title: 'The sequence ▶ Play movie plays (also from Play)' }, el('input', { type: 'radio', checked: (M.active ?? 0) === this.seqIndex, onchange: () => this.changeMovie((m) => (m.active = this.seqIndex)) }), ' plays'),
         el('span', { class: 'muted' }, ` · ${S.clips.length} clip${S.clips.length === 1 ? '' : 's'}, ${dur.toFixed(1)} s`),
         (this.paneBtn = el('button', { class: this.pane.shown ? 'on' : '', title: 'The film pane: the sequences, clips, cameras and the script’s beats and cues, to search, pick and reorder (editor/filmPane.js)', onclick: () => this.pane.toggle() }, '🗂 Film pane')),

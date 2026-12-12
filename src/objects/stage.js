@@ -36,7 +36,7 @@ const CSS = `
 .objst.dockROff{${DOCK_CSS_FOLD_R}}
 .objst canvas.obj-view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .objst .ed-props{right:8px;width:${RIG_LAYOUT.props - 16}px;max-height:calc(100vh - var(--bar-h) - 24px);overflow-y:auto;padding:8px;color:#eceae6;font:12.5px/1.4 system-ui,sans-serif}
-.objst .ed-props .lab{font-weight:600;color:#ff9a4a;margin:10px 0 4px}
+.objst .ed-props .lab{font-weight:600;color:var(--accent);margin:10px 0 4px}
 .objst .ed-props .lab:first-child{margin-top:0}
 .objst .ed-props .sub{color:#a9a6a0;font-size:11.5px;margin:8px 0 2px}
 .objst .ed-props label.gf{display:grid;grid-template-columns:1fr 1.2fr;gap:6px;align-items:center;margin:3px 0}
@@ -49,8 +49,8 @@ const CSS = `
 .objst .ed-props input,.objst .ed-props select{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:3px 5px;font:inherit;min-width:0}
 .objst .ed-props .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .objst .ed-props button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:4px 8px;font:inherit;cursor:pointer;text-align:left}
-.objst .ed-props button.on{background:rgba(255,154,74,.25);box-shadow:inset 0 0 0 1px #ff9a4a}
-.objst .ed-props button.big{background:#ff9a4a;color:#1a1208;font-weight:600;width:100%;text-align:center;margin:6px 0}
+.objst .ed-props button.on{background:color-mix(in srgb,var(--accent) 25%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+.objst .ed-props button.big{background:var(--accent);color:#1a1208;font-weight:600;width:100%;text-align:center;margin:6px 0}
 .objst .ed-props canvas.obj-photo{max-width:100%;border-radius:4px;margin:6px 0;cursor:crosshair;display:block}
 .objst .ed-props .hint,.objst .ed-outliner .hint{color:#a9a6a0;font-size:11.5px}
 .objst .ed-outliner .list button.on{color:#ffd27a}
@@ -58,7 +58,7 @@ const CSS = `
 .objst .obj-viewpie{position:absolute;top:40px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(23,25,28,.95);border-radius:8px;padding:8px;z-index:4}
 .objst .obj-viewpie button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:5px 10px;font:12px system-ui,sans-serif;cursor:pointer;text-align:left}
 .objst .obj-viewpie[hidden],.objst .obj-boxsel[hidden]{display:none}
-.objst .obj-boxsel{position:absolute;border:1px dashed #ff9a4a;background:rgba(255,154,74,.08);pointer-events:none;z-index:3}
+.objst .obj-boxsel{position:absolute;border:1px dashed var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);pointer-events:none;z-index:3}
 .objst .ed-props .obj-looks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
 .objst .ed-props button.obj-look{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;text-align:center;font-size:10.5px;line-height:1.15}
 .objst .ed-props button.obj-look img{width:56px;height:56px;border-radius:50%;display:block}

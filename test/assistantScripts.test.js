@@ -270,6 +270,22 @@ test('a story and its conversation: nodes, edges (their triggers and actions), l
   assert.equal(loadStories(storage)[0].name, 'The farm (2)', 'undone: back');
 });
 
+test('a story’s movie node: added with its film, checked, changed to a sequence that cannot be skipped', async () => {
+  const { api, storage } = await makeApi();
+  const { loadStories } = await import('../src/story/story.js');
+  const id = ok(await api.call('createScript', { kind: 'story', name: 'With a movie', apply: true })).id;
+  const start = ok(await api.call('getScript', { kind: 'story', id })).script.nodes[0].id;
+  const E = ok(await api.call('listScriptEvents', { kind: 'story', id }));
+  assert.ok(E.vocabulary.nodeKinds.includes('movie') && 'intro' in E.vocabulary.movies, 'the words: a movie node, the films');
+  assert.match((await api.call('addScriptStep', { kind: 'story', id, step: 'node', at: { after: start }, fields: { kind: 'movie', film: 'titanic' } })).error, /fields\.film: one of intro/);
+  const n = ok(await api.call('addScriptStep', { kind: 'story', id, step: 'node', at: { after: start }, fields: { kind: 'movie', label: 'The intro', film: 'intro' }, apply: true }));
+  let G = ok(await api.call('getScript', { kind: 'story', id }));
+  assert.deepEqual(G.steps.find((s) => s.ref?.node === n.ref.node && s.kind === 'movie')?.film, 'intro');
+  ok(await api.call('updateScriptStep', { kind: 'story', id, at: { node: n.ref.node }, fields: { film: null, sequence: 'Opening', skip: false }, apply: true }));
+  const m = loadStories(storage).find((q) => q.id === id).nodes.find((q) => q.id === n.ref.node);
+  assert.deepEqual([m.kind, m.film, m.sequence, m.skip], ['movie', undefined, 'Opening', false]);
+});
+
 test('authoring: the groom painted, a garment’s pattern cut (a dart, a seam), a clip keyed, a base sculpt, a group changed and deleted, a library material put on things', async () => {
   const { ed, api, storage } = await makeApi();
   const { ensureLibrary } = await import('../src/ai/agents.js');

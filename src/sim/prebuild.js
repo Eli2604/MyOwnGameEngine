@@ -103,6 +103,21 @@ export class Prebuild {
   }
 
   /**
+   * Place `name` asked for again at `priority` without its description: built (touched), being built, or waiting
+   * (its priority changed). Whether it was; if not, want(name, desc) it (main.js wantPlace: a description made and
+   * measured only once while it waits, not every second for every place inside the one you are in).
+   */
+  rewant(name, priority = 0) {
+    if (this.built.has(name)) return this.touch(name, priority), true;
+    if (this.busy?.name === name) return true;
+    const q = this.wanted.get(name);
+    if (!q) return false;
+    q.priority = priority;
+    this.pump();
+    return true;
+  }
+
+  /**
    * A world built ahead still wanted at `priority` (seen now: kept); asked for urgently it stays urgent for `keep`
    * s, whatever it is asked for as scenery meanwhile (an area you are near, built, then asked for by its size on the
    * screen, was let go for the next one near and built again: 30 times in two minutes on the Fantasy isle; PLAN3 GF).

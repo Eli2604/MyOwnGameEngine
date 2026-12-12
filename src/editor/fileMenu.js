@@ -37,6 +37,7 @@ import { loadPartLibrary, savePartLibrary } from '../rig/rigParts.js';
 import { readProjectFile, findExample, exampleUrl, readExamplesIndex, projectOfFolder, projectFolderFiles, toProjectFile, readLibraryFile, modelsUsed, projectSlug, sceneIdOf, EXAMPLES_DIR, PROJECT_FILE } from './project.js';
 import { el } from '../ui/dom.js';
 import { openDb } from '../ui/store.js';
+import { fail, askConfirm, notify } from '../ui/dialogs.js';
 
 
 const START_LABEL = { environment: 'Played as a place', movie: 'Its movie played', edit: 'Opened to edit' };
@@ -307,7 +308,7 @@ export class SceneFiles {
       await this.openRead(read, { name, dir, project: P.project, files: P.files, bake, as, walk });
       return read;
     } catch (e) {
-      alert(`Could not open the project${folder ? ` ${folder}` : ''}: ${e.message}`);
+      fail(`Could not open the project${folder ? ` ${folder}` : ''}: ${e.message}`);
       return null;
     }
   }
@@ -354,7 +355,7 @@ export class SceneFiles {
       const bake = bakeF ? await readBakeFile(new Uint8Array(await bakeF.file.arrayBuffer())).catch(() => null) : null;
       await this.openRead(read, { name: sceneF.file.name, handle: sceneF.handle, bake });
     } catch (e) {
-      alert(`Could not open ${sceneF.file.name}: ${e.message}`);
+      fail(`Could not open ${sceneF.file.name}: ${e.message}`);
     }
   }
 
@@ -367,7 +368,7 @@ export class SceneFiles {
       this.toast(b.stale ? 'That bake is of another version of the engine: not used' : 'Bake read: the scene restarts from it where it fits');
       if (!b.stale) this.C.restart?.();
     } catch (e) {
-      alert(`Not a bake: ${e.message}`);
+      fail(`Not a bake: ${e.message}`);
     }
   }
 
@@ -498,7 +499,7 @@ export class SceneFiles {
       this.toast(`Saved: ${this.cur.name}`);
       return true;
     } catch (e) {
-      alert(`Could not save: ${e.message}`);
+      fail(`Could not save: ${e.message}`);
       return false;
     }
   }
@@ -542,7 +543,7 @@ export class SceneFiles {
       this.toast(`Saved: ${dir.name ? `${dir.name}/` : ''}${sceneName} (${out.length} files)`);
       return true;
     } catch (e) {
-      alert(`Could not save the project: ${e.message}`);
+      fail(`Could not save the project: ${e.message}`);
       return false;
     }
   }
@@ -582,7 +583,7 @@ export class SceneFiles {
       }
     }
     const { saveFile } = await import('../ui/saveFile.js');
-    const r = await saveFile(new Blob([text], { type: 'application/json' }), suggested).catch((e) => (alert(e.message), 'failed'));
+    const r = await saveFile(new Blob([text], { type: 'application/json' }), suggested).catch((e) => (fail(e.message), 'failed'));
     if (r === 'declined' || r === 'failed') return false;
     this.cur = { ...this.cur, name: suggested, handle: null, dir: null, project: null, files: null, example: false };
     this.markSaved();
@@ -617,7 +618,7 @@ export class SceneFiles {
     const C = this.C;
     const file = this.fileOf();
     const n = places === 'all' ? Object.keys(file.scene.zones ?? {}).length : 1;
-    if (n > 12 && !confirm(`Bake all ${n} places of this world? It takes a while and makes a large bake.`)) return null;
+    if (n > 12 && !(await askConfirm(`Bake all ${n} places of this world? It takes a while and makes a large bake.`, { ok: 'Bake all' }))) return null;
     this.ed.setHint?.(`Baking ${n > 1 ? `${n} places` : 'the start'}…`);
     await new Promise((r) => setTimeout(r, 30)); // (the hint drawn first)
     const t0 = performance.now();
@@ -626,7 +627,7 @@ export class SceneFiles {
       raw = bakeScene(file.scene, { places, voxelScale: C.state?.voxelScale ?? 1, id: file.id ?? file.name });
     } catch (e) {
       this.ed.setHint?.(null);
-      alert(`Could not bake: ${e.message}`);
+      fail(`Could not bake: ${e.message}`);
       return null;
     }
     const ms = Math.round(performance.now() - t0);
@@ -656,7 +657,7 @@ export class SceneFiles {
       }
     }
     const { saveFile } = await import('../ui/saveFile.js');
-    await saveFile(new Blob([gz], { type: 'application/octet-stream' }), this.bakeName()).catch((e) => alert(e.message));
+    await saveFile(new Blob([gz], { type: 'application/octet-stream' }), this.bakeName()).catch((e) => fail(e.message));
   }
 
   /** How the file starts (kept in it: a change to save). walk: walking in it (as a place). */
@@ -722,9 +723,7 @@ export class SceneFiles {
   }
 
   toast(t) {
-    const d = el('div', { class: 'fileToast' }, t);
-    document.body.append(d);
-    setTimeout(() => d.remove(), 3500);
+    notify(t);
   }
 }
 

@@ -144,3 +144,33 @@ test('prebuild: a memory budget; the world not asked for the longest goes first'
   assert.ok(pb.world('garden'));
   assert.equal(pb.busy, null, 'no room: not built');
 });
+
+test('prebuild: asked again without a description (rewant): its priority changes, its description is not made again', () => {
+  const pb = new Prebuild({ makeWorker: () => null, delay: 1e9 }); // (nothing starts: it waits)
+  assert.equal(pb.rewant('garden', 5), false, 'not asked for yet: want it with its description');
+  pb.want('garden', desc('garden'), 5);
+  const q = pb.wanted.get('garden');
+  assert.equal(pb.rewant('garden', 40), true);
+  assert.equal(pb.wanted.get('garden'), q, 'the same description, measured once');
+  assert.equal(q.priority, 40);
+  pb.busy = { name: 'meadow' };
+  assert.equal(pb.rewant('meadow', 1), true, 'being built');
+});
+
+test('scenery cut: a box cut out of the other places drawn (an indoor place in them), only their own materials', () => {
+  const s = new PlaceScenery(new THREE.Group());
+  const proxies = { mat: new THREE.MeshStandardMaterial() };
+  s.setCut({ min: [0, 0, 0], max: [14, 4.2, 8] }, proxies);
+  for (const m of [s.coarseMat, proxies.mat]) {
+    assert.equal(m.clippingPlanes?.length, 5, 'its sides and its floor: open to the sky');
+    assert.equal(m.clipIntersection, true, 'only inside all of them');
+  }
+  // (inside the box every plane's distance is negative: cut; outside one of them it is not)
+  const inside = new THREE.Vector3(7, 10, 4), outside = new THREE.Vector3(-1, 1, 4), below = new THREE.Vector3(7, -0.5, 4);
+  assert.ok(s.cut.every((p) => p.distanceToPoint(inside) < 0));
+  assert.ok(s.cut.some((p) => p.distanceToPoint(outside) > 0));
+  assert.ok(s.cut.some((p) => p.distanceToPoint(below) > 0));
+  s.setCut(null, proxies);
+  assert.equal(s.coarseMat.clippingPlanes, null);
+  assert.equal(proxies.mat.clippingPlanes, null);
+});

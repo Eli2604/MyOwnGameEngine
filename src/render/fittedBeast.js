@@ -27,14 +27,16 @@ export function bellyOf(rig) {
 }
 export function fittedEntry(a) {
   const E = a?.meshId ? getEntry(a.meshId) : null;
-  return E && normalizeRig(E.rig) ? E : null;
+  // (a four-legged one only: an octopus or a rig of pivots is render/riggedObject.js's)
+  return E && normalizeRig(E.rig)?.kind === 'quadruped' ? E : null;
 }
 
 /**
  * The figure (as render/beasts.js buildBeast makes: root, b (its bones by name), s, T, phase, …) for
- * entry E's rigged mesh. size: × its own size.
+ * entry E's rigged mesh. size: × its own size. o.skin false: its bones only (no mesh read: objects/riggedGlb.js bakes
+ * its moves on them).
  */
-export function buildFittedBeast(E, species, size = 1, a = {}) {
+export function buildFittedBeast(E, species, size = 1, a = {}, o = {}) {
   const rig = normalizeRig(E.rig);
   const root = new THREE.Group();
   root.scale.setScalar(size);
@@ -77,7 +79,7 @@ export function buildFittedBeast(E, species, size = 1, a = {}) {
   F.setLod = (lod) => {
     for (const m of F.casters) m.castShadow = lod < 2;
   };
-  F.ready = skinMesh(F, E, rig, skeleton).catch((e) => console.warn('fitted body', E.id, e));
+  F.ready = o.skin === false ? Promise.resolve(F) : skinMesh(F, E, rig, skeleton).catch((e) => console.warn('fitted body', E.id, e));
   return F;
 }
 

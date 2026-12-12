@@ -3,7 +3,8 @@
  "version": 1,
  "kind": "object",
  "categories": [
-  "Designed"
+  "Designed",
+  "From the intro movie (rigged)"
  ],
  "items": [
   {
@@ -50,6 +51,33 @@
    "file": "objects/clay-pot.object.json",
    "summary": "A pot cut from a cylinder: a smaller one taken out of it (a boolean subtract).",
    "bytes": 47533
+  },
+  {
+   "id": "kraken",
+   "title": "Kraken",
+   "category": "From the intro movie (rigged)",
+   "thumbnail": "objects/kraken.svg",
+   "file": "objects/kraken.object.json",
+   "summary": "The intro movie’s kraken (sim/kraken.js, render/kraken.js): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its tip), its head and mantle;…",
+   "bytes": 282862
+  },
+  {
+   "id": "frigate",
+   "title": "Frigate",
+   "category": "From the intro movie (rigged)",
+   "thumbnail": "objects/frigate.svg",
+   "file": "objects/frigate.object.json",
+   "summary": "The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards…",
+   "bytes": 499275
+  },
+  {
+   "id": "pirate-frigate",
+   "title": "Pirate frigate",
+   "category": "From the intro movie (rigged)",
+   "thumbnail": "objects/pirate-frigate.svg",
+   "file": "objects/pirate-frigate.object.json",
+   "summary": "The pirate of the intro movie: the same frigate under the black flag (src/ship/nations.js), rigged as ours is (her rudder, wheel, capstan, yards, gaff and guns on pivots).",
+   "bytes": 499267
   }
  ]
 }

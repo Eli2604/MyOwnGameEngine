@@ -54,6 +54,7 @@ import { registerPane } from '../ui/panes.js';
 import { MATTES } from './generate.js';
 import { WIND_MODES as WIND_LABELS } from './wind.js';
 import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, ROLE_DEFAULTS, normalizePhys, roleOfName } from './partPhysics.js';
+import { describeRig, RIG_CLIPS } from './rigFit.js';
 
 /** The sections, in the bar's order. */
 export const OBJECT_SECTIONS = [
@@ -1220,12 +1221,22 @@ export function mountObjectsPanel(root, o = {}) {
       draw();
     };
     // a skeleton (objects/rigFit.js): placed, an animal with it as its body (render/fittedBeast.js)
-    if (E.rig) {
+    if (E.rig && E.rig.kind !== 'quadruped') {
+      // (an octopus, its arms in chains; a ship's moving parts on pivots: objects/rigFit.js; moved in the Rig)
+      to.append(mk('p', 'hint', `${describeRig(E.rig)}. In the Rig (🦴 Rig › Open… › Rigged objects): its moves (${Object.keys(RIG_CLIPS[E.rig.kind] ?? {}).join(', ')}), its bones and its 🦴 Keys${E.rig.kind === 'octopus' ? ' (each arm dragged by its tip)' : ''}. Placed in a world it stands as it is.`));
+      const r = mk('div', 'row');
+      if (E.rig.kind === 'octopus') r.append(btn('Fit again', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { kind: 'octopus' })), 'Its arms found and fitted again', '', 'objRigFit'));
+      r.append(btn('Unrig', () => run('Taking its rig off', (M) => M.unrigObject(store, E.id)), 'A still object again', '', 'objUnrig'));
+      to.append(r);
+    } else if (E.rig) {
       to.append(mk('p', 'hint', `Rigged as a four-legged animal: its head towards ${E.rig.forward}, ${E.rig.height.toFixed(2)} m high, ${E.rig.length.toFixed(2)} m long; it moves as a ${E.rig.like} does (walk, trot, canter, gallop, graze, lie down). Placed, it is an animal with this as its body.`));
       const r = mk('div', 'row');
       r.append(btn('Fit again', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'Its skeleton fitted to its mesh again', '', 'objRigFit'), btn('Unrig', () => run('Taking its rig off', (M) => M.unrigObject(store, E.id)), 'A still object again', '', 'objUnrig'));
       to.append(r);
-    } else to.append(btn('🐪 Rig as a four-legged animal', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A skeleton fitted to it (legs, neck, head, tail) as the horse’s: placed, it walks, trots, grazes', 'big', 'objRig'));
+    } else {
+      to.append(btn('🐪 Rig as a four-legged animal', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A skeleton fitted to it (legs, neck, head, tail) as the horse’s: placed, it walks, trots, grazes', 'big', 'objRig'));
+      to.append(btn('🐙 Rig as an octopus (its arms in chains)', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { kind: 'octopus', forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A head, a mantle and each arm a chain of bones, found from its mesh lying with its arms spread round it: in the Rig it idles, swims, grabs, strikes, its arms dragged by their tips', '', 'objRigOcto'));
+    }
     to.append(field('Its head towards', select([['', 'found (the end that stands higher)'], ['+x', '+x'], ['-x', '−x'], ['+z', '+z'], ['-z', '−z']], rigOpt.forward, (v) => (rigOpt.forward = v), 'objRigForward')));
     to.append(field('As an animal, high (m; 0: as it is)', num(rigOpt.height, 0, 20, 0.1, (v) => (rigOpt.height = v), 'objRigHeight')));
     if (kind === 'creature') return;
@@ -1278,6 +1289,8 @@ export function mountObjectsPanel(root, o = {}) {
     const ex = mk('div', 'row');
     ex.append(btn('GLB', () => exportAs('glb'), 'glTF binary (its regions as materials, its photo)', '', 'objExportGlb'), btn('OBJ', () => exportAs('obj'), 'Wavefront OBJ (and its .mtl)', '', 'objExportObj'), btn('STL', () => exportAs('stl'), 'STL (triangles: for printing)', '', 'objExportStl'));
     to.append(ex);
+    // (rigged: a skinned .glb with its skeleton and its moves, for Blender and any glTF reader; objects/riggedGlb.js)
+    if (D.entry?.rig) to.append(btn('⤓ Export rigged .glb (with its moves)', () => exportRigged(), 'glTF binary skinned to its skeleton (its bones by name), its moves as animations (each built-in move baked at 30 fps, those keyed in the Rig), its sim materials, physics, wind and rig in extras: imported here again as it was', '', 'objExportRigged'));
     if (D.entry && !isDesigned(D.entry)) to.append(btn('Its original files', () => exportOriginals(), 'The files it was imported from', '', 'objExportOrig'));
     // (the repo: public/library/objects/, loaded at start on any machine; objects/projectLibrary.js)
     if (D.entry) {
@@ -1499,6 +1512,25 @@ export function mountObjectsPanel(root, o = {}) {
     }
     say(`Exported ${D.entry.name} as ${fmt.toUpperCase()}.`);
   }
+  /** Rigged: its mesh skinned, its moves (objects/riggedGlb.js). → its writeRiggedGlb result. */
+  async function exportRigged() {
+    if (!D.mesh || !D.entry?.rig) return null;
+    const E = (await store.get(D.entry.id)) ?? D.entry;
+    const base = E.name.replace(/[^\w.-]+/g, '_') || 'object';
+    say(`Baking ${E.name}’s moves…`);
+    try {
+      const { base: _b, ...shown } = D.mesh;
+      const made = D.mesh.regions.some(hasLayers) || D.mesh.regions.some((r) => r.maps?.rough && r.maps?.metal) ? await (o.layerMaps ?? layerMapsHere)(D.mesh).catch((e) => (say(`The layers could not be baked: ${e.message}`), {})) : {};
+      const { writeRiggedGlb } = await import('./riggedGlb.js');
+      const r = await writeRiggedGlb(E, shown, { crease: creaseOf(E), baked: made.baked ?? null, packedRM: made.packedRM ?? null });
+      o.download?.(`${base}.glb`, r.glb, 'model/gltf-binary');
+      say(`Exported ${E.name} rigged: ${r.joints.length} joints, ${r.animations.length} moves (${r.animations.map((a) => a.name + (a.keyed ? ' (keyed)' : '')).join(', ')}).`);
+      return r;
+    } catch (e) {
+      say(`Could not export it rigged: ${e.message}`);
+      return null;
+    }
+  }
   async function exportOriginals() {
     for (const f of await store.files(D.entry.id)) o.download?.(f.name, f.data);
   }
@@ -1580,6 +1612,7 @@ export function mountObjectsPanel(root, o = {}) {
     redo,
     applyBoolean,
     exportAs,
+    exportRigged,
     importFiles,
     importCloud,
     modelFromPhoto,

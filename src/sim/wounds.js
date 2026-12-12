@@ -16,6 +16,7 @@ import { bleedIntoWater, BLOOD } from './bloodWater.js';
 import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
 import { SPECIES } from '../models/animal.js';
+import { creatureZoneAt } from '../models/creatureZones.js';
 import { timeRateAt } from './timeZones.js';
 import { markDamaged } from './collapse.js';
 import { PASS, roundThrough, passRipple } from './passThrough.js';
@@ -441,8 +442,12 @@ export function shoot(sim, from, dir, opts = {}) {
       hit.a.onHit(w, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E), from);
       best = { animal: hit.a, p: hit.p, zone: 'body' };
     } else if (hit) {
-      hurtAnimal(w, hit.a, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E), from);
-      best = { animal: hit.a, p: hit.p, zone: 'body' };
+      // (a land animal: where it was hit, its zone's ×: models/creatureZones.js; the head drops it, a leg makes it limp)
+      const sh = hit === an ? (SPECIES[hit.a.species]?.shoulder ?? 0) * (hit.a.size ?? 1) : 0;
+      const Z = sh ? creatureZoneAt(hit.p, hit.a.p, hit.a.yaw, sh) : null;
+      hurtAnimal(w, hit.a, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E) * (Z?.mult ?? 1), from);
+      if (Z?.k === 'legs') hit.a.limp = Math.max(hit.a.limp ?? 0, 0.5);
+      best = { animal: hit.a, p: hit.p, zone: Z?.k ?? 'body' };
       skip = null;
     }
   }

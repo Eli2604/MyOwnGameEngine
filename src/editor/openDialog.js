@@ -21,6 +21,7 @@
 import { el } from '../ui/dom.js';
 import { foldHeadings } from '../ui/tree.js';
 import { filterExamples, categoriesOf, EXAMPLES_DIR } from './project.js';
+import { fail } from '../ui/dialogs.js';
 
 const START_TAG = { movie: '🎬 Film', edit: '✎ Edit', environment: '' };
 
@@ -102,7 +103,7 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
       try {
         await fn();
       } catch (e) {
-        alert(`Could not open it: ${e.message}`);
+        fail(`Could not open it: ${e.message}`);
       }
     };
 

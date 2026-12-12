@@ -50,15 +50,15 @@ const CSS = `
 .grpst{${DOCK_CSS};background:#15181a;overflow:hidden}
 .grpst.dockLOff{${DOCK_CSS_FOLD}}
 .grpst.dockROff{${DOCK_CSS_FOLD_R}}
-.grpst canvas.grp-view.dropping{outline:2px dashed #ff9a4a;outline-offset:-6px}
+.grpst canvas.grp-view.dropping{outline:2px dashed var(--accent);outline-offset:-6px}
 .grpst canvas.grp-view{position:absolute;inset:0;width:100%;height:100%;display:block}
 .grpst .grp-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:var(--dockB,8px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;z-index:12;pointer-events:none}
 .grpst .grp-strip>*{pointer-events:auto}
 .grpst .grp-strip[hidden]{display:none}
 .grpst .grp-strip button{background:rgba(18,18,22,.85);color:#eceae6;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:6px 12px;font:13px system-ui,sans-serif;cursor:pointer}
-.grpst .grp-strip button.on{border-color:#ff9a4a;background:rgba(255,154,74,.25)}
+.grpst .grp-strip button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 25%,transparent)}
 .grpst .ed-props{right:8px;width:${RIG_LAYOUT.props - 16}px;max-height:calc(100vh - var(--bar-h) - 24px);overflow-y:auto;padding:8px;color:#eceae6;font:12.5px/1.4 system-ui,sans-serif}
-.grpst .ed-props .lab{font-weight:600;color:#ff9a4a;margin:10px 0 4px}
+.grpst .ed-props .lab{font-weight:600;color:var(--accent);margin:10px 0 4px}
 .grpst .ed-props .lab:first-child{margin-top:0}
 .grpst .ed-props .sub{color:#a9a6a0;font-size:11.5px;margin:6px 0 2px}
 .grpst .ed-props label.gf{display:grid;grid-template-columns:1fr 1.2fr;gap:6px;align-items:center;margin:3px 0}
@@ -69,21 +69,21 @@ const CSS = `
 .grpst .ed-props input,.grpst .ed-props select,.grpst .ed-props textarea{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:3px 5px;font:inherit;min-width:0}
 .grpst .ed-props .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .grpst .ed-props button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:4px 8px;font:inherit;cursor:pointer;text-align:left}
-.grpst .ed-props button.on{background:rgba(255,154,74,.25);box-shadow:inset 0 0 0 1px #ff9a4a}
-.grpst .ed-props button.big{background:#ff9a4a;color:#1a1208;font-weight:600;width:100%;text-align:center;margin:6px 0}
+.grpst .ed-props button.on{background:color-mix(in srgb,var(--accent) 25%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+.grpst .ed-props button.big{background:var(--accent);color:#1a1208;font-weight:600;width:100%;text-align:center;margin:6px 0}
 .grpst .ed-props .hint,.grpst .ed-outliner .hint{color:#a9a6a0;font-size:11.5px}
 .grpst .ed-outliner .list button.leader{color:#ffd27a}
 .grpst .ed-outliner .grp-status{color:#9ccc65;font-size:11.5px}
 .grpst .grp-pal .mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px;margin:2px 0 6px}
 .grpst .grp-pal .mtile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px!important;text-align:center!important;cursor:grab;border:1px solid rgba(255,255,255,.08)!important}
-.grpst .grp-pal .mtile:hover{border-color:#ff9a4a!important}
+.grpst .grp-pal .mtile:hover{border-color:var(--accent)!important}
 .grpst .grp-pal .mtile .ic{font-size:20px;line-height:1}
 .grpst .grp-pal .mtile .nm{font-size:11px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
 .grpst .grp-pal h5{margin:8px 0 3px;font-size:11.5px;color:#a9a6a0;font-weight:600}
 .grpst .grp-pal h5 .n{font-weight:400;opacity:.7}
 .grpst .ed-props input[type=search]{width:100%;box-sizing:border-box;margin:2px 0 4px}
 .grpst .ed-outliner .grp-drop{min-height:60px;border-radius:6px}
-.grpst .ed-outliner .grp-drop.over{outline:2px dashed #ff9a4a;outline-offset:2px}
+.grpst .ed-outliner .grp-drop.over{outline:2px dashed var(--accent);outline-offset:2px}
 .grpst .ed-outliner .ftree .trow{gap:3px}
 .grpst .ed-outliner .ftree .trow[draggable=true]{cursor:grab}
 .grpst .ed-outliner .ftree .times{color:#a9a6a0;font-size:11px}
