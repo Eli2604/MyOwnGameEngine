@@ -133,6 +133,56 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 - **FEAT-132** · open · P3 · S — **Tool sizes in the model's own tokens** ([GG](PLAN3.md#phase-gg--the-assistants-tools-in-continue-loaded-on-demand-and-trimmed-continuetools)): the sizes are the tools/list JSON at ~4 characters a token (one measure for every group); Qwen3 Coder's tokenizer and Continue's own wrapping of the tools (name, description, parameters: ~80 % of it) give other numbers. Ollama's `prompt_eval_count` on a request with and without a group would give the real cost.
 - **FEAT-133** · open · P3 · S — **The objects group's words, what they still catch** ([GG](PLAN3.md#phase-gg--the-assistants-tools-in-continue-loaded-on-demand-and-trimmed-continuetools)): `bridge`, `layers`, `rust`, `textures` also pick `objects` in questions about a river's bridge, the map's layers or a rusty car in the world (a group too many, ~2 500 tokens); and "make the crate's lid thicker" with no mesh word picks only look + scene (`moreTools` then loads it).
 
+## Next to Blender: integrate for film, lead as a game engine
+
+**The position (the user, 2026-12-12).** For **film rendering** Blender is better placed (Cycles' path tracing, its
+compositor, its video editor, motion tracking): we **integrate with it** rather than rebuild it — a scene, its shots
+and its people go to Blender for the final render. As a **game engine and live world** we are better placed (a world
+simulated while you build it, agents with skills and senses, stories, groups, seamless areas, an AI assistant that
+edits everything with preview and undo, in a browser, scaled by the hardware): we **add the editing depth** a game
+maker would otherwise go to Blender for, so building here is the next level and the round trip is optional.
+Note: integrating needs Blender installed by the user (the agents still install nothing: AAA plan D7).
+
+**Integrate with Blender (film)**
+- **FEAT-140** · open · P2 · M — **A shot to Blender**: export a scene's shot (its film script's camera, its lens and
+  moves, the people's animation baked, lights and the sun, the materials as Principled BSDF with their maps and layers
+  baked, the terrain and water as meshes, smoke and fire as volumes where possible) as glTF plus a small Blender Python
+  script that sets the scene up for Cycles (camera, frame range, world from the sky, render settings); a "Render in
+  Blender…" item on the film pane. Round trip of single objects already works through glTF (FZ).
+- **FEAT-141** · open · P3 · M — **Blender as a tool of the assistant**: the assistant drives a running Blender through
+  an MCP bridge of its own (a Blender add-on, licence to check: Blender's add-ons are GPL, so a separate program, never
+  linked into the engine) to render a shot, bake, or retopologise, and brings the result back.
+- **FEAT-142** · open · P3 · S — **Imports from Blender's world**: .blend not read (glTF from Blender is the path);
+  Alembic/USD caches for film-made animation brought in as clips — check what is worth it.
+
+**Editing depth (the game engine, the next level)**
+- **FEAT-143** · open · P1 · L — **A modifier stack (non-destructive)**: an object's operations kept as a reorderable
+  stack (mirror, array, bevel, boolean with a live tool object, subdivision, solidify, decimate, remesh, displace by a
+  map, smooth, weld) applied on the fly, each toggled, edited or applied; saved in the object file; the assistant's
+  editMesh able to add modifiers.
+- **FEAT-144** · open · P1 · L — **Retopology and remeshing**: voxel remesh and an automatic quad remesh of a sculpted or
+  imported mesh (a field-aligned method written ourselves or a small permissive one vendored), with the detail baked
+  back as a normal map; decimate with UVs kept; LOD levels generated for the quality tiers.
+- **FEAT-145** · open · P2 · L — **Sculpting to a higher level**: multiresolution (subdivision levels, sculpt at each),
+  dynamic topology (detail added where the brush works), masks, face sets, more brushes (clay strips, snake hook,
+  layer), alphas.
+- **FEAT-146** · open · P2 · L — **Procedural modelling with nodes**: a node graph for objects (a geometry-nodes-like
+  core: points, instances, curves, extrude, scatter on a surface, by attribute) usable for buildings, fences, rocks,
+  vegetation and the terrain's placement; the assistant can build graphs.
+- **FEAT-147** · open · P2 · M — **Texture painting**: paint colour, roughness, normal and a layer's mask on the object
+  in the stage with brushes, stencils and projection; bake ambient occlusion, curvature and thickness for the layers'
+  masks.
+- **FEAT-148** · open · P2 · M — **Rigging depth**: weight painting on any mesh (not only the engine's bodies), bone
+  constraints (IK, track to, copy rotation, limits), drivers and shape keys driven by bones; auto-rig for an imported
+  creature beyond FEAT-4.
+- **FEAT-149** · open · P2 · M — **Animation depth**: a graph editor (curves with handles, per-key ease — FEAT-6's left),
+  a non-linear editor (clips layered, blended and mixed on tracks), the dope sheet across agents.
+- **FEAT-150** · open · P3 · M — **Curves and text**: bezier and NURBS curves (paths, cables, pipes by a profile),
+  text objects for signs.
+- **FEAT-151** · open · P3 · M — **An asset browser across all libraries**: objects, materials, agents, groups,
+  clips and scenes in one searchable browser with previews and tags, dragged into any module (the Open dialog's
+  tabs, FW, grown into it).
+
 ## Showcases
 
 - **FEAT-19** (was TODO 45's left) · open · P3 · S — **The catacomb altar** ([EW](PLAN3.md#phase-ew--settling-dust-dust-sand-and-snow-on-things-blown-off-the-altar-under-the-dust)):
