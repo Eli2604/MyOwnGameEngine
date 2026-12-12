@@ -45,7 +45,7 @@ import { DragonRig } from './dragon.js';
 import { PhoenixRig } from './phoenix.js';
 import { HeliRig } from './heli.js';
 import { VehicleRig } from './vehicles.js';
-import { rigTargetForEntry, rigCreatures, rigTargetForCreature, RIG_OBJECTS, VEHICLE_STAGE, rigKind, PARKOUR_ACTS, parkourHeight, EVADE_ACTS, CASUALTY_ACTS, MELEE_ACTS, PEEK_ACTS } from './objects.js';
+import { rigTargetForEntry, rigListLabel, rigCreatures, rigTargetForCreature, RIG_OBJECTS, VEHICLE_STAGE, rigKind, PARKOUR_ACTS, parkourHeight, EVADE_ACTS, CASUALTY_ACTS, MELEE_ACTS, PEEK_ACTS } from './objects.js';
 import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
@@ -1801,7 +1801,7 @@ export function mountRig(root, opts = {}) {
     buildSiTr(Ag);
     // (its kind's own: a dog's sliders are the agent panel's, above; an animal's instincts, a vehicle's seats)
     if (Ag.kind !== 'dog') {
-      sk.append(mk('div', 'lab', Ag.kind === 'vehicle' ? 'Its crew' : 'Its instincts (its species’)'));
+      sk.append(mk('div', 'lab', Ag.kind === 'vehicle' ? 'Its crew' : Ag.kind === 'rigged' ? 'Its rig (📦 Objects)' : 'Its instincts (its species’)'));
       const grid = mk('div', 'siSkills', '');
       for (const r of skillRows(Ag)) {
         const a = mk('span', '', r.label), b = mk('span', '', r.value);
@@ -1957,7 +1957,7 @@ export function mountRig(root, opts = {}) {
     for (const b of tabsEl.querySelectorAll('button')) b.hidden = !keep.includes(b.dataset.tab);
     for (const x of root.querySelectorAll('[data-pane="skills"] [data-human], [data-pane="skills"] [data-id="openTree"], [data-pane="skills"] [data-id="skillSum"], [data-pane="skills"] [data-id="skillHint"], [data-pane="skills"] [data-id="skillReset"]')) x.hidden = agentKind !== 'human';
     const t = tabsEl.querySelector('button.on')?.dataset.tab;
-    if (!keep.includes(t)) openTab('agent');
+    if (!keep.includes(t)) openTab(keep.includes('agent') ? 'agent' : keep[0]);
   }
   // (Show hit areas pressed by hand, or by the Hit zones section)
   let zonesByHand = false, zonesBySection = false;
@@ -3584,7 +3584,7 @@ export function mountRig(root, opts = {}) {
   rigGroup.label = 'Rigged objects (📦 Objects)';
   function listRigged() {
     const was = objSel.value;
-    rigGroup.replaceChildren(...libraryEntries().filter((E) => rigTargetForEntry(E)).sort((a, b) => a.name.localeCompare(b.name)).map((E) => Object.assign(document.createElement('option'), { value: `obj:${E.id}`, textContent: `${E.name} (rigged like a ${E.rig.like ?? 'horse'})` })));
+    rigGroup.replaceChildren(...libraryEntries().filter((E) => rigTargetForEntry(E)).sort((a, b) => a.name.localeCompare(b.name)).map((E) => Object.assign(document.createElement('option'), { value: `obj:${E.id}`, textContent: `${E.name} (${rigListLabel(E)})` })));
     if (rigGroup.children.length && !rigGroup.parentNode) objSel.appendChild(rigGroup);
     else if (!rigGroup.children.length) rigGroup.remove();
     objSel.value = was;
@@ -3691,6 +3691,8 @@ export function mountRig(root, opts = {}) {
       showSections(S.kind);
       if (S.entry) objSel.value = `obj:${S.entry}`;
       else if (S.pick) objSel.value = S.pick;
+      // (a rigged object that is no animal, an octopus, a ship's parts on pivots: no agent of the library, its stand-in only)
+      if (S.kind === 'rigged') return void syncStandIn(S);
       // (shown in the agent panel as one not yet of the library: its looks, skills, groom edited on it)
       if (agentUI?.show) return void agentUI.show(S);
       return void syncStandIn(S);

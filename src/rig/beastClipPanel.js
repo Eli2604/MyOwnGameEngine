@@ -191,7 +191,7 @@ export function openBeastKeys(o) {
   const bake = (id) => {
     S.editing = null;
     const len = ACT_LEN[id];
-    const c = bakeClip(F, (cid, t, dt) => S.poseBuiltIn(cid, t, dt), id, { root, gait: isGait(id), len: isGait(id) ? null : len ?? 2, step: 0.1, label: o.clips?.find((x) => x.id === id)?.label ?? id });
+    const c = bakeClip(F, (cid, t, dt) => S.poseBuiltIn(cid, t, dt), id, { root, gait: isGait(id), len: isGait(id) ? null : len ?? S.lenOf?.(id) ?? 2, step: 0.1, label: o.clips?.find((x) => x.id === id)?.label ?? id });
     use(c, `${c.label}: baked into ${c.keys.length} keys over ${c.len.toFixed(2)} s`);
   };
   const fromStanding = () => {

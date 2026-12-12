@@ -54,6 +54,7 @@ import { registerPane } from '../ui/panes.js';
 import { MATTES } from './generate.js';
 import { WIND_MODES as WIND_LABELS } from './wind.js';
 import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, ROLE_DEFAULTS, normalizePhys, roleOfName } from './partPhysics.js';
+import { describeRig, RIG_CLIPS } from './rigFit.js';
 
 /** The sections, in the bar's order. */
 export const OBJECT_SECTIONS = [
@@ -1220,12 +1221,22 @@ export function mountObjectsPanel(root, o = {}) {
       draw();
     };
     // a skeleton (objects/rigFit.js): placed, an animal with it as its body (render/fittedBeast.js)
-    if (E.rig) {
+    if (E.rig && E.rig.kind !== 'quadruped') {
+      // (an octopus, its arms in chains; a ship's moving parts on pivots: objects/rigFit.js; moved in the Rig)
+      to.append(mk('p', 'hint', `${describeRig(E.rig)}. In the Rig (🦴 Rig › Open… › Rigged objects): its moves (${Object.keys(RIG_CLIPS[E.rig.kind] ?? {}).join(', ')}), its bones and its 🦴 Keys${E.rig.kind === 'octopus' ? ' (each arm dragged by its tip)' : ''}. Placed in a world it stands as it is.`));
+      const r = mk('div', 'row');
+      if (E.rig.kind === 'octopus') r.append(btn('Fit again', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { kind: 'octopus' })), 'Its arms found and fitted again', '', 'objRigFit'));
+      r.append(btn('Unrig', () => run('Taking its rig off', (M) => M.unrigObject(store, E.id)), 'A still object again', '', 'objUnrig'));
+      to.append(r);
+    } else if (E.rig) {
       to.append(mk('p', 'hint', `Rigged as a four-legged animal: its head towards ${E.rig.forward}, ${E.rig.height.toFixed(2)} m high, ${E.rig.length.toFixed(2)} m long; it moves as a ${E.rig.like} does (walk, trot, canter, gallop, graze, lie down). Placed, it is an animal with this as its body.`));
       const r = mk('div', 'row');
       r.append(btn('Fit again', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'Its skeleton fitted to its mesh again', '', 'objRigFit'), btn('Unrig', () => run('Taking its rig off', (M) => M.unrigObject(store, E.id)), 'A still object again', '', 'objUnrig'));
       to.append(r);
-    } else to.append(btn('🐪 Rig as a four-legged animal', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A skeleton fitted to it (legs, neck, head, tail) as the horse’s: placed, it walks, trots, grazes', 'big', 'objRig'));
+    } else {
+      to.append(btn('🐪 Rig as a four-legged animal', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A skeleton fitted to it (legs, neck, head, tail) as the horse’s: placed, it walks, trots, grazes', 'big', 'objRig'));
+      to.append(btn('🐙 Rig as an octopus (its arms in chains)', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { kind: 'octopus', forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A head, a mantle and each arm a chain of bones, found from its mesh lying with its arms spread round it: in the Rig it idles, swims, grabs, strikes, its arms dragged by their tips', '', 'objRigOcto'));
+    }
     to.append(field('Its head towards', select([['', 'found (the end that stands higher)'], ['+x', '+x'], ['-x', '−x'], ['+z', '+z'], ['-z', '−z']], rigOpt.forward, (v) => (rigOpt.forward = v), 'objRigForward')));
     to.append(field('As an animal, high (m; 0: as it is)', num(rigOpt.height, 0, 20, 0.1, (v) => (rigOpt.height = v), 'objRigHeight')));
     if (kind === 'creature') return;

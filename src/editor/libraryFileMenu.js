@@ -353,7 +353,7 @@ export class LibraryFileMenu {
       const icon = /dog/i.test(g.group) ? '🐕' : /vehicle/i.test(g.group) ? '🚙' : '🐾';
       for (const it of g.items) out.push(card(icon, it.label, g.group, 'Its clips, skills, keys and groom on its own figure', { creature: it.value, label: it.label }));
     }
-    for (const E of libraryEntries().filter((x) => O.rigTargetForEntry(x)).sort((a, b) => a.name.localeCompare(b.name))) out.push(card('📦', E.name, 'Rigged objects (📦 Objects)', `Rigged like a ${E.rig?.like ?? 'horse'}`, { entry: E.id, label: E.name }));
+    for (const E of libraryEntries().filter((x) => O.rigTargetForEntry(x)).sort((a, b) => a.name.localeCompare(b.name))) out.push(card('📦', E.name, 'Rigged objects (📦 Objects)', (O.rigListLabel?.(E) ?? `rigged like a ${E.rig?.like ?? 'horse'}`).replace(/^r/, 'R'), { entry: E.id, label: E.name }));
     return out;
   }
   /**

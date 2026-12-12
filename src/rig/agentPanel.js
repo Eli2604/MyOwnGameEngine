@@ -484,6 +484,8 @@ export function sectionsFor(kind) {
   // (a dog's, an animal's, a vehicle's own: its skills, its clips on its stand-in: rig/standIn.js)
   if (kind === 'dog' || kind === 'animal') return ['agent', 'looks', 'skills', 'anim', 'hit'];
   if (kind === 'vehicle') return ['agent', 'looks', 'skills', 'anim'];
+  // (a rigged object of 📦 Objects, an octopus or a ship's parts on pivots: no agent of the library; its clips first, its rig)
+  if (kind === 'rigged') return ['anim', 'skills'];
   return ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit'];
 }
 

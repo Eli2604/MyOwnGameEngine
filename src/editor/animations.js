@@ -3,6 +3,7 @@ import { NODES, ACT_NODE } from '../ai/skills.js';
 import { CUSTOM, HANDS, kitAllows } from '../ai/customReg.js';
 import { SPECIES } from '../models/animal.js';
 import { VEHICLE_ACTS } from '../rig/objects.js';
+import { RIG_CLIPS } from '../objects/rigFit.js';
 
 /**
  * The animations, organised as the skill tree is (PLAN3 V): in groups (moving, weapons, close
@@ -126,6 +127,11 @@ function animationGroupsOwn(agent = {}) {
     const a = agent.animal ?? {};
     const sp = SPECIES[a.species] ?? SPECIES.cat;
     return [{ group: sp.label, clips: Object.entries(ANIMAL_CLIPS[sp.kind] ?? ANIMAL_CLIPS.feline).map(([id, label]) => ({ id, label, ...animalAllowed(id, a) })) }];
+  }
+  // (a rigged object of 📦 Objects, no animal: its kind of rig's moves by code, objects/rigFit.js RIG_CLIPS)
+  if (agent.kind === 'rigged') {
+    const k = agent.rigged?.kind;
+    return [{ group: k === 'octopus' ? 'The octopus' : 'Its moving parts', clips: Object.entries(RIG_CLIPS[k] ?? {}).map(([id, c]) => ({ id, label: c.label, allowed: true, why: '' })) }];
   }
   if (agent.kind === 'vehicle') {
     const t = agent.vehicle?.type ?? 'car';
