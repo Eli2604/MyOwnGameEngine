@@ -1,12 +1,14 @@
 # To do: the index of the three plans
 
+Where the engine stands next to Blender, Godot and Jolt: [positioning.md](positioning.md) (its items are in the features plan).
+
 What is still open lives in three plans (split from this file on 2026-12-11, PLAN3 FX):
 
 | plan | what it holds | items |
 |---|---|---|
 | [The AAA plan](plans/AAA-plan.md) | **The look**: people (faces, skin, hair, cloth), fur and feathers, foliage and trees, terrain, water, light, shadows, sky, post-processing. Its roadmap A0–A15 and the decisions D1–D12 the user is asked for; the look notes and look bugs in [section 8](plans/AAA-plan.md#8-backlog-absorbed-from-the-todo), each mapped to a roadmap step. | AAA-1 … AAA-24 |
-| [The engine plan](plans/engine-plan.md) | **How it runs**: the "one engine" leftovers, performance and culling, seamless areas and streaming, the GPU solvers and the shared physics cores, the three.js/WebGPU path, scene files and saves, stability, the test and verification tooling. | ENG-1 … ENG-25 |
-| [The features plan](plans/features-plan.md) | **What you can do**: the open requests, the MCP assistant's and the editor's gaps, library files, showcases, the behaviour still missing from what is built, and the [known bugs](plans/features-plan.md#known-bugs). | FEAT-1 … FEAT-53 |
+| [The engine plan](plans/engine-plan.md) | **How it runs**: the "one engine" leftovers, performance and culling, seamless areas and streaming, the GPU solvers and the shared physics cores, the three.js/WebGPU path, scene files and saves, stability, the test and verification tooling. | ENG-1 … ENG-126 |
+| [The features plan](plans/features-plan.md) | **What you can do**: the open requests, the MCP assistant's and the editor's gaps, library files, showcases, the behaviour still missing from what is built, and the [known bugs](plans/features-plan.md#known-bugs). | FEAT-1 … FEAT-157 |
 
 **How items are named and prioritised.** Each item has a stable ID (`AAA-n`, `ENG-n`, `FEAT-n`) that does not change
 when items move or are done; its old number here is kept in brackets ("FEAT-2 (was TODO 51)"; the list before the

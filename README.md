@@ -92,6 +92,8 @@ zones, new human acts, the catapult, the military vehicles) are described by the
 
 ## What is still missing
 
+Where the engine stands next to Blender, Godot and Jolt, and what we do about it: [docs/positioning.md](docs/positioning.md).
+
 What is still open is in three plans, indexed by [docs/TODO.md](docs/TODO.md):
 
 - [the AAA plan](docs/plans/AAA-plan.md): the look (people, fur and feathers, foliage, terrain, water, light,

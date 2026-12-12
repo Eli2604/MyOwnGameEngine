@@ -4,7 +4,7 @@ The detailed description of the engine, by topic. These pages were the project's
 [README](../../README.md) now gives the overview, and [docs/TODO.md](../TODO.md) the index of what is still
 missing, in three plans: [the AAA plan](../plans/AAA-plan.md) (the look: what stands between it and AAA, and the open
 data and tools to close it), [the engine plan](../plans/engine-plan.md) (how it runs) and
-[the features plan](../plans/features-plan.md) (what you can do, and the known bugs).
+[the features plan](../plans/features-plan.md) (what you can do, and the known bugs). Where the engine stands next to Blender, Godot and Jolt: [positioning.md](../positioning.md).
 
 | Page | What it covers |
 |---|---|

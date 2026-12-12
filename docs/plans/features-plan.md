@@ -117,7 +117,7 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
   [CN](PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code)): no glacier flow; the weather panel not on undo;
   what a generator placed following the ground; the land round a place and the sea. (The sea plants and lianas'
   look: AAA-12.)
-- **FEAT-18** · open · P3 · L — **AI and tools** (old "Later"): a behaviour-tree editor and a debug view of AI
+- **FEAT-18** · open · P3 · L — **AI and tools** (old "Later") (raised into FEAT-152): a behaviour-tree editor and a debug view of AI
   decisions; an asset browser; visual scripting. (A navigation mesh: [ENG-18](engine-plan.md#solvers-and-physics-cores).)
 - **FEAT-54** · open · P3 · M — **Library files, what FW left**: an object exported only with its files embedded (base64), not as a folder (a big imported model makes a big file); a project folder's library.json not split into per-item files, and the Open dialog's "Yours" tab shows only this browser's library; the Rig's animation-library export (clips and agents) still its own file with no kind of its own (Import… reads it); a .glb or other 3D model dropped on the Objects page not handled by the page drop (Import/Export only); a renamed imported object not renamed in the stories of the same file that name it by name (by id they follow).
 - **FEAT-55** · done ([FY](PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes)) · P1 · M — **Panes hidden and reinstated, folding in every list and hierarchy; the Story board's menus and keys; the Groups pane's speed, camera and members by drag and drop** (the user, 2026-12-11). Left: FEAT-57, FEAT-58.
@@ -135,7 +135,7 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 
 ## Next to Blender: integrate for film, lead as a game engine
 
-**The position (the user, 2026-12-12).** For **film rendering** Blender is better placed (Cycles' path tracing, its
+**The position (the user, 2026-12-12; [docs/positioning.md](../positioning.md)).** For **film rendering** Blender is better placed (Cycles' path tracing, its
 compositor, its video editor, motion tracking): we **integrate with it** rather than rebuild it — a scene, its shots
 and its people go to Blender for the final render. As a **game engine and live world** we are better placed (a world
 simulated while you build it, agents with skills and senses, stories, groups, seamless areas, an AI assistant that
@@ -182,6 +182,30 @@ Note: integrating needs Blender installed by the user (the agents still install 
 - **FEAT-151** · open · P3 · M — **An asset browser across all libraries**: objects, materials, agents, groups,
   clips and scenes in one searchable browser with previews and tags, dragged into any module (the Open dialog's
   tabs, FW, grown into it).
+
+## Next to Godot (and Jolt): close the gaps that stop someone shipping a game
+
+**The position (the user, 2026-12-12; [docs/positioning.md](../positioning.md)).** Godot is a general engine where you
+build your systems yourself; we are a live-world engine with the systems built in. We do not compete as a general
+engine (no 2D); we close the gaps that stop a game maker from shipping a game made here.
+
+- **FEAT-152** · open · P1 · L — **Game logic you write yourself** (raises FEAT-18): visual scripting (events → conditions
+  → actions on the world's events, agents, groups, objects, stories; a behaviour-tree editor and a debug view of the AI's
+  decisions) and a sandboxed JavaScript API for game rules (a script per scene or object, hot-reloaded, with the
+  assistant able to write and fix scripts); saved in the scene and the library files.
+- **FEAT-153** · open · P2 · M — **Packaging a game**: an installable web app (manifest, service worker, offline cache of
+  the game's files), a game's own start screen and settings; then a desktop build (a wrapper around the page, chosen
+  later).
+- **FEAT-154** · open · P2 · L — **Multiplayer**: players in one world over WebRTC/WebSocket (a host, or a small relay
+  server of the user's own), the simulation's authority and what is sent (inputs and events, not voxels), players'
+  agents drawn; co-op first.
+- **FEAT-155** · open · P2 · M — **A UI designer for game screens**: HUDs and menus built in the editor (panels, text,
+  bars bound to a player's health, ammo, objectives; buttons bound to the logic of FEAT-152), themed.
+- **FEAT-156** · open · P3 · M — **Rendering features a game maker expects**: real-time GI and baked lightmaps, GPU
+  particles, a visual shader editor — through the [AAA plan](AAA-plan.md) (A4 GI probes, A15 WebGPU/TSL) where they fit.
+- **FEAT-157** · open · P3 · M — **Our rigid bodies measured against Jolt**: bodies a frame, stacking, joints, vehicles,
+  against Jolt (MIT, Godot's 3D physics) on the same scenes; if ours falls short, a WebAssembly build of Jolt vendored
+  (D2) for the rigid bodies, the voxel world, fluids, heat and cloth staying ours.
 
 ## Showcases
 
