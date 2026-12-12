@@ -86,14 +86,36 @@ export function vehicleCollider(w, { edges = true, maxCorners = 24000, beds = tr
     material: (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? MATERIALS.findIndex((m) => m.name === 'concrete') : w.mat[x + nx * y + nxy * z]),
   });
   C.maxCorners = maxCorners;
-  // (the edges of the world: walls, as the old models had them)
+  // (the edges of the world: walls, as the old models had them; past an open edge the area beside's voxels (main.js
+  // areaBeyond, w.beyond: the area that runs and its neighbours), a wall only where there is none or it is not built
+  // yet: a car on this core drove into the Port city's harbour's edge as into a wall, its engine dead (FU's test car
+  // "took no throttle"); PLAN3 GF)
+  const h = w.h;
   C.solid = function (x, y, z) {
     if (y < 0) return true;
     if (y >= ny) return false;
-    if (x < 0 || z < 0 || x >= nx || z >= nz) return edges;
+    if (x < 0 || z < 0 || x >= nx || z >= nz) return edges && beyondSolid(w, (x + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h, SOFT_M);
     return this.solidFn(x, y, z);
   };
   return C;
+}
+
+/**
+ * Is the point (x, y, z) of world w's frame, past its edge, solid as a vehicle meets it: in the area beside
+ * (w.beyond), its voxel there (not soft, not liquid); in the gap between two areas, open above the ground and
+ * solid below the nearer area's level; with no area beside (the world's edge) or one not built yet: a wall.
+ */
+export function beyondSolid(w, x, y, z, soft = SOFT_M_) {
+  const B = w.beyond?.(x, z);
+  const W = B?.world;
+  if (!W?.mat) return true;
+  const X = Math.floor((x - B.d[0]) / W.h), Y = Math.floor((y - B.d[1]) / W.h), Z = Math.floor((z - B.d[2]) / W.h);
+  if (Y < 0) return true;
+  if (Y >= W.ny) return false;
+  if (X < 0 || Z < 0 || X >= W.nx || Z >= W.nz) return false;
+  const i = X + W.nx * (Y + W.ny * Z);
+  const m = W.mat[i];
+  return m !== 0 && !soft[m] && !(W.flags[i] & F_LIQUID);
 }
 
 /* ---------- one world for everything: the vehicles, the debris, the people near a car ---------- */

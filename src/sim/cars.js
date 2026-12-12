@@ -1,4 +1,5 @@
 import { tankSpec, makeTank, stepTank } from './tankDynamics.js';
+import { landCarried } from './areas.js';
 import { POD } from './launchers.js';
 import { ramStructure, RAM_SHARE } from './crush.js';
 import { tankCrush } from './tankCrush.js';
@@ -1038,6 +1039,8 @@ export function stepCars(sim, dt) {
   }
   if (!w.cars.length) return;
   for (const c of w.cars) c.world = w;
+  // (a car driven in from the area beside with its voxels aboard: put down once all of it is over this one, PLAN3 GF)
+  for (const c of w.cars) if (c.aboard) landCarried(w, c);
   // (an SUV is drawn as its own body from the start, parked too: its voxels taken up as its body now)
   for (const c of w.cars) if ((c.spec.dyn === 'multibody' || c.spec.dyn === 'tracked' || c.spec.dyn === 'bike' || c.rl) && !c.body && !c.burning && ensureBody(w, c)) restamp(w, c);
   const ctx = (w._carCtx ??= {

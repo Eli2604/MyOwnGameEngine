@@ -12,7 +12,7 @@ is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, do
 **priority** (P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two to three, L a week or more).
 **The priorities are first guesses** from the old list's wording and order, for the user to adjust.
 
-Counts: 25 items — 23 open, 2 in progress; P1 3, P2 10, P3 12.
+Counts: 25 items — 23 open, 2 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2.)
 
 ## One engine
 
@@ -101,24 +101,52 @@ but the first item here.
 - **ENG-96** · open · P3 · S — **Late materials and the load's checks left**: plastic, glass, rope and brass first drawn
   15–65 s into a cold load; the stand-in figures and their switch to the full program not yet seen in the browser; the
   other four scenes' loads before and after not measured ([GC](PLAN3.md)).
-- **ENG-13** (was TODO 52) · open · P1 · L — **Moving between areas seamlessly: what is left**
+- **ENG-13** (was TODO 52) · partly done ([GF](PLAN3.md#phase-gf--areas-side-by-side-the-rest-the-crossing-made-ahead-the-builds-off-the-page-cars-over-borders)) · P1 · L — **Moving between areas seamlessly: what is left**
   ([FS](PLAN3.md#phase-fs--areas-side-by-side-walked-and-driven-across-the-one-next-door-drawn-as-if-close),
-  [FU](PLAN3.md#phase-fu--areas-side-by-side-finished-the-crossing-made-ahead-the-neighbours-life-what-flies-over-the-citys-kerb);
-  [world-and-places.md](../engine/world-and-places.md) "Areas side by side"). Done but for the hitch's last frames: the
-  crossing's own work is 60–90 ms (was 150–330), but the worst frame within 1.5 s is still 220–400 ms against a 50–67 ms
-  frame on the loaded laptop (the frames after it: the new area's first simulation steps, GPU uploads, a shadow program
-  compiled at once) — the aim: within twice a frame (the first steps spread or run ahead, the shadow programs compiled
-  ahead). Also left: a neighbour city's residents and traffic (src/city/life.js) not drawn; a neighbour's full surface
-  still gathered on the page's thread (sooner: coarse chunks reduced in the worker); a car carried in carries no voxels
-  (drawn by its shaped body); what flies from a neighbour back into the area you are in (its edges are open only while
-  it is the one that runs). Not shown in the browser: a car over a border (the test driver's car took no throttle; node
-  tests only) and the Fantasy isle's village → island and → siege gaps (the areas beyond not built ahead in 200 s;
-  village → frigate crossed). The request, kept: in a world of several areas (the Fantasy world, the port city, the
-  island, the carrier, an HQ with its rooms — src/main.js `activateZone`, `updateProxies`, sim/prebuild.js and its
-  worker, render/proxies.js) you walk or drive from one area into the next without a break, the neighbouring areas
-  built ahead and drawn with their real renderers by distance (the same ladders, the culling of EY/FI), the border
-  crossed without a stop (bodies, vehicles, projectiles and the weather handed over; the next area's simulation at a
-  lower rate while near), memory within a budget per tier.
+  [FU](PLAN3.md#phase-fu--areas-side-by-side-finished-the-crossing-made-ahead-the-neighbours-life-what-flies-over-the-citys-kerb),
+  [GF](PLAN3.md#phase-gf--areas-side-by-side-the-rest-the-crossing-made-ahead-the-builds-off-the-page-cars-over-borders);
+  [world-and-places.md](../engine/world-and-places.md) "Areas side by side"). GF did: the places built ahead in the
+  worker again (it had not loaded since 2026-11-19: a bare `three` in its imports), in the right order (the area you go
+  to first); the area you go to made one that runs on the way; what the frames after a crossing made at once made ahead
+  or kept (programs, cars' bodies, trains, grass, the sea's depth, stand-ins, the sweep); the Fantasy isle's gaps walked
+  (village → island, → siege, → frigate and back); a car driven over a border in the browser (the core's collider
+  meets the area beside; a car held short of one not built) carrying its voxels; a neighbour city's residents and
+  traffic within the tier's budget; edges open from every area. What is left is ENG-120 … ENG-126: the crossing still
+  over twice a frame (the Port city 2–4 ×, the Fantasy isle far more), a neighbour's surface gathered in a worker, and
+  the rest below. The request, kept: in a world of several areas (the Fantasy world, the port city, the island, the
+  carrier, an HQ with its rooms — src/main.js `activateZone`, `updateProxies`, sim/prebuild.js and its worker,
+  render/proxies.js) you walk or drive from one area into the next without a break, the neighbouring areas built ahead
+  and drawn with their real renderers by distance (the same ladders, the culling of EY/FI), the border crossed without
+  a stop (bodies, vehicles, projectiles and the weather handed over; the next area's simulation at a lower rate while
+  near), memory within a budget per tier.
+- **ENG-120** · open · P2 · M — **A neighbour's full surface gathered in a worker** (ENG-13's, not done in GF): its
+  chunks' samples are gathered on the page's thread (8–12 ms a frame near it, render/worldSurface.js
+  `gatherFineSteps`). The mesh worker would need the area's `mat`/`flags` (a copy of ~2 bytes a voxel per area
+  sent once, or a SharedArrayBuffer, which needs the page cross-origin isolated: scripts/serve.mjs's headers).
+- **ENG-121** · open · P1 · M — **The Port city's crossing within twice a frame**: after GF the worst frame within 1.5 s
+  of the harbour ↔ highway crossing is 90–106 ms against a 36 ms frame (2.5–3 ×; 268–304 ms on the base the same day),
+  the crossing's own work 11–26 ms. What is left in the frames after it: the first draws of the new area (its trees'
+  leaves shaded, the grass's first scan of an area not yet kept, the surface's shading: render 50–70 ms against 25–35),
+  a program still linked at its first draw on D3D now and then (55 ms: a standard material on an instanced mesh, its
+  program compiled in the background and reported ready), GPU uploads (a thousand `bufferSubData` in one frame). A warm
+  draw of what is made ahead into a 1×1 target, and the grass's first scan made with its trees in prepareWorld, are the
+  next steps.
+- **ENG-122** · open · P1 · M — **The Fantasy isle's frames after a crossing**: after GF the crossing's own work there
+  is 22–69 ms (was 91–1269), but the worst frame within 1.5 s is 233–550 ms against a 50–117 ms frame before it
+  (gap.mjs, the areas made ahead first). In them: the voyages' boats put on the water of the place walked into
+  (voyage/voyages.js `putFloat`: their floats' equilibrium and tuning in the first step, 40–150 ms), the new area's
+  first draws, its people's first figures. Its page's frame alone is 50–350 ms on the laptop.
+- **ENG-123** · open · P2 · S — **An area's first step is one long frame** (on the way to the border now, not after it:
+  every part awake, its lists made, ~150 ms on the highway): spread it (the first steps with the activity's sleep
+  carried from the build) or take it in a worker.
+- **ENG-124** · open · P3 · S — **The sea life made again at each crossing** (render/seaLife.js `build`, 19–25 ms):
+  keep it per world as the cars' bodies are.
+- **ENG-125** · open · P2 · S — **A neighbour city only built ahead has no life to draw**: world.city is made by
+  createSimulation, so its residents and traffic show only once it runs (walked up to within 40 m, or crossed into
+  before). A city's life seeded in the build (or a cheap stand-in crowd from its layout) would show it from afar.
+- **ENG-126** · open · P3 · S — **The Fantasy village → siege gap's middle**: the siege's timbers stand over a 2.75 m
+  drop at the middle of the village's south edge; the gap is crossed further east. Bridge it in the scene (a ramp) if
+  the middle is the way in.
 - **ENG-14** · open · P2 · L — **Larger worlds streamed in seamlessly** (old "Later: scale and rendering"): levels of
   detail and occlusion culling instead of places built on arrival. (The rendering half of that line — GI, shadows, TAA,
   reflections, volumetric media, authored models — is the [AAA roadmap](AAA-plan.md#4-the-roadmap).)

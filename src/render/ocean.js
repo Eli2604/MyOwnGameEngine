@@ -491,6 +491,7 @@ export class Ocean {
       if (this.depthTex !== A.B.depthTex) this.depthTex?.dispose();
       Object.assign(this, A.B);
       this.depthStamp = A.stamp;
+      this.depthBathy = A.bathy;
       this.shore.update(world);
       this.showDepth(A.swash);
     } else this.updateDepth(true);
@@ -611,7 +612,9 @@ export class Ocean {
   setBathy(info) {
     const u = this.uniforms;
     u.uHasBathy.value = info ? 1 : 0;
-    this.updateDepth(true);
+    // (made again only if it was made the other way: the depth made ahead for the area walked into is made
+    // with the island group's floor as it is now, and was thrown away here, 26 ms in the crossing's frame; PLAN3 GF)
+    if (this.depthBathy !== !!info) this.updateDepth(true);
     if (!info) return;
     u.uBathy.value = info.depthTex;
     u.uBathyBox.value.set(...info.box);
@@ -640,7 +643,8 @@ export class Ocean {
     if (!force && (w.time ?? 0) - this.depthStamp < 3) return;
     this.depthStamp = w.time ?? 0;
     this.shore.update(w); // (the shore's wave field: render/oceanShore.js)
-    const g = this.depthSteps(w, this, this.uniforms.uHasBathy.value > 0.5);
+    this.depthBathy = this.uniforms.uHasBathy.value > 0.5;
+    const g = this.depthSteps(w, this, this.depthBathy);
     let r;
     while (!(r = g.next()).done);
     this.showDepth(r.value);
@@ -761,7 +765,8 @@ export class Ocean {
       A.geo = this.geoFor(w, diag, extent);
       if (performance.now() - t0 > ms) return false;
     }
-    A.gen ??= this.depthSteps(w, A.B, this.uniforms.uHasBathy.value > 0.5);
+    A.bathy ??= this.uniforms.uHasBathy.value > 0.5;
+    A.gen ??= this.depthSteps(w, A.B, A.bathy);
     do {
       const r = A.gen.next();
       if (r.done) {

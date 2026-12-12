@@ -16,6 +16,7 @@ import { mat } from './materials.js';
 import { LIVE } from './quality.js';
 import { areaSchedule } from '../sim/areas.js';
 import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
+import { CityLifeRenderer } from './cityLife.js';
 import { InlandWaterRenderer } from './waterSurface.js';
 import { waterSettings } from './waterOptics.js';
 import { requestLight } from './lightRig.js';
@@ -213,6 +214,9 @@ export class PlaceScenery {
         // (its people, its water, its lights: PLAN3 FU)
         this.neighbourLife(it, f, view, dt);
       }
+      // (a city's residents and traffic: at the coarse level too, as soon as it runs; its full surface comes in last)
+      if (objects || full) this.cityLife(it, view, dt);
+      else if (it.cityLife) it.cityLife.group.visible = false;
     });
   }
 
@@ -279,6 +283,41 @@ export class PlaceScenery {
         requestLight({ pos: [o.x + h.pos[0], o.y + h.pos[1] + 0.25, o.z + h.pos[2]], color: 0xff9a4a, intensity: 6.5 * fl, range: 9, decay: 2, ttl: 0, priority: 0.6, key: 'area:' + it.name + ':' + k });
       }
     }
+  }
+
+  /**
+   * A neighbour city's residents out of doors and its traffic (src/city/life.js, world.city: a city that runs, near or
+   * walked out of), drawn as the city you are in draws them far off (render/cityLife.js, a renderer of its own in the
+   * place's group), within the tier's people and traffic (render/quality.js areas), placed five times a second; at its
+   * coarse level too (its full surface is the last to come in); PLAN3 GF. Called in the place's own frame (local).
+   */
+  cityLife(it, view, dt) {
+    const A = LIVE.areas ?? {};
+    const w = it.world;
+    const cam = lod.cam;
+    const near = cam ? Math.hypot(cam[0] - w.size[0] / 2, cam[2] - w.size[2] / 2) - Math.hypot(w.size[0], w.size[2]) / 2 : 0;
+    const cap = (A.people ?? 0) > 0 && near < (A.peopleFar ?? 0) ? A.people : 0;
+    const capT = near < (A.peopleFar ?? 0) ? A.traffic ?? 0 : 0;
+    if (!w.city || w.city.view || !(cap > 0 || capT > 0)) {
+      if (it.cityLife) it.cityLife.group.visible = false;
+      return;
+    }
+    if (!it.cityLife || it.cityLife.world !== w) {
+      it.cityLife?.group.removeFromParent();
+      it.cityLife = new CityLifeRenderer(it.group, { maxPeople: Math.max(1, cap), maxCars: Math.max(1, capT), countAs: 'city:' + it.name });
+      it.cityLife.setWorld(w);
+      it.cityLifeT = 1;
+    }
+    const L = it.cityLife;
+    L.maxPeople = Math.min(L.people.max ?? cap, cap);
+    L.maxCars = Math.min(L.bodies.sedan.cap, capT);
+    it.cityLifeT += dt;
+    if (it.cityLifeT >= 0.2) {
+      it.cityLifeT = 0;
+      L.update(dt, cam);
+      L.group.traverse((o) => o.isMesh && (o.castShadow = false));
+    }
+    L.group.visible = true;
   }
 
   /** The schedule of the places by the camera's distance (sim/areas.js areaSchedule; the places' frame: the one you are in). */
@@ -471,6 +510,11 @@ export class PlaceScenery {
   }
 
   drop(it) {
+    if (it.cityLife) {
+      it.cityLife.group.removeFromParent();
+      it.cityLife.setWorld(null);
+      it.cityLife = null;
+    }
     this.dropFull(it);
     this.dropObjects(it);
     it.coarse?.mesh?.dispose(); // (its box and material are shared)
@@ -562,7 +606,9 @@ export function* coarseSurface(w, sea, box, mat, done, alive = () => true) {
   const col = new Float32Array(Math.max(1, cells.length) * 3);
   const glow = new Float32Array(col.length);
   const s = k * h;
-  cells.forEach((c, j) => {
+  // (placed and shaded a share a step: all at once, the area just left made coarse took 30 ms of a frame; PLAN3 GF)
+  for (let j = 0; j < cells.length; j++) {
+    const c = cells[j];
     const x = c % cx;
     const r = (c - x) / cx;
     const y = r % cy;
@@ -571,7 +617,11 @@ export function* coarseSurface(w, sea, box, mat, done, alive = () => true) {
     m.setPosition(x * s, y * s, z * s);
     mesh.setMatrixAt(j, m);
     shadeVoxel(w, rep[c], 0, 'realistic', col, glow, j * 3);
-  });
+    if (j % 3000 === 2999) {
+      yield;
+      if (!alive()) return mesh.dispose();
+    }
+  }
   mesh.instanceColor = new THREE.InstancedBufferAttribute(col, 3);
   mesh.count = cells.length;
   mesh.castShadow = false;

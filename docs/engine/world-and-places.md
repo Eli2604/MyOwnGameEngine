@@ -280,6 +280,50 @@ took no throttle from it (it drives in node). Driving over a border is tested in
 kerb's slope; FS's hand-over). portCity, fantasy, carrier, `?scenario=windowEntry` and `?scenario=dunes` load with no
 page errors.
 
+### What GF changed (branch `seamless3`)
+
+- **Places are built ahead in the worker again.** sim/prebuild.worker.js had not loaded since 2026-11-19: ai/agents.js
+  imported operator/animAdjust.js, which imports three, and a bare `three` has no import map in a worker; Prebuild fell
+  back for good to building every place on the page's thread in idle callbacks (frames of 0.3–1.7 s while one was
+  built; the Fantasy isle's island waited minutes, and its edge held). The sets' data is in operator/animSets.js
+  (three-free); test/seamlessAhead.test.js walks the worker's imports for a bare one. A worker that fails is tried again
+  a few times, and one not to be had now is waited for, instead of building on the page's thread for good.
+- **Built ahead in the right order** (sim/prebuild.js): the area you are walking or driving up to (main.js
+  `prepareNext`: the nearest to a point 3 m ahead of you, not to the camera; not one inside the area you are in) is
+  asked for at `AHEAD` and may let go of the other areas near; an area near (within 40 m of the camera) is asked for
+  urgently and may let go of places only seen; an area built and still near stays urgent (`touch`), so it is not let
+  go for the next one near and built again; while one near waits for room no place only seen is built.
+- **The area you go to made one that runs on the way** (main.js `prepareNext`, `runNeighbours`): once its view is made
+  ahead it gets its simulation (createSimulation on the world built ahead) and its first step on a frame of its own,
+  whatever the tier's near rate; no neighbour steps in the 2 s after a crossing. The stand-in of the area you are in is
+  made ahead too (render/proxies.js `prepare`; the area walked into put aside, `stash`), and what the scene draws is
+  taken for the sweep on the way (render/view.js `preSweep`; the sweep itself a few frames after the crossing).
+- **Kept across a crossing** (render/cars.js the shaped cars' bodies per world, render/trains.js the line's units,
+  render/grassFur.js the grass's grid per world and its meshes across worlds), the sea's depth made ahead used
+  (render/ocean.js: setBathy threw it away), the weather's panel made again only for another weather, the menu's water
+  summary once per world, a boat's draft by its params; a place left does not take the voyages back when it steps as
+  a neighbour (voyage/voyages.js `idle`); the area left keeps its air on the GPU while it runs near.
+- **Programs** (render/asyncCompile.js): a material drawn two ways waits for each way's program (its *current* program,
+  the other way's, let it through and it was compiled at once, 160–240 ms); a disposed one waits as a new one; compiles
+  are started 10 ms a flush. The post's precompile takes the passes' full-screen quads (the media march).
+- **Cars over borders**: the rigid-body core's collider meets the area beside past an open edge (physics/vehicleCore.js
+  `beyondSolid`; it was a wall, and a car driven into it had its engine killed: FU's "no throttle"); a car driven up to
+  an area not built yet is braked short of it (walk/carDrive.js `holdEdge`). A car's voxels go with it
+  (sim/areas.js `carryCar(…, { voxels: true })`: held aboard while it straddles the border, `landCarried` once all of it
+  is over the next area, under an owner of that world's, w.carOwners).
+- **Edges open from every area in its own frame** (main.js `edgesOf`): what flies out of a neighbour comes on into the
+  area you are in.
+- **A neighbour city's life** (render/scenery.js `neighbourLife`, render/cityLife.js `maxPeople`/`maxCars`): its
+  residents out of doors and its traffic within the tier's `people` and `traffic` (render/quality.js `areas`), once it
+  runs (world.city is made by createSimulation: a city only built ahead has none yet). A zone made to run from its
+  description (main.js `zoneDesc`: crossed into, or run as a neighbour) carries the zone as createSimulation reads it,
+  so it gets its city's life: a city driven into over a border had no residents and no traffic (its commuters are left
+  out: the railway and the terminal are attached to the place that runs).
+- **The island group keeps one material** (render/archipelago.js): made anew and the old one disposed at each crossing,
+  its program was linked again at its first draw after it (90–120 ms); its heights and mesh are kept for the last three
+  zones (walking back they were sampled again in the crossing's frame, 330–480 ms) and sampled 6 ms a frame within 20 m
+  of the border.
+
 ## The carrier and its server room
 
 The **carrier**: its flight deck is simulated over 210 × 48 m (a ship of ~250 m drawn round

@@ -184,31 +184,68 @@ export class GrassFur {
       m.material.dispose();
     }
     this.meshes = [];
-    for (const k of ['uGround', 'uGrassCol', 'uTrail']) this.U[k].value?.dispose();
+    for (const k of ['uGround', 'uGrassCol', 'uTrail']) {
+      this.U[k].value?.dispose();
+      this.U[k].value = null;
+    }
+    for (const K of this.kept?.values() ?? []) for (const t of K.tex) t?.dispose();
+    this.kept?.clear();
+    this.ground = null;
   }
 
   setWorld(w) {
-    this.dispose();
+    // (the grid of the world left kept, with its textures, a few worlds: a walk back over a border is not a scan
+    // of its ground again (11-17 ms in the crossing's frame); the blades' meshes and their program kept across
+    // worlds, their textures the world's; PLAN3 GF)
+    const U = this.U;
+    if (this.world && this.world !== w && this.ground && U.uGround.value) {
+      this.kept ??= new Map();
+      this.kept.delete(this.world);
+      this.kept.set(this.world, { ground: this.ground, col: this.col, trail: this.trail, patchHas: this.patchHas, pnx: this.pnx, tex: [U.uGround.value, U.uGrassCol.value, U.uTrail.value], geomSeen: this.geomSeen, trailSeen: this.trailSeen, mudSeen: this.mudSeen, trailCells: this.trailCells, scanT: this.scanT });
+      while (this.kept.size > 3) {
+        const [w0, K0] = this.kept.entries().next().value;
+        this.kept.delete(w0);
+        for (const t of K0.tex) t?.dispose();
+      }
+    } else for (const k of ['uGround', 'uGrassCol', 'uTrail']) U[k].value?.dispose();
+    U.uGround.value = U.uGrassCol.value = U.uTrail.value = null;
+    this.ground = null;
     this.world = w;
     this.patches = null;
+    this.lastCam = null;
+    for (const m of this.meshes) m.count = 0;
     if (!w || !this.enabled) return;
     const nx = w.nx, nz = w.nz;
-    this.ground = new Float32Array(nx * nz * 4);
-    this.col = new Uint8Array(nx * nz * 4);
-    this.trail = new Uint8Array(nx * nz * 4);
-    if (!this.scanGround()) return;
-    const tex = (data, type) => {
-      const t = new THREE.DataTexture(data, nx, nz, THREE.RGBAFormat, type);
-      t.magFilter = t.minFilter = THREE.NearestFilter;
-      t.needsUpdate = true;
-      return t;
-    };
-    this.U.uGround.value = tex(this.ground, THREE.FloatType);
-    this.U.uGrassCol.value = tex(this.col, THREE.UnsignedByteType);
-    this.U.uGrassCol.value.colorSpace = THREE.NoColorSpace;
-    this.U.uTrail.value = tex(this.trail, THREE.UnsignedByteType);
-    this.U.uCell.value = w.h;
-    this.U.uGridN.value.set(nx, nz);
+    const K = this.kept?.get(w);
+    if (K) {
+      this.kept.delete(w);
+      Object.assign(this, { ground: K.ground, col: K.col, trail: K.trail, patchHas: K.patchHas, pnx: K.pnx, trailSeen: K.trailSeen, mudSeen: K.mudSeen, trailCells: K.trailCells, scanT: K.scanT });
+      [U.uGround.value, U.uGrassCol.value, U.uTrail.value] = K.tex;
+      this.geomSeen = K.geomSeen;
+    } else {
+      this.ground = new Float32Array(nx * nz * 4);
+      this.col = new Uint8Array(nx * nz * 4);
+      this.trail = new Uint8Array(nx * nz * 4);
+      if (!this.scanGround()) {
+        this.ground = null;
+        return;
+      }
+      const tex = (data, type) => {
+        const t = new THREE.DataTexture(data, nx, nz, THREE.RGBAFormat, type);
+        t.magFilter = t.minFilter = THREE.NearestFilter;
+        t.needsUpdate = true;
+        return t;
+      };
+      U.uGround.value = tex(this.ground, THREE.FloatType);
+      U.uGrassCol.value = tex(this.col, THREE.UnsignedByteType);
+      U.uGrassCol.value.colorSpace = THREE.NoColorSpace;
+      U.uTrail.value = tex(this.trail, THREE.UnsignedByteType);
+      this.geomSeen = w.geomVersion;
+      this.trailSeen = -1;
+    }
+    U.uCell.value = w.h;
+    U.uGridN.value.set(nx, nz);
+    if (this.meshes.length) return;
     FUR_RINGS.forEach((R, k) => {
       const n = Math.round(R.density * this.scale * PATCH * PATCH);
       const geo = patchGeometryOf(Math.max(1, n), 77 + k);
@@ -234,9 +271,6 @@ export class GrassFur {
       this.parent.add(mesh);
       this.meshes.push(mesh);
     });
-    this.lastCam = null;
-    this.geomSeen = w.geomVersion;
-    this.trailSeen = -1;
   }
 
   /** The grass's columns: the turf's top, the blades' length, the colour; and which patches have any. Returns whether there is grass. */
@@ -292,7 +326,7 @@ export class GrassFur {
 
   update(cam) {
     const w = this.world;
-    if (!w || !this.meshes.length || !cam) return;
+    if (!w || !this.meshes.length || !cam || !this.ground) return;
     this.U.uCam.value.set(cam[0], cam[1], cam[2]);
     // the grass changed (burnt, torn up by wheels): the columns again (at most every 2 s)
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();

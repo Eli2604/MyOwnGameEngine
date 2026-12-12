@@ -183,6 +183,9 @@ function zoneSim(name) {
     const desc = zoneDesc(name);
     // (the world built ahead for its scenery, if it was: sim/prebuild.js)
     zoneSims[name] = createSimulation(desc, prebuild.take(name, desc) ?? bakes.take(desc));
+    // (its edges open onto the areas beside it, in its own frame, whether or not it is the one that runs:
+    // what flies out of a neighbour comes on into the area you are in, PLAN3 GF)
+    if (zd.origin) zoneSims[name].world.beyond = edgesOf(name);
   }
   return zoneSims[name];
 }
@@ -191,7 +194,12 @@ function zoneSim(name) {
 function zoneDesc(name) {
   const zd = scene.zones[name];
   for (const o of zd.objects) o.params = { ...defaultParams(o.type), ...(o.params ?? {}) };
-  return { name: zd.name, world: zd.world, objects: zd.objects, weather: settingsOf(zd), exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, within: zd.within };
+  // (and the zone as createSimulation reads it, sim/createSimulation.js prepareScene: its city's life (zone.city: its
+  // residents and traffic), within, how it is exposed; without it a city walked or driven into over a border, or run as
+  // a neighbour, had no residents and no traffic. Not its group or origin: the railway and the terminal are attached
+  // by main.js to the place that runs, and a city entered so has no commuters; PLAN3 GF)
+  const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects };
+  return { name: zd.name, world: zd.world, objects: zd.objects, weather: settingsOf(zd), exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, within: zd.within, zone: name, zones: { [name]: zone } };
 }
 
 /** Where you are: the current zone, or the scene. */
@@ -252,15 +260,22 @@ function activateZone(name, keepView = false, soft = false) {
   const next = zoneSim(name);
   M.sim = performance.now();
   zoneSims[scene.zone] = sim; // frozen while you are away
-  sim.airSolver.release(); // (its GPU memory: sent again when it runs again)
+  // (its GPU memory: sent again when it runs again; an area left over a border is the neighbour that runs near,
+  // its grid kept there till it is parked (runNeighbours): sent again whole, its first step near after the crossing
+  // took 50 ms more; PLAN3 GF)
+  if (scene.zones[scene.zone]?.origin) airHeld.add(sim);
+  else sim.airSolver.release();
+  const leftName = scene.zone;
   useZone(name);
   const zd = scene.zones[name];
   const left = sim;
   sim = next;
-  // (its edges open onto the areas beside it, the one left's no longer: areaBeyond)
-  if (left?.world) left.world.beyond = null;
-  sim.world.beyond = areaBeyond;
-  // (the voyages round the world: their boats and crews put in this place, or taken out of it)
+  // (its edges open onto the areas beside it, and the one left's still, each in its own frame: areaBeyond, PLAN3 GF)
+  if (left?.world) left.world.beyond = scene.zones[leftName]?.origin ? edgesOf(leftName) : null;
+  sim.world.beyond = edgesOf(name);
+  // (the voyages round the world: their boats and crews put in this place, or taken out of it; the place left not
+  // theirs while it runs as a neighbour: voyages.js stepVoyages)
+  if (left?.world?.voyages && scene.voyages?.length) left.world.voyages = { ...left.world.voyages, idle: true };
   if (scene.voyages?.length) attachVoyages(sim, sceneVoyages(scene), name, zd.origin ?? null);
   useSolver(sim);
   syncWeather(false);
@@ -300,7 +315,9 @@ function activateZone(name, keepView = false, soft = false) {
   $('title').textContent = `${scene.name} – ${zd.name}`;
   // (walked into across a border: the panels made again a frame or two later, one at a time, not in the
   // frame of the crossing: PLAN3 FS)
-  if (soft) afterFrames([() => updateProxies(true), updateMenu, buildWeatherFolder, buildObjectsFolder]);
+  // (the weather's panel only if it is another weather here: the areas in the open share the scene's, and it was
+  // 13 ms in a frame after the crossing; PLAN3 GF)
+  if (soft) afterFrames([() => updateProxies(true), updateMenu, () => (weatherBuilt?.W !== settingsNow() || weatherBuilt.exp !== exposureOf(placeNow()) || weatherBuilt.outdoor !== menu.has('weather.outdoor') ? buildWeatherFolder() : null), buildObjectsFolder]);
   else {
     updateMenu();
     buildWeatherFolder();
@@ -399,20 +416,41 @@ function wantArea(name, priority = 1e6) {
  * area's origin less this one's), or null: the edge of the world, or an area not built yet (asked
  * for: the edge holds until it is). The world's w.beyond while it is the one that runs: the ground
  * (sim/ground.js), the cars' collisions (sim/cars.js hardIn) and the walk (walk/walk.js blocked) go on into it.
+ * from: past the edge of another area (a neighbour near, its frame: what flies out of it back into the one
+ * you are in or on into a third, PLAN3 GF; nearBeyond).
  */
-function areaBeyond(x, z) {
+function areaBeyond(x, z, from = scene.zone) {
   if (!scene.zones) return null;
   const A = areasNow();
-  const here = A.find((a) => a.name === scene.zone);
+  const here = A.find((a) => a.name === from);
   if (!here) return null;
-  const to = areaAt(A, [x + here.origin[0], 0, z + here.origin[2]], scene.zone);
+  const to = areaAt(A, [x + here.origin[0], 0, z + here.origin[2]], from);
   if (!to) return null;
-  const world = zoneSims[to.name]?.world ?? prebuild.world(to.name);
+  const world = to.name === scene.zone ? sim?.world : zoneSims[to.name]?.world ?? prebuild.world(to.name);
   if (!world) {
     wantArea(to.name);
     return null;
   }
   return { name: to.name, world, d: [to.origin[0] - here.origin[0], to.origin[1] - here.origin[1], to.origin[2] - here.origin[2]] };
+}
+/** Area `name`'s w.beyond (areaBeyond from it), one function per area. */
+const edgeFns = new Map();
+function edgesOf(name) {
+  let f = edgeFns.get(name);
+  if (!f) edgeFns.set(name, (f = (x, z) => areaBeyond(x, z, name)));
+  return f;
+}
+/** Where you are (on foot or at the wheel) 3 m ahead of you, in the world's frame, or null (not walking). */
+function walkerAhead() {
+  const here = scene.zones?.[scene.zone]?.origin;
+  if (!here || !walk.active) return null;
+  const C = walk.flight?.c;
+  const p = C ? [C.x, C.y, C.z] : [walk.pos.x, walk.pos.y, walk.pos.z];
+  const yaw = C ? C.yaw : walk.yaw;
+  // (the walk's forward is -z turned by yaw: walk/walk.js; a car's +x turned by its yaw: sim/carPhysics.js)
+  const v = C ? Math.hypot(C.vx, C.vz) : 0;
+  const f = C ? (v > 1 ? [C.vx / v, C.vz / v] : [Math.cos(yaw), -Math.sin(yaw)]) : [-Math.sin(yaw), -Math.cos(yaw)];
+  return [p[0] + here[0] + 3 * f[0], p[1] + here[1], p[2] + here[2] + 3 * f[1]];
 }
 /** The camera in the world's frame (the area you are in's origin added), or null. */
 function cameraInWorld() {
@@ -437,6 +475,16 @@ function followBorder() {
   const here = A.find((a) => a.name === scene.zone);
   if (!here) return;
   const lp = car ? [car.x, car.y, car.z] : [walk.pos.x, walk.pos.y, walk.pos.z];
+  // (at the wheel, an area ahead not built yet: the car held back gently (walk/carDrive.js holdEdge), not
+  // stopped by its edge as by a wall: a car driven up to it at speed had its front stove in and its engine
+  // dead there (FU's test car "took no throttle"); PLAN3 GF)
+  if (car) {
+    const ahead = borderCrossing(A, scene.zone, [lp[0] + car.vx * 1.5 + here.origin[0], lp[1] + here.origin[1], lp[2] + car.vz * 1.5 + here.origin[2]]);
+    const hold = !!ahead && !zoneSims[ahead.to] && !prebuild.world(ahead.to);
+    if (hold) wantArea(ahead.to, 1e7);
+    if (hold && !car.holdEdge) walk.say?.('The road ahead is not there yet: wait a moment', 2);
+    car.holdEdge = hold;
+  }
   const c = borderCrossing(A, scene.zone, lp.map((v, k) => v + here.origin[k]));
   if (!c) return;
   if (!zoneSims[c.to] && !prebuild.world(c.to)) return wantArea(c.to);
@@ -447,8 +495,8 @@ function crossBorder(c, car) {
   const from = scene.zone;
   const left = sim;
   const next = zoneSim(c.to);
-  // (your car: out of the area it leaves, its voxels with it, into the next one's list: sim/areas.js carryCar)
-  if (car) carryCar(car, left.world, next.world, c.d, (i) => left.world.clearVoxel(i));
+  // (your car: out of the area it leaves, its voxels with it, into the next one's list: sim/areas.js carryCar, landCarried)
+  if (car) carryCar(car, left.world, next.world, c.d, (i) => left.world.clearVoxel(i), { voxels: true }); // (its voxels aboard, put down in the next once over it: PLAN3 GF)
   // (its surface as the scenery drew it in full: taken as it is, not meshed again: render/worldSurface.js adopt)
   const full = view.scenery.items.get(c.to)?.full;
   const adopted = !!(full?.surface && view.surface?.adopt(full.surface));
@@ -474,6 +522,7 @@ function crossBorder(c, car) {
  */
 const nearAcc = new Map();
 let nearTurn = 0;
+const airHeld = new Set(); // (areas left whose air solver keeps its GPU memory while they run near: activateZone)
 function runNeighbours(dt, overloaded) {
   const A = LIVE.areas;
   if (!scene.zones || !A) return;
@@ -481,8 +530,27 @@ function runNeighbours(dt, overloaded) {
   const cam = cameraInWorld();
   if (!cam) return;
   const sch = areaSchedule(areasNow(), scene.zone, cam, A);
+  // (the area you are about to walk into, made one that runs (prepareNext): its first step taken on a frame of
+  // its own on the way, whatever the tier's near rate; the first is the dearest, every part of it awake and its
+  // lists made: 150 ms on the highway, in the frames after the crossing before; PLAN3 GF)
+  const P = areaStats.prepared && zoneSims[areaStats.prepared];
+  if (P && P !== sim && !P.warmed && !overloaded && state.running && performance.now() - (areaStats.crossings.at(-1)?.t ?? -1e9) > 2000) {
+    P.warmed = true;
+    P.tick(P.dt, { rate: 1, maxSteps: 1 });
+    areaStats.steps[areaStats.prepared] = (areaStats.steps[areaStats.prepared] ?? 0) + 1;
+    areaStats.warmed = (areaStats.warmed ?? 0) + 1;
+    return;
+  }
   prepareNext(sch, overloaded);
-  if (!(A.simHz > 0) || overloaded || !state.running) return;
+  for (const s of airHeld)
+    if (s === sim || !Object.values(zoneSims).includes(s)) airHeld.delete(s);
+    else if (!(A.simHz > 0) || !sch.get(Object.keys(zoneSims).find((n) => zoneSims[n] === s))?.run) {
+      s.airSolver.release();
+      airHeld.delete(s);
+    }
+  // (not in the 2 s after a crossing: the frames after it carry the new area's first draws; a neighbour's step,
+  // 30-70 ms on the laptop, on one of them doubled it; PLAN3 GF)
+  if (!(A.simHz > 0) || overloaded || !state.running || performance.now() - (areaStats.crossings.at(-1)?.t ?? -1e9) < 2000) return;
   const due = [];
   for (const [name, q] of sch) {
     const s = zoneSims[name];
@@ -531,21 +599,49 @@ function flyNeighbours(dt) {
  */
 const PREPARE_NEAR = 40;
 function prepareNext(sch, overloaded) {
+  // (the one you are walking or driving up to: the nearest to you, a few metres ahead of you, not to the camera;
+  // not one inside the area you are in (the smithy in the village: not crossed into from it). By the camera's
+  // gap the Fantasy isle's island group was made ahead for another area than the one walked into, and made at
+  // the crossing: 430-780 ms; PLAN3 GF)
+  const me = walkerAhead();
+  const A = areasNow();
+  const here = A.find((a) => a.name === scene.zone);
   let best = null;
-  for (const [name, q] of sch) if (q.gap < PREPARE_NEAR && (!best || q.gap < best[1].gap)) best = [name, q];
+  for (const [name, q] of sch) {
+    const a = A.find((b) => b.name === name);
+    if (!a || (here && a.min[0] >= here.min[0] && a.max[0] <= here.max[0] && a.min[2] >= here.min[2] && a.max[2] <= here.max[2])) continue;
+    const g = me ? gapTo(a, me) : q.gap;
+    if (g < PREPARE_NEAR && (!best || g < best[2])) best = [name, q, g];
+  }
   // (the areas you are near and not built yet: asked for first, and not let go as small on the screen: an
   // edge holds until the area past it is built, PLAN3 FU)
   areaStats.near = new Set();
   for (const [name, q] of sch)
     if (q.gap < PREPARE_NEAR && name !== scene.zone) {
       areaStats.near.add(name);
-      if (!zoneSims[name] && !prebuild.world(name)) wantArea(name, 1e7 - q.gap);
+      // (built ahead: kept as urgently wanted while you are near it, not let go for the next one near: prebuild.touch;
+      // the one you are going to first of all: AHEAD)
+      const pr = name === best?.[0] ? 2e7 + 1e6 - best[2] : 1e7 - q.gap;
+      if (!zoneSims[name] && !prebuild.touch(name, pr)) wantArea(name, pr);
     }
   const w = best && (zoneSims[best[0]]?.world ?? prebuild.world(best[0]));
   if (w && view.archipelago && scene.archipelago) view.archipelago.prepare(scene.archipelago, scene.zones[best[0]].origin, w);
-  view.archipelago?.pump(overloaded ? 1 : 3);
+  // (more a frame within 20 m of it: the Fantasy isle's island group is ~0.4 s of sampling, at its slow frames
+  // not done by the time you are over the border at 3 ms a frame; PLAN3 GF)
+  view.archipelago?.pump(overloaded ? 1 : best && best[2] < 20 ? 6 : 3);
   // (its trees and grass, its sea's mesh and depth: made ahead too, PLAN3 FU)
   if (w) areaStats.prepared = view.prepareWorld(w, scene.zones[best[0]].origin, overloaded ? 1 : 3) ? best[0] : null;
+  // (once that is made, walking or driving up to it: made one that runs (createSimulation on the world built
+  // ahead, a few ms), its first steps taken at the near rate before the crossing, not after it; PLAN3 GF)
+  if (w && areaStats.prepared === best[0] && walk.active && !overloaded) {
+    if (!zoneSims[best[0]]) zoneSim(best[0]);
+    // (and the stand-in of the area you are in, for when it is the one beside you: made here, a frame later,
+    // not in the crossing's; render/proxies.js prepare)
+    else if (sim?.world) {
+      const z = scene.zones[scene.zone];
+      view.proxies.prepare({ name: scene.zone, offset: [0, 0, 0], world: sim.world, sea: sim.world.sea?.level ?? z.proxy?.sea ?? 0, hint: z.proxy, size: z.world.size });
+    }
+  }
 }
 
 /**
@@ -796,7 +892,7 @@ function load(desc, fresh = true) {
   const was = fresh ? null : sim?.world; // (a restart: the place built again, its surface's meshes kept where nothing changed)
   sim = createSimulation(scene, baked);
   if (was) sim.world.rebuildOf = was; // (render/worldSurface.js carry; let go below)
-  if (scene.zones) sim.world.beyond = areaBeyond; // (its edges open onto the areas beside it: areaBeyond)
+  if (scene.zones) sim.world.beyond = edgesOf(scene.zone); // (its edges open onto the areas beside it: areaBeyond)
   lastBuild = { ms: Math.round(performance.now() - tb), baked: !!baked, at: Date.now() };
   loadMark('world', { worldMs: lastBuild.ms });
   useSolver(sim);
@@ -955,7 +1051,9 @@ function weatherNowText() {
 }
 
 /** The folder for where you are now (a scene loaded, a zone entered). */
+let weatherBuilt = null; // (what the weather's panel was last made for: activateZone)
 function buildWeatherFolder() {
+  weatherBuilt = { W: settingsNow(), exp: exposureOf(placeNow()), outdoor: menu.has('weather.outdoor') };
   for (const c of [...fW.controllers]) c.destroy();
   for (const c of [...fW.folders]) c.destroy();
   wc = [];

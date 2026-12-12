@@ -421,6 +421,10 @@ export function stepVoyages(sim, dt) {
   if (!w.voyages && (w.voyageSpecs?.length || w.voyageSpots?.length)) attachVoyages(sim, makeVoyageService(w.voyageSpecs ?? []), null, [0, 0, 0]);
   const R = w.voyages;
   if (!R || !(dt > 0)) return;
+  // (a place left, stepped as a neighbour near while another runs the voyages (main.js activateZone): not theirs
+  // now. It took the service back at each of its steps and the place you are in took it again at the next: the
+  // boats put on and taken off the water each time, 170 ms a step on the Fantasy isle; PLAN3 GF)
+  if (R.idle) return;
   const svc = R.svc;
   const t0 = now();
   if (svc.sim !== sim || svc.place !== R.place) attachVoyages(sim, svc, R.place, R.origin);

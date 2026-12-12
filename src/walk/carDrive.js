@@ -105,6 +105,8 @@ export class CarDrive {
     // (the wheel turns as fast as hands turn it, and comes back by itself)
     this.steer += clamp(o.steer - this.steer, -dt * 3, dt * 3);
     c.input = { ...pedals(c, o.ahead, o.back), steer: this.steer, handbrake: o.handbrake };
+    // (driving up to an area not built yet: held back, braked to a stop short of its edge: main.js followBorder)
+    if (c.holdEdge) c.input = { throttle: 0, brake: 1, steer: this.steer, handbrake: false };
     // a tank: its turret (J / L), its gun (I / K), Space fires; a rocket truck: its pod the same,
     // Space a ripple straight out along it (sim/tankDynamics.js, sim/launchers.js)
     const k = (code) => (keys.has(code) ? 1 : 0);

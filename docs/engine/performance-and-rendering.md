@@ -1693,6 +1693,29 @@ the GPU's uploads (`writeBuffer`, `upload`), a program compiled at once (`getPro
 render/asyncCompile.js leaves alone), and the next area's surface being gathered. To do: the first steps of the new
 area's simulation spread (or run ahead at the near rate up to the crossing), the shadow programs compiled ahead.
 
+**PLAN3 GF** (branch `seamless3`) measured every frame round a crossing by its parts (the main loop's laps, the GL
+calls' time, a CPU profile of each long frame) and made ahead or kept what they held. The area you are going to is made
+one that runs on the way (its first step on a frame of its own) and no neighbour steps in the 2 s after a crossing;
+render/asyncCompile.js waits for every program of a material (a material drawn two ways was let through on its other
+way's program and compiled at once, 160–240 ms) and for a disposed one, and starts compiles 10 ms a flush; the island
+group keeps one material (made anew, its program was linked again at the first draw after a crossing, 90–120 ms); the
+post's precompile takes its full-screen quads (the media march, 0.8 s on D3D the first time the media came on); the
+cars' shaped bodies, the line's trains and the grass's grid are kept per world; the sea's depth made ahead is used; the
+stand-in of the area you are in, and what the scene draws for the sweep, are made on the way; the sweep comes a few
+frames later. And the places are built in the worker again: sim/prebuild.worker.js had not loaded since 2026-11-19 (a
+bare `three` among its imports), so every place built ahead was built on the page's thread, frames of 0.3–1.7 s.
+
+The same walk, the same day (base feec0246 → after; the laptop shared with other agents):
+
+| | before | after |
+|---|---|---|
+| the crossing's own work | 100, 92, 65 ms | 26, 14, 11 ms |
+| the worst frame within 1.5 s | 268, 304, 268 ms | 106, 90, 106 ms |
+| a normal frame | 36–63 ms | 36 ms |
+
+Still 2.5–3 × a frame (ENG-121): the first draws of the new area (render 50–70 ms against 25–35), a program or two
+still linked at its first draw on D3D, the GPU's uploads. The Fantasy isle's crossings are heavier (ENG-122).
+
 ## The renderer: three.js r187 on WebGL2 (PLAN3 FV)
 
 The engine draws with three.js **0.187.0** (`WebGLRenderer`, WebGL2; it was 0.169.0 until PLAN3 FV). Our materials are

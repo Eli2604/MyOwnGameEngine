@@ -193,10 +193,25 @@ export function rowBoatSpec(p) {
 
 /** Its draft at rest (m, keel amidships to the waterline) in its water; Infinity: it sinks. */
 export function rowBoatDraft(p) {
+  // (the same params, the same draft: kept, a few dozen; a voyage's boat is built again in each place it is put in,
+  // and its equilibrium was 80-100 ms of the frame of a crossing on the Fantasy isle; PLAN3 GF)
+  let key = null;
+  try {
+    key = JSON.stringify(p);
+  } catch {
+    key = null;
+  }
+  if (key && DRAFTS.has(key)) return DRAFTS.get(key);
   const rho = p.water === 'fresh' ? RHO_FRESH : RHO_SEA;
   const b = bodyFromSpec(rowBoatSpec(p), rho);
-  return equilibrium(b).draft;
+  const T = equilibrium(b).draft;
+  if (key) {
+    if (DRAFTS.size > 64) DRAFTS.delete(DRAFTS.keys().next().value);
+    DRAFTS.set(key, T);
+  }
+  return T;
 }
+const DRAFTS = new Map();
 
 export default {
   label: 'Rowing boat (floats: Archimedes; oars, thwarts)',

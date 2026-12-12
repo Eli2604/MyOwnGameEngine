@@ -154,7 +154,8 @@ export function snapState(w, c, S) {
 
 /** Each vertex (rest positions, the car's frame) its nearest voxel of the snap (−1: none within 0.5 m). */
 function nearestOf(S, rest) {
-  const cs = 0.25, key = (x, y, z) => `${x},${y},${z}`;
+  // (a number for a key, not a string: 45 ms for the harbour's cars with strings; PLAN3 GF)
+  const cs = 0.25, key = (x, y, z) => ((x + 1024) * 2048 + (y + 1024)) * 2048 + (z + 1024);
   const grid = new Map();
   for (let i = 0; i < S.n; i++) {
     if (S.glass[i]) continue;
@@ -207,8 +208,32 @@ export class CarRenderer {
   }
 
   setWorld(world) {
+    // (the world left's shaped bodies kept built, off the scene, while the tier keeps places (render/quality.js
+    // keepPlaces, `keep` set by the view): a walk back over a border is not their building and their look from
+    // the voxels again, 80 ms in the frame after the crossing on the harbour; PLAN3 GF)
+    if (this.world && this.world !== world && (this.keep ?? 0) > 0 && this.items.size) {
+      this.kept ??= new Map();
+      for (const m of this.items.values()) this.group.remove(m.group);
+      this.kept.delete(this.world);
+      this.kept.set(this.world, this.items);
+      this.items = new Map();
+      while (this.kept.size > this.keep) {
+        const [w0, items] = this.kept.entries().next().value;
+        this.kept.delete(w0);
+        for (const m of items.values()) {
+          disposeMirrors(m.mirrors);
+          m.dispose();
+        }
+      }
+    }
     this.clear();
     this.world = world;
+    const K = this.kept?.get(world);
+    if (K) {
+      this.kept.delete(world);
+      this.items = K;
+      for (const m of K.values()) this.group.add(m.group);
+    }
     // (its plain cars' voxels hidden standing too while their shaped bodies are drawn: sim/cars.js restamp)
     if (world) world.carShapes = this.shapes;
   }
