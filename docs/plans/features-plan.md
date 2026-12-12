@@ -8,11 +8,68 @@ files, the showcases, the behaviour still missing from what is built, and the kn
 
 **How an item reads.** `FEAT-n` is its stable ID (kept when items move or are done); "(was TODO 51)" is its number in
 the old list (the list before the split is in git at 9f1b188c, docs/TODO.md). Then: its **status** (open, in progress,
-done — with its PLAN3 phase), its **priority** (P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two
+done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
 Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
+
+## Critical: first to fix (P0)
+
+Requested 2026-12-12 by the user as **critical, the first to fix**, before any P1. The aim behind them: every rigged
+thing (a soldier, a dog, a camel, the dragon, the phoenix, a bat, a car, a tank, a jet, a boat, a ship, the kraken, a
+palm) is worked on the same way, in the same panes, from an object to a rigged item to a group. **The acceptance test
+(FEAT-181):** the palm tree, the tank and the ship from the movie taken through the editor from an object to a rigged
+item and into a group.
+
+- **FEAT-170** · open · P0 · L — **One Rig UI for every kind**. Today a soldier, the dragon and a vehicle each have
+  their own panes and controls for no reason (compare them side by side). Every rig item gets the same sections, in
+  the same order and with the same controls: Animations (FEAT-171), Hit zones (FEAT-172), View (FEAT-173), Hit it
+  (FEAT-174), Skeleton and IK (FEAT-175), Physics and environment (FEAT-179). A section only says that something does
+  not apply to a kind; it never looks different for one.
+- **FEAT-171** · open · P0 · M — **The animation pane, the same for all**: the list of the item's animations; create
+  a new one, record one from motion capture (FEAT-3), update one (keys, IK, timeline), remove one; the transport
+  (play, scrub, speed, loop) at the bottom. The dragon has no pane to set frames today; it gets this one.
+- **FEAT-172** · open · P0 · L — **Hit zones made by the user**: on any item, create, name, move, resize and remove
+  zones, each linked to the object (to its bones or its parts, so they follow it). Per zone its damage criteria: the
+  multiplier, its hit points, and what it does, with amounts: bleeding (how much), leaking oil or fuel, catching
+  fire, breaking a part off, slowing it, killing it. Saved with the item and used by the simulation (in place of the
+  fixed tables: operator/rig.js ZONES, models/creatureZones.js, models/vehicleZones.js, the dragon's and phoenix's).
+- **FEAT-173** · open · P0 · S — **A View button**: show the object, or only its skeleton, and/or its hit zones (and
+  its IK handles, its physics parts), in any combination; the same for every kind.
+- **FEAT-174** · open · P0 · M — **Hit it to see what happens**: for every kind, click it (choose the weapon or the
+  force) and the zone's damage plays: blood, oil, a fire, a part broken off, it staggers or dies, the readout of
+  what was hit and its state. Reset to whole.
+- **FEAT-175** · open · P0 · L — **Make or adapt a skeleton, define its IK, then its animations**, for any object:
+  add, move and delete bones, parent them, name them, paint or fix the weights, define IK chains and their targets
+  and limits. For example the bat has no skeleton today and its wings should be moved; vehicles made of parts
+  (FEAT-176). Builds on rig/beastClips.js `ikHandles` and FEAT-165 (the motion map).
+- **FEAT-176** · open · P0 · M — **Vehicles of parts get a skeleton with IK**: the wheels turn and steer, a turret
+  traverses and its gun elevates, a rudder, the tracks; driven by its own clips and by physics so it actually moves.
+  The car, the jeep, the tank, the jet, the helicopter, the boats and the frigates (whose pivots, PLAN3 kraken/ship
+  rigs, are written by code today: make them editable).
+- **FEAT-177** · open · P0 · M — **Every object an example file, not code**: check the codebase for every object
+  still made only in code (the kraken and the frigates have example files now; the others: the tank, the
+  helicopter, the jet, the boats, the dragon, the phoenix, the animals' species, buildings and props…) and list
+  each as an example in 📦 Objects and the Rig, written to files (scripts/scenes.mjs export) that open and edit like
+  any object.
+- **FEAT-178** · open · P0 · S — **Bugs in the Rig's navigation**: (a) zoom out is too limited: the dragon flying
+  leaves the view and cannot be followed (the orbit's max distance by the item's size and its motion; a follow
+  camera); (b) opening the dog (File › Open…) does not open it but asks to import and rename it: opening an example
+  must just open it.
+- **FEAT-179** · open · P0 · L — **Physics and environment on every rig, the user's to set**: the boats' animations
+  look fixed, but a boat should float by physics. For every rig: where it is (on land, on the sea, in the air),
+  gravity, buoyancy, wind and the weather, custom forces (a hit, a push, a tow), each adjustable, so its animation is
+  seen under them (the Rig's weather panel, sim/buoyancy.js, sim/wind.js).
+- **FEAT-180** · open · P0 · M — **Animal species as presets of the real groom**: each species a preset of the
+  groom (its coat and its markings as parts, editable in Groom), or a rigged object example, instead of a fixed
+  look in code (FEAT-167 reads a coat from a photo; this is the species' own).
+- **FEAT-181** · open · P0 · L — **Split a model into parts, to prepare it for rigging**: extrude, subdivide and
+  separate a model's parts, and say what each part is: (a) a boat: the sails as cloth, the cords as lines, the
+  cannons as parts on pivots; (b) a tree: the trunk, the leaves, the fruit; (c) a pirate: his clothing, garments and
+  other gear; (d) a car: the wheels, the chassis. **The test:** import or use the palm tree (photo → TRELLIS, in the
+  project library), the tank and the ship from the movie, and take each through the editor from an object to a
+  rigged item to a group.
 
 ## Open requests
 
