@@ -50,20 +50,26 @@ export class ArchipelagoRenderer {
     // (its heights sampled round the zone: built ahead a few ms a frame when it is the area you are walking
     // into, prepare and pump; else here and now: PLAN3 FS)
     const key = archKey(origin, world);
+    // (kept after it is used, the last three: walking back over the border the area left's heights are there; taken
+    // out they were sampled again in the crossing's frame, 330-480 ms on the Fantasy isle; PLAN3 GF)
     let data = this.ready?.get(key);
-    if (data) this.ready.delete(key);
-    else {
+    if (data) {
+      this.ready.delete(key);
+      this.ready.set(key, data);
+    } else {
       const gen = archData(spec, origin, world);
       let r;
       do r = gen.next();
       while (!r.done);
       data = r.value;
+      (this.ready ??= new Map()).set(key, data);
+      while (this.ready.size > 3) this.ready.delete(this.ready.keys().next().value);
     }
     const { pos, D, R, cx, cz } = data;
     const [sx, , sz] = world.size;
     const sea = world.sea.level;
     // (made ahead with its heights where it was: pump)
-    const g = data.geo ?? archGeometry(pos);
+    const g = (data.geo ??= archGeometry(pos)); // (kept with its heights: drawn again when this zone is again)
     // the zone's own box: the voxels are the ground there (a ship: open water)
     // (for an island: its voxel terrain, as the scenario gives it in spec.zones)
     const own = (spec.zones ?? []).find((q) => q.box[0] - origin[0] >= -0.5 && q.box[2] - origin[0] <= sx + 0.5 && q.box[1] - origin[2] >= -0.5 && q.box[3] - origin[2] <= sz + 0.5);
@@ -192,8 +198,8 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
     this.ready ??= new Map();
     this.ready.set(J.key, r.value);
     this.geoNext = r.value;
-    // (the last two kept: walking back and forth over a border)
-    while (this.ready.size > 2) this.ready.delete(this.ready.keys().next().value);
+    // (the last three kept: walking back and forth over a border)
+    while (this.ready.size > 3) this.ready.delete(this.ready.keys().next().value);
   }
 }
 
