@@ -363,3 +363,20 @@ test('the worker that builds places ahead imports nothing bare (no import map in
   assert.ok(seen.size > 50, 'its whole graph walked');
   assert.deepEqual(bare, [], 'a bare import ("three") failed the worker\'s load: every place was built on the page\'s thread');
 });
+
+test('the area you are going to comes before the other areas near: it may let them go; scenery waits while it has no room', () => {
+  const { pb, sent } = prebuildOf(600e6);
+  // (the Fantasy village: the great forest, the frigate and the smithy all near, all built)
+  builtAhead(pb, 'greatForest', 300, 1e7 - 14);
+  builtAhead(pb, 'frigate', 185, 1e7 - 3);
+  builtAhead(pb, 'smithy', 38, 1e7 - 1);
+  // the siege near too, and no room: waits; the colossus only seen: not built meanwhile
+  pb.want('siege', desc('siege', 100), 1e7 - 6);
+  pb.want('colossus', desc('colossus', 10), 350);
+  assert.deepEqual(sent, [], 'no room for one near, none for one seen');
+  // the island, the one walked up to: an area near let go for it
+  pb.want('island', desc('island', 100), 2e7 + 1e6 - 1);
+  assert.deepEqual(sent, ['island']);
+  assert.ok(!pb.built.has('greatForest'), 'the least wanted of those near let go');
+  assert.ok(pb.built.has('smithy') && pb.built.has('frigate'));
+});

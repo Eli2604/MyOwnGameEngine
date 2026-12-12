@@ -21,6 +21,8 @@ import { workers } from '../ui/workers.js';
  */
 /** A want at or over this is an area you are about to walk into (main.js wantArea), not scenery seen. */
 export const URGENT = 1e6;
+/** At or over this: the area you are walking or driving up to (main.js prepareNext), before the other areas near. */
+export const AHEAD = 2e7;
 
 export class Prebuild {
   constructor({ makeWorker = defaultWorker, delay = 1.5 } = {}) {
@@ -73,8 +75,12 @@ export class Prebuild {
    */
   makeRoom(need, urgent = false) {
     const t = now();
+    // (urgent: a level, 1 an area near, 2 the one you are going to: it may let go of those of a lower level; on the
+    // Fantasy isle a dozen areas are near at once and the budget holds a few: by the camera alone the island, the
+    // one walked up to, could not be built for the others near; PLAN3 GF)
+    const lv = urgent === true ? 1 : +urgent || 0;
     const old = [...this.built].filter(([, e]) => t - e.seen > this.keep).sort((a, b) => a[1].seen - b[1].seen);
-    if (urgent) old.push(...[...this.built].filter(([, e]) => t - e.seen <= this.keep && !this.urgent(e, t)).sort((a, b) => (a[1].priority ?? 0) - (b[1].priority ?? 0)));
+    if (lv) old.push(...[...this.built].filter(([, e]) => t - e.seen <= this.keep && this.urgent(e, t) < lv).sort((a, b) => (a[1].priority ?? 0) - (b[1].priority ?? 0)));
     while (this.bytes() + need > this.maxBytes && old.length) {
       this.built.delete(old.shift()[0]);
       this.stats.evicted++;
@@ -109,12 +115,15 @@ export class Prebuild {
     b.seen = t;
     b.priority = priority;
     if (priority >= URGENT) b.urgentAt = t;
+    if (priority >= AHEAD) b.aheadAt = t;
     return true;
   }
 
-  /** Asked for urgently within the last `keep` s. */
+  /** How urgently it was asked for within the last `keep` s: 2 the area you are going to, 1 one near, 0 not. */
   urgent(e, t = now()) {
-    return (e.priority ?? 0) >= URGENT || t - (e.urgentAt ?? -Infinity) <= this.keep;
+    const p = e.priority ?? 0;
+    if (p >= AHEAD || t - (e.aheadAt ?? -Infinity) <= this.keep) return 2;
+    return p >= URGENT || t - (e.urgentAt ?? -Infinity) <= this.keep ? 1 : 0;
   }
 
   /** Not wanted any more (gone from the view before its turn). */
@@ -139,15 +148,18 @@ export class Prebuild {
     if (this.busy || !this.wanted.size || now() - this.since < this.delay) return;
     // (the most wanted there is room for: one too big for now does not hold up the rest, PLAN3 GF)
     let best = null;
+    let held = false; // (an urgent one with no room: no place only seen is built meanwhile, to be let go for it again)
     for (const e of [...this.wanted].sort((a, b) => b[1].priority - a[1].priority)) {
       const q = e[1];
+      if (held && q.priority < URGENT) break;
       // (room for it: about as big as its grid: ~120 bytes a voxel)
       const [sx, sy, sz] = q.desc.world?.size ?? [0, 0, 0];
       const h = q.desc.world?.h ?? 1;
-      if (this.makeRoom(120 * (sx / h) * (sy / h) * (sz / h), q.priority >= URGENT)) {
+      if (this.makeRoom(120 * (sx / h) * (sy / h) * (sz / h), q.priority >= AHEAD ? 2 : q.priority >= URGENT ? 1 : 0)) {
         best = e;
         break;
       }
+      if (q.priority >= URGENT) held = true;
     }
     if (!best) return;
     const [name, q] = best;
@@ -233,7 +245,7 @@ export class Prebuild {
       let bytes = 0;
       const bufs = new Set();
       for (const v of Object.values(built.world)) if (ArrayBuffer.isView(v) && !bufs.has(v.buffer)) bufs.add(v.buffer) && (bytes += v.buffer.byteLength);
-      this.built.set(job.name, { sig: job.sig, built, bytes, seen: now(), priority: job.priority, urgentAt: job.priority >= URGENT ? now() : undefined });
+      this.built.set(job.name, { sig: job.sig, built, bytes, seen: now(), priority: job.priority, urgentAt: job.priority >= URGENT ? now() : undefined, aheadAt: job.priority >= AHEAD ? now() : undefined });
       this.stats.bytes = this.bytes();
       this.stats.builds++;
       this.stats.last = { name: job.name, ms: Math.round(now() - job.t0) };
