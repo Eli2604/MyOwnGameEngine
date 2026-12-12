@@ -11,6 +11,16 @@
     "Camel.glb"
    ],
    "thumb": "thumb.png"
+  },
+  {
+   "id": "palm-tree-kjkfv9",
+   "name": "Palm tree",
+   "rev": 0,
+   "savedAt": "2026-12-12T21:24:20.304Z",
+   "files": [
+    "Palm tree.glb"
+   ],
+   "thumb": "thumb.webp"
   }
  ]
 }
