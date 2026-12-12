@@ -2647,6 +2647,14 @@ token). Resources: `engine://scene`, `engine://selection`, `engine://film-script
    `{ "mcpServers": { "engine": { "command": "node", "args": ["<the project>/scripts/mcp-server.mjs"] } } }`.
 4. "Confirm each change" (the bridge's section) makes an edit a client asks to apply at once wait for your
    Apply in the pane.
+5. *A small model* (PLAN3 GG): `--tools look,objects` (groups and tool names, comma-separated; `bridgeStatus` is
+   always there) sends only those; `node scripts/mcp-server.mjs --sizes` prints each group's size (its tools/list
+   JSON at ~4 characters a token: look 1 150, objects 2 500, scripts 6 350, all 102 tools 29 500). Started with a
+   subset, the server also offers `loadTools` and `unloadTools` (`groups`: an enum of those not loaded, or loaded):
+   the list changes while connected, `tools.listChanged` is true and `notifications/tools/list_changed` follows the
+   call's answer; a tool not offered is refused with the group that has it. `--no-load` (or `ENGINE_MCP_LOAD=0`)
+   leaves them out, for a client that lists its tools only when it connects: Continue
+   (.continue/mcpServers/engine.yaml, docs/local-ai-continue.md).
 
 Room left for [FEAT-4](../plans/features-plan.md#open-requests) (was TODO 49; models from text or photos: `edit` tools on the model library, reviewed step by
 step as previews are). Not done: rigging a model ("rig this" can set an agent's kit, body and voice and select

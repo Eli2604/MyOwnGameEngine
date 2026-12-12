@@ -44,6 +44,8 @@ async function docOf(api, args, show = true) {
     if (!E) throw new Error(`No object "${args.object}" in the library (${all.slice(0, 12).map((e) => e.name).join(', ')}${all.length > 12 ? '…' : ''}).`);
     if (P.doc().entry?.id !== E.id) await P.select(E.id);
   }
+  // (GG: an object just opened elsewhere, e.g. by openExample, may still be reading its mesh: waited for, up to 10 s)
+  for (let i = 0; i < 100 && P.doc().loading; i++) await new Promise((r) => setTimeout(r, 100));
   const D = P.doc();
   if (!D.entry) throw new Error('No object open in 📦 Objects: name one (object), or open one there.');
   if (!D.mesh) throw new Error(`${D.entry.name}: ${D.error ?? 'its mesh is not read yet'}.`);

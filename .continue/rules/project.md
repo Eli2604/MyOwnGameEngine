@@ -23,3 +23,5 @@ alwaysApply: true
 - An edit only previews unless called with `apply: true`; check the preview, then `applyPreview` or `discardPreview`. `undo` takes back an applied edit.
 - Look small first: `getSelection`, `describe` or `select` one object; `getScene` on a big scene is long.
 - Tests and code fixes do not need these tools.
+- You have only the groups `.continue/mcpServers/engine.yaml` lists after `--tools` (default `look,scene,world`; the others: files, notes, agents, body, animation, groups, materials, objects, movie, scripts). Your tool list does not change during a chat: if the task needs a group you lack (e.g. `objects` for the 📦 Objects module's mesh, booleans, uv, textures or material layers), say which and ask the user to put it in `--tools` (e.g. `look,objects`, ~3 700 tokens); do not guess tool names.
+- 📦 Objects (`objects`): `getObject` first (its box is in its own metres), then `editMesh`, `previewBoolean`, `unwrapUV`, `importTexture` or `setMaterialLayers`, each a preview until applied.

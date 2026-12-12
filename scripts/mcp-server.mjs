@@ -4,11 +4,16 @@
  * (Claude Code, Claude Desktop, an Ollama-based MCP client…), done by the editor page that is open.
  * No dependencies: MCP is JSON-RPC 2.0, here over stdio (newline-delimited JSON).
  *
- *   node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>]
- *     (env: ENGINE_MCP_PORT, ENGINE_MCP_TOKEN, ENGINE_MCP_TOOLS; the token is random when not given)
- *   --tools: only these tools, for a client with a small context window (all 90 take ~31 000
+ *   node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>] [--no-load] [--sizes]
+ *     (env: ENGINE_MCP_PORT, ENGINE_MCP_TOKEN, ENGINE_MCP_TOOLS, ENGINE_MCP_LOAD=0; the token is random when not given)
+ *   --tools: only these tools, for a client with a small context window (all 102 take ~29 500
  *     tokens in every request): tool names and groups (TOOL_GROUPS in src/editor/assistantTools.js), comma-separated, e.g.
  *     --tools look,scene,addAnnotation. bridgeStatus is always there. Default: all.
+ *   With a subset (PLAN3 GG) the client is also offered loadTools and unloadTools: they add or drop
+ *     groups while connected and send notifications/tools/list_changed (tools.listChanged: true), as
+ *     the editor pane's moreTools does. For a client that never re-reads its list (Continue, which
+ *     lists tools only when it connects): --no-load, and the groups it needs in --tools.
+ *   --sizes: each group's size in tokens (its tools/list JSON, ~4 characters a token), then exit.
  *
  *   Claude Code:  claude mcp add engine -- node <repo>/scripts/mcp-server.mjs
  *   Other clients ({ "mcpServers": { "engine": { "command": "node", "args": ["<repo>/scripts/mcp-server.mjs"] } } })
@@ -33,7 +38,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { TOOLS, mcpTools, toolNamed, helpTopics, TOOL_GROUPS } from '../src/editor/assistantTools.js';
+import { TOOLS, mcpTools, toolNamed, helpTopics, TOOL_GROUPS, toolsOfGroups, mcpToolTokens } from '../src/editor/assistantTools.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const VERSION = '1.0.0';
@@ -46,7 +51,13 @@ const arg = (k) => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 if (argv.includes('--help') || argv.includes('-h')) {
-  process.stderr.write(`node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>]  (an MCP server over stdio; the editor connects on 127.0.0.1:<port>; --tools: tool names and groups, comma-separated: ${Object.keys(TOOL_GROUPS).join(', ')}, all)\n`);
+  process.stderr.write(`node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>] [--no-load] [--sizes]  (an MCP server over stdio; the editor connects on 127.0.0.1:<port>; --tools: tool names and groups, comma-separated: ${Object.keys(TOOL_GROUPS).join(', ')}, all; with a subset, loadTools / unloadTools change it while connected unless --no-load; --sizes: each group's size in tokens, then exit)\n`);
+  process.exit(0);
+}
+if (argv.includes('--sizes')) {
+  // (GG: the same measure for every group: its tools/list JSON, ~4 characters a token)
+  const rows = Object.entries(TOOL_GROUPS).map(([g, G]) => `${g.padEnd(10)} ${String(G.tools.length).padStart(3)} tools  ${String(mcpToolTokens(toolsOfGroups([g]))).padStart(6)} tokens`);
+  process.stdout.write(`${rows.join('\n')}\n${'all'.padEnd(10)} ${String(TOOLS.length).padStart(3)} tools  ${String(mcpToolTokens(TOOLS)).padStart(6)} tokens\n(the tools/list JSON at ~4 characters a token; bridgeStatus, loadTools and unloadTools come on top)\n`);
   process.exit(0);
 }
 const PORT = Number(arg('--port') ?? process.env.ENGINE_MCP_PORT ?? 5245);
@@ -56,20 +67,28 @@ if (!/^[A-Za-z0-9_-]{8,128}$/.test(TOKEN)) {
   process.exit(2);
 }
 const log = (...a) => process.stderr.write(`[engine-mcp] ${a.join(' ')}\n`);
-/** The tools offered (--tools): a set of names, or null for all. */
-const OFFERED = (() => {
+/**
+ * The tools offered (--tools): every one (ALL), or the groups and single names given. With a
+ * subset, loadTools and unloadTools (GG) add and drop groups while connected, and the client is
+ * told (notifications/tools/list_changed); --no-load leaves them out (a client that never re-reads
+ * its tool list, such as Continue, would only be confused by them).
+ */
+const GROUPS_ON = new Set();
+const NAMES_ON = new Set();
+const ALL = (() => {
   const spec = String(arg('--tools') ?? process.env.ENGINE_MCP_TOOLS ?? 'all').trim();
-  if (!spec || spec === 'all') return null;
-  const names = new Set();
+  if (!spec || spec === 'all') return true;
   for (const w of spec.split(',').map((s) => s.trim()).filter(Boolean)) {
-    if (w === 'all') return null;
-    if (TOOL_GROUPS[w]) TOOL_GROUPS[w].tools.forEach((n) => names.add(n));
-    else if (toolNamed(w)) names.add(w);
+    if (w === 'all') return true;
+    if (TOOL_GROUPS[w]) GROUPS_ON.add(w);
+    else if (toolNamed(w)) NAMES_ON.add(w);
     else log(`--tools: no tool or group "${w}" (groups: ${Object.keys(TOOL_GROUPS).join(', ')})`);
   }
-  return names;
+  return false;
 })();
-const offered = (name) => !OFFERED || OFFERED.has(name);
+const LOADABLE = !ALL && !argv.includes('--no-load') && process.env.ENGINE_MCP_LOAD !== '0';
+const offered = (name) => ALL || NAMES_ON.has(name) || [...GROUPS_ON].some((g) => TOOL_GROUPS[g].tools.includes(name));
+const groupsOf = (name) => Object.keys(TOOL_GROUPS).filter((g) => TOOL_GROUPS[g].tools.includes(name));
 
 // ---------------------------------------------------------------------------- the page
 
@@ -166,6 +185,45 @@ function notConnected() {
 
 const LONG = new Set(['wait', 'record', 'showAgent', 'sculptBody', 'sculptFace', 'groomBrush', 'editGarment', 'setAgentSculpt', 'keyClip', 'makeClip', 'playScript', 'fireEvent', 'assignMaterial', 'newScene', 'loadScene', 'placeGroup', 'applyPreview', 'playMovie', 'newAgent', 'designBody', 'setAgentLooks', 'dressAgent', 'setAgentKit', 'setAgentBody', 'setAgentSkills', 'deleteAgent']);
 const BRIDGE_TOOL = { name: 'bridgeStatus', title: 'Bridge status', description: 'Whether the editor page is connected to this MCP server, and the port and token to connect it (🤖 Assistant › 🔌 MCP bridge in the editor).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } };
+/** loadTools and unloadTools (GG), as the Ollama pane's moreTools: the groups not offered (or offered) now, each with what it is for. */
+const groupsOff = () => Object.keys(TOOL_GROUPS).filter((g) => !GROUPS_ON.has(g));
+const NOTE = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+function loadToolsTool() {
+  const off = groupsOff();
+  return { name: 'loadTools', title: 'Load more tools', description: `Add tool groups when yours cannot do what was asked (your tool list grows). Not loaded: ${off.map((g) => `${g} (${TOOL_GROUPS[g].about})`).join('; ')}.`, inputSchema: { type: 'object', properties: { groups: { type: 'array', items: { type: 'string', enum: off }, description: 'Groups to add.' } }, required: ['groups'], additionalProperties: false }, annotations: { title: 'Load more tools', ...NOTE } };
+}
+function unloadToolsTool() {
+  const on = [...GROUPS_ON];
+  return { name: 'unloadTools', title: 'Drop tools', description: 'Drop tool groups you no longer need (each request then carries fewer).', inputSchema: { type: 'object', properties: { groups: { type: 'array', items: { type: 'string', enum: on }, description: 'Groups to drop.' } }, required: ['groups'], additionalProperties: false }, annotations: { title: 'Drop tools', ...NOTE } };
+}
+/** What tools/list gives now: the table's tools offered, loadTools / unloadTools while there are groups to add or drop, bridgeStatus. */
+function offeredTools() {
+  const t = mcpTools(TOOLS.filter((x) => offered(x.name)));
+  if (LOADABLE && groupsOff().length) t.push(loadToolsTool());
+  if (LOADABLE && GROUPS_ON.size) t.push(unloadToolsTool());
+  return [...t, BRIDGE_TOOL];
+}
+/** loadTools / unloadTools called: the groups added or dropped, the client told its list changed. */
+function changeGroups(load, groups) {
+  const want = [].concat(groups ?? []).map(String);
+  const bad = want.filter((g) => !TOOL_GROUPS[g]);
+  if (!want.length || bad.length) return { error: `${bad.length ? `No group ${bad.join(', ')}. ` : ''}Groups: ${(load ? groupsOff() : [...GROUPS_ON]).join(', ') || 'none'}.` };
+  const changed = want.filter((g) => GROUPS_ON.has(g) !== load);
+  for (const g of changed) load ? GROUPS_ON.add(g) : GROUPS_ON.delete(g);
+  if (changed.length) {
+    log(`${load ? 'loaded' : 'dropped'} ${changed.join(', ')}`);
+    // (after this call's answer: the client reads tools/list again)
+    setImmediate(() => out({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' }));
+  }
+  const now = TOOLS.filter((x) => offered(x.name));
+  return {
+    [load ? 'loaded' : 'dropped']: changed,
+    groups: [...GROUPS_ON],
+    tools: now.map((x) => x.name),
+    tokens: mcpToolTokens(now),
+    note: changed.length ? 'Your tool list has changed (notifications/tools/list_changed). If you do not see the new tools, your client does not re-read its list (Continue does not): the user starts the server with --tools listing these groups.' : 'Nothing changed.',
+  };
+}
 const RESOURCES = [
   { uri: 'engine://scene', name: 'scene', title: 'The open scene', description: 'The scene in the editor: its world, weather and objects (getScene).', mimeType: 'application/json' },
   { uri: 'engine://selection', name: 'selection', title: 'What is selected', description: 'What is marked in the editor now (getSelection).', mimeType: 'application/json' },
@@ -207,20 +265,21 @@ async function handle(msg) {
       log(`${client} connected (protocol ${params.protocolVersion})`);
       return ok({
         protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
-        capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
+        capabilities: { tools: { listChanged: LOADABLE }, resources: { listChanged: false, subscribe: false } },
         serverInfo: { name: 'engine-editor', title: 'Game engine editor', version: VERSION },
-        instructions: 'Tools on the game engine’s world editor open in the browser. Look first (getSelection: "this", "him", "here" mean what is selected; getScene, describe, listObjectTypes, listMaterials, listClips, getFilmScript, listAnnotations: the notes the user pinned, help). Answer or act on a note, then leave your own: resolveAnnotation or addAnnotation with status done where you changed something, question where you are unsure. An edit tool without apply: true only previews (a ghost in the editor’s view, what would change); call it again with apply: true, or applyPreview, to do it as one undo step; undo takes it back. If the editor is not connected, bridgeStatus says how.',
+        instructions: `Tools on the game engine’s world editor open in the browser. Look first (getSelection: "this", "him", "here" mean what is selected; getScene, describe, listObjectTypes, listMaterials, listClips, getFilmScript, listAnnotations: the notes the user pinned, help). Answer or act on a note, then leave your own: resolveAnnotation or addAnnotation with status done where you changed something, question where you are unsure. An edit tool without apply: true only previews (a ghost in the editor’s view, what would change); call it again with apply: true, or applyPreview, to do it as one undo step; undo takes it back. If the editor is not connected, bridgeStatus says how.${LOADABLE ? ' A tool missing? loadTools adds its group.' : ''}`,
       });
     }
     case 'ping':
       return ok({});
     case 'tools/list':
-      return ok({ tools: [...mcpTools(TOOLS).filter((t) => offered(t.name)), BRIDGE_TOOL] });
+      return ok({ tools: offeredTools() });
     case 'tools/call': {
       const name = params.name;
       if (name === 'bridgeStatus') return ok(toolResult({ connected: !!page, since: page ? new Date(page.since).toISOString() : null, port, token: TOKEN, howTo: page ? 'Connected.' : notConnected() }));
+      if (LOADABLE && (name === 'loadTools' || name === 'unloadTools')) return ok(toolResult(changeGroups(name === 'loadTools', params.arguments?.groups)));
       if (!toolNamed(name)) return fail(-32602, `Unknown tool: ${name}`);
-      if (!offered(name)) return fail(-32602, `Tool not offered by this server (started with --tools): ${name}`);
+      if (!offered(name)) return fail(-32602, `Tool not offered by this server (started with --tools): ${name}${LOADABLE ? `; loadTools adds its group (${groupsOf(name).join(' or ')})` : ''}`);
       try {
         // (the studio's long ones: a wait of the movie's clock, a recording stopped, the Rig's sculpt mode opened: up to 10 min)
         return ok(toolResult(await askPage({ kind: 'call', name, args: params.arguments ?? {} }, LONG.has(name) ? 600000 : 120000)));
