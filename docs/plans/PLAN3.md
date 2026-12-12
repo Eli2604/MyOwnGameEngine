@@ -8634,9 +8634,131 @@ ropes; no sound of splitting; a garment's pattern seams are not stops; nothing i
 A sail held still in a gale is blown out of its bolt ropes whole by the damage model's over-pressure (650 Pa) before a
 tear can run: under way it is not.
 
+## Phase GF — Areas side by side, the rest: the crossing made ahead, the builds off the page, cars over borders
+
+(Branch `seamless3`; [ENG-13](engine-plan.md#seamless-areas-and-streaming); docs/engine/world-and-places.md "Areas side by
+side", performance-and-rendering.md "Areas side by side". The user: "finish the seamless areas", ENG-13's list in order.)
+
+**1. The crossing's hitch.** Measured first with FU's walk (the Port city's harbour ↔ highway border walked three
+times, headless Chrome on the laptop's GPU, medium) and every frame round a crossing broken down (the main loop's laps,
+the GL calls' time, a CPU profile of each long frame: `%TEMP%/claude/seamless3-work` bench.mjs, diag.mjs, fdiag.mjs).
+What the frames after a crossing held, and what was done:
+- *The new area's first simulation steps* (146 ms the first): the area you walk or drive up to is made one that runs on
+  the way (main.js `prepareNext`: once its view is made ahead, createSimulation on the world built ahead) and its first
+  step is taken on a frame of its own, whatever the tier's near rate; no neighbour steps in the 2 s after a crossing;
+  the area left keeps its air solver's GPU grid while it runs near (it was sent again whole, 50 ms).
+- *A program compiled at once* (160–240 ms): render/asyncCompile.js let a material through when its *current* program
+  was ready, and a material drawn two ways (a plain mesh and an instanced one) has a program for each, the current one
+  the last drawn: now every program of the material must be in. A material disposed and drawn again is forgotten and
+  compiled in the background as a new one. The post's precompile takes the full-screen quads' materials too (the media
+  march, 0.8 s on D3D the first time the media came on). A flush starts compiles within 10 ms, the rest the next frame.
+- *What setWorld still made*: the made-ahead sea depth thrown away by setBathy (26 ms), the cars' shaped bodies and
+  their look from the voxels (render/cars.js kept per world, its nearest-voxel search with number keys: 83 ms), the
+  trains (render/trains.js: the line's units kept over a change of place: 93 ms), the grass's grid (render/grassFur.js
+  kept per world, its meshes and program across worlds), the stand-in of the area left (render/proxies.js: put aside and
+  made ahead), the GPU sweep (a few frames later; what the scene draws taken on the way), the menu's water summary
+  (once per world), the weather's panel (only for another weather), the coarse level of the area left (shaded a share
+  a step), a boat's draft (kept by its params).
+- *The area made ahead was the wrong one* on the Fantasy isle (by the camera's gap, and the smithy inside the village):
+  now the one you are going to, 3 m ahead of you; the island group was made at the crossing, 430–780 ms.
+- *The island group's material made anew* at each crossing (render/archipelago.js), the old one disposed: its program
+  was linked again at the first draw after the crossing (90–120 ms); one material now, its uniforms set per zone.
+- *A place left took the voyages back* at each of its steps as a neighbour (voyage/voyages.js `idle`): its boats put
+  on and taken off the water each time, 170 ms a step.
+
+**Measured** (the laptop shared with other agents; the same day; base = feec0246 in a worktree of its own):
+
+| Port city, harbour ↔ highway, walked | base | after |
+|---|---|---|
+| the crossing's own work | 100, 92, 65 ms | 26, 14, 11 ms |
+| the worst frame within 1.5 s | 268, 304, 268 ms | 106, 90, 106 ms |
+| a normal frame (median) | 54, 36, 63 ms | 36, 18, 36 ms (18: the screen's rate; a frame is ~36) |
+
+| Fantasy isle, the gaps walked (gap.mjs: from 1.5 m inside the edge, the area made ahead first) | base | after |
+|---|---|---|
+| the crossing's own work: village → island, back; → siege, back; → frigate, back | 1269, 1028; 91, 1052; 738, 891 ms | 56, 69; 22, 45; 32, 45 ms |
+| the worst frame within 1.5 s | at least the work | 550, 516; 350, 233; 450, 450 ms |
+| a frame there before the crossing (median) | 160–640 ms | 50–117 ms (350 after a crossing back) |
+
+The crossing itself is now a frame like the others on the Fantasy isle (the island group's heights and mesh sampled
+ahead, faster near the border, and kept for the walk back: they were made in the crossing's frame, 300–480 ms); the
+frames after it are not: 3–7 × the frame before (ENG-122).
+
+**2. The Fantasy isle's village → island and → siege gaps.** The cause: **the worker that builds places ahead had not
+loaded since 2026-11-19**: ai/agents.js imported operator/animAdjust.js, which imports three, and a bare `three` has no
+import map in a worker, so its module graph failed (an error event with no message) and sim/prebuild.js fell back for
+good to building every place on the page's thread in idle callbacks: slow, frames of 0.3–1.7 s while a place was
+built, and on the Fantasy isle (a dozen places near) the island could wait minutes. The data of the adjustment sets is
+now three-free (operator/animSets.js, re-exported by animAdjust.js); test/seamlessAhead.test.js walks the worker's
+imports for a bare one. In the browser the worker now builds the isle's places in 0.25–2.6 s each (the island 0.8 s,
+the great forest 2.6 s), eight of them in the first 22 s. Also: a worker that fails is tried again (and none to be had
+now is waited for) instead of falling back for good; an area you are near is wanted urgently (it may let go of places
+only seen, not of another near one, and stays urgent while you are near: prebuild `touch`); one too big for the room
+now does not hold up the rest. The village → siege gap's middle is blocked by the siege's timbers over a 2.75 m drop:
+crossed further east. **Walked in the browser**: village → island and back, village → siege and back, village →
+frigate and back (gap.mjs; shots gap*-village-*.png).
+
+**3. A car over a border in the browser.** Why FU's car "took no throttle": it hit the harbour's edge as a wall and its
+engine died ("the front stove in"): the rigid-body core's vehicle collider (physics/vehicleCore.js) made the world's
+edges walls whatever lay beyond. Now `beyondSolid`: past an open edge the area beside's voxels (w.beyond), a wall only
+where there is none or it is not built; a car driven up to an area not built yet is braked short of it
+(walk/carDrive.js `holdEdge`, main.js followBorder) instead of wrecked on its edge. **Driven in the browser**: the
+harbour's own truck (car-19, its voxels) through the terminal's gate (raised by radio) and over the border into the
+highway at 12 m/s: the crossing's own work 25 ms, its 46 voxels put down in the highway at once (owner 30001) and
+driven on at 43 km/h (shot drv8-A-harbour-car-into-highway.png); a car spawned on the highway driven up the kerb's slope
+into the city (259 ms of work: the city's view not made ahead in the few seconds it had). The frames while driving into
+the highway at 12 m/s were 140–320 ms against 37 (the highway coming in at speed): not within twice a frame.
+
+**4. A neighbour city's residents and traffic** (render/scenery.js `cityLife`): a city's life drawn as the city you
+are in draws it far off (render/cityLife.js, a renderer of its own per neighbour, `maxPeople`, `maxCars`), within the
+tier's `people` and a new `traffic` (render/quality.js `areas`: ultra 300, high 200, medium 120, low 40, lowest 0),
+placed five times a second. A city has its life only once it runs (world.city is made by createSimulation): a
+neighbour city built ahead and not yet run (not walked up to: prepareNext makes it run within 40 m) shows none. And a
+zone made to run from its description (main.js `zoneDesc`: crossed into, or run as a neighbour) had no city life at
+all: zoneDesc did not carry `zone.city`, so a city driven into over a border was empty (shot drv8-C-city-traffic.png);
+it carries the zone now (its city, within, exposure; not its railway's commuters). In node a city zone made so has its
+300 residents and 92 cars.
+It is drawn at the neighbour's coarse level too (its full surface is the last to come in), from a renderer in the
+place's own group. **In the browser**: a car stopped on the highway 25 m short of the city (drive3.mjs): the city made
+to run on the approach, its life there, drawn with its traffic lights and its cars on its streets (shot
+drv10-C-neighbour-city-traffic.png; the same spot before, its life drawn only at the full level, not in yet: none,
+drv9-C-…). Not measured: its cost a frame (five placements a second of at most 120 cars and 200 people). A car stopped
+there did not climb the kerb's ramp from rest (at speed it drives up it, drv8: into the city, 259 ms of crossing work).
+
+**5. A neighbour's surface gathered in a worker**: not done (ENG-120).
+
+**6. What flies from a neighbour back into the area you are in**: every area's edges are open in its own frame
+(main.js `edgesOf`: w.beyond of the area that runs, of the one left and of each one made to run), so an arrow, a
+grenade, a shell from a neighbour (stepped at the full rate while it flies: flyNeighbours) goes on into the area you
+are in, or into a third. Node only (the hand-over is FU's carryFlying; not shown in the browser).
+
+**7. A car carried into another area carries its voxels** (sim/areas.js `carryCar(…, { voxels })`, `landCarried`): its
+voxels' state now (burnt, holed, hot, its fuel) read from the area it leaves and held aboard while it straddles the
+border, drawn as itself meanwhile; put into the next area's grid once all of it is over it, under an owner of that
+world's (30000 up, w.carOwners: not ground to its own wheels), a body of its own taken up from them at its next step.
+In node: test/seamlessAhead.test.js (six voxels aboard, put down once over the next grid, a charred one still
+charred and hot); in the browser: the harbour's truck above.
+
+**Tests**: test/seamlessAhead.test.js (new, 13: an area near built ahead however full the budget, kept urgent, the one
+you are going to first, one too big not holding the rest up; a disposed material and a material drawn two ways
+waiting for their programs; the stand-in made ahead and put aside; the trains kept; the cars' bodies kept per world; a neighbour city within the tier's budget;
+a car's voxels carried and put down; the core's collider past an open edge; the worker's imports); seamless 14,
+scenery 5, places 8, portCity 7, cars 16, culling 16, qualityTiers 15, worldSurface 16, viewKeep 6, sceneFiles 12,
+asyncCompile 8, trails 6, voyages 11, animAdjust 12, animEditor 2, vehiclesCore 6, fantasy 9, carrierHull 3, edgeSnow 4
+(one file at a time, all pass);
+vehicleWorld 8 of 9 (its "debris … dents a parked car" fails on the base commit too). Every tracked src and scripts file
+through `node --check`; `node scripts/scenes.mjs check` (112 example projects and 47 library examples match).
+
+**Browser** (headless, medium): `?scenario=windowEntry` (ready 15 s), `?scenario=dunes` (13 s), portCity (15 s), fantasy (48 s) and
+`?scenario=windowEntry&mode=edit` (21 s): sceneReady, no page errors (loadcheck.mjs on the final code; shots loadcheck-*.png).
+The walks and drives above: bench.mjs (the Port city's walk), diag.mjs/fdiag.mjs (each frame's parts), gap.mjs (the
+Fantasy isle's gaps), drive3.mjs (cars), wprobe2.mjs (the worker), all in `%TEMP%/claude/seamless3-work`, shots in `shots/`.
+
+**Left**: ENG-120 … ENG-126.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`), FX (the TODO split into three plans: `todoPlans`), FW (library files like scenes: `libraryFiles`), FY (panes hidden and folding; the story board's menus: `panes`), FZ (Objects: views, the join, previewed operations, editing, a material browser: `objectsTools`), GA (panes resized and moved; the board's zoom; members moved; the group's first pick: `panes2`), GB (no voxel cubes after an edit: `rebuildKeep`), GC (the load time and the frame at medium: `perfLoad`), GD (a tear that widens: `sailTears`)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`), FX (the TODO split into three plans: `todoPlans`), FW (library files like scenes: `libraryFiles`), FY (panes hidden and folding; the story board's menus: `panes`), FZ (Objects: views, the join, previewed operations, editing, a material browser: `objectsTools`), GA (panes resized and moved; the board's zoom; members moved; the group's first pick: `panes2`), GB (no voxel cubes after an edit: `rebuildKeep`), GC (the load time and the frame at medium: `perfLoad`), GD (a tear that widens: `sailTears`), GF (seamless areas, the rest: `seamless3`)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

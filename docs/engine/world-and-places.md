@@ -320,7 +320,8 @@ page errors.
   so it gets its city's life: a city driven into over a border had no residents and no traffic (its commuters are left
   out: the railway and the terminal are attached to the place that runs).
 - **The island group keeps one material** (render/archipelago.js): made anew and the old one disposed at each crossing,
-  its program was linked again at its first draw after it (90–120 ms); its heights are sampled 6 ms a frame within 20 m
+  its program was linked again at its first draw after it (90–120 ms); its heights and mesh are kept for the last three
+  zones (walking back they were sampled again in the crossing's frame, 330–480 ms) and sampled 6 ms a frame within 20 m
   of the border.
 
 ## The carrier and its server room
