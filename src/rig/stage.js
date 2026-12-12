@@ -1731,6 +1731,15 @@ export function mountRig(root, opts = {}) {
         bb.setAttribute('aria-pressed', String(!!standInBones));
       });
       keyRow.append(kb, bb);
+      // (a rigged object of 📦 Objects: its skinned .glb with its moves, as the Objects module exports it)
+      if (Ag.kind === 'animal' && Ag.animal?.body) {
+        const xb = mk('button', '', '⤓ Export rigged .glb (with its moves)');
+        xb.type = 'button';
+        xb.dataset.id = 'standInExportGlb';
+        xb.title = 'Its mesh skinned to its skeleton (bones by name), its moves as animations (each built-in one baked at 30 fps, those keyed in 🦴 Keys), its sim materials, physics and rig in extras: for Blender and any glTF reader, imported into 📦 Objects again as it was';
+        xb.addEventListener('click', () => exportStandInGlb(Ag.animal.body));
+        keyRow.append(xb);
+      }
       const mine = standIn?.keys ? Object.values(standIn.keys.clipsFor(standIn.figKey)) : [];
       for (const c of mine) {
         const b = mk('button', '', '▶ ' + c.label + (c.label === c.id ? '' : ` (${c.id})`));
@@ -1753,6 +1762,34 @@ export function mountRig(root, opts = {}) {
         grid.append(a, b);
       }
       sk.append(grid);
+    }
+  }
+  /** The stand-in's rigged object (📦 Objects id) as a skinned .glb with its moves (objects/riggedGlb.js). */
+  async function exportStandInGlb(id) {
+    toast('Baking its moves into a .glb…');
+    try {
+      const [{ modelStore }, { exportRiggedEntry }, { layerMaps }] = await Promise.all([import('../editor/modelStore.js'), import('../objects/riggedGlb.js'), import('../objects/layerTextures.js')]);
+      const r = await exportRiggedEntry(modelStore(), id, { layerMaps });
+      await saveFile(new Blob([r.glb], { type: 'model/gltf-binary' }), r.file).catch(() => {});
+      toast(`Exported ${r.entry.name}: ${r.joints.length} joints, ${r.animations.length} moves`);
+    } catch (err) {
+      console.warn('[rig] rigged .glb', err);
+      toast(`Not exported: ${err?.message ?? err}`);
+    }
+  }
+  /** The selected man as a .glb: his skinned body and kit on his skeleton, his clips (operator/figureGlb.js). */
+  async function exportManGlb(e = selected) {
+    if (!e?.fig) return toast('Select a man first');
+    const names = animationGroups(agentUI?.agent?.() ?? {}).flatMap((g) => g.clips.filter((c) => c.allowed !== false).map((c) => c.id));
+    toast(`Sampling his clips into a .glb…`);
+    try {
+      const { writeFigureGlb } = await import('../operator/figureGlb.js');
+      const r = await writeFigureGlb(e.fig, { names: names.length ? [...new Set(names)] : null, extras: { agent: e.name } });
+      await saveFile(new Blob([r.glb], { type: 'model/gltf-binary' }), `${String(e.name || 'man').replace(/[^\w.-]+/g, '_')}.glb`).catch(() => {});
+      toast(`Exported ${e.name}: ${r.bones.length} bones, ${r.clips.length} clips`);
+    } catch (err) {
+      console.warn('[rig] figure .glb', err);
+      toast(`Not exported: ${err?.message ?? err}`);
     }
   }
   /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
@@ -3594,6 +3631,7 @@ export function mountRig(root, opts = {}) {
           'tools',
           btn('add', 'Every clip, in groups as the skill tree is, beside the figure: a card plays it on him', () => $('openAnims').click(), '🎬 Clips…'),
           btn('', 'His skill tree, over the stage beside him: a skill clicked shows its card (learn it, its animations)', () => $('openTree').click(), '🌳 Skills…'),
+          btn('', 'The man selected as a .glb: his skinned body and kit on his skeleton, his clips as animations (sampled at 30 fps as he plays them): for Blender and any glTF reader', () => exportManGlb(), '⤓ .glb'),
         ),
       );
     }

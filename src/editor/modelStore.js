@@ -11,6 +11,7 @@
 import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson } from '../models/modelLibrary.js';
 import { parseModel, entryFromModel, computeShape, meshParts } from '../models/meshTools.js';
 import { openDb } from '../ui/store.js';
+import { glbEngineExtras } from '../objects/glb.js';
 
 const STORES = ['entries', 'files', 'thumbs'];
 
@@ -103,7 +104,8 @@ export class ModelStore {
   /**
    * Import files (a .glb; a .gltf with its .bin and textures; an .obj with its .mtl; an .fbx, .ply, .stl): read, an
    * entry made (thumb(root, entry): its picture, when there is a renderer), kept. Several models
-   * among the files: each its own entry, with the files that are not models shared.
+   * among the files: each its own entry, with the files that are not models shared. A .glb a rigged object was
+   * exported as (objects/riggedGlb.js): its rig, parts, wind and kind as they were, its moves by keys kept for it.
    * → [{ entry, root }].
    */
   async importFiles(files, { thumb = null, fields = {} } = {}) {
@@ -118,10 +120,17 @@ export class ModelStore {
       const set = [m, ...extra];
       const root = await parseModel(set);
       if (root.userData.pointCloud) throw new Error(`${m.name} is a point cloud (no faces): import it in 📦 Objects › Import, which meshes it`);
-      const entry = entryFromModel(root, set, fields);
+      // (a rigged object of ours: its entry's own data from the file's extras)
+      const R = /\.glb$/i.test(m.name) && glbEngineExtras(m.data) ? (await import('../objects/riggedGlb.js')).riggedImport(m.data) : null;
+      const entry = entryFromModel(root, set, R ? { ...fields, ...R.fields } : fields);
+      if (R) entry.parts = entry.parts.map((p, k) => ({ ...p, ...R.part(k) }));
       if (thumb) entry.thumb = await thumb(root, entry);
       await this.putFiles(entry.id, set);
       out.push({ entry: await this.save(entry), root });
+      if (R && Object.keys(R.clips).length) {
+        const { saveClip } = await import('../rig/beastClips.js');
+        for (const c of Object.values(R.clips)) saveClip('entry:' + entry.id, c);
+      }
     }
     return out;
   }
