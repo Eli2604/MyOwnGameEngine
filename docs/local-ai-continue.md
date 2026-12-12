@@ -234,31 +234,55 @@ The same file holds `ANTHROPIC_API_KEY=…` for the Claude model. After changing
 An edit tool only previews (`applyPreview` / `discardPreview`) unless called with `apply: true`; each applied
 edit is one undo step.
 
-**Only some tools.** The whole tool list goes with every request; all 90 tools are ~31 000 tokens,
-more than the local model's window. `--tools` in engine.yaml picks tool groups and names:
+**Only some tools.** The whole tool list goes with every request; all 102 tools are ~29 500 tokens,
+more than the local model's window. `--tools` in engine.yaml picks tool groups and names. The sizes
+are one measure for every group: the JSON of the group's tools as `tools/list` sends them, at ~4
+characters a token (`node scripts/mcp-server.mjs --sizes` prints them; `bridgeStatus` adds ~85).
+What the model reads is a little less (Continue passes it the name, description and schema, not the
+titles and hints: `look,scene,world` is ~3 800 of its ~4 700).
 
 | Group | Tools | ≈ tokens |
 |---|---|---|
-| `look` | getScene, getSelection, describe, listObjectTypes, listMaterials, help, select, groundAt, screenshot | 1 000 |
-| `scene` | placeObject, moveObject, deleteObject, setParams, setMaterial, applyPreview, discardPreview, undo, redo | 1 000 |
-| `world` | weather, time of day, terrain, forests, play, pause, setMode, listPeople | 1 300 |
-| `files` | newScene, loadScene, exportScene | 500 |
-| `notes` | the annotations: list, get, add, reply, resolve | 1 100 |
-| `agents` | the agents' library: new, delete, kit, body, voice, skills, looks, showAgent | 2 300 |
-| `body` | designBody, sculptBody, sculptFace, setAgentSculpt, groomBrush, dressAgent, garments | 4 700 |
-| `animation` | listClips, getClip, makeClip, keyClip | 1 000 |
-| `groups` | the 👥 Groups library | 1 100 |
-| `materials` | the material library | 1 300 |
+| `look` | getScene, getSelection, describe, listObjectTypes, listMaterials, help, select, groundAt, screenshot | 1 150 |
+| `scene` | placeObject, moveObject, deleteObject, setParams, setMaterial, applyPreview, discardPreview, undo, redo | 1 500 |
+| `world` | weather, time of day, terrain, forests, play, pause, setMode, setPanes, listPeople | 2 000 |
+| `files` | newScene, loadScene, exportScene, the examples, export and import an item | 1 600 |
+| `notes` | the annotations: list, get, add, reply, resolve | 1 200 |
+| `agents` | the agents' library: new, delete, kit, body, voice, skills, looks, showAgent | 2 600 |
+| `body` | designBody, sculptBody, sculptFace, setAgentSculpt, groomBrush, dressAgent, garments | 4 600 |
+| `animation` | listClips, getClip, makeClip, keyClip | 1 050 |
+| `groups` | the 👥 Groups library | 1 250 |
+| `materials` | the material library | 1 400 |
+| `objects` | the 📦 Objects module: getObject, setObjectView, editMesh, previewBoolean, importTexture, setMaterialLayers, unwrapUV | 2 500 (was 3 100 before PLAN3 GG trimmed it) |
 | `movie` | the film script, shots, camera, playMovie, record | 2 500 |
-| `scripts` | scripts: steps, events, dialogue, play | 7 100 |
-| `all` | all 90 (for Claude) | 31 000 |
+| `scripts` | scripts: steps, events, dialogue, play | 6 350 (was 7 200) |
+| `all` | all 102 (for Claude) | 29 500 (was 32 000) |
 
-The groups are `TOOL_GROUPS` in [src/editor/assistantTools.js](../src/editor/assistantTools.js). The default here is
-`look,scene,world` (~3 300 tokens; the budget rule counts it). One server listens on port 5245, and
-the config applies to every model, so for Claude change the args to `all` (Continue restarts the server
-when the file changes), and back for Qwen. Or set single tools to *Excluded* in
-Continue's tool settings: an excluded tool is not sent. `getScene` on a big scene is long: let the model
-`describe` or `select` one thing instead.
+Ready-made `--tools` lines (with `bridgeStatus`):
+
+| For | `--tools` | ≈ tokens |
+|---|---|---|
+| placing and changing things, weather, terrain (the default) | `look,scene,world` | 4 700 |
+| 📦 Objects work: read and show the object, edit its mesh, booleans, uv, textures, material layers | `look,objects` | 3 700 |
+| … with the material library | `look,objects,materials` | 5 000 |
+| … and placing it in the scene | `look,scene,objects` | 5 200 |
+
+The groups are `TOOL_GROUPS` in [src/editor/assistantTools.js](../src/editor/assistantTools.js). One
+server listens on port 5245, and the config applies to every model, so for Claude change the args to
+`all` (Continue restarts the server when the file changes), and back for Qwen. Or set single tools to
+*Excluded* in Continue's tool settings: an excluded tool is not sent. `getScene` on a big scene is
+long: let the model `describe` or `select` one thing instead.
+
+**Tools loaded on demand (not in Continue).** Started with a `--tools` subset, the server also offers
+`loadTools` and `unloadTools` (PLAN3 GG): the model adds or drops groups mid-chat, as the editor
+pane's `moreTools` does, and the server tells the client its list changed
+(`notifications/tools/list_changed`, `tools.listChanged: true`). Continue does not act on that: it
+lists an MCP server's tools once, when it connects (`core/context/mcp/MCPConnection.ts` calls
+`listTools` in `connectClient` only; registering notification handlers is a TODO there, and the CLI's
+`MCPService.ts` is the same; continuedev/continue main, checked 2026-12-12). So engine.yaml passes
+`--no-load` (the model is not offered a tool that would not help it) and the way for Continue stays
+the static `--tools` line above: change it and reload the server. Clients that re-read their list
+(Claude Code does) can start with `--tools look` and load the rest.
 
 **The editor's own Chat** (🤖 Assistant, a model in Ollama) picks its tools from the question: *Tools ›
 Picked from the question* (the default) sends `look` and the groups the question's words call for
