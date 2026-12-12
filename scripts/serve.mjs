@@ -104,6 +104,12 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
     if (url.pathname === '/__dev/clips') return await devClips(req, res);
+    // (📦 Objects saved to the project, --dev-save: public/library/objects/, scripts/devObjects.mjs)
+    if (url.pathname === '/__dev/objects') {
+      if (!DEV_SAVE) return void res.writeHead(404, { 'content-type': 'application/json' }).end('{"enabled":false}');
+      const { devObjectsHandler } = await import('./devObjects.mjs');
+      return await devObjectsHandler(ROOT)(req, res);
+    }
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith('/')) path += 'index.html';
     let file = normalize(join(ROOT, path));

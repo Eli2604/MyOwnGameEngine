@@ -2,7 +2,7 @@
  * The 📦 Objects module's stage (editor/editor.js mounts it as the Groups' is): the object picked on a
  * turntable of ground, drawn from its mesh (objects/design.js: its regions' colours, a scan's colours,
  * a photo's texture), the brush on its surface (a ring along it): left drag sculpts or paints with the
- * panel's brush (objects/sculptMesh.js), the right button turns the view, the wheel zooms; Shift
+ * panel's brush (objects/sculptMesh.js) on the object, a left drag off it turns the view (as in the Rig and the Groups), the right pans, the wheel zooms; Shift
  * smooths, Ctrl turns push into pull (and back). Ctrl+Z / Ctrl+Y undo and redo.
  *
  * Its panels (src/objects/panel.js) follow the editor's layout rule: the object and its regions in the
@@ -22,7 +22,7 @@ import { toGeometry, meshBounds } from './design.js';
 import { download } from './glb.js';
 import { placedModel } from '../models/meshTools.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../rig/layout.js';
-import { stageOrbit, frameBetweenDocks } from '../render/stageControls.js';
+import { stageOrbit, frameBetweenDocks, leftForTool } from '../render/stageControls.js';
 import { editorStage } from '../render/stage.js';
 import { stageTools } from './stageTools.js';
 import { regionLook, lookMaterial } from './looks.js';
@@ -55,8 +55,6 @@ const CSS = `
 .objst .ed-props .hint,.objst .ed-outliner .hint{color:#a9a6a0;font-size:11.5px}
 .objst .ed-outliner .list button.on{color:#ffd27a}
 .objst .ed-outliner .obj-status{color:#9ccc65;font-size:11.5px}
-.objst .obj-viewbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(23,25,28,.85);border-radius:6px;padding:3px 8px;color:#a9a6a0;font:12px system-ui,sans-serif;z-index:3}
-.objst .obj-viewbar select{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:2px 4px;font:inherit}
 .objst .obj-viewpie{position:absolute;top:40px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(23,25,28,.95);border-radius:8px;padding:8px;z-index:4}
 .objst .obj-viewpie button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:5px 10px;font:12px system-ui,sans-serif;cursor:pointer;text-align:left}
 .objst .obj-viewpie[hidden],.objst .obj-boxsel[hidden]{display:none}
@@ -106,8 +104,9 @@ export function mountObjects(root, opts = {}) {
   scene.background = new THREE.Color(0x24282e);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 500);
   camera.position.set(1.6, 1.3, 2.2);
-  // (the stages' one orbit, render/stageControls.js; the left button is the brush's: the right turns, the middle pans)
-  const controls = stageOrbit(camera, renderer.domElement, { min: 0.05, max: 120, brush: true });
+  // (the stages' one orbit, render/stageControls.js: the Rig's and the Groups' buttons; a left press on the object
+  // the tool's, a brush, a pick, a cut: leftForTool, below)
+  const controls = stageOrbit(camera, renderer.domElement, { min: 0.05, max: 120 });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -421,7 +420,9 @@ export function mountObjects(root, opts = {}) {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('keydown', (e) => {
     if (!shown || document.body.dataset.module !== 'objects') return;
-    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '')) return;
+    // (typing in a text field: its own; a drop-down, a slider, a box just changed keep Ctrl+Z for the object)
+    const ae = document.activeElement;
+    if (ae?.tagName === 'TEXTAREA' || ae?.isContentEditable || (ae?.tagName === 'INPUT' && !/^(range|checkbox|radio|color|button|submit|file)$/.test(ae.type))) return;
     if (tools.key(e)) return void e.preventDefault();
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') (e.preventDefault(), e.shiftKey ? panel.redo() : panel.undo());
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') (e.preventDefault(), panel.redo());
@@ -444,6 +445,12 @@ export function mountObjects(root, opts = {}) {
     renderer.render(scene, camera);
   }
 
+  leftForTool(controls, canvas, (e) => {
+    const D = panel?.doc?.();
+    const sec = panel?.active?.();
+    if (D?.sculpt && (sec === 'sculpt' || sec === 'materials') && hitAt(e)) return true;
+    return !!tools?.wantsLeft?.(e);
+  });
   const tools = stageTools({ scene, camera, renderer, canvas, holder, root, panel: () => panel, view: () => view, hitAt, redraw: (D, what) => redraw(D, what) });
   panel = mountObjectsPanel(root, {
     ...opts,

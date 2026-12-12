@@ -36,9 +36,10 @@ import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
 import { TopBar, moduleOf } from './topBar.js';
-import { ensureLibrary, saveLibrary, agentMenu, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
+import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
 // the 👥 Groups module (ai/groups.js, src/groups/): named groups of agents, placed as one object (models/agentGroup.js)
-import { ensureGroups, saveGroups, groupMenu, describeGroup, duplicateGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
+import { newGroup as createGroup, putGroup } from '../ai/groups.js';
+import { ensureGroups, saveGroups, describeGroup, duplicateGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
 import { TerrainEditing } from './terrainPanel.js';
@@ -48,7 +49,7 @@ import { CinemaEditing } from './cinemaPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
 import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
-import { importedParams, entryFor } from '../models/imported.js';
+import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js';
 import { modelStore } from './modelStore.js';
 import { SceneFiles } from './fileMenu.js';
 import { LibraryFileMenu, kindOfModule } from './libraryFileMenu.js';
@@ -276,7 +277,13 @@ export class Editor {
       clearTimeout(again);
       again = setTimeout(() => this.rebuild(), 60);
     });
-    modelStore().loadIntoRegistry().catch((e) => console.warn('model library', e));
+    // (then the project's own objects, public/library/objects/: put in this browser's library when newer)
+    modelStore()
+      .loadIntoRegistry()
+      .then(() => import('../objects/projectLibrary.js'))
+      .then(({ loadProjectLibrary }) => loadProjectLibrary(modelStore()))
+      .then((r) => r.loaded.length && console.info(`📦 project objects: ${r.loaded.join(', ')}`))
+      .catch((e) => console.warn('model library', e));
   }
 
   /** The model library (editor/modelLibraryUi.js): pick one to place, import 3D files, set them up. */
@@ -394,6 +401,33 @@ export class Editor {
   showRigSelection() {
     const human = this.rigKind === 'human' && this.rigAgent;
     this.topBar.setSelection('rig', human ? this.rigAgent : rigLabel(this.rigKind), human ? `${this.rigAgent} (an agent of the library)` : undefined);
+    this.libActs('rig');
+  }
+
+  /**
+   * The item shown's Duplicate, Rename…, Delete… at the head of its module's second row (the Rig's agent, the
+   * group, the object: not in the ▾ picker, which has the File section).
+   */
+  libActs(key) {
+    const row = this.topBar?.tools?.(key);
+    if (!row?.prepend) return;
+    let box = row.querySelector?.(':scope > .libActs');
+    if (!box) {
+      box = el('span', { class: 'libActs' });
+      row.prepend(box);
+    }
+    const b = (label, fn, title, cls = '') => el('button', { type: 'button', class: `tool ${cls}`.trim(), title, onclick: fn }, label);
+    const acts = (name, act) => [b('⧉ Duplicate', () => act('duplicate'), `A copy of ${name}`), b('✎ Rename…', () => act('rename'), `Rename ${name}`), b('🗑 Delete…', () => act('delete'), `Delete ${name} from the library`, 'x')];
+    if (key === 'rig') {
+      const cur = this.rigKind === 'human' && this.rigAgent && ensureLibrary().some((a) => a.name === this.rigAgent) ? this.rigAgent : null;
+      box.replaceChildren(...(cur ? acts(cur, (w) => this.agentAct(w, cur)) : []));
+    } else if (key === 'groups') {
+      const G = ensureGroups().find((g) => g.id === this.groupId) ?? null;
+      box.replaceChildren(...(G ? acts(G.name, (w) => this.groupAct(w, G.id)) : []));
+    } else if (key === 'objects') {
+      const E = this.objectId ? getEntry(this.objectId) : null;
+      box.replaceChildren(...(E ? acts(E.name, (w) => this.objectAct(w, E)) : []));
+    }
   }
 
   /** The Rig's object (its selection, rig/objects.js RIG_OBJECTS): in the bar, kept for the next visit. */
@@ -538,7 +572,7 @@ export class Editor {
             params,
             placeSquad: (node) => this.placeSquad(node),
             // (the squad designer's place now: the 👥 Groups module)
-            openGroups: () => this.openModule('groups'),
+            openGroups: (A) => this.groupWith(A),
             openObject: (id) => this.selectObject(id),
             // laid out as Edit world: its list left, its properties right, its sections in the bar's second row
             layout: 'editor',
@@ -548,6 +582,8 @@ export class Editor {
           })
         : (await import('../camp/stage.js')).mountCamp(box, { onExit: back, params });
     this.stages[m] = await st;
+    // (its second row filled by the stage: the item's actions put back at its head)
+    this.libActs(m);
     box.querySelector(':scope > .loading')?.remove();
     // (built for a picker, behind another mode: only the active module's stage on the screen)
     this.showStages();
@@ -669,27 +705,9 @@ export class Editor {
    */
   rigMenu(m, item) {
     const lib = ensureLibrary();
+    // (its file actions; the agents, creatures and rig objects: File › Open…; the agent shown's Duplicate, Rename, Delete: the second row, libActs)
     this.libraryFiles.menu('agent', m, item);
-    m.append(el('h4', {}, 'Agents'));
-    for (const g of agentMenu(lib)) {
-      m.append(el('div', { class: 'sub' }, g.label));
-      for (const a of g.agents) m.append(item(a.name, () => this.selectAgent(a.name), this.rigKind === 'human' && a.name === this.rigAgent ? 'on' : '', `${describeAgent(a)}${a.notes ? ` · ${a.notes}` : ''}`));
-    }
-    const cur = this.rigAgent && lib.some((a) => a.name === this.rigAgent) ? this.rigAgent : null;
-    m.append(
-      el('div', { class: 'row agentActs' },
-        item('+ New agent…', () => this.newAgent(lib), 'add', 'Its name, then its kind and what it starts from'),
-        ...(cur
-          ? [
-              item('Duplicate', () => this.agentAct('duplicate', cur), '', `A copy of ${cur}`),
-              item('Rename…', () => this.agentAct('rename', cur), '', `Rename ${cur}`),
-              item('Delete…', () => this.agentAct('delete', cur), 'x', `Delete ${cur} from the library`),
-            ]
-          : []),
-      ),
-    );
-    m.append(el('h4', {}, 'Other rig objects'));
-    for (const o of RIG_OBJECTS) if (o.kind !== 'human') m.append(item(o.label, () => (this.setRigKind(o.kind, true), this.setMode('rig', { kind: o.kind })), o.kind === this.rigKind ? 'on' : '', RIG_BUTTON[o.kind]));
+    void lib;
     const t = RIG_PLACE[this.rigKind];
     if (t && MODELS[t]) {
       m.append(el('h4', {}, 'Into the scene'));
@@ -761,10 +779,9 @@ export class Editor {
     const st = await this.stage('story');
     if (this.menu.hidden || this.menuFor !== 'story') return;
     m.replaceChildren();
+    // (its file actions; the storylines themselves: File › Open…)
     this.libraryFiles.menu('story', m, item);
-    m.append(el('h4', {}, 'Storylines'));
-    for (const S of st.list()) m.append(item(S.name, () => (this.setStory(S), this.setMode('story')), S.id === this.storyId ? 'on' : '', `${S.nodes.length} nodes · ${S.edges.length} choices`));
-    m.append(el('h4', {}, 'New'), item('New storyline…', () => this.setMode('story').then(() => st.create())));
+    void st;
   }
 
   /* ---------------- the 👥 Groups module (ai/groups.js, src/groups/) ---------------- */
@@ -773,6 +790,7 @@ export class Editor {
   showGroupSelection() {
     const G = ensureGroups().find((g) => g.id === this.groupId) ?? null;
     this.topBar.setSelection('groups', G ? G.name : 'New group', G ? `${G.name} (${describeGroup(G, ensureLibrary())})` : undefined);
+    this.libActs('groups');
   }
 
   /** The Groups stage's options (src/groups/stage.js): the libraries, the group shown, placing, files. */
@@ -800,24 +818,10 @@ export class Editor {
   groupsMenu(m, item) {
     const lib = ensureGroups();
     const A = ensureLibrary();
+    // (its file actions; the groups: File › Open…; the group shown's Duplicate, Rename, Delete: the second row, libActs)
     this.libraryFiles.menu('group', m, item);
-    for (const c of groupMenu(lib)) {
-      m.append(el('h4', {}, c.label));
-      for (const G of c.groups) m.append(item(`${GROUP_KINDS[G.kind].icon} ${G.name}`, () => this.selectGroup(G.id), G.id === this.groupId ? 'on' : '', describeGroup(G, A)));
-    }
+    void A;
     const cur = lib.find((g) => g.id === this.groupId) ?? null;
-    m.append(
-      el('div', { class: 'row agentActs groupActs' },
-        item('+ New group…', () => this.newGroup(lib), 'add', 'Its name, then its kind and what it starts from'),
-        ...(cur
-          ? [
-              item('Duplicate', () => this.groupAct('duplicate', cur.id), '', `A copy of ${cur.name}`),
-              item('Rename…', () => this.groupAct('rename', cur.id), '', `Rename ${cur.name}`),
-              item('Delete…', () => this.groupAct('delete', cur.id), 'x', `Delete ${cur.name} from the library`),
-            ]
-          : []),
-      ),
-    );
     if (cur) m.append(el('h4', {}, 'Into the scene'), item(`+ Place: ${cur.name}`, () => this.placeGroup(cur), '', 'In Edit world, where the view looks, as one object'));
   }
 
@@ -828,6 +832,19 @@ export class Editor {
     this.showGroupSelection();
     if (this.mode !== 'groups') await this.setMode('groups', id);
     else this.stages.groups?.select(id);
+  }
+
+  /**
+   * The Rig's 👥 New group with it: a new squad of the library with this agent its first member, opened in 👥 Groups
+   * (an agent not in the library yet: Groups as it was).
+   */
+  groupWith(A) {
+    if (!A?.name || !ensureLibrary().some((a) => a.name === A.name)) return this.openModule('groups');
+    const lib = ensureGroups();
+    const g = createGroup(lib, { kind: 'squad', name: `${A.name}’s squad` });
+    const n = putGroup(lib, { ...g, members: [{ agent: A.name, count: 1 }] });
+    saveGroups(lib);
+    return this.selectGroup(n.id);
   }
 
   /** + New group… (src/groups/panel.js openNewGroup): then picked. */
@@ -888,6 +905,7 @@ export class Editor {
   showObjectSelection(E = null) {
     const e = E ?? (this.objectId ? getEntry(this.objectId) : null);
     this.topBar.setSelection('objects', e ? e.name : this.objectId ? 'Object' : 'New object', e ? `${e.name} (${e.source})` : undefined);
+    this.libActs('objects');
   }
   /** The Objects stage's options (src/objects/stage.js): the store, the object shown, placing. */
   objectsOpts() {
@@ -913,40 +931,10 @@ export class Editor {
   async objectsMenu(m, item) {
     const S = modelStore();
     const all = await S.list().catch(() => []);
-    const { objectMenu } = await import('../objects/library.js');
+    // (its file actions; the objects, searched: File › Open…; the object shown's Duplicate, Rename, Delete: the second row, libActs)
     this.libraryFiles.menu('object', m, item, all.find((e) => e.id === this.objectId)?.name ?? null);
-    const q = el('input', { type: 'search', class: 'objSearch', placeholder: 'Search objects (name, tag, material)…' });
-    const box = el('div', { class: 'objMenuList' });
-    const fill = () => {
-      box.replaceChildren();
-      for (const h of objectMenu(all, q.value)) {
-        box.append(el('h4', {}, h.heading));
-        for (const E of h.entries) box.append(item(`📦 ${E.name}`, () => this.selectObject(E.id), E.id === this.objectId ? 'on' : '', `${E.name}: ${(E.shape?.size ?? []).map((v) => v.toFixed(2)).join(' × ')} m${E.tags.length ? ` · ${E.tags.join(', ')}` : ''}`));
-      }
-      if (!box.children.length) box.append(el('p', { class: 'hint' }, all.length ? 'Nothing matches.' : 'No objects yet: make one.'));
-      // (by heading, each folding; a search shows them all)
-      if (!q.value) foldHeadings(box, 'menu:objects.lib');
-    };
-    q.addEventListener('input', fill);
-    m.append(q, box);
-    fill();
     const cur = all.find((e) => e.id === this.objectId) ?? null;
-    m.append(
-      el(
-        'div',
-        { class: 'row agentActs objectActs' },
-        item('+ New object…', () => this.newObject(), 'add', 'Its name, then a primitive, a voxel block, a 3D file, a scan or a photo'),
-        ...(cur
-          ? [
-              item('Duplicate', () => this.objectAct('duplicate', cur), '', `A copy of ${cur.name}`),
-              item('Rename…', () => this.objectAct('rename', cur), '', `Rename ${cur.name}`),
-              item('Delete…', () => this.objectAct('delete', cur), 'x', `Delete ${cur.name} from the library`),
-            ]
-          : []),
-      ),
-    );
     if (cur) m.append(el('h4', {}, 'Into the scene'), item(`+ Place: ${cur.name}`, () => this.placeObject(cur), '', 'In Edit world, where the view looks'));
-    setTimeout(() => q.focus?.(), 0);
   }
   /** An object of the library picked: the Objects module on it. */
   async selectObject(id) {
@@ -1004,7 +992,10 @@ export class Editor {
     const t = C.view.controls?.target;
     const q = t ? C.view.root.worldToLocal(t.clone()) : null;
     const [sx, , sz] = C.scene.world?.size ?? [40, 0, 40];
-    const node = { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(getEntry(E.id) ?? E) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
+    const L = getEntry(E.id) ?? E;
+    // (rigged: an animal with it as its body, objects/rigFit.js; else an imported object)
+    const rig = rigAnimalParams(L);
+    const node = rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
     this.snapshot();
     C.scene.objects.push(node);
     await this.setMode('edit');
@@ -1459,7 +1450,7 @@ export class Editor {
     const OL = libraryEntries().filter((e) => e.shape).sort((a, b) => a.name.localeCompare(b.name));
     if (OL.length) {
       const g = el('div', { class: 'grp fromObjects' });
-      for (const E of OL.slice(0, 60)) g.append(el('button', { class: 'fromObject', title: `${E.name} (${E.source}): click where it should go`, onclick: () => this.startPlacing('imported', importedParams(E)) }, `📦 ${E.name}`));
+      for (const E of OL.slice(0, 60)) g.append(el('button', { class: 'fromObject', title: `${E.name} (${E.source}): click where it should go`, onclick: () => (rigAnimalParams(E) ? this.startPlacing('animal', { ...defaultParams('animal'), ...rigAnimalParams(E) }) : this.startPlacing('imported', importedParams(E))) }, `📦 ${E.name}`));
       p.append(el('h4', {}, 'From 📦 Objects'), g);
     }
     for (const [t, ks] of GROUPS) add(t, ks);

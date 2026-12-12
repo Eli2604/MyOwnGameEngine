@@ -16,6 +16,8 @@
  */
 import { getEntry, shapeCells, dominantMaterial, solidMass } from './modelLibrary.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
+import { normalizeWind } from '../objects/wind.js';
+import { partWindOf, movesByParts } from '../objects/partPhysics.js';
 
 export const MISSING_SIZE = 0.6;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
@@ -32,6 +34,14 @@ export function importedParams(E, scale = 1) {
   if (def) p.def = def;
   return p;
 }
+/**
+ * A rigged object (its entry's rig: objects/rigFit.js, a camel) placed as what it is: an animal of the
+ * species it moves as, its body this object (models/animal.js body; render/fittedBeast.js). Else null.
+ */
+export function rigAnimalParams(E, size = 1) {
+  if (E?.rig?.kind !== 'quadruped') return null;
+  return { species: E.rig.like ?? 'horse', body: E.id, count: 1, range: 15, size: Math.min(1.3, Math.max(0.7, size)) };
+}
 export function embedDef(E) {
   if (!E?.shape?.cells || E.shape.cells.length > EMBED_MAX) return null;
   const { _cells, ...shape } = E.shape;
@@ -43,6 +53,15 @@ export function entryFor(p) {
   if (E) return E;
   if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, embedded: true };
   return null;
+}
+
+/** How it moves in the wind (objects/wind.js), for its drawing: its wind and its parts' (by material name). */
+function windOf(E) {
+  // (its own wind, else its parts' as their physics says: objects/partPhysics.js)
+  const wind = normalizeWind(E.wind) ?? (movesByParts(E) ? normalizeWind({ leaves: 'parts' }) : null);
+  if (!wind) return {};
+  const partWind = Object.fromEntries((E.parts ?? []).filter((p) => partWindOf(p)).map((p) => [String(p.name).replace(/^object \/ /, ''), partWindOf(p)]));
+  return { wind, partWind };
 }
 
 /** The missing-model sign: a checkered cube (magenta and black), drawn as voxels. */
@@ -157,7 +176,7 @@ export default {
       prims,
       ...(ignite ? { ignite } : {}),
       // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)
-      props: [{ type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h }],
+      props: [{ type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h, ...windOf(E) }],
     };
   },
 };

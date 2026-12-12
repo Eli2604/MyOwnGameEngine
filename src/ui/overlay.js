@@ -10,6 +10,10 @@
  *  - host: the element it opens in (the Rig's stage: under the editor's top bar, the bar stays in
  *    sight and usable); none: the whole window.
  *
+ * Moved and resized: its header dragged moves it, its lower right corner resizes it (double-click
+ * the header: back where and as large as it was); kept per kind of overlay (its title before a ':',
+ * "Animations", "Skill tree"...) in localStorage fireSim.overlayBox.
+ *
  * One overlay at a time (the layout rule, docs/engine/editor-and-tools.md): opening one closes the
  * one shown, unless `stack`: then it goes over it, with a "← Back" to it in its header. Esc closes
  * the top one shown.
@@ -122,8 +126,87 @@ export function openOverlay({ title = '', subtitle = '', mount, onClose = null, 
     keyOn = true;
     window.addEventListener('keydown', onKey, true);
   }
+  movable(panel, head, boxKey(title));
   mount?.(body, close);
   return me;
+}
+
+/* ---------- moved and resized (kept per kind of overlay) ---------- */
+const BOX_KEY = 'fireSim.overlayBox';
+/** Which overlay it is, for its place kept: its title before a ':' ("Animations: Soldier 1" → "Animations"). */
+export const boxKey = (title) => String(title ?? '').split(':')[0].trim() || 'overlay';
+function loadBoxes() {
+  try {
+    return JSON.parse(globalThis.localStorage?.getItem(BOX_KEY) ?? 'null') ?? {};
+  } catch {
+    return {};
+  }
+}
+function saveBox(k, b) {
+  try {
+    const all = loadBoxes();
+    if (b) all[k] = b;
+    else delete all[k];
+    globalThis.localStorage?.setItem(BOX_KEY, JSON.stringify(all));
+  } catch {
+    /* (no storage: kept for now only) */
+  }
+}
+/** Its place and size applied: { x, y } an offset from where it opens, { w, h } its size (px). */
+function applyBox(panel, b) {
+  const S = panel.style;
+  S.translate = b.x || b.y ? `${Math.round(b.x)}px ${Math.round(b.y)}px` : '';
+  S.width = b.w ? `${Math.round(b.w)}px` : '';
+  S.height = b.h ? `${Math.round(b.h)}px` : '';
+  S.maxHeight = b.h ? 'none' : '';
+  S.maxWidth = b.w ? 'none' : '';
+}
+function movable(panel, head, key) {
+  let box = { x: 0, y: 0, ...(loadBoxes()[key] ?? {}) };
+  applyBox(panel, box);
+  head.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target?.closest?.('button, input, select, a, textarea')) return;
+    e.preventDefault?.();
+    const sx = e.clientX, sy = e.clientY, x0 = box.x || 0, y0 = box.y || 0;
+    const r0 = panel.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+    const W = globalThis.innerWidth ?? 1e4, H = globalThis.innerHeight ?? 1e4;
+    const mv = (ev) => {
+      // (its header kept on the screen: it can always be taken back)
+      const dx = Math.max(-r0.left - 200, Math.min(W - r0.left - 80, ev.clientX - sx));
+      const dy = Math.max(-r0.top, Math.min(H - r0.top - 40, ev.clientY - sy));
+      box.x = x0 + dx;
+      box.y = y0 + dy;
+      applyBox(panel, box);
+    };
+    const up = () => {
+      removeEventListener('pointermove', mv);
+      removeEventListener('pointerup', up);
+      saveBox(key, box);
+    };
+    addEventListener('pointermove', mv);
+    addEventListener('pointerup', up);
+  });
+  head.addEventListener('dblclick', (e) => {
+    if (e.target?.closest?.('button')) return;
+    box = { x: 0, y: 0 };
+    applyBox(panel, box);
+    saveBox(key, null);
+  });
+  // (resized by its corner, CSS resize: its size kept once let go)
+  panel.addEventListener('pointerdown', (e) => {
+    const r = panel.getBoundingClientRect?.();
+    if (!r || e.clientX < r.right - 22 || e.clientY < r.bottom - 22) return;
+    const up = () => {
+      removeEventListener('pointerup', up);
+      const q = panel.getBoundingClientRect();
+      if (Math.abs(q.width - r.width) < 2 && Math.abs(q.height - r.height) < 2) return;
+      box.w = q.width;
+      box.h = q.height;
+      applyBox(panel, box);
+      saveBox(key, box);
+    };
+    addEventListener('pointerup', up);
+  });
 }
 
 /** Its styles (once). */
@@ -134,7 +217,8 @@ if (typeof document !== 'undefined' && !document.getElementById('ov-style')) {
 .ov-back { position: fixed; inset: 0; z-index: 60; background: rgba(6, 8, 10, 0.5); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
 .ov-panel { width: min(980px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); display: flex; flex-direction: column; background: rgb(22, 24, 28); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; color: #e8e8e8; font: 14px/1.45 system-ui, sans-serif; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
 .ov-panel.wide { width: min(1240px, calc(100vw - 32px)); }
-.ov-head { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.ov-head { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); cursor: move; user-select: none; touch-action: none; }
+.ov-panel { resize: both; overflow: hidden; min-width: 280px; min-height: 160px; }
 .ov-head h2 { margin: 0; font-size: 18px; }
 .ov-sub { color: #9aa0a6; flex: 1; }
 .ov-x { background: none; border: 0; color: #ccc; font-size: 18px; cursor: pointer; }

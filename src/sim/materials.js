@@ -540,6 +540,16 @@ const DEFS = {
     brittle: true, maxMoisture: 0.01, moisture: 0.005, oxidizeTemp: 600, charColor: [0.2, 0.18, 0.16],
     pattern: 'marble', // drawn polished, clouded and veined (render/patterns.js)
   },
+  skin: {
+    // skin and the flesh under it (a statue's model, a creature's hide, a dummy of a body; the people and the
+    // animals themselves are not voxels: their own wounds, sim/ballistics.js flesh). Mostly water: it scorches,
+    // blisters and chars before it burns, and burns only once dried out, slowly, its fat feeding the flame.
+    // (added last: the materials' ids before it unchanged)
+    label: 'Skin (flesh)', color: [0.82, 0.62, 0.5], density: 1100, specificHeat: 3500, conductivity: 0.37,
+    combustible: true, ignitionTemp: 420, pyrolysisTemp: 250, heatOfCombustion: 20e6, burnRate: 0.004,
+    residue: 0.1, residueMaterial: 'ash', smokeYield: 0.04, smokeColor: [0.32, 0.3, 0.28],
+    moisture: 0.65, maxMoisture: 0.75, extinctionMoisture: 0.3, charColor: [0.12, 0.07, 0.05],
+  },
 };
 
 /** id -> material definition. id 0 is air/empty. */
@@ -805,6 +815,8 @@ const MECH = {
   ossuary: { E: 15e9, nu: 0.3, eta: 0.03, hardness: 0.7, strength: 100e6, radiation: 0.008, shape: 'block', brittle: true, pop: 0.1 },
   // (not voxels: people and creatures, their armour; ice: sim/ice.js)
   flesh: { E: 0.5e6, nu: 0.45, eta: 0.5, hardness: 0.08, strength: 1e6, radiation: 0.002, shape: 'soft', density: 1060 },
+  // (skin as a voxel material: a thud, it gives; tough to tear, ~20 MPa)
+  skin: { E: 1e6, nu: 0.45, eta: 0.45, hardness: 0.1, strength: 20e6, radiation: 0.002, shape: 'soft', pop: 0, density: 1100 },
   scales: { E: 2e9, nu: 0.35, eta: 0.08, hardness: 0.6, strength: 30e6, radiation: 0.005, shape: 'plate', density: 1300 },
   feathers: { E: 0.3e9, nu: 0.4, eta: 0.6, hardness: 0.05, strength: 2e6, radiation: 0.001, shape: 'soft', density: 150 },
   plate: { E: 300e9, nu: 0.22, eta: 0.004, hardness: 0.95, strength: 400e6, radiation: 0.012, shape: 'plate', density: 3800 }, // a ceramic body-armour plate

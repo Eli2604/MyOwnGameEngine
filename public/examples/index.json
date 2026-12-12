@@ -1462,7 +1462,7 @@
    },
    "places": 13,
    "summary": "The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once…",
-   "bytes": 48656
+   "bytes": 48746
   },
   {
    "id": "diverBubbles",
@@ -1645,7 +1645,7 @@
    },
    "places": 13,
    "summary": "The carrier's world with a fight in it. Twenty seconds in, two blue armed helicopters take off on patrol over the sea north of the ship, and two red attack helicopters come in from the north-east:…",
-   "bytes": 49382
+   "bytes": 49472
   },
   {
    "id": "teaGarden",

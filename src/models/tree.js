@@ -39,7 +39,35 @@ export default {
     // (a flowering tree held in bloom whatever the date: the castle's cherry avenue; sim/foliage.js)
     bloom: { value: -1, min: -1, max: 1, step: 0.05, label: 'Blossom (-1: by the calendar; 0..1: held in bloom)' },
   },
-  build(p, { h, rng }) {
+  build(p, ctx) {
+    return foliageOverTwigs(growTree(p, ctx), ctx.h);
+  },
+};
+
+/**
+ * In a coarse world (voxels of 0.4 m and more: the camp island's 0.5, the great forest's, the city's 1 m)
+ * a twig (a branch thinner than half a voxel: a share of a voxel's wood, its density) is still drawn at
+ * least a voxel thick (models/voxelizer.js insideFn: minT), so the twigs of a crown took every voxel of it
+ * and its leaves and needles ('fill': only empty voxels) found hardly any left: a 6.5 m pine at 0.5 m had
+ * 9 voxels of needles (424 at 0.25 m) and was drawn as a bare pole (render/trees.js: a leaf card per leaf
+ * voxel). There the foliage is laid first and the twigs only where it left the voxels empty; the branches
+ * are drawn from the skeleton all the same. (Finer worlds as they were.)
+ */
+const COARSE = 0.4;
+function foliageOverTwigs(out, h) {
+  if (!(h >= COARSE) || !out?.prims) return out;
+  const twig = (q) => q.shape === 'capsule' && q.density < 1 && q.mode == null;
+  const leaf = (q) => q.mode === 'fill' && q.fill != null;
+  const twigs = out.prims.filter(twig);
+  if (!twigs.length) return out;
+  const rest = out.prims.filter((q) => !twig(q));
+  const lastLeaf = rest.findLastIndex(leaf);
+  // (the twigs after the foliage, where they were before it otherwise: what came after it stays after them)
+  out.prims = [...rest.slice(0, lastLeaf + 1), ...twigs.map((q) => ({ ...q, mode: 'fill' })), ...rest.slice(lastLeaf + 1)];
+  return out;
+}
+
+function growTree(p, { h, rng }) {
     // (older scenes used 'deciduous' / 'conifer')
     const kind = treeKind(p.species);
     const S = TREE_KINDS[kind];
@@ -193,8 +221,7 @@ export default {
     if (p.deadBranches > 0) deadBranches(p.deadBranches, tTop * 0.3, tTop * 0.85);
     ignite = { p: [0, tTop * 0.6, 0], radius: Math.max(0.3, h * 2), power: 20000 };
     return { prims, ignite, tree: tree() };
-  },
-};
+}
 
 const DEG = Math.PI / 180;
 

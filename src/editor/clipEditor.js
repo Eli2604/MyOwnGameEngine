@@ -106,8 +106,8 @@ function kit() {
 
 /** The new animation's form. */
 export function mountNewClip(el, o) {
-  const { mk, btn, text, select, field, slider } = kit();
-  const st = { name: '', label: '', group: 'Other', newGroup: '', from: 'blank', source: o.clips?.[0]?.[0] ?? 'idle', length: 1, loop: false };
+  const { mk, btn, text, select, field, slider, check } = kit();
+  const st = { name: '', label: '', group: 'Other', newGroup: '', from: 'blank', source: o.clips?.[0]?.[0] ?? 'idle', length: 1, loop: false, video: null, model: 'full', mirror: false, busy: false };
   const draw = () => {
     el.replaceChildren();
     el.append(mk('div', 'ov-group', '+ New animation'));
@@ -119,8 +119,20 @@ export function mountNewClip(el, o) {
       field('Group', select([...(o.groups?.() ?? GROUP_NAMES).map((g) => [g, g]), ['+', '+ A new group…']], st.group, (v) => ((st.group = v), draw()), 'nc_group')),
     );
     if (st.group === '+') box.append(text('New group', st.newGroup, (v) => (st.newGroup = v), 'nc_newGroup'));
-    box.append(field('Start from', select([['blank', 'Blank: the rest pose'], ['duplicate', 'A duplicate of a clip'], ['record', 'A recording of a clip (its poses as keys)']], st.from, (v) => ((st.from = v), draw()), 'nc_from')));
-    if (st.from !== 'blank') box.append(field('The clip', select(o.clips ?? [], st.source, (v) => (st.source = v), 'nc_source')));
+    box.append(field('Start from', select([['blank', 'Blank: the rest pose'], ['duplicate', 'A duplicate of a clip'], ['record', 'A recording of a clip (its poses as keys)'], ['video', 'Motion capture from a video']], st.from, (v) => ((st.from = v), draw()), 'nc_from')));
+    if (st.from === 'video') {
+      const file = document.createElement('input');
+      file.type = 'file';
+      file.accept = 'video/*,image/gif';
+      file.dataset.id = 'nc_video';
+      file.addEventListener('change', () => (st.video = file.files?.[0] ?? null));
+      box.append(
+        field('The video or animated GIF (one person, the whole body in view; at most 30 s)', file),
+        field('Tracking', select([['lite', 'Fast (lite model, 6 MB)'], ['full', 'Good (full model, 9 MB)'], ['heavy', 'Best (heavy model, 31 MB)']], st.model, (v) => (st.model = v), 'nc_model')),
+        check('Mirrored (a selfie or webcam picture)', st.mirror, (v) => (st.mirror = v), 'nc_mirror'),
+        mk('div', 'ae-read', 'MediaPipe (Apache-2.0) finds the person in each frame; the motion becomes keys over the rest pose, in place (no travel), the feet kept on the ground. Loaded from its CDN the first time.'),
+      );
+    } else if (st.from !== 'blank') box.append(field('The clip', select(o.clips ?? [], st.source, (v) => (st.source = v), 'nc_source')));
     if (st.from === 'blank')
       box.append(
         slider('Length (s)', { min: 0.2, max: 6, step: 0.05, value: st.length, id: 'nc_length' }, (v) => (st.length = v)),
@@ -130,8 +142,16 @@ export function mountNewClip(el, o) {
     const row = mk('div', 'ae-row');
     row.append(btn('Create and edit', () => {
       if (!st.name.trim()) return (msg.textContent = 'Give it a name');
+      if (st.from === 'video' && !st.video) return (msg.textContent = 'Pick a video');
+      if (st.busy) return;
       const group = st.group === '+' ? st.newGroup.trim() || 'Other' : st.group;
-      msg.textContent = o.create?.({ name: st.name.trim(), label: st.label.trim() || st.name.trim(), group, from: st.from, source: st.from === 'blank' ? null : st.source, length: st.from === 'blank' ? st.length : undefined, loop: st.from === 'blank' ? st.loop : undefined }) ?? '';
+      const video = st.from === 'video' ? { file: st.video, model: st.model, mirror: st.mirror, onProgress: (_, text) => (msg.textContent = text) } : undefined;
+      const r = o.create?.({ name: st.name.trim(), label: st.label.trim() || st.name.trim(), group, from: st.from, source: st.from === 'blank' || st.from === 'video' ? null : st.source, length: st.from === 'blank' ? st.length : undefined, loop: st.from === 'blank' ? st.loop : undefined, ...(video ? { video } : {}) });
+      // (a video: tracked first, its progress shown as it goes; the editor opens when the clip is made)
+      if (r && typeof r.then === 'function') {
+        st.busy = true;
+        r.then((m) => (msg.textContent = m ?? ''), (e) => (msg.textContent = e?.message ?? String(e))).finally(() => (st.busy = false));
+      } else msg.textContent = r ?? '';
     }, 'A clip of his own, keyed in the editor', 'big', 'nc_create'));
     box.append(row, msg);
   };

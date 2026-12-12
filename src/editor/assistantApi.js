@@ -29,6 +29,9 @@ import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assis
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
 import { objectMethods, objectPlans, objectTarget, objectPart, applyObject, OBJECT_LIBRARY } from './assistantObjects.js';
+import { generateMethods } from './assistantGenerate.js';
+import { libraryEntries, getEntry } from '../models/modelLibrary.js';
+import { importedParams, rigAnimalParams } from '../models/imported.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -453,7 +456,9 @@ export class AssistantApi {
     }
     const other = Object.keys(MODELS).filter((t) => !seen.has(t) && t !== 'imported' && t !== 'agentGroup' && hit(t)).map((t) => ({ type: t, label: MODELS[t].label }));
     if (other.length) groups.push({ group: 'Other', types: other });
-    return { groups };
+    // (the 📦 Objects library's: placeObject { object: name })
+    const objects = libraryEntries().filter((E) => E.shape && words.every((w) => `${E.name} ${(E.tags ?? []).join(' ')}`.toLowerCase().includes(w))).map((E) => ({ object: E.name, id: E.id, source: E.source }));
+    return { groups, ...(objects.length ? { objects: objects.slice(0, 60) } : {}) };
   }
   async listAgents() {
     const { ensureLibrary, describeAgent } = await import('../ai/agents.js');
@@ -714,8 +719,10 @@ const NOTE_COLOUR = { open: 0xffc040, question: 0x40a0ff, done: 0x40c060 };
  */
 AssistantApi.prototype.plans = {
   placeObject(a, T) {
+    if (a.object != null || a.type === 'imported') return this.placeLibraryObject(a, T);
+    if (!a.type) throw new Error('type (listObjectTypes) or object (a 📦 Objects library object).');
     const M = MODELS[a.type];
-    if (!M || a.type === 'imported') {
+    if (!M) {
       const near = nearTypes(a.type);
       throw new Error(`No object type "${a.type}". ${near.length ? `Did you mean ${near.map((t) => `"${t}" (${MODELS[t].label})`).join(', ')}? Use the type exactly as listObjectTypes gives it.` : 'listObjectTypes lists them (its query finds them by words).'}`);
     }
@@ -1023,4 +1030,24 @@ Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFi
 Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans, libraryFilePlans);
 // the 📦 Objects' tools (PLAN3 GE: editor/assistantObjects.js)
 Object.assign(AssistantApi.prototype, objectMethods);
+// the generation tools (FEAT-3, FEAT-4: editor/assistantGenerate.js): done when called
+Object.assign(AssistantApi.prototype, generateMethods);
+/** A 📦 Objects library object (its name or id) placed as + Add's "From 📦 Objects" does (placeObject { object }). */
+AssistantApi.prototype.placeLibraryObject = function (a, T) {
+  const w = String(a.object ?? a.params?.id ?? '').toLowerCase();
+  const all = libraryEntries().filter((E) => E.shape);
+  const E = getEntry(a.object ?? a.params?.id) ?? all.find((x) => x.name.toLowerCase() === w) ?? all.find((x) => x.name.toLowerCase().includes(w));
+  if (!E) throw new Error(`No object "${a.object ?? a.params?.id}" in the 📦 Objects library${all.length ? ` (${all.slice(0, 12).map((x) => x.name).join(', ')}${all.length > 12 ? '…' : ''})` : ' (it is empty, or its objects are still loading)'}.`);
+  const sc = a.scale ?? 1;
+  // (rigged: an animal with it as its body, objects/rigFit.js; else an imported object)
+  const rig = rigAnimalParams(E, sc);
+  const o = rig ? { type: 'animal', params: rig, x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0 } : { type: 'imported', params: importedParams(E, sc), x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0, ignite: false };
+  if (typeof a.y === 'number') o.y = r2(a.y);
+  const S = T.scene;
+  uniquifyPlaces(o, placeKeys(S));
+  S.objects.push(o);
+  const id = this.entries(S).findIndex((e) => e.node === o);
+  const [sx, sy, sz] = (E.shape.size ?? [1.2, 1.2, 1.2]).map((v) => v * sc);
+  return { summary: `Place 📦 ${E.name}${rig ? ` (rigged: an animal, moving as a ${rig.species})` : ''} at ${o.x}, ${o.z}${o.rotation ? `, turned ${o.rotation}°` : ''}${sc !== 1 ? `, scaled ${sc}` : ''}`, ghost: { box: [o.x, (typeof o.y === 'number' ? o.y : 0) + this.groundY(o.x, o.z) + sy / 2, o.z, sx, sy, sz], turn: o.rotation }, select: o, result: { id } };
+};
 Object.assign(AssistantApi.prototype.plans, objectPlans);

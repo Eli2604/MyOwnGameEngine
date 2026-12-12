@@ -55,7 +55,9 @@ export class DragonRig {
     // clicks on the dragon (before the soldiers' handler, which they never reach while the tab is open)
     const el = renderer.domElement;
     el.addEventListener('pointerdown', (ev) => (this.down = [ev.clientX, ev.clientY]), true);
-    el.addEventListener('pointerup', (ev) => this.active && (ev.stopImmediatePropagation(), this.click(ev)), true);
+    // (not stopped: the orbit controls hear their pointerup on the document; stopped here, a drag never ended
+    // and the next press was taken for a second finger. The stage's own click picks men only: rig/stage.js people())
+    el.addEventListener('pointerup', (ev) => this.active && this.click(ev), true);
   }
 
   /* ---------------- hit zones: a tube per zone, rebuilt from the pose every frame ---------------- */

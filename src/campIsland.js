@@ -51,6 +51,8 @@ export const HELIPAD_AT = at(-18, 13);
 export const GATE_AT = at(4, 0);
 /** The place inside the headquarters: its corridor with sprinklers (the old hallwaySprinklers scene). */
 export const HQ_PLACE = 'headquarters';
+/** The headquarters' footprint (m, along x and z): the building's, and its corridor place's world. */
+export const HQ_SIZE = { width: 14, depth: 8 };
 /** The top of the camp's pad (its voxels' top, zone frame): the patrol walks on it. */
 export const PAD_TOP = (Math.floor((H + T.seaLevel + T.pad) / H - 0.5) + 1) * H;
 const PANEL = [CAMP_AT[0] - 1.2, CAMP_AT[1] + 3.4]; // (models/droneCamp.js: its power panel)
@@ -126,7 +128,8 @@ export function campIslandZone() {
       { type: 'campPatrol', params: { count: 4, radius: 12.5, corners: 8, unit: 'Kilo' }, x: CAMP_AT[0], z: CAMP_AT[1], y: ON_PAD },
       // ---- the base round it
       // the headquarters north of the road, its door to the south; inside it the corridor (a place)
-      { ...onPad('hqBuilding', { width: 14, depth: 8, doorX: -3, doorTo: HQ_PLACE }, HQ_AT), children: [hqCorridorPlace(HQ_PLACE)] },
+      // (its corridor's world the building's footprint: its box in the overview on the building, models/militaryBase.js)
+      { ...onPad('hqBuilding', { ...HQ_SIZE, doorX: -3, doorTo: HQ_PLACE }, HQ_AT), children: [hqCorridorPlace(HQ_PLACE, HQ_SIZE)] },
       // the perimeter, the gate in its east wall (the booth north of the road), two sentries at it
       ...PERIMETER.map(wallRun),
       onPad('guardPost', { roadWidth: 6, side: '-z' }, GATE_AT),
@@ -171,7 +174,8 @@ export function campIslandZone() {
       { type: 'crate', params: { size: 1.0 }, x: at(-2.1, 0)[0], z: at(0, -19.4)[1], y: 'auto' },
       { type: 'crate', params: { size: 1.1 }, x: at(-3.0, 0)[0], z: at(0, -20.6)[1], y: 'auto' },
       // pines on the ridge's flanks, an oak by the landing, two crates of kit put down with you
-      { type: 'tree', params: { species: 'pine', height: 6.5, crownRadius: 1.7, seed: 31 }, x: CX + 12, z: CZ - 8, y: 'auto' },
+      // (the first on the ridge's east flank: at CX + 12 it stood on the gate's apron, the pad since padEast 0.2)
+      { type: 'tree', params: { species: 'pine', height: 6.5, crownRadius: 1.7, seed: 31 }, x: CX + 23.5, z: CZ - 4, y: 'auto' },
       { type: 'tree', params: { species: 'pine', height: 7, crownRadius: 1.8, seed: 32 }, x: CX + 20, z: CZ + 9, y: 'auto' },
       { type: 'tree', params: { species: 'pine', height: 5.5, crownRadius: 1.5, seed: 33 }, x: CX + 22, z: CZ - 15, y: 'auto' },
       { type: 'tree', params: { species: 'oak', height: 6, crownRadius: 2.4, seed: 34 }, x: CX + 44, z: CZ + 12, y: 'auto' },

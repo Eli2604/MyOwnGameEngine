@@ -21,8 +21,17 @@ import { PLACE } from './composite.js';
  */
 const thinOf = (h) => (m) => Math.min(1, Math.max(0.004, m / h));
 
-/** The corridor with sprinklers as a place inside the headquarters (the old Hallway with sprinklers scene). */
-export function hqCorridorPlace(key = 'headquarters') {
+/**
+ * The corridor with sprinklers as a place inside the headquarters (the old Hallway with sprinklers scene).
+ * Its world is the building's footprint (width x depth: hqBuilding's params), so its box in the overview
+ * lies on the building (models/composite.js placeAt: centred on the building's origin) and the corridor
+ * in it fits within the building's walls (12 m long by default, along x, centred).
+ */
+export function hqCorridorPlace(key = 'headquarters', { width = 14, depth = 8 } = {}) {
+  // (the hallway's footprint, models/hallway.js: the corridor 2 m wide, walls 0.2 m, the offices on +z)
+  const length = Math.max(4, Math.min(30, width - 2));
+  const roomDepth = Math.max(2, Math.min(3, depth - 3.2));
+  const span = [-1.2, 1.4 + roomDepth]; // (z from the corridor's centre line: its back wall, the offices' outer wall)
   return {
     type: PLACE,
     key,
@@ -30,7 +39,7 @@ export function hqCorridorPlace(key = 'headquarters') {
     label: 'HQ corridor (sprinklers)',
     indoor: true,
     exposure: 'indoor', // (no weather in an office corridor)
-    world: { size: [17, 4.2, 7.6], h: 0.1 },
+    world: { size: [width, 4.2, depth], h: 0.1 },
     weather: { ambient: 18, humidity: 0.5 },
     timeScale: 1,
     view: { camera: [1.2, 3.8, -1.5], walk: true },
@@ -38,7 +47,7 @@ export function hqCorridorPlace(key = 'headquarters') {
     y: 0,
     z: 0,
     // the gas pipe bursts after 20 s; the glass bulbs burst at 68 °C; the entrance door leads out ('..')
-    objects: [{ type: 'hallway', params: { sprinklers: true, exitTo: '..', exitLabel: 'Door: out to the base' }, x: 9.5, z: 2 }],
+    objects: [{ type: 'hallway', params: { length, roomDepth, sprinklers: true, exitTo: '..', exitLabel: 'Door: out to the base' }, x: width / 2, z: depth / 2 - (span[0] + span[1]) / 2 }],
   };
 }
 

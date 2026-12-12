@@ -156,10 +156,18 @@ export function drawTexturesUv(to, ctx) {
   }, 'Its uv made anew (one step of the undo); the seams marked in Edit part the smart one’s charts', 'objUnwrap'));
   to.append(uw);
   if (m.uv) {
-    const st = uvStretch(m);
-    to.append(mk('p', 'hint', `${islands(m).length} islands; stretch ${Number.isFinite(st) ? st.toFixed(2) : '–'} (0: none; View › UV checker shows it on the object).`));
+    const { islands: isl, stretch: st } = uvStats(m);
+    to.append(mk('p', 'hint', `${isl.length} islands; stretch ${Number.isFinite(st) ? st.toFixed(2) : '–'} (0: none; View › UV checker shows it on the object).`));
     to.append(uvEditor(ctx, k));
   }
+}
+
+// (its islands and stretch, once a mesh: a model made from a photo has 100 000 faces and more)
+const UV_STATS = new WeakMap();
+function uvStats(m) {
+  let s = UV_STATS.get(m);
+  if (!s) UV_STATS.set(m, (s = { islands: islands(m), stretch: uvStretch(m) }));
+  return s;
 }
 
 /** The uv editor: the islands over the ★ region's base colour (or a checker); pick, drag, wheel, turn. */
@@ -178,7 +186,7 @@ function uvEditor(ctx, k) {
   st.drag = null;
   const g = c.getContext?.('2d');
   const m0 = () => ctx.doc().mesh;
-  const I = () => (st.list ??= islands(m0()));
+  const I = () => (st.list ??= uvStats(m0()).islands);
   let img = null;
   const T = m0().regions[k]?.map;
   if (T?.data && typeof Image !== 'undefined' && typeof URL !== 'undefined') {
@@ -217,15 +225,20 @@ function uvEditor(ctx, k) {
     for (const pass of [0, 1]) {
       g.strokeStyle = pass ? '#ff9a4a' : 'rgba(230,235,240,.55)';
       g.beginPath();
-      for (let t = 0; t < m.idx.length / 3; t++) {
-        if (!!selSet?.has(t) !== !!pass) continue;
-        if (m.reg[t] !== k && !pass) continue;
-        const p = [0, 1, 2].map((q) => toPx(uv[m.idx[t * 3 + q] * 2], uv[m.idx[t * 3 + q] * 2 + 1]));
-        g.moveTo(...p[0]);
-        g.lineTo(...p[1]);
-        g.lineTo(...p[2]);
+      // (no arrays made per face: a photo's model has 100 000 and more)
+      const [vx, vy, vs] = st.view;
+      const sx = S / vs;
+      const X = (i) => (uv[i * 2] - vx) * sx, Y = (i) => S - (uv[i * 2 + 1] - vy) * sx;
+      const faces = pass ? (selSet ?? []) : null;
+      const one = (t) => {
+        const a = m.idx[t * 3], b = m.idx[t * 3 + 1], c = m.idx[t * 3 + 2];
+        g.moveTo(X(a), Y(a));
+        g.lineTo(X(b), Y(b));
+        g.lineTo(X(c), Y(c));
         g.closePath();
-      }
+      };
+      if (pass) for (const t of faces) one(t);
+      else for (let t = 0; t < m.idx.length / 3; t++) if (m.reg[t] === k && !selSet?.has(t)) one(t);
       g.stroke();
     }
   }
@@ -299,7 +312,8 @@ function uvEditor(ctx, k) {
   );
   box.append(tools);
   fit();
-  draw();
+  // (after the panel is shown: a big mesh's faces take a moment to draw)
+  (globalThis.requestAnimationFrame ?? ((f) => f()))(() => draw());
   return box;
 }
 function btnOf(text, fn, id) {

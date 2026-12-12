@@ -390,6 +390,7 @@ export class View {
     this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
     this.doors = new DoorRenderer(this.root); // doors drawn as doors
     this.trees = new TreeRenderer(this.root); // trees: bark and leaves
+    this.props.windU = this.trees.windU; // (objects of the library that sway in it: render/statue.js)
     this.volcanoes = new VolcanoRenderer(this.root); // volcanoes: basalt cones, glowing craters
     this.waterworks = new WaterworksRenderer(this.root); // waterfalls, rivers, water wheels (sim/river.js)
     this.waterForceR = new WaterForceRenderer(this.root, this.waterworks); // buckets, butts and troughs with their water, spouts' streams, sluice gates (sim/waterForce.js)

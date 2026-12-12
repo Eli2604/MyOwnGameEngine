@@ -1,6 +1,7 @@
 import { SPECIES } from '../models/animal.js';
 import { steerAlong, profileOf } from '../sim/nav.js';
 import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES } from './groups.js';
+import { newMorale, stepMorale } from './groupMorale.js';
 import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot, slotWorld } from './formations.js';
 
 /**
@@ -312,12 +313,21 @@ function next(w, n, order) {
 
 /** Fleeing from threats: alarmed when a threat comes within `at` of any of them; calm again `to` m off. */
 function flee(w, M, dt) {
-  const F = w.group.behaviour.flee;
-  if (!F.on || !w.threat) return void (w.alarm = false);
+  const F = w.group.behaviour.flee, Mo = w.group.behaviour.morale;
+  if (!w.threat) return void (w.alarm = false);
   const near = Math.min(...M.map((m) => len2(m.p[0] - w.threat[0], m.p[2] - w.threat[1])));
-  if (!w.alarm && near < F.at) w.alarm = true;
-  else if (w.alarm && near > F.to) w.alarm = false;
-  if (!w.alarm || w.group.behaviour.mode === 'flock') return w.alarm;
+  // its morale (ai/groupMorale.js): under fire the nearer the threat (within half again its alarm distance); quiet, back up
+  if (Mo?.on) {
+    w.morale ??= newMorale(Mo);
+    stepMorale(w.morale, Mo, { fire: Math.max(0, 1 - near / Math.max(4, F.at * 1.5)), size: M.length }, dt);
+  }
+  // (broken: they flee whatever the switch, until they rally)
+  const broken = w.morale?.state === 'fleeing';
+  if (!F.on && !broken) return void (w.alarm = false);
+  if (broken) w.alarm = true;
+  else if (!w.alarm && F.on && near < F.at) w.alarm = true;
+  else if (w.alarm && (near > F.to || !F.on)) w.alarm = false;
+  if (!w.alarm || (w.group.behaviour.mode === 'flock' && !broken)) return w.alarm;
   // (together: away from the threat, along the group's own heading, a body's length apart)
   const C = centre(M);
   const dx = C.x - w.threat[0], dz = C.z - w.threat[1], d = Math.max(0.5, len2(dx, dz));

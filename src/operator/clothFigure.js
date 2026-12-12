@@ -34,6 +34,9 @@ import { patchShader } from '../render/shaderPatch.js';
  *    skinMasks) over the regions it covers: wet darkens, glosses, makes it heavier and clinging to
  *    him (pulled in towards his skin); snow lies white on what faces up.
  *  - **Gloves**: his gloved hands (the soldier's), not a mesh of their own.
+ *  - **Pulled at** (the Rig's ✋ Pull the cloth: setPull, grab, drag, letGo): every garment live close
+ *    up (all but its pinned edges and the shoes), a vertex held by the mouse and the cloth round it
+ *    following, tethered to his skin; let go, it falls back.
  *
  *   attachCloth(fig, looks, loadAnat) → fig.cloth (a ClothRig) or null
  *   prefetchAnat(loadAnat), anatReady()  the bare body sculpted ahead (the scene's figures loading)
@@ -263,6 +266,50 @@ export class ClothRig {
     this.gloves = false;
     this.kit = 0; // m: how far his carrier is pushed out
     this.on = true; // (the Rig's sculpt mode hides them on its Body tab)
+    this.pull = false; // (the Rig's ✋ Pull the cloth: every garment live, close up)
+    this.tier = null; // (a fixed rung of the cloth's ladder: the Rig's pull; else the quality's)
+    this.grabbed = null;
+  }
+  /** Every garment live close up, to be pulled at (the Rig), or back to the quality's ladder. */
+  setPull(on) {
+    on = !!on;
+    if (on === this.pull) return this;
+    this.letGo();
+    this.pull = on;
+    this.tier = on ? 2 : null;
+    this.force = on ? 0 : null;
+    for (const it of this.items) {
+      if (it.liveMesh) it.liveMesh.visible = false;
+      it.sim = it.cutter ?? (it.D.live.some((x) => x > 0) || (on && !it.g.shell) ? null : false);
+      it.simOn = false;
+    }
+    this.mode = null;
+    return this;
+  }
+  /** The live cloth nearest a world ray (o, d: [x, y, z], d unit) → a handle { it, v, t } or null. */
+  grab(o, d, r = 0.06) {
+    let best = null;
+    for (const it of this.items) {
+      if (!it.sim || !it.liveMesh?.visible) continue;
+      const h = it.sim.nearest(o, d, r);
+      if (h && (!best || h.t < best.t)) best = { it, v: h.v, t: h.t };
+    }
+    if (best) {
+      const P = best.it.sim.pos;
+      best.it.sim.hold(best.v, [P[best.v * 3], P[best.v * 3 + 1], P[best.v * 3 + 2]]);
+      this.grabbed = best;
+    }
+    return best;
+  }
+  /** The held cloth to p (world). */
+  drag(p, h = this.grabbed) {
+    h?.it.sim?.hold(h.v, p);
+  }
+  /** Let go of what is held. */
+  letGo() {
+    const h = this.grabbed;
+    this.grabbed = null;
+    h?.it.sim?.release?.(h.v);
   }
   /** His clothes (normalized) on his build (his body's layers): drapes taken or made, meshes made. */
   set(cloth, B = null) {
@@ -297,7 +344,7 @@ export class ClothRig {
       m.bind(this.fig.skel, IDENT);
       const parts = new Set(g.shell ? ['feet'] : g.panels.map((p) => p.part));
       const wx = [...new Set([...parts].flatMap((p) => PART_WX[p] ?? []))];
-      this.items.push({ g, D, mesh: m, liveMesh: null, sim: D.live.some((x) => x > 0) ? null : false, mat, wx });
+      this.items.push({ g, D, mesh: m, liveMesh: null, sim: D.live.some((x) => x > 0) || (this.pull && !g.shell) ? null : false, mat, wx });
     });
     this.bareOn();
     this.mode = null;
@@ -362,6 +409,7 @@ export class ClothRig {
     }
   }
   clear() {
+    this.grabbed = null;
     for (const it of this.items) {
       it.mesh.parent?.remove(it.mesh);
       it.liveMesh?.parent?.remove(it.liveMesh);
@@ -403,7 +451,7 @@ export class ClothRig {
     // not yet bare: his old painted clothes, no garments; far (his low meshes, render/people.js level 1): the painted
     // clothes and his loose garments baked over them ('far': a robe stays a robe, it was the outfit's low-poly cone)
     // (capped by his rung of the ladder, render/people.js rungAllows: simulated at the close rung only, skinned past it)
-    const L = clothLod(Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), this.distance(), LIVE.clothNear ?? 4);
+    const L = clothLod(this.tier ?? Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), this.distance(), LIVE.clothNear ?? 4);
     const mode = !bare || !this.on ? 'painted' : !fig.detail ? (this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
     if (mode !== this.mode) {
       this.mode = mode;
@@ -440,7 +488,7 @@ export class ClothRig {
   stepLive(it, dt, L) {
     const fig = this.fig;
     const D = it.D;
-    if (!it.sim) it.sim = it.cutter ?? new LiveCloth(D); // (one that a blade has already been through: sim/clothCut.js)
+    if (!it.sim) it.sim = it.cutter ?? new LiveCloth(D, { all: this.pull && !it.g.shell }); // (one that a blade has already been through: sim/clothCut.js)
     if (!it.liveMesh) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));

@@ -26,7 +26,7 @@
  * No three.js here, only the DOM (the tests drive it with test/fakeDom.js).
  */
 import { setOverlayModule } from '../ui/overlay.js';
-import { panesOf, setPane, hideAllPanes, resetPanes, onPanes, layoutPanes } from '../ui/panes.js';
+import { panesOf, setPane, hideAllPanes, resetPanes, onPanes, layoutPanes, viewOptionsOf } from '../ui/panes.js';
 
 /** The modules, in the bar's order. */
 export const MODULES = [
@@ -166,6 +166,19 @@ export class TopBar {
     reset.title = 'Every pane of this module shown, as at first';
     reset.addEventListener('click', () => (resetPanes(key), this.drawView()));
     m.append(make('hr'), hideAll, reset);
+    // the module's display options (not panes: how its view is drawn), e.g. 📦 Objects' shaded, wireframe…
+    for (const G of viewOptionsOf(key)) {
+      m.append(make('hr'), make('h4', null, G.title));
+      for (const it of G.items ?? []) {
+        const b = make('button', `viewOpt${it.on ? ' on' : ''}`);
+        b.dataset.viewOpt = it.key;
+        b.setAttribute('role', 'menuitemradio');
+        b.setAttribute('aria-checked', String(!!it.on));
+        b.append(make('span', 'tick', it.on ? '●' : ''), make('span', null, ` ${it.label}`), it.hint ? make('span', 'key', ` ${it.hint}`) : null);
+        b.addEventListener('click', () => (it.select(), this.drawView()));
+        m.append(b);
+      }
+    }
   }
 
   /** The second row's container of a module's tools (where its panels put their buttons). */

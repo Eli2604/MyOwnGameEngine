@@ -57,6 +57,36 @@ test('+ New animation: on the animations overlay; the form makes it from blank, 
   N.overlay.close();
 });
 
+test('+ New animation from a video (FEAT-3): a video first; its options passed; the tracking’s messages shown as it goes', async () => {
+  const made = [];
+  let progress = null;
+  const N = openNewClip({ name: 'S1' }, { clips: [['walk', 'Walk']], create: (s) => (made.push(s), (progress = s.video.onProgress), new Promise((res) => setTimeout(() => res('Made from 40 of 42 frames'), 5))) });
+  input('[data-id="nc_name"]', 'Cartwheel');
+  change('[data-id="nc_from"]', 'video');
+  q('[data-id="nc_create"]').click();
+  assert.equal(made.length, 0, 'a video first');
+  const f = q('[data-id="nc_video"]');
+  assert.ok(f && f.type === 'file');
+  f.files = [{ name: 'cartwheel.mp4' }];
+  f.dispatch('change');
+  change('[data-id="nc_model"]', 'heavy');
+  change('[data-id="nc_mirror"]', true);
+  q('[data-id="nc_create"]').click();
+  assert.equal(made.length, 1);
+  assert.equal(made[0].from, 'video');
+  assert.equal(made[0].source, null);
+  assert.equal(made[0].video.file.name, 'cartwheel.mp4');
+  assert.equal(made[0].video.model, 'heavy');
+  assert.equal(made[0].video.mirror, true);
+  progress(0.5, 'Tracking: frame 21 of 42');
+  assert.match(body().textContent, /frame 21 of 42/);
+  q('[data-id="nc_create"]').click();
+  assert.equal(made.length, 1, 'not again while it runs');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.match(body().textContent, /Made from 40 of 42 frames/);
+  N.overlay.close();
+});
+
 test('the new animation’s editor: keys, root, IK, pose tools, events, needs, the skill tree, save', () => {
   const c = newClip({ name: 'Palm strike', group: 'Close combat', length: 1 });
   installCustom({ clips: {} });

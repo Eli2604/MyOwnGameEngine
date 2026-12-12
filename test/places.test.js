@@ -133,7 +133,8 @@ test('the hallway with sprinklers is the corridor inside the headquarters of the
   assert.equal(zd.within, 'camp', 'inside a building of the camp island');
   assert.ok(sc.zones.camp.objects.some((o) => o.type === 'hqBuilding' && o.params.doorTo === 'headquarters' && o.children?.includes(zd)));
   // the old scene's corridor, air and view
-  assert.deepEqual(zd.world, { size: [17, 4.2, 7.6], h: 0.1 });
+  // (its world the building's footprint: the place fits the headquarters it is in, test/campIsland.test.js)
+  assert.deepEqual(zd.world, { size: [14, 4.2, 8], h: 0.1 });
   assert.equal(zd.exposure, 'indoor');
   assert.equal(zd.timeScale, 1);
   const hallway = zd.objects.find((o) => o.type === 'hallway');

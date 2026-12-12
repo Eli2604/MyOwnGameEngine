@@ -31,8 +31,11 @@ at the top has two levels (`src/editor/topBar.js`):
   **🦴 Rig: <object> ▾**, **👥 Groups: <group> ▾**, **📦 Objects: <object> ▾**, **📖 Story: <storyline> ▾**. A click on a module's name makes it active
   (the Scene comes back in the mode it was in); its selection (▾) opens the module's picker: the
   Scene's (save, version history, export / import JSON, a new empty scene, what you saved, every
-  scenario), the Rig's characters and vehicles (and *+ Place* it in Edit world), the groups (by heading; *+ New
-  group…*, Duplicate, Rename, Delete, *+ Place*), the objects (by heading, a search; *+ New object…*, Duplicate, Rename, Delete, *+ Place*), the Story's storylines (and a new one). Esc or a click elsewhere closes it.
+  scenario); for the Rig, the Groups, the Objects and the Story, their File section (New…, Open… Ctrl+O,
+  Export, Import) and *+ Place*. The items themselves are not listed there: File › Open… lists and searches
+  them (the Rig's: its agents, and its rig objects, every dog breed, species and stand-in vehicle, the rigged
+  objects). The item shown's ⧉ Duplicate, ✎ Rename…, 🗑 Delete… head the module's second row (editor.js `libActs`).
+  Esc or a click elsewhere closes it.
 - **The second row**: the active module's tools. Scene: ▶ Play · ✎ Edit world · ⛰ Terrain ·
   ◇ Patrols · 🎬 Movie. Rig: its sections (Agent, Skills, Gear & loadout, Clips, Hit zones for a
   human or a squad; one section for the others), the stage's figures on the right. Groups: Members ·
@@ -1194,13 +1197,12 @@ scene to scene lights only the stand-ins under the scene it draws; the stage fre
 The Rig makes **named agents** (ai/agents.js): a foot soldier, a knight, a sniper, a medic… all of
 the human kind, each with his own skill tree, gear, hair, clothes, skin and build.
 
-**The picker.** The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) lists the agent
-library by kind (`agentMenu`): **Humans** (Foot soldier, Sniper, Knight, Samurai, Medic, Officer,
-Civilian, Rifleman, and the user's own), **Dogs** (Rex), **Animals** (Alley cat), **Vehicles** (Jeep);
-then **+ New agent…** (rig/agentPanel.js `openNewAgent`: its name, then its kind and what it starts
-from: blank, a preset of that kind, a copy of one in the library), **Duplicate**, **Rename…** and
-**Delete…** of the agent picked; then the other rig objects (a squad, the dragon, the phoenix, a
-car, a jet, a boat, the helicopter…). The library is seeded once with the presets
+**The picker.** The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File section
+(**New agent…**: rig/agentPanel.js `openNewAgent`, its name, then its kind and what it starts from; **Open…**:
+the agent library by kind, searched, and after it the other rig objects (a squad, the dragon, the phoenix, a
+car, a jet, a boat, the helicopter…), every dog breed, species and stand-in vehicle and the rigged objects
+(libraryFileMenu.js `rigOthers`, `openRig`); Export, Import). **⧉ Duplicate**, **✎ Rename…** and **🗑 Delete…**
+of the agent shown head the Rig's second row. The library is seeded once with the presets
 (`ensureLibrary`, `AGENT_PRESETS`); one deleted is not put back.
 
 Picking an agent loads its whole definition onto the Rig's figure (rig/stage.js `applyAgent`): what
@@ -1220,7 +1222,46 @@ agent**.
 **The sections** (the bar's second row, per kind of agent: rig/agentPanel.js `sectionsFor`):
 
 - a human: **Agent** · **Looks** · **Body** · **Skills** · **Gear & loadout** · **Clips** · **Hit zones**;
-- a dog: Agent · Looks · Skills · Clips; an animal or a vehicle: Agent · Looks · Clips.
+- a dog, an animal or a vehicle: Agent · Looks · Skills · Clips, on a **stand-in** of its own (rig/standIn.js): the
+  men hidden and the camera on it; its figure as the world builds it (render/dogs.js, render/animals.js, a fitted
+  library body such as the camel; rig/vehicleMeshes.js, suvMesh.js, tankMesh.js, motorcycleMesh.js). **Clips**: the same
+  🎬 Animations panel as a human's (rig/overlays.js `openAnimsOverlay`), with its kind's cards (editor/animations.js
+  `animationGroups`; a hoofed beast's and a rigged object's: stand, gaits, graze, alert, lie, jump, rear), played on it on the spot (gaits on a treadmill at their speed,
+  a vehicle's wheels and body); ▶ / ⏸. **Skills**: a dog's sliders; an animal's instincts (its species': sight,
+  hearing, nose, alert and flee distances, speed, bite); a vehicle's crew seats (ai/crewSkills.js `vehiclePosts`).
+  Edit world's dogs, animals, SUVs, tanks and motorbikes open the Rig on theirs (rig/objects.js `STAND_IN_TYPES`:
+  the library's agent like it, else it as it is).
+
+The Rig's rigged objects of 📦 Objects (a camel made from a photo) are in its Object drop-down
+(rig/objects.js `rigTargetForEntry`), on a stand-in with their own skinned body. Every object on the Rig's stage
+turns, pans and zooms with the same buttons (the dragon's, phoenix's, helicopter's and vehicles' clicks no longer
+swallow the pointerup the orbit ends its drag on).
+
+**🦴 Keys: any creature's moves by keys and IK** (rig/beastClips.js, rig/beastClipPanel.js). A dog or an
+animal on a stand-in (a camel, a horse, a cat, a shepherd) has **🦴 Bones** (its skeleton drawn over it) and
+**🦴 Keys…** beside its ▶ Play. Its bones are whatever its figure has (`bonesOf`: a skinned beast's skeleton,
+or a jointed figure's body, neck, head, jaw, legs and tail), its IK handles found from them (`ikHandles`:
+each foot on its leg, the head on its neck, the tail's tip, the body moved). Start from any of its moves,
+baked into keys (`bakeClip`: a gait over one stride, an act over its own time, a key every 0.1 s), or from
+it standing; drag an orange ball (its chain follows: CCD, `ikChain`), the green one (its body), or click a
+bone line to turn it: every change keys the frame shown. The timeline: the frame (a slider), its keys, ◀ ▶,
+▶ play, + Key / ✕ Key, its length, looped or once. **💾 Save** under one of its moves' ids plays the keys in
+place of the built-in move, in the Rig and in the world (render/animals.js `poseAnimal`, render/dogs.js
+`poseDog` read `clipFor`); a new id is a move of its own (▶ under its animations). **↺ Built-in again**
+removes it. Kept in this browser (`fireSim.beastClips`) by its body's entry, its species or its breed.
+
+**✋ Pull the cloth** (Animations › beside Damage on click; operator/clothFigure.js `setPull`, `grab`, `drag`,
+`letGo`; sim/clothDrape.js `LiveCloth { all }`, `hold`, `release`, `nearest`). His clothes by pattern are
+simulated close up, every garment (all but its pinned edges and the shoes), whatever the quality; drag a
+garment with the mouse and it follows the hand, no further than its tether to his skin, the cloth round it
+pulled along; let go and it falls back (a fitted garment eases back onto him, a cape swings). His clothes go on
+moving while the transport holds his pose. With no garments cut by pattern, it says where to add them (Agent ›
+Looks › 👕 Garments by pattern…).
+
+The Rig opens held: the figure stands at its clip's first frame until ▶ or a clip is picked (nothing plays by itself).
+The clip transport and the Force box under the view are panes (ui/panes.js: ⠿ to move them to an edge or to float, ✕
+to fold); the docked overlays (🎬 Animations, the skill tree, the clip editors) move by their header and resize by
+their corner, kept per kind (ui/overlay.js, localStorage `fireSim.overlayBox`; double-click the header: back).
 
 1. **Agent**: name (renamed in the library), kind (`KINDS`), notes; the autosave's state; 🪖 Squad designer…; a human's
    **Voice**; and a human's **Kit** (rig/agentKitPanel.js `mountKitSection`, PLAN3 EV; the help topic `editor-agentKit`):
@@ -2061,8 +2102,8 @@ panel in the right dock, the sections in the bar's second row (**Shape · Edit �
 Textures & UV · Physics · Import/Export · Place**), the view framed between the docks: the object on a
 floor with a 10 cm grid. **View** (a menu over the stage, or **Z** then **1–8**; remembered,
 `fireSim.objects.view`; src/objects/stageTools.js): shaded, wireframe, shaded + wireframe, x-ray, flat
-colours per region, normals, clay (a matcap), uv checker. The left button sculpts or paints (in Sculpt and Materials), the right turns the view, the
-middle pans, the wheel zooms; Shift smooths, Ctrl turns push into pull (mask into unmask, inflate
+colours per region, normals, clay (a matcap), uv checker. The left button sculpts or paints on the object (in Sculpt and Materials), picks in Edit; a left drag off it turns the view (as in the Rig and the Groups), the right pans, the
+middle and the wheel zoom; Shift smooths, Ctrl turns push into pull (mask into unmask, inflate
 into pinch); Ctrl+Z / Ctrl+Y undo and redo. The brush is a ring on the surface (its mirror fainter).
 Every change is saved a moment later (its `.glb`, its shape, its picture; `rev` bumped so the world's
 drawn mesh is read again).

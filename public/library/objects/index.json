@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.projectObjects",
+ "version": 1,
+ "items": [
+  {
+   "id": "camel-mn0xsf",
+   "name": "Camel",
+   "rev": 0,
+   "savedAt": "2026-12-12T15:20:22.719Z",
+   "files": [
+    "Camel.glb"
+   ],
+   "thumb": "thumb.png"
+  }
+ ]
+}

@@ -26,18 +26,24 @@
  *                                         primitive, a voxel block, a scan, a photo); its source then
  *                                         'designed', 'scan' or 'photo' (an imported file: 'imported')
  *     rev                                 bumped when its mesh changes (the drawn meshes' cache)
+ *     savedAt                             when it was saved to the project (objects/projectLibrary.js)
+ *     rig                                 a skeleton fitted to it ({ kind: 'quadruped', species, bones, … }:
+ *                                         objects/rigFit.js); wind: how it sways (objects/wind.js); a part's wind: 'trunk' | 'leaves'
  *   }
  *
  * The entries the world knows are registered here (registerEntries): models/imported.js builds an
  * object from its entry by id, synchronously, as every model builds. This file runs in node too.
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
+import { normalizeWind } from '../objects/wind.js';
+import { normalizeRig } from '../objects/rigFit.js';
+import { normalizePhys, normalizeKind } from '../objects/partPhysics.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
 
 /** The sim materials a part may be, with what they are (the object editor's choice). */
-export const PART_MATERIALS = ['wood', 'oak', 'pine', 'plastic', 'rubber', 'foam', 'fabric', 'cotton', 'polyester', 'paper', 'wax', 'steel', 'aluminium', 'copper', 'brass', 'glass', 'ceramic', 'stone', 'sandstone', 'concrete', 'brick', 'plaster'].filter((m) => MAT[m] != null);
+export const PART_MATERIALS = ['wood', 'oak', 'pine', 'plastic', 'rubber', 'foam', 'fabric', 'cotton', 'polyester', 'paper', 'wax', 'steel', 'aluminium', 'copper', 'brass', 'glass', 'ceramic', 'stone', 'sandstone', 'concrete', 'brick', 'plaster', 'skin', 'bone'].filter((m) => MAT[m] != null);
 
 export const COLLISION_MODES = { box: 'A box (its mesh drawn over it)', hull: 'Its convex hull', voxels: 'Voxelised from the mesh' };
 export const UP_AXES = ['y', 'z', 'x', '-y', '-z', '-x'];
@@ -51,6 +57,8 @@ const BY_NAME = [
   [/brass|bronze|gold/, 'brass'],
   [/steel|iron|metal|chrome|bolt|screw|nail|hinge|blade|wire|pipe|rim\b|barrel_metal|drum/, 'steel'],
   [/rubber|tyre|tire/, 'rubber'],
+  [/\bskin|flesh|\bhide\b/, 'skin'], // (not 'body', 'leg', 'arm': a car's body, a table's legs)
+  [/\bbone|skull|skeleton|rib\b/, 'bone'],
   [/foam|sponge|mattress/, 'foam'],
   [/cotton|towel|sheet|linen/, 'cotton'],
   [/fabric|cloth|cushion|curtain|sofa|couch|pillow|textile|upholst|carpet|rug/, 'fabric'],
@@ -122,15 +130,26 @@ export function normalizeEntry(e = {}) {
       pivot: t.pivot === 'origin' ? 'origin' : 'base',
     },
     collision: { mode: COLLISION_MODES[c.mode] ? c.mode : 'voxels', cell: Number.isFinite(c.cell) && c.cell > 0 ? c.cell : 0.05 },
-    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}), ...(Array.isArray(p.layers) && p.layers.length ? { layers: p.layers } : {}) })) : [],
+    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}), ...(Array.isArray(p.layers) && p.layers.length ? { layers: p.layers } : {}), ...(WIND_KINDS.includes(p.wind) ? { wind: p.wind } : {}), ...(normalizePhys(p.phys) ? { phys: normalizePhys(p.phys) } : {}) })) : [],
     kg: Number.isFinite(e.kg) && e.kg > 0 ? e.kg : null,
     shape: e.shape ?? null,
     thumb: e.thumb ?? null,
     ...(e.category ? { category: String(e.category).slice(0, 40) } : {}),
     ...(e.design ? { design: e.design } : {}),
     rev: Number.isFinite(e.rev) ? e.rev : 0,
+    // (saved to the project: when; objects/projectLibrary.js)
+    ...(typeof e.savedAt === 'string' ? { savedAt: e.savedAt } : {}),
+    // (rigged: the skeleton fitted to it and how it moves; objects/rigFit.js)
+    ...(normalizeRig(e.rig) ? { rig: normalizeRig(e.rig) } : {}),
+    // (what it is: a plant, a vehicle…; its parts' roles and forces, objects/partPhysics.js)
+    ...(normalizeKind(e.kind) ? { kind: e.kind } : {}),
+    // (it sways in the wind: objects/wind.js)
+    ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
   };
 }
+
+/** How a part moves in the wind (a part's wind): its trunk bends, its leaves flutter (render/statue.js). */
+export const WIND_KINDS = ['trunk', 'leaves'];
 
 /* ---------------- the registry: what the world can build ---------------- */
 

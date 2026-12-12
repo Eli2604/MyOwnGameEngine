@@ -125,7 +125,7 @@ flowchart LR
 - **Not usable:** GVHMR (non-commercial licence); WHAM (MIT code, but it needs the SMPL body model,
   whose licence forbids commercial use).
 
-## 3D models from a photo or text (FEAT-4, was TODO 49): an outside GPU service
+## 3D models from a photo or text (FEAT-4, was TODO 49): a local GPU service
 
 ```mermaid
 sequenceDiagram
@@ -145,11 +145,21 @@ sequenceDiagram
 ```
 
 - **TRELLIS.2** (Microsoft, MIT code and weights): one image → mesh with PBR materials; also textures an
-  existing mesh from a reference image. Needs Linux and an NVIDIA GPU with at least 24 GB, so it cannot
-  run on the laptop: it runs on a GPU machine or a cloud GPU of the user's own.
-- **Lighter fallbacks:** TripoSR (MIT, about 6 GB) and InstantMesh (Apache-2.0), lower quality.
-- **UniRig** (MIT, at least 8 GB NVIDIA): predicts the skeleton; its skinning model may not be released
-  yet, so the engine's own skinning fills in.
+  existing mesh from reference images. The reference code needs Linux and an NVIDIA GPU with 24 GB; on the
+  laptop (AMD Radeon 780M, Windows) it runs through **[trellis.cpp](https://github.com/pwilkin/trellis.cpp)**
+  (MIT; a C++/GGML port, no Python; Windows binaries for Vulkan, ROCm and CUDA). Its `trellis-server` is the
+  GPU service of the diagram: `POST /generate` (release v0.8.1; `/jobs` on its main branch) with an image, resolution 512/1024/1536, seed,
+  face target → a GLB (UV-textured, PBR: base colour, metal-roughness, normal
+  map). Weights: [ilintar/trellis2-gguf](https://huggingface.co/ilintar/trellis2-gguf), the q4 set (6.6 GB;
+  q8 11 GB, full 16.5 GB). Its image encoder, DINOv3, is under Meta's own licence (to check before a generated
+  model ships); BiRefNet (background removal) is MIT. Reported: 6–12 min at 1024 on a Strix Halo iGPU;
+  [trellis2-consumer](https://github.com/4lbi3/trellis2-consumer) (Python, Linux/WSL2 + ROCm only for AMD)
+  measured 3–11 min on a 780M. Setup and the test on this laptop: [local-3d-generation.md](local-3d-generation.md).
+- **Fallbacks:** TripoSR (MIT; PyTorch on the CPU, about a minute, vertex colours) and InstantMesh
+  (Apache-2.0), lower quality.
+- **UniRig** (MIT): predicts the skeleton, but only on NVIDIA (spconv, flash-attn, torch_scatter: no AMD or
+  CPU route found, 2026-12-12). So the skeleton is fitted by the engine itself (a humanoid: our skeleton
+  placed in the mesh by its silhouette and cross-sections) and skinned by ours.
 - **Text to 3D:** TRELLIS.2 takes images only; a text-to-image model goes first (its licence to be checked
   when chosen).
 - **Not usable:** Hunyuan3D (Tencent's licence excludes the EU, the UK and South Korea).

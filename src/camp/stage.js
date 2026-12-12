@@ -634,6 +634,7 @@ export function mountCamp(root, opts = {}) {
     for (const m of camRT) m.rt.dispose();
     controls.dispose();
     renderer.dispose();
+    if (renderer.domElement?.dataset) renderer.domElement.dataset.released = '1'; // (ui/pageLife.js watchGpuContext: on purpose)
     renderer.forceContextLoss();
     root.innerHTML = '';
     root.classList.remove('campst');

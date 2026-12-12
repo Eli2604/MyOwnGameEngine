@@ -5,12 +5,14 @@ import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { lod as detail } from './lod.js';
 import { buildBeast, poseBeast } from './beasts.js';
+import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { cullStatic, cullDynamic, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CREATURE_WX } from './furShade.js';
+import { bonesOf, clipFor, sampleClip, applyPose } from '../rig/beastClips.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -402,7 +404,18 @@ function buildSmall(sp, coatName, size) {
 }
 
 export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
+  const F = buildAnimalFig(species, coat, size, a);
+  // (its clips by keys, made in the Rig: rig/beastClips.js; kept under its body's entry or its species, its rest held)
+  F.clipKey ??= F.fitted ? 'entry:' + F.fitted : 'species:' + species;
+  F.species ??= species;
+  bonesOf(F);
+  return F;
+}
+function buildAnimalFig(species, coat, size, a) {
   const S = SPECIES[species] ?? SPECIES.cat;
+  // (a body of its own: a rigged object of the library, a camel; render/fittedBeast.js)
+  const E = S.kind === 'ungulate' ? fittedEntry(a) : null;
+  if (E) return buildFittedBeast(E, species, size, a);
   // (the hoofed and the fox: skinned bodies, render/beasts.js)
   if (S.kind === 'ungulate' || S.kind === 'fox') return buildBeast(species, coat, size, a);
   if (S.kind === 'mouse') return buildMouse(coat, size);
@@ -453,6 +466,12 @@ function swingLegs(F, gait, amp, sm = 1) {
 
 /** Pose figure F for animal a (its anim, speed, pitch) at time t (dt since the last). */
 export function poseAnimal(F, a, t, dt) {
+  poseAnimalBy(F, a, t, dt);
+  // (a clip of its own by keys for this act, made in the Rig: it plays in place of the built-in move; rig/beastClips.js)
+  const K = F.clipKey && a.anim ? clipFor(F.clipKey, a.anim) : null;
+  if (K) applyPose(F, sampleClip(K, t), null);
+}
+function poseAnimalBy(F, a, t, dt) {
   if (F.beast) return poseBeast(F, a, t, dt);
   if (F.kind === 'snake') return poseSnake(F, a, t, dt);
   if (F.kind === 'bird') return poseBird(F, a, t, dt);
@@ -1703,6 +1722,13 @@ export class AnimalRenderer {
     for (const a of A) {
       seen.add(a);
       let F = this.figs.get(a);
+      // (its body an object of the library that came in after it was built: built again, with it)
+      if (F && a.meshId && !F.fitted && fittedEntry(a)) {
+        this.parent.remove(F.root);
+        F.root.traverse((o) => o.skeleton?.dispose());
+        this.figs.delete(a);
+        F = null;
+      }
       const kind = SPECIES[a.species]?.kind ?? 'feline';
       const d = eye ? Math.hypot(eye.x - a.p[0], eye.y - a.p[1], eye.z - a.p[2]) : 0;
       if (d > (HIDE_AT[kind] ?? 90) * (a.size ?? 1) ** 0.5 || a.hidden || a.dormant) {
@@ -1769,6 +1795,7 @@ export class AnimalRenderer {
         F.root.traverse((o) => {
           if (o.userData.shared) return void o.skeleton?.dispose(); // (a beast's geometry and materials: its species', shared)
           o.geometry?.dispose();
+          if (o.userData.fittedMaterial) return void o.skeleton?.dispose(); // (a fitted body's material: the library's, shared)
           if (o.material && o.material !== DARK && o.material !== PINK) o.material.dispose?.();
           o.skeleton?.dispose();
         });

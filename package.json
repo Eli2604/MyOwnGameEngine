@@ -13,7 +13,9 @@
     "ctx": "node scripts/ctx.mjs",
     "headless": "node scripts/headless.js",
     "build:rig": "node scripts/build-rig-artifact.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "trellis": "node scripts/trellis.mjs",
+    "matte": "node scripts/matte.mjs"
   },
   "dependencies": {
     "lil-gui": "0.19.2",
@@ -21,5 +23,8 @@
   },
   "devDependencies": {
     "vite": "5.4.10"
+  },
+  "optionalDependencies": {
+    "@huggingface/transformers": "3.8.1"
   }
 }

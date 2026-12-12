@@ -40,6 +40,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { GENERATE, inlineFile } from './mcpFiles.mjs';
 import { TOOLS, mcpTools, toolNamed, helpTopics, TOOL_GROUPS, toolsOfGroups, mcpToolTokens } from '../src/editor/assistantTools.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -296,7 +297,8 @@ async function handle(msg) {
       if (!offered(name)) return fail(-32602, `Tool not offered by this server (started with --tools): ${name}${LOADABLE ? `; loadTools adds its group (${groupsOf(name).join(' or ')})` : ''}`);
       try {
         // (the studio's long ones: a wait of the movie's clock, a recording stopped, the Rig's sculpt mode opened: up to 10 min)
-        return ok(toolResult(await askPage({ kind: 'call', name, args: params.arguments ?? {} }, LONG.has(name) ? 600000 : 120000)));
+        const args = inlineFile(name, params.arguments ?? {});
+        return ok(toolResult(await askPage({ kind: 'call', name, args }, GENERATE.has(name) ? 1800000 : LONG.has(name) ? 600000 : 120000)));
       } catch (e) {
         return ok({ content: [{ type: 'text', text: e.message }], isError: true });
       }

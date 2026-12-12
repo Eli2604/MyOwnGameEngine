@@ -5,6 +5,7 @@ import { loadPolyHavenModel } from './assets.js';
 import { loadImportedModel } from './importedModels.js';
 import { buildLaundry } from './laundry.js';
 import { patchShader } from './shaderPatch.js';
+import { meshesWind, normalizeWind } from '../objects/wind.js';
 
 // objects built here rather than loaded (the wash on a line)
 const PROCEDURAL = { laundry: buildLaundry };
@@ -24,12 +25,18 @@ const PROCEDURAL = { laundry: buildLaundry };
  *
  * The state of its voxels goes to the shader as a small texture (one texel a voxel).
  * Without the scan (no connection) the voxels are shown as they are.
+ *
+ * An object of the library that moves in the wind (its entry's wind: objects/wind.js, a palm) sways
+ * by the world's wind: windU, the trees' uniforms (render/trees.js), its trunk bending, its leaves
+ * fluttering.
  */
 export class StatueDrawing {
-  constructor(pr, world, group) {
+  constructor(pr, world, group, windU = null) {
     this.world = world;
     this.group = group;
     this.pr = pr;
+    this.wind = normalizeWind(pr.wind);
+    this.windU = windU;
     this.ready = false;
     this.t = 0;
     this.matIds = new Set((pr.materials ?? [pr.material ?? 'sandstone']).map((n) => MAT[n]));
@@ -90,6 +97,8 @@ export class StatueDrawing {
       return best;
     };
     this.uniforms = { uState: { value: null }, uSlots: { value: 1 }, uRows: { value: 1 }, uTime: { value: 0 }, uLineY: { value: pr.line?.H ?? 0 } };
+    if (this.wind) Object.assign(this.uniforms, { uWindStr: this.windU?.uWindStr ?? { value: 0.3 }, uWindDir: this.windU?.uWindDir ?? { value: new THREE.Vector2(1, 0) }, uWindH: { value: 1 } });
+    const windList = []; // (its meshes' weights: once all are read, their height known)
     this.src = [];
     this.drawn = []; // its meshes as drawn (render/pick.js raycasts them: the inspector, the tools)
     this.pieces = new Map(); // slot -> the mesh of its piece, once it has broken off
@@ -122,6 +131,11 @@ export class StatueDrawing {
       }
       geo.setAttribute('aSlot', new THREE.BufferAttribute(slot, 1));
       m.geometry = geo;
+      if (this.wind) {
+        const b = m.material;
+        const tint = b?.color && !b.map && !b.vertexColors ? [b.color.r * 255, b.color.g * 255, b.color.b * 255] : null;
+        windList.push({ geo, wp, uv: geo.getAttribute('uv'), map: b?.map, colors: b?.vertexColors ? geo.getAttribute('color') : null, tint, part: pr.partWind?.[b?.name] });
+      }
       this.src.push({ wp, slot, uv: geo.getAttribute('uv'), base: m.material });
       m.material = this.patched(m.material, true);
       m.castShadow = false; // (its shadow would not lose the parts that are gone)
@@ -129,6 +143,13 @@ export class StatueDrawing {
       // (cloth simulated in the world, sim/hangingCloth.js: drawn by render/ropes.js; this one kept for its fire's state and the picking)
       if (pr.clothSim && w.lines?.some((N) => N.type === 'cloth')) (m.visible = false), (m.userData.simHidden = true);
       this.drawn.push(m);
+    }
+    if (windList.length) {
+      // (how each vertex moves: objects/wind.js)
+      const R = meshesWind(windList, this.wind);
+      windList.forEach((x, i) => x.geo.setAttribute('aWind', new THREE.BufferAttribute(R.weights[i], 2)));
+      this.uniforms.uWindH.value = Math.max(0.1, R.y1 - R.y0);
+      this.windSummary = R.summary;
     }
     this.slots = this.own;
     // (in rows of 1024: some graphics cards take no textures wider than 4096)
@@ -159,7 +180,7 @@ export class StatueDrawing {
       sh.vertexShader = sh.vertexShader
         .replace(
           '#include <common>',
-          whole ? '#include <common>\nattribute float aSlot;\nuniform sampler2D uState;\nuniform float uSlots;\nuniform float uRows;\nuniform float uTime;\nuniform float uLineY;\nvarying vec4 vState;' : '#include <common>\nuniform vec2 uPiece;\nvarying vec4 vState;',
+          whole ? `#include <common>\nattribute float aSlot;\nuniform sampler2D uState;\nuniform float uSlots;\nuniform float uRows;\nuniform float uTime;\nuniform float uLineY;\nvarying vec4 vState;${this.wind ? '\nattribute vec2 aWind;\nuniform float uWindStr;\nuniform vec2 uWindDir;\nuniform float uWindH;' : ''}` : '#include <common>\nuniform vec2 uPiece;\nvarying vec4 vState;',
         )
         .replace(
           '#include <begin_vertex>',
@@ -167,6 +188,7 @@ export class StatueDrawing {
             ? `#include <begin_vertex>
 vState = texture2D(uState, vec2((mod(aSlot, uSlots) + 0.5) / uSlots, (floor(aSlot / uSlots) + 0.5) / uRows));
 ${this.pr.sway ? '// hanging cloth sways in the breeze, more lower down (swayZ: the same in JS)\nfloat hang = clamp(uLineY - transformed.y, 0.0, 1.5);\ntransformed.z += hang * hang * (0.06 * sin(uTime * 1.6 + transformed.x * 1.3) + 0.025 * sin(uTime * 4.1 + transformed.x * 5.0));' : ''}
+${this.wind ? WIND_GLSL : ''}
 // its voxel gone (blown off, fallen, molten): this part is not drawn here
 if (vState.r < 0.5) transformed = vec3(0.0);`
             : '#include <begin_vertex>\nvState = vec4(1.0, uPiece.x, uPiece.y, 0.0);',
@@ -176,7 +198,7 @@ if (vState.r < 0.5) transformed = vec3(0.0);`
         .replace('#include <color_fragment>', '#include <color_fragment>\n// soot where it has been hot\ndiffuseColor.rgb *= 1.0 - 0.88 * vState.g;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n// glowing hot: dull red to orange\ntotalEmissiveRadiance += vec3(1.0, 0.33, 0.08) * vState.b * vState.b * 2.5;');
     });
-    mat.customProgramCacheKey = () => (whole ? `scan-whole-v4${this.pr.sway ? '-sway' : ''}` : 'scan-piece-v2');
+    mat.customProgramCacheKey = () => (whole ? `scan-whole-v4${this.pr.sway ? '-sway' : ''}${this.wind ? '-wind' : ''}` : 'scan-piece-v2');
     return mat;
   }
 
@@ -334,6 +356,23 @@ if (vState.r < 0.5) transformed = vec3(0.0);`
     this.refresh();
   }
 }
+
+/**
+ * A tree of the library in the wind (objects/wind.js: aWind = its bend, its leaves' flutter): the
+ * whole leans and rocks downwind by its height², its leaves flutter, out of step from place to place.
+ * In world metres (uWindH: its height), turned into its own frame.
+ */
+const WIND_GLSL = `{
+  vec3 wdir = vec3(uWindDir.x, 0.0, uWindDir.y);
+  vec3 wp0 = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  float ph = dot(wp0, vec3(0.37, 0.21, 0.29));
+  float lean = uWindStr * (0.55 + 0.3 * sin(uTime * 0.9 + ph * 0.3) + 0.15 * sin(uTime * 2.3 + ph));
+  vec3 d = wdir * aWind.x * uWindH * 0.045 * lean;
+  d.y -= aWind.x * uWindH * 0.004 * lean * lean;
+  float fl = aWind.y * uWindStr * min(uWindH, 6.0) * 0.012;
+  d += fl * vec3(sin(uTime * 6.3 + ph * 7.0), 0.6 * sin(uTime * 7.9 + ph * 5.0), cos(uTime * 5.7 + ph * 6.0));
+  transformed += inverse(mat3(modelMatrix)) * d;
+}`;
 
 /**
  * How far hanging cloth has swung out of its plane (along its own z) at (x, y) of its own

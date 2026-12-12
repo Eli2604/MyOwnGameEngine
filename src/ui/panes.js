@@ -397,7 +397,13 @@ export function registerPane(el, { module = 'scene', id, label = id, side = 'lef
   };
   ctl.addEventListener('click', (e) => {
     e?.stopPropagation?.();
+    // (a folded tab dragged to another edge: moved, not unfolded)
+    if (P.dragged) return void (P.dragged = false);
     P.set(!P.hidden);
+  });
+  // (folded, the tab is all there is of it: dragged, it moves the pane as the ⠿ does)
+  ctl.addEventListener('pointerdown', (e) => {
+    if (P.hidden) startMove(P, e, true);
   });
   grip.addEventListener('pointerdown', (e) => startMove(P, e, true));
   grip.addEventListener('click', (e) => {
@@ -528,7 +534,10 @@ export function movePane(module, id, { side, with: other, float } = {}) {
     if (!SIDES.includes(side) || !P.sides.includes(side)) return false;
     // (out of a group: the group's last one is no group)
     const g = stOf(P)?.group;
-    setSt(P, { side, group: null, active: null, order, float: side === 'float' ? { ...(stOf(P)?.float ?? {}), ...(float ?? {}) } : null });
+    // (its size was a height at the bottom, a width at a side: not carried from one to the other)
+    const was = sideOf(P);
+    const keepSize = (was === 'bottom') === (side === 'bottom') && was !== 'float' && side !== 'float';
+    setSt(P, { side, group: null, active: null, order, ...(keepSize ? {} : { size: null }), float: side === 'float' ? { ...(stOf(P)?.float ?? {}), ...(float ?? {}) } : null });
     if (side === 'float' && !float && !stOf(P)?.float?.w) {
       const r = P.el.getBoundingClientRect?.();
       if (r?.width) setSt(P, { float: { x: Math.round(r.left + 40), y: Math.round(r.top + 30), w: Math.round(r.width), h: Math.round(Math.min(r.height, (globalThis.innerHeight ?? 768) * 0.7)) } });
@@ -1009,7 +1018,30 @@ export function paneKey(e, module) {
 }
 
 /** (tests) the registry and the kept layout forgotten. */
+/**
+ * A module's display options in the View menu (not panes: how its view is drawn, e.g. 📦 Objects' shaded,
+ * wireframe, x-ray…): fn() → [{ title, items: [{ key, label, on, select() }] }]. registerViewOptions(module, null)
+ * takes them away. The View menu redraws when the panes change; viewOptionsChanged(module) asks for it too.
+ */
+const viewOpts = new Map();
+export function registerViewOptions(module, fn) {
+  if (fn) viewOpts.set(module, fn);
+  else viewOpts.delete(module);
+  for (const f of subs) f({ module, viewOptions: true });
+}
+export function viewOptionsOf(module) {
+  try {
+    return viewOpts.get(module)?.() ?? [];
+  } catch (e) {
+    console.warn('panes: view options', e);
+    return [];
+  }
+}
+export const viewOptionsChanged = (module) => {
+  for (const f of subs) f({ module, viewOptions: true });
+};
 export function _resetPanesForTests() {
+  viewOpts.clear();
   for (const m of reg.values()) for (const P of [...m.values()]) P.dispose();
   reg.clear();
   before.clear();

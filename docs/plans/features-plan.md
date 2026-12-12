@@ -38,7 +38,7 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
   landing (the flare, the roll) and the canopy dragging its man in the wind on the ground, into water (sinking over
   him); a round chute, a ram-air square, a drogue and a cargo chute as kinds; level of detail like the sails (simulated
   near, a filled shape far).
-- **FEAT-3** (was TODO 39) · open · P2 · L — **Motion capture from video** (the user's question, 2026-12-05): load a
+- **FEAT-3** (was TODO 39) · in progress (2026-12-12: the clip from a video, in place; [local-3d-generation.md](../engine/local-3d-generation.md)) · P2 · L — **Motion capture from video** (the user's question, 2026-12-05): load a
   video and turn the person in it into a clip for our rig, retargeted to the rig's skeleton (IK for the hands and feet,
   foot contacts locked to the ground, smoothing), and edited in the animation editor. **Chosen (2026-12-10):**
   integrate MediaPipe Pose Landmarker (Apache-2.0, in the browser: 33 landmarks in metres) and write the retargeting to
@@ -46,18 +46,20 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
   licence) nor WHAM (needs the SMPL body model, non-commercial). Considered: TensorFlow.js MoveNet/BlazePose, offline
   4D-Humans/HMR 2.0. Architecture: [assistant-architecture.md](../engine/assistant-architecture.md#motion-capture-from-video-feat-3-was-todo-39-integrate-mediapipe);
   the retargeting step is shared with the BVH import of [AAA plan A10](AAA-plan.md#4-the-roadmap).
-- **FEAT-4** (was TODO 49) · open · P3 · L — **The AI assistant makes 3D models** (requested 2026-12-06): through the MCP
+- **FEAT-4** (was TODO 49) · in progress (2026-12-12: a photo to a textured model by TRELLIS.2 on the laptop's GPU, in 📦 Objects; the rig and the assistant's tool left: [local-3d-generation.md](../engine/local-3d-generation.md)) · P3 · L — **The AI assistant makes 3D models** (requested 2026-12-06): through the MCP
   assistant (PLAN3 FM), make a 3D model from a text description or from a photo (or several), then rig it
   automatically (find its skeleton for a human, animal or vehicle, skin weights) and texture it (PBR materials from the
   material library or generated maps), and add it to the model library (PLAN2 L) and the scene — with the user
   reviewing each step (the mesh, the rig, the textures) before it is kept; local models where possible, the generated
   asset's licence and source recorded. **Chosen (2026-12-10):** an outside GPU service reached through the assistant's
-  tools: TRELLIS.2 (Microsoft, MIT code and weights; image → mesh + PBR, and texturing a mesh from an image; needs Linux
-  and a 24 GB NVIDIA GPU, so not on the laptop: AAA decision D6), UniRig (MIT, ≥ 8 GB; the skeleton; its skinning
-  maybe not released, ours fills in), a text-to-image model first for text (its licence to be checked); fallbacks
+  tools: TRELLIS.2 (Microsoft, MIT code and weights; image → mesh + PBR, and texturing a mesh from an image; run on this laptop (2026-12-12) through
+  [trellis.cpp](https://github.com/pwilkin/trellis.cpp) (MIT, C++/GGML, Windows binaries for Vulkan: the AMD Radeon 780M; a
+  resident `trellis-server`; q4 GGUF weights, 6.6 GB) — the reference needs Linux and a 24 GB NVIDIA GPU;
+  UniRig (MIT; NVIDIA only: spconv, flash-attn, torch_scatter, no AMD or CPU route) is replaced by our own skeleton
+  fitting and skin weights, a text-to-image model first for text (its licence to be checked); fallbacks
   TripoSR (MIT, ~6 GB) and InstantMesh (Apache-2.0); not Hunyuan3D (licence excludes the EU); Sculta/forma (GPL-3.0)
   only as a separate tool, never linked. Architecture:
-  [assistant-architecture.md](../engine/assistant-architecture.md#3d-models-from-a-photo-or-text-feat-4-was-todo-49-an-outside-gpu-service);
+  [assistant-architecture.md](../engine/assistant-architecture.md#3d-models-from-a-photo-or-text-feat-4-was-todo-49-a-local-gpu-service);
   room for it in the tool table: src/editor/assistantTools.js.
 
 ## MCP and the editor
@@ -157,6 +159,61 @@ Note: integrating needs Blender installed by the user (the agents still install 
   linked into the engine) to render a shot, bake, or retopologise, and brings the result back.
 - **FEAT-142** · open · P3 · S — **Imports from Blender's world**: .blend not read (glTF from Blender is the path);
   Alembic/USD caches for film-made animation brought in as clips — check what is worth it.
+
+**Next to the specialist tools: D5 Render and Gaea** ([docs/positioning.md](../positioning.md#next-to-the-specialist-tools-d5-render-lighting-and-gaea-terrain))
+- **FEAT-163** · open · P2 · M — **A Gaea terrain in**: Terrain mode › *Import a height map…*: a heightmap (16-bit
+  PNG, 32-bit EXR or .r32, RAW; its width in metres and height range) into a terrain's `params.heightmap`
+  (models/terrainHeightmap.js) at the scene's voxel size; Gaea's masks (flow, deposits, rock, snow, grass) to the
+  surface palette, its colour map to their tint; a tiled build as areas side by side; an assistant tool beside it.
+  Gaea itself never shipped or needed (its files only; a "rebuild in Gaea" through its paid editions' command line later).
+- **FEAT-164** · open · P3 · M — **A scene to D5 Render**: the scene or a shot as GLB that D5 imports (PBR materials,
+  the camera, the sun's direction; fire, smoke and water baked to meshes or left out), sharing FEAT-140's exporter;
+  the Blender LiveSync route documented. One way (no public D5 API found, 2026-12): nothing comes back.
+
+**An object's physics: mapped to what moves it (2026-12-12)**
+- **FEAT-165** · open · P1 · L — **The motion map**. An object's Physics says what it physically is, in one
+  model per object, as a list of parts with forces on them. It replaces the separate `rig` and `wind`; both read
+  into it. The models:
+  - *rigid*: as now;
+  - *plant*: trunk, branch, leaves, fruit, each bending, swaying and fluttering in the wind (wind response,
+    stiffness, damping, mass); so far a sway with one wind response;
+  - *quadruped* and *humanoid*: a skeleton fitted, its bones editable;
+  - *soft*: a jelly, a sack, a balloon, through sim/softBodies.js;
+  - *cloth*: hanging, through sim/hangingCloth.js.
+
+  Each part is mapped by the user: faces picked in Edit and assigned, a painted vertex group, or a rule (its
+  colour, a band of its height, a material part). Auto-suggest fills it first: green as leaves, the fitted rig's
+  weights. Its forces are set per part.
+
+  The skeleton's joints are shown as handles on the object (as the Rig's rig/boneHandles.js) and dragged to fix a
+  fit. Weights are painted where the fit is wrong. Saved in the entry (`motion`) and in the project
+  (projectLibrary).
+- **FEAT-166** · open · P1 · L — **A person from a picture**. The shell (TRELLIS) gets the human skeleton
+  (operator/rig.js BONES):
+  - the joints come from the same photo (MediaPipe Pose Landmarker, as rig/videoMocap.js), lifted onto the mesh
+    by its front view and the mesh's depth at each joint, with symmetry and the body's proportions as the
+    fallback;
+  - it is skinned by bone segments (as objects/rigFit.js does for four legs);
+  - the agent's body is the object (as an animal's body is now), and the Rig's clips play on it.
+
+  A start, to be fixed by hand (FEAT-165's handles and weights).
+- **FEAT-167** · open · P2 · M — **Hair and fur from the shell**. A person's hair and an animal's coat are read
+  from the object:
+  - its scalp region is the texture's hair colour over the head's top and back, the length is guessed from how
+    far the shell stands off the skull;
+  - an animal's coat colours are its base, belly and stripe from the texture by region;
+  - the result is a groom base (sim/groom.js) to brush further.
+
+  Fur shells over a shell that already has its hair baked in are optional (the shell is shrunk under them).
+- **FEAT-168** · open · P2 · S — **📦 Objects' tabs**. Model (start from nothing, a file or the library; combine;
+  edit; sculpt: done, 2026-12-12), Look (Materials and Textures & UV in one), Physics (what holds it, its
+  weight, the motion map), Import/Export, Place.
+- **FEAT-169** · open · P1 · M — **A mapped object in the Rig**. An object with a motion map (rigged, a plant,
+  soft, cloth) is listed in the Rig's subject drop-down beside the agents, animals and vehicles. There:
+  - its skeleton's handles, its weights and its parts' forces are edited;
+  - its clips play (a quadruped's gaits, a person's clips);
+  - the Rig's weather (rig/weatherPanel.js: wind, rain) acts on it on the stage: a palm in a gale, a camel walking
+    into it.
 
 **Editing depth (the game engine, the next level)**
 - **FEAT-143** · open · P1 · L — **A modifier stack (non-destructive)**: an object's operations kept as a reorderable

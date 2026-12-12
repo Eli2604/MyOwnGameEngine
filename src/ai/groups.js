@@ -5,6 +5,7 @@ import { normalizeAgent, agentToMan, SQUAD_VEHICLES, VEHICLE_TYPES } from './age
 import { squadPreset, closeSquadTree } from './squadSkills.js';
 import { parkMiller } from '../sim/rng.js';
 import { DRILLS, drillSlots, ORDERS } from './formations.js';
+import { normalizeMorale } from './groupMorale.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/groups/): named groups,
@@ -143,6 +144,9 @@ export function normalizeGroup(g = {}) {
       graze: { moveOn: clamp(gr.moveOn, 2, 600, 25), speed: clamp(gr.speed, 0.05, 3, 0.35) },
       follow: typeof b.follow === 'boolean' ? b.follow : kind === 'pack' || kind === 'troop' || kind === 'patrol' || kind === 'herd',
       flee: { on: typeof fe.on === 'boolean' ? fe.on : !units, at: clamp(fe.at, 1, 200, 18), to: clamp(fe.to, 2, 400, 45) },
+      // (its morale: brought down by losses, its leader down, outnumbered, under fire, blasts; below its break point it flees: ai/groupMorale.js)
+      // (off by default for a drilled unit, a cohort, a troop of horse: its drill has its own: ai/formations.js)
+      morale: normalizeMorale(b.morale, K.behaviour === 'drill'),
       // (the drill: its first order, the next after a while, how drilled its men are: null, from their skill trees)
       drill: { order: ORDERS[b.drill?.order] ? b.drill.order : 'form', then: ORDERS[b.drill?.then] ? b.drill.then : 'advance', after: clamp(b.drill?.after, 0, 600, 3), skill: b.drill?.skill == null ? null : clamp(b.drill.skill, 0, 1, 0.6) },
     },

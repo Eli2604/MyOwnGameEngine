@@ -4,6 +4,7 @@ import { BREEDS } from '../models/dog.js';
 import { mergeCreature } from './animals.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { BREEDS as DOG_BREEDS } from '../models/dog.js';
+import { bonesOf, clipFor, sampleClip, applyPose } from '../rig/beastClips.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { LIVE } from './quality.js';
@@ -211,7 +212,11 @@ export function buildDog(breed = 'shepherd', size = 1) {
     low.add(paw);
     legs[id] = { top, low, front, L1, L2 };
   }
-  return { root, body, neck, head, snout, jaw, tongue, tail, legs, ears, eyes, teeth, s, phase: 0, mats: Object.values(M), curled: B.tail === 'curled' };
+  const F = { root, body, neck, head, snout, jaw, tongue, tail, legs, ears, eyes, teeth, s, phase: 0, mats: Object.values(M), curled: B.tail === 'curled' };
+  // (its clips by keys, made in the Rig: rig/beastClips.js; kept under its breed, its rest held)
+  F.clipKey = 'dog:' + (BREEDS[breed] ? breed : 'shepherd');
+  bonesOf(F);
+  return F;
 }
 
 const TAU = Math.PI * 2;
@@ -225,6 +230,12 @@ const STRIDE = { walk: 0.75, trot: 1.3, gallop: 2.6 };
 
 /** Pose dog figure F for its state (anim, speed) at time t (dt since the last). */
 export function poseDog(F, d, t, dt) {
+  poseDogBy(F, d, t, dt);
+  // (a clip of its own by keys for this act, made in the Rig: in place of the built-in move; rig/beastClips.js)
+  const K = F.clipKey && d.anim ? clipFor(F.clipKey, d.anim) : null;
+  if (K) applyPose(F, sampleClip(K, t), null);
+}
+function poseDogBy(F, d, t, dt) {
   const { body, neck, head, jaw, tongue, tail, legs, s } = F;
   const v = d.speed ?? 0;
   const gait = v < 0.15 ? null : v < 2.2 ? 'walk' : v < 5.5 ? 'trot' : 'gallop';

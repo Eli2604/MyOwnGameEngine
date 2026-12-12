@@ -36,7 +36,7 @@
  *   P.select(id); P.section('sculpt'); P.doc(); P.brush; P.flush(); P.undo(); P.redo();
  */
 import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, transformMesh, defaultRegion, primitive, splitLongEdges, meanEdge, cloneMesh, weldMap } from './design.js';
-import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS } from './sculptMesh.js';
+import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS, nextUndoSeq } from './sculptMesh.js';
 import { booleanMesh, booleanAsync, CSG_WORKER, BOOLEAN_OPS } from './csg.js';
 import { emptySel, selVerts, selFaces, selCenter, selCount, extrude, inset, bevelFaces, loopCut, mergeVerts, deleteSel, fillHoles, mirror, setOrigin, transformAll, linked, allEdges, EDIT_MODES } from './meshEdit.js';
 import { bevelEdges, knifeCut, bridgeLoops } from './meshEdit.js';
@@ -51,6 +51,9 @@ import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/model
 import { openOverlay } from '../ui/overlay.js';
 import { mk, slider as rangeRow } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
+import { MATTES } from './generate.js';
+import { WIND_MODES as WIND_LABELS } from './wind.js';
+import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, ROLE_DEFAULTS, normalizePhys, roleOfName } from './partPhysics.js';
 
 /** The sections, in the bar's order. */
 export const OBJECT_SECTIONS = [
@@ -59,10 +62,22 @@ export const OBJECT_SECTIONS = [
   ['sculpt', 'Sculpt', 'The body’s brushes on it: push, pull, smooth, inflate, pinch, flatten, crease, grab; mask, symmetry; undo'],
   ['materials', 'Materials', 'Its regions: each a look (the material browser) and a sim material (what burns, breaks, conducts); paint them on'],
   ['uv', 'Textures & UV', 'The ★ region’s texture maps (base colour, normal, roughness, metalness, occlusion, emissive), tint, tiling; its uv unwrapped and edited'],
-  ['physics', 'Physics', 'What holds it in the world (a box, its hull, voxels), its weight, tags and name'],
+  ['physics', 'Physics', 'What holds it in the world (a box, its hull, voxels), its weight, tags and name; how it moves (rigged as an animal, in the wind)'],
   ['io', 'Import/Export', '3D files (glTF, OBJ, FBX, STL, PLY), scans and point clouds, a photo to 3D; export as GLB, OBJ or STL'],
   ['place', 'Place', 'Into the scene (Edit world), where the view looks'],
 ];
+
+/**
+ * The bar's tabs: Model holds what makes its shape, in steps (start it from nothing, a file or an object
+ * of the library, and combine shapes; then edit or sculpt it); the others one section each.
+ */
+export const MODEL_STEPS = [
+  ['shape', 'Start & combine', 'Start it from nothing (a shape, a voxel block), a 3D file or an object of the library; add, subtract or intersect another shape'],
+  ['edit', 'Edit', 'Its vertices, edges and faces'],
+  ['sculpt', 'Sculpt', 'The brushes on it'],
+];
+const STEP_KEYS = MODEL_STEPS.map((s) => s[0]);
+export const OBJECT_TABS = [['model', 'Model', 'Start it (from nothing, a 3D file, an object of the library), combine shapes, edit its faces, sculpt it', STEP_KEYS], ...OBJECT_SECTIONS.filter((s) => !STEP_KEYS.includes(s[0])).map(([k, l, t]) => [k, l, t, [k]])];
 
 const btn = (text, fn, title = '', cls = '', id = '') => {
   const b = mk('button', cls, text);
@@ -126,7 +141,7 @@ function filePick(label, accept, multiple, onFiles, id = '', title = '') {
 
 export const FILE_ACCEPT = '.glb,.gltf,.bin,.obj,.mtl,.fbx,.stl,.ply,.png,.jpg,.jpeg,.webp';
 export const CLOUD_ACCEPT = '.ply,.xyz,.txt,.pts,.csv,.las';
-export const PHOTO_MODES = { relief: 'A relief panel (its depth)', slab: 'A relief slab, closed with a back', extrude: 'Its silhouette, extruded', lathe: 'Its silhouette, lathed (a vase, a bottle)' };
+export const PHOTO_MODES = { relief: 'A relief panel (its depth)', slab: 'A relief slab, closed with a back', extrude: 'Its silhouette, extruded', lathe: 'Its silhouette, lathed (a vase, a bottle)', model: 'A full 3D model (TRELLIS.2 on this machine’s GPU)' };
 
 export function mountObjectsPanel(root, o = {}) {
   const store = o.store;
@@ -145,7 +160,8 @@ export function mountObjectsPanel(root, o = {}) {
   const uvState = { sel: null, view: [0, 0, 1], kind: 'smart' };
   // the material browser: its search and heading; hover: shown on the whole object (else the ★ region)
   const browse = { query: '', category: 'all', whole: false };
-  const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null };
+  const rigOpt = { forward: '', height: 0 }; // (Physics › How it moves: a rig's fit)
+  const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', busy: null };
   const cloudO = { res: 96 };
 
   const list = mk('div', 'ed-outliner obj-list');
@@ -158,9 +174,11 @@ export function mountObjectsPanel(root, o = {}) {
   registerPane(props, { module: 'objects', id: 'properties', label: 'Properties', side: 'right', onChange: (h) => (root.classList.toggle('dockROff', h), o.onLayout?.()) });
   const tabs = mk('div', 'objTabs');
   const tabBtns = {};
-  for (const [k, label, title] of OBJECT_SECTIONS) {
-    const b = btn(label, () => section(k), title, 'tool', `objTab-${k}`);
+  let lastStep = 'shape'; // (Model opens at the step it was left on)
+  for (const [k, label, title, keys] of OBJECT_TABS) {
+    const b = btn(label, () => section(k === 'model' ? lastStep : k), title, 'tool', `objTab-${k}`);
     b.dataset.section = k;
+    b._keys = keys;
     tabBtns[k] = b;
     tabs.append(b);
   }
@@ -339,20 +357,61 @@ export function mountObjectsPanel(root, o = {}) {
     draw();
     o.onTool?.('edit');
   }
+  /** Start: from nothing (a shape), a 3D file, an object of the library; a new object, or this one again. */
+  function drawStart(to) {
+    to.append(mk('div', 'lab', D.entry ? 'Start from' : 'Start a new object from'));
+    const r = mk('div', 'row');
+    r.append(filePick('⤒ A 3D file…', FILE_ACCEPT, true, (F) => importFiles(F), 'objStartFile', 'A new object from glTF / GLB, OBJ, FBX, STL, PLY'), btn('A photo, a point cloud…', () => section('io'), 'Import/Export: a photo to a 3D model (TRELLIS.2), a point cloud meshed', '', 'objStartPhoto'));
+    to.append(r);
+    // (an object of the library: opened, to change or to combine with)
+    const lib = mk('select');
+    lib.dataset.id = 'objStartLibrary';
+    lib.add(new Option('An object of the library…', ''));
+    store
+      .list()
+      .then((all) => {
+        for (const e of all.sort((a, b) => a.name.localeCompare(b.name))) lib.add(new Option(e.name, e.id, false, e.id === D.entry?.id));
+      })
+      .catch(() => {});
+    lib.addEventListener('change', () => lib.value && open(lib.value).then(() => section('shape')));
+    to.append(field('Open', lib));
+    if (!D.entry) {
+      // (nothing: a new object of a shape)
+      const g = mk('div', 'grid');
+      for (const k of PRIMITIVE_KEYS) g.append(btn(PRIMITIVES[k], () => create({ from: k }), `A new object: a ${PRIMITIVES[k].toLowerCase()}`, '', `objNew-${k}`));
+      g.append(btn('Voxel block', () => create({ from: 'voxels' }), 'A new object: a block of voxels to carve and sculpt', '', 'objNew-voxels'));
+      to.append(mk('div', 'lab', 'Nothing: a shape'), g);
+    }
+  }
+  /** The Model tab's steps (start & combine, edit, sculpt): one row of them over the step shown. */
+  function drawSteps(to) {
+    const r = mk('div', 'row obj-steps');
+    for (const [k, label, title] of MODEL_STEPS) r.append(btn(label, () => section(k), title, k === active ? 'on' : '', `objStep-${k}`));
+    to.append(r);
+  }
   function drawShape(to) {
-    if (!D.entry) return void need(to);
-    to.append(mk('div', 'lab', 'Start again from'));
-    const g = mk('div', 'grid');
-    for (const k of PRIMITIVE_KEYS)
-      g.append(btn(PRIMITIVES[k], () => (setMesh(startMesh(k), { what: 'start' }), touch(), draw()), `A new ${PRIMITIVES[k].toLowerCase()} in its place (undo brings it back)`, '', `objStart-${k}`));
-    g.append(btn('Voxel block', () => (setMesh(startMesh('voxels', { n: boolT.n ?? 8 }), { what: 'start' }), touch(), draw()), 'A block of 8 × 8 × 8 voxels to carve and sculpt', '', 'objStart-voxels'));
-    to.append(g);
+    drawStart(to);
+    if (!D.entry) return;
     if (!need(to)) return;
-    to.append(mk('div', 'lab', 'Booleans: another shape'));
+    // (a shape added to it, not in its place: a ghost to move, turn and size, then joined, cut away or intersected)
+    to.append(mk('div', 'lab', 'Add a shape to it (moved into place, then joined)'));
+    const g = mk('div', 'grid');
+    for (const k of PRIMITIVE_KEYS.filter((k) => k !== 'plane')) g.append(btn(PRIMITIVES[k], () => addShape(k), `A ${PRIMITIVES[k].toLowerCase()} on it, to move into place (G, R, S; the fields below), then Apply`, '', `objAdd-${k}`));
+    to.append(g);
+    to.append(mk('div', 'lab', 'Combine: add, subtract, intersect another shape'));
     const tool = (what) => o.onTool?.(what);
     // (the button says the operation picked: it said "Apply: subtract" after Add was picked, PLAN3 FZ)
     to.append(field('Operation', select(Object.entries(BOOLEAN_OPS), boolT.op, (v) => ((boolT.op = v), draw(), tool('boolean')), 'objBoolOp')));
-    to.append(field('Shape', select(PRIMITIVE_KEYS.filter((k) => k !== 'plane').map((k) => [k, PRIMITIVES[k]]), boolT.tool, (v) => ((boolT.tool = v), tool('boolean')), 'objBoolTool')));
+    // (a shape, or another object of the library: its mesh read, sized by its height)
+    const shapeSel = select(PRIMITIVE_KEYS.filter((k) => k !== 'plane').map((k) => [k, PRIMITIVES[k]]), boolT.tool, (v) => useTool(v), 'objBoolTool');
+    store
+      .list()
+      .then((all) => {
+        for (const e of all.filter((e) => e.id !== D.entry?.id).sort((a, b) => a.name.localeCompare(b.name))) shapeSel.add(new Option(`📦 ${e.name}`, `obj:${e.id}`, false, boolT.tool === `obj:${e.id}`));
+        shapeSel.value = boolT.tool;
+      })
+      .catch(() => {});
+    to.append(field('Shape', shapeSel));
     to.append(field('Size (m)', num(boolT.size, 0.01, 50, 0.05, (v) => ((boolT.size = v), tool('boolean')), 'objBoolSize')));
     // (scaled on one axis by the gizmo: S then X, Y or Z; PLAN3 GE)
     if (boolT.scale) {
@@ -394,15 +453,54 @@ export function mountObjectsPanel(root, o = {}) {
    * as it was until it is done, dropped if it was changed meanwhile), else at once on this thread.
    */
   let boolBusy = false;
+  /** A shape added to the object: the tool on its top, half its size, to move into place; Apply joins it. */
+  function addShape(k) {
+    const B = meshBounds(D.mesh);
+    boolT.op = 'add';
+    boolT.tool = k;
+    boolT.objMesh = null;
+    boolT.scale = null;
+    boolT.size = +Math.max(0.05, Math.min(...B.size) * 0.5).toFixed(3);
+    boolT.at = [(B.min[0] + B.max[0]) / 2, B.max[1], (B.min[2] + B.max[2]) / 2];
+    boolT.rot = [0, 0, 0];
+    boolT.preview = true;
+    o.onTool?.('boolean');
+    say(`A ${PRIMITIVES[k].toLowerCase()} on it: move it into place (drag, G, R, S; the fields), then Apply: add (or subtract, intersect).`);
+    draw();
+  }
+  /** The tool: a shape, or an object of the library ('obj:<id>': its mesh read, as it is designed). */
+  async function useTool(v) {
+    if (v.startsWith('obj:')) {
+      const L = await loadDesign(store, v.slice(4)).catch((e) => (say(`It could not be read: ${e.message}`), null));
+      if (!L) return;
+      // (its middle at the origin: placed by the tool's middle; its size: its height)
+      const B = meshBounds(L.mesh);
+      const m = cloneMesh(L.mesh);
+      const c = [(B.min[0] + B.max[0]) / 2, (B.min[1] + B.max[1]) / 2, (B.min[2] + B.max[2]) / 2];
+      const k = 1 / Math.max(1e-6, B.size[1]);
+      transformMesh(m, [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, -c[0] * k, -c[1] * k, -c[2] * k, 1]);
+      boolT.objMesh = m;
+      boolT.size = +B.size[1].toFixed(3);
+    } else boolT.objMesh = null;
+    boolT.tool = v;
+    o.onTool?.('boolean');
+    draw();
+  }
   /** The tool as a mesh in the object's frame: placed, turned, sized (detail: its faces; the live preview's coarser). */
   function boolTool(detail = 0.5) {
-    const T = primitive(boolT.tool, { size: boolT.size, detail });
-    T.regions = [{ ...defaultRegion(D.mesh?.regions.length ?? 1), name: boolT.op === 'subtract' ? 'Cut' : PRIMITIVES[boolT.tool] }];
+    const T = boolT.objMesh ? scaledCopy(boolT.objMesh, boolT.size) : primitive(boolT.tool, { size: boolT.size, detail });
+    if (!boolT.objMesh) T.regions = [{ ...defaultRegion(D.mesh?.regions.length ?? 1), name: boolT.op === 'subtract' ? 'Cut' : PRIMITIVES[boolT.tool] }];
     // (its size on each axis of its own, PLAN3 GE: the ghost scaled on one)
     const k = boolT.scale;
     if (k) transformMesh(T, [k[0], 0, 0, 0, 0, k[1], 0, 0, 0, 0, k[2], 0, 0, 0, 0, 1]);
     transformMesh(T, toolMatrix());
     return T;
+  }
+  /** An object's mesh (its height 1) at a height. */
+  function scaledCopy(m, h) {
+    const c = cloneMesh(m);
+    transformMesh(c, [h, 0, 0, 0, 0, h, 0, 0, 0, 0, h, 0, 0, 0, 0, 1]);
+    return c;
   }
   /** Its 4×4 (column-major): turned (x, then y, then z, degrees) about its middle, then moved there. */
   function toolMatrix() {
@@ -726,7 +824,36 @@ export function mountObjectsPanel(root, o = {}) {
     box.append(b);
     to.append(box);
   }
+  /* ---------- an object's settings (its wind, kind, rig, parts' physics) in the same undo as its mesh ---------- */
+  const entryUndo = [], entryRedo = [];
+  function entrySettings(E) {
+    return E ? JSON.parse(JSON.stringify({ wind: E.wind, kind: E.kind, rig: E.rig, parts: E.parts })) : null;
+  }
+  async function putSettings(S) {
+    const E = await store.get(D.entry.id);
+    if (!E) return;
+    const next = { ...E, parts: S.parts ?? E.parts };
+    for (const k of ['wind', 'kind', 'rig']) {
+      if (S[k] === undefined) delete next[k];
+      else next[k] = S[k];
+    }
+    D.entry = await store.save(normalizeEntry(next));
+    o.onSaved?.(D.entry);
+    draw();
+  }
+  /** The latest step is its settings' (not its mesh's): → that step, or null. */
+  function settingsStep(from, meshStack) {
+    const e = from.at(-1), m = meshStack?.at(-1);
+    return e && e.id === D.entry?.id && (!m || e.seq > (m.seq ?? 0)) ? e : null;
+  }
   function undo() {
+    const e = settingsStep(entryUndo, D.sculpt?.undoStack);
+    if (e) {
+      entryUndo.pop();
+      entryRedo.push(e);
+      say(`Undone: ${e.what.toLowerCase()}.`);
+      return void putSettings(e.before);
+    }
     if (D.sculpt?.undo()) {
       D.mesh = D.sculpt.mesh;
       o.onMesh?.(D, 'undo');
@@ -735,6 +862,13 @@ export function mountObjectsPanel(root, o = {}) {
     }
   }
   function redo() {
+    const e = settingsStep(entryRedo, D.sculpt?.redoStack);
+    if (e) {
+      entryRedo.pop();
+      entryUndo.push(e);
+      say(`Redone: ${e.what.toLowerCase()}.`);
+      return void putSettings(e.after);
+    }
     if (D.sculpt?.redo()) {
       D.mesh = D.sculpt.mesh;
       o.onMesh?.(D, 'undo');
@@ -774,6 +908,8 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(bar);
     to.append(check('Hover shows it on the whole object', browse.whole, (v) => (browse.whole = v), 'objLookWhole'));
     const all = lookCatalog();
+    // (a look's ball made when it comes into view: the ones seen first, not all of them in a row)
+    const seen = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (seen.unobserve(e.target), e.target._thumb?.())), { rootMargin: '120px' }) : null;
     const fill = () => {
       grid.replaceChildren();
       const L = searchLooks(all, browse.query, browse.category);
@@ -788,7 +924,9 @@ export function mountObjectsPanel(root, o = {}) {
         const sw = mk('span', 'sw');
         sw.style && (sw.style.background = look.color);
         b.append(sw, img, mk('span', 'nm', look.name));
-        o.lookThumb?.(look).then((url) => url && ((img.src = url), sw.remove?.())).catch(() => {});
+        const thumb = () => o.lookThumb?.(look).then((url) => url && ((img.src = url), sw.remove?.())).catch(() => {});
+        if (seen) (b._thumb = thumb), seen.observe(b);
+        else thumb();
         b.addEventListener('mouseenter', () => o.previewLook?.(look, browse.whole ? -1 : brush.region));
         b.addEventListener('mouseleave', () => o.previewLook?.(null));
         b.addEventListener('click', () => (o.previewLook?.(null), assignLook(brush.region, look)));
@@ -974,6 +1112,134 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(field('Voxel size (m)', num(E.collision.cell, 0.005, 1, 0.005, (v) => saveMeta({ collision: { ...E.collision, cell: v } }), 'objCell')));
     to.append(field('Weight (kg, 0: solid)', num(E.kg ?? 0, 0, 1e6, 0.5, (v) => saveMeta({ kg: v > 0 ? v : null }), 'objKg')));
     if (E.shape) to.append(mk('p', 'hint', `Its shape: ${E.shape.n.join(' × ')} cells of ${E.shape.cell.toFixed(3)} m, ${E.shape.count} filled; ${E.shape.size.map((v) => v.toFixed(2)).join(' × ')} m. Each region’s sim material in Materials.`));
+    drawMotion(to, E);
+  }
+  /**
+   * Its parts (its regions: faces picked in Edit, painted in Materials) and what each is physically
+   * (objects/partPhysics.js): its role, how the wind moves it, its stiffness, what a hit there does.
+   * Each change one step of the undo, saved with its regions.
+   */
+  function drawParts(to, kind) {
+    to.append(mk('div', 'lab', 'Its parts (each a region: its faces picked in Edit, painted in Materials)'));
+    if (!need(to)) return;
+    const m = D.mesh;
+    const roles = OBJECT_KINDS[kind]?.roles ?? [];
+    const change = (fn, label) => {
+      D.sculpt.begin();
+      fn();
+      D.sculpt.end();
+      o.onMesh?.(D, 'regions');
+      say(label);
+      touch();
+      draw();
+    };
+    const setPhys = (k, patch) => change(() => {
+      const r = D.mesh.regions[k];
+      // (a new role: its defaults, not the old role's)
+      const base = patch.role !== undefined ? { role: patch.role } : { ...(r.phys ?? {}) };
+      const P = normalizePhys({ ...base, ...(patch.role !== undefined ? {} : patch) });
+      if (P) r.phys = P;
+      else delete r.phys;
+    }, `${m.regions[k].name}: ${patch.role !== undefined ? patch.role || 'no role' : Object.entries(patch).map(([a, b]) => `${a} ${b}`).join(', ')}.`);
+    const faces = (k) => m.reg.reduce((n, r) => n + (r === k ? 1 : 0), 0);
+    m.regions.forEach((r, k) => {
+      const P = normalizePhys(r.phys) ?? { wind: 'none', stiffness: 1, hit: 'normal' };
+      const box = mk('div', 'obj-part');
+      box.dataset.part = String(k);
+      const head = mk('div', 'row');
+      const roleOpts = [['', '— its role —'], ...[...new Set([...roles, ...(P.role ? [P.role] : [])])].map((x) => [x, x])];
+      head.append(mk('b', null, r.name), mk('span', 'hint', ` ${faces(k).toLocaleString()} faces `), select(roleOpts, P.role ?? '', (v) => setPhys(k, { role: v || null }), `objPartRole-${k}`));
+      box.append(head);
+      const row = mk('div', 'row');
+      row.append(
+        select(Object.entries(WIND_RESPONSES), P.wind, (v) => setPhys(k, { wind: v }), `objPartWind-${k}`),
+        mk('span', 'hint', 'stiff'),
+        num(P.stiffness, 0, 1, 0.05, (v) => setPhys(k, { stiffness: v }), `objPartStiff-${k}`),
+        select(Object.entries(HIT_KINDS), P.hit, (v) => setPhys(k, { hit: v }), `objPartHit-${k}`),
+      );
+      box.append(row);
+      const fr = mk('div', 'row');
+      fr.append(
+        btn('Pick its faces', () => {
+          edit.sel = emptySel('face');
+          m.reg.forEach((q, t) => q === k && edit.sel.faces.add(t));
+          section('edit');
+          say(`${r.name}: its ${edit.sel.faces.size.toLocaleString()} faces picked (Edit).`);
+        }, 'Its faces picked in Edit (to see, grow or change them)', '', `objPartPick-${k}`),
+        btn('Picked faces → this part', () => assignPicked(k), 'The faces picked in Edit become this part', '', `objPartTake-${k}`),
+      );
+      box.append(fr);
+      to.append(box);
+    });
+    const r2 = mk('div', 'row');
+    r2.append(
+      btn('+ A part of the picked faces', () => assignPicked(-1), 'A new part (region) of the faces picked in Edit: then give it its role', '', 'objPartNew'),
+      btn('Guess roles from names', () => change(() => D.mesh.regions.forEach((r) => { const g = roleOfName(r.name); if (g && !r.phys?.role) r.phys = normalizePhys({ role: g }); }), 'Roles guessed from the parts’ names.'), 'leaves, trunk, glass, wheel… in their names', '', 'objPartGuess'),
+    );
+    to.append(r2);
+    to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. A role sets its forces (${roles.slice(0, 3).map((x) => `${x}: ${WIND_RESPONSES[ROLE_DEFAULTS[x]?.wind ?? 'none'].toLowerCase()}`).join('; ')}); change them after. The wind: the world’s weather. A hit's kind is kept with it for the simulation.`));
+  }
+  /** The faces picked in Edit given to part k (-1: a new part). One step of the undo. */
+  function assignPicked(k) {
+    if (!D.mesh) return;
+    const F = selFaces(D.mesh, edit.sel);
+    if (!F.size) return say('Pick faces in Edit first (a click, a box; L its linked piece).');
+    const m = cloneMesh(D.mesh);
+    if (k < 0) {
+      k = m.regions.length;
+      m.regions.push({ ...defaultRegion(k), name: `Part ${k + 1}` });
+    }
+    for (const t of F) m.reg[t] = k;
+    applyMesh(m, 'regions', `${F.size.toLocaleString()} faces → ${m.regions[k].name}.`);
+    brush.region = k;
+  }
+  /** How it moves (objects/motionEdit.js): rigged as a four-legged animal, or swaying in the wind. */
+  function drawMotion(to, E) {
+    to.append(mk('div', 'lab', 'What it is'));
+    const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
+    to.append(field('It is', select(Object.entries(OBJECT_KINDS).map(([k, v]) => [k, v.label]), kind, (v) => saveMeta({ kind: v }).then(draw), 'objKind')));
+    // a creature: its skeleton mapped first (its clips, IK, the rest in the Rig); else its parts and the forces on them
+    if (kind !== 'creature') drawParts(to, kind);
+    to.append(mk('div', 'lab', kind === 'creature' ? 'Its skeleton (map it first: then its clips and IK in the Rig)' : 'How it moves'));
+    const run = async (what, f) => {
+      say(`${what}…`);
+      try {
+        const M = await import('./motionEdit.js');
+        const before = entrySettings(D.entry);
+        const r = await f(M);
+        D.entry = r.entry ?? r;
+        // (a step of the undo: its wind, kind, rig and parts as they were)
+        entryUndo.push({ seq: nextUndoSeq(), id: D.entry.id, what, before, after: entrySettings(D.entry) });
+        if (entryUndo.length > 50) entryUndo.shift();
+        entryRedo.length = 0;
+        o.onSaved?.(D.entry);
+        say(r.summary ?? `✓ ${what}`);
+      } catch (e) {
+        say(`${what}: ${e.message}`);
+      }
+      draw();
+    };
+    // a skeleton (objects/rigFit.js): placed, an animal with it as its body (render/fittedBeast.js)
+    if (E.rig) {
+      to.append(mk('p', 'hint', `Rigged as a four-legged animal: its head towards ${E.rig.forward}, ${E.rig.height.toFixed(2)} m high, ${E.rig.length.toFixed(2)} m long; it moves as a ${E.rig.like} does (walk, trot, canter, gallop, graze, lie down). Placed, it is an animal with this as its body.`));
+      const r = mk('div', 'row');
+      r.append(btn('Fit again', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'Its skeleton fitted to its mesh again', '', 'objRigFit'), btn('Unrig', () => run('Taking its rig off', (M) => M.unrigObject(store, E.id)), 'A still object again', '', 'objUnrig'));
+      to.append(r);
+    } else to.append(btn('🐪 Rig as a four-legged animal', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A skeleton fitted to it (legs, neck, head, tail) as the horse’s: placed, it walks, trots, grazes', 'big', 'objRig'));
+    to.append(field('Its head towards', select([['', 'found (the end that stands higher)'], ['+x', '+x'], ['-x', '−x'], ['+z', '+z'], ['-z', '−z']], rigOpt.forward, (v) => (rigOpt.forward = v), 'objRigForward')));
+    to.append(field('As an animal, high (m; 0: as it is)', num(rigOpt.height, 0, 20, 0.1, (v) => (rigOpt.height = v), 'objRigHeight')));
+    if (kind === 'creature') return;
+    // the wind (objects/wind.js: render/statue.js sways it)
+    const W = E.wind;
+    to.append(field('In the wind (the whole, its parts unmapped)', select(Object.entries(WIND_LABELS), W?.leaves ?? 'none', (v) => run('Setting its wind', (M) => M.setObjectWind(store, E.id, v === 'none' ? null : { leaves: v })), 'objWind')));
+    if (W) {
+      to.append(slider('Wind strength', W.strength, 0, 3, 0.1, (v) => run('Setting its wind', (M) => M.setObjectWind(store, E.id, { ...W, strength: v })), 'objWindStrength'));
+      if (W.leaves !== 'parts') to.append(slider('Leaves from (of its height)', W.leafFrom, 0, 0.95, 0.05, (v) => run('Setting its wind', (M) => M.setObjectWind(store, E.id, { ...W, leafFrom: v })), 'objWindFrom'));
+      else
+        for (const p of E.parts)
+          to.append(field(p.name.replace(/^object \/ /, ''), select([['none', 'still'], ['trunk', 'trunk (bends)'], ['leaves', 'leaves (flutter)']], p.wind ?? 'none', (v) => run('Setting its wind', (M) => M.setObjectWind(store, E.id, W, { [p.name]: v })), 'objWindPart')));
+      to.append(mk('p', 'hint', 'It sways with the world’s wind (Edit world: the weather), its trunk bending by its height, its leaves fluttering: found by their colour (green) in its texture, above a share of its height, or by its parts as marked.'));
+    }
   }
   function drawIo(to) {
     to.append(mk('div', 'lab', 'Import'));
@@ -981,24 +1247,47 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(mk('div', 'sub', 'A point cloud or scan, meshed here (normals, a signed distance, marching cubes; at most 2 M points)'));
     to.append(field('Detail (cells)', num(cloudO.res, 32, 192, 8, (v) => (cloudO.res = v), 'objCloudRes')));
     to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => importCloud(F[0]), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
-    to.append(mk('div', 'sub', 'A photo to 3D (nothing leaves this browser)'));
+    to.append(mk('div', 'sub', 'A photo to 3D (nothing leaves this machine)'));
     to.append(field('Make', select(Object.entries(PHOTO_MODES), photo.mode, (v) => ((photo.mode = v), draw()), 'objPhotoMode')));
     const relief = photo.mode === 'relief' || photo.mode === 'slab';
-    to.append(field(relief ? 'Width (m)' : 'Height (m)', num(photo.size, 0.05, 50, 0.05, (v) => (photo.size = v), 'objPhotoSize')));
-    if (photo.mode !== 'lathe') to.append(field(relief ? 'Relief depth (m)' : 'Thickness (m)', num(photo.depth, 0.005, 5, 0.01, (v) => (photo.depth = v), 'objPhotoDepth')));
+    const full = photo.mode === 'model';
+    if (!full) to.append(field(relief ? 'Width (m)' : 'Height (m)', num(photo.size, 0.05, 50, 0.05, (v) => (photo.size = v), 'objPhotoSize')));
+    if (photo.mode !== 'lathe' && !full) to.append(field(relief ? 'Relief depth (m)' : 'Thickness (m)', num(photo.depth, 0.005, 5, 0.01, (v) => (photo.depth = v), 'objPhotoDepth')));
     if (relief) to.append(check('Depth by the model (Depth Anything V2 Small, run here; else by brightness)', photo.useModel, (v) => (photo.useModel = v), 'objPhotoModel'));
-    else {
+    else if (full) {
+      // (FEAT-4: objects/generate.js; the server: npm run trellis, docs/engine/local-3d-generation.md)
+      to.append(field('Background off by', select(Object.entries(MATTES), photo.matte, (v) => ((photo.matte = v), draw()), 'objGenMatte')));
+      if (photo.matte === 'border') to.append(slider('Background tolerance', photo.tol, 0.02, 0.6, 0.01, (v) => (photo.tol = v), 'objPhotoTol'));
+      to.append(field('Detail', select([[512, '512 (about 6–8 min on a 780M)'], [1024, '1024 (finer; 15–30 min)']], photo.res, (v) => (photo.res = Number(v)), 'objGenRes')));
+      const srv = mk('input');
+      srv.type = 'text';
+      srv.value = photo.server;
+      srv.dataset.id = 'objGenServer';
+      srv.addEventListener('change', () => (photo.server = srv.value.trim() || 'http://127.0.0.1:8080'));
+      to.append(field('Model server', srv));
+      to.append(mk('p', 'hint', 'TRELLIS.2 (MIT) by trellis.cpp on this machine’s GPU: start it with npm run trellis. One photo of one object; a textured mesh comes back and is imported here. Its image encoder (DINOv3) has Meta’s own licence: check it before a model ships.'));
+    } else {
       to.append(slider('Background tolerance', photo.tol, 0.02, 0.6, 0.01, (v) => (photo.tol = v), 'objPhotoTol'));
       to.append(mk('p', 'hint', photo.bg ? `Background: rgb(${photo.bg.map(Math.round).join(', ')}) (picked)` : 'Background: the colour round its border (click the photo below to pick it)'));
     }
     to.append(filePick('⤒ Photo…', '.jpg,.jpeg,.png,.webp', false, (F) => loadPhoto(F[0]), 'objPhoto'));
     if (photo.preview) to.append(photo.preview);
-    if (photo.img) to.append(btn(`Make it: ${PHOTO_MODES[photo.mode].toLowerCase()}`, () => makeFromPhoto(), '', 'big', 'objPhotoGo'));
+    if (photo.img && !photo.busy) to.append(btn(`Make it: ${PHOTO_MODES[photo.mode].toLowerCase()}`, () => (full ? makeModelFromPhoto() : makeFromPhoto()), '', 'big', 'objPhotoGo'));
+    if (photo.busy) to.append(btn('■ Stop', () => photo.busy.abort(), 'Stop waiting for the model (the server finishes the job it is on)', '', 'objGenStop'));
     to.append(mk('div', 'lab', 'Export this object'));
     const ex = mk('div', 'row');
     ex.append(btn('GLB', () => exportAs('glb'), 'glTF binary (its regions as materials, its photo)', '', 'objExportGlb'), btn('OBJ', () => exportAs('obj'), 'Wavefront OBJ (and its .mtl)', '', 'objExportObj'), btn('STL', () => exportAs('stl'), 'STL (triangles: for printing)', '', 'objExportStl'));
     to.append(ex);
     if (D.entry && !isDesigned(D.entry)) to.append(btn('Its original files', () => exportOriginals(), 'The files it was imported from', '', 'objExportOrig'));
+    // (the repo: public/library/objects/, loaded at start on any machine; objects/projectLibrary.js)
+    if (D.entry) {
+      const pr = mk('div', 'row');
+      pr.append(
+        btn('⇪ Save to the project', () => saveProject(), 'Into the project’s folder (public/library/objects/: keep it in git); every editor of the project loads it, its scenes find it', '', 'objSaveProject'),
+        btn('↺ The project’s copy', () => restoreProject(), 'Back as the project’s folder has it (public/library/objects/): what was changed here since is dropped', '', 'objRestoreProject'),
+      );
+      to.append(pr);
+    }
     to.append(mk('div', 'lab', 'The whole library'));
     const lb = mk('div', 'row');
     // (in the editor: its files, editor/libraryFileMenu.js, as the File menu's: PLAN3 FW)
@@ -1008,7 +1297,39 @@ export function mountObjectsPanel(root, o = {}) {
     } else lb.append(btn('Export library (JSON)', () => exportLibrary(), '', '', 'objLibExport'), filePick('Import library…', '.json', false, (F) => importLibrary(F[0]), 'objLibImport'));
     to.append(lb);
   }
-  async function importFiles(F) {
+  /** The open object written to the project (the dev server). → { written, item }. */
+  async function saveProject(id = D.entry?.id) {
+    if (!id) return null;
+    if (D.dirty) await save();
+    const { saveToProject } = await import('./projectLibrary.js');
+    try {
+      const r = await saveToProject(store, id);
+      say(`Saved to the project: ${r.item.name} (${r.written.length} files in public/library/objects/${r.item.id}/).`);
+      return r;
+    } catch (e) {
+      say(e.message);
+      throw e;
+    }
+  }
+  /** The open object back as the project's folder has it (objects/projectLibrary.js), opened again. */
+  async function restoreProject(id = D.entry?.id) {
+    if (!id) return null;
+    clearTimeout(saveT);
+    if (saving) await saving;
+    D.dirty = false; // (what was changed here is what is dropped)
+    const { restoreFromProject } = await import('./projectLibrary.js');
+    try {
+      const E = await restoreFromProject(store, id);
+      await open(E.id);
+      o.onObject?.(E);
+      say(`${E.name}: back as the project has it.`);
+      return E;
+    } catch (e) {
+      say(`Not in the project’s folder: ${e.message}`);
+      return null;
+    }
+  }
+  async function importFiles(F, { throws = false } = {}) {
     say(`Reading ${F.map((f) => f.name).join(', ')}…`);
     try {
       const files = F.map((f) => ({ name: f.name, data: f }));
@@ -1016,12 +1337,15 @@ export function mountObjectsPanel(root, o = {}) {
       say(`Imported ${got.map((g) => g.entry.name).join(', ')}.`);
       await open(got[0].entry.id);
       o.onObject?.(got[0].entry);
+      return got[0].entry;
     } catch (e) {
-      if (/point cloud/.test(e.message)) return importCloud(F.find((f) => /\.ply$/i.test(f.name)));
+      if (/point cloud/.test(e.message)) return importCloud(F.find((f) => /\.ply$/i.test(f.name)), { throws });
       say(`Could not import: ${e.message}`);
+      if (throws) throw e;
     }
   }
-  async function importCloud(file) {
+  /** A point cloud (PLY, XYZ…) meshed into a new object (its entry; o.res: the cell, else the panel's). */
+  async function importCloud(file, { throws = false, res = null } = {}) {
     if (!file) return;
     say(`Meshing ${file.name}…`);
     try {
@@ -1031,14 +1355,16 @@ export function mountObjectsPanel(root, o = {}) {
       if (/\.ply$/i.test(file.name)) {
         const { parseModel } = await import('../models/meshTools.js');
         const r = await parseModel([{ name: file.name, data }]);
-        if (!r.userData.pointCloud) return importFiles([file]);
+        if (!r.userData.pointCloud) return importFiles([file], { throws });
         src = cloudFromGeometry(r.userData.pointCloud);
       }
-      const { mesh, stats } = await meshCloud(src, { res: cloudO.res, onProgress: (f, what) => say(`Meshing ${file.name}: ${what} ${Math.round(f * 100)} %`) });
-      await create({ name: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), mesh, source: 'scan', design: { from: 'cloud', file: file.name, points: stats.points, cell: stats.cell } });
+      const { mesh, stats } = await meshCloud(src, { res: res ?? cloudO.res, onProgress: (f, what) => say(`Meshing ${file.name}: ${what} ${Math.round(f * 100)} %`) });
+      const E = await create({ name: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), mesh, source: 'scan', design: { from: 'cloud', file: file.name, points: stats.points, cell: stats.cell } });
       say(`${file.name}: ${stats.points.toLocaleString()} points → ${stats.tris.toLocaleString()} faces.`);
+      return Object.assign(E ?? {}, { stats });
     } catch (e) {
       say(`Could not mesh it: ${e.message}`);
+      if (throws) throw e;
     }
   }
   async function loadPhoto(file) {
@@ -1066,6 +1392,46 @@ export function mountObjectsPanel(root, o = {}) {
       draw();
     } catch (e) {
       say(`Could not read the photo: ${e.message}`);
+    }
+  }
+  /** A full 3D model from the photo (FEAT-4): cut out here, made by the local TRELLIS.2 server, imported as its GLB. */
+  async function makeModelFromPhoto() {
+    if (!photo.file || photo.busy) return;
+    await modelFromPhoto(photo.file, { matte: photo.matte, bg: photo.bg, tol: photo.tol, res: photo.res, server: photo.server }).catch(() => {});
+  }
+  /**
+   * file (an image) → a new object: cut out here, made by the local TRELLIS.2 server, imported as its GLB.
+   * o: { matte, bg, tol, res, server, name }. → { entry, how, seconds } (throws; the panel says it too).
+   */
+  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, name = null } = {}) {
+    if (photo.busy) throw new Error('A model is being made already (📦 Objects › Import/Export: Stop).');
+    const G = await import('./generate.js');
+    const P = await import('./photo.js');
+    const ctl = (photo.busy = new AbortController());
+    draw();
+    try {
+      const ready = await G.serverReady(server);
+      if (ready !== true) throw new Error(ready);
+      // (finer than the preview: the server takes 518 px and more)
+      const img = await P.imagePixels(file, 1024);
+      say('Taking the background off…');
+      const { pixels, how } = await G.cutout(img, { matte, bg, tol, onProgress: (f, what) => say(`${what} ${Math.round(f * 100)} %`) });
+      const png = await G.pixelsToPng(pixels);
+      // (given to TRELLIS on white, its own threshold cutting it out: a soft matte edge made a camel a flat card)
+      const white = await G.pixelsToPng(G.onWhite(pixels));
+      const t0 = Date.now();
+      const glb = await G.generateModel(white, { base: server, resolution: res, bgRemoval: 'threshold', signal: ctl.signal, onProgress: (t) => say(t) });
+      name ??= (file.name ?? 'photo').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      const entry = await importFiles([new File([glb], `${name}.glb`, { type: 'model/gltf-binary' })], { throws: true });
+      const seconds = Math.round((Date.now() - t0) / 1000);
+      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.`);
+      return { entry, how, seconds, cutout: png };
+    } catch (e) {
+      say(e?.name === 'AbortError' ? 'Stopped waiting (the server finishes its job; it is dropped).' : `Could not make it: ${e.message}`);
+      throw e;
+    } finally {
+      photo.busy = null;
+      draw();
     }
   }
   async function makeFromPhoto() {
@@ -1169,10 +1535,12 @@ export function mountObjectsPanel(root, o = {}) {
     o.onSection?.(active);
   }
   function draw() {
-    for (const [k, b] of Object.entries(tabBtns)) b.classList.toggle('on', k === active);
+    for (const b of Object.values(tabBtns)) b.classList.toggle('on', b._keys.includes(active));
+    if (STEP_KEYS.includes(active)) lastStep = active;
     props.replaceChildren();
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
+    if (STEP_KEYS.includes(active)) drawSteps(panel);
     ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, uv: drawUv, physics: drawPhysics, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
     drawList();
@@ -1213,6 +1581,10 @@ export function mountObjectsPanel(root, o = {}) {
     applyBoolean,
     exportAs,
     importFiles,
+    importCloud,
+    modelFromPhoto,
+    saveProject,
+    restoreProject,
     makeFromPhoto,
     say,
     redraw: draw,

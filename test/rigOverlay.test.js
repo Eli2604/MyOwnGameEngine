@@ -195,7 +195,8 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
   assert.ok(el.querySelector('[data-id="agentStatus"]'), 'the autosave says what it did');
   // Looks: its groups, every look there is (the period garment and the beard too)
   const heads = looks.querySelectorAll('.lab').map((h) => h.textContent);
-  assert.deepEqual(heads, LOOK_GROUPS.map(([g]) => `Looks · ${g}`));
+  // (and Hair & fur: ✂ Groom…, the same for every kind)
+  assert.deepEqual(heads, [...LOOK_GROUPS.map(([g]) => `Looks · ${g}`), 'Looks · Hair & fur']);
   for (const k of Object.keys(LOOKS)) assert.ok(looks.querySelector(`[data-look="${k}"]`), k);
   const g = looks.querySelector('[data-look="garment"]');
   assert.deepEqual(g.children.map((o) => o.value), ['none', 'sailor', 'period', 'gentleman', 'pirate'], 'the garments operator/garment.js draws');
@@ -227,6 +228,8 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
   assert.ok(labels(skills).includes('Tracking'));
   assert.equal(bodyEl.children.length, 0, 'a dog: no human body section');
   assert.deepEqual(sectionsFor('dog'), ['agent', 'looks', 'skills', 'anim']);
+  assert.deepEqual(sectionsFor('animal'), ['agent', 'looks', 'skills', 'anim']);
+  assert.deepEqual(sectionsFor('vehicle'), ['agent', 'looks', 'skills', 'anim']);
   el.querySelectorAll('select')[0].value = 'animal';
   el.querySelectorAll('select')[0].dispatch('change');
   assert.ok(labels(looks).includes('Species') && labels(looks).includes('Coat') && labels(looks).includes('Markings'));
