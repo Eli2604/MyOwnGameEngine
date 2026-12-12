@@ -14,6 +14,7 @@ import { SPECIES } from '../models/animal.js';
 import { VEHICLE_TYPES } from '../ai/agents.js';
 import { vehiclePosts, POSTS } from '../ai/crewSkills.js';
 import { rigTargetForCreature } from './objects.js';
+import { heelSpot as simHeelSpot } from '../sim/companions.js';
 
 export const STAND_IN_KINDS = ['dog', 'animal', 'vehicle'];
 /** Is this agent stood in for (not the human figure)? */
@@ -90,12 +91,11 @@ export function skillRows(A) {
 
 /* ---------- a human's companion at his heel (the agent's companion: ai/agents.js normalizeCompanion) ---------- */
 /**
- * Where it walks: at his side, 0.9 m out and 0.3 m back (the world's heel: sim/dogs.js), on his left
+ * Where it walks: at his side, 0.9 m out and 0.3 m back (the world's heel: sim/companions.js heelSpot, sim/dogs.js), on his left
  * (or right). p: his position, yaw: his heading.
  */
 export function heelSpot(p, yaw, side = 'left') {
-  const s = side === 'right' ? -1 : 1;
-  return [p[0] + s * Math.cos(yaw) * 0.9 - Math.sin(yaw) * 0.3, p[1], p[2] - s * Math.sin(yaw) * 0.9 - Math.cos(yaw) * 0.3];
+  return simHeelSpot({ p, yaw }, side);
 }
 /** The companion as an agent its stand-in is built from (a breed's, a species', or the library's agent), or null. */
 export function companionAgent(c, lib = []) {

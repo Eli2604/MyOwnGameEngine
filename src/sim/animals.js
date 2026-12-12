@@ -15,6 +15,7 @@ import { routeStep } from './nav.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
 import { wake, wildThreat, catAtBay } from './animalLife.js';
+import { heelSpot, heelOffset } from './companions.js';
 
 /** How each kind sleeps (sim/animalLife.js a.asleep): lying down, a snake coiled, a bird on its perch, a rabbit flat. */
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
@@ -273,6 +274,8 @@ function think(sim, a, dt) {
     if (loudNoise(sim, a) || (t && t.d < (S.alertAt ?? 10) * 0.4) || envNow(sim, a, S) || (a.hurtT ?? -9) > now - 2 || (a.herdKey && (w.herds?.[a.herdKey]?.alarm?.until ?? 0) > now) || (S.kind === 'ungulate' && wildThreat(sim, a, S))) wake(a, now);
     else return void (a.anim = SLEEP_ANIM[S.kind] ?? 'lie');
   }
+  // a man's companion (sim/companions.js): at his heel wherever he goes
+  if (a.handler) return a.leap ? leapStep(sim, a, S, dt) : followStep(sim, a, S, dt);
   if (S.kind === 'bird') return birdThink(sim, a, S, dt);
   if (S.kind === 'snake') return snakeThink(sim, a, S, dt);
   if (S.kind === 'ungulate') return herdThink(sim, a, S, dt); // (deer, boar, horses, cattle, sheep: sim/herds.js)
@@ -429,6 +432,35 @@ function idle(sim, a, S, dt) {
   a.anim = A.then ?? 'stand';
   if (A.then === 'hide') a.hidden = true;
   if (A.then === 'stand' || A.then === 'sit') a.flick = Math.sin(a.t * 0.7 + (a.seed ?? 0) * 9) > 0.6;
+}
+
+/**
+ * A man's companion following him (a.handler, a.heelSide: sim/companions.js): to its spot at his side
+ * (further out for a big beast: heelOffset) at a pace for how far off it is (closing the gap: a walk
+ * beside him, its run to catch up; a bird flies to catch up), round what is in its way (move); there,
+ * it faces his way, and a cat sits when he has stood a moment. By him where he fell, if he is dead.
+ */
+export function followStep(sim, a, S, dt) {
+  const h = a.handler;
+  a.flick = false;
+  if (h.dead) {
+    a.anim = S.kind === 'feline' ? 'sit' : 'stand';
+    return;
+  }
+  const O = heelOffset(a.species);
+  const want = heelSpot(h, a.heelSide, O.lat, O.back);
+  const dd = Math.hypot(want[0] - a.p[0], want[2] - a.p[2]);
+  const G = S.gaits;
+  if (dd > 0.35) {
+    const top = S.kind === 'bird' && dd > 6 ? Math.max(G.run, S.fly ?? 0) : G.run;
+    move(sim, a, want, Math.min(top, Math.max(G.walk * 0.6, dd * 2.5)), dt, S);
+    a.anim = 'move';
+    a.heelStill = 0;
+    return;
+  }
+  a.yaw = turnTo(a.yaw ?? 0, h.yaw ?? 0, dt * 4);
+  a.heelStill = (a.heelStill ?? 0) + dt;
+  a.anim = S.kind === 'feline' && a.heelStill > 1.5 && !h.moving ? 'sit' : 'stand';
 }
 
 function nextAct(sim, a, S, now) {
@@ -1239,7 +1271,7 @@ export function wingbeat(species, anim) {
 function flockOf(w, a) {
   const key = a.flockKey ?? (a.flockKey = `${a.owner ?? 'x'}:${a.species}`);
   const fl = (w.flocks ??= {});
-  if (!fl[key]) fl[key] = { key, members: w.animals.filter((b) => !b.dead && `${b.owner ?? 'x'}:${b.species}` === key), alarm: -1e9, plan: null, nextMove: (w.time ?? 0) + 30 + simRandom() * 60 };
+  if (!fl[key]) fl[key] = { key, members: w.animals.filter((b) => !b.dead && !b.companion && `${b.owner ?? 'x'}:${b.species}` === key), alarm: -1e9, plan: null, nextMove: (w.time ?? 0) + 30 + simRandom() * 60 };
   return fl[key];
 }
 

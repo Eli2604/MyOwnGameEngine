@@ -7,6 +7,7 @@ import { simRandom } from './rng.js';
 import { routeStep } from './nav.js';
 import { weatherWind } from './wind.js';
 import { wildDogStep, petDogStep, wake } from './animalLife.js';
+import { heelSpot } from './companions.js';
 
 /**
  * Dogs (PLAN3 U): a working dog (a shepherd's build) with its handler, its senses and its skills.
@@ -437,9 +438,9 @@ function think(sim, d, dt) {
         d.anim = t && (d.skills?.guarding ?? 0) > 0.3 ? (barking(), 'bark') : d.asleep ? 'lie' : 'sit';
         return;
       }
-      // at the handler's left, a metre and a bit; sits when he stops
+      // at the handler's left (a man's companion: his side of it, d.heelSide: sim/companions.js), a metre and a bit; sits when he stops
       const hy = h.yaw ?? 0;
-      const want = [h.p[0] + Math.cos(hy) * 0.9 - Math.sin(hy) * 0.3, h.p[1], h.p[2] - Math.sin(hy) * 0.9 - Math.cos(hy) * 0.3];
+      const want = heelSpot(h, d.heelSide);
       const dd = Math.hypot(want[0] - d.p[0], want[2] - d.p[2]);
       if (dd > 0.5) move(sim, d, want, dd > 6 ? GAITS.gallop : dd > 2 ? GAITS.trot : GAITS.walk, dt);
       else {

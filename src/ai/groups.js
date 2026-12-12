@@ -1,7 +1,7 @@
 import { SPECIES } from '../models/animal.js';
 import { BREEDS } from '../models/dog.js';
 import { SEA_SPECIES } from '../models/seaLife.js';
-import { normalizeAgent, agentToMan, SQUAD_VEHICLES, VEHICLE_TYPES } from './agents.js';
+import { normalizeAgent, agentToMan, withCompanionDef, SQUAD_VEHICLES, VEHICLE_TYPES } from './agents.js';
 import { squadPreset, closeSquadTree } from './squadSkills.js';
 import { parkMiller } from '../sim/rng.js';
 import { DRILLS, drillSlots, ORDERS } from './formations.js';
@@ -277,6 +277,8 @@ export function withAgentDefs(g, lib = []) {
     const A = lib.find((a) => a.name === m.agent);
     if (A) m.agentDef = normalizeAgent(A);
   }
+  // (a man's companion of the library, 'agent:Rex': its copy in him too)
+  for (const m of G.members) if (m.agentDef?.companion) m.agentDef = withCompanionDef(m.agentDef, lib);
   return G;
 }
 

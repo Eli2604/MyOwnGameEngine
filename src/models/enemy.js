@@ -104,6 +104,8 @@ function agentFields(m) {
     ...(body ? { body } : {}),
     ...(m.anim ? { animAdjust: m.anim } : {}),
     ...(m.nodeClips ? { nodeClips: m.nodeClips } : {}),
+    // (his companion at heel: spawned with him, models/voxelizer.js)
+    ...(m.companion?.kind === 'dog' || m.companion?.kind === 'animal' ? { companion: m.companion } : {}),
     ...(m.kit ? { kit: fullKit(m.role, m.kit), loadout: PRIMARY[fullKit(m.role, m.kit).primary]?.loadout ?? 'rifle' } : {}),
   };
 }

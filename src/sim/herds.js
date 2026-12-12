@@ -42,7 +42,7 @@ const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export function herdOf(w, a) {
   const key = a.herdKey ?? (a.herdKey = `${a.owner ?? 'x'}:${a.species}`);
   const H = (w.herds ??= {});
-  if (!H[key]) H[key] = { key, members: w.animals.filter((b) => `${b.owner ?? 'x'}:${b.species}` === key), t: null, centre: a.p.slice(), alarm: null, alert: null, goal: null, goalT: -1, fleeDir: null, n: 1 };
+  if (!H[key]) H[key] = { key, members: w.animals.filter((b) => !b.companion && `${b.owner ?? 'x'}:${b.species}` === key), t: null, centre: a.p.slice(), alarm: null, alert: null, goal: null, goalT: -1, fleeDir: null, n: 1 };
   return H[key];
 }
 

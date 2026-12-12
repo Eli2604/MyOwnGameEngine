@@ -128,6 +128,8 @@ export default {
         // (his clips adjusted his way: the Rig's animation editor; render/enemies.js lays it on his figure)
         ...(m.anim ? { animAdjust: m.anim } : {}),
         ...(m.props ? { props: m.props } : {}),
+        // (his companion at heel, ai/agents.js companionSpec: spawned with him, models/voxelizer.js, sim/companions.js)
+        ...(m.companion ? { companion: m.companion } : {}),
         rank: m.rank,
         kit: m.kit,
         fitness: m.fitness,
@@ -249,6 +251,7 @@ export function squadMen(p = {}) {
       ...(own.anim && typeof own.anim === 'object' ? { anim: own.anim } : {}),
       // (the objects of the 📦 Objects library he carries: objects/carryProps.js, drawn by render/enemies.js)
       ...(normalizeProps(own.props) ? { props: normalizeProps(own.props) } : {}),
+      ...(own.companion?.kind === 'dog' || own.companion?.kind === 'animal' ? { companion: own.companion } : {}),
       discipline: Number.isFinite(own.discipline) ? own.discipline : p.discipline ?? 0.5,
       rank: own.rank && RANKS.includes(own.rank) ? own.rank : defaultRank(skill, role),
       loadout: PRIMARY[kit.primary].loadout,

@@ -616,7 +616,7 @@ export function squadDesigner(lib, o = {}) {
           const members = lib.flatMap((a) => Array.from({ length: S.counts[a.name] ?? 0 }, () => a));
           if (!members.some((a) => a.kind === 'human')) return alert('A squad needs at least one man.');
           if (!o.placeSquad) return alert('Open the Rig from the editor (Edit world) to place it in a world.');
-          o.placeSquad(squadFromAgents({ name: S.name, unit: S.unit, side: S.side, members, tactics: S.tactics, vehicle: S.vehicle }));
+          o.placeSquad(squadFromAgents({ name: S.name, unit: S.unit, side: S.side, members, tactics: S.tactics, vehicle: S.vehicle }, { lib }));
           close();
         });
         left.append(go);
