@@ -2649,7 +2649,7 @@ token). Resources: `engine://scene`, `engine://selection`, `engine://film-script
    Apply in the pane.
 5. *A small model* (PLAN3 GG): `--tools look,objects` (groups and tool names, comma-separated; `bridgeStatus` is
    always there) sends only those; `node scripts/mcp-server.mjs --sizes` prints each group's size (its tools/list
-   JSON at ~4 characters a token: look 1 150, objects 2 500, scripts 6 350, all 102 tools 29 500). Started with a
+   JSON at ~4 characters a token: look 1 050, objects 2 450, scripts 6 350, all 102 tools 26 200 after PLAN3 GH trimmed every group; `--ollama <model>` counts them in that model’s own tokens, scripts/toolTokens.mjs). Started with a
    subset, the server also offers `loadTools` and `unloadTools` (`groups`: an enum of those not loaded, or loaded):
    the list changes while connected, `tools.listChanged` is true and `notifications/tools/list_changed` follows the
    call's answer; a tool not offered is refused with the group that has it. `--no-load` (or `ENGINE_MCP_LOAD=0`)

@@ -1,5 +1,5 @@
 // PLAN3 GG: the MCP server's tools loaded on demand (loadTools / unloadTools, notifications/tools/list_changed)
-// over stdio with a fake editor page; the word pattern that picks the 📦 Objects group; the groups' sizes.
+// over stdio with a fake editor page; the word patterns that pick the groups (GG, GH); the groups' sizes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -155,6 +155,12 @@ test('pickToolGroups: object work calls for objects, other questions do not', ()
     'switch the view to x-ray',
     'in 📦 make the lid thicker',
     'open the crate in the objects module',
+    // GH: a shared word with an object's word beside it
+    'make the lid thicker',
+    'put a layer of rust on the barrel',
+    'bridge the two holes in the box',
+    'give the crate a wood texture',
+    'smooth the edges of the object',
   ];
   for (const q of objectWork) assert.ok(pickToolGroups(q).includes('objects'), q);
   const other = [
@@ -166,14 +172,51 @@ test('pickToolGroups: object work calls for objects, other questions do not', ()
     'record a video of the movie',
     'make a squad of four medics',
     'move the tree two metres north',
+    // GH: the world's bridges, layers, rust and textures (FEAT-133)
+    'build a bridge over the river',
+    'add layers of snow on the roofs',
+    'park a rusty car by the gate',
+    'change the textures of the wall to brick',
+    'make the wall thicker',
+    'blow a hole in the fence',
   ];
   for (const q of other) assert.ok(!pickToolGroups(q).includes('objects'), q);
 });
 
-test('the groups’ sizes (tools/list JSON, chars/4): objects trimmed, look + objects fits a small window', () => {
+test('pickToolGroups: every group, by phrasings that must pick it and near misses that must not (GH)', () => {
+  const cases = {
+    scene: { yes: ['put a crate next to the house', 'make the wall taller', 'delete the selected car'], no: [] },
+    world: { yes: ['make it rain at dusk', 'raise the ground by the river', 'plant a forest on the hill', 'pause the simulation', 'set the time to 6 o’clock'], no: ['play the movie from the start', 'put the crate on the ground', 'plant a bomb at the door', 'play the conversation with Mara'] },
+    files: { yes: ['open the rescue team example', 'export the scene as a file', 'save the scene', 'import this agent file'], no: ['open the door of the barn', 'the soldier opens up with his rifle'] },
+    notes: { yes: ['answer the notes the user left', 'resolve the comment on the tower', 'any open questions in the scene?'], no: ['I have a question about the bridge', 'what is selected?'] },
+    agents: { yes: ['give the soldier a rifle', 'make a new dog called Rex', 'change his voice to deeper', 'change his looks'], no: ['how does the tower look', 'what it looks like at night'] },
+    body: { yes: ['give the soldier a beard', 'sculpt his nose wider', 'dress him in a wool coat', 'make his body more muscular', 'design her face'], no: ['turn the car to face north', 'a body of water by the cliff', 'give the wall a coat of paint', 'a brick pattern on the floor'] },
+    animation: { yes: ['make a new climbing clip', 'pose his arm at 2 s', 'animate the wave gesture'], no: ['what is selected?'] },
+    groups: { yes: ['make a squad of four medics', 'place the patrol by the gate', 'change the team’s formation to a wedge'], no: ['the wall is 3 units of metres', 'put the clip in the Moving group in the animations'] },
+    materials: { yes: ['make a new material of rough steel', 'paint the wall as brick', 'change the textures of the wall to marble'], no: ['plant woods on the hill'] },
+    objects: { yes: ['make the lid thicker', 'bevel the edges of the crate', 'unwrap the barrel'], no: ['build a bridge over the river', 'park a rusty car by the gate'] },
+    movie: { yes: ['record a video of the movie', 'add a camera shot of the harbour', 'play the movie'], no: ['the soldier was shot in the leg', 'place a security camera on the wall'] },
+    scripts: { yes: ['a new cue in the script', 'add a step to the story', 'the conversation’s reply to Mara', 'when the event fires, start the beat'], no: ['build a two-story house', 'move him two steps forward', 'pull the trigger', 'add steps up to the porch'] },
+  };
+  const fails = [];
+  let n = 0;
+  for (const [g, { yes, no }] of Object.entries(cases)) {
+    for (const q of yes) { n++; if (!pickToolGroups(q).includes(g)) fails.push(`${g} not picked: ${q}`); }
+    for (const q of no) { n++; if (pickToolGroups(q).includes(g)) fails.push(`${g} picked: ${q}`); }
+  }
+  assert.deepEqual(fails, []);
+  assert.deepEqual(Object.keys(cases).sort(), Object.keys(TOOL_GROUPS).filter((g) => g !== 'look').sort(), 'every group');
+  assert.ok(n >= 30, `${n} phrasings`);
+  assert.deepEqual(pickToolGroups('what is this?'), ['look', 'scene'], 'nothing called: look and scene (moreTools for the rest)');
+});
+
+test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, GH), look + objects fits a small window', () => {
   const size = (g) => mcpToolTokens(toolsOfGroups(g));
-  assert.ok(size(['objects']) < 2700, `objects ${size(['objects'])}`);
-  assert.ok(size(['look', 'objects']) < 4000, `look,objects ${size(['look', 'objects'])}`);
-  assert.ok(size(['scripts']) < 6800, `scripts ${size(['scripts'])}`);
-  assert.ok(mcpToolTokens(TOOLS) < 31000, `all ${mcpToolTokens(TOOLS)}`);
+  // GH's sizes with a little room: a description grown back past these is a regression to look at
+  const ceiling = { look: 1100, scene: 1400, world: 1750, files: 1360, notes: 1100, agents: 2200, body: 3900, animation: 980, groups: 1100, materials: 1270, objects: 2550, movie: 2100, scripts: 6500 };
+  for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
+  assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
+  assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
+  assert.ok(size(['look', 'scene', 'world']) < 4200, `look,scene,world ${size(['look', 'scene', 'world'])}`);
+  assert.ok(mcpToolTokens(TOOLS) < 27000, `all ${mcpToolTokens(TOOLS)}`);
 });

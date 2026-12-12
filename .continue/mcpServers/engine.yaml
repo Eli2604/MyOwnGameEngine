@@ -4,12 +4,12 @@ schema: v1
 # The engine's MCP server (scripts/mcp-server.mjs): the editor's assistant tools for the model.
 # The editor page connects to it: npm run serve, http://localhost:5173/?mode=edit,
 # 🤖 Assistant › 🔌 MCP bridge › port 5245 and the token in ~/.continue/.env › Connect.
-# --tools keeps the list small: every request carries it (all 102 tools are ~29 500 tokens, more than
+# --tools keeps the list small: every request carries it (all 102 tools are ~26 200 tokens, more than
 # the local model's whole window). Sizes (tools/list JSON, chars/4; `node scripts/mcp-server.mjs --sizes`):
-#   look,scene,world ≈ 4 700 tokens (the default below)
-#   look,objects ≈ 3 700 (📦 Objects work: read and show the object, edit its mesh, booleans, uv)
-#   look,objects,materials ≈ 5 000 (… with the material library)
-#   look,scene,objects ≈ 5 200 (… and place things in the scene)
+#   look,scene,world ≈ 4 150 tokens (the default below)
+#   look,objects ≈ 3 600 (📦 Objects work: read and show the object, edit its mesh, booleans, uv)
+#   look,objects,materials ≈ 4 700 (… with the material library)
+#   look,scene,objects ≈ 4 950 (… and place things in the scene)
 # Groups (src/editor/assistantTools.js TOOL_GROUPS): look, scene, world, files, notes, agents, body,
 # animation, groups, materials, objects, movie, scripts, or tool names; "all" for Claude.
 # --no-load: Continue reads the tool list only when the server starts (it ignores
