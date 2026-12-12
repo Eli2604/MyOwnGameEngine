@@ -911,6 +911,68 @@ export class View {
     });
   }
 
+  /**
+   * The ground round the world (setWorld): none on a sea or in space; else a plain plane under it (a zone's
+   * view.around: open water at its level), or the world's own ground carried on past its edge, at its level and in
+   * its stuff, fading into the haze (render/edgeGround.js). An indoor place drawn with the place in the open it is
+   * in round it (`surround`, setSurround): the sea at that place's level out to the horizon, nothing else (the
+   * corridor's plain ground was a floor over the camp island's beach). Returns the edge ground, if it is one.
+   */
+  layGround(world) {
+    const [sx, sy, sz] = world.size;
+    const diag = Math.hypot(sx, sy, sz);
+    this.ground.visible = !world.sea && !world.vacuum;
+    if (this.ground.geometry !== this.groundPlane) {
+      this.ground.geometry.dispose();
+      this.ground.geometry = this.groundPlane;
+      this.ground.rotation.x = -Math.PI / 2;
+    }
+    this.ground.scale.set(diag * 12, diag * 12, 1);
+    // (a zone's view may say what lies round it: open water at its level, by a place of a world)
+    this.ground.position.set(sx / 2, this.groundAround?.y ?? world.h * 0.9, sz / 2);
+    this.ground.material = this.groundPlain;
+    this.ground.material.color.set(this.groundAround?.color ?? 0x5b5236);
+    this.ground.material.roughness = this.groundAround?.color ? 0.35 : 1;
+    if (this.surround && this.ground.visible) {
+      const far = Math.max(diag * 12, 8000);
+      this.ground.scale.set(far, far, 1);
+      this.ground.position.y = this.surround.sea;
+      this.ground.material.color.set(this.surround.color ?? 0x2d5566);
+      this.ground.material.roughness = 0.3;
+      return null;
+    }
+    const edge = !this.groundAround && this.ground.visible ? edgeGround(world) : null;
+    if (edge) {
+      this.ground.material = edgeMaterial(this.edgeLayer ?? edge.layer);
+      setEdgeFade(this.ground.material, diag);
+      // (on the snow lying along the edge as it starts: its top level with the snow in the scene)
+      this.ground.position.y = edge.y + (edge.snow ?? 0) - Math.min(0.02, world.h * 0.2);
+      // (a ring round the box, its footprint open: inside it the scene's own ground, not this plane
+      // over its road, its gully, its pits once raised by the snow: render/edgeGround.js edgeRing)
+      const ring = edgeRing(sx, sz, diag * 12);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(ring.pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(ring.pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+      g.setIndex(ring.idx);
+      this.ground.geometry = g;
+      this.ground.rotation.x = 0;
+      this.ground.scale.set(1, 1, 1);
+    }
+    return edge;
+  }
+
+  /**
+   * Draw the ground of an indoor place as the sea round the place in the open it is in, drawn round it (main.js
+   * updateProxies): s = { sea: the sea's level in this world's frame, color? }, or null (its own ground again).
+   * Laid again only when it changes.
+   */
+  setSurround(s) {
+    const was = this.surround ?? null;
+    if (was === s || (was && s && was.sea === s.sea && was.color === s.color)) return;
+    this.surround = s;
+    if (this.world) this.layGround(this.world);
+  }
+
   setWorld(world, cameraOffset, keepCamera = false, markers = []) {
     // (what the last world drew: freed below once the new one is built, what it no longer draws)
     // (where a change of world spends its time, ms: main.js areas, PLAN3 FS)
@@ -945,7 +1007,6 @@ export class View {
       this.ocean.dispose();
       this.sea = null;
     }
-    this.ground.visible = !world.sea && !world.vacuum;
     if (world.sea) {
       // waves from the weather, colour from the depth to the bottom, surf on the shore and the hull (render/ocean.js)
       // (it reaches beyond the island group round it, to the horizon)
@@ -973,36 +1034,7 @@ export class View {
     SEA_WAVES.uSeaOrigin.value.set(world.seaOrigin?.[0] ?? 0, world.seaOrigin?.[1] ?? 0);
     T.archipelago = performance.now();
     this.waveSpray.setWorld(world, this.sea ? this.ocean : null);
-    if (this.ground.geometry !== this.groundPlane) {
-      this.ground.geometry.dispose();
-      this.ground.geometry = this.groundPlane;
-      this.ground.rotation.x = -Math.PI / 2;
-    }
-    this.ground.scale.set(diag * 12, diag * 12, 1);
-    // (a zone's view may say what lies round it: open water at its level, by a place of a world)
-    this.ground.position.set(sx / 2, this.groundAround?.y ?? world.h * 0.9, sz / 2);
-    this.ground.material = this.groundPlain;
-    this.ground.material.color.set(this.groundAround?.color ?? 0x5b5236);
-    this.ground.material.roughness = this.groundAround?.color ? 0.35 : 1;
-    // else the scene's own ground carried on past its edge, at its level and in its stuff, fading
-    // into the haze (render/edgeGround.js)
-    const edge = !this.groundAround && !world.sea && !world.vacuum ? edgeGround(world) : null;
-    if (edge) {
-      this.ground.material = edgeMaterial(this.edgeLayer ?? edge.layer);
-      setEdgeFade(this.ground.material, diag);
-      // (on the snow lying along the edge as it starts: its top level with the snow in the scene)
-      this.ground.position.y = edge.y + (edge.snow ?? 0) - Math.min(0.02, world.h * 0.2);
-      // (a ring round the box, its footprint open: inside it the scene's own ground, not this plane
-      // over its road, its gully, its pits once raised by the snow: render/edgeGround.js edgeRing)
-      const ring = edgeRing(sx, sz, diag * 12);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(ring.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(ring.pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
-      g.setIndex(ring.idx);
-      this.ground.geometry = g;
-      this.ground.rotation.x = 0;
-      this.ground.scale.set(1, 1, 1);
-    }
+    const edge = this.layGround(world);
     // trees past the edge, on that ground (a scene's view.edgeTrees: the tank field's tree lines, render/edgeTrees.js)
     T.edge = performance.now();
     this.plantEdgeTrees(world, edge ? edge.y : null);

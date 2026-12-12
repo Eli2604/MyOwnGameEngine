@@ -204,7 +204,10 @@ function placesIn(objects, frame, h, size) {
     for (const n of list ?? []) {
       if (!n) continue;
       if (isPlace(n)) {
-        found.push({ node: n, at: placeAt(n, parentPose, frame) });
+        // (turned: its frame not the world's (a turned or tilted parent, or turned itself): its box, square to the
+        // world, does not lie on what holds it, and the place round it is not drawn round it: main.js surroundingsOf)
+        const turned = !!(n.rotation || n.tiltX || n.tiltZ) || (!!parentPose && parentPose.R.some((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) > 1e-9));
+        found.push({ node: n, at: placeAt(n, parentPose, frame), turned });
         continue;
       }
       const rec = parentPose ? childRecord(parentPose, n, h) : n;
@@ -259,7 +262,7 @@ export function liftPlaces(scene) {
   const lift = (key, zd) => {
     out[key] = zd;
     const frame = zd.origin ?? zd.box ?? null;
-    for (const { node, at } of placesIn(zd.objects, frame, zd.world?.h ?? 0, zd.world?.size)) {
+    for (const { node, at, turned } of placesIn(zd.objects, frame, zd.world?.h ?? 0, zd.world?.size)) {
       let k = node.key || 'place';
       // (two places of one name: the second gets another; the editor renames on adding: uniquifyPlaces)
       while (out[k] && out[k] !== node) k = `${k}_`;
@@ -267,6 +270,9 @@ export function liftPlaces(scene) {
       node.within = key;
       if (at) node.box = at;
       else delete node.box;
+      // (worked out again each time, as its box is; not written into the scene's file: not enumerable)
+      if (turned) Object.defineProperty(node, 'boxTurned', { value: true, configurable: true, writable: true, enumerable: false });
+      else delete node.boxTurned;
       delete node.origin; // (inside another place: it is not in the open sea)
       lift(k, node);
     }

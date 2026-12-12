@@ -13,7 +13,7 @@ import { carryFrigate, shipPlaceAt } from './ship/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
-import { SCENARIOS, cloneScene, resolveScenario, openScenario, placeOrigin, LAKESIDE_WINTER } from './scenarios.js';
+import { SCENARIOS, cloneScene, resolveScenario, openScenario, placeOrigin, surroundingsOf, LAKESIDE_WINTER } from './scenarios.js';
 import { createSimulation, SIM_OPTIONS } from './sim/createSimulation.js';
 // in the app what breaks loose falls as rigid bodies (physics/simPhysics.js); ?rigid=0 for the old voxel-by-voxel fall
 SIM_OPTIONS.rigidBodies = new URLSearchParams(location.search).get('rigid') !== '0';
@@ -112,6 +112,8 @@ window.__fs = { view, get sim() { return sim; }, get walk() { return walk; }, ge
 view.places = new PlacesOverlay(view.scene); // a world of places: each a labelled box, zoomed out
 view.places.camera = view.camera; // (its names kept apart on the screen)
 view.scenery = new PlaceScenery(view.root); // the places you are not in, as they look, with level of detail
+// (an indoor place's box cut out of them, the building that holds it: render/scenery.js setCut; nothing else clips)
+view.renderer.localClippingEnabled = true;
 const prebuild = new Prebuild(); // their worlds built ahead, in a worker (never simulated)
 // the scene file's bake (sim/bake.js, editor/fileMenu.js): its places' worlds built ahead and kept;
 // a place it holds as it is now starts from it (load, zoneSim), else it is built as ever
@@ -702,15 +704,24 @@ function updateProxies(now = false, light = false) {
   if (!light) trimAreas(); // (the built areas within the tier's memory: PLAN3 FS)
   // Indoor places are not visible as distant scenery. Build direct children ahead so entering
   // one (for example the HQ corridor) does not synchronously voxelise it on the main thread.
+  // (not a city's building insides: those near the camera are asked for below, interiorsNear; all of a city's
+  // asked for here every second were each one's description made and measured again while it waited)
   if (!light)
     for (const [name, z] of Object.entries(scene.zones ?? {})) {
-      if (z.within === scene.zone && z.indoor && !zoneSims[name]) prebuild.want(name, zoneDesc(name), 5000);
+      if (z.within === scene.zone && z.indoor && !z.interior) wantPlace(name, 5000);
     }
   // (and the other way: opened inside one (?scenario=hallwaySprinklers: the HQ corridor), the place it is in
   // built ahead too, so its door out does not voxelise the whole camp island on the main thread, 3-5 s)
-  const within = scene.zones?.[scene.zone]?.indoor ? scene.zones[scene.zone].within : null;
-  if (!light && within && scene.zones[within] && !zoneSims[within]) prebuild.want(within, zoneDesc(within), 5000);
-  const here = scene.zones?.[scene.zone]?.origin;
+  const zd = scene.zones?.[scene.zone];
+  const within = zd?.indoor ? zd.within : null;
+  if (!light && within && scene.zones[within]) wantPlace(within, 5000);
+  // (inside a building in the open (the HQ corridor): the place it is in drawn round it, as the places beside one
+  // in the open are, placed by its box; the building that holds it cut away over its box, the sea round it.
+  // Until that place is built (ahead) nothing is drawn round it: its placeholder would stand over it)
+  const around = surroundNow();
+  const here = zd?.origin ?? (around ? zd.box : null);
+  view.scenery.setCut(around ? { min: [0, 0, 0], max: zd.world.size } : null, view.proxies);
+  view.setSurround(around ? surroundGround(around, zd) : null);
   if (!here) return view.proxies.update([]);
   const list = [];
   for (const [name, z] of Object.entries(scene.zones)) {
@@ -719,10 +730,11 @@ function updateProxies(now = false, light = false) {
     const offset = z.origin.map((v, k) => v - here[k]);
     // (a place in the open not built yet, big enough on the screen: built ahead, the biggest first)
     const ahead = s ? null : prebuild.world(name);
-    if (!light && !s && lod.cam && !z.indoor && exposureOf(z) === 'outdoor') {
+    // (not from inside a building: the places round it seen only through its windows stay their stand-ins)
+    if (!light && !s && !around && lod.cam && !z.indoor && exposureOf(z) === 'outdoor') {
       const [sx, sy, sz] = z.world.size;
       const px = lod.size(offset[0] + sx / 2, offset[1] + sy / 2, offset[2] + sz / 2, 0.5 * Math.hypot(sx, sz));
-      if (px > 36) prebuild.want(name, zoneDesc(name), px); // (as it comes up to its coarse level: render/scenery.js)
+      if (px > 36) wantPlace(name, px); // (as it comes up to its coarse level: render/scenery.js)
       else if (!areaStats.near?.has(name)) prebuild.drop(name); // (one you are near is wanted however small it looks: prepareNext)
     }
     list.push({
@@ -737,7 +749,37 @@ function updateProxies(now = false, light = false) {
   view.proxies.update(list);
   if (light) return;
   // (a city's buildings near the camera: their insides, places of their own, built ahead so their doors open at once: src/city/cityPlace.js)
-  for (const { name, d } of interiorsNear(scene.zones, scene.zone, view.cameraLocal())) if (!zoneSims[name]) prebuild.want(name, zoneDesc(name), 1000 - d);
+  for (const { name, d } of interiorsNear(scene.zones, scene.zone, view.cameraLocal())) wantPlace(name, 1000 - d);
+}
+
+/**
+ * Ask for a place to be built ahead (sim/prebuild.js) at `priority`, if it is not built: its description
+ * (zoneDesc: its objects' params filled in; prebuild.want measures it, a JSON of all its objects) made only when it
+ * is not asked for yet; asked again while it waits or is built, only its priority changes (updateProxies asks every
+ * second for each place it wants). What it is built from is checked again as it is taken (prebuild.take).
+ */
+function wantPlace(name, priority) {
+  if (zoneSims[name] || prebuild.rewant(name, priority)) return;
+  prebuild.want(name, zoneDesc(name), priority);
+}
+
+/**
+ * Whether the place round an indoor place is drawn round it in Play too (Edit: always, zoomed out over it). Inside
+ * you see it through the windows and the open door; it costs what the place drawn beside one in the open costs.
+ */
+const SURROUND = { play: true };
+/** The place in the open drawn round the indoor place you are in (scenarios.js surroundingsOf): { name, world } or null. */
+function surroundNow() {
+  if (!scene?.zones) return null;
+  if (editor.mode === 'play' && !SURROUND.play) return null;
+  return surroundingsOf(scene.zones, scene.zone, (n) => zoneSims[n]?.world ?? prebuild.world(n));
+}
+/** The ground round the indoor place drawn so (render/view.js setSurround): the sea of the place round it, at its level in this one's frame. */
+function surroundGround(around, zd) {
+  const out = scene.zones[around.name];
+  const dy = out.origin[1] - zd.box[1];
+  const w = around.world;
+  return w.sea ? { sea: dy + w.sea.level } : { sea: dy + w.h * 0.9, color: 0x5b5236 };
 }
 
 /**
@@ -2625,4 +2667,4 @@ if (sceneFileQuery(qs)) {
   (fq.url ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
-window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
