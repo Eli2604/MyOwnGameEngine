@@ -86,11 +86,26 @@ export function rigTargetFor(o) {
 /**
  * A rigged object of the 📦 Objects library (its entry: rig { kind: 'quadruped', like }; a camel made
  * from a photo) in the Rig: on the human's stage as a stand-in, the animal it is fitted like with its
- * own body (rig/standIn.js; render/fittedBeast.js). null: not rigged.
+ * own body (rig/standIn.js; render/fittedBeast.js). One rigged as an octopus (rig { kind: 'octopus' }: the
+ * kraken) or by its moving parts on pivots (rig { kind: 'pivots' }: a frigate) on a stand-in of its own
+ * ('rigged': render/riggedObject.js), its moves by code. null: not rigged.
  */
 export function rigTargetForEntry(E) {
-  if (E?.rig?.kind !== 'quadruped') return null;
+  const r = E?.rig;
+  if (r?.kind === 'octopus' || r?.kind === 'pivots') {
+    const bones = r.kind === 'octopus' ? 4 + (r.arms ?? 0) * (r.segs ?? 0) : 1 + (r.pivots?.length ?? 0);
+    const pivots = r.kind === 'pivots' ? [...new Set((r.pivots ?? []).map((q) => q.role))] : null;
+    return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: r.kind, like: r.like ?? r.kind, rev: E.rev ?? 0, bones, chains: r.kind === 'octopus' ? (r.arms ?? 0) + 1 : 0, ...(pivots ? { pivots } : {}) } } };
+  }
+  if (r?.kind !== 'quadruped') return null;
   return { kind: 'human', standIn: { kind: 'animal', name: E.name, entry: E.id, animal: { species: E.rig.like ?? 'horse', coat: 'auto', size: 1, hunts: false, body: E.id } } };
+}
+/** How a rigged entry is listed in the Rig (its Object list, its Open…): "rigged like a horse", "an octopus"… */
+export function rigListLabel(E) {
+  const r = E?.rig;
+  if (r?.kind === 'octopus') return 'rigged as an octopus';
+  if (r?.kind === 'pivots') return `rigged on pivots: a ${r.like ?? 'vehicle'}’s moving parts`;
+  return `rigged like a ${r?.like ?? 'horse'}`;
 }
 
 /**

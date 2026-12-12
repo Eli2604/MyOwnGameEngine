@@ -27,7 +27,8 @@ export function bellyOf(rig) {
 }
 export function fittedEntry(a) {
   const E = a?.meshId ? getEntry(a.meshId) : null;
-  return E && normalizeRig(E.rig) ? E : null;
+  // (a four-legged one only: an octopus or a rig of pivots is render/riggedObject.js's)
+  return E && normalizeRig(E.rig)?.kind === 'quadruped' ? E : null;
 }
 
 /**

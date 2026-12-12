@@ -1,0 +1,230 @@
+/**
+ * A rigged object of the library that is not four-legged (objects/rigFit.js: an octopus, its arms in chains; or its
+ * moving parts on pivots, a ship's rudder, wheel, yards and guns) as a figure: its skeleton from its rig
+ * (rigBoneList), its own mesh skinned to it (rigWeights: an octopus's by the arms' segments, a pivot's part wholly to
+ * its pivot), its moves by code (poseRigged: RIG_CLIPS' ids). As render/fittedBeast.js does a four-legged one's. The
+ * Rig shows it on a stand-in (rig/standIn.js 'rigged'), its 🦴 Keys work on it as on any creature (rig/beastClips.js:
+ * its bones F.b, its IK handles from F.chains: each arm to its tip).
+ *
+ *   buildRiggedFigure(E, { fit (m: its largest side shown this big), size (× its own), placed (an Object3D: its
+ *     mesh as placed, instead of its files read) }) → F { root, b, chains, rig, skeleton, tall, ready (a promise) }
+ *   poseRigged(F, anim, t)   its move anim at t s (looped over its len)
+ */
+import * as THREE from 'three';
+import { normalizeRig, rigBoneList, rigChains, rigWeights, RIG_CLIPS } from '../objects/rigFit.js';
+
+const IDENTITY = new THREE.Matrix4();
+const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+const smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Is this entry's rig one this module builds (an octopus, pivots)? */
+export const riggedKind = (E) => {
+  const r = normalizeRig(E?.rig);
+  return r && (r.kind === 'octopus' || r.kind === 'pivots') ? r.kind : null;
+};
+
+export function buildRiggedFigure(E, o = {}) {
+  const rig = normalizeRig(E?.rig);
+  if (!rig || (rig.kind !== 'octopus' && rig.kind !== 'pivots')) throw new Error(`${E?.name ?? 'It'} is not rigged as an octopus or on pivots`);
+  const big = Math.max(rig.length, rig.height, rig.width ?? 0);
+  const k = o.fit ? o.fit / big : o.size ?? 1;
+  const root = new THREE.Group();
+  root.name = 'rigged:' + E.id;
+  root.scale.setScalar(k);
+  const list = rigBoneList(rig);
+  const at = Object.fromEntries(list.map((b) => [b.name, b.pos]));
+  const by = {};
+  const bones = list.map((b) => {
+    const ob = new THREE.Bone();
+    ob.name = b.name;
+    const pp = b.parent ? at[b.parent] : [0, 0, 0];
+    ob.position.set(b.pos[0] - pp[0], b.pos[1] - pp[1], b.pos[2] - pp[2]);
+    ob.userData.rest = ob.position.clone();
+    if (b.pivot) ob.userData.pivot = b.pivot;
+    (b.parent ? by[b.parent] : root).add(ob);
+    return (by[b.name] = ob);
+  });
+  const skeleton = new THREE.Skeleton(bones, list.map((b) => new THREE.Matrix4().makeTranslation(-b.pos[0], -b.pos[1], -b.pos[2])));
+  // (each chain's end: a point at its tip, on its last bone)
+  const chains = rigChains(rig).map((c) => {
+    const last = c.bones.at(-1), lp = at[last];
+    const t = new THREE.Object3D();
+    t.name = '_tip';
+    t.position.set(c.tip[0] - lp[0], c.tip[1] - lp[1], c.tip[2] - lp[2]);
+    by[last].add(t);
+    return { id: c.id, label: c.label, chain: c.bones.map((n) => by[n]), end: t };
+  });
+  // (an octopus's arms: each one's way out from its root, seen from above, and the axis it lifts about)
+  const arms = [];
+  if (rig.kind === 'octopus')
+    for (let i = 0; i < rig.arms; i++) {
+      const a = at[`arm${i}_0`], b = rig.tips[i];
+      const d = new THREE.Vector3(b[0] - a[0], 0, b[2] - a[2]).normalize();
+      arms.push({ i, dir: d, lift: new THREE.Vector3().crossVectors(d, Y).normalize(), bones: Array.from({ length: rig.segs }, (_, j) => by[`arm${i}_${j}`]) });
+    }
+  const F = {
+    kind: 'rigged',
+    rigKind: rig.kind,
+    rig,
+    entry: E.id,
+    name: E.name,
+    // (its 🦴 Keys kept by its entry, as a fitted beast's: rig/beastClips.js figureKey)
+    clipKey: 'entry:' + E.id,
+    root,
+    b: by,
+    chains,
+    arms,
+    skeleton,
+    scale: k,
+    tall: rig.height * k,
+    phase: 0,
+    merged: [],
+    casters: [],
+  };
+  F.ready = (o.placed ? Promise.resolve(o.placed) : import('./importedModels.js').then((m) => m.loadImportedModel(E.id)))
+    .then((placed) => skinMeshes(F, placed))
+    .catch((e) => console.warn('rigged object', E.id, e));
+  poseRigged(F, 'stand', 0);
+  return F;
+}
+
+/** Its mesh (as placed: render/importedModels.js) turned to its bones' frame and skinned to them; each part (a material) its own weights. */
+function skinMeshes(F, placed) {
+  const rig = F.rig;
+  placed.updateMatrixWorld(true);
+  const turn = new THREE.Matrix4().makeRotationY(rig.yaw ?? 0).premultiply(new THREE.Matrix4().makeScale(rig.scale ?? 1, rig.scale ?? 1, rig.scale ?? 1));
+  const meshes = [];
+  placed.traverse((m) => m.isMesh && meshes.push(m));
+  for (const m of meshes) {
+    const geo = m.geometry.clone();
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(turn, m.matrixWorld));
+    const P = geo.getAttribute('position');
+    const pos = P.array instanceof Float32Array ? P.array : Float32Array.from(P.array);
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    // (which part each vertex is: its material's name, a region's; a mesh of several, by its groups)
+    const partOf = new Array(P.count).fill(mats[0]?.name ?? m.name);
+    if (mats.length > 1 && geo.groups.length) {
+      const seen = new Uint8Array(P.count);
+      for (const g of geo.groups)
+        for (let i = g.start; i < g.start + g.count; i++) {
+          const v = geo.index ? geo.index.getX(i) : i;
+          if (!seen[v]) (seen[v] = 1), (partOf[v] = mats[g.materialIndex]?.name ?? partOf[v]);
+        }
+    }
+    const index = new Uint16Array(P.count * 4), weight = new Float32Array(P.count * 4);
+    const groups = new Map();
+    partOf.forEach((p, v) => (groups.has(p) ? groups.get(p).push(v) : groups.set(p, [v])));
+    for (const [part, vs] of groups) {
+      const sub = new Float32Array(vs.length * 3);
+      vs.forEach((v, j) => sub.set(pos.subarray(v * 3, v * 3 + 3), j * 3));
+      const w = rigWeights(sub, rig, { part });
+      vs.forEach((v, j) => (index.set(w.index.subarray(j * 4, j * 4 + 4), v * 4), weight.set(w.weight.subarray(j * 4, j * 4 + 4), v * 4)));
+    }
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+    const sm = new THREE.SkinnedMesh(geo, m.material);
+    sm.name = m.name || 'rigged';
+    sm.bind(F.skeleton, IDENTITY);
+    sm.castShadow = sm.receiveShadow = true;
+    sm.frustumCulled = false; // (its bones move it)
+    sm.userData.fittedMaterial = true; // (its material the library's, shared: not disposed with it)
+    F.root.add(sm);
+    F.casters.push(sm);
+    F.merged.push(sm);
+  }
+  return F;
+}
+
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+/** Bone ob turned by a about axis (in its parent's frame: its rest is unturned). */
+const turn = (ob, axis, a) => ob.quaternion.premultiply(_q.setFromAxisAngle(axis, a));
+
+/**
+ * Its move anim at t (s) by code: an octopus's (stand, idle, swim, grab, strike) or a rig of pivots' (stand, steer,
+ * brace, guns, capstan, all), looped over its len (RIG_CLIPS). F.phase: how far round one loop (a gait's stride, for
+ * rig/beastClips.js bakeClip). Its root's lift (swimming) in its parent's units.
+ */
+export function poseRigged(F, anim, t = 0) {
+  const clips = RIG_CLIPS[F.rigKind] ?? {};
+  const C = clips[anim] ?? clips.stand ?? { len: 2 };
+  for (const ob of Object.values(F.b)) {
+    ob.quaternion.identity();
+    ob.position.copy(ob.userData.rest);
+  }
+  F.phase = (((t / C.len) % 1) + 1) % 1;
+  F.anim = clips[anim] ? anim : 'stand';
+  F.root.position.y = 0;
+  F.root.rotation.z = 0;
+  if (F.rigKind === 'octopus') poseOctopus(F, F.anim, t, C.len);
+  else posePivots(F, F.anim, t, C.len);
+  F.root.updateMatrixWorld(true);
+}
+
+function poseOctopus(F, anim, t, len) {
+  const { rig, arms, b } = F;
+  const w = (2 * Math.PI * t) / len;
+  const p = F.phase;
+  const front = arms.map((a) => a.dir.z);
+  const lead = front.indexOf(Math.max(...front));
+  // (each arm: lift (rad, up from the ground) and curl (rad, round to its left) at each joint, root first)
+  const bend = (a, lift, curl) => a.bones.forEach((ob, k) => (turn(ob, Y, curl(k)), turn(ob, a.lift, lift(k))));
+  const stir = (a, amp = 1) => bend(a, (k) => amp * (0.03 + 0.05 * Math.sin(w + a.i * 0.8 - k * 0.7)), (k) => amp * 0.07 * Math.sin(w + a.i * 1.3 - k * 0.5));
+  if (anim === 'stand') return;
+  if (anim === 'idle') {
+    for (const a of arms) stir(a);
+    turn(b.mantle, X, 0.05 * Math.sin(w));
+    turn(b.mantle1, X, 0.04 * Math.sin(w - 0.6));
+    return;
+  }
+  if (anim === 'swim') {
+    // up off the ground, its arms opening and closing round it (an umbrella pulsing), a wave down them
+    const jet = 0.5 - 0.5 * Math.cos(w);
+    F.root.position.y = rig.height * 0.3 * (1 + 0.08 * Math.sin(w)) * F.scale;
+    for (const a of arms) bend(a, (k) => (k ? 0.1 * Math.sin(w - 0.9 * k) : -0.1 + 0.6 * jet), () => 0);
+    turn(b.mantle, X, -0.12 * jet);
+    turn(b.mantle1, X, -0.08 * Math.sin(w - 1));
+    return;
+  }
+  if (anim === 'grab') {
+    // its front arms reach out and up, then curl in; held, let go
+    const reach = smooth(0, 0.4, p), hold = smooth(0.4, 0.85, p), back = 1 - smooth(0.85, 1, p);
+    for (const a of arms) {
+      if (a.dir.z > 0.25) bend(a, (k) => back * (k ? 0.45 * hold : 0.55 * reach), (k) => back * 0.08 * Math.sin(k) * hold);
+      else stir(a, 0.6);
+    }
+    turn(b.mantle, X, 0.15 * reach * back);
+    return;
+  }
+  if (anim === 'strike') {
+    // its leading arm rears up, then lashes down on what is in front of it
+    const rear = smooth(0, 0.55, p), lash = smooth(0.55, 0.68, p), rest = smooth(0.8, 1, p);
+    for (const a of arms) {
+      if (a.i !== lead) stir(a, 0.5);
+      else bend(a, (k) => (1 - rest) * (k ? 0.15 * rear * (1 - lash) - 0.12 * lash : 0.95 * rear * (1 - lash) - 0.04 * lash), (k) => (1 - rest) * 0.05 * k * lash);
+    }
+    turn(b.mantle, X, 0.1 * rear * (1 - rest));
+  }
+}
+
+function posePivots(F, anim, t, len) {
+  const w = (2 * Math.PI * t) / len;
+  const all = anim === 'all';
+  for (const ob of Object.values(F.b)) {
+    const q = ob.userData.pivot;
+    if (!q) continue;
+    let a = 0;
+    if ((anim === 'steer' || all) && q.role === 'rudder') a = 0.5 * Math.sin(w);
+    else if ((anim === 'steer' || all) && q.role === 'wheel') a = -6 * Math.sin(w);
+    else if ((anim === 'brace' || all) && q.role === 'yard') a = 0.5 * Math.sin(w);
+    else if ((anim === 'brace' || all) && q.role === 'gaff') a = -0.7 * Math.sin(w);
+    else if ((anim === 'guns' || all) && q.role === 'gun') a = 0.22 * (0.5 - 0.5 * Math.cos(all ? 3 * w : w));
+    else if ((anim === 'capstan' || all) && q.role === 'capstan') a = w;
+    else if (anim !== 'stand' && (q.role === 'hinge' || q.role === 'boat' || q.role === 'other')) a = 0.5 * (q.min + q.max) + 0.5 * (q.max - q.min) * Math.sin(w);
+    if (!a) continue;
+    a = Math.min(q.max, Math.max(q.min, a));
+    ob.quaternion.copy(_q2.setFromAxisAngle(new THREE.Vector3(...q.axis), a));
+  }
+}

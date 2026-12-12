@@ -6,7 +6,7 @@
  */
 import { normalizeEntry } from '../models/modelLibrary.js';
 import { loadImportedModel } from '../render/importedModels.js';
-import { fitQuadruped, rigWeights, rigSummary, turnY } from './rigFit.js';
+import { fitQuadruped, fitOctopus, rigWeights, rigSummary, turnY, describeRig } from './rigFit.js';
 import { meshesWind, normalizeWind, WIND_MODES } from './wind.js';
 import { normalizePhys, normalizeKind, partWindOf, movesByParts } from './partPhysics.js';
 
@@ -32,7 +32,8 @@ async function placedMeshes(id) {
 
 /**
  * Fit a four-legged skeleton to it and keep it on its entry. o: { forward ('+x' | '-x' | '+z' | '-z':
- * where its head is; else found), like ('horse' …: how it moves), height (m: its size as an animal) }.
+ * where its head is; else found), like ('horse' …: how it moves), height (m: its size as an animal),
+ * kind ('octopus': an octopus's instead, its arms in chains: objects/rigFit.js fitOctopus; arms, segs) }.
  * → { entry, rig, summary }.
  */
 export async function rigObject(store, id, o = {}) {
@@ -43,10 +44,16 @@ export async function rigObject(store, id, o = {}) {
   const pos = new Float32Array(n);
   let k = 0;
   for (const x of list) pos.set(x.wp, k), (k += x.wp.length);
+  const pct = (v) => `${Math.round(v * 100)} %`;
+  if (o.kind === 'octopus') {
+    const rig = fitOctopus(pos, o);
+    const share = rigSummary(rigWeights(turnY(pos, rig.yaw).map((v) => v * rig.scale), rig), rig);
+    const entry = await store.save(normalizeEntry({ ...E, rig, kind: 'creature' }));
+    return { entry, rig, share, summary: `${E.name}: ${describeRig(rig)}; looking towards ${rig.forward}; its vertices go with its arms ${pct(share.arms)}, head ${pct(share.head)}, mantle ${pct(share.mantle)}. In the Rig: its moves and its 🦴 Keys (each arm dragged by its tip).` };
+  }
   const rig = fitQuadruped(pos, o);
   const share = rigSummary(rigWeights(turnY(pos, rig.yaw).map((v) => v * rig.scale), rig));
   const entry = await store.save(normalizeEntry({ ...E, rig }));
-  const pct = (v) => `${Math.round(v * 100)} %`;
   return {
     entry,
     rig,

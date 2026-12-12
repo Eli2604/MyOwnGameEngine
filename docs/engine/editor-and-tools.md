@@ -1062,7 +1062,8 @@ items: id, title, category, thumbnail, file, summary, size). Made from the code 
 `node scripts/scenes.mjs export`, compared by `check`: the agents' presets (Foot soldier … Jeep) and the rescue team's
 people (Lena, Tom, Ines, Ravi, Kaya the dog, Jonas: scenes/rescueTeam.js), the groups' presets and the rescue team's
 two groups (Rescue team, Casualty), five designed objects (objects/examples.js: a pine crate, a steel drum, a traffic
-cone, a rubber ball, a clay pot cut by a boolean), the two stories of story/examples.js (their generated ids made
+cone, a rubber ball, a clay pot cut by a boolean) and, under *From the intro movie (rigged)*, the kraken, the frigate
+and the pirate frigate (objects/krakenObject.js, objects/shipObject.js: below, in 📦 Objects), the two stories of story/examples.js (their generated ids made
 stable). Tests: test/libraryFiles.test.js, test/libraryFileMenu.test.js.
 
 **Adding an example:** write the scene in src/scenarios.js as before (and give it a card in
@@ -1237,11 +1238,21 @@ The Rig's rigged objects of 📦 Objects (a camel made from a photo) are in its 
 turns, pans and zooms with the same buttons (the dragon's, phoenix's, helicopter's and vehicles' clicks no longer
 swallow the pointerup the orbit ends its drag on).
 
+An object rigged **as an octopus** or **on pivots** (📦 Objects: the kraken, the frigates) is listed there too
+(*rigged as an octopus* / *rigged on pivots: a ship…*, rig/objects.js `rigListLabel`) and opens on a stand-in
+of kind `'rigged'` (rig/standIn.js; render/riggedObject.js `buildRiggedFigure`: its bones from the rig, its own
+mesh skinned to them, shown about 3.6 m across so a ship fits the Rig's view). Its sections are Animations and
+Skills (rig/agentPanel.js `sectionsFor`): **Animations** its `RIG_CLIPS` (editor/animations.js: *The octopus* or
+*Its moving parts*), played by code (`poseRigged`: the arms stirring, swimming up off the ground, the front arms
+reaching and curling in, the leading arm rearing and lashing down; the rudder and wheel, yards braced, guns
+elevated, the capstan round); **Skills** what it is rigged as, its bones, IK chains and pivots.
+
 **🦴 Keys: any creature's moves by keys and IK** (rig/beastClips.js, rig/beastClipPanel.js). A dog or an
 animal on a stand-in (a camel, a horse, a cat, a shepherd) has **🦴 Bones** (its skeleton drawn over it) and
 **🦴 Keys…** beside its ▶ Play. Its bones are whatever its figure has (`bonesOf`: a skinned beast's skeleton,
 or a jointed figure's body, neck, head, jaw, legs and tail), its IK handles found from them (`ikHandles`:
-each foot on its leg, the head on its neck, the tail's tip, the body moved). Start from any of its moves,
+each foot on its leg, the head on its neck, the tail's tip, the body moved; a rigged object's own chains,
+`F.chains`: each octopus arm to its tip and its mantle; a skeleton named `<chain><i>_<k>`, each such chain). Start from any of its moves,
 baked into keys (`bakeClip`: a gait over one stride, an act over its own time, a key every 0.1 s), or from
 it standing; drag an orange ball (its chain follows: CCD, `ikChain`), the green one (its body), or click a
 bone line to turn it: every change keys the frame shown. The timeline: the frame (a slider), its keys, ◀ ▶,
@@ -2232,6 +2243,43 @@ drawn mesh is read again).
   (its normals split at the crease angle in GLB and OBJ; STL's are flat by nature), as downloads; an
   imported one's original files; the whole library as JSON and back.
 - **Place**: into the scene where Edit world's view looks.
+
+**Rigs other than four legs** (objects/rigFit.js; Physics › How it moves). Besides *🐪 Rig as a four-legged
+animal* (docs/engine/local-3d-generation.md), an entry's `rig` may be:
+
+- **`kind: 'octopus'`** (*🐙 Rig as an octopus*, `fitOctopus`, found from the vertices of a mesh lying with its
+  arms spread round it): `body` (at the ground under the head), `head`, `mantle`, `mantle1` (its tip), and each
+  of its 8 arms a chain of 6 bones (`arm<i>_<k>`) to its `tips[i]`. Forward is where the mantle leans away from;
+  the arms are the low vertices beyond the head's radius, split by their angle round it and followed outwards
+  band by band, then ordered round it from the front (`armLabel`: *Arm 1 (front left)* …). Its skin weights
+  (`rigWeights`): each vertex to its nearest bone and the next one on the same chain (never two arms).
+  *Fit again* finds them again.
+- **`kind: 'pivots'`** (written by code; the frigates'): its moving parts on hinges. `body` and `pivots`, each
+  `{ name, label, role, parent, at, axis, min, max, parts }`: `role` one of `rudder, wheel, capstan, yard, gaff,
+  gun, hinge, boat, other`; `parts` the regions it carries, whose vertices go wholly to it (the nearest pivot
+  listing the part: a gun's barrel to its own trunnions); every other part is the body's.
+
+`describeRig` says what a rig is; `RIG_CLIPS` its moves (an octopus: stand, idle, swim, grab, strike; pivots:
+stand, steer, brace, guns, capstan, all). Placed in a world they stay still objects (their parts and phys roles
+as any object's); their moves play in the Rig (below and in the Rig's section).
+
+**The movie's kraken and frigates as examples** (File › Open… › Examples › *From the intro movie (rigged)*;
+objects/examples.js `build()`):
+
+- **Kraken** (objects/krakenObject.js `krakenMesh`): the film's body and eyes (render/kraken.js
+  `bodyGeometry`, `eyeGeometry`), its mantle leaning back, eight tapered arms lying out round it with their tips
+  curled; regions Head, Mantle, Underside, Eyes, Arms, Arm undersides (suckers), all of skin; about 5 600
+  triangles, 123 × 29 × 123 m. Rigged by `fitOctopus` from its own vertices, as any object would be.
+- **Frigate** and **Pirate frigate** (objects/shipObject.js `shipMesh({ nation })`): the frigate's hull lofted
+  from ship/frigateLayout.js (render/frigateHull.js `hullPoint`; copper, the wales, the ochre strake, oak),
+  decks, masts, tops and yards (oak, pine), the sails as the film sets them (`sailGrid`, cotton canvas: thin
+  closed slabs, so the voxels have no walls between them), staysails, spanker, the ensign in its nation's colours,
+  36 iron guns on carriages, rudder and tiller, the double wheel, the capstan, the launch; about 8 300 triangles.
+  Her rig of 43 pivots: each gun on its trunnions (elevation), the rudder (on its raked post), the wheel, the
+  capstan, the yards of each mast with their sails (bracing), the gaff with the spanker and the ensign.
+
+Their meshes are built by objects/meshBuild.js (`MeshBuild`: triangles and three.js geometries into
+regions, welded; `centreOnBase`). Tests: test/riggedObjects.test.js.
 
 **Used everywhere:**
 

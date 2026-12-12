@@ -1,6 +1,8 @@
 /**
  * A dog's, an animal's or a vehicle's agent on the Rig's stage (the Rig's own figure is the human:
- * an agent of another kind stood in for by its own, as the world builds it). Its clips (editor/
+ * an agent of another kind stood in for by its own, as the world builds it); and a rigged object of the
+ * 📦 Objects library that is no four-legged animal ('rigged': an octopus, its arms in chains; a ship's
+ * moving parts on pivots: render/riggedObject.js), its moves by code (objects/rigFit.js RIG_CLIPS). Its clips (editor/
  * animations.js animationGroups: a dog's, its species', the vehicle's) played on it, from a stand
  * (held until one is picked: nothing plays by itself); its skills as its kind has them.
  *
@@ -14,8 +16,9 @@ import { SPECIES } from '../models/animal.js';
 import { VEHICLE_TYPES } from '../ai/agents.js';
 import { vehiclePosts, POSTS } from '../ai/crewSkills.js';
 import { rigTargetForCreature } from './objects.js';
+import { RIG_CLIPS, RIG_KIND_LABELS } from '../objects/rigFit.js';
 
-export const STAND_IN_KINDS = ['dog', 'animal', 'vehicle'];
+export const STAND_IN_KINDS = ['dog', 'animal', 'vehicle', 'rigged'];
 /** Is this agent stood in for (not the human figure)? */
 export const standsIn = (A) => !!A && STAND_IN_KINDS.includes(A.kind);
 /** A short fingerprint of a groom (sim/groom.js): the stand-in built again when it is groomed. */
@@ -31,6 +34,8 @@ export function standInKey(A) {
   if (!standsIn(A)) return null;
   if (A.kind === 'dog') return `dog:${A.dog?.breed}:${A.dog?.size}:${hashOf(A.dog?.groom)}`;
   if (A.kind === 'animal') return `animal:${A.animal?.species}:${A.animal?.coat}:${A.animal?.size}:${A.animal?.body ?? ''}:${hashOf(A.animal?.groom)}`;
+  // (a rigged object: its entry, and its rig as it is: fitted again, built again)
+  if (A.kind === 'rigged') return `rigged:${A.rigged?.entry ?? A.entry}:${A.rigged?.rev ?? 0}:${A.rigged?.kind ?? ''}`;
   return `vehicle:${A.vehicle?.type}:${A.vehicle?.paint}`;
 }
 
@@ -44,6 +49,8 @@ const VEHICLE_MOVING = new Set(['drive', 'ride', 'taxi', 'cruise', 'row', 'steer
 /** A clip of the agent's as its figure's pose: { anim, speed } (on the spot: a treadmill). */
 export function clipMotion(A, id) {
   if (A?.kind === 'dog') return { anim: id, speed: DOG_SPEED[id] ?? 0 };
+  // (a rigged object's moves are on the spot: render/riggedObject.js poseRigged)
+  if (A?.kind === 'rigged') return { anim: id, speed: 0 };
   if (A?.kind === 'animal') {
     const g = SPECIES[A.animal?.species]?.gaits ?? {};
     const k = GAIT_ALIAS[id];
@@ -80,6 +87,15 @@ export function skillRows(A) {
       { label: 'Type', value: VEHICLE_TYPES[t]?.label ?? t },
       ...posts.map((p, i) => ({ label: `Seat ${i + 1}`, value: POSTS[p]?.label ?? p, hint: `Its crew’s skill at it: ${(POSTS[p]?.[t === 'tank' ? 'tank' : 'nodes'] ?? POSTS[p]?.nodes ?? []).join(', ')}` })),
     ];
+  }
+  if (A?.kind === 'rigged') {
+    const R = A.rigged ?? {};
+    const rows = [{ label: 'Rigged as', value: RIG_KIND_LABELS[R.kind] ?? R.kind ?? '–' }];
+    if (R.bones != null) rows.push({ label: 'Bones', value: String(R.bones), hint: 'Its 🦴 Keys turn them; 🦴 Bones draws them' });
+    if (R.chains != null) rows.push({ label: 'IK chains', value: String(R.chains), hint: 'Each dragged by its end in 🦴 Keys (an arm by its tip)' });
+    if (R.pivots?.length) rows.push({ label: 'Pivots', value: R.pivots.join(', ') });
+    rows.push({ label: 'Its moves', value: Object.keys(RIG_CLIPS[R.kind] ?? {}).join(', ') || '–' });
+    return rows;
   }
   if (A?.kind === 'dog') {
     const d = A.dog ?? {};
@@ -182,6 +198,16 @@ export async function buildStandIn(A) {
       root.position.y = lift;
       root.rotation.z = a.dead ? Math.PI / 2 : 0;
     };
+  } else if (A.kind === 'rigged') {
+    // (a rigged object of the library, no four-legged one: its own mesh on its skeleton, fitted to the stage)
+    const { getEntry } = await import('../models/modelLibrary.js');
+    const R = await import('../render/riggedObject.js');
+    const E = getEntry(A.rigged?.entry ?? A.entry);
+    if (!E) throw new Error(`${A.name ?? 'Its object'} is not in the library (📦 Objects)`);
+    F = R.buildRiggedFigure(E, { fit: 3.6 });
+    root = F.root;
+    tall = Math.max(0.5, F.tall);
+    poseFn = (m, t) => R.poseRigged(F, m.anim, t);
   } else {
     const t = A.vehicle?.type ?? 'car';
     const params = VEHICLE_TYPES[t]?.paint ? { bodyColor: A.vehicle?.paint } : {};
@@ -221,7 +247,7 @@ export async function buildStandIn(A) {
   // (a dog's or an animal's clips by keys, rig/beastClips.js: a saved one plays in place of its built-in move; the editor's own while it is open)
   let BC = F ? await import('./beastClips.js') : null;
   if (BC && !Object.keys(BC.bonesOf(F)).length) BC = null;
-  const first = A.kind === 'vehicle' ? 'idle' : A.kind === 'animal' && SPECIES[A.animal?.species]?.kind === 'snake' ? 'coil' : 'stand';
+  const first = A.kind === 'vehicle' ? 'idle' : A.kind === 'rigged' ? 'stand' : A.kind === 'animal' && SPECIES[A.animal?.species]?.kind === 'snake' ? 'coil' : 'stand';
   const S = {
     root,
     kind: A.kind,
@@ -240,6 +266,8 @@ export async function buildStandIn(A) {
     keyed() {
       return S.editing ?? (BC ? BC.clipFor(S.figKey, S.clip) : null);
     },
+    /** How long one of its moves by code is (s; a rigged object's: RIG_CLIPS), else null (rig/beastClipPanel.js bakes 2 s). */
+    lenOf: (id) => (A.kind === 'rigged' ? RIG_CLIPS[A.rigged?.kind]?.[id]?.len ?? null : null),
     /** Its built-in move id at t (for a bake): the pose by code, as if nothing were saved. */
     poseBuiltIn(id, t, dt) {
       poseFn(clipMotion(A, id), t, dt);

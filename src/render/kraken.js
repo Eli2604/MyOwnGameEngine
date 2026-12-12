@@ -62,10 +62,10 @@ function profile(z) {
     }
   return 0.004;
 }
-const EYE = { z: 0.035, a: 0.8, r: 0.05 };
+export const EYE = { z: 0.035, a: 0.8, r: 0.05 };
 
 /** The body's surface at (z along it, a round it from its back): [x, y, z]. */
-function bodyPoint(z, a) {
+export function bodyPoint(z, a) {
   let r = profile(z);
   const c = Math.cos(a), s = Math.sin(a);
   // the brow ridges over the eyes; the folds of the mantle; the underside flatter
@@ -79,7 +79,7 @@ function bodyPoint(z, a) {
   return [r * s, r * c * (c < 0 ? 0.84 : 1), z];
 }
 
-function bodyGeometry(nS, nV) {
+export function bodyGeometry(nS, nV) {
   const pos = [], aS = [], aUp = [], aAng = [], skin = [], idx = [];
   for (let i = 0; i <= nS; i++) {
     const u = i / nS;
@@ -119,7 +119,7 @@ function bodyGeometry(nS, nV) {
 }
 
 /** The two eyes (one geometry): spheres in the sockets, aEye their own frame (x along the body, y up, z out). */
-function eyeGeometry(seg = 20) {
+export function eyeGeometry(seg = 20) {
   const pos = [], nor = [], eye = [], idx = [];
   for (const sg of [-1, 1]) {
     const a = sg * EYE.a;

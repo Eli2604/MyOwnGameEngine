@@ -190,8 +190,9 @@ export function openBeastKeys(o) {
   const isGait = (id) => (S.motion && id === S.clip ? S.motion.speed > 0 : false) || /walk|trot|canter|gallop|run|stalk|hop|bound|scurry|swim|fly/.test(id);
   const bake = (id) => {
     S.editing = null;
+    // (an act's own time; a rigged object's moves by code their own: S.lenOf)
     const len = { jump: 1.6, pounce: 1.6, rear: 3, shake: 1.2, sit: 1.5, lie: 2, graze: 3 }[id];
-    const c = bakeClip(F, (cid, t, dt) => S.poseBuiltIn(cid, t, dt), id, { root, gait: isGait(id), len: isGait(id) ? null : len ?? 2, step: 0.1, label: o.clips?.find((x) => x.id === id)?.label ?? id });
+    const c = bakeClip(F, (cid, t, dt) => S.poseBuiltIn(cid, t, dt), id, { root, gait: isGait(id), len: isGait(id) ? null : len ?? S.lenOf?.(id) ?? 2, step: 0.1, label: o.clips?.find((x) => x.id === id)?.label ?? id });
     use(c, `${c.label}: baked into ${c.keys.length} keys over ${c.len.toFixed(2)} s`);
   };
   const fromStanding = () => {

@@ -254,10 +254,29 @@ export function ikChain(chain, end, target, iters = 12, maxStep = 0.6) {
 const LEG_LABEL = { LF: 'Left fore foot', RF: 'Right fore foot', LH: 'Left hind foot', RH: 'Right hind foot', FL: 'Left fore foot', FR: 'Right fore foot', BL: 'Left hind foot', BR: 'Right hind foot' };
 /**
  * Its IK handles, found from its bones: each leg to its foot (a skinned beast's bones 0-2, its end the hoof; a jointed
- * one's top and low, its end the low's tip), its head on its neck, its tail's tip, its body (moved, not turned).
+ * one's top and low, its end the low's tip), its head on its neck, its tail's tip, its body (moved, not turned); and the
+ * chains its rig declares (F.chains: [{ id, label, chain: [bones, root first], end }], an octopus's arms each to its tip)
+ * or, none declared, its bones named as chains (arm0_0, arm0_1 …: each chain to its last bone).
  */
 export function ikHandles(F) {
   const b = bonesOf(F), out = [];
+  // (chains the figure's rig declares: an octopus's arms, each to its tip; render/riggedObject.js F.chains)
+  for (const c of Array.isArray(F.chains) ? F.chains : []) if (c?.chain?.length && c.end) out.push({ id: c.id, label: c.label ?? c.id, chain: c.chain, end: c.end });
+  // (else chains by their bones' names: <name>_0, <name>_1 …, each to its last; a skinned figure's, none declared)
+  if (F.b && !F.chains) {
+    const by = {};
+    for (const n of Object.keys(b)) {
+      const m = /^(.*\D)_?(\d+)_(\d+)$/.exec(n) ?? /^(.+)_(\d+)$/.exec(n);
+      if (!m) continue;
+      const key = m.length === 4 ? m[1] + m[2] : m[1], k = +(m.length === 4 ? m[3] : m[2]);
+      (by[key] ??= []).push([k, b[n]]);
+    }
+    for (const [key, list] of Object.entries(by)) {
+      if (list.length < 2) continue;
+      list.sort((p, q) => p[0] - q[0]);
+      out.push({ id: key, label: key.replace(/^(\D+)(\d+)$/, (s, w, i) => `${w[0].toUpperCase()}${w.slice(1)} ${+i + 1}`), chain: list.slice(0, -1).map((x) => x[1]), end: list.at(-1)[1] });
+    }
+  }
   if (F.b) {
     for (const L of ['LF', 'RF', 'LH', 'RH']) if (b[L + '0'] && b[L + '3']) out.push({ id: L, label: LEG_LABEL[L], chain: [b[L + '0'], b[L + '1'], b[L + '2']].filter(Boolean), end: b[L + '3'] });
     if (b.head && b.neck) out.push({ id: 'head', label: 'Head', chain: [b.neck, b.neck2].filter(Boolean), end: b.head });
