@@ -1,0 +1,138 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "story",
+ "name": "Castaway on Wreck Point",
+ "stories": [
+  {
+   "id": "example-wreck",
+   "name": "Castaway on Wreck Point",
+   "nodes": [
+    {
+     "id": "wreck.n1",
+     "kind": "start",
+     "label": "Start",
+     "x": 80,
+     "y": 200
+    },
+    {
+     "id": "wreck.n2",
+     "kind": "movie",
+     "label": "A passage on a frigate",
+     "x": 280,
+     "y": 200,
+     "film": "intro"
+    },
+    {
+     "id": "wreck.n3",
+     "kind": "scene",
+     "label": "The beach at Wreck Point",
+     "x": 480,
+     "y": 200,
+     "scene": "intro",
+     "place": "wreck",
+     "text": "You wake on the sand of Wreck Point. Out on the reef the frigate lies broken, her masts gone."
+    },
+    {
+     "id": "wreck.n4",
+     "kind": "moment",
+     "label": "Alone on the sand",
+     "x": 700,
+     "y": 200,
+     "text": "Nobody else came ashore. The tide is going out."
+    },
+    {
+     "id": "wreck.n5",
+     "kind": "moment",
+     "label": "Wreckage on the tideline",
+     "x": 920,
+     "y": 200,
+     "text": "The sea has given some of her back: a cask of biscuit, a coil of rope, a sailor’s knife among the spars."
+    },
+    {
+     "id": "wreck.n6",
+     "kind": "ending",
+     "label": "Castaway",
+     "x": 1140,
+     "y": 200,
+     "text": "Night falls on Wreck Point. You build a fire of her spars and watch for a sail."
+    },
+    {
+     "id": "wreck.n7",
+     "kind": "ending",
+     "label": "Taken by the sea",
+     "x": 920,
+     "y": 360,
+     "text": "The sea that spared you once takes you back."
+    }
+   ],
+   "edges": [
+    {
+     "id": "wreck.e1",
+     "from": "wreck.n1",
+     "to": "wreck.n2",
+     "label": "The game begins",
+     "when": {}
+    },
+    {
+     "id": "wreck.e2",
+     "from": "wreck.n2",
+     "to": "wreck.n3",
+     "label": "Washed ashore (the movie over or skipped)",
+     "when": {}
+    },
+    {
+     "id": "wreck.e3",
+     "from": "wreck.n3",
+     "to": "wreck.n4",
+     "label": "On your feet",
+     "when": {
+      "time": 8
+     }
+    },
+    {
+     "id": "wreck.e4",
+     "from": "wreck.n4",
+     "to": "wreck.n7",
+     "label": "Waded out to the wreck",
+     "when": {
+      "event": "swept"
+     }
+    },
+    {
+     "id": "wreck.e5",
+     "from": "wreck.n4",
+     "to": "wreck.n5",
+     "label": "Along the tideline",
+     "when": {
+      "time": 15
+     },
+     "set": {
+      "flags": {
+       "salvaged": true
+      }
+     }
+    },
+    {
+     "id": "wreck.e6",
+     "from": "wreck.n5",
+     "to": "wreck.n7",
+     "label": "Waded out to the wreck",
+     "when": {
+      "event": "swept"
+     }
+    },
+    {
+     "id": "wreck.e7",
+     "from": "wreck.n5",
+     "to": "wreck.n6",
+     "label": "Night falls",
+     "when": {
+      "time": 45
+     }
+    }
+   ],
+   "conversations": []
+  }
+ ]
+}

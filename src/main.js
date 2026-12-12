@@ -1858,7 +1858,45 @@ const story = new StoryRunner({
   riot: (o) => (pendingRiot = { ...o }),
   // a camera riding with what is in the air (cinema/followCam.js): your view in Play
   followCam: (o) => walk.active && walk.followCam?.(o),
+  // a movie node (story/story.js MOVIES): the intro or another film, or a sequence of the place's 🎬 Movie; the story waits till done
+  movie: (m, done) => playStoryMovie(m, done),
+  canPlay: () => editor.mode === 'play' && !loading.busy && !intro && !view.cinema?.active,
 });
+/**
+ * A story's movie (story/runner.js playMovie): m.film a film scene (the intro: its scene opened if it is
+ * not the one shown, played by the intro's player; at its end you walk where it leaves you), or
+ * m.sequence a sequence of the 🎬 Movie of the place you are in (cinema/director.js playMovie). m.skip
+ * false: Esc and the skip button do nothing. done('ended' | 'skipped' | 'missing') when it is over.
+ * → false when it cannot be played (the story goes on).
+ */
+function playStoryMovie(m, done) {
+  if (m.film) {
+    const S = SCENARIOS[m.film];
+    if (!S || !isFilm(S)) return false;
+    if (state.scenario !== m.film || !isFilm(scene)) {
+      state.scenario = m.film;
+      editor.open(cloneScene(S), m.film);
+    }
+    return !!playIntro({ skippable: m.skip !== false, onEnd: (how) => done(how) });
+  }
+  const D = view.cinema;
+  if (m.sequence == null || !D) return false;
+  const prev = D.onStop;
+  const end = (how) => {
+    if (D.onStop === onStop) D.onStop = prev;
+    done(how);
+  };
+  const onStop = (kind) => kind === 'movie' && end(D.skipped ? 'skipped' : 'ended');
+  D.onStop = onStop;
+  D.playMovie({ sequence: m.sequence })
+    .then(() => {
+      // (no such sequence, or no clips in it: nothing played)
+      if (D.kind !== 'movie') return end('missing');
+      D.locked = m.skip === false;
+    })
+    .catch(() => end('missing'));
+  return true;
+}
 const subtitles = new Subtitles(); // (ui/subtitles.js: what is said, at the bottom of the screen)
 const profiler = new ProfilerView(); // (ui/profiler.js: F3, where a step's time goes)
 function applySettings(s) {
@@ -2351,7 +2389,8 @@ function filmOfScene(sc) {
     return base;
   }
 }
-function playIntro() {
+/** opts: { skippable (false: a story's movie that cannot be skipped), onEnd(how: 'ended' | 'skipped') } */
+function playIntro(opts = {}) {
   if (!isFilm(scene)) return null;
   if (walk.active) walk.exit();
   intro = new IntroPlayer({
@@ -2372,7 +2411,12 @@ function playIntro() {
     ready: () => figuresStatus().ready,
     // (the figures still coming: their sculpt out and its workers heard from lately; a stalled one does not hold the film)
     busy: () => figuresBusy(),
-    onEnd: () => (intro = null),
+    onEnd: () => {
+      const P = intro;
+      intro = null;
+      opts.onEnd?.(P?.skipped ? 'skipped' : 'ended');
+    },
+    skippable: opts.skippable,
     // (the office movie: the same player with its own director and script, src/office/officeFilm.js)
   }, filmOfScene(scene)).start();
   return intro;

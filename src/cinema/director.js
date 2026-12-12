@@ -206,6 +206,9 @@ export class Director {
         }
         e.preventDefault();
         e.stopImmediatePropagation();
+        // (a movie that cannot be skipped: a story's movie node with skip: false, story/runner.js)
+        if (this.locked) return;
+        this.skipped = true;
         this.stop();
       },
       true,
@@ -351,6 +354,7 @@ export class Director {
     this.active = true;
     this.kind = kind;
     this.name = name;
+    this.skipped = false; // (Esc: stopped before its end)
     this.smoothPos = this.smoothLook = null;
     this.shotIndex = -1;
     this.started = performance.now();
@@ -468,6 +472,7 @@ export class Director {
     const kind = this.kind;
     this.active = false;
     this.kind = null;
+    this.locked = false;
     this.bar.hidden = true;
     const s = this.saved;
     if (s) {

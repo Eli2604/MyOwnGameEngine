@@ -42,6 +42,7 @@
 import { normalizeAgent, uniqueName as uniqueAgentName, KINDS as AGENT_KINDS } from '../ai/agents.js';
 import { normalizeGroup, uniqueGroupName, GROUP_KINDS, formationSlots } from '../ai/groups.js';
 import { normalizeEntry, libraryToJson, libraryFromJson, LIBRARY_FORMAT, newId as newObjectId } from '../models/modelLibrary.js';
+import { normalizeNodes } from '../story/story.js';
 
 export const ITEM_FORMAT = 'fireSim.item';
 export const ITEM_VERSION = 1;
@@ -91,7 +92,7 @@ export function normalizeStory(s) {
   o.id = typeof o.id === 'string' && o.id ? o.id : `st${Math.random().toString(36).slice(2, 9)}`;
   o.name = String(o.name || 'A story').slice(0, 80);
   o.conversations = Array.isArray(o.conversations) ? o.conversations : [];
-  return o;
+  return normalizeNodes(o); // (a movie node's movie: story/story.js movieOf)
 }
 
 /** An object as a file keeps it: its entry with its files inside (base64; models/modelLibrary.js libraryToJson's). */
@@ -555,7 +556,7 @@ function storyPicture(S, w, h) {
   const k = Math.min((w - 24) / Math.max(1, x1 - x0), (h - 20) / Math.max(1, y1 - y0));
   const at = (n) => [12 + ((n.x ?? 0) - x0) * k, 10 + ((n.y ?? 0) - y0) * k];
   const by = new Map(nodes.map((n) => [n.id, n]));
-  const C = { start: '#3b6e4a', scene: '#2f4f74', moment: '#5b4a7a', talk: '#7a6230', ending: '#7a3b3b' };
+  const C = { start: '#3b6e4a', scene: '#2f4f74', moment: '#5b4a7a', talk: '#7a6230', movie: '#2c6a6e', ending: '#7a3b3b' };
   const e = (S.edges ?? [])
     .filter((q) => by.has(q.from) && by.has(q.to))
     .map((q) => {

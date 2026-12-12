@@ -24,7 +24,7 @@
  * The film scripts are the scene's (one undo step as any scene edit, the world not rebuilt); the stories and their
  * conversations the Story library's (an undo entry of their own).
  */
-import { EVENTS, NODE_KINDS } from '../story/story.js';
+import { EVENTS, NODE_KINDS, MOVIES } from '../story/story.js';
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
@@ -174,7 +174,15 @@ function checkStoryAction(a, path) {
   return out;
 }
 const FILM_BEAT_FIELDS = ['title', 'dur', 'place', 'fadeIn', 'fadeOut', 'blackIn', 'black', 'weather', 'look', 'holdPlace', 'enter', 'until'];
-const NODE_FIELDS = ['kind', 'label', 'text', 'scene', 'place', 'with', 'conversation', 'x', 'y'];
+const NODE_FIELDS = ['kind', 'label', 'text', 'scene', 'place', 'with', 'conversation', 'film', 'sequence', 'skip', 'x', 'y'];
+/** A movie node's fields checked (story/story.js MOVIES: film one of them; sequence a name; skip a boolean). */
+function movieFieldsOk(f, MOVIES) {
+  const out = [];
+  if (f.film != null && !(f.film in MOVIES)) out.push(`fields.film: one of ${Object.keys(MOVIES).join(', ')}`);
+  if (f.sequence != null && typeof f.sequence !== 'string' && typeof f.sequence !== 'number') out.push('fields.sequence: a sequence’s name (or number) in the place’s 🎬 Movie');
+  if (f.skip != null && typeof f.skip !== 'boolean') out.push('fields.skip: true or false');
+  return out;
+}
 const LINE_FIELDS = ['who', 'text', 'next'];
 
 /** The steps of a script, flat: [{ step, ref, ... in words }] (getScript). */
@@ -191,7 +199,7 @@ async function stepsOf(kind, X) {
       });
     });
   } else if (kind === 'story') {
-    X.nodes.forEach((n, i) => out.push({ step: 'node', ref: { node: n.id }, index: i, kind: n.kind, label: n.label, ...(n.text ? { text: n.text } : {}), next: X.edges.filter((e) => e.from === n.id).map((e) => e.to) }));
+    X.nodes.forEach((n, i) => out.push({ step: 'node', ref: { node: n.id }, index: i, kind: n.kind, label: n.label, ...(n.text ? { text: n.text } : {}), ...(n.kind === 'movie' ? { film: n.film ?? null, sequence: n.sequence ?? null, skip: n.skip !== false } : {}), next: X.edges.filter((e) => e.from === n.id).map((e) => e.to) }));
   } else {
     X.nodes.forEach((L, i) => {
       out.push({ step: 'line', ref: { line: L.id }, index: i, who: L.who, text: L.text, ...(L.next ? { next: L.next } : {}), ...(X.start === L.id ? { start: true } : {}) });
@@ -284,7 +292,7 @@ export const scriptMethods = {
       vocabulary: film
         ? { events: SCRIPT_EVENT_KINDS.filter((e) => EVENTS_OF[a.kind].includes(e)), conditions: { ...F.CONDITIONS, saw: 'a mark seen', all: 'all of', any: 'any of', not: 'not' }, worldEvents: Object.keys(EVENTS), actions: F.ACTION_KINDS }
         : a.kind === 'story'
-        ? { events: ['edge'], conditions: [...STORY_WHEN], worldEvents: { ...EVENTS, ...Object.fromEntries(MORE_EVENTS.map((k) => [k, k])) }, actions: [...STORY_ACTION], nodeKinds: Object.keys(NODE_KINDS) }
+        ? { events: ['edge'], conditions: [...STORY_WHEN], worldEvents: { ...EVENTS, ...Object.fromEntries(MORE_EVENTS.map((k) => [k, k])) }, actions: [...STORY_ACTION], nodeKinds: Object.keys(NODE_KINDS), movies: { ...MOVIES } }
         : { events: ['reply'], conditions: [...REPLY_WHEN], effects: ['set { flags, add }', 'attitude (join, pass, alarm, attack)', 'give (an item)', 'tell'] },
     };
   },
@@ -409,7 +417,7 @@ export const scriptMethods = {
       const t = runner?.talk;
       return { ...base, open: !!t, line: t ? t.line() : null, replies: t ? t.replies().map((r) => ({ id: r.id, text: r.text })) : [], done: !t || !!t.state?.done, said: clone(run?.said ?? {}), flags: clone(run?.flags ?? {}) };
     }
-    return { ...base, at: run?.at ?? null, node: run && runner.story ? runner.story.nodes.find((n) => n.id === run.at)?.label ?? null : null, done: !!run?.done, path: clone(run?.path ?? []), flags: clone(run?.flags ?? {}), counters: clone(run?.counters ?? {}) };
+    return { ...base, at: run?.at ?? null, node: run && runner.story ? runner.story.nodes.find((n) => n.id === run.at)?.label ?? null : null, movie: runner?.movie ? { node: runner.movie.node, ...runner.movie.movie } : null, done: !!run?.done, path: clone(run?.path ?? []), flags: clone(run?.flags ?? {}), counters: clone(run?.counters ?? {}) };
   },
   async fireEvent({ type, fields = {} }) {
     const w = this.ed.ctx.sim?.world;
@@ -572,9 +580,10 @@ export const scriptPlans = {
       return done(a, `${name}: ${Fs.actionText(x)} in cue ${c.label ?? c.id} of “${B.title}”`, { ref: { beat: B.id, cue: c.id, action: i }, index: i });
     }
     if (step === 'node') {
-      const { addNode, addEdge, NODE_KINDS: K } = await import('../story/story.js');
+      const { addNode, addEdge, NODE_KINDS: K, MOVIES: MV } = await import('../story/story.js');
       const bad = Object.keys(f).filter((k) => !NODE_FIELDS.includes(k));
       fail(bad.map((k) => `fields.${k}: not a node’s (${NODE_FIELDS.join(', ')})`));
+      fail(movieFieldsOk(f, MV));
       if (f.kind && !(f.kind in K)) throw new Error(`fields.kind: one of ${Object.keys(K).join(', ')}`);
       if (f.conversation && !X.conversations.some((c) => c.id === f.conversation)) throw new Error(`No conversation "${f.conversation}" in this story.`);
       const last = X.nodes.at(-1);
@@ -649,11 +658,13 @@ export const scriptPlans = {
       return done(a, `${name}: action ${i} of cue ${c.label ?? c.id}: ${Fs.actionText(x)}`);
     }
     if (s === 'node') {
-      const { NODE_KINDS: K } = await import('../story/story.js');
+      const { NODE_KINDS: K, MOVIES: MV, normalizeNodes } = await import('../story/story.js');
       fail(keys.filter((k) => !NODE_FIELDS.includes(k)).map((k) => `fields.${k}: not a node’s (${NODE_FIELDS.join(', ')})`));
+      fail(movieFieldsOk(f, MV));
       if (f.kind && !(f.kind in K)) throw new Error(`fields.kind: one of ${Object.keys(K).join(', ')}`);
       const n = X.nodes[nodeI(X, at.node)];
       for (const k of keys) f[k] === null ? delete n[k] : (n[k] = f[k]);
+      if (n.kind === 'movie') normalizeNodes({ nodes: [n] }); // (a movie: one film or one sequence)
       return done(a, `${name}: node “${n.label}”: ${keys.join(', ')}`);
     }
     if (s === 'line') {

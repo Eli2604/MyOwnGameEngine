@@ -1,6 +1,6 @@
 import { setDrawbridge } from '../sim/castleCourt.js';
 import { setFeast } from '../sim/feast.js';
-import { newRun, feed, nodeOf, groupState, objectState } from './story.js';
+import { newRun, feed, nodeOf, groupState, objectState, waiting, watched, movieOf } from './story.js';
 import { getEntry } from '../models/modelLibrary.js';
 import { spawnObject, removeObject } from './objectActions.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
@@ -22,7 +22,13 @@ import { cursor, eventsOf } from '../sim/events.js';
  * Objects (story/objectActions.js): an action's spawnObject puts an object of the 📦 Objects library
  * into the running world (at, rot, tag), its removeObject takes those of an id, name or tag out.
  *
- * new StoryRunner({ getSim, place(), load(scene, place), say(text), player() → [x,y,z], playerYaw(), alarm(agent), riot({ at?, size }) })
+ * Movies: at a 'movie' node the story waits while its movie plays (the hook movie({ film | sequence,
+ * skip }, done): main.js plays the intro, or a sequence of the place's 🎬 Movie), then goes on when
+ * done(how) is called (it ended, or was skipped: Esc, the skip button; 'missing': it could not be
+ * played). It starts on the first frame canPlay() allows (in Play, nothing loading, no film playing).
+ *
+ * new StoryRunner({ getSim, place(), load(scene, place), say(text), player() → [x,y,z], playerYaw(), alarm(agent), riot({ at?, size }),
+ *   movie(m, done) → false if it cannot play, canPlay() })
  */
 export class StoryRunner {
   constructor(hooks) {
@@ -34,12 +40,36 @@ export class StoryRunner {
   start(story) {
     this.story = story;
     this.run = newRun(story);
+    this.movie = null;
     this.mark();
     this.frame(0);
   }
   stop() {
     this.story = this.run = null;
     this.talk = null;
+    this.movie = null;
+  }
+  /**
+   * The movie of node n played (the hook's: main.js), the story held till it is done. Without a hook,
+   * or when the hook cannot play it, it counts as watched ('missing') and the story goes on.
+   */
+  playMovie(n) {
+    const S = this.story, R = this.run;
+    const token = { node: n.id, run: R, movie: movieOf(n), t0: Date.now() };
+    this.movie = token;
+    const done = (how = 'ended') => {
+      if (this.movie !== token) return false;
+      this.movie = null;
+      return this.run === R && R.at === n.id ? watched(S, R, how) : false;
+    };
+    let ok = false;
+    try {
+      ok = this.h.movie ? this.h.movie(token.movie, done) !== false : false;
+    } catch (err) {
+      console.warn('story: the movie does not play:', err);
+    }
+    if (!ok) done('missing');
+    return token;
   }
   /** The conversations open now: the talk node's the story is at, then those open anytime. */
   conversations() {
@@ -151,6 +181,9 @@ export class StoryRunner {
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);
     }
+    // (at a movie node: its movie played once it can be, the story held till it is over: playMovie)
+    if (this.movie && this.movie.run !== R) this.movie = null; // (a run begun again: from a node)
+    if (!R.done && !this.movie && waiting(S, R) && (this.h.canPlay?.() ?? true)) this.playMovie(nodeOf(S, R.at));
     if (R.done) this.keep();
     return taken;
   }
