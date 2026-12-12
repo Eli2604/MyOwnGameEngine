@@ -621,7 +621,9 @@ function prepareNext(sch, overloaded) {
     }
   const w = best && (zoneSims[best[0]]?.world ?? prebuild.world(best[0]));
   if (w && view.archipelago && scene.archipelago) view.archipelago.prepare(scene.archipelago, scene.zones[best[0]].origin, w);
-  view.archipelago?.pump(overloaded ? 1 : 3);
+  // (more a frame within 20 m of it: the Fantasy isle's island group is ~0.4 s of sampling, at its slow frames
+  // not done by the time you are over the border at 3 ms a frame; PLAN3 GF)
+  view.archipelago?.pump(overloaded ? 1 : best && best[2] < 20 ? 6 : 3);
   // (its trees and grass, its sea's mesh and depth: made ahead too, PLAN3 FU)
   if (w) areaStats.prepared = view.prepareWorld(w, scene.zones[best[0]].origin, overloaded ? 1 : 3) ? best[0] : null;
   // (once that is made, walking or driving up to it: made one that runs (createSimulation on the world built
