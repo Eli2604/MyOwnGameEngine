@@ -934,6 +934,8 @@ export class Editor {
     const all = await S.list().catch(() => []);
     // (its file actions; the objects, searched: File › Open…; the object shown's Duplicate, Rename, Delete: the second row, libActs)
     this.libraryFiles.menu('object', m, item, all.find((e) => e.id === this.objectId)?.name ?? null);
+    // (the creatures, read-only: a dog, an animal made an object on Open; a human on the Rig: objects/creatures.js)
+    m.append(item('🐾 Creatures: dogs, animals, a human…', () => this.libraryFiles.openDialog('object', { tab: 'yours' }), '', 'Every dog breed, animal species and a human: open one as an object of yours (its figure, rigged), or on the 🦴 Rig'));
     const cur = all.find((e) => e.id === this.objectId) ?? null;
     if (cur) m.append(el('h4', {}, 'Into the scene'), item(`+ Place: ${cur.name}`, () => this.placeObject(cur), '', 'In Edit world, where the view looks'));
   }
@@ -1437,7 +1439,7 @@ export class Editor {
     // an agent of the library (the Rig's): a man as designed, placed as one guard (models/enemy.js agent)
     const ag = this.rigAgentDef();
     if (ag?.kind === 'human')
-      p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `${ag.name}, as designed in the Rig (${describeAgent(ag)}): click where he should go`, onclick: () => this.startPlacing('enemy', { count: 1, spread: 0.5, agent: agentToMan(ag) }) }, `🦴 ${ag.name}`)));
+      p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `${ag.name}, as designed in the Rig (${describeAgent(ag)}): click where he should go`, onclick: () => this.startPlacing('enemy', { count: 1, spread: 0.5, agent: agentToMan(ag, null, ensureLibrary()) }) }, `🦴 ${ag.name}`)));
     else if (rt && MODELS[rt])
       p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `What the Rig has selected (${rigLabel(this.rigKind)}): click where it should go`, onclick: () => this.startPlacing(rt) }, `🦴 ${MODELS[rt].label.replace(/ \(.*\)$/, '')}`)));
     // the groups of the 👥 Groups library (ai/groups.js): one object each, its members in formation (models/agentGroup.js)

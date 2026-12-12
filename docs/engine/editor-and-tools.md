@@ -1212,6 +1212,21 @@ kept for the next visit (`fireSim.rigAgent`), shown in the bar, and is what Edit
 Rig** places: one guard (models/enemy.js `agent`: his name, tree, gear, looks, body, clips) where
 you click.
 
+**A companion at heel** (Agent › **Companion (at heel)**: a dog breed, a species or a dog or animal agent of
+the library, on his left or right; ai/agents.js `normalizeCompanion`). The Rig walks it beside him
+(rig/standIn.js `heelStep`). In the world it comes with him wherever he is placed: Edit world's **From the
+Rig** (models/enemy.js `agent`), a squad of agents (models/squad.js) and a 👥 group's man (models/agentGroup.js)
+carry it as `companion` (ai/agents.js `companionSpec`: a breed's or a species' as it is; a library agent's
+from the library, else from its copy kept in him, `companion.agentDef`, which groups and the From the Rig
+button copy in so the scene stands without the library: `withCompanionDef`, ai/groups.js `withAgentDefs`),
+and models/voxelizer.js `placeObject` spawns it with him (sim/companions.js `companionCreature`): a **dog**
+is a working dog (sim/dogs.js) with him as its `handler` at heel on his side (`heelSide`; in his squad,
+`unit`, it takes the squad's orders as its dogs do: track, search, hunt, back to heel), sitting when he
+stops; an **animal** (sim/animals.js `followStep`, `a.handler`) follows him at its spot (further out for a big
+beast: `heelOffset`, a horse led a body's width off) at a pace for how far it is (a bird flies to catch up),
+faces his way there, a cat sitting when he has stood a moment; neither sleeps on the way nor joins a herd
+or flock of its kind. One heel spot for all of them (sim/companions.js `heelSpot`; the Rig's too).
+
 **Saving: autosave.** Every change, in the Rig's sections or on the figure (his tree, gear, body,
 the clips added to his tree, a clip adjusted), is written to the agent in the library a moment
 later; the Agent section says **● Saving…**, then **✓ Saved: "Knight"** (or ⚠ when the browser
@@ -2099,6 +2114,23 @@ file, a scan or a photo: src/objects/panel.js `openNewObject`), **Duplicate**, *
 (`fireEditor.object`) and shown in the bar. Edit world's model library overlay has **📦 Objects…**
 (the module) and a **📦** on each of your models (it opens there); its *Place* and *Edit* work as
 before.
+
+**Creatures as objects** (src/objects/creatures.js). File › **Open…** › *yours* (and the picker's **🐾
+Creatures: dogs, animals, a human…**) lists, after your objects and read-only, every dog breed, every animal
+species and a human under *Creatures: dogs / animals / people* (editor/libraryFileMenu.js `objectCreatures`,
+`creatureCard`), the same ones the Rig and the Groups pick from. **Open** on a dog or an animal makes it an
+object of yours once (`saveCreatureObject`): its figure as the world builds it (render/dogs.js `buildDog`,
+render/animals.js `buildAnimal`, at rest; the fur's shells and what is hidden left out) baked into a designed
+`.glb` (objects/library.js `saveDesign`) under the heading *Creatures* (`design.creature`: its pick), its feet
+at 0, its head towards +z, its parts the figure's own as regions (Body, Neck, Head, Leg LF…, Tail; one a part
+and colour; skin, its teeth and claws bone); a four-legged one also **rigged** (objects/rigFit.js
+`fitQuadruped`, moving as a horse, cattle, a sheep or, for a dog, a cat, a fox, a hare, a deer: `creatureLike`),
+so placed it is an animal with it as its body. It is then an object like any other: sculpted, re-skinned
+(materials, layers), given parts and physics. Opened again, the object made from it opens (the card says
+*Made an object: …*); **＋ New copy** makes another. **↗ Open in 🦴 Rig** opens it on its stand-in (rig/objects.js
+`rigTargetForCreature`). A human's figure needs the Rig's sculpt assets (operator/rig.js), so his card opens the
+Rig. (A source and not a stage of its own: the Objects stage edits library entries, and the Rig already shows the
+creature live; Open turning it into an entry keeps one way to edit both.)
 
 **The stage** (src/objects/stage.js; the panels src/objects/panel.js), by the editor's layout rule:
 the object, its size and faces and its **regions** in the left dock (the one painted ★), the section's

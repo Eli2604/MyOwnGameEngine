@@ -318,6 +318,9 @@ export class LibraryFileMenu {
           // (the Rig's: whatever else it rigs, after the agents: its rig objects, every dog breed, species and
           // stand-in vehicle, the rigged objects of 📦 Objects: rig/objects.js; opened on the Rig)
           if (kind === 'agent') projects.push(...(await me.rigOthers()));
+          // (the Objects': every dog breed, animal species and a human, read-only: made an object on Open,
+          // or opened on the Rig: objects/creatures.js)
+          if (kind === 'object') projects.push(...(await me.objectCreatures(list)));
           const categories = [...new Set(projects.map((p) => p.category))];
           return { categories, projects };
         },
@@ -326,7 +329,7 @@ export class LibraryFileMenu {
           title: `Open ${e.title}: into your ${K.plural}`,
           acts: [el('button', { title: `Into your ${K.plural}, opened in the module`, onclick: go(() => me.openExample(kind, e.id)) }, '⤒ Open')],
         }),
-        yourCard: (e, go) => (e.rig ? { open: go(() => me.openRig(e)), title: `Open ${e.title} on the Rig`, acts: [] } : {
+        yourCard: (e, go) => (e.rig ? { open: go(() => me.openRig(e)), title: `Open ${e.title} on the Rig`, acts: [] } : e.creature ? me.creatureCard(e, go) : {
           open: go(() => me.select(kind, e.name)),
           title: `Open ${e.title}`,
           acts: [el('button', { title: `${e.title} as a ${K.ext} file`, onclick: go(() => me.exportItems(kind, e.name)) }, '⤓ Export')],
@@ -352,6 +355,66 @@ export class LibraryFileMenu {
     }
     for (const E of libraryEntries().filter((x) => O.rigTargetForEntry(x)).sort((a, b) => a.name.localeCompare(b.name))) out.push(card('📦', E.name, 'Rigged objects (📦 Objects)', `Rigged like a ${E.rig?.like ?? 'horse'}`, { entry: E.id, label: E.name }));
     return out;
+  }
+  /**
+   * The Objects' creatures for its Open dialog (objects/creatures.js): a card each, read-only, under the
+   * "Creatures" headings; one made an object already says so (and Open opens that one).
+   */
+  async objectCreatures(entries = []) {
+    const C = await import('../objects/creatures.js');
+    return C.creatureList().map((c) => {
+      const made = C.creatureEntry(entries, c.pick);
+      const icon = c.pick.startsWith('dog:') ? '🐕' : c.pick === C.HUMAN_PICK ? '🧍' : '🐾';
+      return {
+        id: 'creature:' + c.pick,
+        name: c.label,
+        title: c.label,
+        category: c.category,
+        summary: !c.makes ? 'Opened on the 🦴 Rig (his figure is built there)' : made ? `Made an object: ${made.name}` : `Read-only: Open makes it an object of yours${c.like ? `, rigged (moves as a ${c.like})` : ''}`,
+        creature: c.pick,
+        makes: c.makes,
+        thumbnailUrl: made?.thumb ?? svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48"><rect width="64" height="48" rx="6" fill="#2a2e35"/><text x="32" y="33" font-size="24" text-anchor="middle">${icon}</text></svg>`),
+      };
+    });
+  }
+  /** A creature's card in the Objects' Open dialog: Open (made an object, or the one made), Make a new copy, Open in the Rig. */
+  creatureCard(e, go) {
+    const rig = el('button', { 'data-act': 'rig', title: `${e.title} on the Rig: its moves, keys, skills and groom`, onclick: go(() => this.openCreatureRig(e.creature, e.title)) }, '↗ Open in 🦴 Rig');
+    if (!e.makes) return { open: go(() => this.openCreatureRig(e.creature, e.title)), title: `Open ${e.title} on the Rig`, acts: [rig] };
+    return {
+      open: go(() => this.openCreature(e.creature)),
+      title: `Open ${e.title} as an object (made once from its figure: re-skin it, give it parts and physics)`,
+      acts: [el('button', { 'data-act': 'copy', title: `Another object made from ${e.title}`, onclick: go(() => this.openCreature(e.creature, { fresh: true })) }, '＋ New copy'), rig],
+    };
+  }
+  /**
+   * A creature opened in 📦 Objects: the object made from it before, else made now (objects/creatures.js
+   * saveCreatureObject: its figure's mesh baked, rigged when four-legged), selected. fresh: another one made.
+   * → its entry.
+   */
+  async openCreature(pick, { fresh = false } = {}) {
+    const C = await import('../objects/creatures.js');
+    const S = this.objects();
+    const all = await S.list().catch(() => []);
+    let E = fresh ? null : C.creatureEntry(all, pick);
+    if (!E) {
+      // (its picture as the module draws one; none where it cannot be drawn)
+      const thumb = typeof document !== 'undefined' ? async (root) => { try { return await (await import('./modelLibraryUi.js')).renderThumb(root); } catch { return undefined; } } : null;
+      const R = await C.saveCreatureObject(S, pick, { entries: all, thumb });
+      E = R.entry;
+      this.toast(`${E.name}: made an object from its figure${R.rigged ? `, rigged (moves as a ${E.rig.like})` : ''}`);
+    }
+    await this.ed?.selectObject?.(E.id);
+    return E;
+  }
+  /** A creature (a human: the Rig's man) opened on the Rig. */
+  async openCreatureRig(pick, label) {
+    const C = await import('../objects/creatures.js');
+    const target = C.creatureRigTarget(pick);
+    if (!target || !this.ed) return;
+    if (pick === C.HUMAN_PICK) return this.ed.setMode('rig', { kind: 'human' });
+    await this.ed.setMode('rig', target);
+    this.ed.topBar?.setSelection?.('rig', label);
   }
   /** One of the Rig's other things opened on it. */
   async openRig(e) {
