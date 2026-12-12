@@ -197,6 +197,11 @@ export function bakeClip(F, poseFn, id, o = {}) {
   return normalizeClip({ id, label: o.label ?? id, len, loop: o.loop !== false, keys });
 }
 
+/** A built-in move that is a gait (baked over one stride) by its id. */
+export const isGaitId = (id) => /walk|trot|canter|gallop|run|stalk|hop|bound|scurry|swim|fly/.test(id);
+/** An act's own time (s) when baked (else 2 s). */
+export const ACT_LEN = { jump: 1.6, pounce: 1.6, rear: 3, shake: 1.2, sit: 1.5, lie: 2, graze: 3 };
+
 /** The key at t (within a frame of it) or where one would go: index, or -1. */
 export const keyAt = (c, t, near = 1 / 30) => c.keys.findIndex((k) => Math.abs(k.t - t) <= near);
 

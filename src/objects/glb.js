@@ -50,8 +50,18 @@ export function drawnMesh(mesh, crease = CREASE_DEFAULT) {
  * textures (what any glTF reader draws), the stack itself and the region's own maps in its extras (to edit again).
  * packedRM: by region, its separate roughness and metalness maps packed into one image (glTF's: G roughness, B
  * metalness; objects/layerTextures.js packRoughMetal, in a browser): the material's metallicRoughnessTexture.
+ *
+ * Skinned (objects/riggedGlb.js, a rigged object with its moves):
+ *   skin: { joints: [{ name, parent (index in joints, -1: a root), translation: [x, y, z] (from its parent),
+ *           world: [x, y, z] (where it is at rest) }], weights(pos) → { index: Uint16Array, weight: Float32Array }
+ *           (4 a vertex, of the mesh as written: its normals split, so a vertex's twins weigh alike) }
+ *           → the mesh node skinned (JOINTS_0, WEIGHTS_0), the joints its nodes, inverseBindMatrices (the inverse
+ *           of each one's rest: the bones carry no turn at rest, so a translation)
+ *   animations: [{ name, times: Float32Array (s), channels: [{ joint, path: 'rotation' | 'translation',
+ *           values: Float32Array }], extras }] (linear samplers, one input a clip)
+ *   extras: the scene's (glTF's scenes[0].extras; three.js's GLTFLoader puts it in the scene's userData)
  */
-export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT, baked = null, packedRM: packedRMs = null } = {}) {
+export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT, baked = null, packedRM: packedRMs = null, skin = null, animations = null, extras = null } = {}) {
   const m = drawnMesh(mesh, crease);
   // (the regions some triangle is in: a compacted region's index in the mesh's, for what is given by region)
   const used = [...new Set(mesh.reg)].sort((a, b) => a - b);
@@ -94,6 +104,57 @@ export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT, baked
     attrs._BASE = accessors.length - 1;
   }
   const json = { asset: { version: '2.0', generator: 'fire-simulation objects' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name, mesh: 0 }], meshes: [{ name, primitives: [] }], materials: [], accessors, bufferViews: views, buffers: [] };
+  if (extras) json.scenes[0].extras = extras;
+  if (skin?.joints?.length) {
+    // its weights (each vertex to at most 4 joints, summing to 1)
+    const W = skin.weights(Float32Array.from(m.pos));
+    const ji = new Uint16Array(n * 4), jw = new Float32Array(n * 4);
+    for (let k = 0; k < n; k++) {
+      let s = 0;
+      for (let j = 0; j < 4; j++) s += W.weight[k * 4 + j] > 0 ? W.weight[k * 4 + j] : 0;
+      for (let j = 0; j < 4; j++) {
+        const w = W.weight[k * 4 + j] > 0 && s > 0 ? W.weight[k * 4 + j] / s : 0;
+        jw[k * 4 + j] = w;
+        ji[k * 4 + j] = w > 0 ? W.index[k * 4 + j] : 0;
+      }
+      if (!(s > 0)) jw[k * 4] = 1; // (none: with the first joint)
+    }
+    accessors.push({ bufferView: addView(u8(ji), 34962), componentType: 5123, count: n, type: 'VEC4' });
+    attrs.JOINTS_0 = accessors.length - 1;
+    accessors.push({ bufferView: addView(u8(jw), 34962), componentType: 5126, count: n, type: 'VEC4' });
+    attrs.WEIGHTS_0 = accessors.length - 1;
+    // the joints: nodes after the mesh's, each a child of its parent's
+    const J = skin.joints, base = json.nodes.length;
+    J.forEach((j) => json.nodes.push({ name: j.name, translation: j.translation.map(Number) }));
+    J.forEach((j, k) => {
+      if (j.parent >= 0) (json.nodes[base + j.parent].children ??= []).push(base + k);
+      else json.scenes[0].nodes.push(base + k);
+    });
+    const ibm = new Float32Array(16 * J.length);
+    J.forEach((j, k) => {
+      ibm.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -j.world[0], -j.world[1], -j.world[2], 1], k * 16);
+    });
+    accessors.push({ bufferView: addView(u8(ibm)), componentType: 5126, count: J.length, type: 'MAT4' });
+    const root = J.findIndex((j) => j.parent < 0);
+    json.skins = [{ name: `${name} skeleton`, joints: J.map((_, k) => base + k), inverseBindMatrices: accessors.length - 1, ...(root >= 0 ? { skeleton: base + root } : {}) }];
+    json.nodes[0].skin = 0;
+    // its moves: a clip an animation, each channel a joint's turn or place over the clip's times
+    for (const A of animations ?? []) {
+      if (!A?.times?.length || !A.channels?.length) continue;
+      const T = Float32Array.from(A.times);
+      accessors.push({ bufferView: addView(u8(T)), componentType: 5126, count: T.length, type: 'SCALAR', min: [T[0]], max: [T[T.length - 1]] });
+      const input = accessors.length - 1;
+      const anim = { name: A.name, samplers: [], channels: [] };
+      for (const c of A.channels) {
+        const v = Float32Array.from(c.values);
+        accessors.push({ bufferView: addView(u8(v)), componentType: 5126, count: T.length, type: c.path === 'rotation' ? 'VEC4' : 'VEC3' });
+        anim.samplers.push({ input, output: accessors.length - 1, interpolation: 'LINEAR' });
+        anim.channels.push({ sampler: anim.samplers.length - 1, target: { node: base + c.joint, path: c.path } });
+      }
+      if (A.extras) anim.extras = A.extras;
+      (json.animations ??= []).push(anim);
+    }
+  }
   // the images: the photo (clamped), each region's own colour map (an imported model's: repeated)
   const texOf = new Map();
   const addTexture = (T, repeat) => {
@@ -124,7 +185,7 @@ export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT, baked
     const slots = {};
     for (const [k, T] of Object.entries(r.maps ?? {})) if (T?.data && m.uv) slots[k] = { index: addTexture(T, true), name: T.name ?? `${k}.png` };
     const named = Object.fromEntries(Object.entries(slots).map(([k, s]) => [k, { name: s.name, texture: s.index, ...(r.maps[k].packed ? { packed: true } : {}) }]));
-    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: slots.metal || (slots.rough && r.maps.rough.packed) ? 1 : 0, roughnessFactor: slots.rough ? 1 : 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color, ...(own != null ? { regionMap: r.map.name ?? 'texture.png', ...(L ? { regionMapTexture: own } : {}) } : {}), ...(Object.keys(slots).length ? { regionMaps: named } : {}), ...(r.tex ? { tex: r.tex } : {}), ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}) } };
+    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: slots.metal || (slots.rough && r.maps.rough.packed) ? 1 : 0, roughnessFactor: slots.rough ? 1 : 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color, ...(own != null ? { regionMap: r.map.name ?? 'texture.png', ...(L ? { regionMapTexture: own } : {}) } : {}), ...(Object.keys(slots).length ? { regionMaps: named } : {}), ...(r.tex ? { tex: r.tex } : {}), ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}), ...(r.phys ? { phys: r.phys } : {}), ...(r.wind ? { wind: r.wind } : {}) } };
     if (own != null || texture != null) mat.pbrMetallicRoughness.baseColorTexture = { index: own ?? texture };
     if (slots.normal) mat.normalTexture = { index: slots.normal.index };
     if (slots.ao) mat.occlusionTexture = { index: slots.ao.index };
@@ -193,11 +254,33 @@ export function glbRegionMaterials(bytes) {
         const got = image(s.texture);
         if (got) maps[k] = { name: s.name, ...got, ...(s.packed ? { packed: true } : {}) };
       }
-      return { name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null, ...(im ? { map: { name: q.extras.regionMap, ...im } } : {}), ...(Object.keys(maps).length ? { maps } : {}), ...(q.extras?.tex ? { tex: q.extras.tex } : {}), ...(q.extras?.look ? { look: q.extras.look } : {}), ...(Array.isArray(q.extras?.layers) ? { layers: q.extras.layers } : {}) };
+      return { name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null, ...(im ? { map: { name: q.extras.regionMap, ...im } } : {}), ...(Object.keys(maps).length ? { maps } : {}), ...(q.extras?.tex ? { tex: q.extras.tex } : {}), ...(q.extras?.look ? { look: q.extras.look } : {}), ...(Array.isArray(q.extras?.layers) ? { layers: q.extras.layers } : {}), ...(q.extras?.phys ? { phys: q.extras.phys } : {}), ...(q.extras?.wind ? { wind: q.extras.wind } : {}) };
     });
   } catch {
     return [];
   }
+}
+
+/** A .glb's parts: { json (its glTF), bin (its binary chunk, or null) }, or null (not a .glb). */
+export function readGlb(bytes) {
+  try {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (dv.getUint32(0, true) !== 0x46546c67) return null;
+    const jl = dv.getUint32(12, true);
+    const json = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + jl)));
+    const o = 20 + jl;
+    const bin = o + 8 <= b.length ? b.subarray(o + 8, o + 8 + dv.getUint32(o, true)) : null;
+    return { json, bin };
+  } catch {
+    return null;
+  }
+}
+
+/** The engine's own data a .glb carries in its scene's extras (objects/riggedGlb.js: a rigged object's), or null. */
+export function glbEngineExtras(bytes) {
+  const X = readGlb(bytes)?.json?.scenes?.[0]?.extras?.fireSim;
+  return X && typeof X === 'object' ? X : null;
 }
 
 /** The names of a layered region's baked maps in an OBJ's .mtl (the packed roughness + metalness as two grey images). */

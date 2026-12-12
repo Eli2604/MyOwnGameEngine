@@ -71,6 +71,21 @@ function fileManager(files) {
  * Read a model from its files: [{ name, data (ArrayBuffer, Uint8Array or text) }]. → its scene
  * (an Object3D), as the file has it. Throws when there is no model among them, or it cannot be read.
  */
+/** Its skinned meshes as plain ones in their rest pose (their bones left as empty nodes). */
+function unskin(root) {
+  const list = [];
+  root.traverse((o) => o.isSkinnedMesh && list.push(o));
+  for (const sm of list) {
+    const m = new THREE.Mesh(sm.geometry, sm.material);
+    m.name = sm.name;
+    m.position.copy(sm.position);
+    m.quaternion.copy(sm.quaternion);
+    m.scale.copy(sm.scale);
+    m.userData = sm.userData;
+    sm.parent.add(m);
+    sm.parent.remove(sm);
+  }
+}
 export async function parseModel(files) {
   const main = mainFile(files);
   if (!main) throw new Error('No .glb, .gltf, .obj, .fbx, .ply or .stl among the files');
@@ -84,6 +99,8 @@ export async function parseModel(files) {
       const root = gltf.scene;
       root.name ||= main.name;
       GLTF_INFO.set(root, { json: gltf.parser.json, associations: gltf.parser.associations });
+      // (a rigged object exported here, objects/riggedGlb.js: its mesh as it stands; the world skins it again from its rig)
+      if (gltf.parser.json.scenes?.[0]?.extras?.fireSim) unskin(root);
       // (its textures load after this: the manager waits for them in a browser)
       return root;
     }

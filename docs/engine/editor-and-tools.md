@@ -1269,6 +1269,19 @@ removes it. Kept in this browser (`fireSim.beastClips`) by its body's entry, its
 
 **Dialogs and messages** (ui/dialogs.js): the editor asks in its own small dialogs (`askText`, `askConfirm`: Enter / Esc, a red button for a delete), never the browser's prompt / confirm / alert, and every module's messages show in one place, bottom middle (`notify`; a problem in red, `fail`). In Edit world, as in 📦 Objects, G moves the gizmo and R turns it (W and T still do); Shift+R opens the Rig.
 
+**⤓ .glb** (a rigged object of 📦 Objects on its stand-in: **⤓ Export rigged .glb (with its moves)** beside 🦴 Keys,
+as the Objects module exports it, above; a human: **⤓ .glb** under the list of men, for the man selected;
+operator/figureGlb.js `writeFigureGlb`). The man's file: his skinned body, carrier and sling on his skeleton
+(operator/rig.js `BONES`: 22 bones, root … footL, with the weapon, mag, bag and drone bones), his helmet, pack and
+weapons on their bones, and his clips as glTF animations (those his agent may play: editor/animations.js
+`animationGroups`, allowed), each **sampled as a figure plays it** (`fig.play`, held a frame at a time by
+`setPhase`, `update`: his weapon's style and the clips' adjustments in it, not only the raw keys) at 30 fps over its
+length, every bone's turn and the place of those that move; sampled on a figure of his own (the same assets and
+loadout: a draw or a holster moves his kit, so the one on the stage is left as it is), the tracks put on his
+bones; written by three.js's GLTFExporter (skin, inverse binds, animations; a few clips at a time, the page
+drawn between: all of his some 300 clips are about 12 MB of keys). Not in his file: his body's fit to his own
+proportions (sim/body.js: the clips are the average man's) and what the world lays over them (aim, IK to a ledge).
+
 **✋ Pull the cloth** (Animations › beside Damage on click; operator/clothFigure.js `setPull`, `grab`, `drag`,
 `letGo`; sim/clothDrape.js `LiveCloth { all }`, `hold`, `release`, `nearest`). His clothes by pattern are
 simulated close up, every garment (all but its pinned edges and the shoes), whatever the quality; drag a
@@ -2266,7 +2279,30 @@ drawn mesh is read again).
   row's own middle, a pixel and a half in from its edge, over the photo with the subject's colours bled
   past its edge, `bleedSubject`, so neither the seam nor the texture's filtering takes the background in). **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo, its regions' maps) or **STL**
   (its normals split at the crease angle in GLB and OBJ; STL's are flat by nature), as downloads; an
-  imported one's original files; the whole library as JSON and back.
+  imported one's original files; the whole library as JSON and back. (Why JSON at all: a single object already
+  goes out as a standard GLB / OBJ / STL any tool loads; the JSON is only the library bundle, every object and
+  its entry in one file.)
+- **⤓ Export rigged .glb (with its moves)** (a rigged object only: objects/riggedGlb.js `writeRiggedGlb`, written
+  by objects/glb.js `writeGlb`'s `skin` and `animations`): one standard **glTF 2.0 binary** that Blender and any
+  glTF reader load skinned and moving (the Khronos glTF validator: no errors, no warnings). Its mesh with its
+  materials and textures as the plain GLB writes them, turned into its bones' frame (the rig's yaw and scale: its
+  head along +z, glTF's front), **skinned**: `JOINTS_0` / `WEIGHTS_0` (objects/rigFit.js `rigWeights`, as
+  render/fittedBeast.js skins it in the world; four a vertex, summing to 1), the skin with its inverse bind
+  matrices, its **joints named by bone** (`RIG_BONES`: body, hips, chest, neck … LF0–LF3 …, tail0–3) under a
+  **root** joint (its lift and its roll). Its **moves as glTF animations**: each built-in move (stand, walk, trot,
+  canter, gallop as `run`, graze, alert, lie, jump, rear, dead: render/beasts.js `poseBeast` as the Rig plays it on
+  the spot, rig/standIn.js `animalPoser`) **baked at 30 fps** (rig/beastClips.js `bakeClip`: a gait over one stride,
+  an act over its own time), a move **saved by keys** for it in the Rig (🦴 Keys, `clipsFor('entry:' + id)`) in its
+  built-in's place and any new one after them; a rotation channel for each bone that turns, a translation for its
+  body and its root (`clipAnimation`), linear, each animation's `extras.fireSim` { id, label, loop, keyed }. **The
+  engine's own in extras**: each material's sim material, its part's physics and wind (`phys`, `wind`), and the
+  scene's `extras.fireSim` (`format: 'fireSim.riggedObject'`): its name, tags, kind, weight, wind, collision, the rig
+  in the file's frame and where it came from (forward, yaw, scale), its parts, its keyed clips, its moves, fps.
+  **Imported again** (⤒ 3D files…, editor/modelStore.js `importFiles` → `riggedImport`): its rig (as the file's
+  frame: no turn, no scale; its transform kept as the file is, pivot at the origin), its parts' materials,
+  physics and wind, its kind and wind, and its keyed moves saved for the new entry; its skinned mesh read as a
+  plain one in its rest pose (models/meshTools.js `unskin`: the world skins it again from its rig). The Rig's
+  stand-in for a rigged object has the same button (beside 🦴 Keys; `exportRiggedEntry`, read from the store).
 - **Place**: into the scene where Edit world's view looks.
 
 **Used everywhere:**
@@ -2341,7 +2377,15 @@ autosaved; a region added and filled; weight; the exports; Place; + New object�
 kept and folded; the crease angle kept; the layout rule at 1280×720 and 1920×1080), test/topBar.test.js
 (the five modules), test/kitFollow.test.js (an object carried: on the hand, back, belt; two hands and
 over the shoulder with the hands on it; saved with the agent and carried by his man in a squad),
-test/story.test.js (an object spawned where said, seen by the condition, removed by its tag).
+test/story.test.js (an object spawned where said, seen by the condition, removed by its tag),
+test/riggedGlb.test.js (a rigged object's .glb: its joints by bone, their inverse binds at their rest, weights
+summing to 1, its head along +z, the materials' sim materials, physics and wind, every built-in move and the keyed
+ones with their lengths at 30 fps, unit quaternions, the extras; read by three.js's GLTFLoader: a SkinnedMesh on its
+skeleton, the walk's hooves, head and tail where the engine's figure has them, a vertex at rest unmoved; imported
+into another store: its rig, transform, parts, kind, wind and keyed moves as they were, exported again the same;
+a still object refused; the human figure's .glb: his 22 bones, his clips sampled, one he cannot play left out, his
+place and clip on the stage kept, his foot stepping in the walk), test/riggedGlbPanel.test.js (the button for a
+rigged object only, the .glb downloaded).
 
 ## Models from real 3D files (the model library)
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { openOverlay } from '../ui/overlay.js';
 import { h as el } from '../ui/dom.js';
-import { bonesOf, ikHandles, ikChain, bakeClip, normalizeClip, sampleClip, applyPose, setKey, keyAt, clipsFor, saveClip, removeClip, figureKey } from './beastClips.js';
+import { bonesOf, ikHandles, ikChain, bakeClip, normalizeClip, sampleClip, applyPose, setKey, keyAt, clipsFor, saveClip, removeClip, figureKey, isGaitId, ACT_LEN } from './beastClips.js';
 
 /**
  * The Rig's 🦴 Keys for a dog or an animal (any creature stood in on the stage: rig/standIn.js): its clips by keys
@@ -187,10 +187,10 @@ export function openBeastKeys(o) {
     at(0);
     draw();
   };
-  const isGait = (id) => (S.motion && id === S.clip ? S.motion.speed > 0 : false) || /walk|trot|canter|gallop|run|stalk|hop|bound|scurry|swim|fly/.test(id);
+  const isGait = (id) => (S.motion && id === S.clip ? S.motion.speed > 0 : false) || isGaitId(id);
   const bake = (id) => {
     S.editing = null;
-    const len = { jump: 1.6, pounce: 1.6, rear: 3, shake: 1.2, sit: 1.5, lie: 2, graze: 3 }[id];
+    const len = ACT_LEN[id];
     const c = bakeClip(F, (cid, t, dt) => S.poseBuiltIn(cid, t, dt), id, { root, gait: isGait(id), len: isGait(id) ? null : len ?? 2, step: 0.1, label: o.clips?.find((x) => x.id === id)?.label ?? id });
     use(c, `${c.label}: baked into ${c.keys.length} keys over ${c.len.toFixed(2)} s`);
   };

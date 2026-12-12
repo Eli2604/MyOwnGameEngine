@@ -129,6 +129,32 @@ export function heelStep(C, man, dt, kind = 'dog') {
   return { anim: kind === 'dog' && C.still > 1.5 ? 'sit' : 'stand', speed: 0 };
 }
 
+/**
+ * An animal's move on the spot, as the Rig plays it (and objects/riggedGlb.js bakes it): what the world adds to the
+ * poses: a leap's arc and its legs through it, a rear up and down again, the dead laid on its side (sim/animals.js,
+ * render/animals.js); here over and over. pose: render/animals.js poseAnimal (or render/beasts.js poseBeast).
+ * → poseFn({ anim, speed }, t, dt).
+ */
+export function animalPoser(F, sp, tall, pose, root = F.root) {
+  return (m, t, dt) => {
+    const anim = m.anim;
+    let lift = 0;
+    const a = { species: sp, anim, speed: m.speed };
+    if (anim === 'jump' || anim === 'pounce') {
+      const u = (t % 1.6) / 1.6;
+      if (u < 0.6) {
+        const f = u / 0.6;
+        a.leapF = f;
+        lift = 4 * 0.35 * tall * f * (1 - f);
+      } else a.anim = 'stand';
+    } else if (anim === 'rear' && (t % 3) / 3 > 0.55) a.anim = 'stand';
+    a.dead = a.anim === 'dead';
+    pose(F, a, t, dt);
+    root.position.y = lift;
+    root.rotation.z = a.dead ? Math.PI / 2 : 0;
+  };
+}
+
 /** The figure built as the world builds it, standing at the origin. */
 export async function buildStandIn(A) {
   const THREE = await import('three');
@@ -164,24 +190,7 @@ export async function buildStandIn(A) {
       }
     root = F.root;
     tall = (SPECIES[sp]?.shoulder ?? 0.4) * (A.animal?.size ?? 1);
-    // (what the world adds to the poses: a leap's arc and its legs through it, a rear up and down again, the dead
-    // laid on its side: sim/animals.js, render/animals.js; here on the spot, over and over)
-    poseFn = (m, t, dt) => {
-      let anim = m.anim, lift = 0;
-      const a = { species: sp, anim, speed: m.speed };
-      if (anim === 'jump' || anim === 'pounce') {
-        const u = (t % 1.6) / 1.6;
-        if (u < 0.6) {
-          const f = u / 0.6;
-          a.leapF = f;
-          lift = 4 * 0.35 * tall * f * (1 - f);
-        } else a.anim = 'stand';
-      } else if (anim === 'rear' && (t % 3) / 3 > 0.55) a.anim = 'stand';
-      a.dead = a.anim === 'dead';
-      animals.poseAnimal(F, a, t, dt);
-      root.position.y = lift;
-      root.rotation.z = a.dead ? Math.PI / 2 : 0;
-    };
+    poseFn = animalPoser(F, sp, tall, animals.poseAnimal, root);
   } else {
     const t = A.vehicle?.type ?? 'car';
     const params = VEHICLE_TYPES[t]?.paint ? { bodyColor: A.vehicle?.paint } : {};
