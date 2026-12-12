@@ -194,7 +194,12 @@ function zoneSim(name) {
 function zoneDesc(name) {
   const zd = scene.zones[name];
   for (const o of zd.objects) o.params = { ...defaultParams(o.type), ...(o.params ?? {}) };
-  return { name: zd.name, world: zd.world, objects: zd.objects, weather: settingsOf(zd), exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, within: zd.within };
+  // (and the zone as createSimulation reads it, sim/createSimulation.js prepareScene: its city's life (zone.city: its
+  // residents and traffic), within, how it is exposed; without it a city walked or driven into over a border, or run as
+  // a neighbour, had no residents and no traffic. Not its group or origin: the railway and the terminal are attached
+  // by main.js to the place that runs, and a city entered so has no commuters; PLAN3 GF)
+  const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects };
+  return { name: zd.name, world: zd.world, objects: zd.objects, weather: settingsOf(zd), exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, within: zd.within, zone: name, zones: { [name]: zone } };
 }
 
 /** Where you are: the current zone, or the scene. */
