@@ -362,7 +362,13 @@ export function mountObjectsPanel(root, o = {}) {
           b.addEventListener('click', async () => {
             if (c) open(id);
           });
-          b.addEventListener('contextmenu', (e) => { e.preventDefault(); openObjectContextMenu(e.clientX, e.clientY); });
+          b.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            selection.hitZone = zone.id;
+            selection.region = null;
+            o.onHitZoneSelect?.(zone.id);
+            openObjectContextMenu(e.clientX, e.clientY);
+          });
           subs.append(b);
         }
         list.append(subs);
@@ -381,7 +387,14 @@ export function mountObjectsPanel(root, o = {}) {
             o.onHitZoneSelect?.(zone.id);
             draw();
           });
-          b.addEventListener('contextmenu', (e) => { e.preventDefault(); openObjectContextMenu(e.clientX, e.clientY); });
+          b.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            brush.region = k;
+            selection.region = k;
+            selection.hitZone = null;
+            o.onRegionSelect?.(k);
+            openObjectContextMenu(e.clientX, e.clientY);
+          });
           z.append(b);
         }
         list.append(z);
@@ -515,7 +528,35 @@ export function mountObjectsPanel(root, o = {}) {
     say(`Combined: ${op} on ${ids.length} selected objects.`);
   }
   function openObjectContextMenu(x = 0, y = 0) {
-    const items = [
+    const regionContext = selection.region != null && selection.hitZone == null;
+    const hitContext = selection.hitZone != null;
+    const items = hitContext ? [
+      { label: 'Edit hit zone', action: () => section('physics') },
+      { label: 'Move hit zone', action: () => o.hitZoneTool?.('translate') },
+      { label: 'Scale hit zone', action: () => o.hitZoneTool?.('scale') },
+      { label: 'Apply force', action: () => o.testForce?.({ kind: 'hitZone', id: selection.hitZone, direction: [1,0,0], strength: 100 }) },
+      '-',
+      { label: 'Remove hit zone', action: () => {
+        const zones = (D.entry?.hitZones ?? []).filter((z) => z.id !== selection.hitZone);
+        saveMeta({ hitZones: zones }).then(() => { selection.hitZone = null; draw(); });
+      }, danger: true },
+    ] : regionContext ? [
+      { label: 'Edit region material', action: () => section('materials') },
+      { label: 'Pick region faces', action: () => {
+        edit.sel = emptySel('face');
+        D.mesh.reg.forEach((r,t) => r === brush.region && edit.sel.faces.add(t));
+        section('edit');
+      } },
+      { label: 'Create submodel from region', action: () => splitObject(store, D.entry.id, { regions: [brush.region] }).then((r) => (say(`Split ${r.children.length} submodel(s).`), r.children[0] && open(r.children[0].id))) },
+      { label: 'Set region behaviour', action: () => { selection.hitZone = null; section('physics'); draw(); } },
+      '-',
+      { label: 'Guess region role from name', action: () => {
+        const r = D.mesh.regions[brush.region];
+        const g = roleOfName(r.name);
+        if (g) r.phys = normalizePhys({ role:g });
+        touch(); draw();
+      } },
+    ] : [
       { label: 'New primitive', action: () => openPrimitiveMenu(x, y) },
       { label: 'Import…', action: () => section('io') },
       { label: 'Add region', action: () => addRegionTool() },
@@ -527,6 +568,7 @@ export function mountObjectsPanel(root, o = {}) {
       { label: 'Combine selected', action: () => combineLibraryObjects('add'), disabled: librarySelection.size < 2 },
       '-',
       { label: 'Subdivide mesh', action: () => subdivideAll(), disabled: !D.entry || !D.mesh },
+      { label: 'Resize whole object', action: () => (setEditMode('face'), editOp('all'), section('edit'), o.onTool?.('scale')), disabled: !D.entry || !D.mesh },
       { label: 'Set sharp-edge angle…', action: () => askText('Crease angle (0–180 degrees):', String(creaseOf(D.entry))).then((v) => v != null && setCrease(Number(v))), disabled: !D.entry || !D.mesh },
       { label: 'Pick region faces', action: () => { edit.sel = emptySel('face'); D.mesh.regions.forEach((r,k) => k===brush.region && D.mesh.reg.forEach((q,t)=>q===k&&edit.sel.faces.add(t))); section('edit'); }, disabled: !D.entry || !D.mesh },
       { label: 'Create region from picked faces', action: () => assignPicked(-1), disabled: !D.entry || !D.mesh },
@@ -571,9 +613,6 @@ export function mountObjectsPanel(root, o = {}) {
   function drawShape(to) {
     if (!D.entry) return;
     if (!need(to)) return;
-    to.append(mk('div', 'lab', 'Size'));
-    const B = meshBounds(D.mesh);
-    to.append(field('Height (m)', num(+B.size[1].toFixed(3), 0.01, 500, 0.05, (h) => scaleTo(h, B), 'objHeight')));
   }
   /** Its crease angle (degrees), kept in its entry (design.crease): drawn again, saved. */
   function setCrease(v) {
@@ -695,14 +734,6 @@ export function mountObjectsPanel(root, o = {}) {
     touch();
     draw();
   }
-  function scaleTo(h, B) {
-    const k = h / Math.max(1e-6, B.size[1]);
-    const m = cloneMesh(D.mesh);
-    transformMesh(m, [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1]);
-    setMesh(m, { what: 'scale' });
-    touch();
-    draw();
-  }
   /* ---------------- the edit mode ---------------- */
   function drawEdit(to) {
     if (!need(to)) return;
@@ -718,6 +749,13 @@ export function mountObjectsPanel(root, o = {}) {
     const r = mk('div', 'row');
     r.append(btn('All', () => editOp('all'), 'Everything (A)', '', 'objEditAll'), btn('None', () => editOp('none'), 'Nothing (Alt+A)', '', 'objEditNone'), btn('Linked', () => editOp('linked'), 'Every face joined to those picked (L)', '', 'objEditLinked'));
     to.append(r);
+    const transform = mk('div', 'row');
+    transform.append(
+      btn('Move', () => o.onTool?.('translate'), 'Move the selected mesh with the 3D gizmo', '', 'objEditMoveTool'),
+      btn('Rotate', () => o.onTool?.('rotate'), 'Rotate the selected mesh with the 3D gizmo', '', 'objEditRotateTool'),
+      btn('Resize', () => o.onTool?.('scale'), 'Resize the selected mesh with the 3D gizmo', '', 'objEditScaleTool'),
+    );
+    to.append(transform);
     to.append(mk('p', 'hint', 'The gizmo on what is picked: G moves, R turns, S scales; X, Y, Z keep it to one axis.'));
     to.append(mk('div', 'lab', 'Faces'));
     to.append(field('Distance (m)', num(edit.amount, -10, 10, 0.01, (v) => (edit.amount = v), 'objEditAmount')));
@@ -743,13 +781,6 @@ export function mountObjectsPanel(root, o = {}) {
     sm.append(mk('span', null, `Seams (${edit.seams.size}):`), btn('Mark', () => editOp('seamMark'), 'The edges picked made seams: the smart unwrap parts its charts there (Textures & UV)', '', 'objSeamMark'), btn('Clear', () => editOp('seamClear'), 'The edges picked no seams (none picked: every seam)', '', 'objSeamClear'));
     to.append(sm);
     to.append(check('Mirror keeps both halves', edit.keep, (v) => (edit.keep = v), 'objEditKeep'));
-    to.append(mk('div', 'lab', 'The whole object'));
-    const mv = mk('div', 'row');
-    ['x', 'y', 'z'].forEach((a, k) => mv.append(mk('span', null, a), num(edit.move[k], -100, 100, 0.05, (v) => (edit.move[k] = v), `objEditMove-${a}`)));
-    to.append(field('Move by (m)', mv));
-    to.append(field('Turn about y (°)', num(edit.turn, -360, 360, 5, (v) => (edit.turn = v), 'objEditTurn')));
-    to.append(field('Scale by', num(edit.scale, 0.01, 100, 0.05, (v) => (edit.scale = v), 'objEditScale')));
-    to.append(btn('Apply to the whole object', () => editOp('whole'), 'Moved, then turned and scaled about its origin', '', 'objEditWhole'));
     const og = mk('div', 'row');
     og.append(mk('span', null, 'Origin:'), btn('Its base', () => editOp('originBase'), 'At the middle of its bottom (how it stands)', '', 'objOriginBase'), btn('Its middle', () => editOp('originCenter'), '', '', 'objOriginCenter'), btn('What is picked', () => editOp('originSel'), 'At the middle of what is picked', '', 'objOriginSel'));
     to.append(og);
@@ -1889,11 +1920,10 @@ export function mountObjectsPanel(root, o = {}) {
  * photo: the module's Import opens on it). onCreate({ name, from }).
  */
 export function openNewObject({ onCreate, host = null } = {}) {
-  const S = { name: '', from: 'sphere' };
-  const FROM = [...PRIMITIVE_KEYS.map((k) => [k, `A ${PRIMITIVES[k].toLowerCase()}`]), ['voxels', 'A voxel block (8 × 8 × 8)'], ['import', 'A 3D file (glTF, OBJ, FBX, STL, PLY)'], ['cloud', 'A scan or point cloud'], ['photo', 'A photo (a relief, or its silhouette)']];
+  const S = { name: '' };
   return openOverlay({
     title: 'New object',
-    subtitle: 'Its name and what it starts from (then shaped in 📦 Objects: sculpt, booleans, materials, physics)',
+    subtitle: 'Name the object. Create it, then choose a primitive or import through the tool menu.',
     host,
     section: null,
     mount: (body, close) => {
@@ -1907,13 +1937,12 @@ export function openNewObject({ onCreate, host = null } = {}) {
       t.placeholder = 'A rock, a barrel, a statue, the inn’s sign…';
       t.dataset.id = 'noName';
       t.addEventListener('input', () => (S.name = t.value));
-      f('1. Name', t);
-      f('2. Start from', select(FROM, S.from, (v) => (S.from = v), 'noFrom'));
+      f('Name', t);
       const go = mk('button', 'ov-btn main', 'Create');
       go.dataset.id = 'noCreate';
       go.addEventListener('click', () => {
         close();
-        onCreate?.({ name: S.name.trim(), from: S.from });
+        onCreate?.({ name: S.name.trim(), from: 'sphere' });
       });
       body.append(go);
     },

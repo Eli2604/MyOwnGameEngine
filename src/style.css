@@ -2245,6 +2245,39 @@ body.assistantOn :is(#props, .ed-props) {
 #assistantPane .msg.applied {
   color: #9be28f;
 }
+#assistantPane .msg.subagentMsg {
+  border-left: 3px solid #7aa2f7;
+  background: rgba(122, 162, 247, 0.08);
+}
+#assistantPane .subagent .headLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #c9d7ff;
+}
+#assistantPane .subagent .meta,
+#assistantPane .subagent .toolLine {
+  color: var(--muted);
+  font: 11.5px ui-monospace, monospace;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+#assistantPane .subagent .phase {
+  margin-top: 4px;
+  color: #ffd27a;
+}
+#assistantPane .subagent.done {
+  border-left-color: #9be28f;
+}
+#assistantPane .subagent.done .phase {
+  color: #9be28f;
+}
+#assistantPane .subagent.failed {
+  border-left-color: #ff9a8a;
+}
+#assistantPane .subagent.failed .phase {
+  color: #ff9a8a;
+}
 #assistantPane .tool .call {
   font-family: ui-monospace, monospace;
   color: #c9b6ff;

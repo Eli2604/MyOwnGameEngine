@@ -910,6 +910,14 @@ export function stageTools(ctx) {
         G.ready = null;
         if (G.placed) placeGhost();
       } else if (what === 'edit') drawEdit();
+      else if (what === 'scale') {
+        drawEdit();
+        if (gizmoFor === 'edit') gizmoOn(true, 'scale');
+      }
+      else if (what === 'translate' || what === 'rotate') {
+        drawEdit();
+        if (gizmoFor === 'edit') gizmoOn(true, what);
+      }
       else if (what === 'slide' || what === 'knife') startCut(what);
     },
     /** The mesh changed (drawn again): the overlays follow. */

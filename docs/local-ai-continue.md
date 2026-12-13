@@ -75,6 +75,20 @@ loading every engine tool. The `/route-task` plan says which groups are needed; 
 groups. Engine edits remain previews and must not be applied by the task agent unless the user has enabled the
 editor preview's Apply action or the MCP tool call has `apply: true`.
 
+## Subagent progress
+
+The editor assistant shows live subagent cards while a routed request runs:
+
+- router model and intent
+- subtask number and role
+- task model selected
+- current phase (classifying, Ollama generation, tool call, response)
+- tool name and bounded arguments
+- completed or failed state
+
+The cards are informational. They do not expose hidden chain-of-thought or a model's internal reasoning;
+they show only the model name, task, tool activity and result state.
+
 ## Small window: budget, handover, bigger models
 
 A local model has about 20 000 tokens of context. It cannot see how much it has used, nor enlarge
@@ -122,6 +136,25 @@ Opus 5.5 rejects both; left out, it decides itself how much to think.
   (`size_vram: 0` in `curl localhost:11434/api/ps`), about 21 GB in RAM at 20480. A step takes
   10–60 s (most of it reading the prompt; Ollama caches what it read before), the first after
   loading about 80 s.
+
+### AMD CPU vs GPU
+
+This laptop has no NVIDIA GPU and no `nvidia-smi`; Ollama uses the visible AMD Radeon 780M iGPU for
+other workloads only when the loaded model/backend has AMD GPU support. `ollama ps` currently reports
+`qwen3-coder:30b` as `100% CPU`, so this coding agent is executing entirely on CPU. That is consistent
+with the 21 GB RAM process, not evidence that a subagent stopped or crashed.
+
+Run `npm run agent-status` to show in the terminal:
+
+- Ollama's loaded model rows
+- Ollama's CPU/GPU processor label
+- the active `.continue/handoff.md`, if one exists
+- the Continue sessions folder
+
+Continue itself does not expose a live subagent card in its chat; only the Copilot runner or a custom
+Continue prompt can display model/tool progress. Use `ollama ps` or `npm run agent-status` in a second
+terminal to see the active local model in real time. The editor Assistant pane shows a subagent card
+before and during routed Ollama task calls.
 
 ## The settings that matter
 

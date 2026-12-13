@@ -179,6 +179,26 @@ export class AssistantPane {
     this.log.scrollTop = this.log.scrollHeight;
     return d;
   }
+  /** A live subagent/subtask card. It tells which model is running and what the tool loop is doing. */
+  subagentCard({ label, model, role, task }) {
+    const box = el('div', { class: 'subagent' });
+    const head = el('div', { class: 'headLine' }, el('b', {}, 'Subagent'), el('span', {}, label));
+    const meta = el('div', { class: 'meta' }, `Model: ${model || 'not selected'} · Role: ${role || 'general'}`);
+    const phase = el('div', { class: 'phase' }, 'Routing');
+    const toolLine = el('div', { class: 'toolLine' }, task ? `Task: ${task}` : 'Preparing task');
+    box.append(head, meta, phase, toolLine);
+    const card = this.say('subagentMsg', '', box);
+    return {
+      box, card, phase, toolLine,
+      setPhase(text) { phase.textContent = text; card.scrollIntoView?.({ block: 'nearest' }); },
+      setTool(name, args) {
+        toolLine.textContent = `Tool: ${name} ${short(args ?? {}, 160)}`;
+        card.scrollIntoView?.({ block: 'nearest' });
+      },
+      done(text = 'Done') { phase.textContent = text; box.classList.add('done'); card.scrollIntoView?.({ block: 'nearest' }); },
+      failed(text) { phase.textContent = `Failed: ${text}`; box.classList.add('failed'); card.scrollIntoView?.({ block: 'nearest' }); },
+    };
+  }
   clear() {
     this.messages = [];
     this.groups.clear();
@@ -323,12 +343,20 @@ export class AssistantPane {
     this.abort = new AbortController();
     const wait = this.say('wait', '…');
     try {
+      const routerCard = this.subagentCard({
+        label: 'Intent router',
+        model: S.routerModel || S.model || this.model.value,
+        role: 'router',
+        task: text || 'Use attached file',
+      });
+      routerCard.setPhase('Classifying intent and splitting subtasks');
       const route = await routeIntent({
         base: S.base,
         model: S.routerModel || S.model || this.model.value,
         text: [text || 'Use the attached file.', attachedText].filter(Boolean).join('\n'),
         groups: [...this.groups],
       });
+      routerCard.done(`Intent: ${route.intent} · ${route.subtasks?.length ?? 0} subtask(s)`);
       const subtasks = route.subtasks?.length ? route.subtasks : [{ task: text, role: 'general', groups: ['look', 'scene'] }];
       this.say('hint', `Intent: ${route.intent}${route.error ? ` (router fallback: ${route.error})` : ''}\n` +
         subtasks.map((s, i) => `${i + 1}. ${s.task} · ${s.role}`).join('\n'));
@@ -337,20 +365,44 @@ export class AssistantPane {
         const sub = subtasks[i];
         this.groups = new Set(sub.groups?.length ? sub.groups : ['look']);
         const roleModel = S.taskModels?.[sub.role] || S.model || this.model.value;
-        this.messages.push({ role: 'user', content: `Subtask ${i + 1}/${subtasks.length}: ${sub.task}` });
-        await chatLoop({
-          base: S.base,
+        const subcard = this.subagentCard({
+          label: `Subtask ${i + 1}/${subtasks.length}`,
           model: roleModel,
-          messages: this.messages,
-          tools: () => this.toolDefs(),
-          signal: this.abort.signal,
-          call: (name, args) => this.api.call(name, this.withAttachment(name, S.autoApply ? args : { ...args, apply: undefined }), { source: 'ollama' }),
-          onEvent: (e) => {
-            if (e.type === 'tool') this.showTool(e.name, e.args, e.result);
-            else if (e.type === 'say' && e.content) this.say('bot', e.content);
-            else if (e.type === 'reply') this.say('bot', e.content || '(no answer)');
-          },
+          role: sub.role,
+          task: sub.task,
         });
+        subcard.setPhase('Starting Ollama generation');
+        this.messages.push({ role: 'user', content: `Subtask ${i + 1}/${subtasks.length}: ${sub.task}` });
+        try {
+          await chatLoop({
+            base: S.base,
+            model: roleModel,
+            messages: this.messages,
+            tools: () => this.toolDefs(),
+            signal: this.abort.signal,
+            call: async (name, args) => {
+              subcard.setPhase(`Calling tool: ${name}`);
+              subcard.setTool(name, args);
+              const r = await this.api.call(name, this.withAttachment(name, S.autoApply ? args : { ...args, apply: undefined }), { source: 'ollama' });
+              subcard.setPhase(r?.error ? `Tool failed: ${name}` : `Tool returned: ${name}`);
+              return r;
+            },
+            onEvent: (e) => {
+              if (e.type === 'tool') this.showTool(e.name, e.args, e.result);
+              else if (e.type === 'say' && e.content) {
+                subcard.setPhase('Ollama is responding');
+                this.say('bot', e.content);
+              } else if (e.type === 'reply') {
+                subcard.done('Completed');
+                this.say('bot', e.content || '(no answer)');
+              }
+            },
+          });
+          subcard.done('Completed');
+        } catch (e) {
+          subcard.failed(e?.message ?? String(e));
+          throw e;
+        }
       }
     } catch (e) {
       this.say('error', e?.name === 'AbortError' ? 'Stopped.' : e.message);
