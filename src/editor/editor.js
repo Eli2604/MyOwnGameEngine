@@ -922,6 +922,16 @@ export class Editor {
       },
       onSaved: (E) => E.id === this.objectId && this.showObjectSelection(E),
       place: (E) => this.placeObject(E),
+      openRig: async (motion) => {
+        if (!motion?.entry) return;
+        if (motion.kind === 'human') await this.setMode('rig', { kind: 'human' });
+        else {
+          const S = modelStore();
+          const E = await S.get(motion.entry);
+          const T = E ? (await import('../rig/objects.js')).rigTargetForEntry(E) : null;
+          await this.setMode('rig', T ?? { kind: 'human', standIn: { kind: 'rigged', name: E?.name, entry: E?.id } });
+        }
+      },
       files: this.libraryFiles,
     };
   }

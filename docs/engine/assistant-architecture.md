@@ -33,6 +33,33 @@ flowchart LR
   Objects subtask never receives the whole scene/world table. A handover contains done, found, next and
   needs, then starts a fresh Continue chat.
 
+## Object-to-rig workflow (FEAT-181)
+
+Every source is an object first:
+
+```text
+image / primitive / SDF / scan
+  -> mesh
+  -> object and named regions
+  -> independent subobjects
+  -> per-part materials and physics
+  -> skeleton, skin weights, groom and hit zones
+  -> rig or group
+  -> place in the world
+```
+
+- The 📦 Objects module can split the picked mesh regions or every region into independent library objects.
+  Each subobject links back to its parent and keeps its own mesh, sim material, visual region, collision,
+  mass, role, hit response, wind, rig and groom data.
+- Opening a subobject uses the same Objects/Physics UI as the parent. The agent uses `splitObject`,
+  `setObjectPhysics`, `getObject`, mesh, material and rig tools on the named library object.
+- Regions describe the mesh for editing and materials. Subobjects describe movable, independently physical
+  and riggable pieces. One should not be used as a replacement for the other.
+- A parent may remain the complete assembled model while its children are moved, animated or detached by the
+  rig, group or damage system.
+- Hit zones are physical model data, not Rig-only UI state. They are stored on the object or subobject entry,
+  linked to a named region/submodel and define shape, location, damage multiplier, hit points and effects.
+
 ## The whole picture
 
 ```mermaid

@@ -46,19 +46,21 @@ import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
-import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf } from './library.js';
+import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf, splitObject } from './library.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
+import { openContextMenu } from '../ui/contextMenu.js';
+import { askText } from '../ui/dialogs.js';
 import { mk, slider as rangeRow } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import { MATTES } from './generate.js';
 import { WIND_MODES as WIND_LABELS } from './wind.js';
-import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, ROLE_DEFAULTS, normalizePhys, roleOfName } from './partPhysics.js';
-import { describeRig, RIG_CLIPS } from './rigFit.js';
+import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, HIT_EFFECTS, HIT_ZONE_SHAPES, ROLE_DEFAULTS, normalizePhys, normalizeHitZone, roleOfName } from './partPhysics.js';
+import { describeRig } from './rigFit.js';
 
 /** The sections, in the bar's order. */
 export const OBJECT_SECTIONS = [
-  ['shape', 'Shape', 'Start from a primitive or a voxel block; add, subtract or intersect another (shown first, placed by the mouse); subdivide; its size'],
+  ['shape', 'Model', 'Mesh geometry: subdivision, sharp edges and size. Creating and combining objects are tools in the outliner/canvas context menu'],
   ['edit', 'Edit', 'Its vertices, edges and faces: pick, move, turn, scale; extrude, inset, bevel, loop cut, merge, delete, fill holes, mirror; its origin'],
   ['sculpt', 'Sculpt', 'The body’s brushes on it: push, pull, smooth, inflate, pinch, flatten, crease, grab; mask, symmetry; undo'],
   ['materials', 'Materials', 'Its regions: each a look (the material browser) and a sim material (what burns, breaks, conducts); paint them on'],
@@ -73,7 +75,7 @@ export const OBJECT_SECTIONS = [
  * of the library, and combine shapes; then edit or sculpt it); the others one section each.
  */
 export const MODEL_STEPS = [
-  ['shape', 'Start & combine', 'Start it from nothing (a shape, a voxel block), a 3D file or an object of the library; add, subtract or intersect another shape'],
+  ['shape', 'Model', 'Shape size, subdivision and sharp edges'],
   ['edit', 'Edit', 'Its vertices, edges and faces'],
   ['sculpt', 'Sculpt', 'The brushes on it'],
 ];
@@ -161,7 +163,9 @@ export function mountObjectsPanel(root, o = {}) {
   const uvState = { sel: null, view: [0, 0, 1], kind: 'smart' };
   // the material browser: its search and heading; hover: shown on the whole object (else the ★ region)
   const browse = { query: '', category: 'all', whole: false };
-  const rigOpt = { forward: '', height: 0 }; // (Physics › How it moves: a rig's fit)
+  const selection = { region: null, hitZone: null };
+  const librarySelection = new Set();
+  const forceTest = { direction: [1, 0, 0], strength: 100 };
   const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', busy: null };
   const cloudO = { res: 96 };
 
@@ -276,6 +280,15 @@ export function mountObjectsPanel(root, o = {}) {
     o.onSaved?.(E);
     say(`✓ Saved: "${E.name}"`);
   }
+  async function updateHitZone(id, patch) {
+    if (!D.entry) return;
+    const zones = (D.entry.hitZones ?? []).map((z) => z.id === id ? normalizeHitZone({ ...z, ...patch }) : z);
+    const E = normalizeEntry({ ...D.entry, hitZones: zones });
+    D.entry = E;
+    await store.save(E);
+    o.onSaved?.(E);
+    o.onHitZoneSelect?.(id);
+  }
 
   /** A new object in the library: a primitive's or a voxel block's (or a mesh made elsewhere), opened. */
   async function create({ name, from = 'sphere', mesh = null, source = 'designed', design = null, category = null } = {}) {
@@ -288,19 +301,94 @@ export function mountObjectsPanel(root, o = {}) {
   }
 
   /* ---------------- the outliner ---------------- */
-  function drawList() {
+  async function hierarchyPath(E) {
+    const names = [E.name];
+    let parentId = E.parentId;
+    const seen = new Set([E.id]);
+    while (parentId && !seen.has(parentId)) {
+      seen.add(parentId);
+      const parent = await store.get(parentId);
+      if (!parent) break;
+      names.unshift(parent.name);
+      parentId = parent.parentId;
+    }
+    return names;
+  }
+  async function drawList() {
     list.replaceChildren();
     const E = D.entry;
+    const path = E ? await hierarchyPath(E) : null;
     list.append(mk('h3', null, E ? `📦 ${E.name}` : 'No object'));
     if (!E) {
       list.append(mk('p', 'hint', 'Make one in the top bar: 📦 Objects ▾ › + New object…'));
+      const tools = mk('div', 'tools');
+      tools.append(
+        btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object from a primitive or import', '', 'objNavNew'),
+        btn('Import', () => section('io'), 'Import a model, photo or point cloud', '', 'objNavImport'),
+      );
+      list.append(tools);
       return;
     }
     list.append(mk('p', 'hint', `${categoryOf(E)}${E.design?.imported ? ` · ${E.design.imported}, worked on here` : ''}${E.tags.length ? ` · ${E.tags.join(', ')}` : ''}`));
+    const navTools = mk('div', 'tools');
+    navTools.append(
+      btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object', '', 'objNavNew'),
+      btn('Import', () => section('io'), 'Import files or create from a photo/cloud', '', 'objNavImport'),
+      btn('Tools', (e) => { const r = e.currentTarget.getBoundingClientRect(); openObjectContextMenu(r.left, r.bottom); }, 'Right-click tools for the object', '', 'objNavTools'),
+    );
+    list.append(navTools);
     if (D.loading) list.append(mk('p', 'hint', 'Reading its mesh…'));
     if (D.mesh) {
       const B = meshBounds(D.mesh);
       list.append(mk('p', 'hint', `${B.size.map((v) => v.toFixed(2)).join(' × ')} m · ${triangleCount(D.mesh).toLocaleString()} faces · ${vertexCount(D.mesh).toLocaleString()} vertices`));
+      list.append(mk('h4', null, 'Object hierarchy'));
+      if (E.parentId) {
+        const parent = await store.get(E.parentId);
+        const parentPath = parent ? await hierarchyPath(parent) : ['Parent'];
+        const parentBtn = mk('button', '', `↖ ${parent?.name ?? 'Parent'}`);
+        parentBtn.type = 'button';
+        parentBtn.addEventListener('click', () => open(E.parentId));
+        parentBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); openObjectContextMenu(e.clientX, e.clientY); });
+        list.append(parentBtn);
+      }
+      if (E.children?.length) {
+        const subs = mk('div', 'list');
+        subs.dataset.id = 'objSubobjects';
+        for (const id of E.children) {
+          const c = await store.get(id);
+          if (!c) continue;
+          const b = mk('button', '', `◻ ${c.name}`);
+          b.type = 'button';
+          b.addEventListener('click', async () => {
+            if (c) open(id);
+          });
+          b.addEventListener('contextmenu', (e) => { e.preventDefault(); openObjectContextMenu(e.clientX, e.clientY); });
+          subs.append(b);
+        }
+        list.append(subs);
+      }
+      list.append(mk('h4', null, 'Hit zones'));
+      if (E.hitZones?.length) {
+        const z = mk('div', 'list');
+        z.dataset.id = 'objHitZones';
+        for (const zone of E.hitZones) {
+          const b = mk('button', '', `◎ ${zone.name} ×${zone.multiplier}`);
+          b.type = 'button';
+          b.addEventListener('click', () => {
+            selection.hitZone = zone.id;
+            selection.region = null;
+            section('physics');
+            o.onHitZoneSelect?.(zone.id);
+            draw();
+          });
+          b.addEventListener('contextmenu', (e) => { e.preventDefault(); openObjectContextMenu(e.clientX, e.clientY); });
+          z.append(b);
+        }
+        list.append(z);
+      }
+      const hitTools = mk('div', 'tools');
+      hitTools.append(btn('+ Hit zone', () => addHitZoneTool(), 'Add a drawn hit zone to this object', '', 'objHitZoneAddOutliner'));
+      list.append(hitTools);
       list.append(mk('h4', null, 'Regions'));
       const box = mk('div', 'list');
       box.dataset.id = 'objRegions';
@@ -311,11 +399,36 @@ export function mountObjectsPanel(root, o = {}) {
         b.title = 'The region painted (Materials › Paint)';
         b.addEventListener('click', () => {
           brush.region = k;
+          selection.region = k;
+          selection.hitZone = null;
+          o.onRegionSelect?.(k);
           draw();
         });
+        b.addEventListener('contextmenu', (e) => { e.preventDefault(); openObjectContextMenu(e.clientX, e.clientY); });
         box.append(b);
       });
       list.append(box);
+      const regionTools = mk('div', 'tools');
+      regionTools.append(
+        btn('+ Region', () => addRegionTool(), 'Add a mesh region and select it', '', 'objRegionAdd'),
+      );
+      list.append(regionTools);
+      const splitRow = mk('div', 'tools');
+      splitRow.append(
+        btn('Split picked', async () => {
+          const r = await splitObject(store, E.id, { regions: [brush.region] });
+          await store.save(normalizeEntry({ ...await store.get(E.id), children: [...new Set([...(E.children ?? []), ...r.children.map((c) => c.id)])] }));
+          if (r.children[0]) open(r.children[0].id);
+          say(`Made subobject: ${r.children.map((c) => c.name).join(', ')}`);
+        }, 'Make the picked region a separate object, linked in the outliner', '', 'objSplitPicked'),
+        btn('Split all regions', async () => {
+          const r = await splitObject(store, E.id, { regions: D.mesh.regions.map((_, k) => k) });
+          await store.save(normalizeEntry({ ...await store.get(E.id), children: [...new Set([...(E.children ?? []), ...r.children.map((c) => c.id)])] }));
+          draw();
+          say(`Made ${r.children.length} subobjects`);
+        }, 'Make every region a separate linked object', '', 'objSplitAll'),
+      );
+      list.append(splitRow);
     }
     const st = mk('p', 'obj-status', status.text);
     st.dataset.id = 'objStatus';
@@ -336,10 +449,101 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.loading) return to.append(mk('p', 'hint', 'Reading its mesh…')), false;
     to.append(mk('p', 'hint', D.error ?? 'Its mesh is not in this browser.'));
     const r = mk('div', 'row');
-    r.append(btn('Import its files again…', () => section('io'), 'Import/Export: its 3D files', '', 'objNeedImport'), btn('Start from a box', () => (setMesh(startMesh('box'), { what: 'start' }), touch(), draw()), 'A box in its place, to shape', '', 'objNeedStart'));
+    r.append(btn('Import its files again…', () => section('io'), 'Import/Export: its 3D files', '', 'objNeedImport'), btn('Create a primitive', () => openPrimitiveMenu(), 'Create a new primitive in the outliner', '', 'objNeedPrimitive'));
     to.append(r);
     return false;
   };
+  function openPrimitiveMenu(x = 0, y = 0) {
+    openContextMenu({
+      x, y,
+      title: 'Create in this object',
+      items: [
+        ...PRIMITIVE_KEYS.filter((k) => k !== 'plane').map((k) => ({
+          label: `Add ${PRIMITIVES[k].toLowerCase()}`,
+          action: () => D.entry ? addShape(k) : create({ from: k }),
+        })),
+        { label: 'Import a 3D file', action: () => section('io') },
+        { label: 'Create from photo / point cloud', action: () => section('io') },
+      ],
+    });
+  }
+  async function addRegionTool() {
+    if (!D.entry || !D.mesh) return say('Open an object first.');
+    D.mesh.regions.push(defaultRegion(D.mesh.regions.length));
+    brush.region = D.mesh.regions.length - 1;
+    selection.region = brush.region;
+    selection.hitZone = null;
+    touch();
+    draw();
+    section('materials');
+  }
+  function addHitZoneTool() {
+    if (!D.entry) return say('Open an object first.');
+    const zones = [...(D.entry.hitZones ?? [])];
+    const z = defaultHitZone(zones.length + 1);
+    saveMeta({ hitZones: [...zones, z] }).then(() => {
+      selection.hitZone = z.id;
+      selection.region = null;
+      section('physics');
+      o.onHitZoneSelect?.(z.id);
+      draw();
+    });
+  }
+  async function combineLibraryObjects(op) {
+    if (!D.mesh) return say('Open a model first.');
+    const ids = [...librarySelection];
+    if (!ids.includes(D.entry?.id)) ids.unshift(D.entry.id);
+    if (ids.length < 2) return say('Select at least two library objects.');
+    const docs = [];
+    for (const id of ids) {
+      if (id === D.entry.id) docs.push({ id, mesh: cloneMesh(D.mesh) });
+      else {
+        const L = await loadDesign(store, id).catch(() => null);
+        if (L?.mesh) docs.push({ id, mesh: cloneMesh(L.mesh) });
+      }
+    }
+    if (docs.length < 2) return say('Those objects have no meshes available.');
+    let result = docs[0].mesh;
+    for (let i = 1; i < docs.length; i++) {
+      result = op === 'intersect'
+        ? await booleanAsync(result, docs[i].mesh, 'intersect')
+        : op === 'subtract'
+          ? await booleanAsync(result, docs[i].mesh, 'subtract')
+          : await booleanAsync(result, docs[i].mesh, 'add');
+    }
+    applyMesh(result, 'combine', `${ids.length} selected objects: ${op}.`);
+    say(`Combined: ${op} on ${ids.length} selected objects.`);
+  }
+  function openObjectContextMenu(x = 0, y = 0) {
+    const items = [
+      { label: 'New primitive', action: () => openPrimitiveMenu(x, y) },
+      { label: 'Import…', action: () => section('io') },
+      { label: 'Add region', action: () => addRegionTool() },
+      { label: 'Add hit zone', action: () => addHitZoneTool() },
+      '-',
+      { label: 'Add shape', action: () => D.entry ? addShape('box') : openPrimitiveMenu(x, y), disabled: !D.entry },
+      { label: 'Subtract with selected', action: () => combineLibraryObjects('subtract'), disabled: librarySelection.size < 2 },
+      { label: 'Intersect with selected', action: () => combineLibraryObjects('intersect'), disabled: librarySelection.size < 2 },
+      { label: 'Combine selected', action: () => combineLibraryObjects('add'), disabled: librarySelection.size < 2 },
+      '-',
+      { label: 'Subdivide mesh', action: () => subdivideAll(), disabled: !D.entry || !D.mesh },
+      { label: 'Set sharp-edge angle…', action: () => askText('Crease angle (0–180 degrees):', String(creaseOf(D.entry))).then((v) => v != null && setCrease(Number(v))), disabled: !D.entry || !D.mesh },
+      { label: 'Pick region faces', action: () => { edit.sel = emptySel('face'); D.mesh.regions.forEach((r,k) => k===brush.region && D.mesh.reg.forEach((q,t)=>q===k&&edit.sel.faces.add(t))); section('edit'); }, disabled: !D.entry || !D.mesh },
+      { label: 'Create region from picked faces', action: () => assignPicked(-1), disabled: !D.entry || !D.mesh },
+      { label: 'Guess region roles from names', action: () => {
+        D.mesh.regions.forEach((r) => { const g = roleOfName(r.name); if (g && !r.phys?.role) r.phys = normalizePhys({ role:g }); });
+        touch(); draw();
+      }, disabled: !D.entry || !D.mesh },
+      '-',
+      { label: 'Remove selected hit zone', action: () => {
+        const zones = (D.entry?.hitZones ?? []).filter((z) => z.id !== selection.hitZone);
+        saveMeta({ hitZones: zones }).then(() => { selection.hitZone = null; draw(); });
+      }, disabled: !selection.hitZone },
+      { label: 'Split picked region', action: () => splitObject(store, D.entry.id, { regions: [brush.region] }).then((r) => (say(`Split ${r.children.length} submodel(s).`), draw(), r.children[0] && open(r.children[0].id))), disabled: !D.entry || !D.mesh },
+      { label: 'Split all regions', action: () => splitObject(store, D.entry.id, { regions: D.mesh.regions.map((_, k) => k) }).then((r) => (say(`Split ${r.children.length} submodels.`), draw())), disabled: !D.entry || !D.mesh },
+    ];
+    openContextMenu({ x, y, title: D.entry?.name ?? 'Objects', items });
+  }
   /** A mesh made by an operation, as one step of the undo; the edit selection its new faces where given. */
   function applyMesh(m, what = 'edit', label = '') {
     if (!D.mesh || !m) return;
@@ -358,32 +562,6 @@ export function mountObjectsPanel(root, o = {}) {
     draw();
     o.onTool?.('edit');
   }
-  /** Start: from nothing (a shape), a 3D file, an object of the library; a new object, or this one again. */
-  function drawStart(to) {
-    to.append(mk('div', 'lab', D.entry ? 'Start from' : 'Start a new object from'));
-    const r = mk('div', 'row');
-    r.append(filePick('⤒ A 3D file…', FILE_ACCEPT, true, (F) => importFiles(F), 'objStartFile', 'A new object from glTF / GLB, OBJ, FBX, STL, PLY'), btn('A photo, a point cloud…', () => section('io'), 'Import/Export: a photo to a 3D model (TRELLIS.2), a point cloud meshed', '', 'objStartPhoto'));
-    to.append(r);
-    // (an object of the library: opened, to change or to combine with)
-    const lib = mk('select');
-    lib.dataset.id = 'objStartLibrary';
-    lib.add(new Option('An object of the library…', ''));
-    store
-      .list()
-      .then((all) => {
-        for (const e of all.sort((a, b) => a.name.localeCompare(b.name))) lib.add(new Option(e.name, e.id, false, e.id === D.entry?.id));
-      })
-      .catch(() => {});
-    lib.addEventListener('change', () => lib.value && open(lib.value).then(() => section('shape')));
-    to.append(field('Open', lib));
-    if (!D.entry) {
-      // (nothing: a new object of a shape)
-      const g = mk('div', 'grid');
-      for (const k of PRIMITIVE_KEYS) g.append(btn(PRIMITIVES[k], () => create({ from: k }), `A new object: a ${PRIMITIVES[k].toLowerCase()}`, '', `objNew-${k}`));
-      g.append(btn('Voxel block', () => create({ from: 'voxels' }), 'A new object: a block of voxels to carve and sculpt', '', 'objNew-voxels'));
-      to.append(mk('div', 'lab', 'Nothing: a shape'), g);
-    }
-  }
   /** The Model tab's steps (start & combine, edit, sculpt): one row of them over the step shown. */
   function drawSteps(to) {
     const r = mk('div', 'row obj-steps');
@@ -391,53 +569,8 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(r);
   }
   function drawShape(to) {
-    drawStart(to);
     if (!D.entry) return;
     if (!need(to)) return;
-    // (a shape added to it, not in its place: a ghost to move, turn and size, then joined, cut away or intersected)
-    to.append(mk('div', 'lab', 'Add a shape to it (moved into place, then joined)'));
-    const g = mk('div', 'grid');
-    for (const k of PRIMITIVE_KEYS.filter((k) => k !== 'plane')) g.append(btn(PRIMITIVES[k], () => addShape(k), `A ${PRIMITIVES[k].toLowerCase()} on it, to move into place (G, R, S; the fields below), then Apply`, '', `objAdd-${k}`));
-    to.append(g);
-    to.append(mk('div', 'lab', 'Combine: add, subtract, intersect another shape'));
-    const tool = (what) => o.onTool?.(what);
-    // (the button says the operation picked: it said "Apply: subtract" after Add was picked, PLAN3 FZ)
-    to.append(field('Operation', select(Object.entries(BOOLEAN_OPS), boolT.op, (v) => ((boolT.op = v), draw(), tool('boolean')), 'objBoolOp')));
-    // (a shape, or another object of the library: its mesh read, sized by its height)
-    const shapeSel = select(PRIMITIVE_KEYS.filter((k) => k !== 'plane').map((k) => [k, PRIMITIVES[k]]), boolT.tool, (v) => useTool(v), 'objBoolTool');
-    store
-      .list()
-      .then((all) => {
-        for (const e of all.filter((e) => e.id !== D.entry?.id).sort((a, b) => a.name.localeCompare(b.name))) shapeSel.add(new Option(`📦 ${e.name}`, `obj:${e.id}`, false, boolT.tool === `obj:${e.id}`));
-        shapeSel.value = boolT.tool;
-      })
-      .catch(() => {});
-    to.append(field('Shape', shapeSel));
-    to.append(field('Size (m)', num(boolT.size, 0.01, 50, 0.05, (v) => ((boolT.size = v), tool('boolean')), 'objBoolSize')));
-    // (scaled on one axis by the gizmo: S then X, Y or Z; PLAN3 GE)
-    if (boolT.scale) {
-      const r = mk('div', 'row');
-      r.append(mk('span', 'hint', `Its size: ${boolT.scale.map((k) => (k * boolT.size).toFixed(3)).join(' × ')} m`), btn('Even', () => ((boolT.scale = null), tool('boolean'), draw()), 'The same size on every axis again', '', 'objBoolEven'));
-      to.append(r);
-    }
-    const at = mk('div', 'row');
-    ['x', 'y', 'z'].forEach((a, k) => at.append(mk('span', null, a), num(+boolT.at[k].toFixed(3), -50, 50, 0.05, (v) => ((boolT.at[k] = v), tool('boolean')), `objBoolAt-${a}`)));
-    to.append(field('Its middle at (m)', at));
-    const rt = mk('div', 'row');
-    ['x', 'y', 'z'].forEach((a, k) => rt.append(mk('span', null, a), num(+boolT.rot[k].toFixed(1), -360, 360, 5, (v) => ((boolT.rot[k] = v), tool('boolean')), `objBoolRot-${a}`)));
-    to.append(field('Turned (°)', rt));
-    to.append(check('Show it first: a ghost on the object that follows the mouse, the result live', boolT.preview, (v) => ((boolT.preview = v), tool('boolean')), 'objBoolPreview'));
-    if (boolT.preview) {
-      to.append(check('Turned to the surface under the mouse', boolT.align, (v) => ((boolT.align = v), tool('boolean')), 'objBoolAlign'));
-      to.append(field('Snap its middle to (m, 0: off)', num(boolT.snap, 0, 5, 0.05, (v) => ((boolT.snap = v), tool('boolean')), 'objBoolSnap')));
-      to.append(mk('p', 'hint', 'On the object: the ghost follows the mouse (green adds, red cuts, yellow keeps the overlap); click or Enter applies it. G moves it, R turns it, S sizes it with the gizmo (X, Y, Z: one axis), the mouse then free to look; Esc stops.'));
-    }
-    to.append(btn(`Apply: ${BOOLEAN_OPS[boolT.op].split(' (')[0].toLowerCase()}`, () => applyBoolean(), 'One step of the undo', 'big', 'objBoolApply'));
-    to.append(mk('div', 'lab', 'Faces'));
-    to.append(btn('Subdivide all (finer faces to sculpt)', () => subdivideAll(), 'Every edge longer than ¾ of the average split', '', 'objSubdivide'));
-    to.append(mk('div', 'lab', 'Sharp edges'));
-    to.append(slider('Crease angle (°)', creaseOf(D.entry), 0, 180, 1, (v) => setCrease(v), 'objCrease'));
-    to.append(mk('p', 'hint', 'Edges whose faces turn more than this are drawn sharp (a box’s, a cut’s), here, in the world and in the GLB and OBJ written; 180: smooth everywhere. The sculpt works on the welded surface.'));
     to.append(mk('div', 'lab', 'Size'));
     const B = meshBounds(D.mesh);
     to.append(field('Height (m)', num(+B.size[1].toFixed(3), 0.01, 500, 0.05, (h) => scaleTo(h, B), 'objHeight')));
@@ -574,7 +707,8 @@ export function mountObjectsPanel(root, o = {}) {
   function drawEdit(to) {
     if (!need(to)) return;
     const S = edit.sel;
-    to.append(mk('div', 'lab', 'Pick (click on the object; Shift adds; drag a box; Alt+click a loop)'));
+    to.append(mk('div', 'lab', 'Pick'));
+    to.append(mk('p', 'hint', 'Click one item. Shift or Ctrl/Cmd adds or removes it. Drag a box in empty or on-object space to pick all items inside it. Alt+click picks a loop or linked group.'));
     const g = mk('div', 'row');
     for (const [k, l] of Object.entries(EDIT_MODES)) g.append(btn(l, () => setEditMode(k), `${l} (${{ vert: 1, edge: 2, face: 3 }[k]})`, S.mode === k ? 'on' : '', `objEditMode-${k}`));
     to.append(g);
@@ -977,7 +1111,6 @@ export function mountObjectsPanel(root, o = {}) {
       to.append(row);
     });
     to.append(mk('p', 'hint', 'The look is what it shows; the sim material (the list) what it is in the world: what burns, breaks, conducts. A look picks the sim material it goes with; change it after if you like.'));
-    to.append(btn('+ Region', () => (D.mesh.regions.push(defaultRegion(D.mesh.regions.length)), (brush.region = D.mesh.regions.length - 1), touch(), draw()), 'A new region to paint on', '', 'objRegAdd'));
     to.append(mk('div', 'lab', 'Paint'));
     to.append(btn(brush.kind === 'paint' ? '🖌 Painting: drag on the object' : '🖌 Paint the ★ region', () => ((brush.kind = 'paint'), draw()), 'Its faces under the brush become the region picked', brush.kind === 'paint' ? 'on' : '', 'objPaint'));
     to.append(slider('Radius (m)', brush.radius, 0.005, 1, 0.005, (v) => (brush.radius = v), 'objPaintRadius'));
@@ -995,6 +1128,9 @@ export function mountObjectsPanel(root, o = {}) {
     region: () => brush.region,
     brush,
     say,
+    openObjectContextMenu,
+    openPrimitiveMenu,
+    combineLibraryObjects,
     redraw: () => draw(),
     changed: (fn, label) => {
       if (layerLive) {
@@ -1108,12 +1244,78 @@ export function mountObjectsPanel(root, o = {}) {
     cat.dataset.id = 'objCategory';
     cat.addEventListener('change', () => saveMeta({ category: cat.value.trim() || null }));
     to.append(field('Heading (picker)', cat));
-    to.append(mk('div', 'lab', 'What holds it in the world'));
+    to.append(mk('div', 'lab', 'Object type'));
+    const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
+    to.append(field('What it is', select(Object.entries(OBJECT_KINDS).map(([k, v]) => [k, v.label]), kind, (v) => saveMeta({ kind: v }).then(draw), 'objKind')));
+    to.append(mk('div', 'lab', 'Physics'));
     to.append(field('Collision', select(Object.entries(COLLISION_MODES), E.collision.mode, (v) => saveMeta({ collision: { ...E.collision, mode: v } }), 'objCollision')));
     to.append(field('Voxel size (m)', num(E.collision.cell, 0.005, 1, 0.005, (v) => saveMeta({ collision: { ...E.collision, cell: v } }), 'objCell')));
     to.append(field('Weight (kg, 0: solid)', num(E.kg ?? 0, 0, 1e6, 0.5, (v) => saveMeta({ kg: v > 0 ? v : null }), 'objKg')));
     if (E.shape) to.append(mk('p', 'hint', `Its shape: ${E.shape.n.join(' × ')} cells of ${E.shape.cell.toFixed(3)} m, ${E.shape.count} filled; ${E.shape.size.map((v) => v.toFixed(2)).join(' × ')} m. Each region’s sim material in Materials.`));
-    drawMotion(to, E);
+    if (selection.hitZone) {
+      drawHitZones(to, E);
+    } else if (selection.region != null) {
+      drawParts(to, kind);
+    } else {
+      drawMotion(to, E);
+    }
+  }
+  function defaultHitZone(n) {
+    const B = D.mesh ? meshBounds(D.mesh) : null;
+    const center = B ? [(B.min[0]+B.max[0])/2,(B.min[1]+B.max[1])/2,(B.min[2]+B.max[2])/2] : [0,0,0];
+    const size = B ? B.size.map((v) => Math.max(0.05, v * 0.45)) : [0.5,0.5,0.5];
+    return normalizeHitZone({ name: `Hit zone ${n}`, shape: 'box', center, size, multiplier: 1, hp: 100, effect: 'none' });
+  }
+  function drawHitZones(to, E) {
+    to.append(mk('div', 'lab', 'Hit zones'));
+    const zones = Array.isArray(E.hitZones) ? E.hitZones : [];
+    const saveZones = async (next, label) => {
+      await saveMeta({ hitZones: next });
+      say(label);
+      draw();
+    };
+    if (!zones.length) {
+      to.append(mk('p', 'hint', 'No hit zone selected. Add a zone; select it in the hierarchy or by clicking its 3D shape.'));
+      return;
+    }
+    const selected = zones.find((z) => z.id === selection.hitZone) ?? null;
+    if (!selected) {
+      to.append(mk('p', 'hint', 'Select a zone in the hierarchy or click its drawn shape to edit it.'));
+      return;
+    }
+    const k = zones.findIndex((z) => z.id === selected.id);
+    const zone = selected;
+    const box = mk('div', 'obj-part');
+    box.dataset.hitZone = zone.id;
+    const nameInput = mk('input');
+    nameInput.type = 'text';
+    nameInput.value = zone.name;
+    nameInput.addEventListener('change', () => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, name: nameInput.value }) : z), 'Hit zone renamed.'));
+    box.append(field('Selected hit zone', nameInput));
+    box.append(field('Shape', select(Object.entries(HIT_ZONE_SHAPES), zone.shape, (v) => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, shape: v }) : z), 'Hit zone shape changed.'))));
+    const toolsRow = mk('div', 'row');
+    toolsRow.append(
+      btn('Move', () => o.hitZoneTool?.('translate'), 'Drag the drawn hit zone with the 3D gizmo', '', 'objHitZoneMove'),
+      btn('Scale', () => o.hitZoneTool?.('scale'), 'Scale the drawn hit zone with the 3D gizmo', '', 'objHitZoneScale'),
+    );
+    box.append(field('3D tool', toolsRow));
+    box.append(field('Damage multiplier', num(zone.multiplier, 0.1, 100, 0.1, (v) => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, multiplier: v }) : z), 'Hit damage multiplier changed.'))));
+    box.append(field('Hit points', num(zone.hp, 1, 1e6, 1, (v) => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, hp: v }) : z), 'Hit zone health changed.'))));
+    box.append(field('Effect', select(Object.entries(HIT_EFFECTS), zone.effect, (v) => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, effect: v }) : z), 'Hit effect changed.'))));
+    const linked = mk('input');
+    linked.type = 'text';
+    linked.value = zone.linkedPart;
+    linked.placeholder = 'Submodel or region name';
+    linked.addEventListener('change', () => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, linkedPart: linked.value }) : z), 'Hit zone linked part changed.'));
+    box.append(field('Linked submodel / region', linked));
+    const forceRow = mk('div', 'row');
+    forceRow.append(field('Force', num(forceTest.strength, 0, 1000, 10, (v) => (forceTest.strength = v))));
+    forceRow.append(field('Direction', select([['+x', 'Push +X'], ['-x', 'Push -X'], ['+y', 'Push +Y'], ['-y', 'Push -Y'], ['+z', 'Push +Z'], ['-z', 'Push -Z']], forceTest.direction[0] > 0 ? (forceTest.direction[1] ? '+y' : '+x') : '-x', (v) => (forceTest.direction = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] }[v]))));
+    forceRow.append(
+      btn('Apply force', () => o.testForce?.({ kind: 'hitZone', id: zone.id, direction: forceTest.direction, strength: forceTest.strength }), 'Push the linked mesh/region and show the result', '', 'objZoneForce'),
+    );
+    box.append(forceRow);
+    to.append(box);
   }
   /**
    * Its parts (its regions: faces picked in Edit, painted in Materials) and what each is physically
@@ -1121,9 +1323,17 @@ export function mountObjectsPanel(root, o = {}) {
    * Each change one step of the undo, saved with its regions.
    */
   function drawParts(to, kind) {
-    to.append(mk('div', 'lab', 'Its parts (each a region: its faces picked in Edit, painted in Materials)'));
+    to.append(mk('div', 'lab', 'Mesh groups and their behaviour'));
     if (!need(to)) return;
     const m = D.mesh;
+    if (selection.hitZone) {
+      to.append(mk('p', 'hint', 'A hit zone is selected. Mesh-region behaviour stays separate until the region is selected.'));
+      return;
+    }
+    if (selection.region != null && !m.regions[selection.region]) selection.region = null;
+    if (selection.region == null) {
+      to.append(mk('p', 'hint', 'Select a region in the hierarchy or on the mesh to edit only that region’s behaviour.'));
+    }
     const roles = OBJECT_KINDS[kind]?.roles ?? [];
     const change = (fn, label) => {
       D.sculpt.begin();
@@ -1144,40 +1354,25 @@ export function mountObjectsPanel(root, o = {}) {
     }, `${m.regions[k].name}: ${patch.role !== undefined ? patch.role || 'no role' : Object.entries(patch).map(([a, b]) => `${a} ${b}`).join(', ')}.`);
     const faces = (k) => m.reg.reduce((n, r) => n + (r === k ? 1 : 0), 0);
     m.regions.forEach((r, k) => {
+      if (selection.region != null && k !== selection.region) return;
       const P = normalizePhys(r.phys) ?? { wind: 'none', stiffness: 1, hit: 'normal' };
       const box = mk('div', 'obj-part');
       box.dataset.part = String(k);
       const head = mk('div', 'row');
-      const roleOpts = [['', '— its role —'], ...[...new Set([...roles, ...(P.role ? [P.role] : [])])].map((x) => [x, x])];
+      const roleOpts = [['', 'No behaviour'], ...[...new Set([...roles, ...(P.role ? [P.role] : [])])].map((x) => [x, x])];
       head.append(mk('b', null, r.name), mk('span', 'hint', ` ${faces(k).toLocaleString()} faces `), select(roleOpts, P.role ?? '', (v) => setPhys(k, { role: v || null }), `objPartRole-${k}`));
       box.append(head);
       const row = mk('div', 'row');
       row.append(
         select(Object.entries(WIND_RESPONSES), P.wind, (v) => setPhys(k, { wind: v }), `objPartWind-${k}`),
-        mk('span', 'hint', 'stiff'),
+        mk('span', 'hint', 'Flexibility'),
         num(P.stiffness, 0, 1, 0.05, (v) => setPhys(k, { stiffness: v }), `objPartStiff-${k}`),
         select(Object.entries(HIT_KINDS), P.hit, (v) => setPhys(k, { hit: v }), `objPartHit-${k}`),
       );
       box.append(row);
-      const fr = mk('div', 'row');
-      fr.append(
-        btn('Pick its faces', () => {
-          edit.sel = emptySel('face');
-          m.reg.forEach((q, t) => q === k && edit.sel.faces.add(t));
-          section('edit');
-          say(`${r.name}: its ${edit.sel.faces.size.toLocaleString()} faces picked (Edit).`);
-        }, 'Its faces picked in Edit (to see, grow or change them)', '', `objPartPick-${k}`),
-        btn('Picked faces → this part', () => assignPicked(k), 'The faces picked in Edit become this part', '', `objPartTake-${k}`),
-      );
-      box.append(fr);
+      box.append(btn('Apply wind / pressure', () => o.testForce?.({ kind: 'region', region: k, direction: [1, 0, 0], strength: 100 }), 'Temporarily push this selected region (wind, pressure or an agent), then restore the mesh', '', `objRegionForce-${k}`));
       to.append(box);
     });
-    const r2 = mk('div', 'row');
-    r2.append(
-      btn('+ A part of the picked faces', () => assignPicked(-1), 'A new part (region) of the faces picked in Edit: then give it its role', '', 'objPartNew'),
-      btn('Guess roles from names', () => change(() => D.mesh.regions.forEach((r) => { const g = roleOfName(r.name); if (g && !r.phys?.role) r.phys = normalizePhys({ role: g }); }), 'Roles guessed from the parts’ names.'), 'leaves, trunk, glass, wheel… in their names', '', 'objPartGuess'),
-    );
-    to.append(r2);
     to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. A role sets its forces (${roles.slice(0, 3).map((x) => `${x}: ${WIND_RESPONSES[ROLE_DEFAULTS[x]?.wind ?? 'none'].toLowerCase()}`).join('; ')}); change them after. The wind: the world’s weather. A hit's kind is kept with it for the simulation.`));
   }
   /** The faces picked in Edit given to part k (-1: a new part). One step of the undo. */
@@ -1194,14 +1389,80 @@ export function mountObjectsPanel(root, o = {}) {
     applyMesh(m, 'regions', `${F.size.toLocaleString()} faces → ${m.regions[k].name}.`);
     brush.region = k;
   }
+  function openRigDialog(E, kind) {
+    const motion = { type: kind === 'creature' ? 'quadruped' : kind === 'vehicle' ? 'pivots' : kind === 'plant' ? 'none' : 'pivots', like: kind === 'creature' ? 'horse' : kind === 'vehicle' ? 'vehicle' : kind === 'building' ? 'building' : 'object' };
+    let motionSelect;
+    openOverlay({
+      title: 'Prepare for the Rig',
+      subtitle: 'Choose how this object moves. The Rig will open with a skeleton or moving parts made for that kind.',
+      host: root,
+      section: null,
+      mount: (body, close) => {
+        const f = (label, input) => {
+          const r = mk('label', 'ov-field');
+          r.append(mk('span', null, label), input);
+          body.append(r);
+        };
+        const choices = kind === 'creature'
+          ? [['human', 'Human or humanoid'], ['quadruped', 'Four-legged creature'], ['octopus', 'Arms or tentacles'], ['pivots', 'Moving parts']]
+          : kind === 'vehicle'
+            ? [['pivots', 'Wheels, steering, turret, tracks or doors'], ['flexible', 'Flexible body or suspension'], ['none', 'Static display object']]
+            : kind === 'plant'
+              ? [['quadruped', 'A creature-like plant'], ['pivots', 'Bending branches or moving leaves'], ['none', 'Still plant']]
+              : [['pivots', 'Moving hinges or independent parts'], ['none', 'No motion — a static object']];
+        motionSelect = select(choices, motion.type, (v) => (motion.type = v), 'objRigMotion');
+        f('How it moves', motionSelect);
+        if (kind === 'creature') f('Creature motion', select([
+          ['horse', 'Horse / legs and gallop'],
+          ['deer', 'Deer'],
+          ['cattle', 'Cattle'],
+          ['sheep', 'Sheep'],
+        ], motion.like, (v) => (motion.like = v), 'objRigLike'));
+        if (kind === 'vehicle') f('Vehicle kind', select([
+          ['vehicle', 'Car or motorcycle'],
+          ['tank', 'Tank'],
+          ['ship', 'Ship or boat'],
+          ['aircraft', 'Aircraft'],
+        ], motion.like, (v) => (motion.like = v), 'objRigVehicleKind'));
+        const go = mk('button', 'ov-btn main', 'Apply and open Rig');
+        go.dataset.id = 'objRigApply';
+        go.addEventListener('click', async () => {
+          close();
+          try {
+            if (motion.type === 'none') {
+              await saveMeta({ kind });
+            } else if (motion.type === 'human') {
+              await saveMeta({ kind: 'creature' });
+            } else if (motion.type === 'quadruped') {
+              const M = await import('./motionEdit.js');
+              await M.rigObject(store, E.id, { forward: '', like: motion.like, height: 0 });
+            } else if (motion.type === 'octopus') {
+              const M = await import('./motionEdit.js');
+              await M.rigObject(store, E.id, { kind: 'octopus' });
+            } else if (motion.type === 'pivots' || motion.type === 'flexible') {
+              const M = await import('./motionEdit.js');
+              await M.rigObject(store, E.id, { kind: 'pivots', like: motion.like });
+            }
+            const saved = await store.get(E.id);
+            o.openRig?.({
+              entry: saved.id,
+              kind: motion.type === 'human' ? 'human' : 'rigged',
+              like: motion.like,
+              motion: motion.type,
+            });
+          } catch (e) {
+            say(`Could not prepare it for the Rig: ${e.message}`);
+          }
+        });
+        body.append(go);
+      },
+    });
+  }
   /** How it moves (objects/motionEdit.js): rigged as a four-legged animal, or swaying in the wind. */
   function drawMotion(to, E) {
-    to.append(mk('div', 'lab', 'What it is'));
     const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
-    to.append(field('It is', select(Object.entries(OBJECT_KINDS).map(([k, v]) => [k, v.label]), kind, (v) => saveMeta({ kind: v }).then(draw), 'objKind')));
-    // a creature: its skeleton mapped first (its clips, IK, the rest in the Rig); else its parts and the forces on them
-    if (kind !== 'creature') drawParts(to, kind);
-    to.append(mk('div', 'lab', kind === 'creature' ? 'Its skeleton (map it first: then its clips and IK in the Rig)' : 'How it moves'));
+    to.append(mk('div', 'lab', 'Rig and motion'));
+    to.append(btn('🦴 Prepare for the Rig…', () => openRigDialog(E, kind), 'Choose what kind of motion this object needs, apply a skeleton or pivot rig, and open it in the Rig navigation', 'big', 'objOpenRig'));
     const run = async (what, f) => {
       say(`${what}…`);
       try {
@@ -1220,25 +1481,18 @@ export function mountObjectsPanel(root, o = {}) {
       }
       draw();
     };
-    // a skeleton (objects/rigFit.js): placed, an animal with it as its body (render/fittedBeast.js)
-    if (E.rig && E.rig.kind !== 'quadruped') {
-      // (an octopus, its arms in chains; a ship's moving parts on pivots: objects/rigFit.js; moved in the Rig)
-      to.append(mk('p', 'hint', `${describeRig(E.rig)}. In the Rig (🦴 Rig › Open… › Rigged objects): its moves (${Object.keys(RIG_CLIPS[E.rig.kind] ?? {}).join(', ')}), its bones and its 🦴 Keys${E.rig.kind === 'octopus' ? ' (each arm dragged by its tip)' : ''}. Placed in a world it stands as it is.`));
+    // A skeleton or pivots are set by “Prepare for the Rig…”; the Rig owns fitting, bones and clips.
+    if (E.rig) {
+      to.append(mk('p', 'hint', `${describeRig(E.rig)}. Open the 🦴 Rig navigation to edit the skeleton, pivots, hit parts and animations.`));
       const r = mk('div', 'row');
-      if (E.rig.kind === 'octopus') r.append(btn('Fit again', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { kind: 'octopus' })), 'Its arms found and fitted again', '', 'objRigFit'));
-      r.append(btn('Unrig', () => run('Taking its rig off', (M) => M.unrigObject(store, E.id)), 'A still object again', '', 'objUnrig'));
-      to.append(r);
-    } else if (E.rig) {
-      to.append(mk('p', 'hint', `Rigged as a four-legged animal: its head towards ${E.rig.forward}, ${E.rig.height.toFixed(2)} m high, ${E.rig.length.toFixed(2)} m long; it moves as a ${E.rig.like} does (walk, trot, canter, gallop, graze, lie down). Placed, it is an animal with this as its body.`));
-      const r = mk('div', 'row');
-      r.append(btn('Fit again', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'Its skeleton fitted to its mesh again', '', 'objRigFit'), btn('Unrig', () => run('Taking its rig off', (M) => M.unrigObject(store, E.id)), 'A still object again', '', 'objUnrig'));
+      r.append(
+        btn('Open in Rig', () => openRigDialog(E, kind), 'Re-select the motion kind and open the Rig', '', 'objRigOpen'),
+        btn('Remove rig', () => run('Taking its rig off', (M) => M.unrigObject(store, E.id)), 'A still object again', '', 'objUnrig'),
+      );
       to.append(r);
     } else {
-      to.append(btn('🐪 Rig as a four-legged animal', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A skeleton fitted to it (legs, neck, head, tail) as the horse’s: placed, it walks, trots, grazes', 'big', 'objRig'));
-      to.append(btn('🐙 Rig as an octopus (its arms in chains)', () => run('Fitting its skeleton', (M) => M.rigObject(store, E.id, { kind: 'octopus', forward: rigOpt.forward || undefined, height: rigOpt.height || undefined })), 'A head, a mantle and each arm a chain of bones, found from its mesh lying with its arms spread round it: in the Rig it idles, swims, grabs, strikes, its arms dragged by their tips', '', 'objRigOcto'));
+      to.append(mk('p', 'hint', 'Not rigged yet. Use “Prepare for the Rig…” to choose the kind of movement first.'));
     }
-    to.append(field('Its head towards', select([['', 'found (the end that stands higher)'], ['+x', '+x'], ['-x', '−x'], ['+z', '+z'], ['-z', '−z']], rigOpt.forward, (v) => (rigOpt.forward = v), 'objRigForward')));
-    to.append(field('As an animal, high (m; 0: as it is)', num(rigOpt.height, 0, 20, 0.1, (v) => (rigOpt.height = v), 'objRigHeight')));
     if (kind === 'creature') return;
     // the wind (objects/wind.js: render/statue.js sways it)
     const W = E.wind;
@@ -1607,6 +1861,7 @@ export function mountObjectsPanel(root, o = {}) {
     doc: () => D,
     crease: () => creaseOf(D.entry),
     setCrease,
+    updateHitZone,
     touch,
     undo,
     redo,

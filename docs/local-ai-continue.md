@@ -196,6 +196,28 @@ In `~/.continue/config.yaml`, under the agent model:
    yourself: `npm run test:file -- test/NAME.test.js`. Keep it or discard it there; nothing is
    committed.
 
+### Why switching to qwen3-coder:30b may make a chat crash or stop
+
+The model switch alone is not a context reset. Continue keeps the old conversation and adds all rules,
+project context and currently offered tools to the new model. The 30B agent uses about 21 GB of RAM at
+a 20k context and is near the 28 GB machine limit. A prompt already near 15k–17k tokens becomes unstable
+when VS Code, browser, Ollama, another model or MCP tool output is also in memory.
+
+Verified telemetry from 2026-12-10 shows `qwen3-coder-agent` using the OpenAI-compatible `/v1` endpoint and
+continuing across tool results. It failed when prompts grew from 10k to 15k–17k, at which point the likely
+cause is context pressure or generated output limits, not missing tools. The OpenAI provider is required:
+Continue's Ollama provider drops tools after the first tool result in the version tested.
+
+Use this sequence:
+
+1. Start a new chat; do not switch models inside an already oversized chat.
+2. Run `/route-task` first so code, editor and 3D work are separate.
+3. Exclude unneeded MCP groups and `read_file`; use the bounded `npm run ctx` commands.
+4. Keep `qwen3-coder-agent` at 20k for normal work. Use 40k only with other memory-heavy programs closed;
+   more context means more RAM, not more reliability.
+5. If the chat reports a provider or context error, remove the model switch and start `/resume` from
+   `.continue/handoff.md`, rather than retrying the old conversation.
+
 ## When it still only describes the steps
 
 - It does the first step (runs the test) and then writes `[{"name": …}]` as text: the model is

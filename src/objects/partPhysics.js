@@ -25,6 +25,36 @@ export const OBJECT_KINDS = {
 };
 export const WIND_RESPONSES = { none: 'Still', bend: 'Bends (by its height)', flutter: 'Flutters (leaves, a flag)' };
 export const HIT_KINDS = { normal: 'As its material', armour: 'Armour (takes less)', weak: 'Weak spot (takes more)', vital: 'Vital (lost: the whole is)' };
+export const HIT_EFFECTS = {
+  none: 'None',
+  blood: 'Bleeds',
+  oil: 'Leaks oil',
+  fuel: 'Leaks fuel',
+  fire: 'Catches fire',
+  smoke: 'Smokes',
+  break: 'Break a linked subobject off',
+  slow: 'Slows the object',
+  fatal: 'Fatal or vital',
+};
+export const HIT_ZONE_SHAPES = { box: 'Box', sphere: 'Sphere', cylinder: 'Cylinder' };
+
+export function normalizeHitZone(z = {}) {
+  const shape = HIT_ZONE_SHAPES[z.shape] ? z.shape : 'box';
+  const center = Array.isArray(z.center) && z.center.length === 3 ? z.center.map((v) => Number(v)).map((v) => (Number.isFinite(v) ? v : 0)).slice(0, 3) : [0, 0, 0];
+  const size = Array.isArray(z.size) && z.size.length === 3 ? z.size.map((v) => Number(v)).map((v) => (Number.isFinite(v) && v > 0 ? v : 0.1)).slice(0, 3) : [0.2, 0.2, 0.2];
+  const effect = HIT_EFFECTS[z.effect] ? z.effect : 'none';
+  return {
+    id: String(z.id ?? `zone-${Math.random().toString(36).slice(2, 8)}`).slice(0, 40),
+    name: String(z.name ?? 'Hit zone').trim().slice(0, 60) || 'Hit zone',
+    shape,
+    center,
+    size,
+    multiplier: Number.isFinite(+z.multiplier) ? Math.max(0.1, Math.min(100, +z.multiplier)) : 1,
+    hp: Number.isFinite(+z.hp) ? Math.max(1, +z.hp) : 100,
+    effect,
+    linkedPart: String(z.linkedPart ?? z.part ?? '').trim().slice(0, 60),
+  };
+}
 
 /** A role's defaults (what is not set on the part). */
 export const ROLE_DEFAULTS = {

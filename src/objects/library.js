@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { normalizeEntry, newId } from '../models/modelLibrary.js';
 import { computeShape, meshParts, entryMatrix, parseModel } from '../models/meshTools.js';
-import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, PRIMITIVES, CREASE_DEFAULT } from './design.js';
+import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, PRIMITIVES, CREASE_DEFAULT, defaultRegion } from './design.js';
 import { normalizeLayers, hasLayers, bakedMaps } from './materialLayers.js';
 import { writeGlb, compactRegions, glbRegionMaterials } from './glb.js';
 import { regionMaps, regionSlotMaps, uvFlipFor } from './textures.js';
@@ -173,6 +173,160 @@ async function layerMapsHere(mesh) {
 export function startMesh(from = 'sphere', { size = 1, n = 8 } = {}) {
   if (from === 'voxels') return voxelBlock(n, size);
   return primitive(PRIMITIVES[from] ? from : 'sphere', { size });
+}
+
+/** One or more regions extracted as their own editable mesh, independent of the source object. */
+export function meshOfRegions(mesh, regionIndices) {
+  const wanted = new Set((Array.isArray(regionIndices) ? regionIndices : [regionIndices]).map((k) => Number(k)).filter((k) => Number.isInteger(k) && k >= 0));
+  if (!wanted.size) throw new Error('Name at least one region to split.');
+  const oldToNew = new Map();
+  const pos = [];
+  const uv = mesh.uv ? [] : null;
+  const col = mesh.col ? [] : null;
+  const idx = [];
+  for (let t = 0; t < mesh.idx.length; t += 3) {
+    if (!wanted.has(mesh.reg[t / 3])) continue;
+    for (let q = 0; q < 3; q++) {
+      const oldV = mesh.idx[t + q];
+      let newV = oldToNew.get(oldV);
+      if (newV == null) {
+        newV = pos.length / 3;
+        oldToNew.set(oldV, newV);
+        pos.push(mesh.pos[oldV * 3], mesh.pos[oldV * 3 + 1], mesh.pos[oldV * 3 + 2]);
+        if (uv) uv.push(mesh.uv[oldV * 2], mesh.uv[oldV * 2 + 1]);
+        if (col) col.push(mesh.col[oldV * 3], mesh.col[oldV * 3 + 1], mesh.col[oldV * 3 + 2]);
+      }
+      idx.push(newV);
+    }
+  }
+  if (!idx.length) throw new Error('Those regions have no faces.');
+  const regions = [...wanted].map((k) => ({ ...(mesh.regions[k] ?? defaultRegion(k)) }));
+  return {
+    pos: Float32Array.from(pos),
+    idx: Uint32Array.from(idx),
+    reg: new Uint8Array(idx.length / 3).fill(0),
+    regions,
+    col: col ? Float32Array.from(col) : null,
+    uv: uv ? Float32Array.from(uv) : null,
+    texture: mesh.texture ?? null,
+  };
+}
+
+/** A height-based split for imported plants whose GLB has one merged mesh and one material. */
+export function meshOfHeightBands(mesh, threshold = 0.52) {
+  let y0 = Infinity, y1 = -Infinity;
+  for (let k = 0; k < mesh.pos.length; k += 3) {
+    y0 = Math.min(y0, mesh.pos[k + 1]);
+    y1 = Math.max(y1, mesh.pos[k + 1]);
+  }
+  const cut = y0 + (y1 - y0) * threshold;
+  const bands = [
+    { name: 'Trunk', band: 'trunk', keep: (y) => y <= cut },
+    { name: 'Leaves', band: 'leaves', keep: (y) => y > cut },
+  ];
+  const out = [];
+  for (const band of bands) {
+    const oldToNew = new Map();
+    const pos = [], uv = mesh.uv ? [] : null, col = mesh.col ? [] : null, idx = [];
+    for (let t = 0; t < mesh.idx.length; t += 3) {
+      const ys = [mesh.pos[mesh.idx[t] * 3 + 1], mesh.pos[mesh.idx[t + 1] * 3 + 1], mesh.pos[mesh.idx[t + 2] * 3 + 1]];
+      const y = (ys[0] + ys[1] + ys[2]) / 3;
+      if (!band.keep(y)) continue;
+      for (let q = 0; q < 3; q++) {
+        const oldV = mesh.idx[t + q];
+        let newV = oldToNew.get(oldV);
+        if (newV == null) {
+          newV = pos.length / 3;
+          oldToNew.set(oldV, newV);
+          pos.push(mesh.pos[oldV * 3], mesh.pos[oldV * 3 + 1], mesh.pos[oldV * 3 + 2]);
+          if (uv) uv.push(mesh.uv[oldV * 2], mesh.uv[oldV * 2 + 1]);
+          if (col) col.push(mesh.col[oldV * 3], mesh.col[oldV * 3 + 1], mesh.col[oldV * 3 + 2]);
+        }
+        idx.push(newV);
+      }
+    }
+    if (!idx.length) continue;
+    out.push({
+      name: band.name,
+      mesh: {
+        pos: Float32Array.from(pos),
+        idx: Uint32Array.from(idx),
+        reg: new Uint8Array(idx.length / 3).fill(0),
+        regions: [{ ...defaultRegion(0), name: band.name, material: band.band === 'leaves' ? 'cotton' : 'wood' }],
+        col: col ? Float32Array.from(col) : null,
+        uv: uv ? Float32Array.from(uv) : null,
+        texture: mesh.texture ?? null,
+      },
+    });
+  }
+  return out;
+}
+
+/** Split named/numbered regions into independent library objects linked to their parent. */
+export async function splitObject(store, id, { regions = [], names = null, category = null } = {}) {
+  const parent = await store.get(id);
+  if (!parent) throw new Error(`No object "${id}" in the library.`);
+  const D = await loadDesign(store, id);
+  if (!D?.mesh) throw new Error(`${parent.name}: its mesh cannot be read for splitting.`);
+  const plantName = /palm|tree|plant|shrub|bush|foliage/i.test(parent.name);
+  if (plantName && D.mesh.regions.length === 1) {
+    const bands = meshOfHeightBands(D.mesh, 0.52);
+    const all = await store.list();
+    const children = [];
+    for (const band of bands) {
+      const child = await saveDesign(store, band.mesh, {
+        name: uniqueName(all.concat(children.map((c) => c.entry)), band.name),
+        source: 'designed',
+        design: { from: 'subobject', parentId: parent.id, heightBand: band.name.toLowerCase() },
+        category: parent.category ?? categoryOf(parent),
+        thumb: null,
+      });
+      const physics = band.name === 'Leaves'
+        ? normalizeEntry({ ...child, parentId: parent.id, kind: 'plant', parts: [{ name: 'object / Leaves', color: '#7f9f3f', material: 'cotton', phys: { role: 'leaves', wind: 'flutter', stiffness: 0.12, hit: 'weak' } }], wind: { leaves: 'parts', strength: 1, leafFrom: 0.45 } })
+        : normalizeEntry({ ...child, parentId: parent.id, kind: 'plant', parts: [{ name: 'object / Trunk', color: '#8a6842', material: 'wood', phys: { role: 'trunk', wind: 'bend', stiffness: 0.65, hit: 'vital' } }] });
+      const saved = await store.save(physics);
+      children.push({ entry: saved, region: 0 });
+    }
+    await store.save(normalizeEntry({ ...parent, kind: 'plant', children: [...(parent.children ?? []), ...children.map((c) => c.entry.id)] }));
+    return { parentId: parent.id, children: children.map((c) => ({ id: c.entry.id, name: c.entry.name, region: c.region })) };
+  }
+  const indices = [];
+  for (const ref of regions) {
+    if (Number.isInteger(ref) && D.mesh.regions[ref]) indices.push(ref);
+    else {
+      const w = String(ref).trim().toLowerCase();
+      const k = D.mesh.regions.findIndex((r) => r.name.toLowerCase() === w);
+      if (k >= 0) indices.push(k);
+    }
+  }
+  if (!indices.length) throw new Error(`No regions matched (${D.mesh.regions.map((r, k) => `${k}: ${r.name}`).join(', ')}).`);
+  const all = await store.list();
+  const children = [];
+  for (const k of [...new Set(indices)]) {
+    const region = D.mesh.regions[k];
+    const name = names?.[String(k)] ?? names?.[region.name] ?? region.name.replace(/^object \/ /, '');
+    const childMesh = meshOfRegions(D.mesh, [k]);
+    const child = await saveDesign(store, childMesh, {
+      name: uniqueName(all.concat(children.map((c) => c.entry)), name),
+      source: 'designed',
+      design: { from: 'subobject', parentId: parent.id, region: k },
+      category: category ?? parent.category ?? categoryOf(parent),
+      thumb: null,
+    });
+    const entry = normalizeEntry({
+      ...child,
+      parentId: parent.id,
+      kind: parent.kind ?? null,
+      parts: child.parts.map((p) => ({ ...p, ...((region.phys ?? null) ? { phys: region.phys } : {}) })),
+    });
+    const saved = await store.save(entry);
+    children.push({ entry: saved, region: k });
+  }
+  await store.save(normalizeEntry({ ...parent, children: [...(parent.children ?? []), ...children.map((c) => c.entry.id)] }));
+  return {
+    parentId: parent.id,
+    children: children.map((c) => ({ id: c.entry.id, name: c.entry.name, region: c.region })),
+  };
 }
 
 /** A copy of an object (its files too), named "<name> copy". → the new entry. */

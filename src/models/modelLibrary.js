@@ -37,7 +37,7 @@
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { normalizeWind } from '../objects/wind.js';
 import { normalizeRig } from '../objects/rigFit.js';
-import { normalizePhys, normalizeKind } from '../objects/partPhysics.js';
+import { normalizePhys, normalizeKind, normalizeHitZone } from '../objects/partPhysics.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -135,6 +135,8 @@ export function normalizeEntry(e = {}) {
     shape: e.shape ?? null,
     thumb: e.thumb ?? null,
     ...(e.category ? { category: String(e.category).slice(0, 40) } : {}),
+    ...(typeof e.parentId === 'string' && e.parentId ? { parentId: e.parentId } : {}),
+    ...(Array.isArray(e.children) ? { children: [...new Set(e.children.map((id) => String(id)).filter(Boolean))] } : {}),
     ...(e.design ? { design: e.design } : {}),
     rev: Number.isFinite(e.rev) ? e.rev : 0,
     // (saved to the project: when; objects/projectLibrary.js)
@@ -145,6 +147,13 @@ export function normalizeEntry(e = {}) {
     ...(normalizeKind(e.kind) ? { kind: e.kind } : {}),
     // (it sways in the wind: objects/wind.js)
     ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
+    ...(e.physics && typeof e.physics === 'object' ? { physics: {
+      environment: ['land', 'sea', 'air', 'space'].includes(e.physics.environment) ? e.physics.environment : 'land',
+      gravity: Number.isFinite(e.physics.gravity) ? Math.max(0, e.physics.gravity) : 1,
+      buoyancy: Number.isFinite(e.physics.buoyancy) ? Math.max(0, e.physics.buoyancy) : 0,
+      wind: Number.isFinite(e.physics.wind) ? Math.max(0, e.physics.wind) : 1,
+    } } : {}),
+    hitZones: Array.isArray(e.hitZones) ? e.hitZones.map(normalizeHitZone).filter(Boolean) : [],
   };
 }
 

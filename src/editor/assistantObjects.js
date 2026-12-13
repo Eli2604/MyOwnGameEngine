@@ -19,9 +19,12 @@ import { unwrap, islands } from '../objects/uv.js';
 import { booleanAsync } from '../objects/csg.js';
 import { newLayer, normalizeLayer, normalizeLayers, MAX_LAYERS } from '../objects/materialLayers.js';
 import { setSlot } from '../objects/texturePanel.js';
+import { splitObject } from '../objects/library.js';
+import { normalizeEntry } from '../models/modelLibrary.js';
+import { normalizePhys, normalizeHitZone } from '../objects/partPhysics.js';
 
 /** The edits of an object's mesh: their own undo (assistantApi.js). */
-export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'unwrapUV'];
+export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'setObjectPhysics', 'unwrapUV'];
 export const OBJECT_LIBRARY = Object.fromEntries(OBJECT_EDITS.map((n) => [n, 'object']));
 
 /** The Objects module's stage (the page's; a test's own: api.o.objects), shown. */
@@ -53,7 +56,7 @@ async function docOf(api, args, show = true) {
 }
 export async function objectTarget(api, args, copy) {
   const { st, P, D } = await docOf(api, args);
-  return { obj: { mesh: cloneMesh(D.mesh), P, st, name: D.entry.name, copy } };
+  return { obj: { mesh: cloneMesh(D.mesh), entry: normalizeEntry(D.entry), P, st, name: D.entry.name, copy } };
 }
 /** The object in brief (what a preview's changes list). */
 export function objectBrief(m, name = null) {
@@ -298,6 +301,46 @@ export const objectPlans = {
     T.obj.mesh = m;
     return { summary: `${T.obj.name} › ${m.regions[k].name}: ${L.length ? L.map((l) => `${l.name} (${l.kind}, ${l.mask.src}${l.opacity < 1 ? `, ${l.opacity}` : ''})`).join(' under ') : 'no layers'}${first}; its sim material (${m.regions[k].material}) as it was.` };
   },
+  async splitObject(a, T) {
+    const m = T.obj.mesh;
+    const refs = a.all ? m.regions.map((_, k) => k) : (a.regions ?? []);
+    if (!refs.length) throw new Error('regions: name one region, or all: true.');
+    const count = refs.map((ref) => typeof ref === 'number' ? ref : m.regions.findIndex((r) => r.name.toLowerCase() === String(ref).toLowerCase())).filter((k) => k >= 0);
+    if (!count.length) throw new Error(`No matching region (${m.regions.map((r, k) => `${k}: ${r.name}`).join(', ')})`);
+    return { summary: `${T.obj.name}: split ${count.length} region${count.length === 1 ? '' : 's'} into independent subobjects (${count.map((k) => m.regions[k].name).join(', ')}).` };
+  },
+  async setObjectPhysics(a, T) {
+    const E = normalizeEntry({ ...T.obj.entry,
+      ...(a.kind ? { kind: a.kind } : {}),
+      ...(a.collision || a.cell != null ? { collision: { ...(T.obj.entry.collision ?? {}), ...(a.collision ? { mode: a.collision } : {}), ...(a.cell != null ? { cell: a.cell } : {}) } } : {}),
+      ...(a.kg != null ? { kg: a.kg > 0 ? a.kg : null } : {}),
+      ...(Array.isArray(a.hitZones) ? { hitZones: a.hitZones.map(normalizeHitZone) } : {}),
+    });
+    if (a.gravity != null || a.buoyancy != null || a.wind != null || a.environment) {
+      E.physics = normalizeEntry({
+        ...T.obj.entry,
+        physics: { ...(T.obj.entry.physics ?? {}), ...(a.gravity != null ? { gravity: a.gravity } : {}), ...(a.buoyancy != null ? { buoyancy: a.buoyancy } : {}), ...(a.wind != null ? { wind: a.wind } : {}), ...(a.environment ? { environment: a.environment } : {}) },
+      }).physics;
+    }
+    if (a.material) {
+      E.parts = (E.parts?.length ? E.parts : T.obj.mesh.regions.map((r) => ({ name: r.name, color: r.color, material: r.material }))).map((p) => ({ ...p, material: a.material }));
+      T.obj.mesh.regions.forEach((r) => (r.material = a.material));
+    }
+    if (a.parts) {
+      for (const [ref, patch] of Object.entries(a.parts)) {
+        const k = typeof ref === 'string' && /^\d+$/.test(ref) ? Number(ref) : T.obj.mesh.regions.findIndex((r) => r.name.toLowerCase() === String(ref).toLowerCase());
+        if (k >= 0) {
+          const r = T.obj.mesh.regions[k];
+          const phys = normalizePhys(patch);
+          if (phys) r.phys = phys;
+          if (patch.material) r.material = patch.material;
+        }
+      }
+      E.parts = T.obj.mesh.regions.map((r, k) => ({ ...(E.parts?.[k] ?? {}), name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.phys ? { phys: r.phys } : {}) }));
+    }
+    T.obj.entry = E;
+    return { summary: `${T.obj.name}: physics set (kind ${E.kind ?? 'unchanged'}, collision ${E.collision.mode}, ${E.kg == null ? 'solid' : `${E.kg} kg`}, environment ${E.physics?.environment ?? 'land'}).` };
+  },
   async unwrapUV(a, T) {
     const m = T.obj.mesh;
     const kind = a.kind ?? 'smart';
@@ -312,15 +355,32 @@ export async function applyObject(api, T, args) {
   const target = await objectTarget(api, args, false);
   const { P } = target.obj;
   const before = cloneMesh(P.doc().mesh);
+  const beforeEntry = JSON.parse(JSON.stringify(P.doc().entry));
   const entryId = P.doc().entry.id;
   const r = await objectPlans[T.name].call(api, args, target);
   const after = target.obj.mesh;
+  let afterEntry = beforeEntry;
   const put = async (m) => {
     if (P.doc().entry?.id !== entryId) await P.select(entryId);
     P.applyMesh(cloneMesh(m), 'edit', '');
   };
   await put(after);
-  const entry = { label: r.summary, undo: () => put(before), redo: () => put(after) };
+  if (T.name === 'splitObject') {
+    const regions = args.all ? after.regions.map((_, k) => k) : (args.regions ?? []);
+    const result = await splitObject(P.store, entryId, { regions, names: args.names ?? null });
+    r.children = result.children;
+    afterEntry = await P.store.get(entryId);
+  } else if (T.name === 'setObjectPhysics') {
+    afterEntry = target.obj.entry;
+    await P.store.save(normalizeEntry(afterEntry));
+  }
+  const entry = { label: r.summary, undo: () => {
+    put(before);
+    if (T.name === 'setObjectPhysics') P.store.save(normalizeEntry(beforeEntry));
+  }, redo: () => {
+    put(after);
+    if (T.name === 'setObjectPhysics') P.store.save(normalizeEntry(afterEntry));
+  } };
   if (api.ed.pushUndo) api.ed.pushUndo(entry);
   else (api.ed.undo ??= []).push(entry);
   return r;
@@ -339,7 +399,18 @@ export const objectMethods = {
     const { st, P, D } = got;
     const all = (await P.store?.list?.()) ?? [];
     return {
-      object: { id: D.entry.id, ...objectBrief(D.mesh, D.entry.name) },
+      object: {
+        id: D.entry.id,
+        ...objectBrief(D.mesh, D.entry.name),
+        parentId: D.entry.parentId ?? null,
+        children: D.entry.children ?? [],
+        kind: D.entry.kind ?? null,
+        physics: D.entry.physics ?? null,
+        kg: D.entry.kg ?? null,
+        collision: D.entry.collision,
+        parts: D.entry.parts ?? [],
+        hitZones: D.entry.hitZones ?? [],
+      },
       section: P.active?.(),
       view: st.tools?.state?.view ?? null,
       library: all.slice(0, 60).map((e) => ({ id: e.id, name: e.name })),

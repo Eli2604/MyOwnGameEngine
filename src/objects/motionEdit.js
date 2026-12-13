@@ -51,6 +51,35 @@ export async function rigObject(store, id, o = {}) {
     const entry = await store.save(normalizeEntry({ ...E, rig, kind: 'creature' }));
     return { entry, rig, share, summary: `${E.name}: ${describeRig(rig)}; looking towards ${rig.forward}; its vertices go with its arms ${pct(share.arms)}, head ${pct(share.head)}, mantle ${pct(share.mantle)}. In the Rig: its moves and its 🦴 Keys (each arm dragged by its tip).` };
   }
+  if (o.kind === 'pivots') {
+    const B = await placedMeshes(id);
+    const bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (const mesh of B) for (let k = 0; k < mesh.wp.length; k += 3) for (let a = 0; a < 3; a++) {
+      bounds.min[a] = Math.min(bounds.min[a], mesh.wp[k + a]);
+      bounds.max[a] = Math.max(bounds.max[a], mesh.wp[k + a]);
+    }
+    const body = [(bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2];
+    const pivots = [];
+    const roles = o.roles ?? E.parts?.map((p) => ({ role: p.phys?.role ?? p.name.replace(/^object \/ /, ''), parts: [p.name] }));
+    for (const [k, item] of (roles ?? []).entries()) {
+      const role = typeof item === 'string' ? item : item.role;
+      if (!role || role === 'body') continue;
+      const matching = typeof item === 'string' ? null : item.parts;
+      const pivotRole = ['rudder', 'wheel', 'capstan', 'yard', 'gaff', 'gun', 'hinge'].includes(role) ? role : role.includes('wheel') ? 'wheel' : role.includes('door') || role.includes('hatch') ? 'hinge' : 'other';
+      const mesh = matching?.[0] ? B.find((x) => x.name?.replace(/^object \/ /, '').toLowerCase().includes(String(matching[0]).replace(/^object \/ /, '').toLowerCase())) : null;
+      let at = body;
+      if (mesh?.wp?.length) {
+        at = [0, 0, 0];
+        for (let i = 0; i < mesh.wp.length; i += 3) { at[0] += mesh.wp[i]; at[1] += mesh.wp[i + 1]; at[2] += mesh.wp[i + 2]; }
+        at = at.map((v) => v / (mesh.wp.length / 3));
+      }
+      pivots.push({ name: `${pivotRole}${k + 1}`, label: role, role: pivotRole, parent: 'body', at, axis: pivotRole === 'hinge' ? [0, 1, 0] : [0, 0, 1], min: -Math.PI, max: Math.PI, parts: matching ?? [] });
+    }
+    if (!pivots.length) throw new Error('No moving parts were found. Add named regions such as wheel, door, rudder or gun, or split those parts in the outliner.');
+    const rig = { kind: 'pivots', like: o.like ?? 'vehicle', forward: '+z', yaw: 0, scale: 1, height: Math.max(0.1, bounds.max[1] - bounds.min[1]), length: Math.max(0.1, bounds.max[2] - bounds.min[2]), width: Math.max(0.1, bounds.max[0] - bounds.min[0]), body, pivots };
+    const entry = await store.save(normalizeEntry({ ...E, rig, kind: 'vehicle' }));
+    return { entry, rig, share: { body: 1, moving: pivots.length }, summary: `${E.name}: rigged by ${pivots.length} moving part${pivots.length === 1 ? '' : 's'} (${pivots.map((q) => q.label).join(', ')}). Its skeleton and pivots are ready in the Rig.` };
+  }
   const rig = fitQuadruped(pos, o);
   const share = rigSummary(rigWeights(turnY(pos, rig.yaw).map((v) => v * rig.scale), rig));
   const entry = await store.save(normalizeEntry({ ...E, rig }));

@@ -17,8 +17,9 @@
  *   st.show(); st.hide(); st.select(id); st.panel
  */
 import * as THREE from 'three';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { mountObjectsPanel } from './panel.js';
-import { toGeometry, meshBounds } from './design.js';
+import { toGeometry, meshBounds, cloneMesh } from './design.js';
 import { download } from './glb.js';
 import { placedModel } from '../models/meshTools.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../rig/layout.js';
@@ -55,6 +56,8 @@ const CSS = `
 .objst .ed-props .hint,.objst .ed-outliner .hint{color:#a9a6a0;font-size:11.5px}
 .objst .ed-outliner .list button.on{color:#ffd27a}
 .objst .ed-outliner .obj-status{color:#9ccc65;font-size:11.5px}
+ .objst .ed-outliner .obj-multi-row{display:flex;align-items:center;gap:4px;width:100%}
+ .objst .ed-outliner .obj-multi-row button{flex:1}
 .objst .obj-viewpie{position:absolute;top:40px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(23,25,28,.95);border-radius:8px;padding:8px;z-index:4}
 .objst .obj-viewpie button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:5px 10px;font:12px system-ui,sans-serif;cursor:pointer;text-align:left}
 .objst .obj-viewpie[hidden],.objst .obj-boxsel[hidden]{display:none}
@@ -117,6 +120,31 @@ export function mountObjects(root, opts = {}) {
   // the object: its mesh in its own frame, stood on the floor
   const holder = new THREE.Group();
   scene.add(holder);
+  const hitRoot = new THREE.Group();
+  hitRoot.name = 'objectHitZones';
+  holder.add(hitRoot);
+  let hitMeshes = [];
+  const hitGizmo = new TransformControls(camera, renderer.domElement);
+  hitGizmo.setSize(0.7);
+  scene.add(hitGizmo.getHelper());
+  hitGizmo.enabled = false;
+  hitGizmo.getHelper().visible = false;
+  hitGizmo.setMode('translate');
+  hitGizmo.setSpace('world');
+  let hitGizmoDragging = false;
+  hitGizmo.addEventListener('dragging-changed', (ev) => {
+    hitGizmoDragging = ev.value;
+    controls.enabled = !ev.value;
+  });
+  hitGizmo.addEventListener('objectChange', () => {
+    if (!hitGizmoDragging || !hitZoneSelected || !panel?.updateHitZone) return;
+    const m = hitGizmo.object;
+    if (!m) return;
+    panel.updateHitZone(hitZoneSelected, {
+      center: [m.position.x, m.position.y, m.position.z],
+      size: [m.scale.x, m.scale.y, m.scale.z],
+    });
+  });
   let view = null;
   let mats = [];
   let texture = null;
@@ -240,6 +268,86 @@ export function mountObjects(root, opts = {}) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
   }
+  let hitZoneSelected = null;
+  function syncHitZones(entry) {
+    for (const o of [...hitRoot.children]) {
+      hitRoot.remove(o);
+      o.geometry?.dispose();
+      o.material?.dispose();
+    }
+    hitMeshes = [];
+    const zones = entry?.hitZones ?? [];
+    for (const z of zones) {
+      const c = z.shape === 'sphere'
+        ? new THREE.SphereGeometry(0.5, 20, 14)
+        : z.shape === 'cylinder'
+          ? new THREE.CylinderGeometry(0.5, 0.5, 1, 20)
+          : new THREE.BoxGeometry(1, 1, 1);
+      const mat = new THREE.MeshBasicMaterial({
+        color: z.id === hitZoneSelected ? 0xffb020 : 0x55baff,
+        transparent: true,
+        opacity: z.id === hitZoneSelected ? 0.42 : 0.24,
+        depthTest: false,
+        depthWrite: false,
+        wireframe: false,
+      });
+      const m = new THREE.Mesh(c, mat);
+      m.renderOrder = 20;
+      m.position.fromArray(z.center);
+      m.scale.fromArray(z.size);
+      m.userData.hitZoneId = z.id;
+      hitRoot.add(m);
+      hitMeshes.push(m);
+      if (z.id === hitZoneSelected) {
+        hitGizmo.attach(m);
+        hitGizmo.enabled = true;
+        hitGizmo.getHelper().visible = true;
+      }
+    }
+    if (!hitZoneSelected) {
+      hitGizmo.detach();
+      hitGizmo.enabled = false;
+      hitGizmo.getHelper().visible = false;
+    }
+  }
+  function testForce({ kind, id, direction = [1, 0, 0], strength = 100, region = null } = {}) {
+    if (!view) return;
+    const D = panel.doc();
+    const m = D?.mesh;
+    if (!m) return;
+    const entry = D.entry;
+    const zone = kind === 'hitZone' ? entry?.hitZones?.find((z) => z.id === id) : null;
+    const copy = cloneMesh(m);
+    const dir = new THREE.Vector3(...direction).normalize().multiplyScalar(Math.min(1, strength / 100) * 0.08);
+    const linked = (zone?.linkedPart ?? '').trim().toLowerCase();
+    const linkedRegions = new Set();
+    if (linked) m.regions.forEach((r, k) => {
+      if (`${r.name} ${r.material}`.toLowerCase().includes(linked)) linkedRegions.add(k);
+    });
+    const vertsByRegion = new Set();
+    for (let t = 0; t < m.reg.length; t++) if (linkedRegions.has(m.reg[t]) || m.reg[t] === region) {
+      vertsByRegion.add(m.idx[t * 3]);
+      vertsByRegion.add(m.idx[t * 3 + 1]);
+      vertsByRegion.add(m.idx[t * 3 + 2]);
+    }
+    for (let k = 0; k < copy.pos.length; k += 3) {
+      let affected = false;
+      if (zone) {
+        const p = [copy.pos[k], copy.pos[k + 1], copy.pos[k + 2]];
+        const d = zone.size.map((v) => Math.max(1e-6, v));
+        affected = Math.abs(p[0] - zone.center[0]) / d[0] <= 0.5 &&
+          Math.abs(p[1] - zone.center[1]) / d[1] <= 0.5 &&
+          Math.abs(p[2] - zone.center[2]) / d[2] <= 0.5;
+        if (!affected && linked) affected = vertsByRegion.has(k / 3);
+      } else if (region != null) {
+        affected = vertsByRegion.has(k / 3);
+      }
+      if (affected) copy.pos[k] += dir.x, copy.pos[k + 1] += dir.y, copy.pos[k + 2] += dir.z;
+    }
+    redraw({ ...D, mesh: copy }, 'dab');
+    clearTimeout(testForce.t);
+    testForce.t = setTimeout(() => redraw(D, 'mesh'), 650);
+  }
   /** The mesh drawn again: its faces (and regions) anew, or only its points moved (a dab). */
   async function redraw(D, what = 'mesh') {
     const m = D?.mesh;
@@ -279,6 +387,7 @@ export function mountObjects(root, opts = {}) {
     }
     tools.applyView(view, rm);
     tools.mesh(what);
+    syncHitZones(D.entry);
     // (stood on the floor: once per object and each new start, not while sculpting)
     if (what !== 'stroke' && what !== 'regions' && what !== 'mask' && what !== 'undo') {
       const B = meshBounds(m);
@@ -417,7 +526,21 @@ export function mountObjects(root, opts = {}) {
   canvas.addEventListener('pointerup', endStroke);
   canvas.addEventListener('pointercancel', endStroke);
   canvas.addEventListener('pointerleave', () => !stroking && showRing(null));
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    panel.openObjectContextMenu?.(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!hitMeshes.length || e.button !== 0) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(hitMeshes, false)[0];
+    if (!hit) return;
+    hitZoneSelected = hit.object.userData.hitZoneId;
+    syncHitZones(panel.doc().entry);
+    opts.onHitZoneSelect?.(hitZoneSelected);
+  });
   addEventListener('keydown', (e) => {
     if (!shown || document.body.dataset.module !== 'objects') return;
     // (typing in a text field: its own; a drop-down, a slider, a box just changed keep Ctrl+Z for the object)
@@ -460,6 +583,19 @@ export function mountObjects(root, opts = {}) {
     // (its regions' material layers baked into the .glb it is kept as: objects/layerTextures.js)
     layerMaps: opts.layerMaps ?? ((mesh) => layerMaps(mesh)),
     onObject: (E) => opts.onObject?.(E),
+    onHitZoneSelect: (id) => {
+      hitZoneSelected = id;
+      syncHitZones(panel.doc().entry);
+      opts.onHitZoneSelect?.(id);
+    },
+    onRegionSelect: (k) => opts.onRegionSelect?.(k),
+    testForce,
+    hitZoneTool: (mode) => {
+      if (!hitZoneSelected) return;
+      hitGizmo.setMode(mode === 'scale' ? 'scale' : 'translate');
+      hitGizmo.enabled = true;
+      hitGizmo.getHelper().visible = true;
+    },
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
     onSection: (k) => (tools.section(k), opts.onSection?.(k)),
@@ -490,6 +626,11 @@ export function mountObjects(root, opts = {}) {
     },
     select: (id) => panel.select(id),
     section: (k) => panel.section(k),
+    selectHitZone: (id) => {
+      hitZoneSelected = id;
+      syncHitZones(panel.doc().entry);
+    },
+    testForce,
     /** A dab where the view's pixel (x, y) falls (the captures): { p, n } or null. */
     dabAt(x, y, brush = {}) {
       const r = canvas.getBoundingClientRect();

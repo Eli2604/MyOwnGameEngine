@@ -64,7 +64,7 @@ item and into a group.
 - **FEAT-180** · open · P0 · M — **Animal species as presets of the real groom**: each species a preset of the
   groom (its coat and its markings as parts, editable in Groom), or a rigged object example, instead of a fixed
   look in code (FEAT-167 reads a coat from a photo; this is the species' own).
-- **FEAT-181** · open · P0 · L — **Split a model into parts, to prepare it for rigging**: extrude, subdivide and
+- **FEAT-181** · in progress · P0 · L — **Split a model into parts, to prepare it for rigging**: extrude, subdivide and
   separate a model's parts, and say what each part is: (a) a boat: the sails as cloth, the cords as lines, the
   cannons as parts on pivots; (b) a tree: the trunk, the leaves, the fruit; (c) a pirate: his clothing, garments and
   other gear; (d) a car: the wheels, the chassis. **The test:** import or use the palm tree (photo → TRELLIS, in the

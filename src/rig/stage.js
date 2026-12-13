@@ -500,7 +500,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <p class="hint" data-id="vZoneInfo"></p>
     <pre data-id="vParts"></pre>
     <p class="hint" data-id="vLastHit"></p>
-    <p class="hint">The hit parts are models/vehicleZones.js (VEHICLE_ZONES): edits change that table. The simulation does not use it yet (a car burns from its voxels; the jet's flight model keeps its own five parts), it is there for it to take up.</p>
+    <p class="hint">Vehicle hit parts are moving into the 📦 Objects hierarchy. Set the model/submodel under <b>Physics &gt; Hit zones</b>; the Rig keeps preview and test views, but hit ownership and effects are saved with the object.</p>
   </section>
   <section data-pane="parts" hidden>
     <div data-id="partsPane"></div>

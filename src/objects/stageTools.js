@@ -10,7 +10,7 @@
  *                tool while it moves (throttled), in full once it rests; a click or Enter applies it (one
  *                step of the undo), G / R / S give it the gizmo (render's TransformControls, as Edit
  *                world's), X / Y / Z one axis, Esc stops
- *   edit mode    Edit: the object's edges drawn, its vertices in vertex mode; a click picks (Shift adds,
+ *   edit mode    Edit: the object's edges drawn, its vertices in vertex mode; a click picks (Shift or Ctrl/Cmd adds,
  *                Alt+click or a double click a loop / the linked faces), a drag a box; the gizmo on what
  *                is picked (G / R / S, X / Y / Z), applied as one step of the undo; 1 / 2 / 3 the mode,
  *                A all, Alt+A none, L linked, E extrude, I inset, B bevel, Ctrl+R loop cut, M merge,
@@ -461,7 +461,7 @@ export function stageTools(ctx) {
     const m = pnl.doc().mesh;
     const h = pickAt(e);
     const sel = pnl.edit.sel;
-    const add = e.shiftKey;
+    const add = e.shiftKey || e.ctrlKey || e.metaKey;
     const loop = e.altKey || e.detail >= 2;
     if (!h) {
       if (!add) pnl.edit.sel = emptySel(sel.mode);
@@ -700,11 +700,11 @@ export function stageTools(ctx) {
     if (S.section === 'edit') {
       if (d.orbit) {
         if (!d.moved) clickEdit(e);
-      } else if (d.moved) boxSelect(d.x, d.y, e.clientX, e.clientY, e.shiftKey);
+      } else if (d.moved) boxSelect(d.x, d.y, e.clientX, e.clientY, e.shiftKey || e.ctrlKey || e.metaKey);
       else clickEdit(e);
     } else if (S.section === 'shape' && G.on && !G.placed && !d.moved && ctx.hitAt(e)) applyGhost();
   });
-  canvas.addEventListener('dblclick', (e) => S.section === 'edit' && clickEdit({ ...e, clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, altKey: true }));
+  canvas.addEventListener('dblclick', (e) => S.section === 'edit' && clickEdit({ ...e, clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: true }));
   // a look dropped on the object: the region under the mouse given it
   canvas.addEventListener('dragover', (e) => e.preventDefault());
   canvas.addEventListener('drop', (e) => {

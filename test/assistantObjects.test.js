@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { mountObjectsPanel, OBJECT_SECTIONS } from '../src/objects/panel.js';
-import { saveDesign, startMesh } from '../src/objects/library.js';
+import { saveDesign, startMesh, splitObject, meshOfHeightBands } from '../src/objects/library.js';
 import { meshVolume, edgeStats } from '../src/objects/design.js';
 import { AssistantApi } from '../src/editor/assistantApi.js';
 import { TOOLS, TOOL_GROUPS, OBJECT_SECTION_KEYS, OBJECT_VIEWS, EDIT_OPS, pickToolGroups, mcpTools } from '../src/editor/assistantTools.js';
@@ -32,8 +32,70 @@ async function setup() {
   return { S, E, P, api, ed, shown, st };
 }
 
+test('palm split: merged mesh becomes trunk and leaves with plant physics', async () => {
+  const S = new ModelStore();
+  const palm = await saveDesign(S, startMesh('sphere'), { name: 'Palm tree', source: 'imported' });
+  const result = await splitObject(S, palm.id, { regions: [0] });
+  assert.equal(result.children.length, 2);
+  const trunk = await S.get(result.children.find((c) => c.name === 'Trunk').id);
+  const leaves = await S.get(result.children.find((c) => c.name === 'Leaves').id);
+  assert.equal(trunk.parentId, palm.id);
+  assert.equal(leaves.parentId, palm.id);
+  assert.equal(trunk.kind, 'plant');
+  assert.equal(leaves.kind, 'plant');
+  assert.equal(trunk.parts[0].phys.role, 'trunk');
+  assert.equal(leaves.parts[0].phys.role, 'leaves');
+  assert.equal(leaves.parts[0].phys.wind, 'flutter');
+  assert.equal(leaves.wind.leaves, 'parts');
+});
+
+test('object physics: hit zones round-trip on the entry', async () => {
+  const S = new ModelStore();
+  const E = await saveDesign(S, startMesh('box'), { name: 'Armoured box' });
+  const saved = await S.save({ ...E, hitZones: [{
+    id: 'engine',
+    name: 'Engine',
+    shape: 'box',
+    center: [0.5, 0.3, 0],
+    size: [0.3, 0.2, 0.2],
+    multiplier: 2,
+    hp: 120,
+    effect: 'fire',
+    linkedPart: 'Engine',
+  }] });
+  assert.equal(saved.hitZones[0].name, 'Engine');
+  assert.equal(saved.hitZones[0].effect, 'fire');
+  assert.equal(saved.hitZones[0].multiplier, 2);
+  const again = await S.get(E.id);
+  assert.equal(again.hitZones[0].linkedPart, 'Engine');
+});
+
+test('FEAT-181: regions split into linked subobjects with independent physics', async () => {
+  const S = new ModelStore();
+  const m = startMesh('box');
+  m.regions = [{ name: 'Chassis', color: '#777777', material: 'steel', phys: { role: 'body', wind: 'none', stiffness: 1, hit: 'armour' } },
+    { name: 'Wheel', color: '#222222', material: 'rubber', phys: { role: 'wheel', wind: 'none', stiffness: 1, hit: 'weak' } }];
+  m.reg = new Uint8Array(m.idx.length / 3);
+  for (let t = 0; t < m.reg.length; t++) m.reg[t] = t % 2 ? 1 : 0;
+  const parent = await saveDesign(S, m, { name: 'Car' });
+  const result = await splitObject(S, parent.id, { regions: [0, 1] });
+  assert.equal(result.children.length, 2);
+  const chassis = await S.get(result.children[0].id);
+  const wheel = await S.get(result.children[1].id);
+  assert.equal(chassis.parentId, parent.id);
+  assert.equal(wheel.parentId, parent.id);
+  assert.equal(chassis.parts[0].material, 'steel');
+  assert.equal(wheel.parts[0].material, 'rubber');
+  assert.equal(chassis.parts[0].phys.role, 'body');
+  assert.equal(wheel.parts[0].phys.role, 'wheel');
+  assert.equal(chassis.name, 'Chassis');
+  assert.equal(wheel.name, 'Wheel');
+  const again = await S.get(parent.id);
+  assert.equal(again.children.length, 2);
+});
+
 test('the Objects’ tools: in the table and a group, their lists the module’s own, picked by their words', () => {
-  const names = ['getObject', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'unwrapUV'];
+  const names = ['getObject', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'setObjectPhysics', 'unwrapUV'];
   for (const n of names) assert.ok(TOOLS.some((t) => t.name === n), n);
   assert.deepEqual(TOOL_GROUPS.objects.tools, names);
   assert.deepEqual(OBJECT_SECTION_KEYS, OBJECT_SECTIONS.map((s) => s[0]));
