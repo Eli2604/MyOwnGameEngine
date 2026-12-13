@@ -15,6 +15,7 @@ import { AssistantApi } from './assistantApi.js';
 import { ollamaTools, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool } from './assistantTools.js';
 import { chatLoop, ollamaModels, systemPrompt, OLLAMA_BASE } from './assistantOllama.js';
 import { BridgeClient } from './assistantBridge.js';
+import { routeIntent } from './assistantIntent.js';
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 
@@ -42,10 +43,23 @@ export class AssistantPane {
   constructor(ed) {
     this.ed = ed;
     this.api = ed.assistantApi ?? (ed.assistantApi = new AssistantApi(ed));
-    this.set = { base: OLLAMA_BASE, model: '', port: 5245, token: '', confirm: false, autoApply: false, tools: 'smart', ...load() };
+    this.set = {
+      base: OLLAMA_BASE,
+      model: '',
+      routerModel: '',
+      taskModels: {},
+      port: 5245,
+      token: '',
+      confirm: false,
+      autoApply: false,
+      tools: 'smart',
+      ...load(),
+    };
     this.api.confirmRemote = !!this.set.confirm;
     this.messages = [];
     this.cards = new Map(); // previewId → its card
+    this.groups = new Set();
+    this.attachments = [];
     this.bridge = new BridgeClient(this.api, { onStatus: (s, d) => this.bridgeStatus(s, d), onCall: (q, r) => this.remoteCall(q, r) });
     this.build();
     this.api.on((e) => this.onApi(e));
@@ -73,6 +87,21 @@ export class AssistantPane {
     this.base.addEventListener('change', () => ((S.base = this.base.value.trim() || OLLAMA_BASE), this.keep(), this.loadModels()));
     this.model = el('select', { title: 'The model (one that can use tools: qwen2.5, llama3.1, mistral-nemo…)' });
     this.model.addEventListener('change', () => ((S.model = this.model.value), this.keep()));
+    this.routerModel = el('select', { title: 'Cheap local model that finds intent and splits work; may not need tool calling.' });
+    this.routerModel.addEventListener('change', () => ((S.routerModel = this.routerModel.value), this.keep()));
+    this.taskModels = el('textarea', { rows: 2, title: 'Task-specific model map, for example {"general":"qwen3-coder-agent","generation":"claude-opus-5-5","objects":"qwen3-coder-agent"}', placeholder: '{"general":"","editor":"","objects":"","generation":"","animation":"","annotations":""}', spellcheck: 'false' });
+    this.taskModels.value = JSON.stringify(S.taskModels ?? {}, null, 2);
+    this.taskModels.addEventListener('change', () => {
+      try {
+        S.taskModels = JSON.parse(this.taskModels.value || '{}');
+        this.taskModels.classList.remove('bad');
+        this.keep();
+      } catch (e) {
+        this.taskModels.classList.add('bad');
+        this.status.textContent = `Task model map: ${e.message}`;
+        this.status.className = 'status bad';
+      }
+    });
     this.status = el('div', { class: 'status' }, 'Looking for Ollama…');
     const auto = el('input', { type: 'checkbox' });
     auto.checked = !!S.autoApply;
@@ -88,6 +117,10 @@ export class AssistantPane {
       e.stopPropagation();
       if (e.key === 'Enter' && !e.shiftKey) (e.preventDefault(), this.send());
     });
+    this.attachInput = el('input', { type: 'file', accept: 'image/*,video/*,.ply,.xyz,.pts,.csv,.txt', multiple: true, hidden: true });
+    this.attachInput.addEventListener('change', () => this.attachFiles(this.attachInput.files));
+    this.attachmentsLine = el('div', { class: 'attachments', hidden: true });
+    const attachBtn = btn('📎 Attach', 'Attach pictures, videos or point clouds', () => this.attachInput.click());
     this.sendBtn = btn('Send', 'Ask the model', () => this.send(), 'send');
     this.stopBtn = btn('■', 'Stop', () => this.abort?.abort(), 'stop');
     this.stopBtn.hidden = true;
@@ -109,11 +142,17 @@ export class AssistantPane {
       el('div', { class: 'head' }, el('b', {}, '🤖 Assistant'), el('span', { class: 'grow' }), btn('🗑', 'Clear the conversation', () => this.clear()), btn('✕', 'Close the assistant', () => this.ed.openAssistant(false))),
       el('div', { class: 'row' }, el('label', {}, 'Ollama'), this.base, btn('⟳', 'Look for Ollama and its models again', () => this.loadModels())),
       el('div', { class: 'row' }, el('label', {}, 'Model'), this.model),
+      el('div', { class: 'row' }, el('label', {}, 'Router'), this.routerModel),
+      el('details', { class: 'routeModels' },
+        el('summary', {}, 'Task-specific models'),
+        el('p', { class: 'hint' }, 'JSON role → Ollama model name. A missing role uses the main model.'),
+        this.taskModels),
       el('div', { class: 'row' }, el('label', {}, 'Tools'), toolSet),
       this.status,
       el('label', { class: 'check', title: 'Off: the model’s changes wait for your Apply' }, auto, ' Apply the model’s changes without asking (undo still takes them back)'),
       this.log,
-      el('div', { class: 'ask' }, this.q, el('div', { class: 'btns' }, this.sendBtn, this.stopBtn)),
+      el('div', { class: 'ask' }, this.attachmentsLine, el('div', { class: 'attachRow' }, attachBtn, el('span', { class: 'hint' }, 'Images, video, PLY / point clouds')), this.q, el('div', { class: 'btns' }, this.sendBtn, this.stopBtn)),
+      this.attachInput,
       el(
         'details',
         { class: 'bridge' },
@@ -143,7 +182,36 @@ export class AssistantPane {
   clear() {
     this.messages = [];
     this.groups.clear();
+    this.attachments = [];
+    this.renderAttachments();
     this.log.replaceChildren();
+  }
+  async attachFiles(files) {
+    for (const file of [...(files ?? [])]) {
+      if (file.size > 200 * 1024 * 1024) {
+        this.say('error', `${file.name}: over the 200 MB attachment limit.`);
+        continue;
+      }
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ''));
+        reader.onerror = () => reject(reader.error ?? new Error(`Could not read ${file.name}.`));
+        reader.readAsDataURL(file);
+      });
+      this.attachments.push({ name: file.name, type: file.type, data });
+    }
+    this.attachInput.value = '';
+    this.renderAttachments();
+  }
+  renderAttachments() {
+    this.attachmentsLine.replaceChildren(...this.attachments.map((a, i) => {
+      const remove = el('button', { type: 'button', title: `Remove ${a.name}`, onclick: () => {
+        this.attachments.splice(i, 1);
+        this.renderAttachments();
+      } }, '×');
+      return el('span', { class: 'attachment' }, el('b', {}, a.name), remove);
+    }));
+    this.attachmentsLine.hidden = !this.attachments.length;
   }
   /** A tool call shown: its name and arguments, what it returned (a picture shown). */
   showTool(name, args, result, who = '') {
@@ -200,6 +268,11 @@ export class AssistantPane {
       if (!names.length) throw new Error('Ollama is running but has no models: pull one that can use tools (ollama pull qwen2.5), then ⟳.');
       this.model.value = names.includes(S.model) ? S.model : names.find((n) => /qwen|llama3|mistral|hermes|command-r|granite/i.test(n)) ?? names[0];
       S.model = this.model.value;
+      this.routerModel.replaceChildren(
+        el('option', { value: '' }, 'Main model'),
+        ...names.map((n) => el('option', { value: n }, n)),
+      );
+      this.routerModel.value = names.includes(S.routerModel) ? S.routerModel : '';
       this.keep();
       this.status.textContent = `Ollama: ${names.length} model${names.length > 1 ? 's' : ''}.`;
       this.ok = true;
@@ -211,11 +284,29 @@ export class AssistantPane {
   }
   async send() {
     const text = this.q.value.trim();
-    if (!text || this.busy) return;
+    if ((!text && !this.attachments.length) || this.busy) return;
     this.q.value = '';
-    this.say('user', text);
+    const attachmentNames = this.attachments.map((a) => a.name);
+    this.say('user', [text || 'Use the attached file.', attachmentNames.length ? `📎 ${attachmentNames.join(', ')}` : ''].filter(Boolean).join('\n'));
     const S = this.set;
+    this.groups = new Set(pickToolGroups(text));
+    if (this.attachments.some((a) => /^image\/|^video\//.test(a.type)) ||
+      this.attachments.some((a) => /\.(ply|xyz|pts|csv|txt)$/i.test(a.name))) this.groups.add('generate');
+    const attachedText = attachmentNames.length ? `The user attached these files: ${attachmentNames.join(', ')}. Use modelFromPhoto for an image, modelFromPointCloud for a PLY/point cloud, or clipFromVideo for a video; the attachment is supplied automatically to the matching tool.` : '';
     const sel = await this.api.call('getSelection', {}, { source: 'ollama' });
+    const navigation = { module: globalThis.document?.body?.dataset?.module ?? null };
+    if (navigation.module === 'objects') {
+      try {
+        const { objectsStage } = await import('./assistantObjects.js');
+        const st = await objectsStage(this.api, false);
+        const D = st.panel?.doc?.();
+        navigation.section = st.panel?.active?.() ?? null;
+        if (D?.entry) navigation.openObject = { id: D.entry.id, name: D.entry.name, source: D.entry.source };
+      } catch (e) {
+        navigation.objectError = e.message;
+      }
+    }
+    sel.navigation = navigation;
     // (the open notes near the selection: context for the model, editor/annotations.js)
     let annotations = [];
     try {
@@ -223,37 +314,70 @@ export class AssistantPane {
     } catch (e) {
       console.warn('assistant: the notes not read', e);
     }
-    const sys = { role: 'system', content: systemPrompt({ selection: sel, annotations }) };
+    const sys = { role: 'system', content: systemPrompt({ selection: sel, annotations, attachments: attachmentNames, navigation }) };
     if (this.messages[0]?.role === 'system') this.messages[0] = sys;
     else this.messages.unshift(sys);
-    this.messages.push({ role: 'user', content: text });
     this.busy = true;
     this.sendBtn.disabled = true;
     this.stopBtn.hidden = false;
     this.abort = new AbortController();
     const wait = this.say('wait', '…');
     try {
-      await chatLoop({
+      const route = await routeIntent({
         base: S.base,
-        model: S.model || this.model.value,
-        messages: this.messages,
-        tools: ollamaTools(undefined, { autoApply: S.autoApply }),
-        signal: this.abort.signal,
-        call: (name, args) => this.api.call(name, S.autoApply ? args : { ...args, apply: undefined }, { source: 'ollama' }),
-        onEvent: (e) => {
-          if (e.type === 'tool') this.showTool(e.name, e.args, e.result);
-          else if (e.type === 'say' && e.content) this.say('bot', e.content);
-          else if (e.type === 'reply') this.say('bot', e.content || '(no answer)');
-        },
+        model: S.routerModel || S.model || this.model.value,
+        text: [text || 'Use the attached file.', attachedText].filter(Boolean).join('\n'),
+        groups: [...this.groups],
       });
+      const subtasks = route.subtasks?.length ? route.subtasks : [{ task: text, role: 'general', groups: ['look', 'scene'] }];
+      this.say('hint', `Intent: ${route.intent}${route.error ? ` (router fallback: ${route.error})` : ''}\n` +
+        subtasks.map((s, i) => `${i + 1}. ${s.task} · ${s.role}`).join('\n'));
+      for (let i = 0; i < subtasks.length; i++) {
+        if (this.abort.signal.aborted) break;
+        const sub = subtasks[i];
+        this.groups = new Set(sub.groups?.length ? sub.groups : ['look']);
+        const roleModel = S.taskModels?.[sub.role] || S.model || this.model.value;
+        this.messages.push({ role: 'user', content: `Subtask ${i + 1}/${subtasks.length}: ${sub.task}` });
+        await chatLoop({
+          base: S.base,
+          model: roleModel,
+          messages: this.messages,
+          tools: () => this.toolDefs(),
+          signal: this.abort.signal,
+          call: (name, args) => this.api.call(name, this.withAttachment(name, S.autoApply ? args : { ...args, apply: undefined }), { source: 'ollama' }),
+          onEvent: (e) => {
+            if (e.type === 'tool') this.showTool(e.name, e.args, e.result);
+            else if (e.type === 'say' && e.content) this.say('bot', e.content);
+            else if (e.type === 'reply') this.say('bot', e.content || '(no answer)');
+          },
+        });
+      }
     } catch (e) {
       this.say('error', e?.name === 'AbortError' ? 'Stopped.' : e.message);
     } finally {
       wait.remove();
+      this.attachments = [];
+      this.renderAttachments();
       this.busy = false;
       this.sendBtn.disabled = false;
       this.stopBtn.hidden = true;
     }
+  }
+
+  /** An attached browser File becomes the media argument for the matching generation tool. */
+  withAttachment(name, args = {}) {
+    const out = { ...args };
+    if (name === 'modelFromPhoto' && !out.image) {
+      const a = this.attachments.find((v) => /^image\//i.test(v.type));
+      if (a) Object.assign(out, { image: a.data, mime: a.type, name: out.name ?? a.name.replace(/\.[^.]+$/, '') });
+    } else if (name === 'modelFromPointCloud' && !out.cloud) {
+      const a = this.attachments.find((v) => /\.(ply|xyz|pts|txt|csv)$/i.test(v.name));
+      if (a) Object.assign(out, { cloud: a.data, mime: a.type || 'application/octet-stream', name: out.name ?? a.name });
+    } else if (name === 'clipFromVideo' && !out.video) {
+      const a = this.attachments.find((v) => /^video\//i.test(v.type));
+      if (a) Object.assign(out, { video: a.data, mime: a.type, name: out.name ?? a.name.replace(/\.[^.]+$/, '') });
+    }
+    return out;
   }
 
   /** The tool definitions sent now: all, or the conversation's groups and moreTools. */

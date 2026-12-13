@@ -33,6 +33,14 @@ on from it. Never guess the task from the last tool output.
 
 ## Split the work
 
+For a request that may need several kinds of work, begin with `/route-task` or:
+
+`npm run intent-route -- "The user's exact request"`
+
+Use the plan's subtask model and engine tool groups. Do not send coding, editor and 3D work as one
+oversized turn. If the plan names another Continue model, hand over and ask the user to switch it in
+the model menu; Continue cannot switch it while the current agent turn is running.
+
 Before starting, break the task into small steps that each need little reading (for example: one
 step per file to change). Do one step at a time, check it (rerun the test), then go on.
 

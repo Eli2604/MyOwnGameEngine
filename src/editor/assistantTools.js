@@ -324,7 +324,7 @@ const GROUP_WORDS = {
   groups: /\b(groups?\b(?! in the animations)|squads?|teams?|platoons?|units?\b(?! of)|patrols?\b|formations?)/i,
   materials: /\b(materials?|textures?|brick|wood\b|wooden|metal\b|metallic|steel|stone\b|concrete|glass|fabric|marble|roughness|metalness)/i,
   objects: OBJECT_WORDS,
-  generate: /\b(3d model|(photo|picture|image|pic)s? (in)?to (a )?(3d|model|object|mesh)|(model|object|mesh) (of|from) (this|the|these|that|a|my) (photo|picture|image|pic)|point ?clouds?|\.(ply|xyz|pts)\b|lidar|photogrammetr|motion ?capture|mocap|from (a|the|this|that|my) (video|clip of)|trellis|generat\w* (a |the )?(3d|model|mesh|object)|\brig(ged)? (the|this|that|my|an?) (?!clip)\w+|skin weights|(sway|swaying|move|moving|blow|flutter)\w* (in|with) the wind|leaves (sway|move|flutter))/i,
+  generate: /\b(3d model|(photo|picture|image|pic)s? (in)?to (a )?(3d|model|object|mesh)|(model|object|mesh) (of|from) (this|the|these|that|a|my) (photo|picture|image|pic)|point ?clouds?|\.(ply|xyz|pts)\b|lidar|photogrammetr|motion ?capture|mocap|from (a|the|this|that|my) (video|clip of)|trellis|generat\w*\b|\brig(ged)? (the|this|that|my|an?) (?!clip)\w+|skin weights|(sway|swaying|move|moving|blow|flutter)\w* (in|with) the wind|leaves (sway|move|flutter))/i,
   movie: /\b(movie|film\b|films|(?<!(was|got|been|is|get) )shots?\b|(?<!(security|cctv|surveillance) )cameras?\b|record(ing)?\b(?! of)|video|cinemat|footage)/i,
   scripts: /\b(scripts?|cues?\b|(?<!(pull|pulls|pulled|squeeze) the )triggers?\b|events?\b|dialog|conversations?|(?<![a-z0-9]-)(?<![0-9] )stor(y|ies)\b(?![- ]?(house|building|tower|high))|beats?\b(?! (the|him|her|them|up))|steps?\b(?! (up|down|to|forward|back|north|south|east|west|away|aside|of))|repl(y|ies))/i,
 };

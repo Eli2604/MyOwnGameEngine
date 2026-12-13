@@ -1,0 +1,26 @@
+{
+  "routerModel": "qwen2.5-coder:1.5b",
+  "taskModels": {
+    "coding": "qwen3-coder-agent",
+    "test": "qwen3-coder-agent",
+    "review": "qwen3-coder-agent",
+    "general": "qwen3-coder-agent",
+    "editor": "qwen3-coder-agent",
+    "generation": "qwen3-coder-agent",
+    "strong": "qwen3-coder-agent-40k"
+  },
+  "engineGroups": {
+    "scene": "look,scene",
+    "objects": "look,objects",
+    "generation": "look,generate",
+    "terrain": "look,world",
+    "agents": "look,agents",
+    "groups": "look,groups",
+    "animation": "look,animation",
+    "annotations": "look,notes",
+    "materials": "look,materials",
+    "film": "look,movie,scripts",
+    "scripts": "look,scripts",
+    "files": "look,files"
+  }
+}

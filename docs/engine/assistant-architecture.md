@@ -6,6 +6,33 @@ for every piece: the engine's own code stays in the browser with no new npm depe
 needs a big GPU runs outside the engine as a separate service and is reached through the assistant's tool
 table, never linked into the engine.
 
+## Intent routing and subtask budgets
+
+Both agents should perform a cheap intent pass before a detailed agent turn:
+
+```mermaid
+flowchart LR
+  Q["User question"] --> R["Cheap intent model<br/>classify + split"]
+  R --> C["Coding/test subtask<br/>coding model + bounded files"]
+  R --> E["Editor subtask<br/>task model + small tool group"]
+  R --> G["3D/motion subtask<br/>generation model + GPU service"]
+  C --> A["Continue handover or result"]
+  E --> P["Assistant preview + Apply"]
+  G --> L["Objects library + result"]
+```
+
+- The editor pane sends the question to a user-selected Ollama router model. The router uses no full tool
+  table and returns at most six subtasks with a role and tool groups.
+- Each subtask may use a user-selected task model and only its returned tool groups. Attachments, the active
+  navigation pane, open object and annotations are passed as context to every subtask.
+- Continue uses `npm run intent-route -- "task"` or `/route-task` and
+  [.continue/intent-router.json](../../.continue/intent-router.json) for the same cheap classification and
+  model/tool mapping. Continue cannot switch a running model automatically, so a route that names a stronger
+  model is handed over explicitly and the user switches in the model menu.
+- Small tools and short messages are mandatory. A code subtask never receives the full engine table; an
+  Objects subtask never receives the whole scene/world table. A handover contains done, found, next and
+  needs, then starts a fresh Continue chat.
+
 ## The whole picture
 
 ```mermaid

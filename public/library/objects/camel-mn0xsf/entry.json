@@ -5,19 +5,19 @@
   "animal",
   "camel"
  ],
- "source": "imported",
+ "source": "designed",
  "created": 1797088822127,
  "files": [
   {
-   "name": "Camel.glb",
+   "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 5290272
+   "size": 6061436
   }
  ],
- "main": "Camel.glb",
+ "main": "object.glb",
  "transform": {
   "scale": 1,
-  "height": 2.1,
+  "height": null,
   "up": "y",
   "rot": [
    0,
@@ -32,10 +32,9 @@
  },
  "parts": [
   {
-   "name": "mesh_0",
-   "color": "#b08a5a",
-   "material": "fabric",
-   "tris": 145830
+   "name": "object / mesh_0",
+   "color": "#ffffff",
+   "material": "plaster"
   }
  ],
  "kg": 600,
@@ -51,9 +50,9 @@
    0.3957523703575134
   ],
   "size": [
-   3.20948741110164,
-   2.1,
-   0.7915047200417298
+   3.2094874382019043,
+   2.0999999046325684,
+   0.7915047407150269
   ],
   "cell": 0.050148241221904755,
   "origin": [
@@ -2125,7 +2124,11 @@
   "tris": 145830
  },
  "category": "Animals",
- "rev": 0,
+ "design": {
+  "imported": "Camel.glb"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-12T18:48:34.227Z",
  "rig": {
   "kind": "quadruped",
   "like": "horse",
@@ -2136,6 +2139,16 @@
   "width": 0.396,
   "length": 3.209,
   "height": 2.1,
+  "nose": [
+   0,
+   1.888,
+   1.605
+  ],
+  "tailTip": [
+   0,
+   0.661,
+   -1.605
+  ],
   "bones": {
    "body": [
     0,
@@ -2312,18 +2325,7 @@
     1.288,
     -0.42
    ]
-  },
-  "nose": [
-   0,
-   1.888,
-   1.605
-  ],
-  "tailTip": [
-   0,
-   0.661,
-   -1.605
-  ]
+  }
  },
- "savedAt": "2026-12-12T15:20:22.719Z",
- "thumbFile": "thumb.png"
+ "thumbFile": "thumb.webp"
 }

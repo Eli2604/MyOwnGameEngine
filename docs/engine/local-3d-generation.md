@@ -26,6 +26,64 @@ main branch, not yet released: the editor uses `/jobs` when the server has it, e
 (Python; AMD only on Linux/WSL2 with ROCm and a firmware fix for the 780M); TripoSR (CPU, lower quality: the
 fallback if Vulkan fails); UniRig for the skeleton (NVIDIA only: spconv, flash-attn, torch_scatter).
 
+### Kimodo: motion generation, not a TRELLIS.2 replacement
+
+[NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) is open-source text-and-constraint-to-motion software:
+it generates joint rotations and root translations for a human or robot skeleton. It does **not** generate
+a textured 3D object from a photo, so it is not a replacement for TRELLIS.2 or `trellis.cpp` in FEAT-4.
+The useful complement is generated motion for a generated or imported mesh. The upstream Python project and
+the [kimodo.cpp C++/GGML port](https://github.com/localai-org/kimodo.cpp) are both separate products, with
+separate licences and interfaces.
+
+| | TRELLIS.2 / trellis.cpp | Kimodo / kimodo.cpp |
+|---|---|---|
+| **Task** | One image or one cut-out picture to a UV-textured 3D mesh (GLB) | Text/pose/waypoint constraints to motion on a skeleton |
+| **Input** | PNG image; currently one object, fully in view | Natural-language prompt and optional kinematic constraints |
+| **Output** | Triangle mesh, PBR maps and GLB file | Local rotations, root translations, and/or an animated skeleton GLB |
+| **Human/character mesh** | Shape generation only; no rig or skinning yet | Motion generation onto a supported skeleton; no textured character mesh |
+| **Local server** | `trellis-server`: `/health`, `/generate`, `/jobs` | kimodo.cpp demo: text-to-motion and animation GLB; C API for native callers |
+| **Hardware checked here** | TRELLIS.2 through Vulkan on AMD Radeon 780M | Not installed or tested on the project laptop; upstream NVIDIA testing is mainly CUDA |
+| **Hardware requirement** | TRELLIS.2 q4 ran on the 780M iGPU | NVIDIA upstream: about 17 GB VRAM fully on GPU, <3 GB VRAM if text encoding is moved to CPU; kimodo.cpp reports CPU/Vulkan support |
+| **Code licence** | TRELLIS.2 MIT; trellis.cpp MIT | Kimodo project Apache-2.0; kimodo.cpp Apache-2.0 |
+| **Model licence** | TRELLIS.2 weights MIT; DINOv3 has separate terms | SOMA/G1 variants use NVIDIA Open Model terms; SMPL-X is NVIDIA R&D-only terms, not for commercial production |
+| **Editor integration** | `📦 Objects`, photo-to-3D, library and `placeObject` | Separate animation pipeline; needs skeleton/retarget adapter for the Rig and custom clips |
+
+The Kimodo repository source licence is Apache-2.0, but the downloaded checkpoints retain their own NVIDIA
+terms. In particular, do not distribute or use SMPL-X derivatives in production; check the card and licence
+for the exact SOMA/G1/RP/SEED variant before shipping. Verify release artifacts and every GGUF weight card too.
+
+### Switching the 3D model backend
+
+There is no one-line Kimodo/TRELLIS switch because the two systems perform different jobs. The editor's image
+pipeline is server-compatible rather than model-name compatible:
+
+1. Keep `npm run trellis` for image-to-mesh unless another server implements the TRELLIS.2 contract.
+2. In 📦 Objects › Import/Export › *A photo to 3D*, set **Model server** to the replacement server.
+3. The replacement must accept `GET /health`, and either:
+   - `POST /jobs` with a multipart `image` plus `resolution`, `seed`, `faces` and `bg_removal`, then expose
+     `GET /jobs/{id}`, or
+   - `POST /generate` with the same multipart fields and return the GLB bytes directly.
+4. The result must be a UV-textured GLB. Replace [src/objects/generate.js](../../src/objects/generate.js)'s
+   server contract and [scripts/trellis.mjs](../../scripts/trellis.mjs)'s launcher together; do not replace
+   only a model name or URL.
+5. Keep or add a matte stage before submission. TRELLIS.2 is passed a white-background cut-out today, but a
+   replacement may require alpha, a different crop or multiview input.
+
+For Kimodo, switch the **animation** side instead:
+
+1. Build or run [kimodo.cpp](https://github.com/localai-org/kimodo.cpp), downloading only a checkpoint whose
+   licence permits the intended use.
+2. Start the demo's HTTP server on a separate local port (the upstream demo documents port `8094`) and keep
+   it local to the machine.
+3. Generate motion against the 30/34-joint native output, or add the missing 77-joint SOMA presentation
+   expansion and skinned-mesh export before treating it as a drop-in for the Rig.
+4. Add a named editor adapter for Kimodo output rather than sending a Kimodo GLB through `modelFromPhoto`.
+   The adapter should convert root translation and local joint rotations to this engine's clip format, retarget
+   the chosen supported skeleton, and expose the result through the existing `clipFromVideo`-style library
+   interface.
+5. Test root motion, joint naming, 30/77-joint differences, frame rate and retargeting; the upstream
+   kimodo.cpp native GLB export is currently skeleton-only, not a skinned character mesh.
+
 ### Setup (once)
 
 Nothing of it is in the repo. Into `~/tools/trellis-cpp` (or set `TRELLIS_HOME`):
@@ -133,6 +191,187 @@ Test (headless Edge, 2026-12-12): Muybridge's *ascending stairs* (public domain,
 found in all 21; thighs forward up to 64°, knees bent up to 89°, the hips down up to 21 cm, the arms swinging.
 test/videoMocap.test.js poses our own skeleton, makes its landmarks, and checks the retargeted clip puts the
 joints back within 2 cm.
+
+## Running engine work on a rented GPU VM
+
+The editor can keep its UI and world state on the user's workstation while expensive AI work runs on a rented
+GPU. This is useful for TRELLIS.2 shape generation, a larger Ollama model, Kimodo motion generation and future
+jobs such as voice, video or batch scene work. It should be a separate remote-work boundary, not an attempt to
+move the whole Three.js editor or physics simulation into the GPU VM.
+
+### Which parts should move
+
+| Workload | Suggested remote host | Why |
+|---|---|---|
+| **Assistant / Ollama** | Persistent GPU VM or chat inference endpoint | Keeps a tool-calling model resident; a smaller model can still run locally |
+| **TRELLIS.2 image -> GLB** | Persistent GPU VM or GPU serverless endpoint | High VRAM and long requests; resident weights avoid repeated model loading |
+| **Kimodo motion -> clip** | GPU VM | Motion generation is GPU-intensive and needs model-specific skeleton adapters |
+| **Matting** | CPU sidecar with the editor or GPU VM | BiRefNet is separate; one service can serve several 3D jobs |
+| **Editor, scene, physics, preview** | User workstation or thin application server | Low-latency scene state, undo, viewport and physics stay local |
+| **Object import, meshing and GLB storage** | Workstation, object storage or project files | Avoids keeping scene assets in GPU memory |
+
+A GPU VM is best for interactive work or repeated generations: weights and models stay resident. Serverless is
+better for occasional requests if each worker handles model loading, queued jobs and scale-to-zero. CPU is enough
+for browser matting fallback, point-cloud meshing and ordinary editor operations.
+
+### Deployment choices
+
+Provider prices, GPU stock and regions change; check live rates and final terms before renting.
+
+| Option | Billing | Best fit | Main trade-off |
+|---|---|---|---|
+| **Managed GPU VM**: AWS EC2 accelerated instances, Azure GPU VM sizes or Google Compute Engine GPU instances | Per hour/second, with committed or spot/reserved options | Predictable, persistent editor use and team operation | More VPC, security, storage and networking setup |
+| **GPU marketplace**: Runpod Pods, Vast.ai on-demand/reserved/interruptible | Per second/hour, with storage and network separately charged | Fast prototypes and short sessions | Host, interruption and availability vary; community capacity needs stronger trust checks |
+| **Serverless GPU**: Runpod Serverless, Vast.ai Serverless or managed inference | Active worker/request time, often scale-to-zero | Infrequent, bursty jobs | TRELLIS or Ollama cold starts can dominate; queue and job APIs are required |
+| **Dedicated GPU cluster**: Lambda Public/Private Cloud or self-managed Kubernetes | Hourly or contractual | Always-on team infrastructure and many concurrent jobs | Overkill for one editor; needs fleet, image and secrets operations |
+
+AWS documents accelerated EC2 families and on-demand pricing
+[here](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/accelerated-computing-instances.html). Azure lists
+GPU-accelerated VM families [here](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/overview#gpu-accelerated).
+Google Cloud lists GPU machine families and consumption modes [here](https://cloud.google.com/compute/docs/gpus).
+Runpod documents GPU Pods [here](https://docs.runpod.io/pods/overview) and pay-as-you-go Serverless workers
+[here](https://docs.runpod.io/serverless/overview). Vast.ai documents live marketplace offers and
+on-demand, reserved, interruptible and serverless billing [here](https://docs.vast.ai/guides/pricing).
+Lambda documents public GPU cloud launches [here](https://docs.lambda.ai/public-cloud/).
+
+### Recommended architecture
+
+Use one authenticated HTTPS gateway for AI work. Keep editor, gateway and storage roles separate:
+
+```text
+Desktop browser / world editor
+  -> HTTPS API gateway: auth, quota, CORS, upload size, job limits
+       -> Ollama service (optional)
+       -> TRELLIS worker (image -> GLB)
+       -> Kimodo worker (prompt/constraints -> motion -> clip)
+  -> Object storage or project sync: inputs, jobs, GLBs, thumbnails
+```
+
+Keep the scene and object libraries in the project. Upload only the input picture or temporary point cloud needed
+for a job; download only the resulting GLB or clip. Do not upload the whole editor or send secrets, scene files
+or user data to third-party GPU hosts by default.
+
+For a first deployment:
+
+1. Rent or launch a Linux GPU VM. NVIDIA GPUs are the easiest starting point for upstream TRELLIS and Kimodo;
+   trellis.cpp Vulkan remains the documented AMD path.
+2. Use a fixed container image containing the CUDA or Vulkan stack, TRELLIS weights, matte service, Kimodo
+   weights and a health/server entrypoint. Pin weight revisions and licences.
+3. Expose only HTTPS from the gateway, never raw Ollama or worker ports. Require an API token or signed identity
+   and restrict it to the expected origin. Store secrets in provider secrets/storage, not in browser URLs.
+4. Set per-user and per-job limits: upload size (currently 200 MB in the MCP path), resolution, timeout,
+   concurrent jobs and daily cost.
+5. Record `{jobId, kind, status, provider, gpu, resolution, submittedAt, finishedAt, costEstimate,
+   inputHash, outputHash}`. Do not log uploaded pictures or scene secrets unless explicitly requested.
+6. Start with one on-demand VM and stop or delete it when idle. Measure end-to-end cost and latency for several
+   TRELLIS generations before adding reserved or serverless capacity.
+
+### Hourly VM mode
+
+An hourly VM is the simplest operational mode:
+
+```sh
+# On the GPU VM
+nvidia-smi
+docker compose up -d
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS http://127.0.0.1:8081/health
+```
+
+Run one process stack on the VM:
+
+- TRELLIS.2 server on an internal port, behind the HTTPS gateway.
+- Optional Ollama on an internal port, if shared assistant inference is wanted.
+- Optional Kimodo demo/C++ server on an internal port.
+- A small job gateway that validates requests, queues work and exposes `/health`, `/jobs` and `/jobs/{id}`.
+
+Keep the VM on its private network. The public entrypoint should terminate TLS and forward only allowed routes.
+Use a provider firewall so SSH is temporary or VPN/VPC restricted and model ports are never public.
+
+Stop or destroy the VM at the end of a working session if no persistent state or models are needed. Store weights
+on a mounted disk or image cache where it is cheaper than repeated downloads. Cloud disks, snapshots, IP
+addresses and stopped-instance storage can continue to cost money.
+
+### Serverless or scale-to-zero mode
+
+Serverless is appropriate for short, bursty calls:
+
+1. Package each model in a worker container.
+2. Upload or return base64 files using an object store; avoid proxying large asset bodies through chat or MCP.
+3. Submit an async job and poll with a bounded interval.
+4. Return a signed download URL or short-lived object key for the GLB/clip.
+5. Set an idle timeout no shorter than the model's practical resident time. Scale-to-zero can add cold-start
+   minutes for TRELLIS weights and Ollama.
+6. Keep only one active long-running model per GPU unless memory measurements prove co-residence is safe.
+
+This pattern matches a queue-shaped `/jobs/{id}` API. Runpod's Serverless documentation describes active workers,
+queues and scale-down behavior [here](https://docs.runpod.io/serverless/overview).
+
+### Cost model
+
+Estimate every job before and after the first real run:
+
+```text
+job cost =
+  GPU seconds × GPU $/second
+  + CPU and RAM seconds × $/second
+  + storage GB-hours × $/GB-hour
+  + public-IP, snapshot and volume costs
+  + upload/download GB × provider $/GB
+  + cold-start wait and queue time
+  + idle time from VM start until VM stop
+```
+
+For a 700-second TRELLIS request on an hourly VM:
+
+```text
+700 / 3600 × VM hourly GPU price
+```
+
+That is about `0.194` VM-hours per request. Add queue, cold start and time spent leaving the VM running after
+the request. Vast.ai also bills storage continuously and bandwidth separately; provider terms can vary between
+on-demand and community hosts.
+
+Set a maximum job cost and a daily budget. Spot or interruptible capacity can be cheaper but is not appropriate
+for a single request that cannot be resumed or for a VM where stopping loses the generated output. Reserved
+capacity is useful only after measured utilization justifies it.
+
+### Code changes required in this project
+
+The following local-only boundaries must be relaxed or wrapped by a gateway before remote AI is usable:
+
+- [src/objects/generate.js](../../src/objects/generate.js) validates model-server hosts as `127.0.0.1`,
+  `localhost` or IPv6 loopback and calls `/health`, `/jobs` and `/generate`.
+- [scripts/trellis.mjs](../../scripts/trellis.mjs) starts a local TRELLIS process and matte service.
+- [src/editor/assistantOllama.js](../../src/editor/assistantOllama.js) rejects remote Ollama hosts.
+- [src/editor/assistantBridge.js](../../src/editor/assistantBridge.js) and
+  [scripts/mcp-server.mjs](../../scripts/mcp-server.mjs) are local-machine bridges; remote clients need a
+  separately authenticated transport.
+- [src/editor/assistantGenerate.js](../../src/editor/assistantGenerate.js) sends media through the editor-side
+  generation method; upload and MIME limits must remain enforced.
+
+Recommended code surfaces:
+
+1. Add a provider-neutral `RemoteJobClient` that implements submit, status, result, cancel and signed-upload.
+2. Add explicit `engine.compute` settings for `mode = local | remote`, endpoint, provider, auth mode, timeout and
+   budget.
+3. Keep loopback as a development guard. Remote TRELLIS and Ollama URLs should require HTTPS in production.
+4. Send credentials as Authorization headers or short-lived signed URLs, never in query strings or scene JSON.
+5. Add retry and cancel behavior that does not duplicate paid jobs. Use a job idempotency key.
+6. Persist generated GLBs and clips only after a successful checksum and provider result check.
+7. Add UI state for queued, cold start, generating, downloading, stopped and budget-limited.
+
+### Suggested rollout
+
+1. Local baseline: TRELLIS + matte, Ollama, MediaPipe and the existing browser UI.
+2. One remote TRELLIS HTTPS job service on an hourly VM.
+3. Remote Ollama through the same gateway, preserving the existing assistant tool loop.
+4. Kimodo in a separate motion worker and a clip/retarget adapter.
+5. Object-storage upload/download and persistent job history.
+6. Scale-to-zero only after resident and cold-start behavior are measured.
+7. Reserved or managed capacity only for sustained usage.
+
+This rollout keeps the workstation usable when the GPU VM is stopped, unavailable or budget-limited.
 
 ## A rigged object, an object in the wind, kept in the project
 

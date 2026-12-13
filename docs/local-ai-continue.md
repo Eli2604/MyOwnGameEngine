@@ -19,6 +19,62 @@ the test again, without you typing the commands.
 | `~/.continue/.env` | Your secrets (not in the repo): `ENGINE_MCP_TOKEN` (the editor bridge's token), `ANTHROPIC_API_KEY`. |
 | `~/.continue/config.yaml` | Your own Continue config (not in the repo): the models and their context size. |
 
+## Intent routing and task-specific models
+
+Large requests should not be sent as one oversized agent turn. Use `/route-task` before the first code read:
+
+```text
+/route-task
+Fix the failing materials test, then review the same change in the editor because it affects
+the opened crate in 📦 Objects.
+```
+
+The command runs `scripts/intent-router.mjs` with the cheap `routerModel` configured in
+[.continue/intent-router.json](../.continue/intent-router.json). The router:
+
+1. Finds the intent and whether it is code, tests, editor, Objects, generation, motion, notes or files.
+2. Splits it into short subtasks.
+3. Assigns each subtask a task model from `taskModels`.
+4. Assigns a small engine MCP tool subset from `engineGroups`.
+
+Example:
+
+```json
+{
+  "routerModel": "qwen2.5-coder:1.5b",
+  "taskModels": {
+    "coding": "qwen3-coder-agent",
+    "test": "qwen3-coder-agent",
+    "strong": "qwen3-coder-agent-40k",
+    "editor": "qwen3-coder-agent"
+  },
+  "engineGroups": {
+    "scene": "look,scene",
+    "objects": "look,objects",
+    "generation": "look,generate"
+  }
+}
+```
+
+Run it manually with:
+
+```powershell
+npm run intent-route -- "Fix test/materials.test.js"
+npm run intent-route -- "Bevel the opened crate" --model qwen2.5-coder:1.5b
+```
+
+Continue cannot change model roles by itself once the agent turn has started. When the route names a model
+different from the one selected in Continue, switch to that model in the Continue model menu and resume with
+`/resume` or `/route-task`. The model menu choice is the explicit human approval boundary for paid or stronger
+models. Use the same router for the editor pane: set **Router** to a cheap Ollama model and JSON **Task-specific
+models** to names for `general`, `editor`, `objects`, `generation`, `animation`, `annotations` or `coding`.
+
+Tool subsets are also part of routing. Continue's [engine.yaml](../.continue/mcpServers/engine.yaml) should stay
+small and list only groups common to its current task. Regenerate or update the `--tools` argument instead of
+loading every engine tool. The `/route-task` plan says which groups are needed; code-only tasks use no engine
+groups. Engine edits remain previews and must not be applied by the task agent unless the user has enabled the
+editor preview's Apply action or the MCP tool call has `apply: true`.
+
 ## Small window: budget, handover, bigger models
 
 A local model has about 20 000 tokens of context. It cannot see how much it has used, nor enlarge

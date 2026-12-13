@@ -9,6 +9,7 @@ import path from 'node:path';
 import { TOOLS, checkArgs, pickToolGroups } from '../src/editor/assistantTools.js';
 import { mediaFile } from '../src/editor/assistantGenerate.js';
 import { inlineFile, GENERATE } from '../scripts/mcpFiles.mjs';
+import { routeIntent, intentFallback } from '../src/editor/assistantIntent.js';
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -24,7 +25,14 @@ test('the generation tools: in the table, their own group, picked by their words
   assert.ok(checkArgs(P, { image: 'x', resolution: 700 }).length, '512 or 1024');
   assert.ok(pickToolGroups('make a 3D model from this photo').includes('generate'));
   assert.ok(pickToolGroups('motion capture from a video of me').includes('generate'));
+  assert.ok(pickToolGroups('Generate a Porsche Carrera').includes('generate'), 'named text requests enter generation instead of only the generic catalog');
   assert.deepEqual(checkArgs(TOOLS.find((t) => t.name === 'placeObject').input, { object: 'camel', x: 1, z: 2 }), [], 'placeObject: object in place of type');
+});
+
+test('intent routing: generation and object requests split with bounded groups', () => {
+  assert.equal(intentFallback('Generate a Porsche Carrera from this photo').subtasks[0].role, 'generation');
+  assert.deepEqual(intentFallback('Bevel the crate and unwrap its UV').subtasks[0].groups, ['look', 'objects', 'materials']);
+  assert.equal(intentFallback('Place a forest at 20, 30').subtasks[0].role, 'editor');
 });
 
 test('mediaFile: a data URL, plain base64 with its mime, a URL; else a clear error', async () => {

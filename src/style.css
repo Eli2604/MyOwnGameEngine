@@ -2286,6 +2286,63 @@ body.assistantOn :is(#props, .ed-props) {
   display: flex;
   flex-direction: column;
 }
+#assistantPane .ask .attachRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+#assistantPane .ask .attachRow .hint,
+#assistantPane .attachments {
+  color: var(--muted);
+  font-size: 11px;
+}
+#assistantPane .routeModels {
+  color: var(--muted);
+}
+#assistantPane .routeModels summary {
+  cursor: pointer;
+}
+#assistantPane .routeModels textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  margin-top: 4px;
+  font-family: ui-monospace, monospace;
+}
+#assistantPane textarea.bad {
+  border-color: #ff9a8a;
+}
+#assistantPane .attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+#assistantPane .attachments[hidden] {
+  display: none;
+}
+#assistantPane .attachments .attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 2px 3px 2px 7px;
+}
+#assistantPane .attachments .attachment b {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#assistantPane .attachments button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+}
 #assistantPane .bridge summary {
   cursor: pointer;
   color: var(--muted);

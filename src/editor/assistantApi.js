@@ -415,6 +415,8 @@ export class AssistantApi {
   getSelection() {
     const ed = this.ed;
     const out = { mode: ed.mode, selected: null, rig: { kind: ed.rigKind ?? null, agent: ed.rigAgent ?? null } };
+    const module = globalThis.document?.body?.dataset?.module ?? null;
+    if (module) out.navigation = { module };
     if (ed.sel >= 0 && this.entries()[ed.sel]) out.selected = this.describe({ id: ed.sel });
     if (ed.mode === 'terrain' && ed.terrainMode?.k >= 0) out.terrain = ed.terrainMode.k;
     const pending = [...this.pending].map(([previewId, p]) => ({ previewId, tool: p.name, summary: p.summary }));

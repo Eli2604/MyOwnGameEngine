@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "node --test \"test/**/*.test.js\"",
     "test:file": "node --test",
+    "intent-route": "node scripts/intent-router.mjs",
     "ctx": "node scripts/ctx.mjs",
     "headless": "node scripts/headless.js",
     "build:rig": "node scripts/build-rig-artifact.mjs",
