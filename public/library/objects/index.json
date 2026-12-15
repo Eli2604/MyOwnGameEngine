@@ -3,6 +3,24 @@
  "version": 1,
  "items": [
   {
+   "id": "example-brazier",
+   "name": "Brazier",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.387Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-buzzard",
+   "name": "Buzzard",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.382Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "camel-mn0xsf",
    "name": "Camel",
    "rev": 3,
@@ -13,6 +31,132 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "example-canoe",
+   "name": "Canoe",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.368Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-catapult",
+   "name": "Catapult",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.369Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-cattle",
+   "name": "Cow",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.373Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-crow",
+   "name": "Crow",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.379Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-dragon",
+   "name": "Dragon",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.384Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-elephant",
+   "name": "Elephant",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.377Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-jet",
+   "name": "Fighter jet",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.364Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-eagle",
+   "name": "Golden eagle",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.383Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-gull",
+   "name": "Gull",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.380Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-helicopter",
+   "name": "Helicopter",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.363Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-horse",
+   "name": "Horse",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.371Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-house",
+   "name": "House",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.386Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tank",
+   "name": "Main battle tank",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.353Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-motorboat",
+   "name": "Motor boat",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.366Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "palm-tree-kjkfv9",
    "name": "Palm tree",
    "rev": 0,
@@ -21,6 +165,87 @@
     "Palm tree.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "example-phoenix",
+   "name": "Phoenix",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.385Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-pigeon",
+   "name": "Pigeon",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.381Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-deer",
+   "name": "Red deer",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.372Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-fox",
+   "name": "Red fox",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.376Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-rowboat",
+   "name": "Rowing boat",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.365Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-sailing-dinghy",
+   "name": "Sailing dinghy",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.367Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-sheep",
+   "name": "Sheep",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.374Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-boar",
+   "name": "Wild boar",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.375Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-fence",
+   "name": "Wooden fence",
+   "rev": 1,
+   "savedAt": "2026-12-15T15:35:58.388Z",
+   "files": [
+    "object.glb"
+   ]
   }
  ]
 }

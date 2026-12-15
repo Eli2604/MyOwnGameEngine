@@ -13,6 +13,11 @@
  *   const R = await startRecording({ source: () => canvas, width: 1280, height: 720, fps: 30, bitrate: 4e6 });
  *   R.title({ text: 'The team', sub: 'search and rescue', until: 4 })   (s of the movie)
  *   const { bytes, seconds, frames, mime } = await R.stop();
+ *
+ * **A time-lapse** (`speed`, FEAT-1's build film): each recorded frame still lasts 1/fps s of the movie,
+ * but the page's clock goes `speed` times as fast (4: four seconds of work in one second of the movie).
+ * Set it at the start of a shot and change it for the next (`R.setSpeed`), a cut between them. Only on
+ * the fixed clock: a real-time recording plays as it ran.
  */
 import { WebmWriter } from './webmWriter.js';
 
@@ -78,7 +83,8 @@ async function encoderConfig(width, height, fps, bitrate, prefer = 'vp8') {
 
 /**
  * Start recording. o: { source: () => canvas, width, height, fps (30), bitrate (bits/s), fixed (true: the movie's
- * clock), keyEvery (s, 2) }. → the recording's handle (one at a time: a second start stops the first's clock).
+ * clock), speed (1: the page's time as the movie's; 4: a 4× time-lapse; 0.1 … 64), keyEvery (s, 2) }. → the
+ * recording's handle (one at a time: a second start stops the first's clock).
  */
 export async function startRecording(o = {}) {
   if (active) throw new Error('Already recording: stop it first.');
@@ -91,12 +97,16 @@ export async function startRecording(o = {}) {
   const R = { width: W, height: H, fps, bitrate, frames: 0, t: 0, startedAt: Date.now(), titleNow: null, error: null, mode: null };
   const cfg = await encoderConfig(W, H, fps, bitrate, o.codec);
   const keyEvery = Math.max(1, Math.round((o.keyEvery ?? 2) * fps));
+  /** How fast the page's time goes against the movie's (a time-lapse): 1 is as it runs. */
+  R.speed = Math.max(0.1, Math.min(64, Number(o.speed) > 0 ? Number(o.speed) : 1));
+  /** Set the time-lapse speed (the next frame on): a shot of its own, after a cut. */
+  R.setSpeed = (v) => (R.speed = Math.max(0.1, Math.min(64, Number(v) > 0 ? Number(v) : 1)));
   const realRaf = window.requestAnimationFrame.bind(window);
   const realCancel = window.cancelAnimationFrame.bind(window);
   const realNow = performance.now.bind(performance);
   let restore = () => {};
   if (cfg) {
-    R.mode = `webcodecs ${cfg.cfg.codec}${o.fixed === false ? '' : ', fixed clock'}`;
+    R.mode = `webcodecs ${cfg.cfg.codec}${o.fixed === false ? '' : ', fixed clock'}${o.fixed !== false && R.speed !== 1 ? `, ${R.speed}× time-lapse` : ''}`;
     const writer = new WebmWriter({ width: W, height: H, codec: cfg.id, fps });
     const enc = new VideoEncoder({ output: (chunk) => {
       const b = new Uint8Array(chunk.byteLength);
@@ -142,7 +152,7 @@ export async function startRecording(o = {}) {
         if (enc.encodeQueueSize > 3 && !R.paused) return void (R.raf = realRaf(tick));
         // (paused: the page runs on as the real clock goes, nothing recorded: a cut while the next shot is set up)
         const now = realNow();
-        clock += R.paused ? Math.min(100, Math.max(0, now - (R.lastReal ?? now))) : 1000 / fps;
+        clock += R.paused ? Math.min(100, Math.max(0, now - (R.lastReal ?? now))) : (1000 / fps) * R.speed;
         R.lastReal = now;
         const q = queue;
         queue = [];
@@ -179,7 +189,7 @@ export async function startRecording(o = {}) {
     };
   } else {
     // (no WebCodecs: MediaRecorder on the frame canvas, in real time)
-    R.mode = 'mediarecorder (real time)';
+    R.mode = `mediarecorder (real time${R.speed !== 1 ? `, ${R.speed}× not applied` : ''})`;
     const stream = canvas.captureStream(fps);
     const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported?.(m)) ?? 'video/webm';
     const mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });

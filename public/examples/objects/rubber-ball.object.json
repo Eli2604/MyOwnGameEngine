@@ -2700,7 +2700,19 @@
    "design": {
     "from": "example"
    },
-   "rev": 1
+   "rev": 1,
+   "hitZones": [],
+   "pieces": [
+    {
+     "id": "piece-0",
+     "name": "Ball",
+     "regions": [
+      0
+     ],
+     "material": "rubber",
+     "tags": []
+    }
+   ]
   }
  ]
 }

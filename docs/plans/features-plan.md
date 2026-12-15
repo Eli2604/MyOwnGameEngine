@@ -79,8 +79,9 @@ item and into a group.
   to a person, then the team, the terrain and the house step by step in the editor — and then highlights of the
   engine's best showcases (chosen by the user later). Needed first: a blueprint view of an agent and of an object;
   starting an agent from one shape; an object's construction played in order (a building's plan → walls by courses →
-  roof → fittings, for any building); recording the editor's UI with the view (`record` takes the canvas only); a
-  time-lapse speed per shot in the recording; the showcase highlights picked. Its look is judged against photoreal in
+  roof → fittings, for any building); recording the editor's UI with the view (`record` takes the canvas only); the
+  showcase highlights picked. A time-lapse speed per shot is in (2026-12-15): the recording's clock goes `speed`
+  times as fast (`record { speed }` at a shot's start, `record { action: 'speed' }` for the next: cinema/recorder.js). Its look is judged against photoreal in
   [AAA-1 … AAA-8](AAA-plan.md#8-backlog-absorbed-from-the-todo).
 - **FEAT-2** (was TODO 51) · open · P2 · M — **Parachutes on the one cloth, cable and air physics** (requested
   2026-12-10): the parachutes today are their own logic — a pilot's canopy after ejection (sim/ejection.js `chuteInput`

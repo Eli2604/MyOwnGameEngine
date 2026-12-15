@@ -10,6 +10,7 @@
  */
 import { mk } from '../ui/dom.js';
 import { unwrap, islands, moveIsland, UNWRAPS, uvStretch } from './uv.js';
+import { isAnimFile, animMimeOf, ANIM_ACCEPT } from './animTexture.js';
 
 export const TEX_SLOTS = { map: 'Base colour', normal: 'Normal', rough: 'Roughness', metal: 'Metalness', ao: 'Occlusion', emissive: 'Emissive' };
 const IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp';
@@ -36,6 +37,11 @@ export async function imageMap(file) {
   const e = String(file.name).split('.').pop().toLowerCase();
   return { name: file.name, mime: MIME[e] ?? 'image/png', data };
 }
+/** A movie or a GIF as a region's animated texture: { name, mime, data, loop, speed }. */
+export async function animMap(file) {
+  const data = new Uint8Array(await (file.arrayBuffer ? file.arrayBuffer() : file.data));
+  return { name: String(file.name ?? 'anim.mp4').slice(0, 120), mime: animMimeOf(file.name, file.type) ?? 'video/mp4', data, loop: true, speed: 1 };
+}
 
 const urls = new WeakMap();
 const urlOf = (T) => {
@@ -43,6 +49,8 @@ const urlOf = (T) => {
   if (!urls.has(T.data)) urls.set(T.data, URL.createObjectURL(new Blob([T.data], { type: T.mime || 'image/png' })));
   return urls.get(T.data);
 };
+/** A blob URL of an animation's bytes (for its thumbnail video). */
+const animUrlOf = (A) => urlOf({ data: A.data, mime: A.mime || 'video/mp4' });
 
 export function drawTexturesUv(to, ctx) {
   const D = ctx.doc();
@@ -57,10 +65,10 @@ export function drawTexturesUv(to, ctx) {
     b.addEventListener('click', fn);
     return b;
   };
-  const pick = (label, fn, id, title = '') => {
+  const pick = (label, fn, id, title = '', accept = IMAGE_ACCEPT) => {
     const i = mk('input');
     i.type = 'file';
-    i.accept = IMAGE_ACCEPT;
+    i.accept = accept;
     i.hidden = true;
     i.addEventListener('change', () => {
       const f = i.files?.[0];
@@ -80,35 +88,81 @@ export function drawTexturesUv(to, ctx) {
     n.addEventListener('change', () => onChange(+n.value || 0));
     return n;
   };
-  /** A slot given a map (one step of the undo); the object unwrapped first when it has no uv. */
+  /** A slot given a map (one step of the undo); the object unwrapped first when it has no uv. The base colour takes a movie or a GIF too. */
   async function put(slot, file) {
-    const T = file ? await imageMap(file) : null;
-    if (T && !ctx.doc().mesh.uv) {
+    const animated = !!file && slot === 'map' && isAnimFile(file);
+    const T = file && !animated ? await imageMap(file) : null;
+    const A = animated ? await animMap(file) : null;
+    const apply = (R) => {
+      setSlot(R, slot, T);
+      if (slot === 'map') {
+        if (A) R.anim = A;
+        else delete R.anim;
+      }
+    };
+    const name = (A ?? T)?.name;
+    const what = TEX_SLOTS[slot].toLowerCase();
+    if ((T || A) && !ctx.doc().mesh.uv) {
       const U = unwrap(ctx.doc().mesh, 'smart', { seams: ctx.edit.seams });
-      setSlot(U.regions[k], slot, T);
-      ctx.applyMesh(U, 'uv', `${r.name}: ${TEX_SLOTS[slot].toLowerCase()} ${T.name}; it had no uv: unwrapped (smart) first.`);
+      apply(U.regions[k]);
+      ctx.applyMesh(U, 'uv', `${r.name}: ${what} ${name}${A ? ' (animated)' : ''}; it had no uv: unwrapped (smart) first.`);
       return;
     }
-    ctx.changed(() => setSlot(ctx.doc().mesh.regions[k], slot, T), T ? `${r.name}: ${TEX_SLOTS[slot].toLowerCase()} ${T.name}.` : `${r.name}: no ${TEX_SLOTS[slot].toLowerCase()} map.`);
+    ctx.changed(() => apply(ctx.doc().mesh.regions[k]), name ? `${r.name}: ${what} ${name}${A ? ' (animated)' : ''}.` : `${r.name}: no ${what} map.`);
   }
 
   to.append(mk('div', 'lab', `Textures of ★ ${r.name}`));
   if (!m.uv) to.append(mk('p', 'hint', 'It has no uv yet: a texture given unwraps it first (smart), or unwrap it below.'));
   for (const [slot, label] of Object.entries(TEX_SLOTS)) {
     const T = slotOf(r, slot);
+    // (the base colour may be an animated texture: a movie or a GIF playing on the region)
+    const A = slot === 'map' ? r.anim ?? null : null;
     const row = mk('div', 'row obj-slot');
     row.dataset.slot = slot;
-    const img = mk('img', 'obj-tex');
-    img.alt = '';
-    img.width = img.height = 34;
-    if (T) img.src = urlOf(T);
-    row.append(img, mk('span', 'slot', label));
-    row.append(pick(T ? 'Replace…' : 'Load…', (f) => put(slot, f), `objTex-${slot}`, `${label}: an image (PNG, JPG, WebP)`));
-    if (T) row.append(btn('✕', () => put(slot, null), `Take the ${label.toLowerCase()} map off`, `objTexOff-${slot}`));
-    if (T) row.append(mk('span', 'hint', T.name ?? ''));
+    if (A) {
+      const v = mk('video');
+      v.className = 'obj-tex';
+      v.width = v.height = 34;
+      v.muted = true;
+      v.loop = A.loop !== false;
+      v.autoplay = true;
+      v.playsInline = true;
+      v.dataset.id = `objTexAnim-${slot}`;
+      v.src = animUrlOf(A);
+      row.append(v);
+    } else {
+      const img = mk('img', 'obj-tex');
+      img.alt = '';
+      img.width = img.height = 34;
+      if (T) img.src = urlOf(T);
+      row.append(img);
+    }
+    row.append(mk('span', 'slot', label));
+    row.append(pick(T || A ? 'Replace…' : 'Load…', (f) => put(slot, f), `objTex-${slot}`, slot === 'map' ? `${label}: an image (PNG, JPG, WebP) or a movie (MP4, WebM, MOV; also an animated GIF)` : `${label}: an image (PNG, JPG, WebP)`, slot === 'map' ? `${IMAGE_ACCEPT},${ANIM_ACCEPT}` : IMAGE_ACCEPT));
+    if (T || A) row.append(btn('✕', () => put(slot, null), `Take the ${label.toLowerCase()} map off`, `objTexOff-${slot}`));
+    if (T || A) row.append(mk('span', 'hint', (A ?? T).name ?? ''));
     to.append(row);
+    // (a movie's or a GIF's playing: loop, speed)
+    if (A) {
+      const ar = mk('div', 'row obj-anim');
+      const setAnim = (patch, text) => ctx.changed(() => {
+        const R = ctx.doc().mesh.regions[k];
+        R.anim = { ...R.anim, ...patch };
+      }, text);
+      const loop = mk('input');
+      loop.type = 'checkbox';
+      loop.checked = A.loop !== false;
+      loop.dataset.id = 'objAnimLoop';
+      loop.addEventListener('change', () => setAnim({ loop: loop.checked }, `${r.name}: its ${A.name} ${loop.checked ? 'loops' : 'plays once'}.`));
+      const speed = num(A.speed ?? 1, 0.1, (v) => {
+        const s = Math.max(0.05, Math.min(4, v || 1));
+        setAnim({ speed: s }, `${r.name}: its ${A.name} at ${s}× speed.`);
+      }, 'objAnimSpeed');
+      ar.append(loop, mk('span', null, 'Loop'), mk('span', null, 'Speed ×'), speed);
+      to.append(ar);
+    }
     // (its own tiling, over the region's: PLAN3 GE)
-    if (T) {
+    if (T || A) {
       const own = r.tex?.slots?.[slot];
       const tr2 = mk('div', 'row obj-slot-tile');
       const setOwn = (rep) =>
@@ -140,7 +194,7 @@ export function drawTexturesUv(to, ctx) {
   const or = mk('div', 'row');
   or.append(mk('span', null, 'Offset'), num(tex.offset[0], 0.05, (v) => setTex({ offset: [v, tex.offset[1]] }), 'objTexOffU'), num(tex.offset[1], 0.05, (v) => setTex({ offset: [tex.offset[0], v] }), 'objTexOffV'));
   to.append(or);
-  to.append(mk('p', 'hint', 'Kept in its .glb (each map embedded, its tint and tiling in the material’s extras), in the OBJ’s .mtl (norm, map_Pr, map_Pm, map_Ke, map_ao) and in its .object.json. An imported glTF’s, OBJ’s or FBX’s maps come in their slots.'));
+  to.append(mk('p', 'hint', 'Kept in its .glb (each map embedded, its tint and tiling in the material’s extras), in the OBJ’s .mtl (norm, map_Pr, map_Pm, map_Ke, map_ao) and in its .object.json. An imported glTF’s, OBJ’s or FBX’s maps come in their slots. A movie or a GIF in the base colour plays on the object here and where it is placed in the world; its file is kept beside its .glb in the object’s files.'));
 
   // the uv
   to.append(mk('div', 'lab', 'UV'));

@@ -41,8 +41,9 @@ import { BikeRide } from './bikeRide.js';
 import { HorseRide } from './horseRide.js';
 import { RockClimb } from './rockClimb.js';
 import { knows } from '../ai/skills.js';
+import { shieldAbsorb } from '../ai/bookMagic.js';
 import { ZONE_SPELLS } from '../ai/zoneMagic.js';
-import { spellArea, spellAim, areaCost, SPELLS } from '../ai/magic.js';
+import { spellArea, spellAim, areaCost, SPELLS, whyNotSpell } from '../ai/magic.js';
 import { dulledState, flashOn, bangOn, dustOn, earDb, dustAt, stepDulledState, DULL } from '../sim/senses.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
@@ -141,8 +142,8 @@ const AIR_LITRES = 2040;
  * warnings. Sound: breathing apparatus, fire, gas jet, hose, alarms.
  */
 /** The spells U goes through (ai/magic.js, ai/telekinesis.js; the zones: ai/zoneMagic.js). */
-export const SPELL_ORDER = ['fireBolt', 'gust', 'ward', 'blink', 'invisibility', 'passThrough', 'telekinesis', ...Object.keys(ZONE_SPELLS)];
-const BASIC_LABEL = { fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', invisibility: 'invisibility (unseen: a shimmer moving; thermals and dogs find you)', passThrough: 'pass through a wall (look at a wall: a doorway of it fluid for a while; not metal)', telekinesis: 'telekinesis (I: take hold / throw)' };
+export const SPELL_ORDER = ['fireBolt', 'gust', 'ward', 'blink', 'invisibility', 'passThrough', 'telekinesis', 'bookPull', 'forcePush', 'shield', ...Object.keys(ZONE_SPELLS)];
+const BASIC_LABEL = { fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', invisibility: 'invisibility (unseen: a shimmer moving; thermals and dogs find you)', passThrough: 'pass through a wall (look at a wall: a doorway of it fluid for a while; not metal)', telekinesis: 'telekinesis (I: take hold / throw)', bookPull: 'spell book: pull loose things in and vanish them into the book', forcePush: 'force push (things and men away from you; no hold, unlike telekinesis)', shield: 'shield round you (harm is taken by the bubble first)' };
 /** What a spell is called where you pick it. */
 export const spellLabel = (s) => BASIC_LABEL[s] ?? ZONE_SPELLS[s]?.label ?? s;
 
@@ -827,6 +828,10 @@ export class Walkthrough {
     me.aimDir = [d.x, d.y, d.z];
     me.yaw = Math.atan2(d.x, d.z);
     me.pitch = Math.asin(Math.max(-1, Math.min(1, d.y)));
+    // (bookPull takes the things round you, wherever you look; its aim is your eyes, not a circle)
+    // (you cast with the walked man's skills: bookPull/forcePush/shield need their nodes, ai/skills.js)
+    me.skills = this.me?.skills ?? me.skills;
+    if (!knows(me, this.spell)) return this.say(whyNotSpell(me, this.spell, sim.world.time ?? 0) || 'not learnt', 1.5);
     const r = this.spell === 'telekinesis' ? sim.telekinesis(me) : sim.castSpell(me, this.spell, circle?.at ? { dir: me.aimDir, at: circle.at, r: circle.r } : { dir: me.aimDir });
     if (circle) sim.world.spellAim = null;
     if (!r.ok) return this.say(r.why, 1.5);
@@ -2100,6 +2105,10 @@ export class Walkthrough {
 
   hurt(amount) {
     if (this.downed) return;
+    // (the shield bubble round you takes it first: ai/bookMagic.js, on your playerMage)
+    const sim = this.hooks.getSim?.();
+    if (sim?.playerMage?.shield && sim.world) amount = shieldAbsorb(sim.magicHost ? sim.magicHost() : { world: sim.world, playerMage: () => sim.playerMage }, sim.playerMage, amount);
+    if (!(amount > 0)) return;
     this.health = Math.max(0, this.health - amount);
     if (this.health <= 0) {
       this.downed = true;
@@ -3186,6 +3195,10 @@ export class Walkthrough {
     this.thirdView(dt, moving, w);
     // what you hold by telekinesis follows where you look (ai/telekinesis.js)
     const mage = this.hooks.getSim()?.playerMage;
+    if (mage) {
+      // (your mage stands where you stand: the shield bubble and the book's pull hang on him)
+      mage.p = [this.pos.x, this.pos.y, this.pos.z];
+    }
     if (mage?.tk) {
       const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
       mage.p = [this.pos.x, this.pos.y, this.pos.z];

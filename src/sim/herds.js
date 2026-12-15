@@ -221,14 +221,14 @@ function herdFlee(sim, a, S, H, dt, t) {
   const L = Math.hypot(ax, az) || 1;
   ax /= L;
   az /= L;
-  if (dist > S.fleeTo) {
+  if (dist > (a.groupBehaviour?.flee?.to ?? S.fleeTo)) {
     // far enough: it stops, turns and looks back, head up
     a.yaw = turnTo(a.yaw ?? 0, Math.atan2(-dx, -dz), dt * 2);
     a.anim = 'alert';
     return;
   }
   const G = S.gaits;
-  const sp = dist < S.fleeAt * 1.4 ? G.run : dist < S.fleeTo * 0.7 ? G.canter : G.trot;
+  const sp = dist < (a.groupBehaviour?.flee?.at ?? S.fleeAt) * 1.4 ? G.run : dist < (a.groupBehaviour?.flee?.to ?? S.fleeTo) * 0.7 ? G.canter : G.trot;
   const g = inside(w, a.p[0] + ax * 4, a.p[2] + az * 4, 3);
   beastMove(sim, a, [g[0], a.p[1], g[1]], sp, dt, S);
   if (a.leap) return;
@@ -293,7 +293,12 @@ function herdLife(sim, a, S, H, dt) {
     const home = homeOf(sim, a, H);
     const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * (a.range ?? 12) * 0.8;
     H.goal = [home[0] + Math.cos(ang) * r, home[1], home[2] + Math.sin(ang) * r];
-    H.goalT = now + 40 + simRandom() * 60;
+    H.goalT = now + (a.groupBehaviour?.graze?.moveOn ?? (40 + simRandom() * 60)); // (a placed group's grazing: its own moveOn: ai/groups.js)
+    // (its cue rules for moving on (ai/groups.js behaviour.cues): the renderer plays them)
+    for (const c of (a.groupBehaviour?.cues ?? []).filter((q) => q.on !== false && q.event === 'moveOn')) {
+      const by = c.who === 'random' ? H.members[Math.floor(simRandom() * H.members.length)] : c.who === 'all' ? H.members : [H.members[0] ?? a];
+      for (const b of (Array.isArray(by) ? by : [by])) if (b) (w.events ??= []).push({ type: 'groupCue', cue: c, by: b, pos: b.p?.slice(), time: now });
+    }
   }
   if (!a.act || now >= a.act.until) a.act = nextAct(sim, a, S, H, now);
   const A = a.act;

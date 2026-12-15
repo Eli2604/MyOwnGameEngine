@@ -19,12 +19,13 @@ import { unwrap, islands } from '../objects/uv.js';
 import { booleanAsync } from '../objects/csg.js';
 import { newLayer, normalizeLayer, normalizeLayers, MAX_LAYERS } from '../objects/materialLayers.js';
 import { setSlot } from '../objects/texturePanel.js';
-import { splitObject } from '../objects/library.js';
+import { splitObject, promotePiece, absorbObject } from '../objects/library.js';
 import { normalizeEntry } from '../models/modelLibrary.js';
-import { normalizePhys, normalizeHitZone } from '../objects/partPhysics.js';
+import { piecesOf, proposePieces, proposePiecesFromSeen, normalizePieces, findPiece, pieceFaces, paintPiece } from '../objects/pieces.js';
+import { normalizePhys, normalizeHitZone, physicsTags, bodyOfName } from '../objects/partPhysics.js';
 
 /** The edits of an object's mesh: their own undo (assistantApi.js). */
-export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'setObjectPhysics', 'unwrapUV'];
+export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV'];
 export const OBJECT_LIBRARY = Object.fromEntries(OBJECT_EDITS.map((n) => [n, 'object']));
 
 /** The Objects module's stage (the page's; a test's own: api.o.objects), shown. */
@@ -59,6 +60,17 @@ export async function objectTarget(api, args, copy) {
   return { obj: { mesh: cloneMesh(D.mesh), entry: normalizeEntry(D.entry), P, st, name: D.entry.name, copy } };
 }
 /** The object in brief (what a preview's changes list). */
+/** A region's middle in the mesh's own metres (the picture names it; the model maps it back). */
+function regionCenter(m, k) {
+  const c = [0, 0, 0];
+  let n = 0;
+  for (let t = 0; t < m.reg.length; t++) {
+    if (m.reg[t] !== k) continue;
+    for (let q = 0; q < 3; q++) for (let a = 0; a < 3; a++) (c[a] += m.pos[m.idx[t * 3 + q] * 3 + a]), n++;
+  }
+  return n ? c.map((v) => +(v / n).toFixed(3)) : null;
+}
+
 export function objectBrief(m, name = null) {
   const B = meshBounds(m);
   return {
@@ -309,8 +321,62 @@ export const objectPlans = {
     if (!count.length) throw new Error(`No matching region (${m.regions.map((r, k) => `${k}: ${r.name}`).join(', ')})`);
     return { summary: `${T.obj.name}: split ${count.length} region${count.length === 1 ? '' : 's'} into independent subobjects (${count.map((k) => m.regions[k].name).join(', ')}).` };
   },
+  async proposePieceSplit(a, T) {
+    const E = T.obj.entry;
+    // (from what the model saw in the picture: its labels for each region or connected part,
+    // mapped back onto the mesh with materials and physics validated; else from names/shape)
+    const seen = Array.isArray(a.seen) ? a.seen : null;
+    const r = seen?.length ? proposePiecesFromSeen(E, T.obj.mesh, seen) : proposePieces(E, T.obj.mesh);
+    T.obj.entry = normalizeEntry({ ...E, pieces: r.pieces, tags: [...new Set([...(E.tags ?? []), ...r.tags])] });
+    if (a.picture) {
+      // (the picture is attached to the argument only when the caller wants it back: off by default)
+      const pic = await this.objectPicture({ object: a.object });
+      return { summary: `${T.obj.name}: proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.pieces.map((p) => p.name).join(', ')}${r.note ? `; ${r.note}` : ''})${r.tags.length ? `; tags: ${r.tags.join(', ')}` : ''}.`, result: { pieces: r.pieces, tags: r.tags, image: pic.image, width: pic.width, height: pic.height } };
+    }
+    return { summary: `${T.obj.name}: proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.pieces.map((p) => p.name).join(', ')}${r.note ? `; ${r.note}` : ''})${r.tags.length ? `; tags: ${r.tags.join(', ')}` : ''}.`, result: { pieces: r.pieces, tags: r.tags } };
+  },
+  setObjectPieces(a, T) {
+    const E = T.obj.entry, m = T.obj.mesh;
+    let pieces = a.pieces !== undefined ? normalizePieces(a.pieces) : piecesOf(E, m);
+    if (a.pieces !== undefined) pieces = piecesOf({ pieces }, m);
+    if (a.paint) {
+      const P = a.paint;
+      let F = P.faces ?? [];
+      if (!F.length && Array.isArray(P.regions)) {
+        const R = new Set(P.regions);
+        F = [];
+        for (let t = 0; t < m.reg.length; t++) if (R.has(m.reg[t])) F.push(t);
+      }
+      if (!F.length) throw new Error('paint: give faces (triangle numbers) or regions.');
+      paintPiece(pieces, P.piece, m, F, { remove: !!P.remove });
+    }
+    for (const [ref, nn] of Object.entries(a.rename ?? {})) {
+      const [p] = findPiece(pieces, /^\d+$/.test(ref) ? Number(ref) : ref);
+      p.name = String(nn).trim().slice(0, 60) || p.name;
+    }
+    for (const ref of a.remove ?? []) {
+      const [, k] = findPiece(pieces, /^\d+$/.test(String(ref)) ? Number(ref) : ref);
+      pieces.splice(k, 1);
+    }
+    const tags = a.tags ? [...new Set(a.tags.map((s) => String(s).trim().toLowerCase()).filter(Boolean))] : E.tags;
+    T.obj.entry = normalizeEntry({ ...E, pieces, tags });
+    return { summary: `${T.obj.name}: ${pieces.length} piece${pieces.length === 1 ? '' : 's'} (${pieces.map((p) => `${p.name}${p.tags?.length ? ` [${p.tags.join(', ')}]` : ''}`).join(', ') || 'one per region'})${a.tags ? `; tags: ${tags.join(', ') || 'none'}` : ''}.`, result: { pieces, tags } };
+  },
+  promotePiece(a, T) {
+    const [piece] = findPiece(piecesOf(T.obj.entry, T.obj.mesh), a.piece);
+    return { summary: `${T.obj.name}: piece “${piece.name}” becomes an object of the library${a.name ? ` “${a.name}”` : ''}.`, result: { piece: piece.name } };
+  },
+  async absorbObject(a, T) {
+    const all = (await T.obj.P.store.list?.()) ?? [];
+    const w = String(a.child ?? '').toLowerCase();
+    const C = all.find((e) => e.id === a.child) ?? all.find((e) => e.name.toLowerCase() === w) ?? all.find((e) => e.name.toLowerCase().includes(w));
+    if (!C) throw new Error(`No object "${a.child}" in the library (${all.map((e) => e.name).join(', ')}).`);
+    if (C.id === T.obj.entry.id) throw new Error('An object cannot be pulled into itself.');
+    return { summary: `${T.obj.name}: pull “${C.name}” in as the piece${a.name ? ` “${a.name}”` : ''} (it leaves the library).`, result: { child: C.id, childName: C.name } };
+  },
   async setObjectPhysics(a, T) {
     const E = normalizeEntry({ ...T.obj.entry,
+      ...(Array.isArray(a.tags) ? { tags: a.tags.map((s) => String(s).trim().toLowerCase()).filter(Boolean) } : {}),
       ...(a.kind ? { kind: a.kind } : {}),
       ...(a.collision || a.cell != null ? { collision: { ...(T.obj.entry.collision ?? {}), ...(a.collision ? { mode: a.collision } : {}), ...(a.cell != null ? { cell: a.cell } : {}) } } : {}),
       ...(a.kg != null ? { kg: a.kg > 0 ? a.kg : null } : {}),
@@ -329,17 +395,22 @@ export const objectPlans = {
     if (a.parts) {
       for (const [ref, patch] of Object.entries(a.parts)) {
         const k = typeof ref === 'string' && /^\d+$/.test(ref) ? Number(ref) : T.obj.mesh.regions.findIndex((r) => r.name.toLowerCase() === String(ref).toLowerCase());
-        if (k >= 0) {
-          const r = T.obj.mesh.regions[k];
-          const phys = normalizePhys(patch);
-          if (phys) r.phys = phys;
-          if (patch.material) r.material = patch.material;
-        }
+        if (k < 0) continue;
+        const r = T.obj.mesh.regions[k];
+        const base = patch.role !== undefined ? { role: patch.role } : patch.body !== undefined ? { ...(r.phys?.role ? { role: r.phys.role } : {}), body: patch.body, ...patch } : { ...(r.phys ?? {}) };
+        const phys = normalizePhys({ ...base, ...patch });
+        if (phys) r.phys = phys;
+        if (patch.material) r.material = patch.material;
+        if (Array.isArray(patch.tags)) r.tags = [...new Set(patch.tags.map((s) => String(s).trim().toLowerCase()).filter(Boolean))];
+        const body = phys?.body ?? bodyOfName(r.name) ?? 'rigid';
+        const tags = new Set([...(r.tags ?? []), ...physicsTags(null, { name: r.name, phys: phys ?? { body }, tags: r.tags ?? [] }).filter((t) => t.startsWith('physics:'))]);
+        if (tags.size) r.tags = [...tags];
       }
-      E.parts = T.obj.mesh.regions.map((r, k) => ({ ...(E.parts?.[k] ?? {}), name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.phys ? { phys: r.phys } : {}) }));
+      E.parts = T.obj.mesh.regions.map((r, k) => ({ ...(E.parts?.[k] ?? {}), name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.phys ? { phys: r.phys } : {}), ...(r.tags?.length ? { tags: r.tags } : {}) }));
     }
     T.obj.entry = E;
-    return { summary: `${T.obj.name}: physics set (kind ${E.kind ?? 'unchanged'}, collision ${E.collision.mode}, ${E.kg == null ? 'solid' : `${E.kg} kg`}, environment ${E.physics?.environment ?? 'land'}).` };
+    const bodies = [...new Set((E.parts ?? []).map((p) => p.phys?.body).filter(Boolean))];
+    return { summary: `${T.obj.name}: physics set (kind ${E.kind ?? 'unchanged'}, collision ${E.collision.mode}, ${E.kg == null ? 'solid' : `${E.kg} kg`}, environment ${E.physics?.environment ?? 'land'}${bodies.length ? `, bodies: ${bodies.join(', ')}` : ''}${E.tags?.length ? `, tags: ${E.tags.join(', ')}` : ''}).` };
   },
   async unwrapUV(a, T) {
     const m = T.obj.mesh;
@@ -365,21 +436,35 @@ export async function applyObject(api, T, args) {
     P.applyMesh(cloneMesh(m), 'edit', '');
   };
   await put(after);
+  const entryOnly = T.name === 'setObjectPhysics' || T.name === 'proposePieceSplit' || T.name === 'setObjectPieces';
   if (T.name === 'splitObject') {
     const regions = args.all ? after.regions.map((_, k) => k) : (args.regions ?? []);
     const result = await splitObject(P.store, entryId, { regions, names: args.names ?? null });
     r.children = result.children;
     afterEntry = await P.store.get(entryId);
-  } else if (T.name === 'setObjectPhysics') {
-    afterEntry = target.obj.entry;
-    await P.store.save(normalizeEntry(afterEntry));
+  } else if (T.name === 'promotePiece') {
+    const res = await promotePiece(P.store, entryId, args.piece, { name: args.name ?? null });
+    afterEntry = res.parent;
+    r.result = { ...(r.result ?? {}), child: { id: res.child.id, name: res.child.name } };
+    await P.select(entryId);
+  } else if (T.name === 'absorbObject') {
+    const all = (await P.store.list()) ?? [];
+    const w = String(args.child ?? '').toLowerCase();
+    const C = all.find((e) => e.id === args.child) ?? all.find((e) => e.name.toLowerCase() === w) ?? all.find((e) => e.name.toLowerCase().includes(w));
+    const res = await absorbObject(P.store, entryId, C.id, { name: args.name ?? null });
+    afterEntry = res.parent;
+    r.result = { ...(r.result ?? {}), piece: res.piece.name };
+    await P.select(entryId);
+  } else if (entryOnly) {
+    afterEntry = normalizeEntry(target.obj.entry);
+    await P.store.save(afterEntry);
   }
   const entry = { label: r.summary, undo: () => {
     put(before);
-    if (T.name === 'setObjectPhysics') P.store.save(normalizeEntry(beforeEntry));
+    if (entryOnly) P.store.save(normalizeEntry(beforeEntry));
   }, redo: () => {
     put(after);
-    if (T.name === 'setObjectPhysics') P.store.save(normalizeEntry(afterEntry));
+    if (entryOnly) P.store.save(normalizeEntry(afterEntry));
   } };
   if (api.ed.pushUndo) api.ed.pushUndo(entry);
   else (api.ed.undo ??= []).push(entry);
@@ -409,15 +494,52 @@ export const objectMethods = {
         kg: D.entry.kg ?? null,
         collision: D.entry.collision,
         parts: D.entry.parts ?? [],
+        tags: D.entry.tags ?? [],
+        pieces: piecesOf(D.entry, D.mesh).map((p, k) => ({ index: k, id: p.id, name: p.name, regions: p.regions, faces: p.faces ? p.faces.length : null, triangles: pieceFaces(D.mesh, p).size, material: p.material ?? null, phys: p.phys ?? null, tags: p.tags ?? [] })),
         hitZones: D.entry.hitZones ?? [],
       },
       section: P.active?.(),
       view: st.tools?.state?.view ?? null,
       library: all.slice(0, 60).map((e) => ({ id: e.id, name: e.name })),
-      note: 'Positions are the object’s own metres (its middle at x = z = 0); editMesh picks faces by select { all, facing, box, region, faces }.',
+      note: 'Positions are the object’s own metres (its middle at x = z = 0); editMesh picks faces by select { all, facing, box, region, faces }. To propose its pieces from what you see: objectPicture, then proposePieceSplit with seen = [{ region, name, material, phys, tags }] (or part for a merged mesh).',
     };
   },
-  async setObjectView(args = {}) {
+  /**
+   * A picture of the opened object on the Objects stage (the picture the model sees to name its
+   * pieces: cloth, beard, eyes, knife, glass…), framed as setObjectView's camera. The image is
+   * returned so a vision model can read it; it is also shown to the user in the pane.
+   */
+  async objectPicture(args = {}) {
+    const { st, D } = await docOf(this, args);
+    const cv = st.canvas ?? st.renderer?.domElement;
+    if (!cv?.toDataURL) throw new Error('No Objects view to take a picture of.');
+    // (framed on the object, as setObjectView frames it: centred, a three-quarter view by default)
+    if (args.camera !== null && st.camera && st.controls) {
+      const B = meshBounds(D.mesh);
+      const R = Math.max(0.2, Math.hypot(...B.size) / 2) * (args.distance ?? 2.6);
+      const dir = { front: [0, 0.15, 1], back: [0, 0.15, -1], left: [-1, 0.15, 0], right: [1, 0.15, 0], top: [0.001, 1, 0.001], bottom: [0.001, -1, 0.001], threeQuarter: [0.6, 0.45, 0.8] }[args.camera ?? 'threeQuarter'] ?? [0.6, 0.45, 0.8];
+      const l = Math.hypot(...dir) || 1;
+      const c = [0, B.size[1] / 2, 0];
+      st.controls.target.set(...c);
+      st.camera.position.set(c[0] + (dir[0] / l) * R, c[1] + (dir[1] / l) * R, c[2] + (dir[2] / l) * R);
+      st.controls.update?.();
+    }
+    // (after the next frame is drawn: its drawing buffer is still there in the same task)
+    await new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : r()));
+    if (typeof st.frame === 'function') st.frame();
+    const width = Math.min(1600, args.width ?? 800, cv.width || 800);
+    const h = Math.round((((cv.height || width) * width) / (cv.width || width)) || width);
+    let url;
+    if (width < cv.width && globalThis.document) {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = h;
+      c.getContext('2d').drawImage(cv, 0, 0, width, h);
+      url = c.toDataURL('image/jpeg', 0.82);
+    } else url = cv.toDataURL('image/jpeg', 0.82);
+    const regions = (D.mesh.regions ?? []).map((r, k) => ({ index: k, name: r.name ?? null, material: r.material ?? null, center: regionCenter(D.mesh, k) }));
+    return { image: url, width, height: h, object: D.entry.name, regions, merged: D.mesh.regions.length === 1 };
+  },
     const { st, P, D } = await docOf(this, args);
     if (args.section) P.section(args.section);
     if (args.view) {

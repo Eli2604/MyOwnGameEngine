@@ -13,8 +13,9 @@ import { prefetchAnat, anatReady, applyClothCuts } from '../operator/clothFigure
 import { VISION } from './anatomyVision.js';
 import { skinMasks } from '../operator/sculptLayers.js';
 import { faceStateOf, lifeOf, attendOf } from '../operator/faceAnim.js';
+import { statusOf } from '../story/agentStatus.js'; // (an agent's statuses, defined once: dead, down, asleep, alerted, fled, joined: restPose and setMood read them there)
 import { SquadViz } from '../operator/squadviz.js';
-import { radioSay, shoutSay, flashBang, voiceSay } from '../audio/radio.js';
+import { radioSay, shoutSay, flashBang, voiceSay, playVocal } from '../audio/radio.js';
 import { speechVolumeAt, voiceOf, vocalFor, vocalRecipe, recipeDur } from '../audio/voice.js';
 import { driveFromAI } from '../operator/drive.js';
 import { ropeEnds } from '../ai/rope.js';
@@ -168,9 +169,9 @@ function tiltAfloat(g, e, f, dt) {
  * not the sculpted one draw him: 'sit' (hips on the seat: his root 0.47 m under it, thighs forward,
  * shins down, the rifle lowered), 'lie' (on his back along where he faces), or null.
  */
-export function restPose(e) {
+export function restPose(e, now = 0) {
   if (!e || e.dead || e.held || e.inCar || (e.moving && !e.seated)) return null;
-  if (e.anim === 'sleep') return 'lie';
+  if (statusOf(e, now).asleep) return 'lie'; // (asleep, however the sim sets it: anim 'sleep', asleep, cur.kind 'sleep')
   if (e.seated || e.anim === 'sitChair' || e.anim === 'deskSit') return 'sit';
   return null;
 }
@@ -749,14 +750,15 @@ export class EnemyRenderer {
     part.add(m);
   }
 
-  /** Lights: cyan on patrol, amber investigating, red when they have seen you, off when down. */
-  setMood(f, e) {
-    const mood = e.dead ? 'dead' : e.state === 'investigate' ? 'look' : e.alerted || ['lure', 'retreat'].includes(e.state) ? 'alert' : 'calm';
+  /** Lights by his status (story/agentStatus.js statusOf, the one list): cyan on patrol, amber investigating, red alerted, dim blue asleep, dim brown down, off when dead. now: the world's time (for knockedUntil). */
+  setMood(f, e, now = 0) {
+    const st = statusOf(e, now);
+    const mood = st.dead ? 'dead' : st.asleep ? 'sleep' : st.down ? 'down' : e.state === 'investigate' ? 'look' : st.alerted ? 'alert' : 'calm';
     if (mood === f.state) return;
     f.state = mood;
-    const c = { calm: 0x30d8ff, look: 0xffb020, alert: 0xff2a1a, dead: 0x000000 }[mood];
-    f.glow.emissive.setHex(c);
-    f.glow.emissiveIntensity = mood === 'dead' ? 0 : 2.5;
+    const L = { calm: [0x30d8ff, 2.5], look: [0xffb020, 2.5], alert: [0xff2a1a, 2.5], sleep: [0x2a4a8a, 0.7], down: [0x553311, 0.6], dead: [0x000000, 0] }[mood];
+    f.glow.emissive.setHex(L[0]);
+    f.glow.emissiveIntensity = L[1];
   }
 
   /**
@@ -941,6 +943,14 @@ export class EnemyRenderer {
       else if (ev.type === 'shout' && ev.name !== 'enemy') shoutSay(ev.name, { voice: ev.voice ?? null, volume: ev.by === 'you' || !cam || !ev.pos ? 1 : speechVolumeAt(Math.hypot(ev.pos[0] - cam[0], ev.pos[1] - cam[1], ev.pos[2] - cam[2]), 6) });
       // (a word said ashore, src/voyage/ashore.js: heard when near and nobody else is speaking)
       else if (ev.type === 'say' && ev.voice && ev.text && cam && ev.pos && Math.hypot(ev.pos[0] - cam[0], ev.pos[2] - cam[2]) < 10) voiceSay(ev.text, ev.voice, { now: false, idle: true, volume: speechVolumeAt(Math.hypot(ev.pos[0] - cam[0], ev.pos[2] - cam[2]), 3) });
+      // (a group's cue rule fired (ai/groups.js behaviour.cues, fired in the preview and in Play):
+      // a sound clip id, a vocal, or a line said in the member's own voice)
+      else if (ev.type === 'groupCue' && ev.cue && ev.by) {
+        const c = ev.cue;
+        if (c.kind === 'vocal') playVocal(c.id, voiceOf(ev.by), null);
+        else if (c.kind === 'speech' && c.text) voiceSay(c.text, voiceOf(ev.by), { idle: true });
+        else if (c.kind === 'sound') { /* a sound clip rule (a CUE_SOUNDS id): the event stands for the world sound system; no clip is played from here */ }
+      }
       // (his mouth and face with the sound he makes, PLAN3 ET: a vocal sound or a line said in his voice, at the close rung)
       if (ev.voice && ev.pos) this.voiceToFace(ev, list);
       if (ev.type === 'explosion') this.ragWorld?.explosion(ev.pos, { energy: ev.energy, radius: (ev.radius ?? 2) * 1.5 }); // (the dead are thrown too)
@@ -1063,7 +1073,7 @@ export class EnemyRenderer {
       let look = looks.get(e);
       if (!look) looks.set(e, (look = figureLook(farDressOf(e, this.opWorld))));
       // (in bed: lying along it, his hips where his root is; sitting: down on the seat's height)
-      const rest = restPose(e);
+      const rest = restPose(e, time);
       const yw = e.yaw ?? 0;
       const seed = seedOf(e.name ?? e.id);
       // a body the sim throws as a ragdoll (sim/bodyRagdoll.js), or flung as a point body (its tilt: sim/flung.js): lying along his torso where it is
@@ -1427,7 +1437,7 @@ export class EnemyRenderer {
       const e = list[k];
       f.g.visible = !!e;
       if (!e) return;
-      this.setMood(f, e);
+      this.setMood(f, e, world.time ?? time);
       while (f.stains < (e.stains?.length ?? 0)) this.stain(f, e.stains[f.stains++].zone);
       f.flash.visible = (e.flashUntil ?? -1) > (world.time ?? 0);
       f.g.position.set(e.p[0], e.p[1], e.p[2]);
@@ -1514,7 +1524,7 @@ export class EnemyRenderer {
         if (e.inCar) carTurn(f.g, e);
         return;
       }
-      const rest = restPose(e);
+      const rest = restPose(e, world.time ?? time);
       if (rest) {
         for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {
           leg.upper.rotation.set(rest === 'sit' ? -Math.PI / 2 : 0, 0, rest === 'sit' ? 0.06 * s : 0.04 * s);

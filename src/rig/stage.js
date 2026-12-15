@@ -29,9 +29,11 @@
  * The phoenix (rig/phoenix.js): ?phoenix=1 ?pact= ?pzones=1 ?pspan= ?pheat= ?psize= ?pfly= ?phits= ?psteps= ?pspeed= ?pfollow=1 ?pdark=0.
  */
 import { saveFile } from '../ui/saveFile.js';
+import { weaponModel } from '../operator/kitGear.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
 import { registerPane } from '../ui/panes.js';
+import { mountVfxPanel } from './vfxPanel.js';
 import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
@@ -599,6 +601,46 @@ export function mountRig(root, opts = {}) {
     strip.append(siTr);
     tabsEl.className = 'rigTabs';
     ED = { list, props, gui, acts, top, actsHead, bottom, strip, zoneKey: null };
+    // the VFX pane: particle effect shaders, their settings and animation keys (rig/vfxPanel.js)
+    if (!globalThis.__rigVfxPanel) {
+      try {
+        globalThis.__rigVfxPanel = mountVfxPanel({ host: ED.top, storage: opts.storage });
+      } catch (e) {
+        console.warn('rig: the VFX pane not made', e);
+      }
+    }
+    // the Rig events pane: a rig item’s animations and the events that trigger them (rig/rigEventsPanel.js)
+    if (!globalThis.__rigEventsPanel) {
+      try {
+        import('./rigEventsPanel.js').then(({ mountRigEventsPanel }) => {
+          globalThis.__rigEventsPanel = mountRigEventsPanel({ host: ED.top, storage: opts.storage });
+        }).catch((e) => console.warn('rig: the events pane not made', e));
+      } catch (e) {
+        console.warn('rig: the events pane not made', e);
+      }
+    }
+    // the Rig workbench: the same sections for every kind (rig/rigWorkbenchPanel.js, FEAT-170…)
+    if (!globalThis.__rigWorkbenchPanel) {
+      import('./rigWorkbenchPanel.js').then(({ mountRigWorkbenchPanel }) => {
+        globalThis.__rigWorkbenchPanel = mountRigWorkbenchPanel({
+          host: ED.top,
+          storage: opts.storage,
+          onView: (v) => { zonesByHand = !!v.zones; showHitZones(); },
+        });
+      }).catch((e) => console.warn('rig: the workbench pane not made', e));
+    }
+    // the multi-frame overlay pane: several moments of a piece clip in one picture (rig/overlayPanel.js)
+    if (!globalThis.__rigOverlayPanel) {
+      import('./overlayPanel.js').then(({ mountFrameOverlayPanel }) => {
+        globalThis.__rigOverlayPanel = mountFrameOverlayPanel({ host: ED.top, storage: opts.storage });
+      }).catch((e) => console.warn('rig: the overlay pane not made', e));
+    }
+    // the text & speech pane: text lines with text-to-speech, voice type / tone / speed from the emotion (audio/speechPanel.js)
+    if (!globalThis.__rigSpeechPanel) {
+      import('../audio/speechPanel.js').then(({ mountSpeechPanel }) => {
+        globalThis.__rigSpeechPanel = mountSpeechPanel({ host: ED.top, storage: opts.storage });
+      }).catch((e) => console.warn('rig: the speech pane not made', e));
+    }
     // (a hit on the figure picks its zone in the select: the list follows)
     ED.timer = setInterval(() => {
       if (!shown || !ED.zoneSel || ED.zoneSel.value === ED.zoneKey) return;
@@ -636,7 +678,7 @@ export function mountRig(root, opts = {}) {
   scene.fog = new THREE.Fog('#9fa3a8', 22, 80);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 250);
   // (the stages' one orbit: the Groups' and the Objects' move as this does, render/stageControls.js)
-  const controls = stageOrbit(camera, renderer.domElement, { min: 1, max: 45 });
+  const controls = stageOrbit(camera, renderer.domElement, { min: 1, max: 300 });
   camera.position.set(4.4, 2.5, 6.6);
   controls.target.set(-0.7, 0.95, 0.3);
   {
@@ -752,6 +794,7 @@ export function mountRig(root, opts = {}) {
       f.zones.forEach((m) => (m.userData.enemy = this));
       f.onRelease = (p) => throwGrenade(p.toArray(), aimVel(p.toArray(), aheadOf(this)));
       f.onFlashRelease = (p) => throwGrenade(p.toArray(), aimVel(p.toArray(), aheadOf(this)), 'flash');
+      f.onShurikenRelease = (p) => throwShuriken(p.toArray(), aheadOf(this));
       f.onFinished = (name) => name === 'pickup' && f.reequip(['rifle']);
       applyGear(f, this.skill, this.kit);
       if (this.kit) f.setLoadout(this.kit); // (the Loadout panel's: what he carries, drawn)
@@ -1089,6 +1132,31 @@ export function mountRig(root, opts = {}) {
     m.position.set(...from);
     scene.add(m);
     nades.push({ m, v: V(vel), fuse: isFlash ? 1.5 : 2.5, flash: isFlash });
+  }
+  /** A shuriken thrown in the stage: a spinning steel star, 22 m/s off his hand to the point 9 m ahead;
+   *  it sticks where it lands (into the ground or a man within range). */
+  const stars = [];
+  function throwShuriken(from, to) {
+    const m = weaponModel('shuriken');
+    const g = m ?? new THREE.Group();
+    g.position.set(...from);
+    scene.add(g);
+    const dir = new THREE.Vector3(to[0] - from[0], (to[1] ?? 1.2) - from[1], to[2] - from[2]).normalize();
+    stars.push({ m: g, v: dir.multiplyScalar(22), t: 0 });
+  }
+  function stepShurikens(dt) {
+    for (let i = stars.length - 1; i >= 0; i--) {
+      const s = stars[i];
+      s.t += dt;
+      s.m.position.addScaledVector(s.v, dt);
+      s.m.rotation.z += dt * 28;
+      s.v.y -= 9.81 * dt;
+      if (s.m.position.y <= 0.05 || s.t > 2) {
+        s.m.position.y = Math.max(0.02, s.m.position.y);
+        scene.remove(s.m);
+        stars.splice(i, 1);
+      }
+    }
   }
   const puffTex = (() => {
     const c = document.createElement('canvas');
@@ -4162,6 +4230,7 @@ export function mountRig(root, opts = {}) {
     }));
     physics.step(dt);
     stepGrenades(dt);
+    stepShurikens(dt);
   }
   function frame() {
     clock.update();

@@ -57,6 +57,28 @@ async function libraryObject(api, object) {
   return { P, id };
 }
 const brief = (E) => (E ? { id: E.id, name: E.name, source: E.source, ...(E.shape?.size ? { size: E.shape.size.map((v) => +(+v).toFixed(2)) } : {}) } : null);
+/**
+ * A model just imported whole (a photo, a point cloud): propose how it splits into pieces from
+ * what it is (objects/pieces.js proposePieces: names, materials, connected parts), kept on the
+ * object (its pieces and tags) so the editor shows them in the hierarchy and exploded.
+ */
+async function proposeOnImport(P, entry) {
+  try {
+    const { loadDesign } = await import('../objects/library.js');
+    const { proposePieces } = await import('../objects/pieces.js');
+    const { normalizeEntry } = await import('../models/modelLibrary.js');
+    const D = await loadDesign(P.store, entry.id);
+    if (!D?.mesh) return null;
+    const r = proposePieces(entry, D.mesh);
+    const E = normalizeEntry({ ...entry, pieces: r.pieces, tags: [...new Set([...(entry.tags ?? []), ...r.tags])] });
+    await P.store.save(E);
+    if (P.doc?.().entry?.id === entry.id) await P.select?.(entry.id);
+    return r;
+  } catch (e) {
+    console.warn('propose pieces', e);
+    return null;
+  }
+}
 
 export const generateMethods = {
   async modelFromPhoto(a) {
@@ -65,9 +87,11 @@ export const generateMethods = {
     if (!P.modelFromPhoto) throw new Error('This editor’s 📦 Objects has no photo-to-model.');
     const file = await mediaFile(a.image, { name: nameOf(a, 'photo'), mime: a.mime, what: 'image' });
     const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null });
+    const prop = r.entry ? await proposeOnImport(P, r.entry) : null;
     return {
-      summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); in the 📦 Objects library, open there. placeObject { object: "${r.entry?.name}" } puts it in the world.`,
+      summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); in the 📦 Objects library, open there. placeObject { object: "${r.entry?.name}" } puts it in the world.${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}${prop.tags.length ? ` (tags: ${prop.tags.join(', ')})` : ''}; edit or explode them in 📦 Objects (setObjectPieces, promotePiece).` : ''}`,
       object: brief(r.entry),
+      ...(prop ? { pieces: prop.pieces.map((p) => ({ name: p.name, material: p.material ?? null, tags: p.tags ?? [] })), tags: prop.tags } : {}),
       seconds: r.seconds,
       background: r.how,
     };
@@ -79,9 +103,11 @@ export const generateMethods = {
     if (!/\.[a-z0-9]+$/i.test(file.name)) throw new Error('cloud: its file name with the extension (name: "scan.ply"; PLY, XYZ, PTS, TXT, CSV).');
     const E = await P.importCloud(file, { throws: true, res: a.cell ?? null });
     if (!E) throw new Error('Nothing was made from it.');
+    const prop = await proposeOnImport(P, E);
     return {
-      summary: `${E.name}: ${E.stats ? `${E.stats.points.toLocaleString()} points → ${E.stats.tris.toLocaleString()} faces` : 'imported'}; in the 📦 Objects library, open there. placeObject { object: "${E.name}" } puts it in the world.`,
+      summary: `${E.name}: ${E.stats ? `${E.stats.points.toLocaleString()} points → ${E.stats.tris.toLocaleString()} faces` : 'imported'}; in the 📦 Objects library, open there. placeObject { object: "${E.name}" } puts it in the world.${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}; edit or explode them in 📦 Objects.` : ''}`,
       object: brief(E),
+      ...(prop ? { pieces: prop.pieces.map((p) => ({ name: p.name, material: p.material ?? null, tags: p.tags ?? [] })), tags: prop.tags } : {}),
     };
   },
   async saveObjectToProject(a = {}) {

@@ -2082,7 +2082,8 @@ tactics' cards; the Rig's Agent section has **👥 Groups: squads…** to come h
   **👥 Open the group in Groups**.
 - **Play** runs them (the world's AIs, as above). Every member carries the group's name (`group`).
 - **The Story** names a group: a choice's condition **A group (👥 Groups)**: `{ group: 'Guard patrol',
-  state: 'down' | 'seen' | 'fled', count? }` (story/story.js `groupState`, fed by story/runner.js).
+  state: 'dead' | 'down' | 'asleep' | 'alerted' | 'seen' | 'fled' | 'joined' | 'alive', count? }`
+  (story/story.js `groupState`, fed by story/runner.js; the agent statuses, one list: `story/agentStatus.js`).
 - **Saved scenes** keep the group by its id with a copy of its definition, its agents' own in it
   (`params.groupId`, `params.def`): the scene loads without the library.
 - `?mode=groups&group=<id>` opens the module on a group.
@@ -2138,6 +2139,8 @@ file, a scan or a photo: src/objects/panel.js `openNewObject`), **Duplicate**, *
 (`fireEditor.object`) and shown in the bar. Edit world's model library overlay has **📦 Objects…**
 (the module) and a **📦** on each of your models (it opens there); its *Place* and *Edit* work as
 before.
+
+**LOD (levels of detail)** (objects/lod.js, Objects › **LOD**): an object can keep simpler mesh files (`lod1.glb`, `lod2.glb`, …) with `entry.lod = { thresholds, levels }`. **Generate** makes two levels by vertex clustering (about 50% and 20% of the faces, regions kept); **Preview** buttons show each level on the stage; each threshold is the screen size in pixels of the object's radius where that level takes over. The world renderer (render/statue.js `applyLod`) loads a level when needed and switches by that screen size, using `render/lod.js` (`pickLevel`). Collision, shape, hit zones, pieces, rig and physics stay those of the full model. Editing the mesh drops old LOD levels; make them again in LOD. Library files carry the entry's LOD data and files.
 
 **Creatures as objects** (src/objects/creatures.js). File › **Open…** › *yours* (and the picker's **🐾
 Creatures: dogs, animals, a human…**) lists, after your objects and read-only, every dog breed, every animal
@@ -2377,9 +2380,11 @@ regions, welded; `centreOnBase`). Tests: test/riggedObjects.test.js.
   went through it.
   Saved with the agent (ai/agents.js `props`, a human's), handed to his man in a squad (models/squad.js,
   the scene's man `props`) and carried in the world by his full figure (render/enemies.js).
-- **The Story**: a choice's condition **An object (📦 Objects)**: `{ object: 'Strongbox', state:
-  'present' | 'burning' | 'destroyed' }` (story/story.js `objectState`, fed by story/runner.js: the
-  placed objects of that name, their voxels, those alight, destroyed when under half are left). Its
+- **The Story**: a choice's condition **An object (📦 Objects) or an item**: `{ object: 'Strongbox',
+  state: 'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }` (story/story.js `objectState`,
+  fed by story/runner.js: the placed objects of that name, their voxels, those alight, destroyed when
+  under half are left, removed when taken out of the world (`removed`), and the world's pickups (a key,
+  an extinguisher, a hose reel) by their id, type, key or label: there, or picked up once taken). Its
   actions (story/objectActions.js; on a choice in the Story page: *Then put an object there*, *…at x,
   y, z* (or *player*), *…turned*, *…its tag*, *Then take objects out*): `{ spawnObject: id or name, at:
   [x, y, z] | [x, z] | 'player', rot, tag }` builds it in the running world as Edit world places it (y
@@ -2512,9 +2517,22 @@ by a dog, a crash, a door opened, the phoenix freed, a place reached…), so man
 (name or unit); a place reached; a time in the node; a flag or a counter; or all / any / not of these
 (JSON). The city's events can be waited on too (a riot started or dispersed, the police line
 formed, an arrest, you among the arrested, a burglary, the police called, a shop smashed or
-looted, tear gas). A choice sets flags and counters, and loads the next scene (and its place),
+looted, tear gas). **Characters and objects**: a choice can test a character of the world by his
+name, label or unit (`{ agent: 'Gate guard', state: 'dead' | 'down' | 'asleep' | 'alive' | 'alerted' | 'fled' | 'joined' }`,
+  read from the world now: story.js `agentState`; the statuses are defined once in `story/agentStatus.js`
+  (`dead`, `down` (wounded, knocked out, thrown, crawling), `asleep` (a man, a dog or an animal), `alerted`,
+  `fled`, `joined`, `alive`) and read there by the face rig (`operator/faceAnim.js`: a sleeper's shut lids,
+  a down man's pain) and the plain figure (`render/enemies.js`: lying asleep, the sleep and down mood lights)), or that you have talked to him
+(`{ met: 'Gate guard' }`: a talk with him ended, by his name or unit, kept on the run and its path as
+`run.met`); `{ object: 'Crate', state: 'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }`
+tests an object of the 📦 Objects library or an item (a key, an extinguisher, a hose reel: by its id,
+type, key or label, part of it too), `{ group }` a group of the 👥 Groups library. The side panel has a field
+for each (*When*: *A character*, *Talked to a character*). A choice sets flags and counters, and loads the next scene (and its place),
 shows a message, or starts a riot in the city (`riot: { size }`: main.js starts it once the city
-is there), or has the view ride with what is in the air (*Then follow*: `followCam: { target }`, your
+is there), or sets a character's attitude (*Then set a character's attitude*: `agent` and `attitude`, `join`,
+`pass`, `alarm` or `attack`, on each living character it names, as a reply's attitude does:
+dialogue.js `applyAttitude`, its world events news like the dialogue's), or puts an object of the
+📦 Objects library there or takes one out (`spawnObject`, `removeObject`), or has the view ride with what is in the air (*Then follow*: `followCam: { target }`, your
 next shot by the bullet cam, the nearest thing in the air, a grenade, a rocket, an arrow, a drone:
 cinema/followCam.js, PLAN3 CV), or sends you or an agent to train at a place (*Then train*: the place,
 who, where, within how far, the disciplines, the nodes he came for, the master: `train: { … }`, ai/training.js
@@ -2559,7 +2577,8 @@ own hand-over leaves you (the office raid's lab, the spell hall).
 A story keeps its **conversations** (story/dialogue.js): dialogue trees of lines (said by him, by
 you or a narrator) and under each line the player's **replies**, each leading on to another line or
 ending the conversation there. A reply can be shown only when its condition holds (a flag, a counter
-such as gold ≥ 5, an item, a reply said before, or all / any / not of these) and has effects: flags
+such as gold ≥ 5, an item, a reply said before, a conversation ended (`talked`), that you talked to a
+character (`met`), or all / any / not of these) and has effects: flags
 and counters set in the story's run (for its choices to test), an item he gives (and the flag
 has_<item>), a place he tells of (knows_<place>) and **his attitude**: *join* (his side becomes yours),
 *pass* (neutral: he lets you by), *alarm* (he runs to look and the alarm sounds), *attack* (he takes

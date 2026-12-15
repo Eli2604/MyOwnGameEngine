@@ -113,9 +113,10 @@ export class PhoenixRig {
     if (v) {
       this.hidden = new Set();
       this.hideRange();
-      this.cam = { p: this.camera.position.clone(), t: this.controls.target.clone() };
+      this.cam = { p: this.camera.position.clone(), t: this.controls.target.clone(), max: this.controls.maxDistance };
       this.camera.position.set(4.6, 2.7, 5.6);
       this.controls.target.set(0, 1.7, 0);
+      this.controls.maxDistance = 600; // (it flies off: the view can be pulled back after it, FEAT-178)
       if (build) build.style.visibility = 'hidden';
       this.setDusk(this.dusk);
     } else {
@@ -125,6 +126,7 @@ export class PhoenixRig {
       if (this.cam) {
         this.camera.position.copy(this.cam.p);
         this.controls.target.copy(this.cam.t);
+        this.controls.maxDistance = this.cam.max;
       }
       if (build) build.style.visibility = '';
     }

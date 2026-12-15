@@ -32,7 +32,10 @@
  *                                      onChange(G), place(G), preview: { play, pause, reset, threat } });
  *   P.select(id); P.section('formation'); P.group(); P.reload();
  */
-import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon } from '../ai/groups.js';
+import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../ai/groups.js';
+import { ARCHETYPE_KEYS, SCULPT_KEYS } from '../ai/archetypes.js';
+import { CUE_SOUNDS } from '../audio/cues.js';
+import { VOCALS } from '../audio/voice.js';
 import { KINDS, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../ai/agents.js';
 import { SQUAD_TREE } from '../ai/squadSkills.js';
 import { MORALE_CAUSES } from '../ai/groupMorale.js';
@@ -519,18 +522,79 @@ export function mountGroupsPanel(root, o = {}) {
     to.append(mk('p', 'hint', 'The leader (★, the first member) at the front; the others in their places behind him, turned as he is when they move.'));
   }
 
+  function drawBehaviourLayers(to) {
+    const B = G.behaviour;
+    B.layers = normalizeGroup(G).behaviour.layers;
+    to.append(mk('div', 'lab', 'Behaviour layers (stacked: the first locomotion layer on drives them; flee and morale wrap it)'));
+    B.layers.forEach((q, k) => {
+      const head = mk('div', 'row');
+      head.append(check(LAYER_LABELS[q.type] ?? BEHAVIOURS[q.type] ?? q.type, q.on, (v) => ((q.on = v), Object.assign(B, normalizeGroup(G).behaviour, { layers: B.layers }), touch(), draw()), `grpLayer-${q.type}`));
+      if (k > 0) head.append(btn('↑', () => { [B.layers[k - 1], B.layers[k]] = [B.layers[k], B.layers[k - 1]]; touch(); draw(); }, 'Earlier in the stack (tried first)', '', `grpLayerUp-${q.type}`));
+      if (k < B.layers.length - 1) head.append(btn('↓', () => { [B.layers[k + 1], B.layers[k]] = [B.layers[k], B.layers[k + 1]]; touch(); draw(); }, 'Later in the stack'));
+      to.append(head);
+      if (q.on) for (const [pk, [lo, hi]] of Object.entries(LAYER_PARAMS[q.type] ?? {})) to.append(slider(`${pk} — ${q.type}`, q.params[pk], lo, hi, hi > 20 ? 1 : 0.05, (v) => { const qq = G.behaviour.layers?.find((x) => x.type === q.type); if (qq) qq.params[pk] = v; touch(); }, `grpLayerParam-${q.type}-${pk}`));
+    });
+    to.append(mk('p', 'hint', 'The pick above sets the first layer. Switch layers on or off, move them in the stack, and tune each one’s numbers here.'));
+  }
+
+  function drawBehaviourRigs(to) {
+    const B = G.behaviour;
+    to.append(mk('div', 'lab', 'Rigs: per-member overrides (archetype, sculpt, coat, size, voice)'));
+    B.rigs ??= [];
+    B.rigs.forEach((r, k) => {
+      const row = mk('div', 'row');
+      const who = mk('input'); who.type = 'text'; who.value = r.who; who.dataset.id = `grpRigWho-${k}`; who.title = 'Who: all, leader, member:<index>, agent:<name>, species:<key>';
+      who.addEventListener('change', () => ((r.who = who.value.trim() || 'all'), touch(), draw()));
+      row.append(mk('span', null, `${k + 1}.`), who);
+      row.append(select([['', '—'], ...ARCHETYPE_KEYS.map((a) => [a, a])], r.archetype ?? '', (v) => ((v ? (r.archetype = v) : delete r.archetype), touch(), draw()), `grpRigArch-${k}`));
+      row.append(select([['', '—'], ...SCULPT_KEYS.map((a) => [a, a])], r.sculpt ?? '', (v) => ((v ? (r.sculpt = v) : delete r.sculpt), touch(), draw()), `grpRigSculpt-${k}`));
+      row.append(btn('✕', () => (B.rigs.splice(k, 1), touch(), draw()), 'Take the rig override out'));
+      to.append(row);
+      to.append(slider('Size (×)', r.size ?? 1, 0.2, 3, 0.05, (v) => ((r.size = v), touch()), `grpRigSize-${k}`));
+      const coat = mk('input'); coat.type = 'text'; coat.value = r.coat ?? ''; coat.placeholder = 'coat (animals)'; coat.dataset.id = `grpRigCoat-${k}`;
+      coat.addEventListener('change', () => ((r.coat = coat.value.trim() || undefined), touch(), draw()));
+      to.append(field('Coat', coat));
+    });
+    to.append(btn('+ Rig override', () => (B.rigs.push({ who: 'all' }), touch(), draw()), 'An override for the members it names', '', 'grpRigAdd'));
+    to.append(mk('p', 'hint', 'Who: all / leader / member:<index> / agent:<name> / species:<key>. Later rows win.'));
+  }
+
+  function drawBehaviourCues(to) {
+    const B = G.behaviour;
+    to.append(mk('div', 'lab', 'Sounds and speeches (cue rules)'));
+    B.cues ??= [];
+    B.cues.forEach((c, k) => {
+      const row = mk('div', 'row');
+      row.append(check(c.kind === 'speech' ? (c.text ?? 'line') : (c.id ?? c.kind), c.on !== false, (v) => ((c.on = v), touch()), `grpCueOn-${k}`));
+      row.append(select([['start', 'When it starts'], ['alarm', 'Alarmed'], ['calm', 'Calm again'], ['halt', 'At a halt'], ['moveOn', 'Moves on']], c.event, (v) => ((c.event = v), touch(), draw()), `grpCueEvent-${k}`));
+      row.append(select([['sound', 'Sound'], ['vocal', 'Vocal'], ['speech', 'Speech line']], c.kind, (v) => ((c.kind = v), touch(), draw()), `grpCueKind-${k}`));
+      if (c.kind === 'sound') row.append(select(Object.keys(CUE_SOUNDS).map((s) => [s, CUE_SOUNDS[s].label]), c.id ?? 'thump', (v) => ((c.id = v), touch()), `grpCueSound-${k}`));
+      else if (c.kind === 'vocal') row.append(select(VOCALS.map((s) => [s, s]), c.id ?? 'shout', (v) => ((c.id = v), touch()), `grpCueVocal-${k}`));
+      else { const t = mk('input'); t.type = 'text'; t.value = c.text ?? ''; t.placeholder = 'The line spoken'; t.dataset.id = `grpCueText-${k}`; t.addEventListener('change', () => ((c.text = t.value), touch())); row.append(t); }
+      row.append(select([['leader', 'The leader'], ['random', 'One at random'], ['all', 'All of them']], c.who ?? 'leader', (v) => ((c.who = v), touch()), `grpCueWho-${k}`));
+      row.append(slider('Volume', c.volume ?? 1, 0, 2, 0.05, (v) => ((c.volume = v), touch()), `grpCueVol-${k}`));
+      row.append(btn('✕', () => (B.cues.splice(k, 1), touch(), draw()), 'Take the cue rule out'));
+      to.append(row);
+    });
+    to.append(btn('+ Cue rule', () => (B.cues.push({ event: 'alarm', kind: 'sound', id: 'thump', who: 'leader', on: true, volume: 1 }), touch(), draw()), 'When something happens, a sound, a vocal or a line', '', 'grpCueAdd'));
+    to.append(mk('p', 'hint', 'Fired in the preview and in Play when the moment comes (alarm, calm, halt, moving on).'));
+  }
+
   function drawBehaviour(to) {
     const B = G.behaviour;
-    to.append(field('Behaviour', select(Object.entries(BEHAVIOURS), B.mode, (v) => ((B.mode = v), touch(), draw()), 'grpMode')));
-    to.append(check('Follow the leader', B.follow, (v) => ((B.follow = v), touch()), 'grpFollow'));
-    to.append(check('Flee from threats', B.flee.on, (v) => ((B.flee.on = v), touch(), draw()), 'grpFlee'));
+    to.append(field('Behaviour', select(Object.entries(BEHAVIOURS), B.mode, (v) => ((B.mode = v), B.layers = layersForMode(v, B), Object.assign(B, normalizeGroup(G).behaviour), touch(), draw()), 'grpMode')));
+    drawBehaviourLayers(to);
+    drawBehaviourRigs(to);
+    drawBehaviourCues(to);
+    to.append(check('Follow the leader', B.follow, (v) => { B.follow = v; const q = B.layers?.find((x) => x.type === 'follow'); if (q) q.on = v; touch(); }, 'grpFollow'));
+    to.append(check('Flee from threats', B.flee.on, (v) => { B.flee.on = v; const q = B.layers?.find((x) => x.type === 'flee'); if (q) q.on = v; touch(); draw(); }, 'grpFlee'));
     if (B.flee.on) {
-      to.append(slider('Flee: alarmed at (m)', B.flee.at, 1, 120, 1, (v) => ((B.flee.at = v), touch())));
-      to.append(slider('Flee: calm again at (m)', B.flee.to, 2, 200, 1, (v) => ((B.flee.to = v), touch())));
+      to.append(slider('Flee: alarmed at (m)', B.flee.at, 1, 120, 1, (v) => { B.flee.at = v; const q = B.layers?.find((x) => x.type === 'flee'); if (q) q.params.at = v; touch(); }));
+      to.append(slider('Flee: calm again at (m)', B.flee.to, 2, 200, 1, (v) => { B.flee.to = v; const q = B.layers?.find((x) => x.type === 'flee'); if (q) q.params.to = v; touch(); }));
     }
     // its morale (ai/groupMorale.js): what brings it down, where it breaks and flees, where it rallies
     const Mo = B.morale;
-    to.append(check('Morale (they break and flee when it falls)', Mo.on, (v) => ((Mo.on = v), touch(), draw()), 'grpMorale'));
+    to.append(check('Morale (they break and flee when it falls)', Mo.on, (v) => { Mo.on = v; const q = B.layers?.find((x) => x.type === 'morale'); if (q) q.on = v; touch(); draw(); }, 'grpMorale'));
     if (Mo.on) {
       const pc = (v) => Math.round(v * 100);
       to.append(slider('Morale at the start (%)', pc(Mo.start), 5, 100, 5, (v) => ((Mo.start = v / 100), touch()), 'grpMoraleStart'));
@@ -592,13 +656,13 @@ export function mountGroupsPanel(root, o = {}) {
     }
     if (B.mode === 'flock') {
       to.append(mk('div', 'lab', 'Flocking'));
-      for (const [k, label] of [['separation', 'Separation'], ['alignment', 'Alignment'], ['cohesion', 'Cohesion'], ['wander', 'Wander (towards a target in the home area)']]) to.append(slider(label, B.flock[k], 0, 3, 0.05, (v) => ((B.flock[k] = v), touch()), `grpFlock-${k}`));
-      to.append(slider('Speed (m/s)', B.flock.speed, 0.2, 20, 0.1, (v) => ((B.flock.speed = v), touch())));
+      for (const [k, label] of [['separation', 'Separation'], ['alignment', 'Alignment'], ['cohesion', 'Cohesion'], ['wander', 'Wander (towards a target in the home area)']]) to.append(slider(label, B.flock[k], 0, 3, 0.05, (v) => { B.flock[k] = v; const q = B.layers?.find((x) => x.type === 'flock'); if (q) q.params[k] = v; touch(); }, `grpFlock-${k}`));
+      to.append(slider('Speed (m/s)', B.flock.speed, 0.2, 20, 0.1, (v) => { B.flock.speed = v; const q = B.layers?.find((x) => x.type === 'flock'); if (q) q.params.speed = v; touch(); }));
     }
     if (B.mode === 'graze' || B.mode === 'follow') {
       to.append(mk('div', 'lab', B.mode === 'graze' ? 'Grazing and moving on' : 'The leader wanders'));
-      to.append(slider('Move on after (s)', B.graze.moveOn, 2, 300, 1, (v) => ((B.graze.moveOn = v), touch())));
-      if (B.mode === 'graze') to.append(slider('Grazing pace (m/s)', B.graze.speed, 0.05, 3, 0.05, (v) => ((B.graze.speed = v), touch())));
+      to.append(slider('Move on after (s)', B.graze.moveOn, 2, 300, 1, (v) => { B.graze.moveOn = v; const q = B.layers?.find((x) => x.type === 'graze'); if (q) q.params.moveOn = v; touch(); }));
+      if (B.mode === 'graze') to.append(slider('Grazing pace (m/s)', B.graze.speed, 0.05, 3, 0.05, (v) => { B.graze.speed = v; const q = B.layers?.find((x) => x.type === 'graze'); if (q) q.params.speed = v; touch(); }));
     }
   }
 

@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { installFakeDom } from './fakeDom.js';
 import { TOOLS, TOOL_NAMES, mcpTools, ollamaTools, checkArgs, helpTopics, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool } from '../src/editor/assistantTools.js';
-import { chatLoop, ollamaModels, localBase, resultText } from '../src/editor/assistantOllama.js';
+import { chatLoop, ollamaModels, localBase, resultText, resultImage } from '../src/editor/assistantOllama.js';
 
 // The AI assistant (PLAN3 FM): its tool table (src/editor/assistantTools.js), done in the
 // page through the editor's own commands and undo (src/editor/assistantApi.js), the Ollama tool loop
@@ -316,6 +316,19 @@ test('the Ollama loop: tool calls done and fed back until it answers (a mocked O
   assert.throws(() => localBase('http://example.com:11434'), /only to a model on this machine/);
   assert.equal(localBase('http://localhost:11434/'), 'http://localhost:11434');
   assert.match(resultText({ image: 'data:image/jpeg;base64,AAAA', width: 8, height: 6 }), /a picture, 8×6/);
+  assert.equal(resultImage({ image: 'data:image/jpeg;base64,AAAA' }), 'data:image/jpeg;base64,AAAA');
+  assert.equal(resultImage({ image: 'AAAA' }), null);
+  // (a picture in a tool result goes to the model as an image: the loop keeps the base64 beside its text)
+  const sent2 = [];
+  const replies2 = [
+    { message: { role: 'assistant', content: '', tool_calls: [{ function: { name: 'objectPicture', arguments: {} } }] } },
+    { message: { role: 'assistant', content: 'seen' } },
+  ];
+  const fetch2 = async (url, init) => (sent2.push(JSON.parse(init.body)), { ok: true, json: async () => replies2.shift() });
+  await chatLoop({ model: 'vision', messages: [{ role: 'user', content: 'snap' }], tools: [], fetch: fetch2, call: async () => ({ image: 'data:image/jpeg;base64,QUJD', width: 8, height: 6 }) });
+  const toolMsg = sent2[1].messages.find((m) => m.role === 'tool');
+  assert.deepEqual(toolMsg.images, ['QUJD']);
+  assert.match(toolMsg.content, /a picture, 8×6/);
 });
 
 /** The bridge run as an MCP client runs it, a fake editor page connected to it. */

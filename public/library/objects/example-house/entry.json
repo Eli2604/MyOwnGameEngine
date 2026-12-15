@@ -1,0 +1,517 @@
+{
+ "id": "example-house",
+ "name": "House",
+ "tags": [
+  "house",
+  "building",
+  "timber",
+  "rigged"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 20172
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Walls",
+   "color": "#d7c7a5",
+   "material": "plaster",
+   "phys": {
+    "role": "wall",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   }
+  },
+  {
+   "name": "object / Roof",
+   "color": "#8b3f2c",
+   "material": "ceramic",
+   "phys": {
+    "role": "roof",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   }
+  },
+  {
+   "name": "object / Door",
+   "color": "#6b4526",
+   "material": "oak",
+   "phys": {
+    "role": "door",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   }
+  },
+  {
+   "name": "object / Windows",
+   "color": "#8db6c6",
+   "material": "glass",
+   "phys": {
+    "role": "window",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak"
+   }
+  },
+  {
+   "name": "object / Chimney",
+   "color": "#9b958b",
+   "material": "brick",
+   "phys": {
+    "role": "wall",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   }
+  },
+  {
+   "name": "object / Timber",
+   "color": "#5a412b",
+   "material": "oak",
+   "phys": {
+    "role": "wall",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   }
+  },
+  {
+   "name": "object / Floor",
+   "color": "#a18562",
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   }
+  }
+ ],
+ "kg": 42000,
+ "shape": {
+  "min": [
+   -4.449999809265137,
+   0,
+   -3.299999952316284
+  ],
+  "max": [
+   4.449999809265137,
+   6.480000019073486,
+   3.299999952316284
+  ],
+  "size": [
+   8.899999618530273,
+   6.480000066757203,
+   6.599999904632568
+  ],
+  "cell": 0.25,
+  "origin": [
+   -4.5,
+   -0.009999990463256836,
+   -3.375
+  ],
+  "n": [
+   36,
+   26,
+   27
+  ],
+  "cells": "AQAiBwIAIgeNAwBIAo0DAAEHIQECAAEHIQECACIBAwAhAQIAIgECACIBAwAhAQMAIQECACIBAwAhAQMAIQECACIBAwAhAQEAAQIBACEBJQKNAwABByEBAgABBwEBHwcBAQMAIQEDACEBAwAhAQMAIQEDACEBAgAiAQIAIgECACIBAwAhAQIAIgEDACEBAQABAgEAIQFJAukCAAEHIQECAAEHAQEfBwEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEBAAECAQAhAQICIgBJAsUCAAEHIQECAAEHAQEfBwEBAwAhAQMAIQEDACEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAgAgAQEGAQECACABAQYBAQMAHwEBBgEBAgAiAQMAIQEBAAECAQAhAQICIgACAiIASQKhAgAiAQIAAQcBAR8HAQEDACEBAwAhAQMAIQEDAB8BAQYBAQMAHwEBBgEBAgAgAQEGAQECACABAQYBAQIAIAEBBgEBAwAfAQEGAQECACIBAwAhAQEAAQIBACEBAgIiAAICIgACAiIAJQKhAgABByEBAgABBwEBHwcBAQMAIQEDACEBAwAhAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAIQEDACEBAQABAgEAIQECAiIAAgIiAAICIgBJAv0BAAEHIQECAAIBHwcBAQMAIQEDACEBAwAhAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAIQEDACEBAQABAgEAIQECAiIAAgIiAAICIgACAiIASQLZAQAiAQIAAQcBAR8HAQECACIBAwAhAQMAIQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDACEBAwAhAQEAAQIBACEBAgIiAAICIgACAiIAAgIiAAICIgAlAtkBAAEHIQECAAEHAQEfBwEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEBAAECAQAhAQICIgACAiIAAgIiAAICIgACAiIASQK1AQAiAQIAAgEeBwEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAhAQMAIQEDACEBAQABAgEAIQECAiIAAgIiAAICIgACAiIAAgIiAAICIgBJApEBACIBAgACAR4HAQYBAQIAIAEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDACEBAwAhAQMAIQEBAAECAQAhAQICIgACAiIAAgIiAAICIgACAiIAAgIiAAICIgBJAm0AAQchAQIAAQcBAR4HAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDACEBAwAhAQMAIQEBAAECAQAhAQICIgACAiIAAgIiAAICIgACAiIAAgIiAAICIgACAiIAJQJtACIBAgACAR4HAQYBAQIAIAEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDACEBAwAhAQMAIQEBAAECAQAhAQICIgACAiIAAgIiAAICIgACAiIAAgIiAAICIgACAiIASQJJAAEHIQECAAEHAQEeBwEGAQECACABAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAhAQMAIQEDACEBAQABAgEAIQECAiIAAgIiAAICIgACAiIAAgIiAAICIgACAiIAAgIiACUCbQABByEBAgABBwEBHgcBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAIQEDACEBAwAhAQEAAQIBACEBAgIiAAICIgACAiIAAgIiAAICIgACAiIAAgIiAEkCTwAFBRkAAQchAQIAAQcBAR4HAQYBAQIAIAEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDACEBAwAhAQMAIQEBAAECAQAhAQICIgACAiIAAgIGAAQFGAACAgYABAUYAAICBgAEBRgAAgIGAAQFGABJAgcABAUgAAQFIAAEBSAABQUZAAEHIQECAAEHAQEfBwEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEBAAECAQAhAQICIgACAiIAAgIGAAQFGAACAgYABAUYAAICBgAEBRgASQIHAAQFIAAEBSAABAUgAAQFIAAFBRkAAQchAQIAAQcBAR8HAQEDACEBAwAhAQMAIQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDACEBAwAhAQEAAQIBACEBAgIiAAICIgACAgYABAUYAAICBgAEBRgAAgIGAAQFGAAlAgcABAUgAAQFIAAEBSAABAUgAAQFIAAFBRkAAQchAQIAAQcBAR8HAQEDACEBAwAhAQMAIQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDACEBAwAhAQEAAQIBACEBAgIiAAICIgACAgYABAUYAAICBgAEBRgASQIHAAQFIAAEBSAABAUgAAQFIAAEBSAABQUZAAEHIQECAAEHAQEfBwEBAwAhAQMAIQEDACEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAhAQMAIQEBAAECAQAhAQICIgACAiIAAgIiAEkC/QEAAQchAQIAAQcBAR8HAQEDACEBAwAhAQMAIQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDACEBAwAhAQEAAQIBACEBAgIiAAICIgACAiIAJQKhAgABByEBAgABBwEBHwcBAQMAIQEDACEBAwAhAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAHwEBBgEBAwAfAQEGAQEDAB8BAQYBAQMAIQEDACEBAQABAgEAIQECAiIAAgIiAEkCoQIAAQchAQIAAQcBAR8HAQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQEAAQIBACEBAgIiAEkCxQIAAQchAQIAAQcBAR8HAQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQEAAQIBACEBSQLpAgABByEBAgABByEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEDACEBAwAhAQMAIQEBAAECAQAhASUCjQMAIgcCACIHjQMASAKMAwA=",
+  "count": 13796,
+  "hull": [
+   [
+    0.99827,
+    -0.05872,
+    0,
+    4.14284
+   ],
+   [
+    0,
+    -0.04407,
+    -0.99903,
+    3.14694
+   ],
+   [
+    -0.99827,
+    -0.05872,
+    0,
+    4.14284
+   ],
+   [
+    0,
+    -0.04407,
+    0.99903,
+    3.14694
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    4.45
+   ],
+   [
+    0.99907,
+    -0.04306,
+    0,
+    4.19955
+   ],
+   [
+    0.99952,
+    0,
+    0.03104,
+    4.45034
+   ],
+   [
+    0.99952,
+    0,
+    -0.03104,
+    4.45034
+   ],
+   [
+    0.01462,
+    0.79195,
+    -0.61041,
+    4.77056
+   ],
+   [
+    0,
+    0.78087,
+    -0.6247,
+    4.71645
+   ],
+   [
+    0.09632,
+    0.99535,
+    0,
+    6.2813
+   ],
+   [
+    0,
+    0.5149,
+    0.85725,
+    4.57959
+   ],
+   [
+    0.20749,
+    0.77189,
+    0.60094,
+    5.51012
+   ],
+   [
+    -0.99907,
+    -0.04306,
+    0,
+    4.19955
+   ],
+   [
+    -0.99952,
+    0,
+    0.03104,
+    4.45034
+   ],
+   [
+    -1,
+    0,
+    0,
+    4.45
+   ],
+   [
+    -0.31623,
+    0.94868,
+    0,
+    6.98547
+   ],
+   [
+    0,
+    1,
+    0,
+    6.48
+   ],
+   [
+    -0.04987,
+    0.79052,
+    -0.6104,
+    4.91902
+   ],
+   [
+    -0.59256,
+    0.62918,
+    0.50299,
+    6.37673
+   ],
+   [
+    -0.99952,
+    0,
+    -0.03104,
+    4.45034
+   ]
+  ],
+  "tris": 272
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "rig": {
+  "kind": "pivots",
+  "like": "building",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 6.5,
+  "length": 8.9,
+  "width": 6.9,
+  "body": [
+   0,
+   2.5,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "door",
+    "label": "Front door",
+    "role": "hinge",
+    "parent": "body",
+    "at": [
+     4.1,
+     0,
+     -0.52
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -1.65,
+    "max": 0,
+    "parts": [
+     "Door"
+    ]
+   }
+  ]
+ },
+ "kind": "building",
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-walls",
+   "name": "Walls",
+   "shape": "box",
+   "center": [
+    0,
+    1.7,
+    0
+   ],
+   "size": [
+    8,
+    3.4,
+    6
+   ],
+   "multiplier": 1,
+   "hp": 900,
+   "effect": "none",
+   "linkedPart": "Walls"
+  },
+  {
+   "id": "zone-roof",
+   "name": "Roof",
+   "shape": "box",
+   "center": [
+    0,
+    4.6,
+    0
+   ],
+   "size": [
+    8.7,
+    2.4,
+    6.6
+   ],
+   "multiplier": 1.2,
+   "hp": 320,
+   "effect": "none",
+   "linkedPart": "Roof"
+  },
+  {
+   "id": "zone-door",
+   "name": "Front door",
+   "shape": "box",
+   "center": [
+    4.09,
+    1.06,
+    0
+   ],
+   "size": [
+    0.2,
+    2.12,
+    1.08
+   ],
+   "multiplier": 1.6,
+   "hp": 90,
+   "effect": "break",
+   "linkedPart": "Door"
+  },
+  {
+   "id": "zone-chimney",
+   "name": "Chimney",
+   "shape": "box",
+   "center": [
+    -2.2,
+    5.2,
+    1
+   ],
+   "size": [
+    0.85,
+    2.4,
+    0.85
+   ],
+   "multiplier": 1.4,
+   "hp": 150,
+   "effect": "break",
+   "linkedPart": "Chimney"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-walls",
+   "name": "Walls",
+   "regions": [
+    0
+   ],
+   "material": "plaster",
+   "phys": {
+    "role": "wall",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof",
+   "name": "Roof",
+   "regions": [
+    1
+   ],
+   "material": "ceramic",
+   "phys": {
+    "role": "roof",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-door",
+   "name": "Door",
+   "regions": [
+    2
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "door",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-windows",
+   "name": "Windows",
+   "regions": [
+    3
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "window",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak"
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-chimney",
+   "name": "Chimney",
+   "regions": [
+    4
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "wall",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-timber",
+   "name": "Timber",
+   "regions": [
+    5
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "wall",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-floor",
+   "name": "Floor",
+   "regions": [
+    6
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal"
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-15T15:35:58.386Z"
+}

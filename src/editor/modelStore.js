@@ -95,9 +95,10 @@ export class ModelStore {
     }
     return out;
   }
-  /** Its model read from its files (an Object3D), or null without them. */
-  async model(id) {
-    const files = await this.files(id);
+  /** Its model read from its files (an Object3D), or null without them. file: one of its files (a LOD level). */
+  async model(id, file = null) {
+    let files = await this.files(id);
+    if (file) files = files.filter((f) => f.name === file);
     return files.length ? parseModel(files) : null;
   }
 

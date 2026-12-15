@@ -87,6 +87,7 @@ export const MISSILES = {
   // (the Agent tab's kit, PLAN3 EV: a crossbow's bolt; a dagger, a hand axe, a spear thrown: ai/soldier.js swordFight)
   bolt: { m: 0.08, v: 60 },
   dagger: { m: 0.4, v: 14 },
+  shuriken: { m: 0.15, v: 22 },
   handAxe: { m: 0.9, v: 13 },
   spear: { m: 1.8, v: 17 },
 };

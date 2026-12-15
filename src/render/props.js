@@ -18,6 +18,7 @@ import { ClimbGymDrawing } from './climbGym.js';
 import { OfficeDress } from './officeDress.js';
 import { colossusFigure } from './colossusFigure.js';
 import { mat } from './materials.js';
+import { tickAnimatedTextures } from './animTextures.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -211,6 +212,8 @@ export class PropsRenderer {
       }
       if (!it.r) continue;
       const lv = lod.level(it.state, it.c.x, it.c.y, it.c.z, it.r, PROP_LOD);
+      // (an object of the library switches its own mesh levels by the same screen size; objects/lod.js)
+      it.o.userData.drawing?.applyLod?.(it.state.size);
       it.o.visible = lv < 2;
       const shadow = lv === 0;
       if (shadow === it.shadow && (lod.frame - it.seen) % 120 !== 1) continue;
@@ -398,7 +401,9 @@ export class PropsRenderer {
         return colossusFigure(pr);
       case 'statueMesh': {
         // a scanned object over its voxels, losing what is blown off, sooted, glowing (render/statue.js)
-        this.drawings.push(new StatueDrawing(pr, this.world, g, this.windU));
+        const d = new StatueDrawing(pr, this.world, g, this.windU);
+        g.userData.drawing = d;
+        this.drawings.push(d);
         return g;
       }
       case 'gltf': {
@@ -510,6 +515,7 @@ export class PropsRenderer {
     }
     for (const s of this.spin) s.o.rotation.y += s.rate * dt;
     for (const d of this.drawings ?? []) d.update(dt);
+    tickAnimatedTextures(dt); // (the objects' GIF textures' frames; movies update themselves)
     this.decals?.update(dt);
     this.updateLod();
   }

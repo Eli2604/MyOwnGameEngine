@@ -43,13 +43,13 @@ export const SCRIPT_EDITS = ['createScript', 'updateScript', 'deleteScript', 'ad
 /* ------------------------------------------------------------------ checks */
 
 /** The story's condition keys (story/story.js holds) and the film's (filmScript.js holdsCond). */
-const STORY_WHEN = new Set(['event', 'match', 'count', 'reach', 'time', 'flag', 'is', 'counter', 'atLeast', 'said', 'talked', 'ended', 'item', 'object', 'state', 'group', 'all', 'any', 'not']);
+const STORY_WHEN = new Set(['event', 'match', 'count', 'reach', 'time', 'flag', 'is', 'counter', 'atLeast', 'said', 'talked', 'ended', 'item', 'object', 'state', 'group', 'agent', 'met', 'all', 'any', 'not']);
 const FILM_COND = new Set(['after', 'wait', 'saw', 'event', 'match', 'count', 'flag', 'is', 'arrived', 'time', 'all', 'any', 'not']);
 /** World events a story can wait on beyond EVENTS (objectActions.js, dialogue.js). */
 const MORE_EVENTS = ['objectSpawned', 'objectRemoved', 'objectMissing', 'joined'];
-const STORY_ACTION = new Set(['message', 'load', 'place', 'riot', 'drawbridge', 'feast', 'spawnObject', 'at', 'rot', 'tag', 'scale', 'removeObject', 'followCam', 'train', 'earthquake', 'tsunami', 'tornado', 'dustDevil', 'meteor', 'meteorShower', 'comet']);
+const STORY_ACTION = new Set(['message', 'load', 'place', 'riot', 'drawbridge', 'feast', 'spawnObject', 'at', 'rot', 'tag', 'scale', 'removeObject', 'agent', 'attitude', 'followCam', 'train', 'earthquake', 'tsunami', 'tornado', 'dustDevil', 'meteor', 'meteorShower', 'comet']);
 const REPLY_FIELDS = ['text', 'to', 'when', 'set', 'attitude', 'give', 'tell', 'crew'];
-const REPLY_WHEN = new Set(['flag', 'is', 'counter', 'atLeast', 'item', 'said', 'all', 'any', 'not']);
+const REPLY_WHEN = new Set(['flag', 'is', 'counter', 'atLeast', 'item', 'said', 'met', 'talked', 'all', 'any', 'not']);
 /** World events drawn where they happen (fireEvent gives them a pos). */
 const POSITIONED = new Set(['explosion', 'shout', 'lightSeen', 'doorOpen', 'crash', 'gateBroken', 'fireBreath', 'injured', 'killed']);
 

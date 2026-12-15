@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>World Editor · My own game engine</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./node_modules/three/build/three.module.js",
+          "three/addons/": "./node_modules/three/examples/jsm/",
+          "three/examples/jsm/": "./node_modules/three/examples/jsm/",
+          "lil-gui": "./node_modules/lil-gui/dist/lil-gui.esm.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hud">
+      <div id="title"></div>
+      <div id="desc"></div>
+      <div id="stats"></div>
+      <div id="legend" hidden>
+        <div class="bar"></div>
+        <div class="ticks"></div>
+      </div>
+    </div>
+    <div id="inspect" hidden></div>
+    <div id="toolhint"></div>
+    <div id="mask" hidden>
+      <div class="vignette"></div>
+      <div class="fog"></div>
+      <div class="heat"></div>
+      <div class="tic" hidden>THERMAL IMAGING CAMERA</div>
+      <canvas id="maskCanvas"></canvas>
+      <div class="burn"></div>
+      <div class="crosshair"></div>
+      <div id="maskHud"></div>
+    </div>
+    <div id="walkStart" hidden></div>
+    <div id="walkDown" hidden></div>
+    <div id="loading" role="progressbar"><div class="ld-box"><div class="ld-title">Loading</div><div class="ld-step">Building the world</div><div class="ld-bar"><i style="width: 30%"></i></div></div></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

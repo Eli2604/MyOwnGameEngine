@@ -29,6 +29,25 @@ if (!text) {
   process.exit(2);
 }
 
+const ROLES = ['coding', 'test', 'review', 'general', 'editor', 'objects', 'generation', 'animation', 'annotations', 'strong', 'context', 'implementation', 'research', 'browser', 'hosting'];
+const ROLE_ALIASES = {
+  codebase: 'context',
+  'codebase-context': 'context',
+  code: 'implementation',
+  implement: 'implementation',
+  'browser-use': 'browser',
+  browseruse: 'browser',
+  deploy: 'hosting',
+  publish: 'hosting',
+  docs: 'research',
+  web: 'research',
+};
+const normalizeRole = (role) => {
+  const raw = String(role ?? 'general').trim().toLowerCase();
+  const mapped = ROLE_ALIASES[raw] ?? raw;
+  return ROLES.includes(mapped) ? mapped : 'general';
+};
+
 function fallback() {
   const lower = text.toLowerCase();
   let role = 'general';
@@ -36,6 +55,18 @@ function fallback() {
   let engine = null;
   if (/\b(test|failing|jest|node:test|npm test|bug|fix)\b/.test(lower)) {
     role = 'test'; intent = 'fix-test';
+  } else if (/\b(deploy\w*|hosting|host\b|publish\w*|vercel|netlify|github pages|release)\b/.test(lower)) {
+    role = 'hosting'; intent = 'hosting';
+  } else if (/\b(research\w*|look up|search (the )?(web|docs)|documentation|latest version|compare)\b/.test(lower)) {
+    role = 'research'; intent = 'research';
+  } else if (/\b(browser|open the (page|site|editor)|screenshot|click|navigate to)\b/.test(lower)) {
+    role = 'browser'; intent = 'browser';
+  } else if (/\b(review|audit|check the (code|diff|changes?)|inspect the)\b/.test(lower)) {
+    role = 'review'; intent = 'review';
+  } else if (/\b(codebase|context|which file|where is|find (the )?file|read (the )?code|how does .* work)\b/.test(lower)) {
+    role = 'context'; intent = 'context';
+  } else if (/\b(implement\w*|refactor\w*|write (the )?(code|function|test))\b/.test(lower)) {
+    role = 'implementation'; intent = 'implementation';
   } else if (/\b(code|implement|refactor|source|file|function|class|component)\b/.test(lower)) {
     role = 'coding'; intent = 'code';
   }
@@ -56,39 +87,48 @@ function jsonObject(textValue) {
   try { return JSON.parse(textValue.slice(start, end + 1)); } catch { return null; }
 }
 
+const routerPrompt = `Classify and split this request into bounded subtasks. Reply with only JSON:
+{"intent":"fix-test|code|review|answer|context|implementation|research|browser|hosting|edit-world|edit-object|generate|animation|annotations|files","subtasks":[{"task":"short bounded task","role":"context|implementation|review|research|browser|hosting|coding|test|review|general|editor|objects|generation|animation|annotations|strong","engine":"scene|objects|generation|terrain|agents|groups|animation|annotations|materials|film|scripts|files|null"}]}
+Split by kind of work when the request needs several: codebase context (find and read the code), implementation (change code), review (check changes or tests), research (docs or web facts), browser use (pages and clicks), hosting (deploy or publish), plus the editor's own roles. Each subtask must be small enough for one model turn with a bounded tool set.
+Request: ${JSON.stringify(text)}`;
+
+const routerModels = routerModel ? [routerModel, ...(config.routerFallbacks ?? [])].filter(Boolean) : [];
 let route;
-try {
-  if (!routerModel) throw new Error('No routerModel in .continue/intent-router.json');
-  const r = await fetch(`${base.replace(/\/$/, '')}/api/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: routerModel,
-      stream: false,
-      format: 'json',
-      messages: [{
-        role: 'user',
-        content: `Classify and split this request into bounded subtasks. Reply with only JSON:
-{"intent":"fix-test|code|review|answer|edit-world|edit-object|generate|animation|annotations|files","subtasks":[{"task":"short bounded task","role":"coding|test|review|general|editor|objects|generation|animation|annotations|strong","engine":"scene|objects|generation|terrain|agents|groups|animation|annotations|materials|film|scripts|files|null"}]}
-Request: ${JSON.stringify(text)}`
-      }],
-    }),
-  });
-  if (!r.ok) throw new Error(`Router model answered ${r.status}`);
-  const j = await r.json();
-  route = jsonObject(j.message?.content ?? '');
-  if (!route?.subtasks?.length) throw new Error('Router model returned no subtasks');
-  route.subtasks = route.subtasks.slice(0, 6);
-} catch (e) {
+let routerError = routerModel ? null : 'No routerModel in .continue/intent-router.json';
+for (const m of routerModels) {
+  try {
+    const r = await fetch(`${base.replace(/\/$/, '')}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: m,
+        stream: false,
+        format: 'json',
+        messages: [{ role: 'user', content: routerPrompt }],
+      }),
+    });
+    if (!r.ok) throw new Error(`Router model ${m} answered ${r.status}`);
+    const j = await r.json();
+    const got = jsonObject(j.message?.content ?? '');
+    if (!got?.subtasks?.length) throw new Error(`Router model ${m} returned no subtasks`);
+    got.subtasks = got.subtasks.slice(0, 6);
+    got.routerModelUsed = m;
+    route = got;
+    break;
+  } catch (e) {
+    routerError = e.message;
+  }
+}
+if (!route) {
   route = fallback();
-  route.routerError = e.message;
+  route.routerError = routerError;
 }
 
 const taskModels = config.taskModels ?? {};
 const engineGroups = config.engineGroups ?? {};
-route.routerModel = routerModel ?? null;
+route.routerModel = route.routerModelUsed ?? routerModel ?? null;
 route.subtasks = route.subtasks.map((s) => {
-  let role = String(s.role ?? 'general');
+  let role = normalizeRole(s.role);
   let engine = s.engine && s.engine !== 'null' ? String(s.engine) : null;
   if (/generator|generate|generation/i.test(role)) role = 'generation';
   if (/porsche|photo|picture|image|3d model|trellis|generate/i.test(`${text} ${role} ${s.task}`)) {

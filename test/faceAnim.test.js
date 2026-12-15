@@ -82,6 +82,14 @@ test('the state → the expression: the worst first; an agent\'s state off the s
   assert.ok(EXPRESSIONS.shout.jaw > 0.8);
   // an agent
   assert.equal(expressionOf(faceStateOf({ dead: true, flashUntil: 10 }, 10)), 'dead');
+  // (the statuses, one list (story/agentStatus.js): asleep shows the sleeper's face, down shows pain)
+  assert.equal(faceStateOf({ anim: 'sleep' }, 0).asleep, true);
+  assert.equal(expressionOf(faceStateOf({ anim: 'sleep', hitAt: 0 }, 0.1)), 'asleep', 'asleep: neither pain nor fear shows');
+  assert.equal(expressionOf(faceStateOf({ asleep: true }, 0)), 'asleep', 'a dog or an animal asleep');
+  assert.ok(EXPRESSIONS.asleep.lid > 0.85 && EXPRESSIONS.asleep.jaw < 0.15, 'the lids shut, the jaw slack but shut');
+  assert.equal(faceStateOf({ knockedUntil: 50 }, 10).down, true);
+  assert.equal(expressionOf(faceStateOf({ down: true }, 0)), 'pain', 'down: wounded, in pain');
+  assert.equal(faceStateOf({ state: 'investigate' }, 0).alerted, true);
   assert.equal(expressionOf(faceStateOf({ flashUntil: 10 }, 10.2)), 'strain', 'firing');
   assert.equal(expressionOf(faceStateOf({ flashUntil: 10 }, 12)), 'calm', 'a while since he fired');
   assert.equal(expressionOf(faceStateOf({ state: 'flee' }, 0)), 'fear');

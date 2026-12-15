@@ -6,6 +6,9 @@ import { squadPreset, closeSquadTree } from './squadSkills.js';
 import { parkMiller } from '../sim/rng.js';
 import { DRILLS, drillSlots, ORDERS } from './formations.js';
 import { normalizeMorale } from './groupMorale.js';
+import { ARCHETYPE_KEYS, SCULPT_KEYS } from './archetypes.js';
+import { CUE_SOUNDS } from '../audio/cues.js';
+import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/groups/): named groups,
@@ -80,6 +83,133 @@ export const BEHAVIOURS = {
 };
 
 /**
+ * The general behaviour concept (the old fixed `mode` is now the first layer of a stack): a group is a
+ * stack of named layers, each switchable and none of them exclusive. The locomotion layers (the old
+ * modes) are tried in stack order and the first one switched on drives the movement; the modifier
+ * layers (flee, morale) wrap it. Each layer carries its own named parameters (LAYER_PARAMS: ranges
+ * the editor's sliders use, normalizeGroup clamps): a flocking layer's weights, a grazing layer's
+ * moveOn, a flee layer's distances, a follow/patrol layer's speed multiplier. The legacy fields
+ * (behaviour.flock, .graze, .flee, .follow, .morale.on) are kept in step with the layers (the layer
+ * wins), so old groups, scenes and readers keep working unchanged; behaviour.mode is the primary
+ * (first switched-on) locomotion layer.
+ *
+ * layersForMode(mode, behaviour): the stack a starting mode implies (the presets, the panel's mode
+ * pick): its own layer on first, then the others (off), plus follow when the old switch was on.
+ */
+export const LAYER_ORDER = [...Object.keys(BEHAVIOURS), 'flee', 'morale'];
+/** The layers' labels (the locomotion ones are the old modes'). */
+export const LAYER_LABELS = { ...Object.fromEntries(Object.entries(BEHAVIOURS).map(([k, v]) => [k, v.split(' (')[0]])), flee: 'Flee from threats', morale: 'Morale (break and flee when it falls)' };
+/** A layer's parameters, with their ranges: [min, max, default] (the editor's sliders, the clamps). */
+export const LAYER_PARAMS = {
+  flock: { separation: [0, 3, 1.5], alignment: [0, 3, 1], cohesion: [0, 3, 1], wander: [0, 3, 0.6], speed: [0.2, 20, 8] },
+  graze: { moveOn: [2, 600, 25], speed: [0.05, 3, 0.35] },
+  flee: { at: [1, 200, 18], to: [2, 400, 45] },
+  follow: { speedMult: [0.2, 3, 1] },
+  patrol: { speedMult: [0.2, 3, 1] },
+  tactics: { speedMult: [0.2, 3, 1] },
+  hold: { speedMult: [0.2, 3, 1] },
+  crew: { speedMult: [0.2, 3, 1] },
+  drill: { after: [0, 600, 3] },
+  morale: {},
+};
+const layerParamsOf = (type, B = {}) => {
+  const d = {};
+  for (const [k, [, , def]] of Object.entries(LAYER_PARAMS[type] ?? {})) d[k] = def;
+  if (type === 'flock') Object.assign(d, B.flock ?? {});
+  else if (type === 'graze') Object.assign(d, B.graze ?? {});
+  else if (type === 'flee') Object.assign(d, { at: B.flee?.at, to: B.flee?.to });
+  else if (type === 'drill') d.after = B.drill?.after ?? d.after;
+  for (const [k, [a, b, def]] of Object.entries(LAYER_PARAMS[type] ?? {})) d[k] = clamp(d[k], a, b, def);
+  return d;
+};
+/** The stack a mode starts from (its layer first and on; follow on when the old switch was on; flee/morale from their switches). */
+export function layersForMode(mode, B = {}) {
+  const primary = BEHAVIOURS[mode] ? mode : 'hold';
+  const out = [];
+  for (const type of [primary, ...LAYER_ORDER.filter((t) => t !== primary)]) {
+    const on = type === primary || (type === 'follow' && !!B.follow) || (type === 'flee' && !!B.flee?.on) || (type === 'morale' && !!B.morale?.on);
+    out.push({ type, on, params: layerParamsOf(type, B) });
+  }
+  return out;
+}
+/** The primary behaviour: the first switched-on locomotion layer of the stack (else 'hold'). */
+export function primaryModeOf(B = {}) {
+  const L = (B.layers ?? []).find((q) => q.on && BEHAVIOURS[q.type]);
+  return L?.type ?? (BEHAVIOURS[B.mode] ? B.mode : 'hold');
+}
+/** A layer of the stack by its type (null: not in it). */
+export const layerOf = (B, type) => (B?.layers ?? []).find((q) => q.type === type) ?? null;
+const normalizeLayers = (raw, B) => {
+  const seen = new Set();
+  const out = [];
+  for (const q of Array.isArray(raw) ? raw : []) {
+    if (!q || !LAYER_ORDER.includes(q.type) || seen.has(q.type)) continue;
+    seen.add(q.type);
+    const params = layerParamsOf(q.type, B);
+    for (const [k, [a, b]] of Object.entries(LAYER_PARAMS[q.type] ?? {})) if (q.params?.[k] != null) params[k] = clamp(q.params[k], a, b, params[k]);
+    out.push({ type: q.type, on: q.on !== false, params });
+  }
+  for (const type of LAYER_ORDER) if (!seen.has(type)) out.push({ type, on: false, params: layerParamsOf(type, B) });
+  return out;
+};
+
+/**
+ * Per-member rig bindings (behaviour.rigs): who a rig override applies to, and what it changes of the
+ * rig the member was designed with (ai/agents.js: archetype, sculpt; sim/animals.js: coat, size;
+ * audio/voice.js: voice). `who`: 'all', 'leader', 'member:<index>' (in memberList order), 'agent:<name>',
+ * 'species:<key>'. Later bindings win over earlier ones on the fields they set.
+ */
+export const RIG_WHOS = ['all', 'leader'];
+function normalizeRig(r) {
+  if (!r || typeof r !== 'object') return null;
+  const who = String(r.who ?? 'all');
+  if (!/^(all|leader|member:\d+|agent:.{1,40}|species:.{1,40})$/.test(who)) return null;
+  const o = { who };
+  if (ARCHETYPE_KEYS.includes(r.archetype)) o.archetype = r.archetype;
+  if (SCULPT_KEYS.includes(r.sculpt)) o.sculpt = r.sculpt;
+  if (typeof r.coat === 'string' && r.coat.trim()) o.coat = r.coat.trim().slice(0, 40);
+  if (r.size != null) o.size = clamp(r.size, 0.2, 3, 1);
+  const v = normalizeVoice(r.voice);
+  if (v) o.voice = v;
+  return Object.keys(o).length > 1 ? o : null;
+}
+/** The rig override for one member ({ index, agent, species }): the bindings matching it, merged (later wins). */
+export function rigForMember(B, ref = {}) {
+  const o = {};
+  for (const r of B?.rigs ?? []) {
+    const hit = r.who === 'all' || (r.who === 'leader' && ref.index === 0) || r.who === `member:${ref.index}` || (ref.agent && r.who === `agent:${ref.agent}`) || (ref.species && r.who === `species:${ref.species}`);
+    if (hit) Object.assign(o, r, ref.index === 0 ? {} : {});
+  }
+  const { who, ...rig } = o;
+  return Object.keys(rig).length ? rig : null;
+}
+
+/**
+ * Sound and speech cue rules (behaviour.cues): when something happens in the group's behaviour, who
+ * makes a sound (a synthesised cue of audio/cues.js, a vocal of audio/voice.js) or says a line.
+ * `event`: the group's moments (start, alarm, calm, halt at a post, moveOn to a new grazing spot);
+ * `who`: 'leader' (the first member), 'all' or 'random' (one of them, chosen when it fires);
+ * `kind`: 'sound' (id a CUE_SOUNDS key), 'vocal' (id a VOCALS kind) or 'speech' (text: the line).
+ * They fire as events ({ type: 'groupCue', cue, by }) in the preview world (ai/groupBehaviour.js)
+ * and in Play (sim/herds.js on alarm/moveOn).
+ */
+export const CUE_EVENTS = ['start', 'alarm', 'calm', 'halt', 'moveOn'];
+export const CUE_EVENT_LABELS = { start: 'When it starts', alarm: 'When alarmed (a threat comes)', calm: 'When calm again', halt: 'At a halt (a post, a rest)', moveOn: 'When it moves on (a new spot)' };
+function normalizeCueRule(c) {
+  if (!c || typeof c !== 'object') return null;
+  const event = CUE_EVENTS.includes(c.event) ? c.event : 'alarm';
+  const kind = ['sound', 'vocal', 'speech'].includes(c.kind) ? c.kind : 'sound';
+  if (kind === 'sound' && !CUE_SOUNDS[c.id]) return null;
+  if (kind === 'vocal' && !VOCALS.includes(c.id)) return null;
+  const o = { event, kind, who: ['leader', 'all', 'random'].includes(c.who) ? c.who : 'leader', on: c.on !== false, volume: clamp(c.volume, 0, 2, 1) };
+  if (kind !== 'speech') o.id = c.id;
+  if (kind === 'speech' && typeof c.text === 'string' && c.text.trim()) o.text = c.text.trim().slice(0, 120);
+  return kind !== 'speech' || o.text ? o : null;
+}
+/** The cue rules for an event (the switched-on ones, in order). */
+export const cuesForEvent = (B, event) => (B?.cues ?? []).filter((c) => c.on !== false && c.event === event);
+
+/**
  * The species a group's members may be (besides the library's agents): the animals
  * (models/animal.js SPECIES), a wolf and a sheepdog (models/dog.js BREEDS: drawn and run as dogs),
  * the great apes (models/apes.js), the schooling fish (models/seaLife.js SEA_SPECIES).
@@ -124,16 +254,11 @@ export function normalizeGroup(g = {}) {
   const fe = b.flee ?? {};
   const H = g?.home ?? {};
   const poly = (Array.isArray(H.points) ? H.points : []).filter((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map((q) => [r2(+q[0]), r2(+q[1])]);
-  return {
-    id: typeof g?.id === 'string' && g.id ? g.id.slice(0, 40) : newId(),
-    name: String(g?.name || K.label).slice(0, 40),
-    kind,
-    notes: String(g?.notes ?? '').slice(0, 500),
-    side: SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
-    unit: UNITS.includes(g?.unit) ? g.unit : 'Alpha',
-    members: (Array.isArray(g?.members) ? g.members : []).map(normalizeMember).filter(Boolean),
-    formation: { shape, spacing: clamp(F.spacing, 0.3, 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0) },
-    behaviour: {
+  // (the layer stack drives the legacy fields: a group written either way reads the same. A saved
+  // stack wins where it speaks; a field no layer carries (tactics, route, vehicle, morale beyond on)
+  // keeps its old meaning. The primary mode is the first switched-on locomotion layer)
+  const layers = normalizeLayers(Array.isArray(b.layers) && b.layers.length ? b.layers : null, b);
+  const beh = {
       mode: BEHAVIOURS[b.mode] ? b.mode : K.behaviour,
       tactics: Array.isArray(b.tactics) ? closeSquadTree(b.tactics) : units ? squadPreset('regular') : null,
       route: normalizeRoute(b.route),
@@ -144,12 +269,50 @@ export function normalizeGroup(g = {}) {
       graze: { moveOn: clamp(gr.moveOn, 2, 600, 25), speed: clamp(gr.speed, 0.05, 3, 0.35) },
       follow: typeof b.follow === 'boolean' ? b.follow : kind === 'pack' || kind === 'troop' || kind === 'patrol' || kind === 'herd',
       flee: { on: typeof fe.on === 'boolean' ? fe.on : !units, at: clamp(fe.at, 1, 200, 18), to: clamp(fe.to, 2, 400, 45) },
-      // (its morale: brought down by losses, its leader down, outnumbered, under fire, blasts; below its break point it flees: ai/groupMorale.js)
-      // (off by default for a drilled unit, a cohort, a troop of horse: its drill has its own: ai/formations.js)
       morale: normalizeMorale(b.morale, K.behaviour === 'drill'),
-      // (the drill: its first order, the next after a while, how drilled its men are: null, from their skill trees)
       drill: { order: ORDERS[b.drill?.order] ? b.drill.order : 'form', then: ORDERS[b.drill?.then] ? b.drill.then : 'advance', after: clamp(b.drill?.after, 0, 600, 3), skill: b.drill?.skill == null ? null : clamp(b.drill.skill, 0, 1, 0.6) },
-    },
+      layers: layersForMode(BEHAVIOURS[b.mode] ? b.mode : K.behaviour, b),
+      rigs: (Array.isArray(b.rigs) ? b.rigs : []).map(normalizeRig).filter(Boolean).slice(0, 32),
+      cues: (Array.isArray(b.cues) ? b.cues : []).map(normalizeCueRule).filter(Boolean).slice(0, 32),
+  };
+  // (a saved stack, where one was written, is the authority: its parameters land on the legacy
+  // fields, its switches on follow/flee/morale.on, its first locomotion layer on mode)
+  // (a saved stack is the authority where it speaks; with no saved stack the layers mirror the
+  // legacy fields, so the Behaviour section's old controls and the new layer sliders agree)
+  {
+    const sync = (t, params) => { const q = beh.layers.find((x) => x.type === t); if (q) q.params = { ...q.params, ...params }; };
+    sync('flock', { ...beh.flock });
+    sync('graze', { ...beh.graze });
+    sync('drill', { after: beh.drill.after });
+    const setOn = (t, on) => { const q = beh.layers.find((x) => x.type === t); if (q) q.on = !!on; };
+    // (no saved stack: the old switches set the layer switches; with a saved stack the block below
+    // sets the fields from the layers instead, so the two never fight)
+    if (!(Array.isArray(b.layers) && b.layers.length)) { setOn('follow', beh.follow); setOn('flee', beh.flee.on); setOn('morale', beh.morale.on); }
+    const fl = beh.layers.find((q) => q.type === 'flee');
+    if (fl) fl.params = { ...fl.params, at: beh.flee.at, to: beh.flee.to };
+  }
+  if (Array.isArray(b.layers) && b.layers.length) {
+    const stack = normalizeLayers(b.layers, b);
+    beh.layers = stack;
+    const find = (t) => stack.find((q) => q.type === t);
+    if (find('flock')) beh.flock = { ...find('flock').params };
+    if (find('graze')) beh.graze = { ...find('graze').params };
+    if (find('flee')) beh.flee = { ...beh.flee, on: !!find('flee').on, at: find('flee').params.at, to: find('flee').params.to };
+    beh.follow = !!find('follow')?.on;
+    beh.morale = { ...beh.morale, on: !!find('morale')?.on };
+    if (find('drill')) beh.drill = { ...beh.drill, after: find('drill').params.after };
+    beh.mode = primaryModeOf({ layers: stack, mode: beh.mode });
+  }
+  return {
+    id: typeof g?.id === 'string' && g.id ? g.id.slice(0, 40) : newId(),
+    name: String(g?.name || K.label).slice(0, 40),
+    kind,
+    notes: String(g?.notes ?? '').slice(0, 500),
+    side: SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
+    unit: UNITS.includes(g?.unit) ? g.unit : 'Alpha',
+    members: (Array.isArray(g?.members) ? g.members : []).map(normalizeMember).filter(Boolean),
+    formation: { shape, spacing: clamp(F.spacing, 0.3, 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0) },
+    behaviour: beh,
     home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}) },
   };
 }

@@ -317,7 +317,24 @@ export function weaponModel(kind, G = null) {
     for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(r * 1.02, 0.0016, 4, 10), m, 0, -0.01 - len / 2 + ((i + 0.5) * len) / 4, 0, Math.PI / 2);
   };
   const haft = (len, from = -0.5, r = 0.016) => add(new THREE.CylinderGeometry(r, r * 1.1, len, 8), ash, 0, from + len / 2);
-  if (kind === 'dagger') {
+  if (kind === 'shuriken') {
+    // a four-point throwing star: a flat steel plate with a hole in the middle, held flat between two fingers
+    const s = new THREE.Shape();
+    const R = 0.09, r = 0.038, pts = [];
+    for (let k = 0; k < 8; k++) {
+      const a = Math.PI / 4 + (k * Math.PI) / 4;
+      const rr = k % 2 ? r : R;
+      pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
+    pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+    s.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, 0.016, 0, Math.PI * 2, true);
+    s.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.0025, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 1, curveSegments: 8 });
+    geo.translate(0, 0.055, -0.00125);
+    add(geo, steel);
+  } else if (kind === 'dagger') {
     hilt(0.1, 0.013);
     add(new THREE.BoxGeometry(0.08, 0.012, 0.018), brass, 0, 0.045);
     add(new THREE.SphereGeometry(0.017, 10, 8), brass, 0, -0.07);

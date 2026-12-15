@@ -22,7 +22,7 @@ export const VOICE_R = 25;
  * kit says, and what their team calls is shouted in their own words (periodWords), never the modern
  * net's "Alpha, noise 13 metres north".
  */
-export const PERIOD_OUTFITS = new Set(['sailor', 'period', 'gentleman', 'pirate', 'royal', 'jester', 'king', 'knight', 'samurai', 'magician', 'kungfu']);
+export const PERIOD_OUTFITS = new Set(['sailor', 'period', 'gentleman', 'pirate', 'royal', 'jester', 'king', 'knight', 'samurai', 'magician', 'kungfu', 'ninja']);
 /** Is he a man of a time before radio (his outfit; a voyage's crewman; a place of that age: era < 1900)? */
 // (his outfit, or his archetype: the arena's knights and samurai are dressed by it, ai/archetypes.js, and carry no outfit of their own)
 export const periodMan = (m, era = null) => !!m && (PERIOD_OUTFITS.has(m.outfit?.id) || PERIOD_OUTFITS.has(m.archetype) || m.voyageCrew != null || (era != null && era < 1900));

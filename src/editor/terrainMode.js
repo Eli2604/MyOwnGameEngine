@@ -35,7 +35,7 @@ import GUI from 'lil-gui';
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
 import { SURFACES, SURFACE_KEYS, terrainField, resolveArea, areaPolygon, toArea, fromArea, areaInside, grassColor } from '../models/terrain.js';
 import { VEG_PARAMS, VEG_KEYS } from '../models/vegetation.js';
-import { layerFor, encodeLayer, decodeLayer, layerEmpty, applyStroke, strokeCells, emptyLayer } from '../models/terrainLayer.js';
+import { layerFor, encodeLayer, decodeLayer, layerEmpty, applyStroke, strokeCells, emptyLayer, normalizeRiver, riverArrows, riverSpeed, normalizeRoute, ROUTE_KINDS, ROUTE_DEFAULTS, ROUTE_LIMITS } from '../models/terrainLayer.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { isPlace } from '../models/composite.js';
 import { startTakeover, isTakeover } from '../models/groundTakeover.js';
@@ -71,8 +71,10 @@ export const TOOLS = [
   ['vegetation', '🌲 Plant', 'Paint vegetation: trees (a kind or a mix), shrubs, flowers, mushrooms, grass tufts, dead wood, spider webs, stones (nothing: clears it)'],
   ['erase', '⌫ Erase', 'Undo the brushes where you paint (heights back, paint and planting away)'],
   ['road', '⛙ Road', 'Click the points of a road or path, Enter lays it (Esc: drop it)'],
+    ['river', '〰 River', 'Click the points of a river, Enter lays it: a water channel with flow arrows (Esc: drop it)'],
+  ['route', '⛙ Route', 'Click the points of a route (a highway, a rail line, a path, a canal), Enter lays it (Esc: drop it)'],
 ];
-const PREVIEW = { raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3 };
+const PREVIEW = { raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d };
 
 /**
  * Where the camera goes to see a box of the world (cx, cz its centre, sx, sz its size, y its
@@ -183,6 +185,8 @@ export class TerrainMode {
     this.brush = { radius: 3, strength: 0.6, falloff: 0.6, surface: 'sand', fixed: false, height: 1 };
     this.veg = { ...Object.fromEntries(VEG_KEYS.filter((k) => k !== 'vegSeed').map((k) => [k, VEG_PARAMS[k].value])), trees: 'mix: temperate', treeDensity: 4 };
     this.road = { width: 3, shoulder: 1.5, surface: 'gravel' };
+    this.river = { width: 4, depth: 0.8, flow: 8, bank: 'mud', name: '', pick: 0 };
+    this.route = { kind: 'highway', width: 12, shoulder: 2, surface: 'paving', depth: 1.2, name: '', pick: 0 };
     this.tilt = false;
     this.k = -1; // the terrain edited (its number in the world, as the editor numbers objects)
     this.stroke = null;
@@ -203,6 +207,12 @@ export class TerrainMode {
     };
     this.ring = line(0xffffff);
     this.roadLine = line(0xffd27a);
+    this.riverLine = line(0x4db8ff);
+    this.routeLine = line(0xff9a3d);
+    this.flowSegs = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, opacity: 0.95 }));
+    this.flowSegs.renderOrder = 8;
+    cullDynamic(this.flowSegs, { pad: 1 });
+    this.group.add(this.flowSegs);
     this.preview = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.4, vertexColors: true, transparent: true, opacity: 0.75, depthTest: false }));
     this.preview.renderOrder = 7;
     cullDynamic(this.preview, { pad: 0.5 });
@@ -233,7 +243,7 @@ export class TerrainMode {
     window.addEventListener('pointermove', (e) => this.move(e), true);
     window.addEventListener('pointerup', (e) => this.up(e), true);
     this.cv.addEventListener('dblclick', (e) => {
-      if (this.on() && this.tool === 'road') this.layRoad();
+      if (this.on() && (this.tool === 'road' || this.tool === 'river')) this.layPolyline();
       void e;
     });
   }
@@ -265,6 +275,8 @@ export class TerrainMode {
     }
     this.stroke = this.drag = null;
     this.roadPts = [];
+    this.riverPts = [];
+    this.routePts = [];
     this.panel.hidden = true;
     this.group.visible = false;
     this.topoOverlay.show(false);
@@ -496,11 +508,11 @@ export class TerrainMode {
     const q = this.terrainPoint(e, T);
     if (this.tool === 'areas') return this.areaDown(e, T, q);
     if (!q) return;
-    if (this.tool === 'road') {
-      if (e.detail >= 2) return; // (the double click lays it)
-      this.roadPts.push([r2(q[0]), r2(q[1])]);
+    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route') {
+      pts.push([r2(q[0]), r2(q[1])]);
       this.drawRoad(T);
-      this.hint(`Road: ${this.roadPts.length} point${this.roadPts.length > 1 ? 's' : ''} · Enter or double click lays it · Backspace: the last one away · Esc: drop it`);
+      const what = this.tool === 'road' ? 'Road' : this.tool === 'river' ? 'River' : 'Route';
+      this.hint(`${what}: ${pts.length} point${pts.length > 1 ? 's' : ''} · Enter or double click lays it · Backspace: the last one away · Esc: drop it`);
       return;
     }
     // a stroke: on a working copy of the layer, previewed until you let go
@@ -628,6 +640,12 @@ export class TerrainMode {
     ob.params.layer = keep;
     return false;
   }
+  /** Enter or double click: lay the road or the river being drawn. */
+  layPolyline() {
+    if (this.tool === 'river') return void this.layRiver();
+    if (this.tool === 'route') return void this.layRoute();
+    return void this.layRoad();
+  }
   /** The road drawn: laid into the layer (one undo step). */
   layRoad() {
     const T = this.cur();
@@ -643,6 +661,105 @@ export class TerrainMode {
     T.ob.params.layer = encodeLayer(D);
     if (!this.reground(old)) ed.rebuild();
     this.hint(`Road laid: ${P.length} points, ${this.road.width} m of ${this.road.surface}.`);
+  }
+  /** The river drawn: a water channel carved and painted into the layer (one undo step). */
+  layRiver() {
+    const T = this.cur();
+    const P = this.riverPts ?? [];
+    this.riverPts = [];
+    if (!T || P.length < 2) return this.drawRoad(T);
+    const ed = this.ed;
+    const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
+    const D = layerFor(T.p);
+    const R = this.river;
+    applyStroke(D, { tool: 'river', points: P, width: R.width, depth: R.depth, flow: R.flow, bank: R.bank, base: T.p.base ?? 1, name: R.name || undefined }, ground);
+    ed.snapshot();
+    const old = { ...T.ob.params };
+    T.ob.params.layer = encodeLayer(D);
+    if (!this.reground(old)) ed.rebuild();
+    this.hint(`River laid: ${P.length} points, ${R.width} m wide, depth ${R.depth} m, flow ${R.flow} m³/s (${riverSpeed(R).toFixed(2)} m/s).`);
+    this.refresh();
+  }
+  /** Change a kept river's properties (arrows and speed follow at once; Relight? no: layout again to reshape). */
+  setRiverProp(key, val) {
+    const T = this.cur();
+    if (!T) return;
+    const D = layerFor(T.p);
+    const r = D.rivers?.[+this.river.pick];
+    if (!r) return;
+    const next = normalizeRiver({ ...r, [key]: val }, +this.river.pick);
+    if (key === 'name' || key === 'width' || key === 'depth' || key === 'flow' || key === 'bank') {
+      D.rivers[+this.river.pick] = next;
+      const ed = this.ed;
+      ed.snapshot();
+      T.ob.params.layer = encodeLayer(D);
+      ed.rebuild();
+      // (the panel and the arrows again: the kept river's speed text and controls as they are now)
+      this.refresh();
+    }
+  }
+  /** Remove a kept river from the list (the painted water stays; the arrows go). */
+  removeRiver() {
+    const T = this.cur();
+    if (!T) return;
+    const D = layerFor(T.p);
+    if (!(D.rivers?.length > +this.river.pick)) return;
+    this.ed.snapshot();
+    D.rivers.splice(+this.river.pick, 1);
+    this.river.pick = Math.max(0, Math.min(D.rivers.length - 1, +this.river.pick));
+    T.ob.params.layer = encodeLayer(D);
+    this.ed.rebuild();
+    // (the panel and the arrows again: the river gone from the list)
+    this.refresh();
+  }
+  /** The route drawn: a highway, rail line, path or canal laid into the layer and kept in its list (one undo step). */
+  layRoute() {
+    const T = this.cur();
+    const P = this.routePts ?? [];
+    this.routePts = [];
+    if (!T || P.length < 2) return this.drawRoad(T);
+    const ed = this.ed;
+    const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
+    const D = layerFor(T.p);
+    const R = this.route;
+    applyStroke(D, { tool: 'route', points: P, kind: R.kind, width: R.width, shoulder: R.shoulder, surface: R.surface, depth: R.depth, base: T.p.base ?? 1, name: R.name || undefined }, ground);
+    ed.snapshot();
+    const old = { ...T.ob.params };
+    T.ob.params.layer = encodeLayer(D);
+    if (!this.reground(old)) ed.rebuild();
+    this.route.pick = Math.max(0, (D.routes?.length ?? 1) - 1);
+    this.hint(`Route laid (${R.kind}): ${P.length} points, ${R.width} m wide, ${R.surface}.`);
+    this.refresh();
+  }
+  /** Change a kept route's properties (saved at once; lay it again to reshape the strip). */
+  setRouteProp(key, val) {
+    const T = this.cur();
+    if (!T) return;
+    const D = layerFor(T.p);
+    const r = D.routes?.[+this.route.pick];
+    if (!r) return;
+    const next = normalizeRoute({ ...r, [key]: val }, +this.route.pick);
+    if (next) {
+      D.routes[+this.route.pick] = next;
+      const ed = this.ed;
+      ed.snapshot();
+      T.ob.params.layer = encodeLayer(D);
+      ed.rebuild();
+      this.refresh();
+    }
+  }
+  /** Remove a kept route from the list (the painted strip stays; the name and properties go). */
+  removeRoute() {
+    const T = this.cur();
+    if (!T) return;
+    const D = layerFor(T.p);
+    if (!(D.routes?.length > +this.route.pick)) return;
+    this.ed.snapshot();
+    D.routes.splice(+this.route.pick, 1);
+    this.route.pick = Math.max(0, Math.min(D.routes.length - 1, +this.route.pick));
+    T.ob.params.layer = encodeLayer(D);
+    this.ed.rebuild();
+    this.refresh();
   }
 
   /* ---------------- areas: picking and their handles ---------------- */
@@ -711,7 +828,7 @@ export class TerrainMode {
       g.setFromPoints([]);
       return;
     }
-    const r = this.tool === 'road' ? this.road.width / 2 : this.brush.radius;
+    const r = this.tool === 'road' ? this.road.width / 2 : this.tool === 'river' ? this.river.width / 2 : this.tool === 'route' ? this.route.width / 2 : this.brush.radius;
     const [cx, cz] = this.cursor;
     const pts = [];
     for (let k = 0; k <= 48; k++) {
@@ -720,7 +837,7 @@ export class TerrainMode {
     }
     g.setFromPoints(pts);
     this.ring.material.color.set(PREVIEW[this.tool] ?? 0xffffff);
-    if (this.tool === 'road') this.drawRoad(T);
+    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route') this.drawRoad(T);
   }
   drawPreview(T, D, cells) {
     const n = cells.size;
@@ -749,8 +866,40 @@ export class TerrainMode {
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(0), 3));
   }
   drawRoad(T) {
-    const pts = T ? [...this.roadPts, ...(this.cursor && this.roadPts.length ? [this.cursor] : [])].map(([x, z]) => new THREE.Vector3(...this.drape(T, x, z, 0.15))) : [];
-    this.roadLine.geometry.setFromPoints(pts);
+    const live = this.tool === 'river' ? (this.riverPts ?? []) : this.tool === 'route' ? (this.routePts ?? []) : this.roadPts;
+    const pts = T ? [...live, ...(this.cursor && live.length ? [this.cursor] : [])].map(([x, z]) => new THREE.Vector3(...this.drape(T, x, z, 0.15))) : [];
+    this.roadLine.geometry.setFromPoints(this.tool === 'road' ? pts : []);
+    this.routeLine.geometry.setFromPoints(this.tool === 'route' ? pts : []);
+    this.riverLine.geometry.setFromPoints(this.tool === 'river' ? pts : []);
+  }
+  /** The flow arrows of the terrain's rivers: direction and strength (cyan slow → yellow → white fast). */
+  drawFlow(T = this.cur()) {
+    const g = this.flowSegs.geometry;
+    if (!T || !this.on()) return void g.setFromPoints([]);
+    const D = layerFor(T.p);
+    const pos = [], col = [];
+    const slow = new THREE.Color(0x3fd0ff), mid = new THREE.Color(0x6dffb0), fast = new THREE.Color(0xfff07a);
+    for (const r of D.rivers ?? []) {
+      const half = r.width / 2;
+      for (const a of riverArrows(r, Math.max(0.8, r.width * 0.6))) {
+        for (const side of [-1, 0, 1]) {
+          if (side && r.width < 2) continue;
+          const ox = -a.dz * half * 0.55 * side, oz = a.dx * half * 0.55 * side;
+          const at = (u) => new THREE.Vector3(...this.drape(T, a.x + ox + a.dx * u, a.z + oz + a.dz * u, 0.25));
+          const len = 0.5 + 1.3 * a.strength;
+          const head = at(len), tail = at(-0.2), l = at(len * 0.45);
+          const w = 0.18 + 0.35 * a.strength;
+          for (const [p, q] of [[tail, head], [head, new THREE.Vector3(l.x - a.dz * w, l.y, l.z + a.dx * w)], [head, new THREE.Vector3(l.x + a.dz * w, l.y, l.z - a.dx * w)]]) {
+            pos.push(p.x, p.y, p.z, q.x, q.y, q.z);
+            const c = a.strength < 0.5 ? slow.clone().lerp(mid, a.strength * 2) : mid.clone().lerp(fast, (a.strength - 0.5) * 2);
+            for (let k = 0; k < 2; k++) col.push(c.r, c.g, c.b);
+          }
+        }
+      }
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeBoundingSphere();
   }
   /** The picked area's handles (the Areas tool). */
   drawHandles(T = this.cur()) {
@@ -784,10 +933,10 @@ export class TerrainMode {
       if (T) this.drawRing(T);
       return;
     }
-    if (this.tool === 'road') {
-      if (e.code === 'Enter') return void (e.preventDefault(), this.layRoad());
-      if (e.code === 'Escape') return void ((this.roadPts = []), this.drawRoad(this.cur()), this.hint(''));
-      if (e.code === 'Backspace') return void (e.preventDefault(), this.roadPts.pop(), this.drawRoad(this.cur()));
+    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route') { = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : (this.routePts ??= []);
+      if (e.code === 'Enter') return void (e.preventDefault(), this.layPolyline());
+      if (e.code === 'Escape') return void ((pts.length = 0), this.drawRoad(this.cur()), this.hint(''));
+      if (e.code === 'Backspace') return void (e.preventDefault(), pts.pop(), this.drawRoad(this.cur()));
     }
     const n = e.code.match(/^Digit(\d)$/)?.[1];
     if (n != null && TOOLS[(+n + 9) % 10]) this.setTool(TOOLS[(+n + 9) % 10][0]);
@@ -795,6 +944,8 @@ export class TerrainMode {
 
   setTool(t) {
     if (this.tool === 'road' && t !== 'road') this.roadPts = [];
+    if (this.tool === 'route' && t !== 'route') this.routePts = [];
+    if (this.tool === 'river' && t !== 'river') { this.riverPts = []; this.drawFlow(this.cur()); }
     this.tool = t;
     this.refresh();
   }
@@ -812,6 +963,7 @@ export class TerrainMode {
     ed.terrain.drawOutlines();
     this.drawHandles(T);
     this.drawRoad(T);
+    this.drawFlow(T);
     const P = this.panel;
     const scroll = P.scrollTop;
     this.gui?.destroy();
@@ -864,6 +1016,69 @@ export class TerrainMode {
       gui.add(this.road, 'surface', ['gravel', 'paving', 'soil', 'sand', 'mud', 'rock', 'volcanic', 'ash']).name('Surface');
       gui.add({ lay: () => this.layRoad() }, 'lay').name('Lay the road (Enter)');
       this.hint('Click the points of the road · Enter or double click lays it · Backspace: its last point · Esc: drop it');
+    } else if (this.tool === 'river') {
+      gui.add(this.river, 'width', 0.5, 60, 0.1).name('Width (m)').onChange(redraw);
+      gui.add(this.river, 'depth', 0.2, 6, 0.05).name('Depth (m)');
+      gui.add(this.river, 'flow', 0.05, 1000, 0.05).name('Flow (m³/s)');
+      gui.add(this.river, 'bank', ['mud', 'sand', 'gravel', 'rock']).name('Bank surface');
+      gui.add(this.river, 'name').name('Name (new river)');
+      const drawn = (T.p.layer?.rivers ?? layerFor(T.p).rivers ?? []);
+      const sp = el('p', { class: 'muted small' });
+      const showSpeed = () => {
+        const keep = drawn[this.river.pick];
+        const a = riverSpeed(this.river), b = keep ? riverSpeed(keep) : null;
+        sp.textContent = `New river: ${a.toFixed(2)} m/s (strength ${Math.min(1, a / 5).toFixed(2)})` + (keep ? ` · ${keep.name}: ${b.toFixed(2)} m/s` : '');
+      };
+      showSpeed();
+      gui.add({ lay: () => this.layRiver() }, 'lay').name('Lay the river (Enter)');
+      gui.onChange?.(showSpeed);
+      if (drawn.length) {
+        const rf = gui.addFolder('Rivers in this terrain');
+        this.river.pick = Math.min(+this.river.pick || 0, drawn.length - 1);
+        rf.add(this.river, 'pick', Object.fromEntries(drawn.map((r, k) => [`${k + 1}. ${r.name}`, k]))).name('River').onChange(() => this.refresh());
+        const cur = drawn[this.river.pick];
+        if (cur) {
+          const view = { name: cur.name, width: cur.width, depth: cur.depth, flow: cur.flow, bank: cur.bank };
+          rf.add(view, 'name').name('Name').onFinishChange((v) => this.setRiverProp('name', v));
+          rf.add(view, 'width', 0.5, 60, 0.1).name('Width (m)').onFinishChange((v) => this.setRiverProp('width', v));
+          rf.add(view, 'depth', 0.2, 6, 0.05).name('Depth (m)').onFinishChange((v) => this.setRiverProp('depth', v));
+          rf.add(view, 'flow', 0.05, 1000, 0.05).name('Flow (m³/s)').onFinishChange((v) => this.setRiverProp('flow', v));
+          rf.add(view, 'bank', ['mud', 'sand', 'gravel', 'rock']).name('Bank surface').onChange((v) => this.setRiverProp('bank', v));
+          const info = el('p', { class: 'muted small' }, `${cur.name}: ${cur.points.length} points · ${riverSpeed(cur).toFixed(2)} m/s`);
+          rf.add({ remove: () => this.removeRiver() }, 'remove').name('Remove river (keep the water)');
+          P.append(info);
+          this.riverInfoEl = info;
+        }
+      }
+      box.append(sp);
+      this.hint('Click the points of the river · Enter or double click lays it · Backspace: its last point · Esc: drop it · Arrows show flow direction and strength');
+    } else if (this.tool === 'route') {
+      const R = this.route;
+      gui.add(R, 'kind', ROUTE_KINDS).name('Kind').onChange((k) => { const dflt = ROUTE_DEFAULTS[k]; if (dflt) Object.assign(R, dflt); this.refresh(); });
+      gui.add(R, 'width', ROUTE_LIMITS.width[0], ROUTE_LIMITS.width[1], 0.1).name('Width (m)').onChange(redraw);
+      gui.add(R, 'shoulder', ROUTE_LIMITS.shoulder[0], ROUTE_LIMITS.shoulder[1], 0.1).name('Shoulders (m, blending in)');
+      gui.add(R, 'surface', ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'snow', 'water']).name('Surface');
+      if (R.kind === 'canal') gui.add(R, 'depth', ROUTE_LIMITS.depth[0], ROUTE_LIMITS.depth[1], 0.05).name('Depth (m)');
+      gui.add(R, 'name').name('Name (new route)');
+      const drawnR = (T.p.layer?.routes ?? layerFor(T.p).routes ?? []);
+      if (drawnR.length) {
+        const uf = gui.addFolder('Routes in this terrain');
+        R.pick = Math.min(+R.pick || 0, drawnR.length - 1);
+        uf.add(R, 'pick', Object.fromEntries(drawnR.map((r, k) => [`${k + 1}. ${r.name} (${r.kind})`, k]))).name('Route').onChange(() => this.refresh());
+        const cur = drawnR[+R.pick];
+        if (cur) {
+          const view = { name: cur.name, width: cur.width, shoulder: cur.shoulder, surface: cur.surface, depth: cur.depth };
+          uf.add(view, 'width', ROUTE_LIMITS.width[0], ROUTE_LIMITS.width[1], 0.1).name('Width (m)').onFinishChange((v) => this.setRouteProp('width', v));
+          uf.add(view, 'shoulder', ROUTE_LIMITS.shoulder[0], ROUTE_LIMITS.shoulder[1], 0.1).name('Shoulders (m, blending in)').onFinishChange((v) => this.setRouteProp('shoulder', v));
+          uf.add(view, 'surface', ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'snow', 'water']).name('Surface').onChange((v) => this.setRouteProp('surface', v));
+          if (cur.kind === 'canal') uf.add(view, 'depth', ROUTE_LIMITS.depth[0], ROUTE_LIMITS.depth[1], 0.05).name('Depth (m)').onFinishChange((v) => this.setRouteProp('depth', v));
+          uf.add({ remove: () => this.removeRoute() }, 'remove').name('Remove this route');
+          const info = el('p', { class: 'muted small' }, `${cur.name} (${cur.kind}): ${cur.points.length} points · ${cur.width} m wide · ${cur.surface}`);
+          P.append(info);
+        }
+      }
+      gui.add({ lay: () => this.layRoute() }, 'lay').name('Lay the route (Enter)');
+      this.hint('Click the points of the route · Enter or double click lays it · Backspace: its last point · Esc: drop it · a highway is a wide paved strip, a rail line a ballast strip, a canal a dug water channel');
     } else {
       gui.add(b, 'radius', 0.3, 40, 0.1).name('Radius (m)  [ ]').onChange(redraw);
       if (this.tool !== 'paint' && this.tool !== 'vegetation') gui.add(b, 'strength', 0.02, this.tool === 'smooth' || this.tool === 'flatten' ? 1 : 10, 0.01).name(this.tool === 'smooth' || this.tool === 'flatten' ? 'Strength (1: fully)' : this.tool === 'erase' ? 'Strength' : 'Strength (m)');

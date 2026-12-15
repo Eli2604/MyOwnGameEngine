@@ -1,0 +1,36 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The door example: the 📦 object example-door (pieces Leaf and Handle) with its animations and the events that trigger them (rig/rigEvents.js rigDoorExample). The agent's openDoor plays on the same event.",
+  "rigs": {
+    "door": {
+      "id": "door",
+      "label": "Door",
+      "object": "example-door",
+      "animations": [
+        { "id": "anim-handle", "name": "Handle turn", "target": "Handle", "clip": "handleTurn", "length": 0.4, "loop": false, "speed": 1 },
+        { "id": "anim-door-open", "name": "Door swing open", "target": "Leaf", "clip": "doorOpen", "length": 1.2, "loop": false, "speed": 1 },
+        { "id": "anim-door-close", "name": "Door swing shut", "target": "Leaf", "clip": "doorClose", "length": 1, "loop": false, "speed": 1 },
+        { "id": "anim-agent-open", "name": "Agent opens the door", "target": "agent", "clip": "openDoor", "length": 1.4, "loop": false, "speed": 1 }
+      ],
+      "events": [
+        {
+          "id": "event-press",
+          "name": "Press E at the door",
+          "trigger": "press",
+          "when": { "key": "E", "agent": "user" },
+          "action": { "animation": "anim-agent-open", "object": "example-door", "also": ["anim-handle", "anim-door-open"] },
+          "enabled": true
+        },
+        {
+          "id": "event-enter",
+          "name": "Enter the doorway",
+          "trigger": "enterArea",
+          "when": { "area": { "center": [0, 1, 1.2], "size": [2, 2.2, 2] } },
+          "action": { "animation": "anim-door-open", "object": "example-door" },
+          "enabled": true
+        }
+      ]
+    }
+  }
+}

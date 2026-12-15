@@ -19,7 +19,7 @@ import { cullDynamic } from './culling.js';
 const POOL = 10, SEG = 72, RINGS = 6;
 /** Over the voxels' tops (m): above the smoothed ground surface and the grass' shells drawn on it. */
 const LIFT = 0.12;
-const COLOR = { fireBolt: 0xff7a2a, gust: 0xbfe0ff, ward: 0xf2f2ff, blink: 0xc9a8ff, invisibility: 0x9ff0e8, weather: 0x9a7cff, weightless: 0xb69cff, light: 0xc8b8ff, heavy: 0x6a4cc8, lift: 0xd0a8ff, well: 0x7a5ad8, push: 0xe0c8ff, slow: 0x6fb8ff, haste: 0xffa040, stasis: 0xbfefff, dispel: 0xffffff };
+const COLOR = { fireBolt: 0xff7a2a, gust: 0xbfe0ff, ward: 0xf2f2ff, blink: 0xc9a8ff, invisibility: 0x9ff0e8, bookPull: 0xffd36a, forcePush: 0xcfe8ff, shield: 0x8fd8ff, weather: 0x9a7cff, weightless: 0xb69cff, light: 0xc8b8ff, heavy: 0x6a4cc8, lift: 0xd0a8ff, well: 0x7a5ad8, push: 0xe0c8ff, slow: 0x6fb8ff, haste: 0xffa040, stasis: 0xbfefff, dispel: 0xffffff };
 const WEATHER = new Set(['rainCall', 'fogCall', 'hailCall', 'snowCall', 'clearSky']);
 export const spellColor = (s) => COLOR[s] ?? (WEATHER.has(s) ? COLOR.weather : 0xc0a0ff);
 

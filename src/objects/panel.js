@@ -46,7 +46,9 @@ import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
-import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf, splitObject } from './library.js';
+import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf, splitObject, promotePiece, absorbObject, saveLod, clearLod } from './library.js';
+import { normalizeLod } from './lod.js';
+import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -55,7 +57,7 @@ import { mk, slider as rangeRow } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import { MATTES } from './generate.js';
 import { WIND_MODES as WIND_LABELS } from './wind.js';
-import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, HIT_EFFECTS, HIT_ZONE_SHAPES, ROLE_DEFAULTS, normalizePhys, normalizeHitZone, roleOfName } from './partPhysics.js';
+import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, HIT_EFFECTS, HIT_ZONE_SHAPES, ROLE_DEFAULTS, BODY_TYPES, BODY_TAGS, BODY_DEFAULTS, normalizePhys, normalizeHitZone, roleOfName, physicsTags } from './partPhysics.js';
 import { describeRig } from './rigFit.js';
 
 /** The sections, in the bar's order. */
@@ -66,6 +68,7 @@ export const OBJECT_SECTIONS = [
   ['materials', 'Materials', 'Its regions: each a look (the material browser) and a sim material (what burns, breaks, conducts); paint them on'],
   ['uv', 'Textures & UV', 'The ★ region’s texture maps (base colour, normal, roughness, metalness, occlusion, emissive), tint, tiling; its uv unwrapped and edited'],
   ['physics', 'Physics', 'What holds it in the world (a box, its hull, voxels), its weight, tags and name; how it moves (rigged as an animal, in the wind)'],
+  ['lod', 'LOD', 'Simpler mesh levels made from it, kept with it, and the screen sizes where each one takes over'],
   ['io', 'Import/Export', '3D files (glTF, OBJ, FBX, STL, PLY), scans and point clouds, a photo to 3D; export as GLB, OBJ or STL'],
   ['place', 'Place', 'Into the scene (Edit world), where the view looks'],
 ];
@@ -168,6 +171,10 @@ export function mountObjectsPanel(root, o = {}) {
   const forceTest = { direction: [1, 0, 0], strength: 100 };
   const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', busy: null };
   const cloudO = { res: 96 };
+  // (how far its pieces are exploded apart in the view; 0: together)
+  let explodeK = 0;
+  // (the LOD level shown on the stage; 0: the full mesh)
+  let lodPreview = 0;
 
   const list = mk('div', 'ed-outliner obj-list');
   list.dataset.id = 'objList';
@@ -202,6 +209,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.dirty) await save();
     const E = id ? await store.get(id) : null;
     D = { entry: E, mesh: null, sculpt: null, loading: !!E, dirty: false };
+    lodPreview = 0;
+    o.onLod?.(0);
     draw();
     if (E) {
       let err = null;
@@ -357,19 +366,24 @@ export function mountObjectsPanel(root, o = {}) {
         for (const id of E.children) {
           const c = await store.get(id);
           if (!c) continue;
+          const row = mk('div', 'row');
           const b = mk('button', '', `◻ ${c.name}`);
           b.type = 'button';
           b.addEventListener('click', async () => {
             if (c) open(id);
           });
-          b.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            selection.hitZone = zone.id;
-            selection.region = null;
-            o.onHitZoneSelect?.(zone.id);
-            openObjectContextMenu(e.clientX, e.clientY);
-          });
-          subs.append(b);
+          b.addEventListener('contextmenu', (e) => { e.preventDefault(); openObjectContextMenu(e.clientX, e.clientY); });
+          const pull = btn('⇥ piece', async () => {
+            try {
+              const r = await absorbObject(store, E.id, id);
+              await open(r.parent.id);
+              say(`Pulled ${c.name} into ${E.name} as the piece “${r.piece.name}”.`);
+            } catch (err) {
+              say(`Not pulled in: ${err.message}`);
+            }
+          }, 'Pull this object into this object as a piece');
+          row.append(b, pull);
+          subs.append(row);
         }
         list.append(subs);
       }
@@ -442,6 +456,46 @@ export function mountObjectsPanel(root, o = {}) {
         }, 'Make every region a separate linked object', '', 'objSplitAll'),
       );
       list.append(splitRow);
+      // (its pieces: named parts of this object, not objects of the library; objects/pieces.js)
+      list.append(mk('h4', null, 'Pieces'));
+      const pieces = piecesOf(E, D.mesh);
+      const pieceBox = mk('div', 'list');
+      pieceBox.dataset.id = 'objPieces';
+      for (const [k, p] of pieces.entries()) {
+        const row = mk('div', 'row');
+        const b = mk('button', '', `▣ ${p.name}${p.tags?.length ? ` · ${p.tags.join(', ')}` : ''}${p.phys?.role ? ` (${p.phys.role})` : ''}`);
+        b.type = 'button';
+        b.title = `${pieceFaces(D.mesh, p).size} triangles${p.material ? `, ${p.material}` : ''}`;
+        b.addEventListener('click', () => say(`Piece ${p.name}: ${pieceFaces(D.mesh, p).size} triangles, ${p.material ?? 'material as its region'}${p.phys ? `, physics ${p.phys.role ?? p.phys.hit}` : ''}.`));
+        const toObj = btn('→ object', async () => {
+          try {
+            const r = await promotePiece(store, E.id, p.id);
+            await store.save(normalizeEntry({ ...await store.get(E.id), children: [...new Set([...(E.children ?? []), r.child.id])] }));
+            await open(r.child.id);
+            say(`Made object “${r.child.name}” from piece “${p.name}”.`);
+          } catch (err) {
+            say(`Not converted: ${err.message}`);
+          }
+        }, 'Convert this piece to an object of the library');
+        row.append(b, toObj);
+        pieceBox.append(row);
+        void k;
+      }
+      list.append(pieceBox);
+      const pieceTools = mk('div', 'tools');
+      pieceTools.append(
+        btn('Propose split', () => {
+          const r = proposePieces(E, D.mesh);
+          D.entry = normalizeEntry({ ...D.entry, pieces: r.pieces, tags: [...new Set([...(E.tags ?? []), ...r.tags])] });
+          touch(true);
+          say(`Proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.note})${r.tags.length ? `, tags: ${r.tags.join(', ')}` : ''}.`);
+          draw();
+        }, 'Propose how it splits into pieces from its parts names, materials and shape', '', 'objPiecePropose'),
+      );
+      list.append(pieceTools);
+      const explodeRow = mk('div', 'row');
+      explodeRow.append(slider('Explode', explodeK, 0, 1, 0.05, (v) => { explodeK = v; o.onMesh?.(D, 'explode'); }, 'objExplode'));
+      list.append(explodeRow);
     }
     const st = mk('p', 'obj-status', status.text);
     st.dataset.id = 'objStatus';
@@ -586,6 +640,13 @@ export function mountObjectsPanel(root, o = {}) {
     ];
     openContextMenu({ x, y, title: D.entry?.name ?? 'Objects', items });
   }
+  /** Its mesh changed: older LOD files no longer match it; they are dropped (make them again in LOD). */
+  function invalidateLod() {
+    if (!D.entry?.lod) return;
+    D.entry = { ...D.entry, lod: undefined };
+    lodPreview = 0;
+    o.onLod?.(0);
+  }
   /** A mesh made by an operation, as one step of the undo; the edit selection its new faces where given. */
   function applyMesh(m, what = 'edit', label = '') {
     if (!D.mesh || !m) return;
@@ -599,6 +660,7 @@ export function mountObjectsPanel(root, o = {}) {
       edit.sel = emptySel('face');
       for (const t of sel) edit.sel.faces.add(t);
     }
+    invalidateLod();
     if (label) say(label);
     touch();
     draw();
@@ -1377,22 +1439,37 @@ export function mountObjectsPanel(root, o = {}) {
     };
     const setPhys = (k, patch) => change(() => {
       const r = D.mesh.regions[k];
-      // (a new role: its defaults, not the old role's)
-      const base = patch.role !== undefined ? { role: patch.role } : { ...(r.phys ?? {}) };
+      // (a new role or body type: its defaults, not the old one's)
+      const base = patch.role !== undefined ? { role: patch.role } : patch.body !== undefined ? { ...(r.phys?.role ? { role: r.phys.role } : {}), body: patch.body, ...patch } : { ...(r.phys ?? {}) };
       const P = normalizePhys({ ...base, ...(patch.role !== undefined ? {} : patch) });
       if (P) r.phys = P;
       else delete r.phys;
-    }, `${m.regions[k].name}: ${patch.role !== undefined ? patch.role || 'no role' : Object.entries(patch).map(([a, b]) => `${a} ${b}`).join(', ')}.`);
+      // (the body type is also kept as a tag: physics:rigid, physics:soft, …)
+      const tags = new Set(Array.isArray(r.tags) ? r.tags : []);
+      for (const t of Object.values(BODY_TAGS)) tags.delete(t);
+      if (P) for (const t of physicsTags(null, { name: r.name, phys: P, tags: [...tags] })) tags.add(t);
+      if (tags.size) r.tags = [...tags];
+      else delete r.tags;
+    }, `${m.regions[k].name}: ${patch.role !== undefined ? patch.role || 'no role' : patch.body !== undefined ? `${patch.body} body` : Object.entries(patch).map(([a, b]) => `${a} ${b}`).join(', ')}.`);
     const faces = (k) => m.reg.reduce((n, r) => n + (r === k ? 1 : 0), 0);
     m.regions.forEach((r, k) => {
       if (selection.region != null && k !== selection.region) return;
-      const P = normalizePhys(r.phys) ?? { wind: 'none', stiffness: 1, hit: 'normal' };
+      const P = normalizePhys(r.phys) ?? { body: 'rigid', wind: 'none', stiffness: 1, hit: 'normal', bounce: 0.1, friction: 0.6, damping: 0 };
+      const BD = BODY_DEFAULTS[P.body] ?? BODY_DEFAULTS.rigid;
+      const tags = physicsTags(null, { name: r.name, phys: P, tags: r.tags ?? [] });
       const box = mk('div', 'obj-part');
       box.dataset.part = String(k);
       const head = mk('div', 'row');
       const roleOpts = [['', 'No behaviour'], ...[...new Set([...roles, ...(P.role ? [P.role] : [])])].map((x) => [x, x])];
       head.append(mk('b', null, r.name), mk('span', 'hint', ` ${faces(k).toLocaleString()} faces `), select(roleOpts, P.role ?? '', (v) => setPhys(k, { role: v || null }), `objPartRole-${k}`));
       box.append(head);
+      const bodyRow = mk('div', 'row');
+      bodyRow.append(
+        mk('span', 'hint', 'What it is'),
+        select(Object.entries(BODY_TYPES).map(([v, b]) => [v, b.label]), P.body, (v) => setPhys(k, { body: v }), `objPartBody-${k}`),
+        mk('span', 'hint', `tags: ${tags.join(', ')}`),
+      );
+      box.append(bodyRow);
       const row = mk('div', 'row');
       row.append(
         select(Object.entries(WIND_RESPONSES), P.wind, (v) => setPhys(k, { wind: v }), `objPartWind-${k}`),
@@ -1401,10 +1478,36 @@ export function mountObjectsPanel(root, o = {}) {
         select(Object.entries(HIT_KINDS), P.hit, (v) => setPhys(k, { hit: v }), `objPartHit-${k}`),
       );
       box.append(row);
+      const pRow = mk('div', 'row');
+      pRow.append(
+        mk('span', 'hint', 'Bounce'), num(P.bounce ?? BD.bounce, 0, 1, 0.05, (v) => setPhys(k, { bounce: v }), `objPartBounce-${k}`),
+        mk('span', 'hint', 'Friction'), num(P.friction ?? BD.friction, 0, 1, 0.05, (v) => setPhys(k, { friction: v }), `objPartFriction-${k}`),
+        mk('span', 'hint', 'Damping'), num(P.damping ?? BD.damping, 0, 1, 0.05, (v) => setPhys(k, { damping: v }), `objPartDamp-${k}`),
+        mk('span', 'hint', 'Break (N)'), num(P.breakForce ?? BD.breakForce, 0, 100000, 10, (v) => setPhys(k, { breakForce: v }), `objPartBreak-${k}`),
+      );
+      box.append(pRow);
+      const massRow = mk('div', 'row');
+      massRow.append(
+        mk('span', 'hint', 'Mass (kg)'), num(P.kg ?? 0, 0, 100000, 0.1, (v) => setPhys(k, { kg: v || undefined }), `objPartKg-${k}`),
+        mk('span', 'hint', 'Pressure (kPa)'), num(P.pressure ?? BD.pressure, 0, 100000, 1, (v) => setPhys(k, { pressure: v }), `objPartPressure-${k}`),
+        mk('span', 'hint', 'Viscosity'), num(P.viscosity ?? BD.viscosity, 0, 1, 0.05, (v) => setPhys(k, { viscosity: v }), `objPartViscosity-${k}`),
+      );
+      box.append(massRow);
+      const tagIn = mk('input');
+      tagIn.type = 'text';
+      tagIn.value = (r.tags ?? []).join(', ');
+      tagIn.placeholder = 'tags (e.g. tyre, suspension, gear)';
+      tagIn.dataset.id = `objPartTags-${k}`;
+      tagIn.addEventListener('change', () => change(() => {
+        const t = tagIn.value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+        if (t.length) r.tags = [...new Set(t)];
+        else delete r.tags;
+      }, `${r.name}: tags ${tagIn.value || 'none'}.`));
+      box.append(tagIn);
       box.append(btn('Apply wind / pressure', () => o.testForce?.({ kind: 'region', region: k, direction: [1, 0, 0], strength: 100 }), 'Temporarily push this selected region (wind, pressure or an agent), then restore the mesh', '', `objRegionForce-${k}`));
       to.append(box);
     });
-    to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. A role sets its forces (${roles.slice(0, 3).map((x) => `${x}: ${WIND_RESPONSES[ROLE_DEFAULTS[x]?.wind ?? 'none'].toLowerCase()}`).join('; ')}); change them after. The wind: the world’s weather. A hit's kind is kept with it for the simulation.`));
+    to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. Each part has a body type (${Object.values(BODY_TYPES).map((b) => b.label.toLowerCase()).join(', ')}) with its own tags (${Object.values(BODY_TAGS).join(', ')}), so the engine knows what to do: a tyre’s rubber band is soft and can go flat, a suspension is a spring and can break. Bounce, friction, damping, force to break and pressure are set per part.`));
   }
   /** The faces picked in Edit given to part k (-1: a new part). One step of the undo. */
   function assignPicked(k) {
@@ -1834,6 +1937,86 @@ export function mountObjectsPanel(root, o = {}) {
       say(`Could not read the library: ${e.message}`);
     }
   }
+  /** Show a LOD level on the stage (0: the full mesh). */
+  function previewLod(k) {
+    lodPreview = Math.max(0, Math.round(k) || 0);
+    o.onLod?.(lodPreview);
+    draw();
+  }
+  /** Make simpler mesh levels for the open object (objects/lod.js, objects/library.js saveLod). */
+  async function generateLod(count = 2) {
+    if (!D.entry) return;
+    try {
+      if (D.dirty) await save();
+      say('Making simpler mesh levels…');
+      const E = await saveLod(store, D.entry.id, { count });
+      D.entry = E;
+      lodPreview = 0;
+      o.onLod?.(0);
+      o.onSaved?.(E);
+      say(`✓ LOD made: ${E.lod.levels.map((l, i) => `LOD ${i + 1} ${l.triangles.toLocaleString()} faces`).join(', ')}.`);
+    } catch (e) {
+      say(`Could not make LOD levels: ${e.message}`);
+    }
+    draw();
+  }
+  async function removeLod() {
+    if (!D.entry) return;
+    try {
+      const E = await clearLod(store, D.entry.id);
+      D.entry = E;
+      lodPreview = 0;
+      o.onLod?.(0);
+      o.onSaved?.(E);
+      say('LOD levels removed.');
+    } catch (e) {
+      say(`Could not remove LOD levels: ${e.message}`);
+    }
+    draw();
+  }
+  async function setLodThreshold(i, v) {
+    if (!D.entry?.lod) return;
+    const thresholds = D.entry.lod.thresholds.map((x, k) => (k === i ? v : x));
+    const E = normalizeEntry({ ...D.entry, lod: { ...D.entry.lod, thresholds } });
+    D.entry = await store.save(E);
+    o.onSaved?.(D.entry);
+    draw();
+  }
+  function drawLod(to) {
+    if (!D.entry) return need(to);
+    if (!D.mesh) return void to.append(mk('p', 'hint', 'Its mesh is not read: the LOD levels cannot be made.'));
+    const L = normalizeLod(D.entry.lod);
+    const total = triangleCount(D.mesh);
+    to.append(mk('div', 'lab', 'Mesh levels'));
+    to.append(mk('p', 'hint', `Full mesh: ${total.toLocaleString()} faces. A LOD level draws a simpler mesh when the object is small on screen. Collision, hit zones, pieces and rig stay those of the full object.`));
+    if (!L) {
+      to.append(mk('p', 'hint', 'No simpler levels yet. Make them, then set the screen size where each one takes over.'));
+      to.append(btn('Generate 2 LOD levels', () => generateLod(2), 'Write lod1.glb and lod2.glb (about 50% and 20% of the faces) and keep them with the object', 'big', 'objLodGenerate'));
+      return;
+    }
+    const views = mk('div', 'row');
+    views.append(
+      btn('Full mesh', () => previewLod(0), 'Show the full mesh on the stage', lodPreview === 0 ? 'on' : '', 'objLodPreview-0'),
+      ...L.levels.map((l, i) => btn(`LOD ${i + 1} (${l.triangles.toLocaleString()})`, () => previewLod(i + 1), `Show LOD ${i + 1} on the stage`, lodPreview === i + 1 ? 'on' : '', `objLodPreview-${i + 1}`)),
+    );
+    to.append(views);
+    L.levels.forEach((l, i) => {
+      const row = mk('div', 'row');
+      row.append(mk('span', null, `LOD ${i + 1}: ${l.file}, ${l.triangles.toLocaleString()} faces, ${l.vertices.toLocaleString()} points`));
+      const px = num(L.thresholds[i], 0.5, 2000, 0.5, (v) => setLodThreshold(i, v), `objLodPx-${i}`);
+      const wrap = field('Shown below (px on screen)', px);
+      row.append(wrap);
+      to.append(row);
+    });
+    to.append(mk('p', 'hint', 'The numbers are pixels of the object’s radius on the screen (render/lod.js, the same measure as Detail (LOD bias)). A level loads only when it is needed.'));
+    const ops = mk('div', 'row');
+    ops.append(
+      btn('Generate again', () => generateLod(L.levels.length), 'Make new levels from the current mesh and keep their screen sizes', '', 'objLodGenerate'),
+      btn('Remove LOD levels', removeLod, 'Delete the simpler files and turn their levels off', '', 'objLodRemove'),
+    );
+    to.append(ops);
+  }
+
   function drawPlace(to) {
     if (!D.entry) return void need(to);
     to.append(btn(`+ Place: ${D.entry.name}`, async () => (D.dirty && (await save()), o.place?.(D.entry)), 'In Edit world, where the view looks (an imported object of its library id)', 'big', 'objPlace'));
@@ -1858,7 +2041,7 @@ export function mountObjectsPanel(root, o = {}) {
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
     if (STEP_KEYS.includes(active)) drawSteps(panel);
-    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, uv: drawUv, physics: drawPhysics, io: drawIo, place: drawPlace })[active](panel);
+    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
     drawList();
   }
@@ -1885,10 +2068,12 @@ export function mountObjectsPanel(root, o = {}) {
     layerCtx,
     store,
     photo,
+    explodeValue: () => explodeK,
     select: open,
     section,
     create,
     active: () => active,
+    previewLevel: () => lodPreview,
     doc: () => D,
     crease: () => creaseOf(D.entry),
     setCrease,
@@ -1899,6 +2084,7 @@ export function mountObjectsPanel(root, o = {}) {
     applyBoolean,
     exportAs,
     exportRigged,
+    invalidateLod,
     importFiles,
     importCloud,
     modelFromPhoto,

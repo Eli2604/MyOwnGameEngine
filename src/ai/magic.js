@@ -3,6 +3,7 @@ import { throwCanister } from '../sim/gas.js';
 import { WEATHER_SPELLS, castWeather, stepWeatherSpells } from './weatherMagic.js';
 import { ZONE_SPELLS, castZone, stepZoneSpells, zoneRadius, REACH as ZONE_REACH } from './zoneMagic.js';
 import { PASS, castPassThrough, stepPassThrough } from '../sim/passThrough.js';
+import { BOOK_SPELLS, castBook, stepBookSpells } from './bookMagic.js';
 
 /**
  * Magic (docs/plans/PLAN1.md 3b; decided: spells drive the world's physics, not hit points). Each spell is an
@@ -52,6 +53,7 @@ export const SPELLS = {
   ...Object.fromEntries(Object.entries(ZONE_SPELLS).map(([k, v]) => [k, { cost: v.cost, cooldown: v.cooldown, zone: v.kind }])),
   invisibility: { cost: 40, cooldown: 20, dur: 12 },
   passThrough: { cost: PASS.cost, cooldown: PASS.cooldown, dur: PASS.dur },
+  ...Object.fromEntries(Object.entries(BOOK_SPELLS).map(([k, v]) => [k, { cost: v.cost, cooldown: v.cooldown, book: true }])),
 };
 /** Invisibility: s it comes on over, s it goes over; the share of it left while his own shot flashes. */
 export const INVIS_FADE = { in: 0.6, out: 1, shot: 0.35 };
@@ -234,6 +236,10 @@ export function castSpell(host, m, spell, { dir, at, local = false, to = null, s
     const q = castInvisibility(host, m, { at: r ? at : null, r, self });
     if (!q.ok) return q;
     zoneAt = q.at;
+  } else if (S.book) {
+    const q = castBook(host, m, spell, { dir: d, at });
+    if (!q.ok) return q;
+    zoneAt = q.at;
   } else if (spell === 'passThrough') {
     // (on the wall he aims at: its cost the doorway's, by its area and the wall's thickness)
     const q = castPassThrough(host, m, { at, dir: at ? null : d, r: r ?? undefined, power: power ?? host.passPower });
@@ -304,6 +310,7 @@ export function stepMagic(host, dt) {
   if (w.spellAreas?.length) w.spellAreas = w.spellAreas.filter((a) => a.until > now);
   stepWeatherSpells(host, dt);
   stepZoneSpells(host, dt); // (the gravity and time spells' zones: ai/zoneMagic.js)
+  stepBookSpells(host, dt); // (the spell book's pull and the shields: ai/bookMagic.js)
   if (w.passAreas?.length) stepPassThrough(host, dt); // (the walls made fluid: sim/passThrough.js)
   if (w.spellFx?.length) w.spellFx = w.spellFx.filter((f) => now - f.t0 < f.dur);
   for (const m of host.casters?.() ?? []) if (m.casting && now - m.casting.t0 > m.casting.dur) {

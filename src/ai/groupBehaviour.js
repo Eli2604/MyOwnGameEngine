@@ -1,6 +1,6 @@
 import { SPECIES } from '../models/animal.js';
 import { steerAlong, profileOf } from '../sim/nav.js';
-import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES } from './groups.js';
+import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES, cuesForEvent, rigForMember, primaryModeOf, layerOf } from './groups.js';
 import { newMorale, stepMorale } from './groupMorale.js';
 import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot, slotWorld } from './formations.js';
 
@@ -78,9 +78,10 @@ export function previewWorld(g, lib = [], { seed = 1 } = {}) {
   L.forEach((m, k) => {
     const base = { p: m.slot.slice(), vel: [0, 0, 0], yaw: Math.PI, speed: 0, slot: m.slot.slice(), as: m.as, k, home: m.slot.slice(), group: G.name, seed: w.rand() };
     let e;
+    const rig = rigForMember(G.behaviour, { index: k, agent: m.agent?.name, species: m.species ?? m.ref });
     if (m.as === 'man') {
       const A = m.agent;
-      e = Object.assign(base, { name: A.name, archetype: A.archetype, kit: { ...(A.kit ?? {}) }, looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), voiceSeed: `${G.name}|${A.name}|${k}`, skill: A.skill, side, health: 100, state: 'patrol', anim: 'idle', loadout: 'rifle' });
+      e = Object.assign(base, { name: A.name, archetype: rig?.archetype ?? A.archetype, ...(rig?.sculpt ?? A.sculpt ? { sculpt: rig?.sculpt ?? A.sculpt } : {}), kit: { ...(A.kit ?? {}) }, looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(rig?.voice ?? A.voice ? { voice: { ...(rig?.voice ?? A.voice) } } : {}), voiceSeed: `${G.name}|${A.name}|${k}`, skill: A.skill, side, health: 100, state: 'patrol', anim: 'idle', loadout: 'rifle' });
       w.enemies.push(e);
     } else if (m.as === 'dog') {
       e = Object.assign(base, { breed: m.ref ?? 'shepherd', size: m.agent?.dog?.size ?? 1, anim: 'stand', mode: 'heel', name: m.agent?.name ?? 'Dog', side });
@@ -102,6 +103,12 @@ export function previewWorld(g, lib = [], { seed = 1 } = {}) {
       e.slot = e.p.slice();
       w.fish.push(e);
     } else return;
+    if (rig) {
+      if (rig.voice) e.voice = { ...rig.voice };
+      if (rig.coat && e.species) e.coat = rig.coat;
+      if (rig.size != null) e.size = (e.size ?? 1) * rig.size;
+      e.rig = rig;
+    }
     w.members.push(e);
   });
   return w;
@@ -384,6 +391,19 @@ function drill(w, M, dt) {
   }
 }
 
+/** Fire a group's cue rules for an event (behaviour.cues): one event per rule, the member it is by (leader/all/random). Returns them; callers push them to the world (preview) or play them (Play). */
+export function fireGroupCues(w, M, event) {
+  const rules = cuesForEvent(w.group.behaviour, event);
+  if (!rules.length || !M.length) return [];
+  const out = [];
+  for (const cue of rules) {
+    const by = cue.who === 'all' ? M.slice() : cue.who === 'random' ? [M[Math.floor(w.rand() * M.length)]] : [M[0]];
+    for (const b of by) out.push({ type: 'groupCue', cue, by: b, pos: b.p?.slice(), time: w.time });
+  }
+  (w.events ??= []).push(...out);
+  return out;
+}
+
 /** One step of the group's behaviour (dt s): its members moved, turned and posed for the renderers. */
 export function stepGroup(w, dt) {
   w.time += dt;
@@ -392,10 +412,14 @@ export function stepGroup(w, dt) {
   const M = w.members.filter((m) => !m.dead);
   if (!M.length) return w;
   const fleeing = flee(w, M, dt);
-  if (B.mode === 'flock') flock(w, M, dt);
+  if (fleeing && !w._cueAlarm) { w._cueAlarm = true; fireGroupCues(w, M, 'alarm'); }
+  if (!fleeing && w._cueAlarm) { w._cueAlarm = false; fireGroupCues(w, M, 'calm'); }
+  const mode = primaryModeOf(B);
+  const speedMult = (t) => layerOf(B, t)?.params?.speedMult ?? 1;
+  if (mode === 'flock') flock(w, M, dt);
   else if (!fleeing) {
     const [walk] = paces(M[0]);
-    if (B.mode === 'graze') {
+    if (mode === 'graze') {
       if (B.follow && M.some((m) => m.as === 'dog')) {
         // (a herd with its dog: the dog keeps to the edge, behind the others)
         graze(w, M.filter((m) => m.as !== 'dog'), dt);
@@ -405,13 +429,14 @@ export function stepGroup(w, dt) {
           goTo(d, C.x + Math.sin(a) * r, C.z + Math.cos(a) * r, 2, dt, 1);
         }
       } else graze(w, M, dt);
-    } else if (B.mode === 'patrol') patrol(w, M, dt);
-    else if (B.mode === 'follow') {
-      if (w.time >= w.goalT) (w.goal = homePoint(w)), (w.goalT = w.time + B.graze.moveOn * (0.5 + w.rand()));
-      follow(w, M, dt, w.goal, walk);
-    } else if (B.mode === 'tactics') follow(w, M, dt, B.threat, walk * 0.8);
-    else if (B.mode === 'drill') drill(w, M, dt);
-    else follow(w, M, dt, null, walk);
+    } else if (mode === 'patrol') patrol(w, M, dt);
+    else if (mode === 'follow') {
+      if (w.time >= w.goalT) { w.goal = homePoint(w); w.goalT = w.time + B.graze.moveOn * (0.5 + w.rand()); fireGroupCues(w, M, 'moveOn'); }
+      follow(w, M, dt, w.goal, walk * speedMult('follow'));
+    } else if (mode === 'tactics') follow(w, M, dt, B.threat, walk * 0.8 * speedMult('tactics'));
+    else if (mode === 'drill') drill(w, M, dt);
+    else if (mode === 'crew') follow(w, M, dt, null, walk * speedMult('crew'));
+    else follow(w, M, dt, null, walk * (B.mode === 'hold' ? speedMult('hold') : 1));
   }
   for (const m of M) {
     m.p[0] += m.vel[0] * dt;

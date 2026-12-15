@@ -216,7 +216,19 @@
    "design": {
     "from": "example"
    },
-   "rev": 1
+   "rev": 1,
+   "hitZones": [],
+   "pieces": [
+    {
+     "id": "piece-0",
+     "name": "Clay",
+     "regions": [
+      0
+     ],
+     "material": "ceramic",
+     "tags": []
+    }
+   ]
   }
  ]
 }

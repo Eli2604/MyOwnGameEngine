@@ -4,7 +4,10 @@
  "kind": "object",
  "categories": [
   "Designed",
-  "From the intro movie (rigged)"
+  "From the intro movie (rigged)",
+  "From the code: vehicles",
+  "From the code: creatures",
+  "From the code: buildings and props"
  ],
  "items": [
   {
@@ -14,7 +17,7 @@
    "thumbnail": "objects/wooden-crate.svg",
    "file": "objects/wooden-crate.object.json",
    "summary": "A box of pine boards, 60 cm a side: it burns, it splinters.",
-   "bytes": 11116
+   "bytes": 11288
   },
   {
    "id": "steel-drum",
@@ -23,7 +26,7 @@
    "thumbnail": "objects/steel-drum.svg",
    "file": "objects/steel-drum.object.json",
    "summary": "A 200-litre steel drum, painted blue.",
-   "bytes": 22006
+   "bytes": 22177
   },
   {
    "id": "traffic-cone",
@@ -32,7 +35,7 @@
    "thumbnail": "objects/traffic-cone.svg",
    "file": "objects/traffic-cone.object.json",
    "summary": "An orange road cone, 70 cm tall.",
-   "bytes": 23566
+   "bytes": 23739
   },
   {
    "id": "rubber-ball",
@@ -41,7 +44,7 @@
    "thumbnail": "objects/rubber-ball.svg",
    "file": "objects/rubber-ball.object.json",
    "summary": "A red rubber ball, 22 cm across: it bounces.",
-   "bytes": 62212
+   "bytes": 62384
   },
   {
    "id": "clay-pot",
@@ -50,7 +53,16 @@
    "thumbnail": "objects/clay-pot.svg",
    "file": "objects/clay-pot.object.json",
    "summary": "A pot cut from a cylinder: a smaller one taken out of it (a boolean subtract).",
-   "bytes": 47533
+   "bytes": 47706
+  },
+  {
+   "id": "door",
+   "title": "Door",
+   "category": "Designed",
+   "thumbnail": "objects/door.svg",
+   "file": "objects/door.object.json",
+   "summary": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it…",
+   "bytes": 14891
   },
   {
    "id": "kraken",
@@ -59,7 +71,7 @@
    "thumbnail": "objects/kraken.svg",
    "file": "objects/kraken.object.json",
    "summary": "The intro movie’s kraken (sim/kraken.js, render/kraken.js): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its tip), its head and mantle;…",
-   "bytes": 282862
+   "bytes": 284131
   },
   {
    "id": "frigate",
@@ -68,7 +80,7 @@
    "thumbnail": "objects/frigate.svg",
    "file": "objects/frigate.object.json",
    "summary": "The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards…",
-   "bytes": 499275
+   "bytes": 505746
   },
   {
    "id": "pirate-frigate",
@@ -77,7 +89,232 @@
    "thumbnail": "objects/pirate-frigate.svg",
    "file": "objects/pirate-frigate.object.json",
    "summary": "The pirate of the intro movie: the same frigate under the black flag (src/ship/nations.js), rigged as ours is (her rudder, wheel, capstan, yards, gaff and guns on pivots).",
-   "bytes": 499267
+   "bytes": 505741
+  },
+  {
+   "id": "main-battle-tank",
+   "title": "Main battle tank",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/main-battle-tank.svg",
+   "file": "objects/main-battle-tank.object.json",
+   "summary": "The tank in code (models/tank.js) baked as an object: armoured hull and tracks, its turret and gun on pivots, and hit zones for the hull, tracks, turret and gun.",
+   "bytes": 58387
+  },
+  {
+   "id": "helicopter",
+   "title": "Helicopter",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/helicopter.svg",
+   "file": "objects/helicopter.object.json",
+   "summary": "The helicopter in code (models/helicopter.js) baked as an object: fuselage, glass, tail, skids, and main and tail rotors on pivots that turn.",
+   "bytes": 55714
+  },
+  {
+   "id": "fighter-jet",
+   "title": "Fighter jet",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/fighter-jet.svg",
+   "file": "objects/fighter-jet.object.json",
+   "summary": "The fighter jet in code (models/jetFlight.js) baked as an object: fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones.",
+   "bytes": 55832
+  },
+  {
+   "id": "rowing-boat",
+   "title": "Rowing boat",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/rowing-boat.svg",
+   "file": "objects/rowing-boat.object.json",
+   "summary": "The rowing boat’s hull (sim/buoyancy.js rowBoatHull) baked as an object: hull, deck, thwarts and oars, the oars on a pivot; it floats (buoyancy 1).",
+   "bytes": 55442
+  },
+  {
+   "id": "motor-boat",
+   "title": "Motor boat",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/motor-boat.svg",
+   "file": "objects/motor-boat.object.json",
+   "summary": "A motor boat from the same hull with cabin, windscreen and outboard motor on a steering pivot; floats.",
+   "bytes": 62411
+  },
+  {
+   "id": "sailing-dinghy",
+   "title": "Sailing dinghy",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/sailing-dinghy.svg",
+   "file": "objects/sailing-dinghy.object.json",
+   "summary": "A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.",
+   "bytes": 59169
+  },
+  {
+   "id": "canoe",
+   "title": "Canoe",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/canoe.svg",
+   "file": "objects/canoe.object.json",
+   "summary": "A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.",
+   "bytes": 55770
+  },
+  {
+   "id": "catapult",
+   "title": "Catapult",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/catapult.svg",
+   "file": "objects/catapult.object.json",
+   "summary": "The catapult in code (models/catapult.js) baked as an object: timber frame, wheels, throwing arm, bucket and rope; wheels and arm on pivots, with hit zones.",
+   "bytes": 42025
+  },
+  {
+   "id": "horse",
+   "title": "Horse",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/horse.svg",
+   "file": "objects/horse.object.json",
+   "summary": "The horse of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
+   "bytes": 47068
+  },
+  {
+   "id": "red-deer",
+   "title": "Red deer",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/red-deer.svg",
+   "file": "objects/red-deer.object.json",
+   "summary": "The deer of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
+   "bytes": 52946
+  },
+  {
+   "id": "cow",
+   "title": "Cow",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/cow.svg",
+   "file": "objects/cow.object.json",
+   "summary": "The cattle of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
+   "bytes": 49467
+  },
+  {
+   "id": "sheep",
+   "title": "Sheep",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/sheep.svg",
+   "file": "objects/sheep.object.json",
+   "summary": "The sheep of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
+   "bytes": 66705
+  },
+  {
+   "id": "wild-boar",
+   "title": "Wild boar",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/wild-boar.svg",
+   "file": "objects/wild-boar.object.json",
+   "summary": "The boar of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
+   "bytes": 47944
+  },
+  {
+   "id": "red-fox",
+   "title": "Red fox",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/red-fox.svg",
+   "file": "objects/red-fox.object.json",
+   "summary": "The fox of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
+   "bytes": 63334
+  },
+  {
+   "id": "elephant",
+   "title": "Elephant",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/elephant.svg",
+   "file": "objects/elephant.object.json",
+   "summary": "The elephant of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
+   "bytes": 71240
+  },
+  {
+   "id": "crow",
+   "title": "Crow",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/crow.svg",
+   "file": "objects/crow.object.json",
+   "summary": "The crow of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
+   "bytes": 39217
+  },
+  {
+   "id": "gull",
+   "title": "Gull",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/gull.svg",
+   "file": "objects/gull.object.json",
+   "summary": "The gull of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
+   "bytes": 38624
+  },
+  {
+   "id": "pigeon",
+   "title": "Pigeon",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/pigeon.svg",
+   "file": "objects/pigeon.object.json",
+   "summary": "The pigeon of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
+   "bytes": 39031
+  },
+  {
+   "id": "buzzard",
+   "title": "Buzzard",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/buzzard.svg",
+   "file": "objects/buzzard.object.json",
+   "summary": "The buzzard of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
+   "bytes": 38708
+  },
+  {
+   "id": "golden-eagle",
+   "title": "Golden eagle",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/golden-eagle.svg",
+   "file": "objects/golden-eagle.object.json",
+   "summary": "The eagle of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
+   "bytes": 38358
+  },
+  {
+   "id": "dragon",
+   "title": "Dragon",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/dragon.svg",
+   "file": "objects/dragon.object.json",
+   "summary": "The dragon in code (models/dragon.js, render/dragon.js) baked as an object: body, neck, head, spread wings, three tail segments and legs; neck, head, wings and tail on pivots, part physics and hit…",
+   "bytes": 77615
+  },
+  {
+   "id": "phoenix",
+   "title": "Phoenix",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/phoenix.svg",
+   "file": "objects/phoenix.object.json",
+   "summary": "The phoenix in code (models/phoenixPerch.js) baked as an object: body, head, crest, spread wings, three tail feathers and legs, on pivots that flap and turn, with part physics and hit zones.",
+   "bytes": 69024
+  },
+  {
+   "id": "house",
+   "title": "House",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/house.svg",
+   "file": "objects/house.object.json",
+   "summary": "A timber-framed house in the manner of models/house.js: plaster walls, tiled gable roof, chimney, framed windows and a front door on a hinge pivot; walls, roof, door, windows, timber and floor as…",
+   "bytes": 38580
+  },
+  {
+   "id": "brazier",
+   "title": "Brazier",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/brazier.svg",
+   "file": "objects/brazier.object.json",
+   "summary": "The iron brazier in code (models/brazier.js) baked as an object: bowl, coals and legs as pieces; the coals catch fire when hit.",
+   "bytes": 36064
+  },
+  {
+   "id": "wooden-fence",
+   "title": "Wooden fence",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/wooden-fence.svg",
+   "file": "objects/wooden-fence.object.json",
+   "summary": "The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.",
+   "bytes": 25054
   }
  ]
 }

@@ -13,7 +13,9 @@ import { voiceOf, vocalState } from '../audio/voice.js';
  *    goes on to `next`, or ends the conversation: its id is the ending's ({ talked, ended } in the
  *    story's conditions).
  *  - a reply's `when` (hidden when it does not hold): { flag, is } · { counter, atLeast } · { item }
- *    · { said: reply id } · { all | any: [ … ] } · { not: … } · {} or none: always.
+ *    · { said: reply id } · { talked: conversation id } (a talk with someone ended) · { met: a name or
+ *    unit, part of it } (you have talked to that character in the story) · { all | any: [ … ] } ·
+ *    { not: … } · {} or none: always.
  *  - its effects: `set` { flags: { bribed: true }, add: { gold: -5 } } (into the story's run, for its
  *    edges to test); `attitude` (ATTITUDES: what he does then); `give` an item he hands you (an item,
  *    and the flag has_<item>); `tell` a place he tells you of (the flag knows_<place>); `crew` an
@@ -100,6 +102,11 @@ export function meets(q, t) {
   if (q.counter) return (t.counters?.[q.counter] ?? 0) >= (q.atLeast ?? 1);
   if (q.item) return (t.items ?? []).includes(q.item);
   if (q.said) return !!t.said?.[q.said];
+  if (q.talked) return q.talked in (t.talked ?? {});
+  if (q.met) {
+    const v = String(q.met).trim().toLowerCase();
+    return !!v && Object.keys(t.met ?? {}).some((k) => k === v || k.includes(v));
+  }
   return false;
 }
 
@@ -124,9 +131,9 @@ export function talkerNear(agents, p, convs, r = 2.6, place = null) {
   return best;
 }
 
-/** A talk begun: ctx the run's flags, counters, items, what was said before (copied: the talk's own). */
+/** A talk begun: ctx the run's flags, counters, items, what was said, the talks ended, whom we met (copied: the talk's own). */
 export function startTalk(c, ctx = {}) {
-  return { conv: c.id, at: c.start, flags: { ...(ctx.flags ?? {}) }, counters: { ...(ctx.counters ?? {}) }, items: [...(ctx.items ?? [])], said: { ...(ctx.said ?? {}) }, log: [], done: !lineOf(c, c.start), ended: null, attitude: null };
+  return { conv: c.id, at: c.start, flags: { ...(ctx.flags ?? {}) }, counters: { ...(ctx.counters ?? {}) }, items: [...(ctx.items ?? [])], said: { ...(ctx.said ?? {}) }, talked: { ...(ctx.talked ?? {}) }, met: { ...(ctx.met ?? {}) }, log: [], done: !lineOf(c, c.start), ended: null, attitude: null };
 }
 /** The line he is at: { who, text, id }. */
 export function lineNow(c, t) {
@@ -169,7 +176,7 @@ export function choose(c, t, id, o = {}) {
   const real = !r.id.startsWith('_');
   if (real) t.said[r.id] = true;
   t.log.push({ node: from, choice: r.id, text: r.text });
-  const base = { conv: c.id, name: o.name ?? c.with ?? 'agent', time: o.time ?? 0 };
+  const base = { conv: c.id, name: o.name ?? c.with ?? 'agent', ...(o.unit ? { unit: o.unit } : {}), time: o.time ?? 0 };
   const ev = [];
   if (real) ev.push({ type: 'said', ...base, node: from, choice: r.id, text: r.text, ...(Object.keys(set).length ? { set } : {}), ...(r.give ? { give: r.give } : {}), ...(r.tell ? { tell: r.tell } : {}), ...(r.attitude ? { attitude: r.attitude } : {}), ...(r.crew ? { crew: r.crew } : {}) });
   if (r.to && lineOf(c, r.to)) {
@@ -189,7 +196,7 @@ export function leave(c, t, o = {}) {
   if (t.done) return [];
   t.done = true;
   t.ended = t.last ? t.at : null;
-  return [{ type: 'talkEnded', conv: c.id, name: o.name ?? c.with ?? 'agent', time: o.time ?? 0, ended: t.ended, attitude: t.attitude }];
+  return [{ type: 'talkEnded', conv: c.id, name: o.name ?? c.with ?? 'agent', ...(o.unit ? { unit: o.unit } : {}), time: o.time ?? 0, ended: t.ended, attitude: t.attitude }];
 }
 
 /**

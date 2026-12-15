@@ -18,6 +18,9 @@
  * faceView: the camera and the tier's distances, set once a frame by the view (render/view.js);
  * every figure reads its level from it (operator/rig.js OperatorFigure.update).
  */
+// (an agent's statuses, defined once: story/agentStatus.js: dead, down, asleep, alerted, fled, joined, alive;
+// faceStateOf reads them there, so a sleeping or down man's face is the rig's 'asleep' / pain, as the Story counts him)
+import { statusOf } from '../story/agentStatus.js';
 
 /** Mouth shapes: jaw 0..1 open, wide -1 pursed .. 1 spread, lipUp 0..1 the upper lip raised; w how long it is held. */
 export const VISEMES = {
@@ -151,6 +154,8 @@ export const EXPRESSIONS = {
   anger: { jaw: 0.08, wide: 0.1, lipUp: 0.5, corner: -0.55, browIn: -1, browOut: 0.25, lid: 0.1, squint: 0.4 },
   shout: { jaw: 0.9, wide: 0.2, lipUp: 0.6, corner: -0.1, browIn: -0.5, browOut: 0.3, lid: -0.2, squint: 0.2 },
   dead: { jaw: 0.42, wide: 0, lipUp: 0, corner: -0.1, browIn: 0, browOut: 0, lid: 0.55, squint: 0 },
+  // (asleep: the statuses' asleep (story/agentStatus.js statusOf): the lids shut, the jaw slack but shut, at rest)
+  asleep: { jaw: 0.04, wide: 0, lipUp: 0, corner: 0, browIn: 0.05, browOut: 0, lid: 0.92, squint: 0.12 },
   // (PLAN3 ET, the face's muscles: joy the zygomaticus pulling the corners up and back and the orbicularis raising
   // the cheeks under the eyes (a true smile's squint); surprise the frontalis raising the brows, the lids wide, the
   // jaw dropped; disgust the levator labii raising the upper lip and wrinkling the nose, the corners down, the brows
@@ -169,14 +174,16 @@ export const EXPRESSIONS = {
 const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint'];
 
 /**
- * The expression for a state { dead, hurt, shouting, suppressed, afraid, firing, straining, angry,
- * talking } (each true or 0..1): the worst first. Talking has no face of its own (the lips move
+ * The expression for a state { dead, asleep, hurt, shouting, suppressed, afraid, firing, straining, angry,
+ * talking } (each true or 0..1): the worst first (dead, then asleep: a sleeping face shows neither pain nor
+ * fear). Talking has no face of its own (the lips move
  * over whichever it is).
  */
 export function expressionOf(s = {}) {
   if (s.dead) return 'dead';
   // (one the scene or a script sets: e.expression)
   if (s.expression && EXPRESSIONS[s.expression]) return s.expression;
+  if (s.asleep) return 'asleep';
   if (s.hurt) return 'pain';
   if (s.shouting) return 'shout';
   if (s.suppressed || s.afraid) return 'fear';
@@ -195,7 +202,7 @@ export function expressionOf(s = {}) {
 export const FACE_LIFE = {
   calm: { flare: 0, flush: 0 }, strain: { flare: 0.7, flush: 0.5 }, fear: { flare: 0.55, flush: -0.3 }, pain: { flare: 0.5, flush: 0.2 },
   anger: { flare: 0.8, flush: 0.6 }, shout: { flare: 0.6, flush: 0.5 }, dead: { flare: 0, flush: -0.5 }, joy: { flare: 0.15, flush: 0.35 },
-  surprise: { flare: 0.3, flush: 0 }, disgust: { flare: 0.9, flush: 0.1 },
+  surprise: { flare: 0.3, flush: 0 }, disgust: { flare: 0.9, flush: 0.1 }, asleep: { flare: 0.05, flush: -0.2 },
 };
 
 /**
@@ -260,21 +267,29 @@ export const VOCAL_FACE = {
 
 /**
  * An agent's state for his face, off the simulation's fields (ai/enemies.js, ai/squad.js,
- * sim/wounds.js, sim/physiology.js): dead; hurt (hit a moment ago: e.lastHitT, or wounded and in pain);
+ * sim/wounds.js, sim/physiology.js; his statuses off story/agentStatus.js statusOf, the one list the
+ * Story and the groups also read): dead; asleep (anim 'sleep', asleep, cur.kind 'sleep');
+ * down (wounded down, knocked out till now, thrown, crawling hurt); hurt (hit a moment ago: e.lastHitT, or wounded and in pain);
  * shouting (a shout or an order just given); suppressed (fire coming in close: a shot passed within
- * a metre and a half of him a moment ago, e.shotAt: sim/wounds.js; e.suppressed, pinned) or afraid (fleeing, in a panic); firing; straining (carrying, dragging, climbing, in a
+ * a metre and a half of him a moment ago, e.shotAt: sim/wounds.js; e.suppressed, pinned) or afraid (fleeing, in a panic, fled); firing; straining (carrying, dragging, climbing, in a
  * fight hand to hand); talking (a line of his going: e.speech).
  */
 export function faceStateOf(e, time = 0) {
   if (!e) return {};
   const recent = (t, d) => t != null && time - t >= 0 && time - t < d;
   const anim = e.anim ?? '';
+  const st = statusOf(e, time);
   return {
-    dead: !!e.dead,
-    hurt: recent(e.lastHitT, 1.8) || recent(e.hitAt, 1.6) || (e.physio?.pain ?? 0) > 25 || !!e.down || !!e.bleeding,
+    dead: st.dead,
+    asleep: st.asleep,
+    down: st.down,
+    alerted: st.alerted,
+    fled: st.fled,
+    joined: st.joined,
+    hurt: recent(e.lastHitT, 1.8) || recent(e.hitAt, 1.6) || (e.physio?.pain ?? 0) > 25 || st.down || !!e.bleeding,
     shouting: recent(e.shoutAt, 1.2) || recent(e.orderAt, 1.2),
     suppressed: !!e.suppressed || !!e.pinned || (e.suppression ?? 0) > 0.5 || recent(e.shotAt?.time, 2.5),
-    afraid: e.state === 'flee' || !!e.fear || !!e.panic,
+    afraid: e.state === 'flee' || e.state === 'retreat' || !!e.fear || !!e.panic,
     firing: (e.flashUntil ?? -1) > time - 0.4,
     straining: !!e.carrying || !!e.dragging || !!e.onRock || /carry|drag|lift|climb|haul|row|push/i.test(anim),
     angry: !!e.melee || e.state === 'attack' || /stab|jab|cross|cut|thrust|guard/i.test(anim),
@@ -427,9 +442,9 @@ export class FaceAnim {
     return this;
   }
 
-  /** The pose at rest for this level: neutral, or the dead's (lids half shut, the jaw slack): written once, no cost after. */
+  /** The pose at rest for this level: neutral, the dead's (lids half shut, the jaw slack), or the sleeper's (lids shut): written once, no cost after. */
   still() {
-    const E = this.expr === 'dead' ? EXPRESSIONS.dead : EXPRESSIONS.calm;
+    const E = this.expr === 'dead' ? EXPRESSIONS.dead : this.expr === 'asleep' ? EXPRESSIONS.asleep : EXPRESSIONS.calm;
     this.A[0] = E.jaw;
     this.A[1] = this.A[2] = E.lid;
     this.A[3] = E.wide;
@@ -473,7 +488,7 @@ export class FaceAnim {
   }
 
   blink(dt) {
-    if (this.expr === 'dead' || !this.eyes) return 0;
+    if (this.expr === 'dead' || this.expr === 'asleep' || !this.eyes) return 0;
     if (this.blinkT < 0) {
       this.blinkAt -= dt;
       if (this.blinkAt > 0) return 0;
@@ -503,7 +518,7 @@ export class FaceAnim {
       this.level = level;
       this.dirty = true;
     }
-    if (level <= 0 || (level === 1 && (this.expr === 'dead' || !this.eyes))) {
+    if (level <= 0 || (level === 1 && (this.expr === 'dead' || this.expr === 'asleep' || !this.eyes))) {
       if (!this.dirty) return false;
       this.dirty = false;
       this.still();
@@ -522,7 +537,7 @@ export class FaceAnim {
     this.dirty = false;
     // the expression eased in; a face in pain or under strain is never quite still
     // (a vocal sound's face over his own while it lasts: vocal)
-    const VE = this.vocalExpr && this.t < this.vocalExpr.until && this.expr !== 'dead' ? this.vocalExpr : null;
+    const VE = this.vocalExpr && this.t < this.vocalExpr.until && this.expr !== 'dead' && this.expr !== 'asleep' ? this.vocalExpr : null;
     if (this.vocalExpr && !VE) this.vocalExpr = null;
     const ex = VE ? VE.expr : this.expr;
     const E = EXPRESSIONS[ex], C = this.cur;
@@ -537,22 +552,24 @@ export class FaceAnim {
       mouthAt(this.track, this.speechT, M);
       if (this.speechT > this.track.dur + 0.2) this.track = null;
     } else M.on = false;
-    const sp = M.on ? 1 : 0;
     const dead = this.expr === 'dead';
-    this.A[0] = Math.max(0, Math.min(1, C.jaw * (sp ? 0.35 : 1) + (sp ? M.jaw * this.loud : 0) + (dead ? 0 : wob * 0.5)));
+    const asleep = this.expr === 'asleep';
+    const stillFace = dead || asleep;
+    const sp = M.on && !stillFace ? 1 : 0;
+    this.A[0] = Math.max(0, Math.min(1, C.jaw * (sp ? 0.35 : 1) + (sp ? M.jaw * this.loud : 0) + (stillFace ? 0 : wob * 0.5)));
     this.A[3] = Math.max(-1, Math.min(1, C.wide * (sp ? 0.5 : 1) + (sp ? M.wide : 0)));
     this.B[3] = Math.max(0, Math.min(1, C.lipUp * (sp ? 0.6 : 1) + (sp ? M.lipUp : 0)));
     this.B[2] = C.corner;
     // the brows: the expression's, and a little with the voice (up on the open vowels)
-    this.B[0] = Math.max(-1, Math.min(1, C.browIn + (sp ? 0.25 * M.jaw : 0) + (dead ? 0 : wob)));
+    this.B[0] = Math.max(-1, Math.min(1, C.browIn + (sp ? 0.25 * M.jaw : 0) + (stillFace ? 0 : wob)));
     this.B[1] = Math.max(-1, Math.min(1, C.browOut + (sp ? 0.2 * M.jaw : 0)));
-    this.G[2] = Math.max(0, Math.min(1, C.squint + (dead ? 0 : wob)));
+    this.G[2] = Math.max(0, Math.min(1, C.squint + (stillFace ? 0 : wob)));
     this.G[3] = 1; // (the lashes shown: near, the face whole)
     if (this.eyes) {
       // the gaze: to what he looks at, or glances of his own (small, every second or so); a saccade
       // is quick (the eyes there in ~50 ms), and a large one takes a blink with it
       let gx, gy;
-      if (dead) (gx = this.gaze[0]), (gy = this.gaze[1]);
+      if (stillFace) (gx = this.gaze[0]), (gy = this.gaze[1]);
       else {
         this.glanceAt -= dt;
         if (this.glanceAt <= 0) {
@@ -581,8 +598,8 @@ export class FaceAnim {
     const FL = FACE_LIFE[ex] ?? FACE_LIFE.calm, Lf = this.life;
     const breath = FL.flare > 0.4 ? 0.15 * Math.sin(this.t * 5.5) : 0;
     const e = Math.min(1, dt * 4);
-    this.L[0] += (Math.max(0, FL.flare + breath) * (dead ? 0 : 1) - this.L[0]) * Math.min(1, dt * 8);
-    this.L[1] = dead ? 0 : this.ear(dt);
+    this.L[0] += (Math.max(0, FL.flare + breath) * (stillFace ? 0 : 1) - this.L[0]) * Math.min(1, dt * 8);
+    this.L[1] = stillFace ? 0 : this.ear(dt);
     this.L[2] += (Math.max(Lf.tears, VE?.tears ?? 0) - this.L[2]) * Math.min(1, dt * 0.8);
     this.L[3] += (Math.max(Lf.red, VE?.red ?? 0) - this.L[3]) * Math.min(1, dt * 0.5);
     this.M[2] += (Math.max(-0.5, Math.min(1, Lf.flush + FL.flush)) - this.M[2]) * e;

@@ -23,7 +23,84 @@ import { scatter, hasVegetation, VEG_KEYS, VEG_PARAMS } from './vegetation.js';
  * surface, flattened along its smoothed line, its shoulders blending into the ground).
  */
 
-export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road'];
+export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route'];
+/** A river's limits: width (m), depth of its bed under the painted water (m), flow (m³/s). */
+export const RIVER_LIMITS = { width: [0.5, 60], depth: [0.2, 6], flow: [0.05, 1000] };
+const clamp = (v, [lo, hi], d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
+/** One river kept clean: { id, name, points: [[x, z], …], width, depth, flow, bank }. */
+export function normalizeRiver(r = {}, k = 0) {
+  const pts = (Array.isArray(r.points) ? r.points : []).map((p) => (Array.isArray(p) ? [+p[0], +p[1]] : [0, 0])).filter((p) => p.every(Number.isFinite));
+  const name = String(r.name ?? `River ${k + 1}`).trim().slice(0, 60) || `River ${k + 1}`;
+  return {
+    id: String(r.id ?? '').trim() || `river-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || k + 1}`,
+    name,
+    points: pts,
+    width: clamp(r.width, RIVER_LIMITS.width, 4),
+    depth: clamp(r.depth, RIVER_LIMITS.depth, 0.8),
+    flow: clamp(r.flow, RIVER_LIMITS.flow, 8),
+    bank: String(r.bank ?? 'mud'),
+  };
+}
+/** The flow speed a river's cross-section gives (m/s): v = flow / (width × depth × 0.6). */
+export function riverSpeed(r) {
+  const a = Math.max(0.1, (r.width ?? 4) * (r.depth ?? 0.8) * 0.6);
+  return Math.min(12, (r.flow ?? 8) / a);
+}
+/** A route's kinds (the Terrain editor's Route tool): a highway (a wide paved strip), a railway
+ *  (a ballast strip for tracks), a path (a narrow dirt strip) and a canal (a dug water channel). */
+export const ROUTE_KINDS = ['highway', 'rail', 'path', 'canal'];
+/** Each route kind's defaults: width (m), shoulder (m, blending in), surface, depth (canal, m). */
+export const ROUTE_DEFAULTS = {
+  highway: { width: 12, shoulder: 2, surface: 'paving', depth: 0.8 },
+  rail: { width: 4, shoulder: 1.5, surface: 'gravel', depth: 0.8 },
+  path: { width: 1.5, shoulder: 1, surface: 'soil', depth: 0.8 },
+  canal: { width: 6, shoulder: 1, surface: 'water', depth: 1.2 },
+};
+/** A route's limits: width (m), shoulder (m), depth of a canal's bed under the water (m). */
+export const ROUTE_LIMITS = { width: [0.5, 60], shoulder: [0, 10], depth: [0.2, 6] };
+const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'volcanic', 'ash', 'snow', 'water', 'whiteSand'];
+/** One route kept clean: { id, name, kind, points: [[x, z], …], width, shoulder, surface, depth }. */
+export function normalizeRoute(r = {}, k = 0) {
+  const kind = ROUTE_KINDS.includes(r.kind) ? r.kind : 'highway';
+  const def = ROUTE_DEFAULTS[kind];
+  const pts = (Array.isArray(r.points) ? r.points : []).map((p) => (Array.isArray(p) ? [+p[0], +p[1]] : [0, 0])).filter((p) => p.every(Number.isFinite));
+  const label = kind[0].toUpperCase() + kind.slice(1);
+  const name = String(r.name ?? `${label} ${k + 1}`).trim().slice(0, 60) || `${label} ${k + 1}`;
+  return {
+    id: String(r.id ?? '').trim() || `route-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || k + 1}`,
+    name,
+    kind,
+    points: pts,
+    width: clamp(r.width, ROUTE_LIMITS.width, def.width),
+    shoulder: clamp(r.shoulder, ROUTE_LIMITS.shoulder, def.shoulder),
+    surface: ROUTE_SURFACES.includes(r.surface) ? r.surface : def.surface,
+    depth: clamp(r.depth, ROUTE_LIMITS.depth, def.depth),
+  };
+}
+/** The flow strength of a river as 0..1 (for colours: 0 slow, 1 fast). */
+export const riverStrength = (r) => Math.min(1, riverSpeed(r) / 5);
+/** Arrows along a river (every ~ 1.5 m): { x, z, dx, dz, speed, flow, strength }. */
+export function riverArrows(r, spacing = 1.5) {
+  const R = normalizeRiver(r);
+  const out = [];
+  const P = R.points;
+  let carry = spacing * 0.5;
+  for (let n = 1; n < P.length; n++) {
+    const [ax, az] = P[n - 1], [bx, bz] = P[n];
+    const L = Math.hypot(bx - ax, bz - az);
+    if (L < 1e-6) continue;
+    const dx = (bx - ax) / L, dz = (bz - az) / L;
+    let s = carry;
+    while (s <= L) {
+      const x = ax + dx * s, z = az + dz * s;
+      out.push({ x, z, dx, dz, speed: riverSpeed(R), flow: R.flow, strength: riverStrength(R), width: R.width });
+      s += spacing;
+    }
+    carry = s - L;
+    if (carry === 0) carry = spacing;
+  }
+  return out;
+}
 /** A painted cell counts from this much of the brush's weight (the paint has a crisp edge). */
 const PAINT_AT = 0.4;
 /** The vegetation of a cleared cell (a road): nothing, replacing the areas'. */
@@ -69,7 +146,7 @@ export function emptyLayer(p, cell = layerCell(p)) {
   const hx = Math.ceil((p.width ?? 30) / 2 / cell);
   const hz = Math.ceil((p.depth ?? 30) / 2 / cell);
   const nx = 2 * hx, nz = 2 * hz, N = nx * nz;
-  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2 };
+  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [] };
 }
 
 let cache = null; // (the last decoded: a terrain is built, then sampled, many times over)
@@ -82,23 +159,23 @@ export function decodeLayer(L) {
   const cm = decodeRle(L.h, N, Int32Array);
   const dh = new Float32Array(N);
   for (let c = 0; c < N; c++) dh[c] = cm[c] / 100;
-  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2 };
+  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)) };
   cache = { L, h: L.h, s: L.s, v: L.v, meta: meta(L), D };
   return D;
 }
-const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}`;
+const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}`;
 
 /** A working layer as it is saved (the terrain's params.layer). */
 export function encodeLayer(D) {
   const N = D.nx * D.nz;
   const cm = new Int32Array(N);
   for (let c = 0; c < N; c++) cm[c] = Math.round(D.dh[c] * 100);
-  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water };
+  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}) };
 }
 
 /** Nothing on it? */
 export function layerEmpty(D) {
-  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v));
+  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length);
 }
 
 /**
@@ -108,14 +185,14 @@ export function layerEmpty(D) {
 export function layerFor(p) {
   const old = decodeLayer(p.layer);
   if (!old) return emptyLayer(p);
-  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })) };
+  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) };
   const want = emptyLayer(p, D.cell);
   if (want.x0 >= D.x0 && want.z0 >= D.z0 && want.nx <= D.nx && want.nz <= D.nz) return D;
   // (larger: a grid round both, the old cells copied in at their place)
   const x0 = Math.min(want.x0, D.x0), z0 = Math.min(want.z0, D.z0);
   const nx = Math.round((Math.max(want.x0 + want.nx * D.cell, D.x0 + D.nx * D.cell) - x0) / D.cell);
   const nz = Math.round((Math.max(want.z0 + want.nz * D.cell, D.z0 + D.nz * D.cell) - z0) / D.cell);
-  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz) };
+  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes };
   const oi = Math.round((D.x0 - x0) / D.cell), ok = Math.round((D.z0 - z0) / D.cell);
   for (let k = 0; k < D.nz; k++)
     for (let i = 0; i < D.nx; i++) {
@@ -303,6 +380,8 @@ const bumps = (x, z, s) => (vnoise(x / 2, z / 2, s) - 0.5) * 1.4 + (vnoise(x / 0
 export function applyStroke(D, stroke, ground) {
   const s = stroke;
   if (s.tool === 'road') return applyRoad(D, s, ground);
+  if (s.tool === 'river') return applyRiver(D, s, ground);
+  if (s.tool === 'route') return applyRoute(D, s, ground);
   const pts = s.points ?? [];
   if (!pts.length) return new Map();
   const cells = strokeCells(D, pts, s.radius ?? 2, s.falloff ?? 0.5);
@@ -383,6 +462,61 @@ export function polylineNearest(P, x, z) {
 }
 
 /**
+ * A river: a water channel along a polyline. The bed is dug under the painted water level
+ * (D.water) to the river's depth, the water surface is painted, the vegetation cleared, and the
+ * river is kept in D.rivers (points, width, depth, flow, bank) for flow arrows and properties.
+ * stroke: { points, width, depth, flow, bank, id, name, base }.
+ */
+export function applyRiver(D, s, ground) {
+  const P = (s.points ?? []).map((p) => [r2v(p[0]), r2v(p[1])]);
+  const cells = new Map();
+  if (P.length < 2) return cells;
+  const half = Math.max(0.3, (s.width ?? 4) / 2);
+  const depth = clamp(s.depth, RIVER_LIMITS.depth, 0.8);
+  const base = Number.isFinite(+s.base) ? +s.base : 1;
+  const bank = Math.max(0, Math.min(2, s.bankWidth ?? 1));
+  const sid = surfaceId(D, 'water');
+  const vid = vegId(D, BARE);
+  const waterY = base + (D.water ?? -0.2);
+  const R = half + bank;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [x, z] of P) (x0 = Math.min(x0, x)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, z));
+  const i0 = Math.max(0, Math.floor((x0 - R - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 + R - D.x0) / D.cell));
+  const k0 = Math.max(0, Math.floor((z0 - R - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 + R - D.z0) / D.cell));
+  for (let k = k0; k <= k1; k++)
+    for (let i = i0; i <= i1; i++) {
+      const x = D.x0 + (i + 0.5) * D.cell, z = D.z0 + (k + 0.5) * D.cell;
+      const { d } = polylineNearest(P, x, z);
+      if (d >= R) continue;
+      const c = i + D.nx * k;
+      if (d <= half) {
+        // (the bed: flat across the channel, at the water level less the river's depth)
+        const t = depth * (0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - (d / half) ** 2)));
+        const bed = waterY - t;
+        D.dh[c] += (bed - ground(x, z)) * 0.9;
+        D.surf[c] = sid;
+        D.veg[c] = vid;
+        cells.set(c, 1);
+      } else {
+        // (the bank: the ground eases down to the water's edge, bare earth)
+        const w = 1 - (d - half) / bank;
+        const ww = w * w * (3 - 2 * w);
+        D.dh[c] += Math.min(0, waterY - 0.05 - ground(x, z)) * ww * 0.4;
+        if (ww > 0.4) D.veg[c] = vid;
+        cells.set(c, ww);
+      }
+    }
+  // (keep or update the river in the list)
+  const id = s.id || `river-${D.rivers.length + 1}`;
+  const river = normalizeRiver({ id, name: s.name ?? s.id ?? `River ${D.rivers.length + 1}`, points: P, width: half * 2, depth, flow: s.flow, bank: s.bank ?? s.surface ?? 'mud' }, D.rivers.length);
+  const at = D.rivers.findIndex((r) => r.id === river.id || (s.name && r.name === s.name));
+  if (at >= 0) D.rivers[at] = river;
+  else D.rivers.push(river);
+  return cells;
+}
+const r2v = (v) => Math.round(v * 100) / 100;
+
+/**
  * A road (or a path): a strip `width` metres wide along the polyline of its surface (cleared of
  * vegetation), the ground across it levelled to its line's height (that height smoothed along it
  * over some metres, so it rises and falls gently), blending back over `shoulder` metres each side.
@@ -445,5 +579,66 @@ export function applyRoad(D, s, ground) {
       }
       cells.set(c, w);
     }
+  return cells;
+}
+
+/**
+ * A route (the Terrain editor's Route tool): a kept polyline with a kind. A highway, a railway
+ * and a path are a flattened strip of their surface (like a road), cleared of vegetation; a
+ * canal is a dug water channel (like a river, but kept in D.routes). The route is kept in
+ * D.routes (points, kind, width, shoulder, surface, depth) for its name and properties.
+ * stroke: { points, kind, width, shoulder, surface, depth, base, id, name }.
+ */
+export function applyRoute(D, s, ground) {
+  const kind = ROUTE_KINDS.includes(s.kind) ? s.kind : 'highway';
+  const def = ROUTE_DEFAULTS[kind];
+  const P = (s.points ?? []).map((p) => [r2v(p[0]), r2v(p[1])]);
+  const cells = new Map();
+  if (P.length < 2) return cells;
+  const R0 = normalizeRoute({ ...s, kind, points: P }, (D.routes ?? []).length);
+  const half = Math.max(0.25, R0.width / 2);
+  const route = { ...R0, id: String(s.id ?? '').trim() || R0.id };
+  if (kind === 'canal') {
+    const base = Number.isFinite(+s.base) ? +s.base : 1;
+    const bank = Math.max(0, Math.min(2, route.shoulder));
+    const sid = surfaceId(D, 'water');
+    const vid = vegId(D, BARE);
+    const waterY = base + (D.water ?? -0.2);
+    const R = half + bank;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of P) (x0 = Math.min(x0, x)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, z));
+    const i0 = Math.max(0, Math.floor((x0 - R - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 + R - D.x0) / D.cell));
+    const k0 = Math.max(0, Math.floor((z0 - R - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 + R - D.z0) / D.cell));
+    for (let k = k0; k <= k1; k++)
+      for (let i = i0; i <= i1; i++) {
+        const x = D.x0 + (i + 0.5) * D.cell, z = D.z0 + (k + 0.5) * D.cell;
+        const { d } = polylineNearest(P, x, z);
+        if (d >= R) continue;
+        const c = i + D.nx * k;
+        if (d <= half) {
+          const t = route.depth * (0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - (d / half) ** 2)));
+          const bed = waterY - t;
+          D.dh[c] += (bed - ground(x, z)) * 0.9;
+          D.surf[c] = sid;
+          D.veg[c] = vid;
+          cells.set(c, 1);
+        } else {
+          const w = bank > 0 ? 1 - (d - half) / bank : 0;
+          const ww = Math.max(0, Math.min(1, w));
+          const smooth = ww * ww * (3 - 2 * ww);
+          D.dh[c] += Math.min(0, waterY - 0.05 - ground(x, z)) * smooth * 0.4;
+          if (smooth > 0.4) D.veg[c] = vid;
+          cells.set(c, smooth);
+        }
+      }
+  } else {
+    // (a dry route: the road's flattening, with its own width, shoulder and surface)
+    const dry = applyRoad(D, { points: P, width: route.width, shoulder: route.shoulder, surface: route.surface }, ground);
+    for (const [c, w] of dry) cells.set(c, w);
+  }
+  D.routes ??= [];
+  const at = D.routes.findIndex((r) => r.id === route.id || (s.name && r.name === route.name));
+  if (at >= 0) D.routes[at] = route;
+  else D.routes.push(route);
   return cells;
 }

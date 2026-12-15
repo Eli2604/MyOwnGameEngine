@@ -13,6 +13,7 @@
  * (design.js weldExact). Pure JS, so node writes and reads them in the tests.
  */
 import { toGeometry, creasedMesh, CREASE_DEFAULT } from './design.js';
+import { animFileName, animMetaOf } from './animTexture.js';
 
 const enc = new TextEncoder();
 const pad4 = (n) => (n + 3) & ~3;
@@ -185,7 +186,9 @@ export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT, baked
     const slots = {};
     for (const [k, T] of Object.entries(r.maps ?? {})) if (T?.data && m.uv) slots[k] = { index: addTexture(T, true), name: T.name ?? `${k}.png` };
     const named = Object.fromEntries(Object.entries(slots).map(([k, s]) => [k, { name: s.name, texture: s.index, ...(r.maps[k].packed ? { packed: true } : {}) }]));
-    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: slots.metal || (slots.rough && r.maps.rough.packed) ? 1 : 0, roughnessFactor: slots.rough ? 1 : 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color, ...(own != null ? { regionMap: r.map.name ?? 'texture.png', ...(L ? { regionMapTexture: own } : {}) } : {}), ...(Object.keys(slots).length ? { regionMaps: named } : {}), ...(r.tex ? { tex: r.tex } : {}), ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}), ...(r.phys ? { phys: r.phys } : {}), ...(r.wind ? { wind: r.wind } : {}) } };
+    // (an animated texture: a movie or a GIF, its bytes kept as a file of the object beside the .glb; its meta here)
+    const anim = m.uv && r.anim?.data ? animMetaOf(r.anim, animFileName(r.name, k, r.anim.name)) : null;
+    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: slots.metal || (slots.rough && r.maps.rough.packed) ? 1 : 0, roughnessFactor: slots.rough ? 1 : 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color, ...(own != null ? { regionMap: r.map.name ?? 'texture.png', ...(L ? { regionMapTexture: own } : {}) } : {}), ...(Object.keys(slots).length ? { regionMaps: named } : {}), ...(anim ? { anim } : {}), ...(r.tex ? { tex: r.tex } : {}), ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}), ...(r.phys ? { phys: r.phys } : {}), ...(r.wind ? { wind: r.wind } : {}) } };
     if (own != null || texture != null) mat.pbrMetallicRoughness.baseColorTexture = { index: own ?? texture };
     if (slots.normal) mat.normalTexture = { index: slots.normal.index };
     if (slots.ao) mat.occlusionTexture = { index: slots.ao.index };
@@ -254,7 +257,7 @@ export function glbRegionMaterials(bytes) {
         const got = image(s.texture);
         if (got) maps[k] = { name: s.name, ...got, ...(s.packed ? { packed: true } : {}) };
       }
-      return { name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null, ...(im ? { map: { name: q.extras.regionMap, ...im } } : {}), ...(Object.keys(maps).length ? { maps } : {}), ...(q.extras?.tex ? { tex: q.extras.tex } : {}), ...(q.extras?.look ? { look: q.extras.look } : {}), ...(Array.isArray(q.extras?.layers) ? { layers: q.extras.layers } : {}), ...(q.extras?.phys ? { phys: q.extras.phys } : {}), ...(q.extras?.wind ? { wind: q.extras.wind } : {}) };
+      return { name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null, ...(im ? { map: { name: q.extras.regionMap, ...im } } : {}), ...(Object.keys(maps).length ? { maps } : {}), ...(q.extras?.anim ? { anim: q.extras.anim } : {}), ...(q.extras?.tex ? { tex: q.extras.tex } : {}), ...(q.extras?.look ? { look: q.extras.look } : {}), ...(Array.isArray(q.extras?.layers) ? { layers: q.extras.layers } : {}), ...(q.extras?.phys ? { phys: q.extras.phys } : {}), ...(q.extras?.wind ? { wind: q.extras.wind } : {}) };
     });
   } catch {
     return [];

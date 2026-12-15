@@ -25,6 +25,9 @@
  *     design: { from, ... }               how a designed object began (objects/library.js: a
  *                                         primitive, a voxel block, a scan, a photo); its source then
  *                                         'designed', 'scan' or 'photo' (an imported file: 'imported')
+ *     lod: { thresholds: [px, …], levels: [{ file, triangles, vertices }, …] }
+ *                                         simpler mesh files and the screen sizes where they take over
+ *                                         (objects/lod.js; the world renderer switches by screen size)
  *     rev                                 bumped when its mesh changes (the drawn meshes' cache)
  *     savedAt                             when it was saved to the project (objects/projectLibrary.js)
  *     rig                                 a skeleton fitted to it ({ kind: 'quadruped', species, bones, … }:
@@ -38,6 +41,8 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { normalizeWind } from '../objects/wind.js';
 import { normalizeRig } from '../objects/rigFit.js';
 import { normalizePhys, normalizeKind, normalizeHitZone } from '../objects/partPhysics.js';
+import { normalizePieces } from '../objects/pieces.js';
+import { normalizeLod } from '../objects/lod.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -130,7 +135,7 @@ export function normalizeEntry(e = {}) {
       pivot: t.pivot === 'origin' ? 'origin' : 'base',
     },
     collision: { mode: COLLISION_MODES[c.mode] ? c.mode : 'voxels', cell: Number.isFinite(c.cell) && c.cell > 0 ? c.cell : 0.05 },
-    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}), ...(Array.isArray(p.layers) && p.layers.length ? { layers: p.layers } : {}), ...(WIND_KINDS.includes(p.wind) ? { wind: p.wind } : {}), ...(normalizePhys(p.phys) ? { phys: normalizePhys(p.phys) } : {}) })) : [],
+    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(Array.isArray(p.tags) && p.tags.length ? { tags: [...new Set(p.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))] } : {}), ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}), ...(Array.isArray(p.layers) && p.layers.length ? { layers: p.layers } : {}), ...(p.anim && typeof p.anim === 'object' && p.anim.file ? { anim: { file: String(p.anim.file).slice(0, 160), name: String(p.anim.name ?? 'anim.mp4').slice(0, 120), mime: String(p.anim.mime ?? 'video/mp4'), loop: p.anim.loop !== false, speed: Number.isFinite(+p.anim.speed) ? Math.max(0.05, Math.min(4, +p.anim.speed)) : 1 } } : {}), ...(p.tex && typeof p.tex === 'object' ? { tex: p.tex } : {}), ...(WIND_KINDS.includes(p.wind) ? { wind: p.wind } : {}), ...(normalizePhys(p.phys) ? { phys: normalizePhys(p.phys) } : {}) })) : [],
     kg: Number.isFinite(e.kg) && e.kg > 0 ? e.kg : null,
     shape: e.shape ?? null,
     thumb: e.thumb ?? null,
@@ -154,6 +159,10 @@ export function normalizeEntry(e = {}) {
       wind: Number.isFinite(e.physics.wind) ? Math.max(0, e.physics.wind) : 1,
     } } : {}),
     hitZones: Array.isArray(e.hitZones) ? e.hitZones.map(normalizeHitZone).filter(Boolean) : [],
+    // (simpler mesh levels and their screen-size thresholds; objects/lod.js)
+    ...(normalizeLod(e.lod) ? { lod: normalizeLod(e.lod) } : {}),
+    // (its pieces: named parts of the object, not objects of the library; objects/pieces.js)
+    ...(Array.isArray(e.pieces) && e.pieces.length ? { pieces: normalizePieces(e.pieces) } : {}),
   };
 }
 

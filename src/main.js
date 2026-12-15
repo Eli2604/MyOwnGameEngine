@@ -106,6 +106,8 @@ const shipCam = { on: false }; // ("follow the battle": src/render/followShips.j
 
 const $ = (id) => document.getElementById(id);
 const view = new View($('view'));
+view.playerMageFound = () => sim?.playerMage ?? null;
+view.spellFx.meFound = () => sim?.playerMage ?? null;
 view.proxies = new ProxyRenderer(view.scene);
 // (for measuring from the browser's console or a test driver: the view, the simulation)
 window.__fs = { view, get sim() { return sim; }, get walk() { return walk; }, get editor() { return editor; } };

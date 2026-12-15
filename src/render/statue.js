@@ -6,6 +6,9 @@ import { loadImportedModel } from './importedModels.js';
 import { buildLaundry } from './laundry.js';
 import { patchShader } from './shaderPatch.js';
 import { meshesWind, normalizeWind } from '../objects/wind.js';
+import { normalizeLod } from '../objects/lod.js';
+import { pickLevel } from './lod.js';
+import { getEntry } from '../models/modelLibrary.js';
 
 // objects built here rather than loaded (the wash on a line)
 const PROCEDURAL = { laundry: buildLaundry };
@@ -54,6 +57,29 @@ export class StatueDrawing {
     }
     // the flames standing on it (they go out with their part)
     this.flames = pr.tag ? world.heaters.filter((h) => h.tag === pr.tag) : [];
+    // its LOD levels (objects/lod.js): the full mesh and simpler files, switched by screen size
+    this.lod = normalizeLod(pr.imported ? getEntry(pr.imported)?.lod : null);
+    this.lodState = { level: -1 };
+    this.wantLod = 0;
+    this.active = 0;
+    this.groups = [];
+    this.srcs = [];
+    this.drawnByLevel = [];
+    this.src = [];
+    this.drawn = [];
+    this.pieces = new Map();
+    this.slots = this.own;
+    this.uniforms = { uState: { value: null }, uSlots: { value: 1 }, uRows: { value: 1 }, uTime: { value: 0 }, uLineY: { value: pr.line?.H ?? 0 } };
+    if (this.wind) Object.assign(this.uniforms, { uWindStr: this.windU?.uWindStr ?? { value: 0.3 }, uWindDir: this.windU?.uWindDir ?? { value: new THREE.Vector2(1, 0) }, uWindH: { value: 1 } });
+    // its voxels' state, one texel a voxel (in rows of 1024: some graphics cards take no wider textures)
+    const nv = Math.max(1, this.slots.length);
+    const Wv = Math.min(nv, 1024);
+    const Hv = Math.ceil(nv / Wv);
+    this.data = new Float32Array(Wv * Hv * 4);
+    this.tex = new THREE.DataTexture(this.data, Wv, Hv, THREE.RGBAFormat, THREE.FloatType);
+    this.uniforms.uState.value = this.tex;
+    this.uniforms.uSlots.value = Wv;
+    this.uniforms.uRows.value = Hv;
     if (typeof document === 'undefined') return;
     if (pr.procedural) {
       // (once its group is in the scene: right after this returns)
@@ -61,8 +87,8 @@ export class StatueDrawing {
       return;
     }
     // (a model from a real 3D file: the library's, models/imported.js; else a Poly Haven scan)
-    (pr.imported ? loadImportedModel(pr.imported) : loadPolyHavenModel(pr.polyhaven))
-      .then((scene) => this.build(scene))
+    (pr.imported ? loadImportedModel(pr.imported, 0) : loadPolyHavenModel(pr.polyhaven))
+      .then((scene) => this.build(scene, 0))
       .catch((e) => {
         // no scan: show the voxels themselves
         console.warn('scan', pr.imported ?? pr.polyhaven, e);
@@ -70,14 +96,17 @@ export class StatueDrawing {
       });
   }
 
-  build(scene) {
+  build(scene, level = 0) {
     // (its drawing let go before its mesh came in: the scene was built again meanwhile)
     if (!this.group.parent) return;
     const w = this.world;
     const pr = this.pr;
     const o = scene.clone(true);
     o.scale.setScalar(pr.scale ?? 1);
-    this.group.add(o);
+    const lg = new THREE.Group();
+    lg.name = `lod-${level}`;
+    this.group.add(lg);
+    lg.add(o);
     this.group.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(this.group.parent.matrixWorld).invert();
     const meshes = [];
@@ -96,12 +125,9 @@ export class StatueDrawing {
       }
       return best;
     };
-    this.uniforms = { uState: { value: null }, uSlots: { value: 1 }, uRows: { value: 1 }, uTime: { value: 0 }, uLineY: { value: pr.line?.H ?? 0 } };
-    if (this.wind) Object.assign(this.uniforms, { uWindStr: this.windU?.uWindStr ?? { value: 0.3 }, uWindDir: this.windU?.uWindDir ?? { value: new THREE.Vector2(1, 0) }, uWindH: { value: 1 } });
     const windList = []; // (its meshes' weights: once all are read, their height known)
-    this.src = [];
-    this.drawn = []; // its meshes as drawn (render/pick.js raycasts them: the inspector, the tools)
-    this.pieces = new Map(); // slot -> the mesh of its piece, once it has broken off
+    const src = [];
+    const drawn = []; // its meshes as drawn (render/pick.js raycasts them: the inspector, the tools)
     const v = new THREE.Vector3();
     for (const m of meshes) {
       if (pr.hideFlames && /flame/i.test(m.material?.name ?? '')) {
@@ -136,13 +162,13 @@ export class StatueDrawing {
         const tint = b?.color && !b.map && !b.vertexColors ? [b.color.r * 255, b.color.g * 255, b.color.b * 255] : null;
         windList.push({ geo, wp, uv: geo.getAttribute('uv'), map: b?.map, colors: b?.vertexColors ? geo.getAttribute('color') : null, tint, part: pr.partWind?.[b?.name] });
       }
-      this.src.push({ wp, slot, uv: geo.getAttribute('uv'), base: m.material });
+      src.push({ wp, slot, uv: geo.getAttribute('uv'), base: m.material });
       m.material = this.patched(m.material, true);
       m.castShadow = false; // (its shadow would not lose the parts that are gone)
       m.receiveShadow = true;
       // (cloth simulated in the world, sim/hangingCloth.js: drawn by render/ropes.js; this one kept for its fire's state and the picking)
       if (pr.clothSim && w.lines?.some((N) => N.type === 'cloth')) (m.visible = false), (m.userData.simHidden = true);
-      this.drawn.push(m);
+      drawn.push(m);
     }
     if (windList.length) {
       // (how each vertex moves: objects/wind.js)
@@ -151,20 +177,50 @@ export class StatueDrawing {
       this.uniforms.uWindH.value = Math.max(0.1, R.y1 - R.y0);
       this.windSummary = R.summary;
     }
-    this.slots = this.own;
-    // (in rows of 1024: some graphics cards take no textures wider than 4096)
-    const n = Math.max(1, this.slots.length);
-    const W = Math.min(n, 1024);
-    const H = Math.ceil(n / W);
-    this.data = new Float32Array(W * H * 4);
-    this.tex = new THREE.DataTexture(this.data, W, H, THREE.RGBAFormat, THREE.FloatType);
-    this.uniforms.uState.value = this.tex;
-    this.uniforms.uSlots.value = W;
-    this.uniforms.uRows.value = H;
+    this.groups[level] = lg;
+    this.srcs[level] = src;
+    this.drawnByLevel[level] = drawn;
+    lg.visible = false;
     // which part each flame stands on
-    for (const f of this.flames) f.statueSlot = nearest(new THREE.Vector3(...f.pos));
-    this.ready = true;
-    this.refresh();
+    if (level === 0) for (const f of this.flames) f.statueSlot = nearest(new THREE.Vector3(...f.pos));
+    if (level === 0) {
+      this.ready = true;
+      this.refresh();
+    }
+    const show = this.wantLod !== 0 && this.drawnByLevel[this.wantLod] ? this.wantLod : level === 0 ? 0 : -1;
+    if (show >= 0) this.activate(show);
+  }
+
+  /** Show one built LOD level: its meshes drawn and picked; broken-off pieces made again from it. */
+  activate(level) {
+    if (!this.drawnByLevel[level]) return;
+    this.active = level;
+    this.groups.forEach((g, k) => g && (g.visible = k === level));
+    this.src = this.srcs[level] ?? [];
+    this.drawn = this.drawnByLevel[level] ?? [];
+    if (this.pieces?.size) {
+      for (const g of this.pieces.values()) {
+        g.parent?.remove(g);
+        g.traverse((o) => o.geometry?.dispose?.());
+      }
+      this.pieces.clear();
+    }
+  }
+
+  /** Choose the LOD level for its screen size (px): 0 full mesh, 1… its simpler files (objects/lod.js). */
+  applyLod(sizePx) {
+    if (!this.lod?.levels?.length || !Number.isFinite(sizePx)) return;
+    const lv = pickLevel(sizePx, this.lod.thresholds, this.lodState.level);
+    this.lodState.level = lv;
+    if (lv === this.wantLod) return;
+    this.wantLod = lv;
+    if (this.drawnByLevel[lv]) return void (this.ready && this.activate(lv));
+    if (lv > 0 && this.pr.imported)
+      loadImportedModel(this.pr.imported, lv)
+        .then((scene) => {
+          if (this.wantLod === lv) this.build(scene, lv);
+        })
+        .catch((e) => console.warn('object lod', this.pr.imported, lv, e));
   }
 
   /**

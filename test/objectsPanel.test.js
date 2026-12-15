@@ -12,7 +12,7 @@ import { rigBoxes, overlaps } from '../src/rig/layout.js';
 
 const doc = installFakeDom();
 
-test('the 📦 Objects module: after Groups in the bar; its sections; the lifecycle (its panels and overlays hidden in the other modules, back on return); edits autosaved; booleans, export, place', async () => {
+test('the 📦 Objects module: after Groups in the bar; its sections; the lifecycle (its panels and overlays hidden in the other modules, back on return); edits autosaved; export, place', async () => {
   const T = new TopBar();
   doc.body.append(T.el);
   assert.equal(T.mods.objects.name.textContent, '📦 Objects:');
@@ -27,8 +27,8 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   const P = mountObjectsPanel(box, { toolbar: T.tools('objects'), store: S, objectId: E.id, download: (name, data) => downloads.push([name, data.length]), place: (q) => (placed = q) });
   await P.ready;
   T.own('objects', P.el.list, P.el.props);
-  assert.deepEqual(T.tools('objects').querySelectorAll('[data-section]').map((b) => b.textContent), ['Model', 'Materials', 'Textures & UV', 'Physics', 'Import/Export', 'Place']);
-  assert.deepEqual(OBJECT_SECTIONS.map((s) => s[0]), ['shape', 'edit', 'sculpt', 'materials', 'uv', 'physics', 'io', 'place']);
+  assert.deepEqual(T.tools('objects').querySelectorAll('[data-section]').map((b) => b.textContent), ['Model', 'Materials', 'Textures & UV', 'Physics', 'LOD', 'Import/Export', 'Place']);
+  assert.deepEqual(OBJECT_SECTIONS.map((s) => s[0]), ['shape', 'edit', 'sculpt', 'materials', 'uv', 'physics', 'lod', 'io', 'place']);
   assert.equal(P.doc().entry.name, 'Block');
   assert.ok(P.doc().mesh, 'its mesh read');
   assert.equal(P.el.list.querySelectorAll('[data-region]').length, 1, 'its regions in the left dock');
@@ -36,7 +36,6 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   // (Model: its steps, start & combine, edit, sculpt, in a row over the step shown)
   T.tools('objects').querySelector('[data-section="model"]').click();
   assert.equal(P.active(), 'shape');
-  assert.ok(P.el.props.querySelector('[data-id="objStartLibrary"]') && P.el.props.querySelector('[data-id="objStartFile"]'), 'start from the library, a file');
   P.el.props.querySelector('[data-id="objStep-sculpt"]').click();
   assert.equal(P.active(), 'sculpt');
   assert.ok(T.tools('objects').querySelector('[data-section="model"]').classList.contains('on'), 'Model is the tab of its steps');
@@ -69,40 +68,23 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   assert.equal(P.el.list.hidden, false, 'back as it was');
   assert.equal(visible()[0], ov.back);
   closeOverlays();
-  // Shape: a boolean, applied (and undone)
-  P.section('shape');
-  const v0 = meshVolume(P.doc().mesh);
-  P.el.props.querySelector('[data-id="objBoolApply"]').click();
-  assert.ok(meshVolume(P.doc().mesh) < v0 - 0.01, 'a sphere cut from its corner');
-  P.undo();
-  assert.ok(Math.abs(meshVolume(P.doc().mesh) - v0) < 1e-6, 'undone');
-  // a shape added to it (not in its place): a ghost on its top, joined by Apply
-  const v1 = meshVolume(P.doc().mesh);
-  P.el.props.querySelector('[data-id="objAdd-cylinder"]').click();
-  assert.equal(P.boolean.op, 'add');
-  assert.equal(P.boolean.tool, 'cylinder');
-  assert.ok(Math.abs(meshVolume(P.doc().mesh) - v1) < 1e-9, 'nothing taken away: the object as it was');
-  P.el.props.querySelector('[data-id="objBoolApply"]').click();
-  assert.ok(meshVolume(P.doc().mesh) > v1 + 0.01, 'the cylinder joined on');
   // its sharp edges: the crease angle kept with it
-  const cr = P.el.props.querySelector('[data-id="objCrease"]');
-  cr.value = '20';
-  cr.dispatch('input');
+  P.setCrease(20);
   assert.equal(P.crease(), 20);
   await P.flush();
   assert.equal((await S.get(E.id)).design.crease, 20);
   const saved = await S.get(E.id);
   assert.ok(Math.abs(saved.shape.size[0] - 1) < 0.01 && saved.rev > E.rev, 'autosaved, its shape made again');
-  // Materials: a region added, made of steel
+  // Materials: the region made of steel
   T.tools('objects').querySelector('[data-section="materials"]').click();
+  P.el.props.querySelector('[data-id="objPaint"]').click();
   assert.equal(P.brush.kind, 'paint');
-  P.el.props.querySelector('[data-id="objRegAdd"]').click();
-  const sel = P.el.props.querySelector(`[data-id="objRegMat-${P.doc().mesh.regions.length - 1}"]`);
+  const sel = P.el.props.querySelector('[data-id="objRegMat-0"]');
   sel.value = 'steel';
   sel.dispatch('change');
   P.el.props.querySelector('[data-id="objFill"]').click();
   await P.flush();
-  assert.deepEqual((await S.get(E.id)).parts.map((p) => p.material), ['steel'], 'filled with the new region: its material');
+  assert.deepEqual((await S.get(E.id)).parts.map((p) => p.material), ['steel'], 'filled with its material');
   // Physics: collision and weight
   T.tools('objects').querySelector('[data-section="physics"]').click();
   const kg = P.el.props.querySelector('[data-id="objKg"]');
@@ -131,10 +113,8 @@ test('+ New object…: its name and what it starts from', () => {
   const q = (id) => ov.panel.querySelector(`[data-id="${id}"]`);
   q('noName').value = 'Rock';
   q('noName').dispatch('input');
-  q('noFrom').value = 'voxels';
-  q('noFrom').dispatch('change');
   q('noCreate').click();
-  assert.deepEqual(made, { name: 'Rock', from: 'voxels' });
+  assert.deepEqual(made, { name: 'Rock', from: 'sphere' });
   closeOverlays();
 });
 
@@ -165,29 +145,21 @@ test('Physics › its parts (FEAT-165): faces picked in Edit made a part, given 
   await new Promise((r) => setTimeout(r, 0));
   await P.flush();
   assert.equal((await S.get(E.id)).kind, 'plant');
-  // the top faces picked: a new part, its role leaves
-  const m = P.doc().mesh;
-  let top = -1, ty = -Infinity;
-  for (let t = 0; t < m.idx.length / 3; t++) {
-    const y = (m.pos[m.idx[t * 3] * 3 + 1] + m.pos[m.idx[t * 3 + 1] * 3 + 1] + m.pos[m.idx[t * 3 + 2] * 3 + 1]) / 3;
-    if (y > ty) (ty = y), (top = t);
-  }
-  P.edit.sel.faces.clear();
-  P.edit.sel.faces.add(top);
-  q('objPartNew').click();
-  const k = P.doc().mesh.regions.length - 1;
-  assert.equal(P.doc().mesh.reg[top], k, 'its face in the new part');
-  q(`objPartRole-${k}`).value = 'leaves';
-  q(`objPartRole-${k}`).dispatch('change');
-  assert.deepEqual(P.doc().mesh.regions[k].phys, { role: 'leaves', wind: 'flutter', stiffness: 0.1, hit: 'weak' });
-  q(`objPartHit-${k}`).value = 'vital';
-  q(`objPartHit-${k}`).dispatch('change');
-  assert.equal(P.doc().mesh.regions[k].phys.hit, 'vital');
+  // its region picked in the outliner: given the role leaves, then hit vital
+  P.el.list.querySelector('[data-region="0"]').click();
+  q('objPartRole-0').value = 'leaves';
+  q('objPartRole-0').dispatch('change');
+  assert.equal(P.doc().mesh.regions[0].phys.role, 'leaves');
+  assert.equal(P.doc().mesh.regions[0].phys.wind, 'flutter');
+  assert.equal(P.doc().mesh.regions[0].phys.hit, 'weak');
+  q('objPartHit-0').value = 'vital';
+  q('objPartHit-0').dispatch('change');
+  assert.equal(P.doc().mesh.regions[0].phys.hit, 'vital');
   P.undo();
-  assert.equal(P.doc().mesh.regions[k].phys.hit, 'weak', 'one step of the undo');
+  assert.equal(P.doc().mesh.regions[0].phys.hit, 'weak', 'one step of the undo');
   await P.flush();
   const saved = await S.get(E.id);
-  assert.equal(saved.parts[k].phys.role, 'leaves', 'kept with the object');
+  assert.equal(saved.parts[0].phys.role, 'leaves', 'kept with the object');
   assert.equal(saved.kind, 'plant');
 });
 

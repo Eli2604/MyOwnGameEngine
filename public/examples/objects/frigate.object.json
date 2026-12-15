@@ -3455,7 +3455,394 @@
      }
     ]
    },
-   "kind": "vehicle"
+   "kind": "vehicle",
+   "hitZones": [],
+   "pieces": [
+    {
+     "id": "piece-0",
+     "name": "Copper sheathing",
+     "regions": [
+      0
+     ],
+     "material": "copper",
+     "phys": {
+      "role": "armour",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-1",
+     "name": "Hull: wales and upper works",
+     "regions": [
+      1
+     ],
+     "material": "oak",
+     "phys": {
+      "role": "body",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-2",
+     "name": "Hull: ochre strake",
+     "regions": [
+      2
+     ],
+     "material": "oak",
+     "phys": {
+      "role": "body",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-3",
+     "name": "Bulwarks",
+     "regions": [
+      3
+     ],
+     "material": "oak",
+     "phys": {
+      "role": "body",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-4",
+     "name": "Stern (transom)",
+     "regions": [
+      4
+     ],
+     "material": "oak",
+     "phys": {
+      "role": "body",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-5",
+     "name": "Decks",
+     "regions": [
+      5
+     ],
+     "material": "wood",
+     "phys": {
+      "role": "body",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-6",
+     "name": "Masts and bowsprit",
+     "regions": [
+      6
+     ],
+     "material": "pine",
+     "phys": {
+      "role": "mast",
+      "wind": "bend",
+      "stiffness": 0.8,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-7",
+     "name": "Fore yards",
+     "regions": [
+      7
+     ],
+     "material": "pine",
+     "phys": {
+      "role": "mast",
+      "wind": "bend",
+      "stiffness": 0.8,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-8",
+     "name": "Fore sails",
+     "regions": [
+      8
+     ],
+     "material": "cotton",
+     "phys": {
+      "role": "sail",
+      "wind": "flutter",
+      "stiffness": 0.2,
+      "hit": "weak"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-9",
+     "name": "Main yards",
+     "regions": [
+      9
+     ],
+     "material": "pine",
+     "phys": {
+      "role": "mast",
+      "wind": "bend",
+      "stiffness": 0.8,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-10",
+     "name": "Main sails",
+     "regions": [
+      10
+     ],
+     "material": "cotton",
+     "phys": {
+      "role": "sail",
+      "wind": "flutter",
+      "stiffness": 0.2,
+      "hit": "weak"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-11",
+     "name": "Mizzen yards",
+     "regions": [
+      11
+     ],
+     "material": "pine",
+     "phys": {
+      "role": "mast",
+      "wind": "bend",
+      "stiffness": 0.8,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-12",
+     "name": "Mizzen sails",
+     "regions": [
+      12
+     ],
+     "material": "cotton",
+     "phys": {
+      "role": "sail",
+      "wind": "flutter",
+      "stiffness": 0.2,
+      "hit": "weak"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-13",
+     "name": "Staysails and jibs",
+     "regions": [
+      13
+     ],
+     "material": "cotton",
+     "phys": {
+      "role": "sail",
+      "wind": "flutter",
+      "stiffness": 0.2,
+      "hit": "weak"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-14",
+     "name": "Spanker",
+     "regions": [
+      14
+     ],
+     "material": "cotton",
+     "phys": {
+      "role": "sail",
+      "wind": "flutter",
+      "stiffness": 0.2,
+      "hit": "weak"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-15",
+     "name": "Gaff and boom",
+     "regions": [
+      15
+     ],
+     "material": "pine",
+     "phys": {
+      "role": "mast",
+      "wind": "bend",
+      "stiffness": 0.8,
+      "hit": "normal"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-16",
+     "name": "Ensign (red)",
+     "regions": [
+      16
+     ],
+     "material": "fabric",
+     "phys": {
+      "role": "flag",
+      "wind": "flutter",
+      "stiffness": 0.05,
+      "hit": "weak"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-17",
+     "name": "Ensign (gold)",
+     "regions": [
+      17
+     ],
+     "material": "fabric",
+     "phys": {
+      "role": "flag",
+      "wind": "flutter",
+      "stiffness": 0.05,
+      "hit": "weak"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-18",
+     "name": "Pennant",
+     "regions": [
+      18
+     ],
+     "material": "fabric",
+     "phys": {
+      "role": "flag",
+      "wind": "flutter",
+      "stiffness": 0.05,
+      "hit": "weak"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-19",
+     "name": "Guns",
+     "regions": [
+      19
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour"
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-20",
+     "name": "Gun carriages",
+     "regions": [
+      20
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour"
+     },
+     "tags": [
+      "gear"
+     ]
+    },
+    {
+     "id": "piece-21",
+     "name": "Rudder and tiller",
+     "regions": [
+      21
+     ],
+     "material": "oak",
+     "tags": []
+    },
+    {
+     "id": "piece-22",
+     "name": "Wheel",
+     "regions": [
+      22
+     ],
+     "material": "rubber",
+     "phys": {
+      "role": "wheel",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak"
+     },
+     "tags": [
+      "gear"
+     ]
+    },
+    {
+     "id": "piece-23",
+     "name": "Wheel stand",
+     "regions": [
+      23
+     ],
+     "material": "rubber",
+     "phys": {
+      "role": "wheel",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak"
+     },
+     "tags": [
+      "gear"
+     ]
+    },
+    {
+     "id": "piece-24",
+     "name": "Capstan",
+     "regions": [
+      24
+     ],
+     "material": "oak",
+     "tags": []
+    },
+    {
+     "id": "piece-25",
+     "name": "Launch (boat)",
+     "regions": [
+      25
+     ],
+     "material": "oak",
+     "phys": {
+      "role": "body",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal"
+     },
+     "tags": []
+    }
+   ]
   }
  ]
 }

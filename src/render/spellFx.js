@@ -18,7 +18,7 @@ import { particlesFor } from './particles.js';
  *  - the weather's and the day's: a ring of cloud swirling up over him and widening while the sky
  *    turns (WEATHER_RAMP s), lit from inside.
  */
-const COLOR = { fireBolt: 0xff8a2a, gust: 0xbfe0ff, ward: 0xf2f2ff, blink: 0xc9a8ff, weather: 0x9a7cff, time: 0xffd36a, weightless: 0xb69cff, light: 0xc8b8ff, heavy: 0x6a4cc8, lift: 0xd0a8ff, well: 0x5a3aa8, push: 0xe0c8ff, slow: 0x6fb8ff, haste: 0xffa040, stasis: 0xbfefff, dispel: 0xffffff };
+const COLOR = { fireBolt: 0xff8a2a, gust: 0xbfe0ff, ward: 0xf2f2ff, blink: 0xc9a8ff, weather: 0x9a7cff, time: 0xffd36a, bookPull: 0xffd36a, forcePush: 0xcfe8ff, shield: 0x8fd8ff, weightless: 0xb69cff, light: 0xc8b8ff, heavy: 0x6a4cc8, lift: 0xd0a8ff, well: 0x5a3aa8, push: 0xe0c8ff, slow: 0x6fb8ff, haste: 0xffa040, stasis: 0xbfefff, dispel: 0xffffff };
 const colorOf = (spell) => COLOR[spell] ?? (spell === 'timeShift' ? COLOR.time : COLOR.weather);
 
 export class SpellFx {
@@ -86,10 +86,18 @@ export class SpellFx {
     this.spot.scale.setScalar(0.06);
     this.root.add(this.spot);
     this.world = null;
+    // the shield bubbles (ai/bookMagic.js m.shield): a sphere round the caster while it holds
+    this.bubbles = Array.from({ length: 4 }, () => {
+      const m = new THREE.Mesh(ball, glowMat(COLOR.shield, 0.16));
+      m.visible = false;
+      this.root.add(m);
+      return m;
+    });
   }
 
-  setWorld(w) {
+  setWorld(w, me) {
     this.world = w;
+    if (me !== undefined) this.me = me;
   }
 
   update() {
@@ -98,6 +106,7 @@ export class SpellFx {
     for (const B of this.bolts) B.g.visible = false;
     for (const S of this.swirls) S.g.visible = false;
     for (const F of this.flashes) F.visible = false;
+    for (const B of this.bubbles ?? []) B.visible = false;
     this.light.intensity = 0;
     this.laser.visible = this.spot.visible = false;
     if (!w) return;
@@ -189,6 +198,24 @@ export class SpellFx {
       }
       F.material.opacity = 0.6 * (1 - u);
       F.visible = true;
+    }
+    // the shield bubbles: round a caster whose bubble holds (his shield's share left, its size)
+    // (the player's mage is set at each scene change, or found through the view's hook each frame:
+    // he is made only when you first cast, and his place follows you)
+    let bi = 0;
+    const me = this.meFound?.() ?? this.me ?? null;
+    const seen = new Set();
+    for (const m of [...(w.enemies ?? []), me]) {
+      if (!m?.p || seen.has(m)) continue;
+      seen.add(m);
+      const S = m?.shield;
+      if (!S || !(S.hp > 0) || bi >= (this.bubbles?.length ?? 0)) continue;
+      const B = this.bubbles[bi++];
+      const frac = S.max ? S.hp / S.max : 1;
+      B.position.set(m.p[0], m.p[1] + 1, m.p[2]);
+      B.scale.setScalar(1.15 + 0.15 * Math.sin(now * 2.1 + bi));
+      B.material.opacity = 0.08 + 0.12 * frac;
+      B.visible = true;
     }
   }
 }

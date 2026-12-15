@@ -1,6 +1,6 @@
 import { setDrawbridge } from '../sim/castleCourt.js';
 import { setFeast } from '../sim/feast.js';
-import { newRun, feed, nodeOf, groupState, objectState, waiting, watched, movieOf } from './story.js';
+import { newRun, feed, nodeOf, groupState, objectState, agentState, agentsNamed, waiting, watched, movieOf } from './story.js';
 import { getEntry } from '../models/modelLibrary.js';
 import { spawnObject, removeObject } from './objectActions.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
@@ -21,6 +21,10 @@ import { cursor, eventsOf } from '../sim/events.js';
  *
  * Objects (story/objectActions.js): an action's spawnObject puts an object of the 📦 Objects library
  * into the running world (at, rot, tag), its removeObject takes those of an id, name or tag out.
+ *
+ * Characters: the condition { agent, state } reads the world's agent now (story.js agentState: dead,
+ * alive, alerted, fled, joined), { met } the run's talks ended; an action's { agent, attitude } sets
+ * that attitude on each living character it names (applyAttitude), its events into the world's.
  *
  * Movies: at a 'movie' node the story waits while its movie plays (the hook movie({ film | sequence,
  * skip }, done): main.js plays the intro, or a sequence of the place's 🎬 Movie), then goes on when
@@ -94,7 +98,7 @@ export class StoryRunner {
     const t = {
       conv,
       agent,
-      state: startTalk(conv, { flags: R?.flags, counters: R?.counters, items: R?.items, said: R?.said }),
+      state: startTalk(conv, { flags: R?.flags, counters: R?.counters, items: R?.items, said: R?.said, talked: R?.talked, met: R?.met }),
       line: () => lineNow(conv, t.state),
       replies: () => repliesNow(conv, t.state),
       choose: (id) => self.spoke(choose(conv, t.state, id, self.who()), t),
@@ -106,7 +110,7 @@ export class StoryRunner {
   }
   who() {
     const w = this.h.getSim()?.world;
-    return { name: this.talk?.agent?.name ?? this.talk?.conv?.with ?? 'agent', time: w?.time ?? 0 };
+    return { name: this.talk?.agent?.name ?? this.talk?.conv?.with ?? 'agent', unit: this.talk?.agent?.unit, time: w?.time ?? 0 };
   }
   /** A reply's events into the world (his attitude into his AI), the story fed them now. */
   spoke(ev, t) {
@@ -157,7 +161,7 @@ export class StoryRunner {
     if (w?.trainees?.length) stepTraining(w, dt);
     const news = w ? cursor(this, 'story', { from: 'now' }).read(w) : [];
     // (a group named by the story: its members in this world, by the group's name: story.js groupState)
-    const taken = feed(S, R, news, dt, { place: this.h.place?.(), group: (name) => groupState(w, name), object: (name) => objectState(w, name, (id) => getEntry(id)?.name) });
+    const taken = feed(S, R, news, dt, { place: this.h.place?.(), group: (name) => groupState(w, name), object: (name) => objectState(w, name, (id) => getEntry(id)?.name), agent: (name) => agentState(w, name) });
     for (const e of taken) {
       const a = e.action ?? {};
       if (a.message) this.h.say?.(a.message);
@@ -171,6 +175,14 @@ export class StoryRunner {
       // (an object of the 📦 Objects library taken out of the world, or put into it: story/objectActions.js)
       if (a.removeObject && w) removeObject(w, a.removeObject);
       if (a.spawnObject && w) spawnObject(w, a, { player: this.h.player?.() ?? null, yaw: this.h.playerYaw?.() ?? 0 });
+      // (a character's attitude set by the story: dialogue.js applyAttitude, on each living one named)
+      if (a.agent && a.attitude && w) {
+        for (const g of agentsNamed(w, a.agent)) {
+          if (g.dead) continue;
+          (w.events ??= []).push(...applyAttitude(g, a.attitude, { time: w.time ?? 0, player: this.h.player?.() ?? null }));
+          if (a.attitude === 'alarm') this.h.alarm?.(g);
+        }
+      }
       // (nature's forces: an earthquake, a tsunami, a tornado, a meteor, a shower, a comet: sim/nature.js)
       if (w && NATURE_KEYS.some((k) => a[k] !== undefined)) natureAction(this.h.getSim(), a);
       // (a camera riding with what is in the air: cinema/followCam.js; { target: 'shot' | 'grenade' | 'rocket' | 'arrow' | 'drone' | 'any', speed })

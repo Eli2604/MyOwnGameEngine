@@ -2529,7 +2529,7 @@ export class Simulation {
         const spread = { elite: 0.25, veteran: 0.4, regular: 0.6, recruit: 0.9 }[e.skill] ?? 0.6;
         const to = [h.p[0] + (simRandom() - 0.5) * spread, h.p[1] + 1.2 + (simRandom() - 0.5) * spread * 0.6, h.p[2] + (simRandom() - 0.5) * spread];
         looseMissile(this, e, from, to, { kind });
-        w.events.push({ type: 'swing', pos: from, blade: kind === 'bolt' || kind === 'arrow' ? 'spear' : kind === 'handAxe' ? 'machete' : kind === 'dagger' ? 'knife' : 'spear', move: 'throw', speed: 12, time: w.time, voice: voiceOf(e) });
+        w.events.push({ type: 'swing', pos: from, blade: kind === 'bolt' || kind === 'arrow' ? 'spear' : kind === 'handAxe' ? 'machete' : kind === 'dagger' || kind === 'shuriken' ? 'knife' : 'spear', move: 'throw', speed: 12, time: w.time, voice: voiceOf(e) });
         return true;
       },
       // a stone thrown to land at `at` (a diversion: ai/military): heard where it lands
@@ -2699,6 +2699,7 @@ export class Simulation {
   /** A tear-gas or smoke canister thrown from p with velocity v (you: the walk-through). */
   /** What the spells work through (ai/magic.js). */
   magicHost() {
+    const sim = this;
     return (this._magicHost ??= {
       world: this.world,
       solid: (x, y, z) => {
@@ -2713,6 +2714,9 @@ export class Simulation {
       weather: () => this.weatherSettings?.() ?? this.weather,
       weatherChanged: () => this.onWeatherChange?.(),
       casters: () => [...this.world.enemies.filter((e) => e.focus != null), ...(this.playerMage ? [this.playerMage] : [])],
+      // (read live: rigid bodies are enabled after this host may first be built, at a scene's
+      // start in createSimulation; the book spells need it, ai/bookMagic.js)
+      get rigid() { return sim.rigid ?? null; },
       // (you: an invisibility on yourself or your circle, ai/magic.js castInvisibility)
       player: () => this.ai?.player ?? null,
       playerMage: () => this.playerMage ?? null,

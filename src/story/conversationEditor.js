@@ -179,16 +179,16 @@ export function mountConversations(root, o) {
       ),
     );
     const W = r.when ?? {};
-    const kind = W.flag ? 'flag' : W.counter ? 'counter' : W.item ? 'item' : W.said ? 'said' : Object.keys(W).length ? 'json' : 'always';
+    const kind = W.flag ? 'flag' : W.counter ? 'counter' : W.item ? 'item' : W.said ? 'said' : W.met ? 'met' : W.talked ? 'talked' : Object.keys(W).length ? 'json' : 'always';
     const tags = [kind !== 'always' && 'if…', r.set?.flags && 'flags', r.set?.add && 'counters', r.attitude && r.attitude, r.give && `gives ${r.give}`, r.tell && `tells ${r.tell}`].filter(Boolean);
     const det = el('details', {}, el('summary', {}, `Condition and effects${tags.length ? ` (${tags.join(', ')})` : ''} · id ${r.id}`));
     det.open = openDet.has(r.id);
     det.addEventListener('toggle', () => (det.open ? openDet.add(r.id) : openDet.delete(r.id)));
     const g = el('div', { className: 'cv-grid' });
     const f = (label, x, wide) => g.append(el('div', wide ? { style: 'grid-column:1/3' } : {}, el('label', {}, label), x));
-    f('Shown only if', sel([['always', 'always'], ['flag', 'a flag is set'], ['counter', 'a counter reaches'], ['item', 'you have an item'], ['said', 'a reply was said'], ['json', 'all / any / not (JSON)']], kind, (v) => {
+    f('Shown only if', sel([['always', 'always'], ['flag', 'a flag is set'], ['counter', 'a counter reaches'], ['item', 'you have an item'], ['said', 'a reply was said'], ['met', 'you talked to a character'], ['talked', 'a conversation ended'], ['json', 'all / any / not (JSON)']], kind, (v) => {
       if (v === 'always') delete r.when;
-      else r.when = v === 'flag' ? { flag: '' } : v === 'counter' ? { counter: '', atLeast: 1 } : v === 'item' ? { item: '' } : v === 'said' ? { said: '' } : { all: [] };
+      else r.when = v === 'flag' ? { flag: '' } : v === 'counter' ? { counter: '', atLeast: 1 } : v === 'item' ? { item: '' } : v === 'said' ? { said: '' } : v === 'met' ? { met: '' } : v === 'talked' ? { talked: S.conversations[0]?.id ?? '' } : { all: [] };
       save();
       openDet.add(r.id);
       drawMid();
@@ -201,6 +201,8 @@ export function mountConversations(root, o) {
       f('At least', input(W.atLeast ?? 1, (v) => ((W.atLeast = +v || 1), save())));
     } else if (kind === 'item') f('Item', input(W.item, (v) => ((W.item = v), save())));
     else if (kind === 'said') f('Reply', sel(S.conversations.flatMap((c) => c.nodes.flatMap((q) => q.replies.filter((x) => x !== r).map((x) => [x.id, `${c === C ? '' : `${c.name}: `}${short(x.text, 34)}`]))), W.said, (v) => ((W.said = v), save())), true);
+    else if (kind === 'met') f('Character (a name or unit, part of it)', input(W.met, (v) => ((W.met = v), save())));
+    else if (kind === 'talked') f('Conversation', sel(S.conversations.map((c) => [c.id, c.name]), W.talked, (v) => ((W.talked = v), save())), true);
     else if (kind === 'json') {
       const t = el('textarea', { rows: 3, value: JSON.stringify(W), onchange: () => {
         try {

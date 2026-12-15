@@ -8,30 +8,106 @@ table, never linked into the engine.
 
 ## Intent routing and subtask budgets
 
-Both agents should perform a cheap intent pass before a detailed agent turn:
+Both agents perform a cheap intent pass before a detailed agent turn. One small router model classifies
+one request and splits it into bounded subtasks; each subtask gets only its own model, its own tool set
+and (for the editor agent) live progress telemetry.
 
 ```mermaid
 flowchart LR
-  Q["User question"] --> R["Cheap intent model<br/>classify + split"]
-  R --> C["Coding/test subtask<br/>coding model + bounded files"]
-  R --> E["Editor subtask<br/>task model + small tool group"]
-  R --> G["3D/motion subtask<br/>generation model + GPU service"]
-  C --> A["Continue handover or result"]
-  E --> P["Assistant preview + Apply"]
-  G --> L["Objects library + result"]
+  Q["User request"] --> R["Cheap router model<br/>intent + split (max 6 subtasks)"]
+  R --> CTX["context<br/>codebase context: find and read"]
+  R --> IMP["implementation / coding<br/>change code"]
+  R --> REV["review<br/>check diff and tests"]
+  R --> RES["research<br/>docs and web facts"]
+  R --> BRW["browser<br/>pages, clicks, screenshots"]
+  R --> HST["hosting<br/>deploy and publish"]
+  R --> EDT["editor / objects<br/>task model + small tool group"]
+  R --> GEN["generation / animation<br/>model + GPU service"]
+  CTX --> OUT["Editor: preview + Apply<br/>Continue: result or handover"]
+  IMP --> OUT
+  REV --> OUT
+  RES --> OUT
+  BRW --> OUT
+  HST --> OUT
+  EDT --> OUT
+  GEN --> OUT
 ```
 
-- The editor pane sends the question to a user-selected Ollama router model. The router uses no full tool
-  table and returns at most six subtasks with a role and tool groups.
-- Each subtask may use a user-selected task model and only its returned tool groups. Attachments, the active
-  navigation pane, open object and annotations are passed as context to every subtask.
+### The editor pane's agent (automatic model fallback)
+
+The pane runs the router and the subtasks itself, so it can retry a crashed subtask on another model
+without user input:
+
+```mermaid
+flowchart TD
+  U["User request"] --> RC["Router card (depth 0)<br/>model, prompt, timer, tokens/s, CPU/GPU"]
+  RC --> PL["Plan tree written to the log<br/>role → task model per subtask"]
+  PL --> S1["Subtask card (depth 1)<br/>model = taskModels[role]"]
+  S1 --> RUN{"Model run\ntool loop"}
+  RUN -->|"OK"| DONE["Card done: prompt tok/s, gen tok/s,\nelapsed time, CPU/GPU share from /api/ps"]
+  RUN -->|"crash"| CL["classifyFailure(error)"]
+  CL -->|"context overflow,\ntools, server, model"| NEXT["Next choice from escalationChain:<br/>local fallback models, then<br/>online OpenAI-compatible model"]
+  NEXT -->|"shorter conversation:<br/>system prompt + this subtask only"| RUN
+  CL -->|"connection error or\nno choice left"| FAIL["Card failed + advice<br/>(add a fallback in the pane)"]
+```
+
+- **Telemetry per agent card**: the prompt text, role, model, elapsed time (updating every 0.5 s),
+  prompt and generation tokens/s from Ollama's timing fields, and CPU/GPU share polled from
+  `/api/ps` (`size_vram / size`). The hierarchy is visible in the cards (router at depth 0, subtasks
+  indented at depth 1) and in the plan tree before the subtasks start.
+- **Crash detection**: `classifyFailure()` in `assistantOllama.js` sorts an error into `context`,
+  `tools`, `server`, `model`, `connection` or `unknown`. Context overflow (and tool, server and model
+  errors) set `retryOtherModel`; connection errors stop the run.
+- **Escalation**: the pane tries the local fallback models in the **Fallbacks** field in order, then
+  the **Online fallback** (an OpenAI-compatible endpoint such as OpenRouter for Claude, with its URL,
+  model and key, off by default). The online path sends prompts off the machine only after the user
+  ticks the allow box. A retry uses a short conversation (system prompt plus the current subtask) so
+  the larger window is not filled by the old history again.
+- **Split roles**: codebase context, implementation, review, research, browser use and hosting are
+  separate roles beside the editor's own (editor, objects, generation, animation, annotations,
+  coding). Each role maps to a task model through the Task-specific models JSON in the pane and to
+  the tool groups the router returns.
+- Attachments, the active navigation pane, open object and annotations are passed as context to
+  every subtask.
+
+### Continue's agent (`/route-task`)
+
+Continue cannot change the model inside a running agent turn. The router still splits the work and
+names the model for each subtask; when the named model is not the one selected, the agent stops and
+hands over to the user's model menu (including paid models such as Claude Opus 5.5).
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant C as Continue agent
+  participant R as intent-router.mjs
+  participant M as Router model
+  participant T as Task model (selected)
+  U->>C: /route-task + request
+  C->>R: npm run intent-route -- "request"
+  R->>M: classify + split (max 6 subtasks)
+  M-->>R: JSON roles, taskModels, engineGroups
+  Note over R: If the router model fails,<br/>tries routerFallbacks, then a word fallback
+  R-->>C: plan (intent, role, model, groups)
+  C->>T: bounded subtask (reads, edits, test)
+  T-->>C: result
+  alt Context overflow or model crash
+    C->>C: write .continue/handoff.md
+    C-->>U: switch to 40k or Claude Opus 5.5, then /resume
+  end
+```
+
 - Continue uses `npm run intent-route -- "task"` or `/route-task` and
-  [.continue/intent-router.json](../../.continue/intent-router.json) for the same cheap classification and
-  model/tool mapping. Continue cannot switch a running model automatically, so a route that names a stronger
-  model is handed over explicitly and the user switches in the model menu.
+  [.continue/intent-router.json](../../.continue/intent-router.json) for the cheap classification and
+  model/tool mapping. `routerFallbacks` lists local router models to try if `routerModel` fails.
+- A route that names a stronger model is handed over explicitly and the user switches in the model
+  menu. A context overflow error is a stop-and-handover signal, not a retry: the handover says
+  **Needs: more memory** (Qwen3 Coder 30B - 40k) or **a stronger model** (Claude Opus 5.5 - online).
 - Small tools and short messages are mandatory. A code subtask never receives the full engine table; an
   Objects subtask never receives the whole scene/world table. A handover contains done, found, next and
   needs, then starts a fresh Continue chat.
+- For the editor pane's own agent, see `docs/local-ai-continue.md` for the Continue settings and
+  `src/editor/assistantPane.js` for the cards and fallback fields.
 
 ## Object-to-rig workflow (FEAT-181)
 

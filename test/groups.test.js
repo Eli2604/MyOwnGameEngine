@@ -222,7 +222,7 @@ test('a patrol walks its route: point by point in order, waiting at its posts, t
 
 test('the Story names a group: its members down, alerted, fled (story.js groupState, the group condition)', () => {
   const w = { enemies: [{ group: 'Guard patrol', p: [0, 0, 0], state: 'patrol' }, { group: 'Guard patrol', p: [0, 0, 0], dead: true }, { group: 'Other', p: [0, 0, 0] }], animals: [{ group: 'Red deer herd', p: [80, 0, 0], home: [0, 0, 0], range: 30, fear: 1 }] };
-  assert.deepEqual(groupState(w, 'guard patrol'), { members: 2, down: 1, seen: 0, fled: 0 });
+  assert.deepEqual(groupState(w, 'guard patrol'), { members: 2, dead: 1, down: 1, asleep: 0, alerted: 0, seen: 0, fled: 0, joined: 0, alive: 1 });
   const ctx = { group: (n) => groupState(w, n) };
   assert.equal(holds({ group: 'Guard patrol', state: 'down' }, {}, ctx), false, 'all of them: not yet');
   assert.equal(holds({ group: 'Guard patrol', state: 'down', count: 1 }, {}, ctx), true);
@@ -230,6 +230,7 @@ test('the Story names a group: its members down, alerted, fled (story.js groupSt
   assert.equal(holds({ group: 'Guard patrol', state: 'down' }, {}, ctx), true);
   assert.equal(holds({ group: 'Red deer herd', state: 'fled' }, {}, ctx), true);
   assert.equal(holds({ group: 'Red deer herd', state: 'seen' }, {}, ctx), true);
+  assert.equal(holds({ group: 'Red deer herd', state: 'alerted', count: 1 }, {}, ctx), true, 'seen, under its new name: alerted');
   assert.equal(holds({ group: 'Nobody', state: 'down' }, {}, ctx), false);
 });
 

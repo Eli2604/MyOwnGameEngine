@@ -18,10 +18,14 @@
 import * as THREE from 'three';
 import { normalizeEntry, newId } from '../models/modelLibrary.js';
 import { computeShape, meshParts, entryMatrix, parseModel } from '../models/meshTools.js';
-import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, PRIMITIVES, CREASE_DEFAULT, defaultRegion } from './design.js';
+import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, triangleCount, vertexCount, PRIMITIVES, CREASE_DEFAULT, defaultRegion, mergeMeshes, cloneMesh } from './design.js';
+import { normalizeLod, simplifyMesh, LOD_RATIOS, LOD_MAX_LEVELS, DEFAULT_LOD_THRESHOLDS } from './lod.js';
+import { normalizePieces, defaultPieces, piecesOf, findPiece, meshOfPiece, normalizePiece, proposePieces, hintForName } from './pieces.js';
+import { physicsTags } from './partPhysics.js';
 import { normalizeLayers, hasLayers, bakedMaps } from './materialLayers.js';
 import { writeGlb, compactRegions, glbRegionMaterials } from './glb.js';
 import { regionMaps, regionSlotMaps, uvFlipFor } from './textures.js';
+import { animFileName, animMetaOf } from './animTexture.js';
 
 /** The picker's headings, by source (an entry's own category first). */
 export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos', imported: 'Imported files' };
@@ -82,7 +86,7 @@ const cellFor = (size) => Math.min(0.25, Math.max(0.01, Math.round((Math.max(...
  * updated: its name, tags, collision, weight kept) with its shape from the mesh, its parts its regions.
  * thumb(root, entry): its picture (a browser). → the entry saved.
  */
-export async function saveDesign(store, mesh0, { entry = null, name = 'Object', source = 'designed', design = null, category = null, thumb = null, maps = null } = {}) {
+export async function saveDesign(store, mesh0, { entry = null, name = 'Object', source = 'designed', design = null, category = null, thumb = null, maps = null, tags = null } = {}) {
   // (an imported file saved as a design (sculpted, painted): where it came from kept, design.imported)
   if (entry?.source === 'imported') design = { ...(design ?? entry.design ?? {}), imported: entry.design?.imported ?? entry.main ?? entry.name };
   const crease = creaseOf({ design: design ?? entry?.design });
@@ -92,20 +96,42 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
   const made = maps ? await maps(mesh).catch((e) => (console.warn('objects: the layers not baked', e), {})) : await layerMapsHere(mesh);
   const files = [{ name: DESIGN_FILE, data: writeGlb(mesh, { name: entry?.name ?? name, crease, baked: made.baked ?? null, packedRM: made.packedRM ?? null }) }];
   if (mesh.texture?.data) files.push({ name: mesh.texture.name || 'photo.jpg', data: mesh.texture.data });
+  // (an animated texture: its bytes a file beside the .glb; its meta in the .glb's extras and its part)
+  const usedR = [...new Set(mesh.reg)].sort((a, b) => a - b);
+  const animOf = (r, k) => {
+    const ci = usedR.indexOf(k);
+    if (!mesh.uv || ci < 0 || !r.anim?.data) return null;
+    return animMetaOf(r.anim, animFileName(r.name, ci, r.anim.name));
+  };
+  mesh.regions.forEach((r, k) => {
+    const a = animOf(r, k);
+    if (a) files.push({ name: a.file, mime: a.mime, data: r.anim.data });
+  });
+  // (its simplified mesh levels kept: objects/lod.js)
+  if (entry?.lod?.levels?.length) {
+    const have = await store.files(entry.id);
+    for (const lv of entry.lod.levels) {
+      const f = have.find((q) => q.name === lv.file);
+      if (f) files.push({ name: f.name, data: f.data });
+    }
+  }
   const B = meshBounds(mesh);
   const E = normalizeEntry({
     ...(entry ?? { id: newId(name), name, tags: [], created: Date.now() }),
+    ...(tags ? { tags } : {}),
     source: entry?.source && entry.source !== 'imported' ? entry.source : source,
     ...(design || entry?.design ? { design: design ?? entry.design } : {}),
     ...(category || entry?.category ? { category: category ?? entry.category } : {}),
-    files: files.map((f) => ({ name: f.name, type: f.name.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg', size: f.data.length })),
+    files: files.map((f) => ({ name: f.name, type: f.mime ?? (f.name.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg'), size: f.data.length })),
     main: DESIGN_FILE,
     // (its mesh is in its own frame already: what an imported file's transform did is baked in)
     transform: { scale: 1, up: 'y', rot: [0, 0, 0], pivot: entry?.transform?.pivot ?? 'base' },
     collision: entry?.collision ?? { mode: 'voxels', cell: cellFor(B.size) },
     // (a region's look, PLAN3 FZ: kept with its part; drawn here and in the world, objects/looks.js)
     // (its physics, FEAT-165: the part's role, wind, stiffness, what a hit does; objects/partPhysics.js)
-    parts: mesh.regions.map((r) => ({ name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}), ...(r.phys ? { phys: r.phys } : {}) })),
+    parts: mesh.regions.map((r, k) => ({ name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}), ...(animOf(r, k) ? { anim: animOf(r, k) } : {}), ...(r.tex ? { tex: r.tex } : {}), ...(r.phys ? { phys: r.phys } : {}), ...((tags => (tags.length ? { tags } : {}))([...new Set([...(Array.isArray(r.tags) ? r.tags : []), ...(r.phys ? physicsTags(null, { name: r.name, phys: r.phys, tags: r.tags ?? [] }).filter((t) => t.startsWith('physics:')) : [])])])) })),
+    // (its pieces: its entry's, else one per region; objects/pieces.js)
+    ...((entry?.pieces?.length ? normalizePieces(entry.pieces) : defaultPieces(mesh, { tags: entry?.tags ?? [] })).length ? { pieces: entry?.pieces?.length ? normalizePieces(entry.pieces) : defaultPieces(mesh, { tags: entry?.tags ?? [] }) } : {}),
     rev: (entry?.rev ?? 0) + 1,
   });
   E.shape = computeShape(root, E, meshParts(root)).shape;
@@ -114,6 +140,93 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
   if (entry) for (const f of entry.files ?? []) if (!files.some((q) => q.name === f.name)) await store.db.del('files', `${E.id}/${f.name}`);
   await store.putFiles(E.id, files);
   return store.save(E);
+}
+
+/**
+ * Its mesh in its own file frame (for making LOD files): designed raw; an imported mesh put back before its transform.
+ */
+async function rawLodMesh(store, E) {
+  const L = await loadDesign(store, E.id);
+  if (!L) throw new Error(`${E.name}: its mesh could not be read`);
+  const m = cloneMesh(L.mesh);
+  if (!isDesigned(E)) {
+    const root = await store.model(E.id);
+    if (root) {
+      const inv = new THREE.Matrix4().copy(entryMatrix(root, meshParts(root), E.transform).matrix).invert();
+      const p = new THREE.Vector3();
+      for (let i = 0; i < m.pos.length; i += 3) (p.set(m.pos[i], m.pos[i + 1], m.pos[i + 2]).applyMatrix4(inv), (m.pos[i] = p.x), (m.pos[i + 1] = p.y), (m.pos[i + 2] = p.z));
+    }
+  }
+  return m;
+}
+
+/**
+ * Make and keep simpler mesh levels for an object (objects/lod.js): writes lod1.glb, lod2.glb, … into
+ * its files, keeps the screen-size thresholds and the levels' data in its entry. Collision, shape,
+ * hit zones, pieces, rig and physics are kept as they are. → the saved entry.
+ */
+export async function saveLod(store, id, { count = 2, thresholds = null } = {}) {
+  const E = await store.get(id);
+  if (!E) throw new Error('No such object');
+  const mesh = await rawLodMesh(store, E);
+  const n = Math.max(1, Math.min(LOD_MAX_LEVELS, Math.round(count) || 2));
+  const old = normalizeLod(E.lod)?.levels?.map((l) => l.file) ?? [];
+  const put = [];
+  const levels = [];
+  for (let i = 0; i < n; i++) {
+    const m = simplifyMesh(mesh, LOD_RATIOS[i]);
+    const file = `lod${i + 1}.glb`;
+    const data = writeGlb(m, { name: `${E.name} LOD ${i + 1}`, crease: creaseOf(E) });
+    put.push({ name: file, data });
+    levels.push({ file, triangles: triangleCount(m), vertices: vertexCount(m) });
+  }
+  const lod = normalizeLod({ thresholds: thresholds ?? E.lod?.thresholds ?? DEFAULT_LOD_THRESHOLDS, levels });
+  const lodNames = new Set(levels.map((l) => l.file));
+  const files = [
+    ...E.files.filter((f) => !old.includes(f.name) && !/^lod\d+\.glb$/i.test(f.name) && !lodNames.has(f.name)),
+    ...put.map((f) => ({ name: f.name, type: 'model/gltf-binary', size: f.data.length })),
+  ];
+  for (const name of old) if (!lodNames.has(name)) await store.db.del('files', `${id}/${name}`);
+  // (old files kept as they are: only the LOD files are written)
+  await store.putFiles(id, put);
+  return store.save({ ...E, files, lod, rev: (E.rev ?? 0) + 1 });
+}
+
+/** Remove an object's simpler mesh levels and their files. → the saved entry. */
+export async function clearLod(store, id) {
+  const E = await store.get(id);
+  if (!E) return null;
+  const old = normalizeLod(E.lod)?.levels?.map((l) => l.file) ?? [];
+  for (const name of old) await store.db.del('files', `${id}/${name}`);
+  const { lod: _lod, ...rest } = E;
+  return store.save({ ...rest, files: E.files.filter((f) => !old.includes(f.name) && !/^lod\d+\.glb$/i.test(f.name)), rev: (E.rev ?? 0) + 1 });
+}
+
+/** Read one of an object's LOD meshes (level 1, 2, …): placed: true → in the Objects stage's frame. */
+export async function loadLodMesh(store, entry, level, { placed = false } = {}) {
+  const L = normalizeLod(entry?.lod);
+  const lv = L?.levels?.[Math.max(1, Math.round(level)) - 1];
+  if (!lv) return null;
+  const file = (await store.files(entry.id)).find((f) => f.name === lv.file);
+  if (!file) throw new Error(`LOD ${level} file is missing (${lv.file})`);
+  const root = await parseModel([file]);
+  let m = weldExact(fromObject3D(root));
+  const named = glbRegionMaterials(file.data);
+  m.regions = m.regions.map((r, k) => {
+    const n = named[k];
+    const p = entry.parts.find((q) => String(q.name).replace(/^object \/ /, '') === (n?.name ?? r.name)) ?? entry.parts[k];
+    return { ...r, ...(n?.name ? { name: n.name } : {}), color: p?.color ?? n?.color ?? r.color, material: p?.material ?? n?.material ?? r.material, ...(p?.look ? { look: p.look } : {}), ...(p?.phys ? { phys: p.phys } : {}) };
+  });
+  if (m.uv) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
+  if (placed && !isDesigned(entry)) {
+    const raw = await store.model(entry.id);
+    if (raw) {
+      const M = entryMatrix(raw, meshParts(raw), entry.transform).matrix;
+      const p = new THREE.Vector3();
+      for (let i = 0; i < m.pos.length; i += 3) (p.set(m.pos[i], m.pos[i + 1], m.pos[i + 2]).applyMatrix4(M), (m.pos[i] = p.x), (m.pos[i + 1] = p.y), (m.pos[i + 2] = p.z));
+    }
+  }
+  return m;
 }
 
 /**
@@ -139,7 +252,10 @@ export async function loadDesign(store, id) {
       const part = E.parts[k];
       const n = named[k];
       const layers = part?.layers ?? n?.layers ?? null;
-      return { name: n?.name ?? String(part?.name ?? r.name).replace(/^object \/ /, ''), color: n?.color ?? part?.color ?? r.color, material: part?.material ?? n?.material ?? r.material, ...(n?.map ? { map: n.map } : {}), ...(n?.maps ? { maps: n.maps } : {}), ...(n?.tex ? { tex: n.tex } : {}), ...(part?.look ? { look: part.look } : n?.look ? { look: n.look } : {}), ...(layers?.length ? { layers: normalizeLayers(layers) } : {}), ...(part?.phys ? { phys: part.phys } : {}) };
+      // (its animated texture: the meta from its part or the .glb, the bytes from the file kept beside it)
+      const am = part?.anim ?? n?.anim ?? null;
+      const af = am?.file ? files.find((f) => f.name === am.file) : null;
+      return { name: n?.name ?? String(part?.name ?? r.name).replace(/^object \/ /, ''), color: n?.color ?? part?.color ?? r.color, material: part?.material ?? n?.material ?? r.material, ...(n?.map ? { map: n.map } : {}), ...(n?.maps ? { maps: n.maps } : {}), ...(n?.tex || part?.tex ? { tex: part?.tex ?? n.tex } : {}), ...(af ? { anim: { ...am, data: af.data } } : {}), ...(part?.look ? { look: part.look } : n?.look ? { look: n.look } : {}), ...(layers?.length ? { layers: normalizeLayers(layers) } : {}), ...(part?.phys ? { phys: part.phys } : {}) };
     });
     // (glTF's v runs down the image: back to three.js's)
     if (m.uv) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
@@ -352,6 +468,80 @@ export async function renameObject(store, id, name) {
 export async function deleteObject(store, id) {
   await store.remove(id);
 }
+
+/**
+ * A piece of an object converted into an object of the 📦 Objects library: its faces become a
+ * designed object (its own .glb, shape and entry, its material, physics, tags and design.from
+ * 'piece'), linked to the parent (parentId). The piece leaves the parent's pieces list when the
+ * parent has others. → { parent, child, piece }.
+ */
+export async function promotePiece(store, id, ref, { name = null } = {}) {
+  const P = await store.get(id);
+  if (!P) throw new Error(`No object "${id}" in the library.`);
+  const D = await loadDesign(store, id);
+  if (!D?.mesh) throw new Error(`${P.name}: its mesh cannot be read.`);
+  const pieces = piecesOf(P, D.mesh);
+  const [piece, k] = findPiece(pieces, ref);
+  const childMesh = meshOfPiece(D.mesh, piece);
+  const all = await store.list();
+  const child = await saveDesign(store, childMesh, {
+    name: uniqueName(all, name ?? piece.name),
+    source: 'designed',
+    design: { from: 'piece', parentId: P.id, pieceId: piece.id },
+    category: P.category ?? categoryOf(P),
+    thumb: null,
+  });
+  const savedChild = await store.save(normalizeEntry({
+    ...child,
+    parentId: P.id,
+    tags: [...new Set([...(piece.tags ?? []), ...(P.tags ?? []).filter((t) => ['gear', 'garment'].includes(t))])],
+    ...(piece.phys ? { parts: child.parts.map((p) => ({ ...p, phys: piece.phys })) } : {}),
+    ...(piece.material ? { parts: child.parts.map((p) => ({ ...p, material: piece.material })) } : {}),
+  }));
+  const left = pieces.filter((_, q) => q !== k);
+  const parent = left.length
+    ? await saveDesign(store, D.mesh, { entry: normalizeEntry({ ...P, pieces: left, children: [...new Set([...(P.children ?? []), savedChild.id])] }), design: P.design ?? {}, thumb: null })
+    : await store.save(normalizeEntry({ ...P, children: [...new Set([...(P.children ?? []), savedChild.id])] }));
+  return { parent, child: savedChild, piece };
+}
+
+/**
+ * Another object of the library pulled into an object as a piece: its mesh joins this object's
+ * mesh (its regions after, named '<child> / <region>'), a piece is added for it, and the other
+ * object is taken out of the library. → { parent, piece }.
+ */
+export async function absorbObject(store, parentId, childId, { name = null } = {}) {
+  const P = await store.get(parentId);
+  const C = await store.get(childId);
+  if (!P) throw new Error(`No object "${parentId}" in the library.`);
+  if (!C) throw new Error(`No object "${childId}" in the library.`);
+  if (parentId === childId) throw new Error('An object cannot be pulled into itself.');
+  const PD = await loadDesign(store, parentId);
+  const CD = await loadDesign(store, childId);
+  if (!PD?.mesh || !CD?.mesh) throw new Error('Its mesh (or the other object’s) cannot be read.');
+  const pieces = piecesOf(P, PD.mesh);
+  const base = PD.mesh.regions.length;
+  const cm = cloneMesh(CD.mesh);
+  cm.regions = cm.regions.map((r) => ({ ...r, name: `${C.name} / ${r.name}` }));
+  const merged = mergeMeshes(PD.mesh, cm);
+  const phys = CD.entry?.parts?.[0]?.phys ?? null;
+  const piece = normalizePiece({
+    name: name ?? C.name,
+    regions: cm.regions.map((_, k) => base + k),
+    material: CD.mesh.regions[0]?.material,
+    ...(phys ? { phys } : {}),
+    tags: C.tags ?? [],
+  }, pieces.length);
+  const parent = await saveDesign(store, merged, {
+    entry: normalizeEntry({ ...P, pieces: [...pieces, piece], children: (P.children ?? []).filter((c) => c !== childId), tags: [...new Set([...(P.tags ?? []), ...(C.tags ?? []).filter((t) => ['gear', 'garment'].includes(t))])] }),
+    design: P.design ?? {},
+    thumb: null,
+  });
+  await deleteObject(store, childId);
+  return { parent, piece };
+}
+
+export { proposePieces };
 
 /** The objects named in the library, for other modules (the Rig's props, the Story): [{ id, name, category }]. */
 export function objectNames(entries) {

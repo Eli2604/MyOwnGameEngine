@@ -129,7 +129,8 @@ the sea and the storm, fire, the city, the dragon, water works, the cenote's lig
 **To build before it can be made** (filed as [FEAT-1](../plans/features-plan.md#open-requests)): a blueprint view of an agent and of an object; starting
 an agent from one shape; an object's construction played in order (a house's plan → walls by courses → roof →
 fittings; usable for any building); recording the editor's UI with the view (today `record` takes the canvas only);
-the time-lapse speed per shot in the recording; and the showcase highlights picked by the user.
+and the showcase highlights picked by the user. (The time-lapse speed per shot is in: `record { speed }` sets how
+many seconds of the work go into one second of the movie, and `record { action: 'speed' }` changes it at a cut.)
 
 ## What the screenshots show
 

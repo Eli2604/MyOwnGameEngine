@@ -9,23 +9,40 @@
 import { getEntry } from '../models/modelLibrary.js';
 import { placedModel } from '../models/meshTools.js';
 import { modelStore } from '../editor/modelStore.js';
+import { createAnimatedTexture, rectangle } from './animTextures.js';
 
 const cache = new Map();
+// (an entry's animated textures, by entry and file: created once, played while the world runs)
+const ANIMS = new Map();
 
-/** An imported model's mesh (a group, as in its entry's frame), or a rejection without its files. */
-export function loadImportedModel(id) {
+/**
+ * An imported model's mesh (a group, as in its entry's frame), or a rejection without its files.
+ * level: 0 its full mesh, 1… an LOD level of objects/lod.js (its file from the entry).
+ */
+export function loadImportedModel(id, level = 0) {
   const S = modelStore();
   return (async () => {
     const e = getEntry(id) ?? (await S.get(id));
     if (!e) throw new Error(`model ${id} is not in the library`);
-    const key = `${id}:${e.rev ?? 0}:${JSON.stringify(e.transform)}`;
+    const lv = level > 0 ? e.lod?.levels?.[level - 1] : null;
+    if (level > 0 && !lv) return loadImportedModel(id, 0);
+    const file = lv?.file ?? null;
+    const key = `${id}:${e.rev ?? 0}:${JSON.stringify(e.transform)}:${level}:${file ?? ''}`;
     if (!cache.has(key))
       cache.set(
         key,
-        S.model(id).then((root) => {
+        (async () => {
+          const root = await S.model(id, file);
           if (!root) throw new Error(`the files of model ${id} are not in this browser`);
-          return withLooks(placedModel(root, e), e);
-        }),
+          // (its animated textures' bytes, kept as files of the entry beside its .glb)
+          const names = new Set((e.parts ?? []).map((p) => p?.anim?.file).filter(Boolean));
+          let anims = null;
+          if (names.size) {
+            anims = new Map();
+            for (const f of await S.files(id)) if (names.has(f.name)) anims.set(f.name, f.data);
+          }
+          return withLooks(placedModel(root, e), e, anims);
+        })(),
       );
     const p = cache.get(key);
     p.catch(() => cache.delete(key));
@@ -34,7 +51,7 @@ export function loadImportedModel(id) {
 }
 
 /** A designed object's regions (its glb's materials, named as them) drawn with their looks. */
-async function withLooks(g, e) {
+async function withLooks(g, e, animFiles = null) {
   if (!['designed', 'scan', 'photo'].includes(e.source) || !e.parts?.length) return g;
   const { regionLook, lookMaterial } = await import('../objects/looks.js');
   const byName = new Map(e.parts.map((p) => [String(p.name).replace(/^object \/ /, ''), p]));
@@ -43,7 +60,18 @@ async function withLooks(g, e) {
     const p = m?.isMaterial ? byName.get(m.name) : null;
     if (!p) return m;
     if (!made.has(m)) {
-      const L = await lookMaterial(regionLook(p), { color: p.color, map: m.map ?? null, tint: m.map ? `#${m.color.getHexString()}` : null, vertexColors: !!m.vertexColors, side: m.side });
+      // (an animated texture: a movie or a GIF playing where its map is, self-lit; its tiling from its own tex)
+      const data = p.anim?.file ? animFiles?.get(p.anim.file) : null;
+      let animHandle = null;
+      if (data) {
+        const key = `${e.id}:${p.anim.file}:${p.anim.loop !== false}:${p.anim.speed ?? 1}`;
+        animHandle = ANIMS.get(key) ?? null;
+        if (!animHandle) {
+          animHandle = createAnimatedTexture({ ...p.anim, data });
+          if (animHandle) ANIMS.set(key, animHandle);
+        }
+      }
+      const L = await lookMaterial(regionLook(p), { color: p.color, map: animHandle?.texture ?? m.map ?? null, tint: m.map ? `#${m.color.getHexString()}` : null, vertexColors: !!m.vertexColors, side: m.side });
       L.name = m.name;
       // (its other maps as its file has them: normal, roughness, metalness, occlusion, emissive)
       // (its tiling and offset, the material's extras: glTF's loader puts them in userData)
@@ -72,9 +100,23 @@ async function withLooks(g, e) {
         return q;
       };
       put(L);
+      // (its animated map: shown in full whatever the light, tinted as its tex says)
+      const applyAnim = (q) => {
+        if (!animHandle) return q;
+        const t = rectangle(animHandle.texture, p.tex?.repeat, p.tex?.offset);
+        q.map = t;
+        q.emissiveMap = t;
+        if (q.emissive) q.emissive.set(p.tex?.tint ?? '#ffffff');
+        if (q.color) q.color.set(0x000000);
+        q.roughness = 1;
+        q.metalness = 0;
+        q.needsUpdate = true;
+        return q;
+      };
+      applyAnim(L);
       // (render/statue.js clones it: the clone with its maps too)
       const own = L.clone.bind(L);
-      L.clone = () => put(own());
+      L.clone = () => applyAnim(put(own()));
       made.set(m, L);
     }
     return made.get(m);

@@ -13,9 +13,10 @@
  */
 import { AssistantApi } from './assistantApi.js';
 import { ollamaTools, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool } from './assistantTools.js';
-import { chatLoop, ollamaModels, systemPrompt, OLLAMA_BASE } from './assistantOllama.js';
+import { chatLoop, ollamaModels, ollamaPs, deviceShare, classifyFailure, systemPrompt, OLLAMA_BASE } from './assistantOllama.js';
 import { BridgeClient } from './assistantBridge.js';
 import { routeIntent } from './assistantIntent.js';
+import { openaiChatLoop, escalationChain } from './assistantRemote.js';
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 
@@ -53,8 +54,12 @@ export class AssistantPane {
       confirm: false,
       autoApply: false,
       tools: 'smart',
+      fallbacks: [],
+      remote: { allow: false, base: '', model: '', key: '', label: '' },
       ...load(),
     };
+    this.set.remote = { allow: false, base: '', model: '', key: '', label: '', ...(this.set.remote ?? {}) };
+    this.set.fallbacks = Array.isArray(this.set.fallbacks) ? this.set.fallbacks : String(this.set.fallbacks ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     this.api.confirmRemote = !!this.set.confirm;
     this.messages = [];
     this.cards = new Map(); // previewId → its card
@@ -102,6 +107,22 @@ export class AssistantPane {
         this.status.className = 'status bad';
       }
     });
+    this.fallbacks = el('input', { type: 'text', value: (S.fallbacks ?? []).join(', '), placeholder: 'qwen3-coder-agent-40k, ...', title: 'If a subtask crashes because its context is too full, try these local models in order.', spellcheck: 'false' });
+    this.fallbacks.addEventListener('change', () => {
+      S.fallbacks = this.fallbacks.value.split(',').map((s) => s.trim()).filter(Boolean);
+      this.keep();
+    });
+    const remoteField = (key, placeholder, password = false) => {
+      const input = el('input', { type: password ? 'password' : 'text', value: S.remote?.[key] ?? '', placeholder, spellcheck: 'false', autocomplete: 'off' });
+      input.addEventListener('change', () => ((S.remote = { ...S.remote, [key]: input.value.trim() }), this.keep()));
+      return input;
+    };
+    const remoteAllow = el('input', { type: 'checkbox' });
+    remoteAllow.checked = !!S.remote?.allow;
+    remoteAllow.addEventListener('change', () => ((S.remote = { ...S.remote, allow: remoteAllow.checked }), this.keep()));
+    this.remoteBase = remoteField('base', 'https://openrouter.ai/api/v1');
+    this.remoteModel = remoteField('model', 'for example an Anthropic Claude model name');
+    this.remoteKey = remoteField('key', 'API key (kept in this browser only)', true);
     this.status = el('div', { class: 'status' }, 'Looking for Ollama…');
     const auto = el('input', { type: 'checkbox' });
     auto.checked = !!S.autoApply;
@@ -147,6 +168,15 @@ export class AssistantPane {
         el('summary', {}, 'Task-specific models'),
         el('p', { class: 'hint' }, 'JSON role → Ollama model name. A missing role uses the main model.'),
         this.taskModels),
+      el('div', { class: 'row' }, el('label', {}, 'Fallbacks'), this.fallbacks),
+      el('details', { class: 'remoteFallback' },
+        el('summary', {}, 'Online fallback (paid model, opt-in)'),
+        el('p', { class: 'hint' }, 'If a subtask crashes because context is too full, the assistant tries the local fallback models first, then this OpenAI-compatible endpoint (for example OpenRouter for Claude). When enabled, the prompt leaves this machine.'),
+        el('label', { class: 'check' }, remoteAllow, ' Allow the assistant to send prompts to this online model'),
+        el('div', { class: 'row' }, el('label', {}, 'URL'), this.remoteBase),
+        el('div', { class: 'row' }, el('label', {}, 'Model'), this.remoteModel),
+        el('div', { class: 'row' }, el('label', {}, 'Key'), this.remoteKey),
+      ),
       el('div', { class: 'row' }, el('label', {}, 'Tools'), toolSet),
       this.status,
       el('label', { class: 'check', title: 'Off: the model’s changes wait for your Apply' }, auto, ' Apply the model’s changes without asking (undo still takes them back)'),
@@ -179,24 +209,85 @@ export class AssistantPane {
     this.log.scrollTop = this.log.scrollHeight;
     return d;
   }
-  /** A live subagent/subtask card. It tells which model is running and what the tool loop is doing. */
-  subagentCard({ label, model, role, task }) {
-    const box = el('div', { class: 'subagent' });
-    const head = el('div', { class: 'headLine' }, el('b', {}, 'Subagent'), el('span', {}, label));
+  /** A live subagent/subtask card: its prompt, hierarchy depth, elapsed time, tokens/s and CPU/GPU use. */
+  subagentCard({ label, model, role, task, depth = 0, kind = 'local' }) {
+    const box = el('div', { class: `subagent depth${Math.min(depth, 3)}` });
+    const head = el('div', { class: 'headLine' }, el('b', {}, kind === 'remote' ? 'Subagent (online)' : 'Subagent'), el('span', {}, label));
     const meta = el('div', { class: 'meta' }, `Model: ${model || 'not selected'} · Role: ${role || 'general'}`);
+    const prompt = el('div', { class: 'prompt' }, `Prompt: ${short(task || '', 400)}`);
     const phase = el('div', { class: 'phase' }, 'Routing');
-    const toolLine = el('div', { class: 'toolLine' }, task ? `Task: ${task}` : 'Preparing task');
-    box.append(head, meta, phase, toolLine);
+    const telemetry = el('div', { class: 'telemetry' }, '⏱ 0.0 s · waiting for tokens…');
+    const toolLine = el('div', { class: 'toolLine' });
+    box.append(head, meta, prompt, phase, telemetry, toolLine);
     const card = this.say('subagentMsg', '', box);
+    const started = Date.now();
+    const state = { active: true, elapsed: 0, tokens: null, tps: null, promptTps: null, device: null };
+    const paint = () => {
+      const secs = ((state.active ? Date.now() - started : state.elapsed) / 1000).toFixed(1);
+      const speed = state.tps != null ? `${state.tps} tok/s` : '… tok/s';
+      const pt = state.promptTps ? ` · prompt ${state.promptTps} tok/s` : '';
+      const tok = state.tokens != null ? ` · ${state.tokens} tokens` : '';
+      telemetry.textContent = `⏱ ${secs} s · ${speed}${pt}${tok} · ${state.device || 'CPU/GPU …'}${state.active ? '' : ' (stopped)'}`;
+    };
+    const update = (u) => {
+      if (!u) return;
+      if (state.active) state.elapsed = Date.now() - started;
+      if (u.generatedTokens != null) state.tokens = u.generatedTokens;
+      if (u.generationTokensPerSecond) state.tps = u.generationTokensPerSecond;
+      if (u.promptTokensPerSecond) state.promptTps = u.promptTokensPerSecond;
+      paint();
+    };
+    const timer = setInterval(() => { if (state.active) paint(); }, 500);
+    const poll = async () => {
+      if (!state.active) return;
+      try {
+        const rows = await ollamaPs({ base: this.set.base });
+        const want = String(model ?? '');
+        const row = rows.find((r) => r.name === want) ?? rows.find((r) => r.name.split(':')[0] === want.split(':')[0]);
+        if (row) state.device = deviceShare(row).label;
+      } catch {
+        /* (no telemetry this tick) */
+      }
+      paint();
+    };
+    const pollTimer = setInterval(poll, 2000);
+    poll();
+    const stopTimers = () => {
+      if (!state.active) return;
+      state.active = false;
+      state.elapsed = Date.now() - started;
+      clearInterval(timer);
+      clearInterval(pollTimer);
+    };
+    paint();
     return {
-      box, card, phase, toolLine,
+      box, card, phase, toolLine, telemetry,
       setPhase(text) { phase.textContent = text; card.scrollIntoView?.({ block: 'nearest' }); },
       setTool(name, args) {
         toolLine.textContent = `Tool: ${name} ${short(args ?? {}, 160)}`;
         card.scrollIntoView?.({ block: 'nearest' });
       },
-      done(text = 'Done') { phase.textContent = text; box.classList.add('done'); card.scrollIntoView?.({ block: 'nearest' }); },
-      failed(text) { phase.textContent = `Failed: ${text}`; box.classList.add('failed'); card.scrollIntoView?.({ block: 'nearest' }); },
+      setModel(name, isRemote = false) {
+        meta.textContent = `Model: ${name || 'not selected'} · Role: ${role || 'general'}${isRemote ? ' (online)' : ''}`;
+        card.scrollIntoView?.({ block: 'nearest' });
+      },
+      setUsage(u) { update(u); },
+      done(text = 'Done', usage = null) {
+        if (usage) update(usage);
+        stopTimers();
+        paint();
+        phase.textContent = text;
+        box.classList.add('done');
+        card.scrollIntoView?.({ block: 'nearest' });
+      },
+      failed(text) {
+        stopTimers();
+        paint();
+        phase.textContent = `Failed: ${text}`;
+        box.classList.add('failed');
+        card.scrollIntoView?.({ block: 'nearest' });
+      },
+      stop() { stopTimers(); paint(); },
     };
   }
   clear() {
@@ -343,66 +434,107 @@ export class AssistantPane {
     this.abort = new AbortController();
     const wait = this.say('wait', '…');
     try {
+      const routerModel = S.routerModel || S.model || this.model.value;
       const routerCard = this.subagentCard({
         label: 'Intent router',
-        model: S.routerModel || S.model || this.model.value,
+        model: routerModel,
         role: 'router',
         task: text || 'Use attached file',
+        depth: 0,
       });
       routerCard.setPhase('Classifying intent and splitting subtasks');
       const route = await routeIntent({
         base: S.base,
-        model: S.routerModel || S.model || this.model.value,
+        model: routerModel,
         text: [text || 'Use the attached file.', attachedText].filter(Boolean).join('\n'),
         groups: [...this.groups],
       });
-      routerCard.done(`Intent: ${route.intent} · ${route.subtasks?.length ?? 0} subtask(s)`);
+      if (route.usage) routerCard.setUsage(route.usage);
+      routerCard.done(`Intent: ${route.intent} · ${route.subtasks?.length ?? 0} subtask(s)`, route.usage);
       const subtasks = route.subtasks?.length ? route.subtasks : [{ task: text, role: 'general', groups: ['look', 'scene'] }];
-      this.say('hint', `Intent: ${route.intent}${route.error ? ` (router fallback: ${route.error})` : ''}\n` +
-        subtasks.map((s, i) => `${i + 1}. ${s.task} · ${s.role}`).join('\n'));
+      const modelFor = (role) => S.taskModels?.[role] || S.model || this.model.value;
+      const tree = [
+        `Task: ${text || 'Use attached file'}${route.error ? ` (router fallback: ${route.error})` : ''}`,
+        `└─ Router (${routerModel}) → intent: ${route.intent} · ${subtasks.length} subtask(s)`,
+        ...subtasks.map((s, i) => `   ${i === subtasks.length - 1 ? '└' : '├'}─ ${i + 1}. [${s.role}] ${modelFor(s.role)} · ${short(s.task, 120)}`),
+      ].join('\n');
+      this.say('hint', '', el('pre', { class: 'tree' }, tree));
+      const localFallbacks = Array.isArray(S.fallbacks) ? S.fallbacks : [];
       for (let i = 0; i < subtasks.length; i++) {
         if (this.abort.signal.aborted) break;
         const sub = subtasks[i];
         this.groups = new Set(sub.groups?.length ? sub.groups : ['look']);
-        const roleModel = S.taskModels?.[sub.role] || S.model || this.model.value;
+        const roleModel = modelFor(sub.role);
         const subcard = this.subagentCard({
           label: `Subtask ${i + 1}/${subtasks.length}`,
           model: roleModel,
           role: sub.role,
           task: sub.task,
+          depth: 1,
         });
-        subcard.setPhase('Starting Ollama generation');
-        this.messages.push({ role: 'user', content: `Subtask ${i + 1}/${subtasks.length}: ${sub.task}` });
-        try {
-          await chatLoop({
-            base: S.base,
-            model: roleModel,
-            messages: this.messages,
-            tools: () => this.toolDefs(),
-            signal: this.abort.signal,
-            call: async (name, args) => {
-              subcard.setPhase(`Calling tool: ${name}`);
-              subcard.setTool(name, args);
-              const r = await this.api.call(name, this.withAttachment(name, S.autoApply ? args : { ...args, apply: undefined }), { source: 'ollama' });
-              subcard.setPhase(r?.error ? `Tool failed: ${name}` : `Tool returned: ${name}`);
-              return r;
-            },
-            onEvent: (e) => {
-              if (e.type === 'tool') this.showTool(e.name, e.args, e.result);
-              else if (e.type === 'say' && e.content) {
-                subcard.setPhase('Ollama is responding');
-                this.say('bot', e.content);
-              } else if (e.type === 'reply') {
-                subcard.done('Completed');
-                this.say('bot', e.content || '(no answer)');
-              }
-            },
-          });
-          subcard.done('Completed');
-        } catch (e) {
-          subcard.failed(e?.message ?? String(e));
-          throw e;
+        const choices = [{ kind: 'local', model: roleModel }, ...escalationChain({ primary: roleModel, fallbacks: localFallbacks, remote: S.remote })];
+        let reason = 'crashed';
+        let finished = false;
+        for (let c = 0; c < choices.length; c++) {
+          if (this.abort.signal.aborted) break;
+          const ch = choices[c];
+          const isRemote = ch.kind === 'remote';
+          if (c === 0) {
+            subcard.setPhase('Starting Ollama generation');
+          } else {
+            subcard.setModel(ch.model, isRemote);
+            subcard.setPhase(`Retrying on ${isRemote ? 'online ' : ''}${ch.model} (${reason})`);
+            this.say('hint', `↪ Subtask ${i + 1} runs on ${isRemote ? 'online ' : ''}${ch.model} after a ${reason}.`);
+          }
+          // A retry after a context overflow starts a shorter conversation: the system prompt and this subtask only.
+          const conv = c === 0 ? this.messages : [this.messages[0], ...this.messages.filter((m) => m.role === 'user').slice(-1)].filter(Boolean);
+          if (c === 0) this.messages.push({ role: 'user', content: `Subtask ${i + 1}/${subtasks.length}: ${sub.task}` });
+          try {
+            const common = {
+              model: ch.model,
+              messages: conv,
+              tools: () => this.toolDefs(),
+              signal: this.abort.signal,
+              call: async (name, args) => {
+                subcard.setPhase(`Calling tool: ${name}`);
+                subcard.setTool(name, args);
+                const r = await this.api.call(name, this.withAttachment(name, S.autoApply ? args : { ...args, apply: undefined }), { source: 'ollama' });
+                subcard.setPhase(r?.error ? `Tool failed: ${name}` : `Tool returned: ${name}`);
+                return r;
+              },
+              onEvent: (e) => {
+                if (e.usage) subcard.setUsage(e.usage);
+                if (e.type === 'tool') this.showTool(e.name, e.args, e.result);
+                else if (e.type === 'say' && e.content) {
+                  subcard.setPhase('Model is responding');
+                  this.say('bot', e.content);
+                } else if (e.type === 'reply') {
+                  subcard.done('Completed', e.usage);
+                  this.say('bot', e.content || '(no answer)');
+                }
+              },
+            };
+            if (isRemote) await openaiChatLoop({ ...common, base: ch.base, apiKey: ch.key });
+            else await chatLoop({ ...common, base: S.base });
+            subcard.done('Completed');
+            finished = true;
+            break;
+          } catch (e) {
+            if (e?.name === 'AbortError') {
+              subcard.stop();
+              throw e;
+            }
+            const fail = classifyFailure(e);
+            reason = fail.kind === 'context' ? 'context overflow' : fail.kind;
+            const last = c === choices.length - 1;
+            if (!fail.retryOtherModel || last) {
+              const advice = fail.kind === 'context' ? ' Add a fallback model (Fallbacks field, or Online fallback) in the pane.' : '';
+              subcard.failed(`${e?.message ?? e}${advice}`);
+              throw e;
+            }
+          }
         }
+        if (this.abort.signal.aborted || !finished) break;
       }
     } catch (e) {
       this.say('error', e?.name === 'AbortError' ? 'Stopped.' : e.message);

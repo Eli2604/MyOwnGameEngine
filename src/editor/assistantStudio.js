@@ -227,13 +227,17 @@ export const studioMethods = {
     if (a.action === 'start') {
       if (recorder) throw new Error('Already recording (record { action: "stop" }).');
       const { startRecording } = await import('../cinema/recorder.js');
-      recorder = await startRecording({ source: () => this.viewNow().canvas, width: a.width, height: a.height, fps: a.fps, bitrate: a.bitrate, fixed: a.fixed, codec: a.codec });
-      return { recording: true, mode: recorder.mode, width: recorder.width, height: recorder.height, fps: recorder.fps, bitrate: recorder.bitrate };
+      recorder = await startRecording({ source: () => this.viewNow().canvas, width: a.width, height: a.height, fps: a.fps, bitrate: a.bitrate, fixed: a.fixed, codec: a.codec, speed: a.speed });
+      return { recording: true, mode: recorder.mode, width: recorder.width, height: recorder.height, fps: recorder.fps, bitrate: recorder.bitrate, speed: recorder.speed };
     }
     if (!recorder) throw new Error('Not recording (record { action: "start" }).');
     if (a.action === 'pause' || a.action === 'resume') {
       recorder.pause(a.action === 'pause');
       return { paused: a.action === 'pause', at: r2(recorder.t), frames: recorder.frames };
+    }
+    if (a.action === 'speed') {
+      recorder.setSpeed(a.speed);
+      return { speed: recorder.speed, at: r2(recorder.t), note: 'The page goes this many times as fast as the movie from the next frame (a time-lapse).' };
     }
     if (a.action === 'title') {
       recorder.title(a.text ? { text: a.text, sub: a.sub, dur: a.dur, at: a.at } : null);

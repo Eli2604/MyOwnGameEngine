@@ -1,0 +1,766 @@
+{
+ "id": "example-tank",
+ "name": "Main battle tank",
+ "tags": [
+  "tank",
+  "vehicle",
+  "armour",
+  "rigged"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 35204
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Armour",
+   "color": "#5b6142",
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour"
+   }
+  },
+  {
+   "name": "object / Tracks",
+   "color": "#242522",
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak"
+   }
+  },
+  {
+   "name": "object / Turret",
+   "color": "#666d4b",
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour"
+   }
+  },
+  {
+   "name": "object / Gun",
+   "color": "#3e4237",
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour"
+   }
+  }
+ ],
+ "kg": 62000,
+ "shape": {
+  "min": [
+   -4.962500095367432,
+   0,
+   -1.9200000762939453
+  ],
+  "max": [
+   4.962500095367432,
+   2.6500000953674316,
+   1.9200000762939453
+  ],
+  "size": [
+   9.925000190734863,
+   2.6500000801682475,
+   3.840000033378601
+  ],
+  "cell": 0.25,
+  "origin": [
+   -5,
+   -0.04999995231628418,
+   -2
+  ],
+  "n": [
+   40,
+   11,
+   16
+  ],
+  "cells": "HgIKAB4CCgAeAgoAHgKiAgAeAgoAHgEKAB4BCgAeAQoAHgEKAB4BCgAeAaoBAB4CCgAeAQoAHAEBAgEBCgABARwCAQEKAB4BCgAeAQoAHgHSAQAeAQoAHgEKAB4BCgAeAQoAHgEKAB4BQgABAycAAQNnAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADANkAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADANkAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADAMgAAMDQQAeAQoAHgEKAB4BCgAeAQoAHgEKAB4BEgAMAxAAAgQKAAoDAQQBAxQECAAMAwEEDwACBA4ABANAAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDEAACBAoACgMBBAEDFAQIAAwDAQQPAAIEDgAEA0AAHgEKAB4BCgAeAQoAHgEKAB4BCgAeARIADAMcAAwDHAAMAyAAAwNBAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADANkAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADANkAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgGqAQAeAgoAHgEKABwBAQIBAQoAAQEcAgEBCgAeAQoAHgEKAB4BqgEAHgIKAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgGqAQAeAgoAHgIKAB4CCgAeAqICAA==",
+  "count": 3234,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    4.9625
+   ],
+   [
+    0.59681,
+    -0.80238,
+    0,
+    1.3652
+   ],
+   [
+    0,
+    0.58549,
+    0.81068,
+    2.18951
+   ],
+   [
+    0.7112,
+    -0.56873,
+    0.41321,
+    2.4099
+   ],
+   [
+    1,
+    0,
+    0,
+    4.9625
+   ],
+   [
+    0.66073,
+    -0.23195,
+    0.71388,
+    2.86423
+   ],
+   [
+    0,
+    0.34482,
+    -0.93867,
+    2.05051
+   ],
+   [
+    0,
+    0,
+    -1,
+    1.92
+   ],
+   [
+    0,
+    -0.38462,
+    -0.92308,
+    1.74923
+   ],
+   [
+    -0.39792,
+    0.91742,
+    0,
+    3.29957
+   ],
+   [
+    0,
+    0.34482,
+    0.93867,
+    2.05051
+   ],
+   [
+    0.00366,
+    0.3413,
+    0.93995,
+    2.05579
+   ],
+   [
+    0.55827,
+    0,
+    0.82966,
+    2.84925
+   ],
+   [
+    -0.99931,
+    0.03701,
+    0,
+    4.98797
+   ],
+   [
+    0.66073,
+    -0.23195,
+    -0.71388,
+    2.86423
+   ],
+   [
+    0.55827,
+    0,
+    -0.82966,
+    2.84925
+   ],
+   [
+    0.02468,
+    0.07596,
+    -0.99681,
+    2.00466
+   ],
+   [
+    0.00366,
+    0.3413,
+    -0.93995,
+    2.05579
+   ],
+   [
+    0.04885,
+    0,
+    -0.99881,
+    2.00448
+   ],
+   [
+    0,
+    0.58549,
+    -0.81068,
+    2.18951
+   ],
+   [
+    0,
+    0.90817,
+    -0.41861,
+    2.55734
+   ],
+   [
+    -0.00366,
+    0.3413,
+    -0.93995,
+    2.06558
+   ],
+   [
+    -0.28754,
+    0.95777,
+    0,
+    3.07863
+   ],
+   [
+    0.41391,
+    0.32409,
+    0.85067,
+    2.81164
+   ],
+   [
+    0.43986,
+    0.27752,
+    0.85411,
+    2.84119
+   ],
+   [
+    0.14155,
+    0.79659,
+    0.58771,
+    2.44903
+   ],
+   [
+    0.13742,
+    0.80134,
+    0.58221,
+    2.44017
+   ],
+   [
+    0.13766,
+    0.80017,
+    0.58376,
+    2.43891
+   ],
+   [
+    0,
+    -0.38462,
+    0.92308,
+    1.74923
+   ],
+   [
+    0.04885,
+    0,
+    0.99881,
+    2.00448
+   ],
+   [
+    0,
+    0,
+    1,
+    1.92
+   ],
+   [
+    0.7112,
+    -0.56873,
+    -0.41321,
+    2.4099
+   ],
+   [
+    -0.04885,
+    0,
+    -0.99881,
+    2.13516
+   ],
+   [
+    0.03467,
+    -0.02519,
+    -0.99908,
+    1.97257
+   ],
+   [
+    0.02468,
+    -0.07596,
+    -0.99681,
+    1.94541
+   ],
+   [
+    0.03467,
+    0.02519,
+    -0.99908,
+    1.99222
+   ],
+   [
+    0.13766,
+    0.80017,
+    -0.58376,
+    2.43891
+   ],
+   [
+    0.13742,
+    0.80134,
+    -0.58221,
+    2.44017
+   ],
+   [
+    0.07936,
+    0.95757,
+    -0.27707,
+    2.51527
+   ],
+   [
+    -0.17679,
+    0.97583,
+    -0.12844,
+    2.93258
+   ],
+   [
+    0,
+    1,
+    0,
+    2.65
+   ],
+   [
+    -0.086,
+    0.96049,
+    -0.26468,
+    2.77282
+   ],
+   [
+    0.07936,
+    0.95757,
+    0.27707,
+    2.51527
+   ],
+   [
+    0,
+    0.90817,
+    0.41861,
+    2.55734
+   ],
+   [
+    0.03467,
+    0.02519,
+    0.99908,
+    1.99222
+   ],
+   [
+    0.02468,
+    0.07596,
+    0.99681,
+    2.00466
+   ],
+   [
+    0.02468,
+    -0.07596,
+    0.99681,
+    1.94541
+   ],
+   [
+    -0.03467,
+    -0.02519,
+    -0.99908,
+    2.06531
+   ],
+   [
+    -0.02468,
+    -0.07596,
+    -0.99681,
+    2.01143
+   ],
+   [
+    0.43986,
+    0.27752,
+    -0.85411,
+    2.84119
+   ],
+   [
+    0.41392,
+    0.32409,
+    -0.85067,
+    2.81164
+   ],
+   [
+    0.14155,
+    0.79659,
+    -0.58771,
+    2.44903
+   ],
+   [
+    0.14123,
+    0.98998,
+    0,
+    2.84944
+   ],
+   [
+    0.14123,
+    0.80091,
+    0.58189,
+    2.45618
+   ],
+   [
+    0.07198,
+    0.99741,
+    0,
+    2.5571
+   ],
+   [
+    -0.086,
+    0.96049,
+    0.26468,
+    2.77282
+   ],
+   [
+    -0.00366,
+    0.3413,
+    0.93995,
+    2.06558
+   ],
+   [
+    0.03467,
+    -0.02519,
+    0.99908,
+    1.97257
+   ],
+   [
+    -0.03467,
+    0.02519,
+    -0.99908,
+    2.08496
+   ],
+   [
+    -0.02468,
+    0.07596,
+    -0.99681,
+    2.07068
+   ],
+   [
+    0.14123,
+    0.80091,
+    -0.58189,
+    2.45618
+   ],
+   [
+    0.07243,
+    0.99598,
+    -0.05262,
+    2.55865
+   ],
+   [
+    0.07817,
+    0.96748,
+    -0.24058,
+    2.53024
+   ],
+   [
+    -0.17679,
+    0.97583,
+    0.12844,
+    2.93258
+   ],
+   [
+    -0.04885,
+    0,
+    0.99881,
+    2.13516
+   ],
+   [
+    0.07243,
+    0.99598,
+    0.05262,
+    2.55865
+   ],
+   [
+    0.07817,
+    0.96748,
+    0.24058,
+    2.53024
+   ],
+   [
+    -0.03467,
+    0.02519,
+    0.99908,
+    2.08496
+   ],
+   [
+    -0.02468,
+    0.07596,
+    0.99681,
+    2.07068
+   ],
+   [
+    -0.03467,
+    -0.02519,
+    0.99908,
+    2.06531
+   ],
+   [
+    -0.02468,
+    -0.07596,
+    0.99681,
+    2.01143
+   ]
+  ],
+  "tris": 660
+ },
+ "thumb": null,
+ "category": "From the code: vehicles",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "rig": {
+  "kind": "pivots",
+  "like": "tank",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 2.7,
+  "length": 7.5,
+  "width": 3.8,
+  "body": [
+   -1.337,
+   0.93,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "turret",
+    "label": "Turret (traverse)",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     -1.537,
+     1.65,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -3.141592653589793,
+    "max": 3.141592653589793,
+    "parts": [
+     "Turret"
+    ]
+   },
+   {
+    "name": "gun",
+    "label": "Gun (elevation)",
+    "role": "gun",
+    "parent": "turret",
+    "at": [
+     -0.337,
+     2.08,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "min": -0.14,
+    "max": 0.35,
+    "parts": [
+     "Gun"
+    ]
+   }
+  ]
+ },
+ "kind": "vehicle",
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-hull",
+   "name": "Hull",
+   "shape": "box",
+   "center": [
+    -1.337,
+    0.93,
+    0
+   ],
+   "size": [
+    7.2,
+    1.5,
+    3.4
+   ],
+   "multiplier": 0.6,
+   "hp": 900,
+   "effect": "none",
+   "linkedPart": "Armour"
+  },
+  {
+   "id": "zone-tracks",
+   "name": "Tracks",
+   "shape": "box",
+   "center": [
+    -1.337,
+    0.39,
+    0
+   ],
+   "size": [
+    7.3,
+    0.8,
+    3.9
+   ],
+   "multiplier": 1.4,
+   "hp": 180,
+   "effect": "slow",
+   "linkedPart": "Tracks"
+  },
+  {
+   "id": "zone-turret",
+   "name": "Turret",
+   "shape": "box",
+   "center": [
+    -1.537,
+    1.93,
+    0
+   ],
+   "size": [
+    2.7,
+    0.9,
+    2
+   ],
+   "multiplier": 0.8,
+   "hp": 350,
+   "effect": "none",
+   "linkedPart": "Turret"
+  },
+  {
+   "id": "zone-gun",
+   "name": "Gun",
+   "shape": "box",
+   "center": [
+    1.663,
+    2.08,
+    0
+   ],
+   "size": [
+    5.2,
+    0.3,
+    0.3
+   ],
+   "multiplier": 1.2,
+   "hp": 120,
+   "effect": "none",
+   "linkedPart": "Gun"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-armour",
+   "name": "Armour",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour"
+   },
+   "tags": [
+    "vehicle body"
+   ]
+  },
+  {
+   "id": "piece-tracks",
+   "name": "Tracks",
+   "regions": [
+    1
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak"
+   },
+   "tags": [
+    "gear"
+   ]
+  },
+  {
+   "id": "piece-turret",
+   "name": "Turret",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour"
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-gun",
+   "name": "Gun",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour"
+   },
+   "tags": [
+    "gear"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-15T15:35:58.353Z"
+}

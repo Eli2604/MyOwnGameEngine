@@ -90,7 +90,7 @@ export const DISCIPLINES = {
       counters: { label: 'Counters (sprawl, hip block, catching a kick, wrist escape)', tier: 4, acts: ['sprawl', 'hipBlock', 'catchKick', 'wristEscape'], requires: ['clinch'] },
     },
   },
-  kendo: {
+    kendo: {
     label: 'Kendo / swordsmanship',
     icon: '⚔',
     nodes: {
@@ -102,6 +102,18 @@ export const DISCIPLINES = {
       // (the Agent tab's kit, PLAN3 EV: ai/agentKit.js HAND_WEAPONS throw and dual)
       throwBlade: { label: 'Throwing a blade (a dagger, a hand axe, a spear)', tier: 3, acts: ['throwBlade'], requires: ['cut'] },
       dualWield: { label: 'Two weapons at once (two short swords, katana and wakizashi, sword and dagger)', tier: 4, acts: ['dualWield'], requires: ['parry'] },
+    },
+  },
+  // the ninja (shuriken thrown again and again from a pouch, silent steps, walls run; its acts are its own
+  // names, so ACT_NODE keeps them here and not in cloak or parkour, which the ninja also learns)
+  ninja: {
+    label: 'Ninja',
+    icon: '🥷',
+    nodes: {
+      shuriken: { label: 'Shuriken (the throwing star, thrown again and again)', tier: 2, acts: ['throwShuriken'] },
+      silentStep: { label: 'Silent step (no sound on soft ground)', tier: 2, acts: ['silentStep'], requires: ['shuriken'] },
+      wallClimb: { label: 'Wall climb (up a wall by hands and feet)', tier: 3, acts: ['wallClimb'], requires: ['shuriken'] },
+      rapidThrow: { label: 'Rapid throw (a fan of shuriken, one after another)', tier: 4, acts: ['rapidThrow'], requires: ['shuriken'] },
     },
   },
   swim: {
@@ -160,7 +172,10 @@ export const DISCIPLINES = {
       // a doorway of a wall (a door, a floor) made fluid for a while: walked, thrown and shot through as water (sim/passThrough.js)
       passThrough: { label: 'Pass through a wall (cost 30, 14 s)', tier: 3, acts: ['passThrough'], requires: ['blink'] },
       telekinesisPerson: { label: 'Telekinesis on people', tier: 4, acts: ['telekinesisPerson'], requires: ['telekinesis'] },
-      // the weather and the day (ai/weatherMagic.js: the real weather turned)
+      // the spell book (ai/bookMagic.js): pull loose things into the book till they vanish, or the push that sends them the other way; a bubble round himself
+      bookPull: { label: 'Spell book: pull objects in, vanish them (cost 25, 3 s)', tier: 3, acts: ['bookPull'], requires: ['telekinesis'] },
+      forcePush: { label: 'Force push (cost 25, 4 s)', tier: 3, acts: ['forcePush'], requires: ['telekinesis'] },
+      shield: { label: 'Shield round himself (cost 35, 12 s)', tier: 3, acts: ['shield'], requires: ['bookPull', 'ward'] },
       windStorm: { label: 'Storm wind (cost 40, 25 s)', tier: 2, acts: ['windStorm'], requires: ['gust'] },
       fogCall: { label: 'Call the fog (cost 35, 25 s)', tier: 2, acts: ['fogCall'], requires: ['ward'] },
       clearSky: { label: 'Clear the sky (cost 40, 30 s)', tier: 2, acts: ['clearSky'], requires: ['gust'] },

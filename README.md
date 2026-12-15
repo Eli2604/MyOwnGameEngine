@@ -53,6 +53,7 @@ The full suite takes about 35–40 minutes. A few tests fail now and then under 
 they are listed in [performance: known limits](docs/engine/performance-and-rendering.md#known-limits).
 
 Fixing failing tests with a local model (Continue + Ollama in VS Code): [docs/local-ai-continue.md](docs/local-ai-continue.md).
+The Ollama benchmark script, its results and the best performance settings: [docs/local-ai-benchmark.md](docs/local-ai-benchmark.md).
 
 ## The source
 

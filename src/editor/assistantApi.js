@@ -29,6 +29,9 @@ import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assis
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
 import { objectMethods, objectPlans, objectTarget, objectPart, applyObject, OBJECT_LIBRARY } from './assistantObjects.js';
+import { rigEventMethods, rigEventPlans, RIG_EVENT_LIBRARY } from '../rig/rigEvents.js';
+import { speechMethods, speechPlans, SPEECH_LIBRARY } from './assistantSpeech.js';
+import { sceneMethods, scenePlans, SCENE_TOOL_LIBRARY } from './assistantSceneTools.js';
 import { generateMethods } from './assistantGenerate.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
@@ -208,6 +211,24 @@ export class AssistantApi {
       const { loadMaterialLibrary } = await import('../render/materialLibrary.js');
       return { lib: loadMaterialLibrary(this.o.storage), live: !copy };
     }
+    // (a rig item's animations and events: rig/rigEvents.js)
+    if (lib === 'rigEvents') {
+      const { loadRigEvents } = await import('../rig/rigEvents.js');
+      const all = loadRigEvents(this.o.storage);
+      return { lib: copy ? JSON.parse(JSON.stringify(all)) : all, live: !copy };
+    }
+    // (Rig VFX particle effects: rig/vfx.js)
+    if (lib === 'vfx') {
+      const { ensureVfxLibrary } = await import('../rig/vfx.js');
+      const all = ensureVfxLibrary(this.o.storage);
+      return { lib: copy ? JSON.parse(JSON.stringify(all)) : all, live: !copy };
+    }
+    // (text lines with text-to-speech: audio/speechLines.js)
+    if (lib === 'speechLines') {
+      const { loadSpeechLines } = await import('../audio/speechLines.js');
+      const all = loadSpeechLines(this.o.storage);
+      return { lib: copy ? JSON.parse(JSON.stringify(all)) : all, live: !copy };
+    }
     // (the library files' edits (PLAN3 FW): every library they touch, and the objects the file names)
     if (lib === 'items') return itemsTarget(this, args, !copy);
     if (lib === 'object') return objectTarget(this, args, copy);
@@ -294,6 +315,25 @@ export class AssistantApi {
     if (kind === 'materials') {
       const { saveMaterialLibrary } = await import('../render/materialLibrary.js');
       return (v) => saveMaterialLibrary(v, this.o.storage);
+    }
+    if (kind === 'rigEvents') {
+      const { saveRigEvents } = await import('../rig/rigEvents.js');
+      return (v) => saveRigEvents(v, this.o.storage);
+    }
+    if (kind === 'vfx') {
+      const { saveVfxLibrary } = await import('../rig/vfx.js');
+      return (v) => saveVfxLibrary(v, this.o.storage);
+    }
+    if (kind === 'speechLines') {
+      const { saveSpeechLines } = await import('../audio/speechLines.js');
+      return (v) => {
+        saveSpeechLines(v, this.o.storage);
+        try {
+          globalThis.__rigSpeechPanel?.reload?.();
+        } catch {
+          /* (no pane open) */
+        }
+      };
     }
     if (kind === 'groups') {
       const { saveGroups } = await import('../ai/groups.js');
@@ -692,7 +732,7 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
+const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
 /** The library a tool edits (a name; or by its arguments: the script tools, a story's or a film's); null: the scene. */
 const libraryOf = (name, args) => {
   const L = LIBRARY_TOOLS[name];
@@ -1028,8 +1068,9 @@ Object.assign(AssistantApi.prototype, {
 Object.assign(AssistantApi.prototype, studioMethods);
 Object.assign(AssistantApi.prototype.plans, studioPlans);
 // the scripts' tools (PLAN3 FT: editor/assistantScripts.js) and the authoring tools (editor/assistantAuthoring.js)
-Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods);
+Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods, rigEventMethods, sceneMethods, speechMethods);
 Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans, libraryFilePlans);
+Object.assign(AssistantApi.prototype.plans, rigEventPlans, scenePlans, speechPlans);
 // the 📦 Objects' tools (PLAN3 GE: editor/assistantObjects.js)
 Object.assign(AssistantApi.prototype, objectMethods);
 // the generation tools (FEAT-3, FEAT-4: editor/assistantGenerate.js): done when called

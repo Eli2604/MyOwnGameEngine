@@ -1,5 +1,6 @@
 {
   "routerModel": "qwen2.5-coder:1.5b",
+  "routerFallbacks": [],
   "taskModels": {
     "coding": "qwen3-coder-agent",
     "test": "qwen3-coder-agent",
@@ -7,6 +8,11 @@
     "general": "qwen3-coder-agent",
     "editor": "qwen3-coder-agent",
     "generation": "qwen3-coder-agent",
+    "implementation": "qwen3-coder-agent",
+    "context": "qwen3-coder-agent",
+    "research": "qwen3-coder-agent",
+    "browser": "qwen3-coder-agent",
+    "hosting": "qwen3-coder-agent",
     "strong": "qwen3-coder-agent-40k"
   },
   "engineGroups": {

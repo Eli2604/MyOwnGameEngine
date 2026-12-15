@@ -46,6 +46,7 @@ import { TerrainEditing } from './terrainPanel.js';
 import { TerrainMode } from './terrainMode.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
+import { SceneAnimPanel } from './sceneAnimPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
 import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
@@ -116,6 +117,8 @@ export const GROUPS = [
   ['Places', ['carrier', 'island', 'fantasyLand', 'castle', 'castleCourt', 'greatHall', 'temple', 'signpost', 'landingStage', 'seaColossus', 'causeway', 'waystone', 'catacombs', 'cryptChapel', 'carrierDeck', 'carrierBelow', 'jet', 'spaceship']],
   // objects of objects (models/composite.js): a group to move things as one; a place inside an object or a world
   ['Groups & rooms', ['group', 'place']],
+  // lights placed in a scene (models/light.js; request 2026-12-15) and flood lights (models/floodLight.js)
+  ['Lights', ['light', 'floodLight']],
   // film cameras for an in-game movie (models/camera.js; the 🎬 Movie panel: editor/cinemaPanel.js)
   ['Cinema', ['camera']],
   // the Port city world's terminal and highway (models/port.js, models/portCoast.js: src/portCity.js)
@@ -126,7 +129,7 @@ export const GROUPS = [
 
 /** The outliner's branches (PLAN3 FY), in order: [name, icon]; an object's: outlinerCategory(ob). */
 export const OUTLINER_CATS = [['World & ground', '⛰'], ['People', '🧍'], ['Groups', '👥'], ['Lights', '💡'], ['Cameras & film', '🎥'], ['Places & rooms', '⌂'], ['Imported', '📦'], ...GROUPS.map(([t]) => [t, '▦']), ['Other', '▦']];
-const LIGHT_TYPES = new Set(['torch', 'candle', 'candelabra', 'lightMast', 'burner']);
+const LIGHT_TYPES = new Set(['light', 'floodLight', 'torch', 'candle', 'candelabra', 'lightMast', 'burner']);
 const GROUND_TYPES = new Set(['terrain', 'beach', 'volcano', 'portLand', 'island', 'fantasyLand']);
 /** The outliner's branch of a scene object: its ground, people, groups, lights, cameras, places, or its kind's palette heading. */
 export function outlinerCategory(ob) {
@@ -321,6 +324,8 @@ export class Editor {
     this.sceneTools = T.tools('scene');
     // (the climbers' planned routes in the view: render/climbRoute.js; the same toggle in the Rig's bar)
     this.sceneTools.append(routeToggleButton());
+    // scene animation keys: the scene's lights and cameras as a timeline (editor/sceneAnimPanel.js)
+    this.sceneAnim = new SceneAnimPanel(this);
     this.sceneBtn = T.mods.scene.pick;
     this.rigKind = remembered(RIG_KEY, 'human', (k) => RIG_OBJECTS.some((o) => o.kind === k));
     this.storyId = remembered(STORY_KEY, null);
@@ -474,6 +479,8 @@ export class Editor {
     this.terrain.group.visible = editing || m === 'terrain';
     // the Terrain mode (editor/terrainMode.js): the ground from above, its areas and brushes
     if (prev === 'terrain') this.terrainMode.leave();
+    // (the scene's animation pane: away outside Edit world and the Terrain mode)
+    if (!editing && m !== 'terrain') this.sceneAnim?.hide?.();
     this.patrol.setMode(m);
     this.cinema.setMode(m);
     this.box.visible = editing && this.sel >= 0;

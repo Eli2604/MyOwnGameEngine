@@ -1363,6 +1363,149 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
 #gameMenu .gm-row input[type='checkbox'] { width: 18px; height: 18px; flex: none; }
 #gameMenu input[type='range'] { accent-color: #e8673a; }
 
+/* the scene's animation pane (editor/sceneAnimPanel.js): lights and cameras keyed over time */
+#sceneAnimPanel {
+  position: fixed;
+  top: 84px;
+  right: 320px;
+  width: 330px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+  z-index: 30;
+  font-size: 12px;
+  box-sizing: border-box;
+  color: var(--text);
+}
+#sceneAnimPanel[hidden] {
+  display: none;
+}
+#sceneAnimPanel h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--accent);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+#sceneAnimPanel .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 4px 0;
+}
+#sceneAnimPanel input,
+#sceneAnimPanel select,
+#sceneAnimPanel button {
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+#sceneAnimPanel button {
+  cursor: pointer;
+}
+#sceneAnimPanel button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+#sceneAnimPanel .muted {
+  color: var(--muted);
+}
+#sceneAnimPanel .small {
+  font-size: 11px;
+}
+/* the Rig's VFX pane (rig/vfxPanel.js): particle effect shaders, their settings and keys */
+#vfxPanel {
+  position: fixed;
+  top: 84px;
+  right: 340px;
+  width: 330px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+  z-index: 30;
+  font-size: 12px;
+  box-sizing: border-box;
+  color: var(--text);
+}
+#vfxPanel[hidden] {
+  display: none;
+}
+#vfxPanel h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--accent);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+#vfxPanel h4 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: var(--accent);
+}
+#vfxPanel .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 4px 0;
+}
+#vfxPanel input,
+#vfxPanel select,
+#vfxPanel button {
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+#vfxPanel button {
+  cursor: pointer;
+}
+#vfxPanel button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+#vfxPanel .muted {
+  color: var(--muted);
+}
+#vfxPanel .small {
+  font-size: 11px;
+}
+#vfxPanel .vfxCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: #0d1117;
+}
+#vfxPanel .vfxGrid {
+  display: grid;
+  gap: 4px;
+}
+#vfxPanel .vfxGrid label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+#vfxPanel .vfxGrid input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+#vfxPanel .vfxKey {
+  justify-content: space-between;
+}
 /* the Terrain mode (editor/terrainMode.js): a roomy panel on the left, the view from above beside it */
 #terrainMode {
   position: fixed;
@@ -2256,10 +2399,39 @@ body.assistantOn :is(#props, .ed-props) {
   color: #c9d7ff;
 }
 #assistantPane .subagent .meta,
+#assistantPane .subagent .prompt,
+#assistantPane .subagent .telemetry,
 #assistantPane .subagent .toolLine {
   color: var(--muted);
   font: 11.5px ui-monospace, monospace;
   margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+#assistantPane .subagent .prompt {
+  color: #dbe3ff;
+}
+#assistantPane .subagent .telemetry {
+  color: #9fd3c7;
+}
+#assistantPane .subagent.depth1 {
+  margin-left: 16px;
+  border-left-style: dashed;
+}
+#assistantPane .subagent.depth2 {
+  margin-left: 32px;
+  border-left-style: dotted;
+}
+#assistantPane .subagent.depth3 {
+  margin-left: 48px;
+  border-left-style: dotted;
+}
+#assistantPane pre.tree {
+  margin: 4px 0;
+  padding: 6px 8px;
+  background: rgba(122, 162, 247, 0.07);
+  border-radius: 4px;
+  font: 11.5px ui-monospace, monospace;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 #assistantPane .subagent .phase {

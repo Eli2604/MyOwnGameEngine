@@ -172,9 +172,11 @@ export class DragonRig {
       // the soldiers out of the way (and paused: stage.js skips their tick)
       this.hidden = new Set();
       this.hideRange();
-      this.cam = { p: this.camera.position.clone(), t: this.controls.target.clone() };
+      this.cam = { p: this.camera.position.clone(), t: this.controls.target.clone(), max: this.controls.maxDistance };
       this.camera.position.set(11, 6.5, 13);
       this.controls.target.set(0, 1.4, 0);
+      // (it flies 100 m and more: the view can be pulled back to keep it in sight, FEAT-178)
+      this.controls.maxDistance = 600;
       if (build) build.style.visibility = 'hidden';
     } else {
       this.hidden?.forEach((o) => (o.visible = true));
@@ -182,6 +184,7 @@ export class DragonRig {
       if (this.cam) {
         this.camera.position.copy(this.cam.p);
         this.controls.target.copy(this.cam.t);
+        this.controls.maxDistance = this.cam.max;
       }
       if (build) build.style.visibility = '';
     }

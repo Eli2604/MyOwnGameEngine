@@ -19,7 +19,7 @@
  * scene loads without the library.
  */
 import { PATROL_PARAMS } from '../ai/patrol.js';
-import { normalizeGroup, placeMembers, groupVehicles, SIDES, UNITS } from '../ai/groups.js';
+import { normalizeGroup, placeMembers, groupVehicles, SIDES, UNITS, rigForMember, primaryModeOf } from '../ai/groups.js';
 import { agentToMan } from '../ai/agents.js';
 import squad from './squad.js';
 import animal, { SPECIES } from './animal.js';
@@ -75,6 +75,9 @@ export function expandGroup(p) {
     E.forEach((e, k) => {
       e.p = [men[k].slot[0], 0, men[k].slot[2]];
       e.group = name;
+      e.groupBehaviour = G.behaviour;
+      const rig = rigForMember(G.behaviour, { index: k, agent: men[k].agent?.name });
+      if (rig) Object.assign(e, { ...(rig.archetype ? { archetype: rig.archetype } : {}), ...(rig.sculpt ? { sculpt: rig.sculpt } : {}), ...(rig.voice ? { voice: { ...rig.voice } } : {}), rig });
       // (the group's morale, live: the squad AI brings it down and breaks off when it falls: ai/strategy.js)
       if (G.behaviour.morale?.on) e.moraleLive = G.behaviour.morale;
     });
@@ -104,7 +107,9 @@ export function expandGroup(p) {
       a.group = name;
       if (m.agent?.animal) Object.assign(a, { size: m.agent.animal.size ?? a.size, ...(m.agent.animal.coat && m.agent.animal.coat !== 'auto' ? { coat: m.agent.animal.coat } : {}), hunts: !!m.agent.animal.hunts && S.kind === 'feline' && sp !== 'cat' });
       // (the group's own behaviour kept with it: a flock's weights, how long a herd grazes before it moves on)
-      a.groupBehaviour = { mode: G.behaviour.mode, flock: G.behaviour.flock, graze: G.behaviour.graze, follow: G.behaviour.follow, flee: G.behaviour.flee };
+      a.groupBehaviour = { mode: primaryModeOf(G.behaviour), layers: G.behaviour.layers, rigs: G.behaviour.rigs, cues: G.behaviour.cues, flock: G.behaviour.flock, graze: G.behaviour.graze, follow: G.behaviour.follow, flee: G.behaviour.flee };
+      const rig = rigForMember(G.behaviour, { index: L.indexOf(m), species: m.ref ?? m.species });
+      if (rig) { if (rig.coat) a.coat = rig.coat; if (rig.size != null) a.size = (a.size ?? 1) * rig.size; a.rig = rig; }
     });
     out.animals.push(...B);
   }

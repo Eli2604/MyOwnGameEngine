@@ -1,6 +1,6 @@
 import { saveFile } from '../ui/saveFile.js';
-import { NODE_KINDS, EVENTS, MOVIES, newStory, addNode, nodeOf, storylines, loadStories, saveStories, normalizeNodes } from './story.js';
-import { newConversation, endingsOf, replyOf } from './dialogue.js';
+import { NODE_KINDS, EVENTS, MOVIES, AGENT_STATES, newStory, addNode, nodeOf, storylines, loadStories, saveStories, normalizeNodes } from './story.js';
+import { newConversation, endingsOf, replyOf, ATTITUDES } from './dialogue.js';
 import { exampleStories } from './examples.js';
 import { loadGroups } from '../ai/groups.js';
 import { libraryEntries } from '../models/modelLibrary.js';
@@ -21,8 +21,11 @@ import { fail, askText, notify } from '../ui/dialogs.js';
  *    Choices (edges): drag from a node's
  *    ● handle to another node, or right-click a node › Connect from here and click the one it leads to;
  *    each with its condition (an event of the world, so many times, matching a name or a unit; a
- *    place reached; a time in the node; a flag; a counter; or all / any / not of these as JSON),
- *    what it sets (flags, counters) and what the game does (load a scene, show a message).
+ *    place reached; a time in the node; a flag; a counter; a character of the world: dead, down, asleep, alive,
+ *    alerted, fled, joined (the statuses of story/agentStatus.js, also read by the face rig and the
+ *    plain figure); that you talked to a character; or all / any / not of these as JSON),
+ *    what it sets (flags, counters) and what the game does (load a scene, show a message, put or
+ *    take an object, set a character's attitude, train, nature…).
  *  - The board's menus (PLAN3 FY, ui/contextMenu.js): right-click the board (add a scene, moment,
  *    ending, talk or movie there; paste; select all; fit; the conversations; undo, redo), a node (connect
  *    from here, edit, duplicate, delete, set as start, play from here), a choice (edit its condition
@@ -815,11 +818,11 @@ export function mountStory(root, o = {}) {
       if (!e) return;
       h(`Choice: ${nodeOf(S, e.from)?.label} → ${nodeOf(S, e.to)?.label}`);
       field('Its name', text(e.label, (v) => (e.label = v)));
-      const kind = e.when.event ? 'event' : e.when.reach ? 'reach' : e.when.time != null ? 'time' : e.when.flag ? 'flag' : e.when.counter ? 'counter' : e.when.said ? 'said' : e.when.talked ? 'talked' : e.when.item ? 'item' : e.when.group ? 'group' : e.when.object ? 'object' : Object.keys(e.when).length ? 'json' : 'now';
+      const kind = e.when.event ? 'event' : e.when.reach ? 'reach' : e.when.time != null ? 'time' : e.when.flag ? 'flag' : e.when.counter ? 'counter' : e.when.said ? 'said' : e.when.talked ? 'talked' : e.when.item ? 'item' : e.when.group ? 'group' : e.when.object ? 'object' : e.when.agent ? 'agent' : e.when.met ? 'met' : Object.keys(e.when).length ? 'json' : 'now';
       const CV = S.conversations ?? [];
-      field('When', select([['now', 'At once'], ['event', 'An event of the world'], ['reach', 'A place reached'], ['time', 'After a time here'], ['flag', 'A flag set'], ['counter', 'A counter reached'], ['said', 'A reply said (in a conversation)'], ['talked', 'A conversation ended'], ['item', 'An item given'], ['group', 'A group (👥 Groups): down, alerted, fled'], ['object', 'An object (📦 Objects): there, burning, destroyed'], ['json', 'All / any / not (JSON)']], kind, (v) => {
+      field('When', select([['now', 'At once'], ['event', 'An event of the world'], ['reach', 'A place reached'], ['time', 'After a time here'], ['flag', 'A flag set'], ['counter', 'A counter reached'], ['said', 'A reply said (in a conversation)'], ['talked', 'A conversation ended'], ['met', 'Talked to a character'], ['item', 'An item given'], ['group', 'A group (👥 Groups): dead, down, asleep, alerted, fled, joined'], ['object', 'An object (📦 Objects) or an item: there, burning, destroyed, picked up, removed'], ['agent', 'A character: dead, down, asleep, alerted, fled, joined, alive'], ['json', 'All / any / not (JSON)']], kind, (v) => {
         const c0 = CV.find((c) => c.id === nodeOf(S, e.from)?.conversation) ?? CV[0];
-        e.when = v === 'event' ? { event: 'enemyDown', count: 1 } : v === 'reach' ? { reach: '' } : v === 'time' ? { time: 60 } : v === 'flag' ? { flag: '', is: true } : v === 'counter' ? { counter: '', atLeast: 1 } : v === 'said' ? { said: c0?.nodes.flatMap((n) => n.replies)[0]?.id ?? '?' } : v === 'talked' ? { talked: c0?.id ?? '?' } : v === 'item' ? { item: '' } : v === 'group' ? { group: loadGroups()[0]?.name ?? '', state: 'down' } : v === 'object' ? { object: libraryEntries()[0]?.name ?? '', state: 'destroyed' } : v === 'json' ? { all: [] } : {};
+        e.when = v === 'event' ? { event: 'enemyDown', count: 1 } : v === 'reach' ? { reach: '' } : v === 'time' ? { time: 60 } : v === 'flag' ? { flag: '', is: true } : v === 'counter' ? { counter: '', atLeast: 1 } : v === 'said' ? { said: c0?.nodes.flatMap((n) => n.replies)[0]?.id ?? '?' } : v === 'talked' ? { talked: c0?.id ?? '?' } : v === 'met' ? { met: '' } : v === 'item' ? { item: '' } : v === 'group' ? { group: loadGroups()[0]?.name ?? '', state: 'down' } : v === 'object' ? { object: libraryEntries()[0]?.name ?? '', state: 'destroyed' } : v === 'agent' ? { agent: '', state: 'dead' } : v === 'json' ? { all: [] } : {};
       }));
       if (kind === 'event') {
         field('Event', select(Object.entries(EVENTS), e.when.event, (v) => (e.when.event = v)));
@@ -838,16 +841,26 @@ export function mountStory(root, o = {}) {
         const names = loadGroups().map((g) => [g.name, g.name]);
         if (e.when.group && !names.some((q) => q[0] === e.when.group)) names.unshift([e.when.group, `${e.when.group} (not in the library)`]);
         field('The group', select(names, e.when.group, (v) => (e.when.group = v)));
-        field('Its members', select([['down', 'down (killed)'], ['seen', 'alerted (they have seen you)'], ['fled', 'fled from their home area']], e.when.state ?? 'down', (v) => (e.when.state = v)));
+        field('Its members', select([['seen', 'alerted (they have seen you; kept from old stories)'], ...Object.entries(AGENT_STATES)], e.when.state ?? 'down', (v) => (e.when.state = v)));
         field('How many (empty: all)', text(e.when.count ?? '', (v) => (+v > 0 ? (e.when.count = +v) : delete e.when.count)));
       } else if (kind === 'object') {
         // (by its name: the objects of the 📦 Objects library placed in the scene, models/imported.js)
         const names = [...new Set(libraryEntries().map((q) => q.name))].sort().map((n) => [n, n]);
         if (e.when.object && !names.some((q) => q[0] === e.when.object)) names.unshift([e.when.object, `${e.when.object} (not in the library)`]);
-        field('The object', select(names, e.when.object, (v) => (e.when.object = v)));
-        field('It is', select([['present', 'there (placed in the scene)'], ['burning', 'burning'], ['destroyed', 'destroyed (most of it burnt, broken or melted)']], e.when.state ?? 'destroyed', (v) => (e.when.state = v)));
-      }
-      else if (kind === 'time') field('Seconds here', text(e.when.time, (v) => (e.when.time = +v || 0)));
+        field('The object (or an item: its id, type or label; part of it matches too)', text(e.when.object, (v) => (e.when.object = v))).setAttribute('list', 'st-obj-names');
+        const dl = document.createElement('datalist');
+        dl.id = 'st-obj-names';
+        for (const [n] of names) dl.append(new Option(n, n));
+        P.append(dl);
+        field('It is', select([['present', 'there (placed in the scene, or not picked up)'], ['burning', 'burning'], ['destroyed', 'destroyed (most of it burnt, broken or melted)'], ['removed', 'removed (taken out of the world)'], ['picked up', 'picked up (an item taken)']], e.when.state ?? 'destroyed', (v) => (e.when.state = v)));
+      } else if (kind === 'agent') {
+        // (a character of the world, read now: story.js agentState; his name, label or unit, part of it)
+        field('The character (his name, label or unit; part of it matches too)', text(e.when.agent, (v) => (e.when.agent = v)));
+        field('He is', select(Object.entries(AGENT_STATES), e.when.state ?? 'dead', (v) => (e.when.state = v)));
+      } else if (kind === 'met') {
+        // (a talk with him ended, any time in this run: run.met)
+        field('The character (a name or unit, part of it)', text(e.when.met, (v) => (e.when.met = v)));
+      } else if (kind === 'time') field('Seconds here', text(e.when.time, (v) => (e.when.time = +v || 0)));
       else if (kind === 'flag') field('Flag', text(e.when.flag, (v) => (e.when.flag = v)));
       else if (kind === 'counter') {
         field('Counter', text(e.when.counter, (v) => (e.when.counter = v)));
@@ -895,6 +908,12 @@ export function mountStory(root, o = {}) {
         field('…its tag (to take it out again)', text(e.action.tag, (v) => act({ tag: v.trim() || undefined })));
       }
       field('Then take objects out (an id, name or tag)', text(e.action?.removeObject, (v) => act({ removeObject: v.trim() || undefined })));
+      // (a character of the world takes an attitude: dialogue.js applyAttitude, on each living one named)
+      field('Then set a character’s attitude (his name, label or unit)', text(e.action?.agent, (v) => {
+        const n = v.trim();
+        act(n ? { agent: n, attitude: e.action?.attitude ?? 'pass' } : { agent: undefined, attitude: undefined });
+      }));
+      if (e.action?.agent) field('…his attitude', select(Object.entries(ATTITUDES), e.action.attitude ?? 'pass', (v) => act({ attitude: v || undefined })));
       // (nature's forces: sim/nature.js natureAction; the strength: a quake's magnitude, a tsunami's height (m), a tornado's EF, a meteor's size (m))
       const NAT = [['', '—'], ['earthquake', 'An earthquake'], ['undersea', 'An undersea quake (and its tsunami)'], ['tsunami', 'A tsunami'], ['tornado', 'A tornado'], ['dustDevil', 'A dust devil'], ['meteor', 'A meteor strike'], ['meteorShower', 'A meteor shower'], ['comet', 'A comet in the sky']];
       const natNow = e.action?.earthquake ? (e.action.earthquake.undersea ? 'undersea' : 'earthquake') : NAT.find((q) => q[0] && e.action?.[q[0]] !== undefined)?.[0] ?? '';
@@ -1043,8 +1062,10 @@ export function describe(c = {}, s = null) {
   }
   if (c.talked) return `talk ended${c.ended ? ` at ${c.ended}` : ''}`;
   if (c.item) return `given ${c.item}`;
-  if (c.object) return `${c.object} ${c.state === 'burning' ? 'burning' : c.state === 'present' ? 'there' : 'destroyed'}`;
-  if (c.group) return `${c.count ? `${c.count} of ` : ''}${c.group} ${c.state === 'seen' ? 'alerted' : c.state === 'fled' ? 'fled' : 'down'}`;
+  if (c.object) return `${c.object} ${c.state === 'burning' ? 'burning' : c.state === 'picked up' || c.state === 'picked' ? 'picked up' : c.state === 'removed' ? 'removed' : !c.state || c.state === 'present' ? 'there' : 'destroyed'}`;
+  if (c.group) return `${c.count ? `${c.count} of ` : ''}${c.group} ${c.state === 'seen' ? 'alerted' : c.state === 'dead' ? 'dead' : c.state === 'down' ? 'down' : c.state === 'asleep' ? 'asleep' : c.state === 'alerted' ? 'alerted' : c.state === 'fled' ? 'fled' : c.state === 'joined' ? 'joined you' : c.state === 'alive' ? 'alive' : 'down'}`;
+  if (c.agent) return `${c.agent} ${c.state === 'alive' ? 'alive' : c.state === 'down' ? 'down' : c.state === 'asleep' ? 'asleep' : c.state === 'alerted' ? 'alerted' : c.state === 'fled' ? 'fled' : c.state === 'joined' ? 'on your side' : 'dead'}`;
+  if (c.met) return `talked to ${c.met}`;
   if (c.all) return c.all.map((q) => describe(q, s)).join(' and ');
   if (c.any) return c.any.map((q) => describe(q, s)).join(' or ');
   if (c.not) return `not ${describe(c.not, s)}`;

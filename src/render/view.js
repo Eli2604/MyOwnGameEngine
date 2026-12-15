@@ -53,6 +53,7 @@ import { flashEnvelope, flashLight, flashExposure } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
+import { SceneLightRenderer } from './sceneLights.js';
 import { BEAM_UNIFORMS, BEAM_SMOKE, beamScatter, setBeamTier, smokeIn } from './lightBeams.js';
 import { SurveilRenderer } from './surveil.js';
 import { CommandWallRenderer } from './commandWall.js';
@@ -381,6 +382,7 @@ export class View {
     this.soldierFx = new SoldierFx(this.root); // laser designators' beams and dots, signal and illumination flares, glass breakers (render/soldierFx.js)
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
+    this.sceneLights = new SceneLightRenderer(this.root); // scene lights (models/light.js)
     // every reflecting surface by its distance: planar close up, the probe nearer, the sky's map far off (render/reflections.js, PLAN3 EQ)
     this.reflections = new Reflections(this.renderer);
     this.surveilR = new SurveilRenderer(this.root, this); // security cameras, mirrors, the monitor wall's feeds (sim/surveil.js)
@@ -567,7 +569,9 @@ export class View {
     const R = (this.renderers = new RendererSet());
     const plain = (...names) => names.forEach((k) => R.add(k, this[k]));
     const none = () => {};
-    plain('voxels', 'torches', 'ossuary', 'vehicles', 'flights', 'helis', 'shakeFx', 'natureFx', 'tankFx', 'spellFx', 'zoneFx', 'spellAreas', 'passFluid');
+    plain('voxels', 'torches', 'ossuary', 'vehicles', 'flights', 'helis', 'shakeFx', 'natureFx', 'tankFx', 'zoneFx', 'spellAreas', 'passFluid');
+    // (your shield bubble: the player's mage, not a world enemy, follows where you stand: render/spellFx.js)
+    R.add('spellFx', this.spellFx, { setWorld: (w) => this.spellFx.setWorld(w, this.playerMageFound?.() ?? null) });
     R.add('props', this.props, {
       setWorld: (w) => {
         this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
@@ -575,7 +579,7 @@ export class View {
         this.props.setWorld(w);
       },
     });
-    plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR', 'treeDetailR');
+    plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'sceneLights', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR', 'treeDetailR');
     R.add('coverR', { dispose: () => this.coverR?.dispose?.() }, { setWorld: (w) => (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(w) });
     // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
     R.add('shoreR', { dispose: () => this.shoreR?.dispose?.() }, {
@@ -2210,6 +2214,7 @@ export class View {
     // (the stars behind the haze and the fog round the eye: render/sky.js)
     this.skyR.starFog(this.scene.fog?.density ?? 0, this.weatherNow?.fog ?? 0);
     this.lampsR.update(this.time ?? 0, this.camera);
+    this.sceneLights.update(this.time ?? 0, !!(sim?.sky ? sim.sky.night > 0.3 || sim.sky.elevation < 2 : this.dark));
     this.surveilR.update(this.time ?? 0, sim);
     this.commandWallR.update(this.time ?? 0);
     this.laserR.update(dt, this.time ?? 0);

@@ -137,7 +137,8 @@ export const WEAPONS = {
   mace: { dmg: 1.05, pen: 0.35, penHelmet: 0.45, bleed: 0.7 },
   warHammer: { dmg: 1.1, pen: 0.45, penHelmet: 0.55, bleed: 0.8 },
   bolt: { dmg: 1.2, pen: 0.12, penHelmet: 0.3, bleed: 1.3 },
-};
+  shuriken: { dmg: 0.5, pen: 0.1, penHelmet: 0.05, bleed: 1.6 }, // a thrown star: light and fast, cuts as it spins
+  };
 const weaponOf = (kind) => WEAPONS[kind === 'bullet' ? 'rifle' : kind] ?? WEAPONS.rifle;
 
 /**

@@ -1,0 +1,299 @@
+/**
+ * The assistant's tools for the scene and rig updates (request 2026-12-15):
+ *
+ *   paintRiver / editRiver   terrain rivers (models/terrainLayer.js): painted channels with flow
+ *                            arrows and properties (width, depth, flow, bank, name)
+ *   addLight / editLight / keyLight   scene lights (models/light.js) and their keyframes over time
+ *                            (models/lightAnim.js)
+ *   keyCamera                a film camera's keyframes (models/camera.js; relative to where it stands)
+ *   listVfx / setVfx / keyVfx         Rig VFX particle effect shaders (rig/vfx.js): presets,
+ *                            settings, and keys over time, in the browser's VFX library
+ */
+import { MODELS, defaultParams, resolveParams } from '../models/index.js';
+import { addLightKey, removeLightKey, lightKeys, keyLine } from '../models/lightAnim.js';
+import { setKey, sortKeys } from '../cinema/keyframes.js';
+import { normalizeRiver, riverSpeed, riverArrows } from '../models/terrainLayer.js';
+import {
+  VFX_PRESETS, VFX_PARAM_KEYS, VFX_PARAM_SPEC, VFX_NUMERIC, VFX_COLOURS,
+  normalizeVfx, createVfx, sampleVfx, addVfxKey, removeVfxKey, vfxShader,
+  loadVfxLibrary, saveVfxLibrary, ensureVfxLibrary,
+} from '../rig/vfx.js';
+
+export const SCENE_TOOL_LIBRARY = { setVfx: 'vfx', keyVfx: 'vfx' };
+
+const r2 = (v) => Math.round(v * 100) / 100;
+const num = (v) => (Number.isFinite(+v) ? +v : undefined);
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function lightParams(a) {
+  const M = MODELS.light;
+  if (!M) throw new Error('The scene has no light model.');
+  const P = { ...defaultParams('light') };
+  const bad = [];
+  const allowed = ['name', 'kind', 'colour', 'intensity', 'range', 'when', 'castShadow', 'cone', 'pan', 'tilt', 'height'];
+  for (const k of allowed) {
+    if (a[k] === undefined) continue;
+    if (!(k in M.params)) { bad.push(k); continue; }
+    P[k] = a[k];
+  }
+  const R = resolveParams(M, P);
+  const warn = [];
+  if (a.kind !== undefined && !['omni', 'directional'].includes(a.kind)) warn.push('kind must be omni or directional');
+  if (a.colour !== undefined && !HEX.test(String(a.colour))) warn.push('colour must be #rrggbb');
+  return { P: R, bad: [...bad, ...warn] };
+}
+
+function findOfType(T, a, type) {
+  const e = T.scene.objects ?? [];
+  const id = num(a.id);
+  if (id !== undefined) {
+    if (!e[id]) throw new Error(`No object ${id}.`);
+    if (e[id].type !== type) throw new Error(`Object ${id} is a ${e[id].type}, not a ${type}.`);
+    return { node: e[id], id };
+  }
+  let found = null, fid = -1;
+  for (let i = 0; i < e.length; i++) if (e[i]?.type === type) { found = e[i]; fid = i; if ((e[i].params?.name ?? '') === a.name) break; }
+  if (a.name) {
+    const byName = e.findIndex((q) => q?.type === type && (q.params?.name ?? '') === a.name);
+    if (byName >= 0) return { node: e[byName], id: byName };
+    if (!found) throw new Error(`No ${type} named "${a.name}" in the scene.`);
+  }
+  if (!found) throw new Error(`The scene has no ${type}.`);
+  return { node: found, id: fid };
+}
+
+export const sceneMethods = {
+  async listVfx() {
+    const lib = ensureVfxLibrary(this.o.storage);
+    return {
+      presets: Object.entries(VFX_PRESETS).map(([id, p]) => ({ id, label: p.label, params: p.params })),
+      params: VFX_PARAM_SPEC,
+      effects: Object.values(lib.items).map((d) => ({ ...d })),
+      shader: 'Each effect is a particle shader (rig/vfx.js vfxShader: vertex + fragment GLSL from its params). The Rig ✨ VFX pane previews it and keys it.',
+    };
+  },
+};
+
+export const scenePlans = {
+  /* ---------------- rivers ---------------- */
+  async paintRiver(a, T) {
+    const terrain = this.terrainIn(T.scene, a.id);
+    const P = (a.points ?? []).map((p) => (Array.isArray(p) ? this.toTerrain(terrain.node, +p[0], +p[1]) : null)).filter(Boolean);
+    if (P.length < 2) throw new Error('paintRiver needs points: at least two [x, z] pairs (world metres).');
+    const width = Math.max(0.5, Math.min(60, num(a.width) ?? 4));
+    const depth = Math.max(0.2, Math.min(6, num(a.depth) ?? 0.8));
+    const flow = Math.max(0.05, Math.min(1000, num(a.flow) ?? 8));
+    const bank = ['mud', 'sand', 'gravel', 'rock'].includes(a.bank) ? a.bank : 'mud';
+    const name = a.name ? String(a.name).trim().slice(0, 60) : undefined;
+    await this.strokeOn(terrain.node, { tool: 'river', points: P, width, depth, flow, bank, name });
+    const R = normalizeRiver({ name, width, depth, flow, bank, points: P });
+    const arrows = riverArrows(R).length;
+    return {
+      summary: `River${name ? ` “${name}”` : ''} painted on terrain ${terrain.k}: ${P.length} points, ${width} m wide, ${depth} m deep, flow ${flow} m³/s (${riverSpeed(R).toFixed(2)} m/s)`,
+      result: { terrainId: terrain.k, name: name ?? undefined, width, depth, flow, bank, speed: r2(riverSpeed(R)), arrows },
+    };
+  },
+  async editRiver(a, T) {
+    const terrain = this.terrainIn(T.scene, a.id);
+    const p = resolveParams(MODELS.terrain, terrain.node.params);
+    const { layerFor, encodeLayer } = await import('../models/terrainLayer.js');
+    const L = layerFor(p);
+    const rivers = L.rivers ?? [];
+    let at = -1;
+    if (a.river !== undefined) {
+      const key = String(a.river);
+      at = rivers.findIndex((r) => r.id === key || r.name === key);
+      if (at < 0 && /^\d+$/.test(key)) at = +key;
+    }
+    if (at < 0) at = 0;
+    const cur = rivers[at];
+    if (!cur) throw new Error(`No river "${a.river ?? ''}" on terrain ${terrain.k} (paint one with paintRiver first).`);
+    const next = normalizeRiver({ ...cur, ...Object.fromEntries(['name', 'width', 'depth', 'flow', 'bank'].filter((k) => a[k] !== undefined).map((k) => [k, a[k]])), points: cur.points }, at);
+    if (L.rivers?.length) L.rivers[at] = next;
+    else (L.rivers ??= []).push(next);
+    terrain.node.params.layer = encodeLayer(L);
+    return {
+      summary: `River “${next.name}” changed: ${['name', 'width', 'depth', 'flow', 'bank'].filter((k) => a[k] !== undefined).map((k) => `${k} ${JSON.stringify(cur[k])} → ${JSON.stringify(next[k])}`).join(', ') || 'no change'} (${riverSpeed(next).toFixed(2)} m/s)`,
+      result: { terrainId: terrain.k, river: next, speed: r2(riverSpeed(next)) },
+    };
+  },
+
+  /* ---------------- lights and cameras ---------------- */
+  addLight(a, T) {
+    if (num(a.x) === undefined || num(a.z) === undefined) throw new Error('addLight needs x and z (metres).');
+    const { P, bad } = lightParams(a);
+    const o = { type: 'light', params: P, x: r2(a.x), z: r2(a.z), rotation: num(a.rotation) ?? 0, ignite: false, keys: [] };
+    if (num(a.y) !== undefined) o.y = r2(a.y);
+    const S = T.scene;
+    S.objects.push(o);
+    const id = S.objects.length - 1;
+    return {
+      summary: `Add a light${P.name ? ` “${P.name}”` : ''} (${P.kind}) at ${o.x}, ${o.z}${P.kind === 'directional' ? `, aim ${P.pan}° / ${P.tilt}° down, cone ${P.cone}°` : ''}: colour ${P.colour}, strength ${P.intensity}, reach ${P.range} m${bad.length ? ` (not taken: ${bad.join(', ')})` : ''}`,
+      ghost: { box: [o.x, this.groundY(o.x, o.z) + P.height / 2, o.z, 0.6, P.height, 0.6], turn: 0 },
+      select: o,
+      result: { id, light: { ...P } },
+    };
+  },
+  editLight(a, T) {
+    const { node, id } = findOfType(T, a, 'light');
+    const P = node.params ?? (node.params = {});
+    const changed = [];
+    const fields = ['name', 'kind', 'colour', 'intensity', 'range', 'when', 'castShadow', 'cone', 'pan', 'tilt', 'height'];
+    for (const k of fields) {
+      if (k === 'name' && a.rename !== undefined) {
+        changed.push(`name ${JSON.stringify(P.name)} → ${JSON.stringify(a.rename)}`);
+        P.name = a.rename;
+        continue;
+      }
+      if (a[k] === undefined) continue;
+      if (k === 'kind' && !['omni', 'directional'].includes(a[k])) throw new Error('kind must be omni or directional.');
+      if (k === 'when' && !['always', 'night', 'off'].includes(a[k])) throw new Error('when must be always, night or off.');
+      if (k === 'colour' && !HEX.test(String(a[k]))) throw new Error('colour must be #rrggbb.');
+      const was = P[k];
+      P[k] = a[k];
+      changed.push(`${k} ${JSON.stringify(was)} → ${JSON.stringify(a[k])}`);
+    }
+    if (!changed.length) throw new Error('Nothing to change: give name, kind, colour, intensity, range, when, castShadow, cone, pan, tilt or height.');
+    return { summary: `Light ${id}${P.name ? ` “${P.name}”` : ''}: ${changed.join(', ')}`, select: node, result: { id } };
+  },
+  keyLight(a, T) {
+    const { node, id } = findOfType(T, a, 'light');
+    const op = a.op ?? 'addKey';
+    if (op === 'clearKeys') {
+      node.keys = [];
+      return { summary: `Light ${id}: all keys removed (${node.params?.name ?? 'Light'} keeps its parameters).`, select: node, result: { id, keys: [] } };
+    }
+    const t = Math.max(0, num(a.t) ?? 0);
+    if (op === 'removeKey') {
+      const before = lightKeys(node).length;
+      node.keys = removeLightKey(node, t);
+      if (lightKeys(node).length === before) throw new Error(`No key of light ${id} at ${t} s.`);
+      return { summary: `Light ${id}: key at ${r2(t)} s removed (${node.keys.length} left).`, select: node, result: { id, keys: node.keys } };
+    }
+    if (op !== 'addKey') throw new Error('op: addKey, removeKey or clearKeys.');
+    const patch = {};
+    for (const k of ['intensity', 'range', 'cone', 'pan', 'tilt', 'colour', 'ease']) if (a[k] !== undefined) patch[k] = a[k];
+    if (patch.colour !== undefined && !HEX.test(String(patch.colour))) throw new Error('colour must be #rrggbb.');
+    node.keys = addLightKey(node, t, patch);
+    const key = lightKeys(node).find((q) => Math.abs(q.t - t) <= 0.051);
+    return { summary: `Light ${id}${node.params?.name ? ` “${node.params.name}”` : ''} keyed at ${r2(t)} s: ${key ? keyLine(key) : ''}`, select: node, result: { id, key, keys: node.keys } };
+  },
+  keyCamera(a, T) {
+    const { node, id } = findOfType(T, a, 'camera');
+    const op = a.op ?? 'addKey';
+    if (op === 'clearKeys') {
+      node.keys = [];
+      return { summary: `Camera ${id}: all keys removed.`, select: node, result: { id, keys: [] } };
+    }
+    const t = Math.max(0, num(a.t) ?? 0);
+    if (op === 'removeKey') {
+      const before = (node.keys ?? []).length;
+      node.keys = (node.keys ?? []).filter((k) => Math.abs(k.t - t) > 0.05);
+      if (node.keys.length === before) throw new Error(`No key of camera ${id} at ${t} s.`);
+      return { summary: `Camera ${id}: key at ${r2(t)} s removed (${node.keys.length} left).`, select: node, result: { id, keys: node.keys } };
+    }
+    if (op !== 'addKey') throw new Error('op: addKey, removeKey or clearKeys.');
+    const P = node.params ?? {};
+    const origin = [num(node.x) ?? 0, num(node.y) ?? 0, num(node.z) ?? 0];
+    // (keys are relative to where the camera stands: camera.js, cinema/rig.js)
+    const rel = (v, d) => (Array.isArray(v) && v.length === 3 ? v.map((x, i) => r2((num(x) ?? d[i]) - (a.world === false ? 0 : origin[i]))) : d);
+    const pos = Array.isArray(a.pos) ? rel(a.pos, origin) : Array.isArray(a.offset) ? a.offset.map((v) => r2(num(v) ?? 0)) : [0, 0, 0];
+    const target = Array.isArray(a.target) ? rel(a.target, origin) : Array.isArray(a.look) ? a.look.map((v) => r2(num(v) ?? 0)) : [0, 0, 10];
+    const key = { t: r2(t), pos, target, focal: num(a.focal) ?? P.focal ?? 35, ease: a.ease ?? 'easeInOut' };
+    if (num(a.fstop) !== undefined) key.fstop = num(a.fstop);
+    if (num(a.focus) !== undefined) key.focus = num(a.focus);
+    if (num(a.roll) !== undefined) key.roll = num(a.roll);
+    node.keys = setKey(node.keys ?? [], key);
+    P.move = 'keys';
+    return { summary: `Camera ${id}${P.name ? ` “${P.name}”` : ''} keyed at ${r2(t)} s: at ${pos.join(', ')} (relative), looking at ${target.join(', ')}${key.focal ? `, ${key.focal} mm` : ''}; its move is now “keys”`, select: node, result: { id, key, keys: node.keys } };
+  },
+
+  /* ---------------- VFX (library) ---------------- */
+  setVfx(a, T) {
+    const lib = T.lib;
+    lib.items ??= {};
+    const op = a.op ?? 'update';
+    const find = () => {
+      const key = String(a.effect ?? a.name ?? '');
+      const byId = lib.items[key];
+      if (byId) return { key, def: byId };
+      const hit = Object.entries(lib.items).find(([, d]) => d.name.toLowerCase() === key.toLowerCase() || d.name.toLowerCase().includes(key.toLowerCase()));
+      if (!hit) throw new Error(`No VFX effect "${key}" (listVfx lists them; make one with op create).`);
+      return { key: hit[0], def: hit[1] };
+    };
+    if (op === 'create') {
+      const preset = VFX_PRESETS[a.preset] ? a.preset : 'fire';
+      let d = createVfx(preset, a.name);
+      if (!a.name) d = normalizeVfx({ ...d, name: `${d.name} ${Object.keys(lib.items).length + 1}` });
+      if (a.params && typeof a.params === 'object') d = normalizeVfx({ ...d, params: { ...d.params, ...a.params } });
+      let key = d.id;
+      let n = 1;
+      while (lib.items[key]) key = `${d.id}-${++n}`;
+      d.id = key;
+      lib.items[key] = d;
+      return { summary: `VFX effect “${d.name}” made from the ${preset} preset (${key}): ${a.params ? 'with your settings' : 'preset settings'}`, result: { effect: key, def: d } };
+    }
+    if (op === 'remove') {
+      const { key, def } = find();
+      delete lib.items[key];
+      return { summary: `VFX effect “${def.name}” (${key}) removed`, result: { effect: key } };
+    }
+    if (op === 'set') {
+      const { key, def } = find();
+      const d = normalizeVfx({ ...def, ...(a.def ?? {}), id: key }, 0);
+      lib.items[key] = d;
+      return { summary: `VFX effect “${d.name}” set whole (${d.keys.length} keys)`, result: { effect: key, def: d } };
+    }
+    if (op === 'update') {
+      const { key, def } = find();
+      let d = { ...def, params: { ...(def.params ?? {}) } };
+      if (a.rename !== undefined) d.name = a.rename;
+      if (a.preset !== undefined) {
+        if (!VFX_PRESETS[a.preset]) throw new Error(`No preset "${a.preset}": ${Object.keys(VFX_PRESETS).join(', ')}.`);
+        d.preset = a.preset;
+      }
+      const changed = [];
+      if (a.params && typeof a.params === 'object') {
+        for (const [k, v] of Object.entries(a.params)) {
+          if (!VFX_PARAM_KEYS.includes(k)) throw new Error(`No VFX parameter "${k}": ${VFX_PARAM_KEYS.join(', ')}.`);
+          changed.push(`${k} ${JSON.stringify(d.params[k])} → ${JSON.stringify(v)}`);
+          d.params[k] = v;
+        }
+      }
+      d = normalizeVfx(d, 0);
+      d.id = key;
+      lib.items[key] = d;
+      return { summary: `VFX effect “${d.name}” (${key})${a.rename !== undefined ? ` renamed` : ''}${changed.length ? `: ${changed.join(', ')}` : ''}`, result: { effect: key, def: d } };
+    }
+    throw new Error('op: create, update, remove or set.');
+  },
+  keyVfx(a, T) {
+    const lib = T.lib;
+    lib.items ??= {};
+    const key = String(a.effect ?? '');
+    const hit = lib.items[key] ? [key, lib.items[key]] : Object.entries(lib.items).find(([, d]) => d.name.toLowerCase() === key.toLowerCase() || d.name.toLowerCase().includes(key.toLowerCase()));
+    if (!hit) throw new Error(`No VFX effect "${key}" (listVfx lists them).`);
+    const [id, def] = hit;
+    const op = a.op ?? 'addKey';
+    if (op === 'clearKeys') {
+      def.keys = [];
+      return { summary: `VFX “${def.name}” (${id}): all keys removed`, result: { effect: id, keys: [] } };
+    }
+    const t = Math.max(0, num(a.t) ?? 0);
+    if (op === 'removeKey') {
+      const before = (def.keys ?? []).length;
+      def.keys = removeVfxKey(def, t);
+      if (def.keys.length === before) throw new Error(`No key of VFX effect "${def.name}" at ${t} s.`);
+      return { summary: `VFX “${def.name}” (${id}): key at ${r2(t)} s removed (${def.keys.length} left)`, result: { effect: id, keys: def.keys } };
+    }
+    if (op !== 'addKey') throw new Error('op: addKey, removeKey or clearKeys.');
+    const patch = { ...(a.params ?? {}) };
+    for (const k of VFX_PARAM_KEYS) if (a[k] !== undefined) patch[k] = a[k];
+    for (const k of Object.keys(patch)) if (!VFX_PARAM_KEYS.includes(k)) throw new Error(`No VFX parameter "${k}": ${VFX_PARAM_KEYS.join(', ')}.`);
+    if (a.ease !== undefined) patch.ease = a.ease;
+    def.keys = addVfxKey(def, t, patch);
+    const k = def.keys.find((q) => Math.abs(q.t - t) <= 0.051);
+    const vals = k ? VFX_PARAM_KEYS.filter((f) => k[f] !== undefined).map((f) => `${f} ${typeof k[f] === 'number' ? r2(k[f]) : k[f]}`).join(', ') : '';
+    return { summary: `VFX “${def.name}” (${id}) keyed at ${r2(t)} s: ${vals}`, result: { effect: id, key: k, keys: def.keys } };
+  },
+};

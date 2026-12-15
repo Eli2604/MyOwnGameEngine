@@ -20,6 +20,8 @@ import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { mountObjectsPanel } from './panel.js';
 import { toGeometry, meshBounds, cloneMesh } from './design.js';
+import { explodedMesh, piecesOf } from './pieces.js';
+import { loadLodMesh } from './library.js';
 import { download } from './glb.js';
 import { placedModel } from '../models/meshTools.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../rig/layout.js';
@@ -30,6 +32,7 @@ import { regionLook, lookMaterial } from './looks.js';
 import { hasLayers } from './materialLayers.js';
 import { pickedLayer } from './layerPanel.js';
 import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
+import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -70,7 +73,8 @@ const CSS = `
 .objst .ed-props img.obj-sw{width:22px;height:22px;border-radius:50%;background:#2a2c30}
 .objst .ed-props img.obj-sw:not([src]){visibility:hidden}
 .objst .ed-props input[type=search]{flex:1}
-.objst .ed-props img.obj-tex{width:34px;height:34px;border-radius:4px;background:#2a2c30;object-fit:cover}
+.objst .ed-props img.obj-tex,.objst .ed-props video.obj-tex{width:34px;height:34px;border-radius:4px;background:#2a2c30;object-fit:cover}
+.objst .ed-props video.obj-tex{background:#000}
 .objst .ed-props img.obj-tex:not([src]){visibility:visible}
 .objst .ed-props .obj-slot .slot{min-width:72px}
 .objst .ed-props .obj-uved canvas{width:232px;height:232px;border-radius:4px;display:block;margin:4px 0;cursor:pointer;touch-action:none}
@@ -160,6 +164,33 @@ export function mountObjects(root, opts = {}) {
   scene.add(mirrorRing);
 
   let shown = false, raf = 0, panel = null, fitted = null;
+  let lodMesh = null, lodKey = '';
+  /** Show a LOD level in the stage (0: the full mesh again). */
+  async function previewLod(level) {
+    const D = panel?.doc?.();
+    if (!D?.entry || !level) {
+      lodMesh = null;
+      lodKey = '';
+      if (D) redraw(D, 'lod');
+      return;
+    }
+    const key = `${D.entry.id}:${D.entry.rev}:${level}`;
+    if (lodKey !== key) {
+      try {
+        const m = await loadLodMesh(store, D.entry, level, { placed: true });
+        if (panel?.previewLevel?.() !== level) return;
+        lodMesh = m;
+        lodKey = key;
+      } catch (e) {
+        console.warn('object lod preview', e);
+        lodMesh = null;
+        lodKey = '';
+        panel?.say?.(`Could not read LOD ${level}: ${e.message}`);
+        return;
+      }
+    }
+    if (panel?.previewLevel?.() === level) redraw(panel.doc(), 'lod');
+  }
 
   /**
    * Each region's material: its look (objects/looks.js; its own colour map, an imported model's texture, kept under
@@ -171,6 +202,20 @@ export function mountObjects(root, opts = {}) {
     const ctx = await stagePatterns().catch(() => null);
     const made = await Promise.all(
       m.regions.map(async (r, k) => {
+        // (an animated texture, a movie or a GIF: self-lit over its region, its tiling as its tex says)
+        const AH = m.uv && r.anim?.data ? regionAnims.get(r.anim.data) : null;
+        if (AH) {
+          const t = rectangle(AH.handle.texture, r.tex?.repeat, r.tex?.offset);
+          const q = await lookMaterial(regionLook(r), { map: t, tint: '#ffffff', side: THREE.DoubleSide, textured: false });
+          q.map = t;
+          q.emissiveMap = t;
+          q.emissive?.set(r.tex?.tint ?? '#ffffff');
+          q.color?.set(0x000000);
+          q.roughness = 1;
+          q.metalness = 0;
+          q.needsUpdate = true;
+          return q;
+        }
         if (m.uv && hasLayers(r)) {
           const T = await layerTextures(m, k, { onFull: () => panel.doc().mesh === m && redraw(panel.doc(), 'regions') }).catch((e) => (console.warn('layers', e), null));
           if (T) {
@@ -228,6 +273,22 @@ export function mountObjects(root, opts = {}) {
   }
   // the regions' own maps, by their bytes (decoded once)
   const regionTex = new Map();
+  // the regions' animated textures (a movie or a GIF), by their bytes: { handle, key }
+  const regionAnims = new Map();
+  function syncRegionAnims(m) {
+    const want = new Map();
+    if (m.uv) for (const r of m.regions) if (r.anim?.data && !want.has(r.anim.data)) want.set(r.anim.data, r.anim);
+    for (const [d, e] of regionAnims) if (!want.has(d)) (e.handle.dispose(), regionAnims.delete(d));
+    for (const [d, a] of want) {
+      const key = `${a.loop !== false}|${a.speed ?? 1}`;
+      const cur = regionAnims.get(d);
+      if (cur && cur.key === key) continue;
+      cur?.handle.dispose();
+      const handle = createAnimatedTexture(a);
+      if (handle) regionAnims.set(d, { handle, key });
+      else regionAnims.delete(d);
+    }
+  }
   async function imageTexture(T, repeat) {
     const bmp = await createImageBitmap(new Blob([T.data], { type: T.mime || 'image/png' }));
     const c = document.createElement('canvas');
@@ -250,6 +311,7 @@ export function mountObjects(root, opts = {}) {
           const t = await imageTexture(T, true).catch(() => null);
           if (t) regionTex.set(T.data, t);
         }
+    syncRegionAnims(m);
   }
   async function loadTexture(m) {
     const t = m.texture;
@@ -350,15 +412,18 @@ export function mountObjects(root, opts = {}) {
   }
   /** The mesh drawn again: its faces (and regions) anew, or only its points moved (a dab). */
   async function redraw(D, what = 'mesh') {
-    const m = D?.mesh;
-    if (!m) {
+    const full = D?.mesh;
+    if (!full) {
       if (view) holder.remove(view), view.geometry.dispose();
       view = null;
       return;
     }
+    const useLod = (panel?.previewLevel?.() ?? 0) > 0 && lodMesh;
+    const m = useLod ? lodMesh : full;
     const G = view?.geometry;
     const src = G?.userData.src;
-    if (what === 'dab' && view && (src ? G.userData.of === m.pos : G.getAttribute('position').array === m.pos)) {
+    const explodeK = panel?.explodeValue?.() ?? 0;
+    if (!useLod && what === 'dab' && !(explodeK > 0) && view && (src ? G.userData.of === m.pos : G.getAttribute('position').array === m.pos)) {
       // (its sharp edges split for drawing: each drawn vertex from its own in the mesh; the faces
       // round each drawn vertex are its smoothing group, so the normals stay creased as it moves)
       const A = G.getAttribute('position');
@@ -371,10 +436,12 @@ export function mountObjects(root, opts = {}) {
     }
     await loadTexture(m);
     await loadRegionMaps(m);
-    if (D.mesh !== m) return;
+    if (D.mesh !== full || m !== (useLod ? lodMesh : full)) return;
     const rm = await regionMats(m);
-    if (D.mesh !== m) return;
-    const g = toGeometry(m, { crease: panel.crease() });
+    if (D.mesh !== full || m !== (useLod ? lodMesh : full)) return;
+    // (exploded: each piece moved out from the middle; the mesh itself unchanged)
+    const dm = explodeK > 0 && !useLod ? explodedMesh(m, piecesOf(D.entry ?? panel.doc?.().entry, m), explodeK) : m;
+    const g = toGeometry(dm, { crease: panel.crease() });
     g.userData.of = m.pos;
     g.computeBoundingBox();
     if (view) {
@@ -390,7 +457,7 @@ export function mountObjects(root, opts = {}) {
     syncHitZones(D.entry);
     // (stood on the floor: once per object and each new start, not while sculpting)
     if (what !== 'stroke' && what !== 'regions' && what !== 'mask' && what !== 'undo') {
-      const B = meshBounds(m);
+      const B = meshBounds(full);
       holder.position.set(0, -B.min[1], 0);
       fit(D, B);
     }
@@ -519,6 +586,7 @@ export function mountObjects(root, opts = {}) {
     stroking = null;
     const D = panel.doc();
     const split = D.sculpt.end();
+    panel.invalidateLod?.();
     redraw(D, split ? 'stroke' : 'regions');
     panel.touch();
     panel.redraw();
@@ -561,9 +629,14 @@ export function mountObjects(root, opts = {}) {
     if (panel) frameBetweenDocks(camera, root, [panel.el.list, panel.el.props], w, h);
     else camera.updateProjectionMatrix();
   }
+  let lastT = 0;
   function loop() {
     if (!shown) return;
     raf = requestAnimationFrame(loop);
+    const now = performance.now();
+    const dt = Math.min(0.1, lastT ? (now - lastT) / 1000 : 0);
+    lastT = now;
+    tickAnimatedTextures(dt);
     controls.update();
     renderer.render(scene, camera);
   }
@@ -582,6 +655,7 @@ export function mountObjects(root, opts = {}) {
     onMesh: (D, what) => (what === 'layers' ? layerRedraw(D) : redraw(D, what)),
     // (its regions' material layers baked into the .glb it is kept as: objects/layerTextures.js)
     layerMaps: opts.layerMaps ?? ((mesh) => layerMaps(mesh)),
+    onLod: (level) => void previewLod(level),
     onObject: (E) => opts.onObject?.(E),
     onHitZoneSelect: (id) => {
       hitZoneSelected = id;
@@ -647,6 +721,7 @@ export function mountObjects(root, opts = {}) {
     },
     tools,
     camera,
+    canvas,
     controls,
     renderer,
     /** The object's mesh drawn (the captures: its materials). */

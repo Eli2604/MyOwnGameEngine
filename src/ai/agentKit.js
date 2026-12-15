@@ -39,6 +39,7 @@ import { SHIELDS as DRILL_SHIELDS } from './formations.js';
 export const HAND_WEAPONS = {
   none: { group: 'None', label: 'Nothing in his hands' },
   dagger: { group: 'Knives', label: 'Dagger (a fighting knife)', hands: 1, dual: true, throw: true },
+  shuriken: { group: 'Thrown', label: 'Shuriken (a throwing star)', hands: 1, dual: true, throw: true },
   machete: { group: 'Knives', label: 'Machete', hands: 1, dual: true },
   shortsword: { group: 'Swords', label: 'Short sword (an arming sword)', hands: 1, dual: true },
   gladius: { group: 'Swords', label: 'Gladius (and pilum)', hands: 1, dual: true },
@@ -350,12 +351,12 @@ export function gearItems(g) {
   return out;
 }
 /** A second weapon's kg (ai/loadout.js PRIMARY's, kept here as numbers: no import back). */
-export const OFFHAND_KG = { dagger: 0.4, machete: 0.6, shortsword: 1.0, gladius: 0.9, sabre: 1.0, wakizashi: 0.7, handAxe: 0.9, mace: 1.4 };
+export const OFFHAND_KG = { dagger: 0.4, shuriken: 0.15, machete: 0.6, shortsword: 1.0, gladius: 0.9, sabre: 1.0, wakizashi: 0.7, handAxe: 0.9, mace: 1.4 };
 
 /** The damage class of a weapon kind (sim/wounds.js WEAPONS key; 'bullet' a rifle round). */
 export const WEAPON_CLASS = {
   knife: 'cut', dagger: 'pierce', shard: 'cut', glass: 'cut', machete: 'cut', longsword: 'cut', katana: 'cut', sabre: 'cut', shortsword: 'cut', twoHander: 'cut', wakizashi: 'cut', handAxe: 'cut', battleAxe: 'cut', warAxe: 'cut', halberd: 'cut',
-  rapier: 'pierce', spear: 'pierce', pike: 'pierce', gladius: 'pierce', bannerSpear: 'pierce',
+  rapier: 'pierce', spear: 'pierce', pike: 'pierce', gladius: 'pierce', bannerSpear: 'pierce', shuriken: 'pierce',
   goedendag: 'blunt', mace: 'blunt', warHammer: 'blunt', fist: 'blunt', hail: 'blunt',
   arrow: 'arrow', bolt: 'arrow', pistol: 'pistol', carbine: 'pistol', shotgun: 'pistol', rifle: 'rifle', bullet: 'rifle', mg: 'rifle', marksman: 'rifle', fragment: 'fragment',
 };
@@ -506,8 +507,8 @@ export function shieldStrike(m, zone, kind, dir, { v = null, E = null, rand = Ma
   return { outcome: 'stuck', E: 0, dir: null };
 }
 /** A missile's speed (m/s) and energy (J) by its kind, when the hit does not say (sim/wounds.js shoot's kinds). */
-export const MISSILE_V = { rifle: 900, bullet: 900, mg: 820, marksman: 800, carbine: 400, pistol: 360, shotgun: 400, arrow: 50, bolt: 60, fragment: 600, stone: 30, hail: 25 };
-export const MISSILE_E = { rifle: 1750, bullet: 1750, mg: 3300, marksman: 3400, carbine: 550, pistol: 500, shotgun: 2500, arrow: 80, bolt: 120, fragment: 150, stone: 22, hail: 3 };
+export const MISSILE_V = { rifle: 900, bullet: 900, mg: 820, marksman: 800, carbine: 400, pistol: 360, shotgun: 400, arrow: 50, bolt: 60, fragment: 600, stone: 30, hail: 25, shuriken: 22 };
+export const MISSILE_E = { rifle: 1750, bullet: 1750, mg: 3300, marksman: 3400, carbine: 550, pistol: 500, shotgun: 2500, arrow: 80, bolt: 120, fragment: 150, stone: 22, hail: 3, shuriken: 36 };
 
 /* ---------------------------------------------------------------- examples */
 
@@ -531,4 +532,5 @@ export const KIT_EXAMPLES = {
   raider: { name: 'Raider (dual axes)', archetype: 'knight', kit: { primary: 'handAxe', armour: 'none', helmet: false, gear: { offhand: 'handAxe', face: 'balaclava', armour: ['gambeson'], feet: 'combat', acc: ['belt', 'pouch'] } } },
   standard: { name: 'Standard-bearer', archetype: 'knight', kit: { primary: 'bannerSpear', armour: 'none', helmet: false, gear: { banner: '#b3161b', armour: ['mail'], head: 'nasal', shield: 'kite', shieldMat: 'hide', shieldPaint: '#b3161b', shieldPaint2: '#e9c95a', shieldDesign: 'dragon', over: 'surcoat', overColour: '#b3161b' } } },
   climber: { name: 'Climber', archetype: 'soldier', kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', knife: false, gear: { feet: 'climbing', acc: ['harness', 'chalkBag'], tools: [{ id: 'rope' }] } }, looks: { freckles: 0.4, jewellery: ['studs'] } },
+  ninja: { name: 'Ninja', archetype: 'ninja', kit: { primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'] } } },
 };

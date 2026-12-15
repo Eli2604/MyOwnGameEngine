@@ -290,3 +290,62 @@ test('telekinesis on a man aimed at his chest: lifted clear off his feet, drawn 
   release(m);
   assert.ok(man.thrown && !man.tkHeld, 'let go: he drops');
 });
+
+test('the spell book: bookPull draws loose things in till they vanish; forcePush sends things and men away; shield takes harm first and breaks', async () => {
+  const { BOOK_SPELLS, shieldAbsorb, shieldOf } = await import('../src/ai/bookMagic.js');
+  const H = host();
+  H.world.loose = [];
+  H.world.enemies = [];
+  const me = { p: [0, 0, 0], yaw: Math.PI / 2, focus: FOCUS_MAX, skills: ['gust', 'ward', 'telekinesis', 'bookPull', 'forcePush', 'shield'] };
+  assert.equal(whyNotSpell(me, 'shield', 0), '');
+  // (the nodes gate them: bookPull and forcePush need telekinesis; shield needs bookPull and ward)
+  const noTk = mage(['gust', 'ward']);
+  assert.equal(whyNotSpell(noTk, 'bookPull'), 'not learnt');
+  assert.equal(whyNotSpell(noTk, 'forcePush'), 'not learnt');
+  const noShield = mage(['gust', 'ward', 'telekinesis']);
+  assert.equal(whyNotSpell(noShield, 'shield'), 'not learnt');
+  const unlearnt = mage(['gust']);
+  assert.equal(whyNotSpell(unlearnt, 'shield'), 'not learnt');
+  const castS = castSpell(H, me, 'shield');
+  assert.ok(castS.ok, castS.why);
+  assert.equal(me.focus, FOCUS_MAX - BOOK_SPELLS.shield.cost);
+  assert.ok(me.shield && me.shield.hp > 1 && me.shield.max === me.shield.hp);
+  const full = me.shield.max;
+  assert.equal(shieldAbsorb(H, me, 20), 0, 'the bubble took it all');
+  const hpLeft = me.shield.hp;
+  assert.ok(Math.abs(hpLeft - (full - 20)) < 1e-9, 'twenty off it');
+  H.world.enemies = [me];
+  assert.equal(shieldAbsorb(H, me, 1000), 1000 - hpLeft, 'the rest gets through once it breaks');
+  assert.equal(me.shield, null, 'gone at none left');
+  assert.ok(H.world.events.some((e) => e.type === 'shieldBreak'));
+  assert.equal(shieldOf(H, me), null);
+  const crate = { p: [3, 1.3, 0], mass: 12, label: 'a crate' };
+  const held = { p: [2, 1.3, 1], held: true, label: 'a held thing' };
+  const far = { p: [30, 1.3, 0], label: 'a far thing' };
+  H.world.loose = [crate, held, far];
+  me.focus = FOCUS_MAX; me.spellReady = {};
+  const rp = castSpell(H, me, 'bookPull');
+  assert.ok(rp.ok, rp.why);
+  assert.equal(me.focus, FOCUS_MAX - BOOK_SPELLS.bookPull.cost);
+  assert.ok(H.world.bookPulls?.length, 'the pull going');
+  for (let i = 0; i < 600 && H.world.bookPulls.length; i++) {
+    H.world.time += 1 / 60;
+    stepMagic(H, 1 / 60);
+  }
+  assert.ok(crate.gone, 'the crate vanished into the book');
+  assert.ok(!held.gone && !far.gone, 'held and far stay');
+  assert.equal(H.world.bookPulls.length, 0, 'the pull done');
+  const foe = { p: [4, 0, 0], yaw: 0, health: 100, name: 'foe' };
+  H.world.enemies = [me, foe];
+  const box = { p: [3, 1.2, 0], mass: 10, label: 'a box' };
+  H.world.loose = [box];
+  me.focus = FOCUS_MAX; me.spellReady = {};
+  const rf = castSpell(H, me, 'forcePush', { dir: [1, 0, 0] });
+  assert.ok(rf.ok, rf.why);
+  // (forcePush is a blast, not a hold: he keeps nothing, unlike telekinesis)
+  assert.ok(!me.tk, 'nothing held after a push');
+  assert.equal(me.focus, FOCUS_MAX - BOOK_SPELLS.forcePush.cost);
+  assert.ok(foe.thrown, 'the man flung');
+  assert.ok(foe.thrown.v[0] > 3, `along his aim: ${foe.thrown.v[0].toFixed(1)} m/s`);
+  assert.ok(box.v && box.v[0] > 3 && box.flying, `the box away: ${box.v?.[0].toFixed(1)} m/s`);
+});

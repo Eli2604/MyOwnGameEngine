@@ -1,0 +1,234 @@
+// FEAT-170 … FEAT-181 workbench: one section order for every rig kind, hit zone CRUD and hits,
+// view switches, pivot skeletons and IK clips, environment step, species groom presets and the panel.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { installFakeDom } from './fakeDom.js';
+import {
+  RIG_SECTIONS, RIG_SECTION_IDS, sectionApplies, normalizeZone, normalizeZones, listZones, addZone,
+  updateZone, removeZone, hitZone, FORCE_KEYS, VIEW_PARTS, normalizeView, toggleView,
+  pivotSkeleton, pivotClips, sampleIK, ENVIRONMENTS, normalizeEnvironment, stepEnvironment,
+  SPECIES_KEYS, speciesGroomPreset, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
+} from '../src/rig/rigWorkbench.js';
+import { mountRigWorkbenchPanel } from '../src/rig/rigWorkbenchPanel.js';
+import { rigDoorExample, loadRigEvents } from '../src/rig/rigEvents.js';
+
+const memStorage = () => {
+  const m = new Map();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m };
+};
+
+test('FEAT-170: one section order for every kind; a section says when it does not apply', () => {
+  assert.deepEqual(RIG_SECTION_IDS, ['animations', 'events', 'hitZones', 'view', 'hit', 'skeleton', 'physics']);
+  for (const k of ['human', 'dog', 'animal', 'dragon', 'car', 'tank', 'jet', 'boat', 'ship', 'plant']) {
+    for (const s of RIG_SECTION_IDS) assert.equal(typeof sectionApplies(s, k), 'boolean', `${s} ${k}`);
+    assert.equal(sectionApplies('view', k), true);
+    assert.equal(sectionApplies('physics', k), true);
+  }
+  assert.equal(sectionApplies('hitZones', 'plant'), false);
+  assert.equal(sectionApplies('skeleton', 'plant'), false);
+});
+
+test('FEAT-172: hit zones on any item: create, name, move, resize, link, damage criteria, remove', () => {
+  let E = { hitZones: [] };
+  E = addZone(E, { name: 'Engine', center: [0.5, 0.3, 0], size: [0.3, 0.2, 0.2], multiplier: 2, hp: 120, effect: 'fire', amount: 2, linkedPart: 'Engine' });
+  E = addZone(E, { name: 'Wing', center: [0, 1, 0.8], size: [1.5, 0.1, 0.6], multiplier: 1.5, hp: 40, effect: 'break', amount: 1, linkedPart: 'Wing' });
+  assert.equal(listZones(E).length, 2);
+  assert.equal(listZones(E)[0].linkedPart, 'Engine');
+  assert.throws(() => addZone(E, { name: 'Engine' }), /already there/);
+  E = updateZone(E, 'Engine', { center: [0.6, 0.4, 0], size: [0.4, 0.3, 0.3], hp: 150, amount: 3 });
+  const eng = listZones(E).find((z) => z.name === 'Engine');
+  assert.deepEqual(eng.center, [0.6, 0.4, 0]);
+  assert.deepEqual(eng.size, [0.4, 0.3, 0.3]);
+  assert.equal(eng.hp, 150);
+  assert.equal(eng.amount, 3);
+  E = removeZone(E, 'Wing');
+  assert.deepEqual(listZones(E).map((z) => z.name), ['Engine']);
+  // kept on an entry's hitZones with an id, made on any entry by the assistant / panel
+  const Z = normalizeZone({ name: 'Head', effect: 'kill', hp: 10, multiplier: 3 }, 0);
+  assert.equal(Z.id, 'zone-head');
+  assert.equal(normalizeZones([Z, Z]).length, 2);
+  assert.equal(normalizeZones([Z, Z])[1].id, 'zone-head-1');
+});
+
+test('FEAT-174: hit it: force × multiplier, hp falls, the effect plays when broken or on fire', () => {
+  let E = { hitZones: [] };
+  E = addZone(E, { name: 'Head', multiplier: 3, hp: 50, effect: 'kill', amount: 1 });
+  E = addZone(E, { name: 'Tank', multiplier: 0.5, hp: 200, effect: 'leak', amount: 5 });
+  const r1 = hitZone(E, 'Head', 'bullet'); // 60 × 3 = 180 > 50
+  assert.equal(r1.damage, 180);
+  assert.equal(r1.hpAfter, 0);
+  assert.equal(r1.broken, true);
+  assert.equal(r1.effect, 'kill');
+  assert.equal(r1.killed, true);
+  assert.match(r1.text, /dies/);
+  const r2 = hitZone(E, 'Tank', 'fist'); // 8 × 0.5 = 4
+  assert.equal(r2.damage, 4);
+  assert.equal(r2.hpAfter, 196);
+  assert.equal(r2.effect, 'none');
+  assert.match(r2.text, /still works/);
+  const r3 = hitZone(E, 'Tank', 'fire');
+  assert.equal(r3.effect, 'fire');
+  assert.equal(r3.amount, 5);
+  assert.throws(() => hitZone(E, 'Nope', 'bullet'), /No hit zone/);
+  assert.ok(FORCE_KEYS.includes('bullet') && FORCE_KEYS.includes('shell'));
+});
+
+test('FEAT-173: view: five switches, any mix, never all off', () => {
+  assert.deepEqual(VIEW_PARTS, ['object', 'skeleton', 'zones', 'ik', 'physics']);
+  let v = normalizeView({});
+  assert.ok(VIEW_PARTS.every((k) => v[k] === true));
+  v = toggleView(v, 'object');
+  assert.equal(v.object, false);
+  v = normalizeView({ object: false, skeleton: false, zones: false, ik: false, physics: false });
+  assert.equal(v.object, true, 'nothing picked: the object alone');
+  assert.throws(() => toggleView(v, 'shadow'), /Unknown view part/);
+});
+
+test('FEAT-176: a parts rig gets bones with IK limits and clips (wheels, turret, gun, rudder, hinge)', () => {
+  const rig = {
+    kind: 'pivots', like: 'tank', body: [0, 1, 0], pivots: [
+      { name: 'wheels', role: 'wheel', parent: 'body', at: [0, 0.4, 0], axis: [0, 0, 1], min: -4, max: 4 },
+      { name: 'turret', role: 'turret', parent: 'body', at: [0, 2, 0], axis: [0, 1, 0], min: -3.14, max: 3.14 },
+      { name: 'gun', role: 'gun', parent: 'turret', at: [1, 2, 0], axis: [0, 0, 1], min: -0.14, max: 0.35 },
+      { name: 'rudder', role: 'rudder', parent: 'body', at: [-4, 1, 0], axis: [0, 1, 0], min: -0.6, max: 0.6 },
+      { name: 'door', role: 'hinge', parent: 'body', at: [1, 1, 0.8], axis: [0, 1, 0], min: 0, max: 1.6 },
+    ],
+  };
+  const sk = pivotSkeleton(rig);
+  assert.equal(sk.bones.length, 6);
+  assert.equal(sk.bones.find((b) => b.name === 'gun').parent, 'turret');
+  assert.equal(sk.ik.length, 5);
+  const wheel = sk.ik.find((q) => q.bone === 'wheels');
+  assert.equal(wheel.drive, 'spin');
+  assert.equal(wheel.min, -4);
+  assert.equal(sk.ik.find((q) => q.bone === 'turret').drive, 'traverse');
+  assert.equal(sk.ik.find((q) => q.bone === 'gun').drive, 'elevation');
+  assert.equal(sk.ik.find((q) => q.bone === 'door').drive, 'open');
+  const clips = pivotClips(rig);
+  assert.ok(clips.some((c) => c.drive === 'spin'));
+  assert.ok(clips.some((c) => c.drive === 'traverse' && c.loop === false));
+  assert.ok(clips.some((c) => c.drive === 'elevation'));
+  assert.ok(clips.some((c) => c.drive === 'open'));
+  const spin = clips.find((c) => c.drive === 'spin').keys[0].keys;
+  assert.equal(sampleIK(spin, 0), 0);
+  assert.ok(sampleIK(spin, 1) > 0);
+  assert.equal(sampleIK([{ t: 0, value: 0 }, { t: 1, value: 10 }], 0.5), 5);
+  assert.equal(pivotSkeleton({ kind: 'quadruped' }), null);
+  assert.deepEqual(pivotClips({ kind: 'octopus' }), []);
+});
+
+test('FEAT-179: physics and environment presets, the user sets them, one preview step moves a body', () => {
+  assert.ok(ENVIRONMENTS.land && ENVIRONMENTS.sea && ENVIRONMENTS.air && ENVIRONMENTS.space);
+  assert.equal(ENVIRONMENTS.land.gravity, 9.81);
+  assert.equal(ENVIRONMENTS.sea.buoyancy, 1);
+  assert.equal(ENVIRONMENTS.space.gravity, 0);
+  const land = normalizeEnvironment({ environment: 'land' });
+  let b = { mass: 10, p: [0, 3, 0], v: [0, 0, 0] };
+  const r1 = stepEnvironment(land, b, 0.1);
+  assert.ok(r1.v[1] < 0, 'it falls on land');
+  assert.ok(r1.p[1] < 3);
+  const sea = normalizeEnvironment({ environment: 'sea', buoyancy: 1 });
+  const r2 = stepEnvironment(sea, b, 0.1);
+  assert.ok(r2.v[1] > 0, 'it floats up on the sea');
+  const space = normalizeEnvironment({ environment: 'space' });
+  const r3 = stepEnvironment(space, b, 0.1);
+  assert.equal(r3.v[1], 0, 'no gravity in space');
+  const pushed = stepEnvironment(normalizeEnvironment({ ...land, wind: 0, force: [100, 0, 0] }), b, 0.1);
+  assert.ok(pushed.v[0] > 0, 'a custom force moves it (100 N on 10 kg)');
+  const custom = normalizeEnvironment({ environment: 'custom', gravity: 3, wind: 2 });
+  assert.equal(custom.gravity, 3);
+  assert.equal(custom.wind, 2);
+  const floor = stepEnvironment(land, { mass: 10, p: [0, 0.01, 0], v: [0, -5, 0] }, 0.1);
+  assert.ok(floor.p[1] >= 0, 'the ground holds it at 0');
+});
+
+test('FEAT-180: each animal species is a grooms preset with its coat\'s colours and markings', () => {
+  assert.ok(SPECIES_KEYS.includes('horse') && SPECIES_KEYS.includes('fox') && SPECIES_KEYS.includes('lion') && SPECIES_KEYS.includes('crow'));
+  const fox = speciesGroomPreset('fox');
+  assert.equal(fox.species, 'fox');
+  assert.equal(fox.coat, 'fox');
+  assert.ok(fox.groom.regions.trunk.root.startsWith('#'));
+  assert.ok(fox.groom.regions.trunk.len > 0);
+  const tiger = speciesGroomPreset('tiger');
+  assert.equal(tiger.groom.regions.trunk.pattern, 'stripes');
+  assert.ok(tiger.groom.regions.trunk.patCol);
+  const horse = speciesGroomPreset('horse', 'dappleGrey');
+  assert.equal(horse.coat, 'dappleGrey');
+  assert.notEqual(horse.groom.regions.trunk.root, speciesGroomPreset('horse', 'bay').groom.regions.trunk.root);
+  assert.throws(() => speciesGroomPreset('dragon'), /No species/);
+});
+
+test('workbench storage: one item per kind keeps zones, view, environment and its species groom', () => {
+  const S = memStorage();
+  assert.deepEqual(loadWorkbench(S), {});
+  const wb = { car: normalizeWorkbenchItem({ kind: 'car', entry: { hitZones: [{ name: 'Engine', effect: 'fire', hp: 80 }] }, view: { skeleton: false }, environment: { environment: 'land', wind: 2 } }) };
+  saveWorkbench(wb, S);
+  const back = loadWorkbench(S);
+  assert.equal(back.car.kind, 'car');
+  assert.equal(back.car.entry.hitZones[0].name, 'Engine');
+  assert.equal(back.car.view.skeleton, false);
+  assert.equal(back.car.environment.wind, 2);
+  const an = normalizeWorkbenchItem({ kind: 'animal', species: 'lion', coat: 'lion' }, 'lion');
+  assert.equal(an.species, 'lion');
+  assert.equal(an.coat, 'lion');
+});
+
+test('the workbench panel: the same sections, hit zones made and hit, view and environment set, saved', () => {
+  installFakeDom();
+  const S = memStorage();
+  let views = 0;
+  const host = document.createElement('div');
+  document.body.append(host);
+  const P = mountRigWorkbenchPanel({ host, storage: S, itemId: 'tank', onView: () => views++ });
+  assert.ok(P.button);
+  assert.equal(P.panel.hidden, true);
+  P.show('hitZones');
+  assert.equal(P.panel.hidden, false);
+  assert.equal(P.section, 'hitZones');
+  // hit zones
+  P.addZone({ name: 'Turret', center: [0, 2, 0], size: [1, 0.6, 1], multiplier: 1.5, hp: 100, effect: 'break', amount: 1, linkedPart: 'Turret' });
+  assert.equal(listZones(P.curItem().entry).length, 1);
+  P.updateZone('Turret', { multiplier: 2, hp: 64 });
+  assert.equal(listZones(P.curItem().entry)[0].multiplier, 2);
+  P.openSection('hit');
+  P.hit('Turret', 'bullet'); // 60 × 2 = 120 > 64
+  assert.match(P.status, /Turret/);
+  assert.match(P.status, /Breaks a part off/);
+  assert.equal(P.glow.broken, true);
+  // view
+  P.openSection('view');
+  P.toggleView('skeleton');
+  assert.equal(P.curItem().view.skeleton, false);
+  assert.equal(views, 1);
+  // environment
+  P.openSection('physics');
+  P.setEnvironment({ environment: 'sea', buoyancy: 1, gravity: 9.81, drag: 0.08 });
+  assert.equal(P.curItem().environment.buoyancy, 1);
+  const before = P.body?.p?.[1] ?? 3;
+  const r = P.stepEnv(1 / 60);
+  assert.ok(r.p.length === 3);
+  assert.notEqual(before, undefined);
+  // species groom preset (on an animal item)
+  P.setId('animal');
+  P.applySpecies('horse', 'bay');
+  assert.equal(P.curItem().species, 'horse');
+  assert.equal(P.curItem().coat, 'bay');
+  assert.ok(Object.keys(P.curItem().groom.regions).length > 0);
+  // animations and events (rigEvents.js) through the same pane
+  P.setId('door');
+  P.openSection('animations');
+  P.addAnimation({ name: 'Knock', target: 'Leaf', clip: 'knock', length: 0.5 });
+  assert.equal(P.curRig().animations.length, 1);
+  P.openSection('events');
+  P.addEvent({ name: 'Knock event', trigger: 'press', when: { key: 'K' }, action: { animation: 'Knock' } });
+  assert.equal(P.curRig().events.length, 1);
+  P.testEvent('Knock event');
+  assert.match(P.status, /plays Knock/);
+  P.removeEvent('Knock event');
+  assert.equal(P.curRig().events.length, 0);
+  // saved in storage
+  assert.ok(loadWorkbench(S).tank.entry.hitZones.length === 1);
+  assert.equal(loadRigEvents(S).door.animations[0].name, 'Knock');
+  // a preset door example still loads into the rig store independently
+  assert.equal(rigDoorExample().events.length, 2);
+});

@@ -23,10 +23,10 @@ const run = (f, s) => {
 
 test('every clip (armed, unarmed, knife) bakes to finite tracks; the new ones are labelled', () => {
   for (const [k, c] of Object.entries(clips)) for (const tr of c.tracks) assert.ok(tr.values.every(Number.isFinite), `${k}: ${tr.name}`);
-  for (const k of ['holsterRifle', 'drawRifle', 'drawKnife', 'sheathKnife', 'knifeReady', 'stab', 'throwFlash', 'rappel', 'rappelStart', 'rappelEnd', 'peekOver', 'peekOverAim']) {
+  for (const k of ['holsterRifle', 'drawRifle', 'drawKnife', 'sheathKnife', 'knifeReady', 'stab', 'throwFlash', 'throwShuriken', 'rappel', 'rappelStart', 'rappelEnd', 'peekOver', 'peekOverAim']) {
     assert.ok(clips[k] && LABELS[k], k);
   }
-  for (const k of ['stab', 'throwFlash', 'drawKnife', 'sheathKnife', 'holsterRifle', 'drawRifle', 'rappelStart', 'rappelEnd']) assert.ok(ONCE[k], k);
+  for (const k of ['stab', 'throwFlash', 'throwShuriken', 'drawKnife', 'sheathKnife', 'holsterRifle', 'drawRifle', 'rappelStart', 'rappelEnd']) assert.ok(ONCE[k], k);
   assert.ok(clips.walk_k && clips.idle_k && clips.crouch_k, 'knife versions of the ordinary clips');
   assert.equal(clips.reload.duration, RELOAD_TIME);
   assert.ok(STAB_HIT > 0 && STAB_HIT < clips.stab.duration && THROW_FLASH_RELEASE < clips.throwFlash.duration);

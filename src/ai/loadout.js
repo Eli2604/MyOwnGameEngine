@@ -62,6 +62,7 @@ export const PRIMARY = {
   // the hand weapons the Rig's Agent tab offers (ai/agentKit.js HAND_WEAPONS; PLAN3 EV): each a blade in his hands as the
   // swords are (ai/soldier.js swordFight; drawn by operator/rig.js setSword, operator/kitGear.js weaponModel)
   dagger: { label: 'Dagger (a fighting knife)', kg: 0.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'dagger' },
+  shuriken: { label: 'Shuriken (a throwing star)', kg: 0.15, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'shuriken' },
   shortsword: { label: 'Short sword (an arming sword)', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'shortsword' },
   twoHander: { label: 'Two-handed sword (zweihänder)', kg: 3.2, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'twoHander' },
   sabre: { label: 'Sabre', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'sabre' },

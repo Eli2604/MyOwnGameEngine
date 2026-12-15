@@ -7,6 +7,7 @@ import { throwBody, jointsAt, jointsOf, toPointFrom, dropJoints, stepThrownBodie
 import { fallOnDeck, stepDeckBodies } from '../ship/deckRagdoll.js';
 import { waterBody, PLUNGE } from './waterBody.js';
 import { emit } from './events.js';
+import { shieldAbsorb } from '../ai/bookMagic.js';
 
 /**
  * One model for a body flung (PLAN3 EK; the engine audit's #20): a man thrown, blasted, crashed,
@@ -200,6 +201,9 @@ export function flungHit(sim, m, h) {
  */
 export function applyHarm(sim, m, hp, injuries = [], pos = null) {
   const w = sim.world;
+  // (his shield bubble takes the bruising first: ai/bookMagic.js. His own AI's damage takes it
+  // for his men, so here only for a man with no such damage; the injuries of a blow still land)
+  if (hp > 0 && !(sim.ai?.damage && w.enemies?.includes(m))) hp = shieldAbsorb(sim.magicHost ? sim.magicHost() : { world: w }, m, hp);
   const was = !!m.dead;
   let told = false; // (the AI's damage tells of his death itself: no second enemyDown)
   if (hp > 0) {

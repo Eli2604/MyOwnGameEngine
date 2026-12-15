@@ -20,12 +20,26 @@
  *      { talked: '<conversation id>', ended: '<line id>' }   that conversation over (at that line;
  *                                 no `ended`: however it ended)
  *      { item: 'key' }            an item an agent gave you
- *      { object: 'Barrel', state: 'present' | 'burning' | 'destroyed' }   an object of the 📦 Objects
- *                                 library placed in the world (models/imported.js), by its name: there,
- *                                 alight, or most of it gone (burnt, broken, melted: under half its voxels)
- *      { group: 'Guard patrol', state: 'down' | 'seen' | 'fled', count? }   a group of the 👥 Groups
+ *      { object: 'Barrel', state: 'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }
+ *                                 an object of the 📦 Objects library placed in the world (models/imported.js),
+ *                                 or a pickup (world.pickups: a key, an extinguisher, a hose reel), by its
+ *                                 name (or a pickup's id, type, key or label): there, alight, most of it gone
+ *                                 (burnt, broken, melted: under half its voxels), taken out of the world
+ *                                 (removeObject), or picked up (a pickup taken)
+ *      { group: 'Guard patrol', state: 'down' | 'seen' | 'alerted' | 'asleep' | 'dead' | 'fled' | 'joined' | 'alive', count? }   a group of the 👥 Groups
  *                                 library, by its name (ai/groups.js; placed: models/agentGroup.js):
- *                                 that many of its members (none given: all) down, alerted, fled
+ *                                 that many of its members (none given: all) in that status
+ *                                 (down: dead or out of action; seen: the old word for alerted)
+ *      { agent: 'Gate guard', state: 'dead' | 'down' | 'asleep' | 'alive' | 'alerted' | 'fled' | 'joined' }   a character
+ *                                 of the world, by his name, label or unit (exact, else part of it;
+ *                                 agentState): he is dead (any of them), down (wounded, knocked out
+ *                                 or thrown), asleep, alive, alerted (he has seen
+ *                                 you: alerted, investigating or attacking), fled, or on your side
+ *                                 (joined, blue). Read from the world now, not counted as events.
+ *                                 The statuses are defined once in story/agentStatus.js (statusOf/
+ *                                 countStatuses/AGENT_STATES), which the rig also reads
+ *      { met: 'Gate guard' }      you have talked to that character (a talk with him ended, by his
+ *                                 name or unit, part of it: run.met, kept on the run and its path)
  *      { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *      {} (or none): at once
  *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
@@ -34,7 +48,9 @@
  *    'toggle', the castle's, sim/castleCourt.js; feast: 'start' | 'stop', the king's feast, sim/feast.js;
  *    spawnObject: an object of the 📦 Objects library (its id or name) put into the running world, at
  *    [x, y, z] | [x, z] | 'player', rot (degrees), tag?; removeObject: those of an id, name or tag taken
- *    out: story/objectActions.js; train: { place: 'camp' | 'school' | 'master', at?, r?, disciplines?,
+ *    out: story/objectActions.js; agent + attitude ('join' | 'pass' | 'alarm' | 'attack'): the character
+ *    named (by his name, label or unit) takes that attitude (dialogue.js applyAttitude, on each living
+ *    one so named; the world's events it makes are news like the dialogue's); train: { place: 'camp' | 'school' | 'master', at?, r?, disciplines?,
  *    nodes?, who?, master? } training there, his tree's nodes learnt while he stays: ai/training.js,
  *    each a 'skillLearnt' event).
  * A run: where the player is (one node), the flags and counters, the events counted since he came
@@ -45,6 +61,9 @@
  * talked, items) and their effects in its path, so a replay sets the same flags.
  */
 export const NODE_KINDS = { start: 'Start', scene: 'Scene', moment: 'Moment', talk: 'Talk', movie: 'Movie', ending: 'Ending' };
+// (an agent's statuses, defined once: dead, down, asleep, alerted, fled, joined, alive: story/agentStatus.js)
+export { AGENT_STATES, statusOf, countStatuses } from './agentStatus.js';
+import { countStatuses } from './agentStatus.js';
 /**
  * The films a movie node can play (their scenario keys: a scene that is a film, played by the intro's
  * player, src/intro/introPlayer.js), with what to call them. A movie node names one (`film`) or a
@@ -116,7 +135,7 @@ export const outOf = (s, id) => s.edges.filter((e) => e.from === id);
 /** A playthrough from the start (or a node). */
 export function newRun(s, at = null) {
   const start = at ?? s.nodes.find((n) => n.kind === 'start')?.id ?? s.nodes[0]?.id ?? null;
-  return { story: s.id, at: start, flags: {}, counters: {}, counts: {}, since: 0, t: 0, path: [], said: {}, talked: {}, items: [], watched: {}, done: nodeOf(s, start)?.kind === 'ending' };
+  return { story: s.id, at: start, flags: {}, counters: {}, counts: {}, since: 0, t: 0, path: [], said: {}, talked: {}, met: {}, items: [], watched: {}, done: nodeOf(s, start)?.kind === 'ending' };
 }
 
 /** Does a world event match an edge's event condition? */
@@ -143,16 +162,40 @@ export function holds(c, run, ctx = {}) {
   if (c.item) return (run.items ?? []).includes(c.item);
   if (c.object) {
     const g = ctx.object?.(c.object);
-    if (!g || !g.placed) return false;
-    return c.state === 'burning' ? g.burning > 0 : c.state === 'destroyed' ? g.left < 0.5 : g.voxels > 0;
+    if (!g) return false;
+    const st = c.state ?? 'present';
+    if (st === 'picked up' || st === 'picked') return (g.picked ?? 0) > 0;
+    if (st === 'removed') return (g.removed ?? 0) > 0;
+    if (st === 'burning') return g.placed > 0 && g.burning > 0;
+    if (st === 'destroyed') return g.placed > 0 && g.left < 0.5;
+    return (g.placed > 0 && g.voxels > 0) || (g.pickups ?? 0) > (g.picked ?? 0);
   }
   if (c.group) {
     const g = ctx.group?.(c.group);
     if (!g || !g.members) return false;
     const n = Math.min(g.members, c.count ?? g.members);
-    return (c.state === 'seen' ? g.seen : c.state === 'fled' ? g.fled : g.down) >= n;
+    // (the statuses, one list: story/agentStatus.js; their old words kept: down = dead or out of action, seen = alerted)
+    const st = c.state ?? 'down';
+    const have = st === 'down' ? g.down : st === 'seen' ? g.seen : st === 'dead' ? g.dead : st === 'alerted' ? g.alerted : st === 'asleep' ? g.asleep : st === 'fled' ? g.fled : st === 'joined' ? g.joined : st === 'alive' ? g.alive : g.down;
+    return (have ?? 0) >= n;
   }
+  if (c.agent) {
+    const g = ctx.agent?.(c.agent);
+    if (!g || !g.found) return false;
+    // (the statuses, one list: story/agentStatus.js)
+    const st = c.state ?? 'dead';
+    const have = st === 'alive' ? g.alive : st === 'down' ? g.down : st === 'asleep' ? g.asleep : st === 'alerted' ? g.alerted : st === 'fled' ? g.fled : st === 'joined' ? g.joined : g.dead;
+    return (have ?? 0) > 0;
+  }
+  if (c.met) return metAny(run?.met, c.met);
   return false;
+}
+
+/** Have we talked to someone whose name or unit contains name (met: { name: true })? */
+export function metAny(met, name) {
+  const v = String(name ?? '').trim().toLowerCase();
+  if (!v) return false;
+  return Object.keys(met ?? {}).some((k) => k === v || k.includes(v));
 }
 
 /** The event conditions an edge waits on (to count the events that match them). */
@@ -179,7 +222,12 @@ export function feed(s, run, events = [], dt = 0, ctx = {}) {
       const p = { said: ev.choice, conv: ev.conv, from: run.at, t: +run.t.toFixed(2), ...(ev.set ? { set: ev.set } : {}), ...(ev.give ? { give: ev.give } : {}) };
       heard(run, p);
       run.path.push(p);
-    } else if (ev.type === 'talkEnded') (run.talked ??= {})[ev.conv] = ev.ended ?? null;
+    } else if (ev.type === 'talkEnded') {
+      (run.talked ??= {})[ev.conv] = ev.ended ?? null;
+      const p = { talkEnded: ev.conv, name: ev.name ?? null, unit: ev.unit ?? null, ended: ev.ended ?? null, t: +run.t.toFixed(2) };
+      talkedTo(run, p);
+      run.path.push(p);
+    }
   }
   const taken = [];
   for (let guard = 0; guard < 16; guard++) {
@@ -219,6 +267,15 @@ export function watched(s, run, how = 'ended') {
   return true;
 }
 
+/** A talk ended (a path entry): who it was with kept in run.met (his name and unit, no case). */
+function talkedTo(run, p) {
+  run.met ??= {};
+  for (const v of [p.name, p.unit]) {
+    const k = String(v ?? '').trim().toLowerCase();
+    if (k && k !== 'agent' && k !== '*') run.met[k] = true;
+  }
+}
+
 /** A reply said (a path entry): kept, its effects into the run. */
 function heard(run, p) {
   (run.said ??= {})[p.said] = true;
@@ -255,6 +312,12 @@ export function replay(s, path) {
       (run.watched ??= {})[p.movie] = p.how ?? 'ended';
       continue;
     }
+    // (a talk ended: who we talked to)
+    if (p.talkEnded) {
+      (run.talked ??= {})[p.talkEnded] = p.ended ?? null;
+      talkedTo(run, p);
+      continue;
+    }
     const e = s.edges.find((q) => q.id === p.edge);
     if (!e || e.from !== run.at) break;
     run.t = p.t;
@@ -280,23 +343,53 @@ export function storylines(s, max = 64) {
 
 /**
  * A group's state in a world, by its name (the Story's group condition): its members there (the men,
- * dogs and animals that carry the group's name: models/agentGroup.js), how many are down, how many have
- * seen something (a man alerted, an animal afraid or one of a flock in the air), how many have fled.
+ * dogs and animals that carry the group's name: models/agentGroup.js), and how many are in each status
+ * (story/agentStatus.js countStatuses: dead, down, asleep, alerted, fled, joined, alive). The old keys
+ * are kept: down = dead or out of action now (it was dead alone before the statuses were one list;
+ * a story that waited for a whole group down still waits for dead men too), seen = alerted.
  */
 export function groupState(w, name) {
   const key = String(name ?? '').trim().toLowerCase();
   const M = [...(w?.enemies ?? []), ...(w?.dogs ?? []), ...(w?.animals ?? [])].filter((m) => typeof m.group === 'string' && m.group.toLowerCase() === key);
-  const down = M.filter((m) => m.dead).length;
-  const seen = M.filter((m) => !m.dead && ((m.state && m.state !== 'patrol' && m.state !== 'idle') || m.fear || m.alarm || m.alert)).length;
-  const fled = M.filter((m) => !m.dead && m.home && Math.hypot(m.p[0] - m.home[0], m.p[2] - m.home[2]) > (m.range ?? 30) * 1.2).length;
-  return { members: M.length, down, seen, fled };
+  const c = countStatuses(M, w?.time ?? 0);
+  return { members: M.length, dead: c.dead, down: c.dead + c.down, asleep: c.asleep, alerted: c.alerted, seen: c.alerted, fled: c.fled, joined: c.joined, alive: c.alive };
+}
+
+/**
+ * The characters of a world a name picks (the Story's agent condition and action): the men, dogs and
+ * animals whose name, label or unit is it, else those whose name, label or unit contains it (no case).
+ */
+export function agentsNamed(w, name) {
+  const key = String(name ?? '').trim().toLowerCase();
+  if (!key) return [];
+  const all = [...(w?.enemies ?? []), ...(w?.dogs ?? []), ...(w?.animals ?? [])];
+  const F = ['name', 'label', 'unit'];
+  const exact = all.filter((m) => F.some((k) => typeof m[k] === 'string' && m[k].toLowerCase() === key));
+  return exact.length ? exact : all.filter((m) => F.some((k) => typeof m[k] === 'string' && m[k].toLowerCase().includes(key)));
+}
+
+/**
+ * A character's state in a world, by his name, label or unit (the Story's agent condition):
+ * { found, alive, dead, down, asleep, alerted, fled, joined } (agentsNamed; the statuses are
+ * story/agentStatus.js's: down: wounded, knocked out till now (knockedUntil), thrown or crawling
+ * hurt; asleep: anim 'sleep' (a man), asleep (a dog or animal), cur.kind 'sleep' (a resident);
+ * alerted: he has seen you (alerted, frightened, investigating or attacking; not asleep); fled:
+ * fleeing, retreating, or well away from home; joined: on your side, blue). now: the world's time
+ * (for knockedUntil; w.time when none is given).
+ */
+export function agentState(w, name, now = w?.time ?? 0) {
+  const M = agentsNamed(w, name);
+  const c = countStatuses(M, now);
+  return { found: M.length, alive: c.alive, dead: c.dead, down: c.down, asleep: c.asleep, alerted: c.alerted, fled: c.fled, joined: c.joined };
 }
 
 /**
  * An object's state in a world, by its name (the Story's object condition): the 📦 Objects placed there
- * (imported objects whose name, or their library entry's, is it), their voxels now, those alight, and
- * what is left of them (of the most seen). → { placed, voxels, burning, left (0..1) }. Measured at most
- * every 0.4 s a world and name (it walks the world's solids).
+ * (imported objects whose name, or their library entry's, is it), their voxels now, those alight, what
+ * is left of them (of the most seen), and those taken out (removed); and the world's pickups (a key, an
+ * extinguisher, a hose reel) whose id, type, key or label is it, and how many are taken (picked up).
+ * → { placed, voxels, burning, left (0..1), removed, pickups, picked }. The solids are measured at most
+ * every 0.4 s a world and name (it walks them); the pickups are read now.
  */
 const OBJ_SEEN = new WeakMap();
 export function objectState(w, name, entryName = () => null) {
@@ -305,27 +398,42 @@ export function objectState(w, name, entryName = () => null) {
   if (!memo) OBJ_SEEN.set(w, (memo = { most: new Map(), at: new Map() }));
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const last = memo.at.get(key);
-  if (last && now - last.t < 400) return last.s;
-  const own = new Set();
-  (w?.objectTree ?? []).forEach((e, k) => {
-    const r = e?.rec;
-    if (r?.type !== 'imported' || e.removed) return;
-    const n = String(r.params?.name || entryName(r.params?.id) || '').toLowerCase();
-    if (n === key) own.add(k);
-  });
-  let voxels = 0, burning = 0;
-  if (own.size && w.solids && w.owner)
-    for (let q = 0; q < (w.solidCount ?? w.solids.length); q++) {
-      const i = w.solids[q];
-      if (!own.has(w.owner[i])) continue;
-      voxels++;
-      if ((w.flame?.[i] ?? 0) > 0.05) burning++;
+  let s = last && now - last.t < 400 ? last.s : null;
+  if (!s) {
+    const own = new Set();
+    let removed = 0;
+    (w?.objectTree ?? []).forEach((e, k) => {
+      const r = e?.rec;
+      if (r?.type !== 'imported') return;
+      const n = String(r.params?.name || entryName(r.params?.id) || '').toLowerCase();
+      if (n !== key) return;
+      if (e.removed) removed++;
+      else own.add(k);
+    });
+    let voxels = 0, burning = 0;
+    if (own.size && w.solids && w.owner)
+      for (let q = 0; q < (w.solidCount ?? w.solids.length); q++) {
+        const i = w.solids[q];
+        if (!own.has(w.owner[i])) continue;
+        voxels++;
+        if ((w.flame?.[i] ?? 0) > 0.05) burning++;
+      }
+    const most = Math.max(voxels, memo.most.get(key) ?? 0);
+    memo.most.set(key, most);
+    s = { placed: own.size, voxels, burning, left: most ? voxels / most : 0, removed };
+    memo.at.set(key, { t: now, s });
+  }
+  // (the pickups: a key, an extinguisher, a hose reel: world.pickups, taken when picked up)
+  let pickups = 0, picked = 0;
+  for (const pk of w?.pickups ?? []) {
+    const F = [pk.id, pk.type, pk.key].map((v) => String(v ?? '').toLowerCase());
+    const label = String(pk.label ?? '').toLowerCase();
+    if (!key || (F.includes(key) || (label && label.includes(key)))) {
+      pickups++;
+      if (pk.taken) picked++;
     }
-  const most = Math.max(voxels, memo.most.get(key) ?? 0);
-  memo.most.set(key, most);
-  const s = { placed: own.size, voxels, burning, left: most ? voxels / most : 0 };
-  memo.at.set(key, { t: now, s });
-  return s;
+  }
+  return { ...s, pickups, picked };
 }
 
 /* ---------------- kept in the browser: the stories, the playthroughs ---------------- */

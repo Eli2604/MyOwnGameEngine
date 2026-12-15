@@ -26,7 +26,10 @@ async function setup() {
   await P.ready;
   const shown = [];
   const views = { state: { view: 'shaded' }, VIEW_MODES: Object.fromEntries(OBJECT_VIEWS.map((k) => [k, k])), setView(k) { this.state.view = k; }, tool() {} };
-  const st = { panel: P, tools: views, previewMesh: async (m) => shown.push(m ? m.idx.length / 3 : null) };
+  const canvas = { width: 640, height: 480, toDataURL: () => PNG };
+  const camera = { position: { set() {} } };
+  const controls = { target: { set() {} }, update() {} };
+  const st = { panel: P, tools: views, canvas, camera, controls, frame() {}, previewMesh: async (m) => shown.push(m ? m.idx.length / 3 : null) };
   const ed = { undo: [], redo: [], doUndo() { const e = this.undo.pop(); e.undo(); this.redo.push(e); }, doRedo() { const e = this.redo.pop(); e.redo(); this.undo.push(e); } };
   const api = new AssistantApi(ed, { objects: st });
   return { S, E, P, api, ed, shown, st };
@@ -95,7 +98,7 @@ test('FEAT-181: regions split into linked subobjects with independent physics', 
 });
 
 test('the Objects’ tools: in the table and a group, their lists the module’s own, picked by their words', () => {
-  const names = ['getObject', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'setObjectPhysics', 'unwrapUV'];
+  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV'];
   for (const n of names) assert.ok(TOOLS.some((t) => t.name === n), n);
   assert.deepEqual(TOOL_GROUPS.objects.tools, names);
   assert.deepEqual(OBJECT_SECTION_KEYS, OBJECT_SECTIONS.map((s) => s[0]));
@@ -185,4 +188,23 @@ test('importTexture, setMaterialLayers, setObjectView, getObject: a region’s s
   assert.equal(P.doc().entry.name, 'Ball', 'opened in the Objects');
   assert.ok(g.library.some((e) => e.name === 'Crate'));
   void v;
+});
+
+test('objectPicture and proposePieceSplit with seen: the picture names the pieces, their material and physics', async () => {
+  const { P, api, E } = await setup();
+  const pic = await api.call('objectPicture', {});
+  assert.ok(pic.image?.startsWith('data:'), JSON.stringify(pic).slice(0, 200));
+  assert.equal(pic.object, 'Crate');
+  assert.ok(Array.isArray(pic.regions) && pic.regions.length >= 1);
+  assert.equal(pic.regions[0].index, 0);
+  assert.ok(Array.isArray(pic.regions[0].center));
+  const seen = [{ region: 0, name: 'Glass', material: 'glass', phys: { role: 'glass', hit: 'weak' }, tags: ['light'] }];
+  const r = await api.call('proposePieceSplit', { seen, apply: true });
+  assert.ok(r.applied, JSON.stringify(r));
+  const saved = await P.store.get(E.id);
+  const piece = saved.pieces.find((p) => p.name === 'Glass');
+  assert.ok(piece, `pieces: ${JSON.stringify(saved.pieces)}`);
+  assert.equal(piece.material, 'glass');
+  assert.equal(piece.phys.role, 'glass');
+  assert.ok(piece.tags.includes('light'));
 });

@@ -531,6 +531,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });
+  // scene lights (models/light.js): omni or directional, its colour, strength, reach, when it is on (render/sceneLights.js)
+  if (built.light) (world.lights ??= []).push({ ...built.light, ...(obj.keys?.length ? { keys: obj.keys } : {}), p: toWorld(...built.light.p), dir: dirToWorld(built.light.dir), owner: ownerIndex });
   if (built.alarm) (world.alarms ??= []).push({ ...built.alarm, p: toWorld(...built.alarm.p), face: dirToWorld(built.alarm.face), button: toWorld(...built.alarm.button), across: dirToWorld([1, 0, 0]), owner: ownerIndex, active: false });
   // surveillance (models/surveillance.js, sim/surveil.js): a camera, a power cabinet, a server, a monitor wall, a mirror
   if (built.cctv) (world.cctvs ??= []).push({ ...built.cctv, p: toWorld(...built.cctv.p), face: dirToWorld(built.cctv.face), owner: ownerIndex });

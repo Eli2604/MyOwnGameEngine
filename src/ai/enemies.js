@@ -28,6 +28,7 @@ import { STILL } from '../sim/timeZones.js';
 import { steerBodies } from '../sim/bodies.js';
 import { walkLattice } from '../sim/nav.js';
 import { simRandom } from '../sim/rng.js';
+import { shieldAbsorb } from './bookMagic.js';
 
 /**
  * Enemies: people in the building who do not want to be found.
@@ -1135,6 +1136,9 @@ export class EnemyAI {
 
   damage(e, amount) {
     if (e.dead) return;
+    // (his shield bubble takes it first: ai/bookMagic.js)
+    amount = this.sim.magicHost ? shieldAbsorb(this.sim.magicHost(), e, amount) : amount;
+    if (!(amount > 0)) return;
     e.health -= amount;
     if (e.health <= 0) {
       e.dead = true;

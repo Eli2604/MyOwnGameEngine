@@ -23,6 +23,60 @@ export const OBJECT_KINDS = {
   building: { label: 'A building (walls, roof, windows, doors)', roles: ['wall', 'roof', 'window', 'door', 'column', 'awning', 'flag'] },
   creature: { label: 'A creature (its skeleton moves it: rig it)', roles: ['body', 'hair', 'mane', 'tail'] },
 };
+/**
+ * What a part or an object physically is (its body type, written as a tag so the engine knows
+ * what to do with it): a rigid body, a soft body, cloth, glass (breaks, never bends), a fluid
+ * (water, oil, fuel) or a spring (a suspension, a band, a cable).
+ */
+export const BODY_TYPES = {
+  rigid: { label: 'Rigid body', note: 'Holds its shape: mass, friction, bounce; breaks above its break force' },
+  soft: { label: 'Soft body', note: 'Squashes and wobbles: soft stiffness and damping (a tyre, flesh, a cushion)' },
+  cloth: { label: 'Cloth', note: 'Bends and flutters in the wind: very low stiffness' },
+  glass: { label: 'Glass', note: 'Rigid until it breaks: shatters above its break force, never bends' },
+  fluid: { label: 'Fluid', note: 'Flows: pressure and viscosity (water, oil, fuel; it leaks through a hole)' },
+  spring: { label: 'Spring', note: 'Stretches and returns: stiffness and damping (a suspension, a rubber band, a cable)' },
+};
+export const BODY_KEYS = Object.keys(BODY_TYPES);
+export const BODY_TAGS = { rigid: 'physics:rigid', soft: 'physics:soft', cloth: 'physics:cloth', glass: 'physics:glass', fluid: 'physics:fluid', spring: 'physics:spring' };
+export const BODY_DEFAULTS = {
+  rigid: { stiffness: 1, bounce: 0.1, friction: 0.6, damping: 0, breakForce: 0, pressure: 0, viscosity: 0 },
+  soft: { stiffness: 0.4, bounce: 0.3, friction: 0.7, damping: 0.3, breakForce: 0, pressure: 0, viscosity: 0 },
+  cloth: { stiffness: 0.1, bounce: 0, friction: 0.5, damping: 0.5, breakForce: 0, pressure: 0, viscosity: 0 },
+  glass: { stiffness: 0.1, bounce: 0, friction: 0.3, damping: 0, breakForce: 120, pressure: 0, viscosity: 0 },
+  fluid: { stiffness: 0, bounce: 0, friction: 0.1, damping: 0.8, breakForce: 0, pressure: 101, viscosity: 0.3 },
+  spring: { stiffness: 0.5, bounce: 0.6, friction: 0.2, damping: 0.2, breakForce: 250, pressure: 0, viscosity: 0 },
+};
+/** The body type a role or a name implies (a wheel's tyre is rubber: soft; a suspension: a spring). */
+export function bodyOfName(name) {
+  const n = String(name ?? '').toLowerCase();
+  if (/tyre|tire|rubber|band|bumper|cushion|flesh|skin|soft/.test(n)) return 'soft';
+  if (/suspension|spring|shock|strut|damper|cable|rope|belt/.test(n)) return 'spring';
+  if (/cloth|flag|sail|canvas|curtain|cape|awning/.test(n)) return 'cloth';
+  if (/glass|window|windscreen|windshield|pane|mirror/.test(n)) return 'glass';
+  if (/water|oil|fuel|fluid|liquid|coolant|blood/.test(n)) return 'fluid';
+  return null;
+}
+export function bodyFromTags(tags) {
+  const T = Array.isArray(tags) ? tags.map((t) => String(t).toLowerCase()) : [];
+  for (const [b, tag] of Object.entries(BODY_TAGS)) if (T.includes(tag)) return b;
+  return null;
+}
+export function physTags(phys, name = '') {
+  const body = BODY_KEYS.includes(phys?.body) ? phys.body : bodyOfName(name) ?? 'rigid';
+  return [BODY_TAGS[body], ...(phys?.role ? [phys.role] : []), ...(name && bodyOfName(name) === 'spring' ? ['suspension'] : [])];
+}
+/** An object's or part's physics tags: the explicit tags plus the body type the engine acts on. */
+export function physicsTags(entry, part = null) {
+  const tags = [...(entry?.tags ?? []), ...(part?.tags ?? [])].map((t) => String(t).trim().toLowerCase()).filter(Boolean);
+  if (part) {
+    const body = BODY_KEYS.includes(part.phys?.body) ? part.phys.body : bodyFromTags(tags) ?? bodyOfName(part.name) ?? 'rigid';
+    tags.push(BODY_TAGS[body]);
+  } else {
+    const body = BODY_KEYS.includes(entry?.phys?.body) ? entry.phys.body : bodyFromTags(tags) ?? bodyOfName(entry?.name) ?? 'rigid';
+    tags.push(BODY_TAGS[body]);
+  }
+  return [...new Set(tags)];
+}
 export const WIND_RESPONSES = { none: 'Still', bend: 'Bends (by its height)', flutter: 'Flutters (leaves, a flag)' };
 export const HIT_KINDS = { normal: 'As its material', armour: 'Armour (takes less)', weak: 'Weak spot (takes more)', vital: 'Vital (lost: the whole is)' };
 export const HIT_EFFECTS = {
@@ -115,11 +169,35 @@ export function normalizePhys(p) {
   if (!p || typeof p !== 'object') return null;
   const role = typeof p.role === 'string' && p.role.trim() ? p.role.trim().toLowerCase().slice(0, 32) : null;
   const D = ROLE_DEFAULTS[role] ?? {};
+  const body = BODY_KEYS.includes(p.body) ? p.body : (role === 'glass' || role === 'window' ? 'glass' : role === 'leaves' || role === 'sail' || role === 'flag' || role === 'awning' ? 'cloth' : role === 'hair' || role === 'mane' || role === 'tail' ? 'soft' : 'rigid');
+  const BD = BODY_DEFAULTS[body];
   const wind = WIND_RESPONSES[p.wind] ? p.wind : D.wind ?? 'none';
-  const stiffness = Number.isFinite(p.stiffness) ? Math.min(1, Math.max(0, p.stiffness)) : D.stiffness ?? 1;
+  const stiffness = Number.isFinite(p.stiffness) ? Math.min(1, Math.max(0, p.stiffness)) : (p.body ? BD.stiffness : D.stiffness ?? BD.stiffness);
   const hit = HIT_KINDS[p.hit] ? p.hit : D.hit ?? 'normal';
-  if (!role && wind === 'none' && stiffness === 1 && hit === 'normal') return null;
-  return { ...(role ? { role } : {}), wind, stiffness: Math.round(stiffness * 100) / 100, hit };
+  const n01 = (v, d) => (Number.isFinite(+v) ? Math.max(0, Math.min(1, +v)) : d);
+  const kg = Number.isFinite(+p.kg) && +p.kg > 0 ? Math.min(1e7, +p.kg) : null;
+  const bounce = n01(p.bounce, BD.bounce);
+  const friction = n01(p.friction, BD.friction);
+  const damping = n01(p.damping, BD.damping);
+  const breakForce = Number.isFinite(+p.breakForce) && +p.breakForce > 0 ? Math.min(1e9, +p.breakForce) : BD.breakForce;
+  const pressure = Number.isFinite(+p.pressure) && +p.pressure >= 0 ? Math.min(1e6, +p.pressure) : BD.pressure;
+  const viscosity = n01(p.viscosity, BD.viscosity);
+  const extra = body !== 'rigid' || kg != null || bounce !== BD.bounce || friction !== BD.friction || damping !== BD.damping || breakForce !== BD.breakForce || pressure !== BD.pressure || viscosity !== BD.viscosity;
+  if (!role && !extra && wind === 'none' && stiffness === 1 && hit === 'normal') return null;
+  return {
+    ...(role ? { role } : {}),
+    body,
+    wind,
+    stiffness: Math.round(stiffness * 100) / 100,
+    hit,
+    ...(kg != null ? { kg: Math.round(kg * 1000) / 1000 } : {}),
+    bounce: Math.round(bounce * 100) / 100,
+    friction: Math.round(friction * 100) / 100,
+    damping: Math.round(damping * 100) / 100,
+    ...(breakForce ? { breakForce } : {}),
+    ...(pressure ? { pressure } : {}),
+    ...(viscosity ? { viscosity } : {}),
+  };
 }
 
 /** An object's kind (null: not set). */

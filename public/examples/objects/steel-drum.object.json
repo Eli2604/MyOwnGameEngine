@@ -240,7 +240,19 @@
    "design": {
     "from": "example"
    },
-   "rev": 1
+   "rev": 1,
+   "hitZones": [],
+   "pieces": [
+    {
+     "id": "piece-0",
+     "name": "Drum",
+     "regions": [
+      0
+     ],
+     "material": "steel",
+     "tags": []
+    }
+   ]
   }
  ]
 }

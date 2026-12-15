@@ -1312,6 +1312,13 @@ const THROW_UK = THROW_K.map(([k, v]) => [k / 1.6, v]); // keyed in seconds -> c
 /** When the grenade leaves the hand, and when it is in it (s). */
 export const THROW_RELEASE = 1.0;
 export const THROW_HOLD = [0.25, 1.0];
+// the shuriken throw: a fast flick from the chest, no pouch reach and no big windup, over in 0.7 s; the star
+// leaves the hand at 0.38 s (in it from 0.12 s)
+const SHURIKEN_T = 0.7;
+const SHURIKEN_K = [[0, [-0.2, 1.05, 0.15]], [0.18, [-0.1, 1.3, 0.22]], [0.3, [-0.16, 1.42, 0.1]], [0.38, [-0.06, 1.42, 0.42]], [0.48, [0.02, 1.28, 0.45]], [0.7, [-0.2, 1.05, 0.15]]]
+  .map(([k, v]) => [k / SHURIKEN_T, v]);
+export const SHURIKEN_RELEASE = 0.38;
+export const SHURIKEN_HOLD = [0.12, 0.38];
 
 /* ---------- weapons: the rifle slung, the carbine, the knife; the flash-bang ---------- */
 /** The magazine change (s, at speed 1). */
@@ -3723,6 +3730,17 @@ const CLIPS = {
   swordGuard: [2.0, (t, u) => swordStance(pose0(), TAU * u)],
   swordCut: [0.75, (t) => swordCutPose(t)],
   swordThrust: [0.65, (t) => swordThrustPose(t)],
+    throwShuriken: [SHURIKEN_T, (t) => {
+    const p = stance(pose0());
+    const e = env(t, 0, 0.1, 0.45, SHURIKEN_T);
+    p.sling = 1; p.lG = 0; p.rG = 0; p.lH = 0; p.rH = 0; p.lW = 1; p.rW = 1;
+    p.lTW = [0.23, 0.93, 0.03];
+    p.rPole = [-1, -0.4, -0.4];
+    p.rT = pathK(SHURIKEN_K, t / SHURIKEN_T);
+    p.spine = [0.12 * e, -0.3 * env(t, 0, 0.18, 0.3, 0.45), 0];
+    p.head = [0.05 * e, 0.25 * env(t, 0, 0.2, 0.38, 0.6), 0];
+    return p;
+  }],
   throwFlash: [1.6, (t) => {
     const p = stance(pose0());
     const e = env(t, 0, 0.2, 1.25, 1.55);
@@ -3800,7 +3818,7 @@ const CLIPS = {
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
 
-export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1,
+export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
 /** Ground speed each moving clip is made for (m/s). */
@@ -3809,7 +3827,7 @@ export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim
 export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
   reload: 'Reload', throwGrenade: 'Grenade', jump: 'Jump', crawl: 'Crawl', proneAim: 'Prone aim', proneShoot: 'Prone fire', drawSecondary: 'Draw 2nd', flame: 'Flame gun', deployDrone: 'Drone', droneControl: 'Drone ctrl', droneScout: 'Drone scout', deskSit: 'Desk', swim: 'Swim', signalMove: 'Sig: move', signalHalt: 'Sig: halt', signalDown: 'Sig: down', radio: 'Radio', hit: 'Hit', die: 'Die',
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
-  throwFlash: 'Flash-bang', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
+  throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
   vaultSpeed: 'Vault (speed)', vaultSide: 'Vault (side)', vaultStep: 'Vault (step-over)', climbJump: 'Climb up (jump)', mantle: 'Mantle', dropDown: 'Drop down', dropRoll: 'Drop down (roll)', slideCover: 'Slide into cover', ...ROLL_LABELS,
   woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...PEEK_TORCH_LABELS };
 export { PARKOUR, ROLL };
@@ -3821,7 +3839,7 @@ Object.assign(LABELS, RETREAT_LABELS);
 /** Without a rifle: what each clip becomes. */
 const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelAim', proneShoot: 'proneAim', reload: 'idle', flame: 'aim' };
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
-const NO_UNARMED = { ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
+const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
 Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1 });
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
@@ -5890,6 +5908,14 @@ export class OperatorFigure {
     nade.position.copy(V3(P.rw([0.285, -0.075, 0.035]))).sub(REST.handR);
     nade.visible = false;
     bones.handR.add(nade);
+    // the shuriken in the right hand while throwing (weaponModel's star: steel, flat between his fingers)
+    const star = (this.star = new THREE.Group());
+    const starMesh = weaponModel('shuriken');
+    if (starMesh) star.add(starMesh);
+    star.position.copy(V3(P.rw([0.285, -0.075, 0.035]))).sub(REST.handR);
+    star.visible = false;
+    bones.handR.add(star);
+    this.onShurikenRelease = null;
     // muzzle flash
     const fl = (this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: A.flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
     fl.position.copy(V3(P.rw([1.03, 0.045, 0]))).sub(REST.weapon);
@@ -7138,6 +7164,20 @@ export class OperatorFigure {
         this.onRelease?.(p, this);
       }
     } else this.nade.visible = false;
+    // the shuriken: in the hand, then thrown (onShurikenRelease(worldPos, figure) at SHURIKEN_RELEASE)
+    if (this.shown === 'throwShuriken' && a) {
+      this.star.visible = a.time > SHURIKEN_HOLD[0] && a.time < SHURIKEN_HOLD[1];
+      if (this.sword) this.sword.visible = !this.star.visible;
+      if (!this.released && a.time >= SHURIKEN_RELEASE) {
+        this.released = true;
+        const p = new THREE.Vector3();
+        this.star.getWorldPosition(p);
+        this.onShurikenRelease?.(p, this);
+      }
+    } else {
+      this.star.visible = false;
+      if (this.sword) this.sword.visible = true;
+    }
     // the flash-bang: off the belt, in the hand, bowled (onFlashRelease(worldPos, figure))
     if (this.shown === 'throwFlash' && a) {
       this.flashHand.visible = a.time > FLASH_HOLD[0] && a.time < FLASH_HOLD[1];

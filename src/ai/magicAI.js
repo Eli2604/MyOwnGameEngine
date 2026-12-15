@@ -7,6 +7,7 @@ import { simRandom } from '../sim/rng.js';
 import { timeOf } from '../sim/clock.js';
 import { planThrough, PASS } from '../sim/passThrough.js';
 import { pathTo } from '../sim/nav.js';
+import { shieldOf } from './bookMagic.js';
 
 /**
  * The magician in a fight (the squad AI's men deployed as magicians: ai/archetypes.js magician;
@@ -15,11 +16,15 @@ import { pathTo } from '../sim/nav.js';
  *  - fire burning by him or his own: rain called down on it (rainCall: the real rain puts it out);
  *  - hurt and the enemy close: unseen (invisibility, if they have no thermals on), else fog round
  *    him to get away in (fogCall, local), then a blink away from them;
+ *  - hurt, or pressed hard with no bubble up: a shield round him (shield, the spell book's);
  *  - the enemy near and not yet onto him, by day: the day turned to night (timeShift) for the dark
  *    to hide him (once a fight);
  *  - fire or smoke by him and the enemy beyond it: a storm wind driving it at them (windStorm);
  *  - an enemy at arm's length: thrown off by telekinesis (telekinesisPerson: lifted and flung) or
- *    blown back by a gust;
+ *    blown back by a gust; a force push (forcePush: loose things knocked flying, men flung) when
+ *    he has the book's spell and telekinesis does not hold him;
+ *  - loose things in reach to take into the book: a bookPull on them (the spell closes on a fight:
+ *    nothing left to throw, nothing left to pull);
  *  - an enemy in sight within reach: a fire bolt at his feet (it lights what is there).
  * And the gravity and time spells (ai/zoneTactics.js, before all but the rain on a fire): stasis on
  * a grenade coming in, a dispel of the enemy's zone over his own, heavy on a charge, lift off a roof
@@ -142,6 +147,9 @@ export function stepMagicAI(sim, dt) {
     }
     // 2. hurt, the enemy close: fog round him, then away
     const close = near[0];
+    // (a shield up first when he is pressed: his bubble takes the harm while he works; the book's
+    // spell, ai/bookMagic.js: only when he knows it and none is up)
+    if ((m.health ?? 100) < 65 && close && close.d < REACH.escape && !shieldOf(sim.magicHost?.() ?? { world: w }, m) && knows(m, 'shield') && cast(sim, m, 'shield', {})) continue;
     if ((m.health ?? 100) < 50 && close && close.d < REACH.escape) {
       // (unseen first, if he has it and they have no thermals on: then away, slowly, a shimmer at most)
       if (!m.invisible && knows(m, 'invisibility') && !close.h.thermal && cast(sim, m, 'invisibility', { self: true })) continue;
@@ -184,7 +192,16 @@ export function stepMagicAI(sim, dt) {
         m.casting = { spell: 'telekinesis', t0: now, dur: 0.8, dir: m.aimDir.slice() };
         continue;
       }
+      // (the book's force push: an instant blast away from him, no hold; when he knows it and
+      // telekinesis does not take the man, it knocks him and loose things about together)
+      if (knows(m, 'forcePush') && cast(sim, m, 'forcePush', { at: close.h.p })) continue;
       if (cast(sim, m, 'gust', { at: [close.h.p[0], close.h.p[1] + 1.2, close.h.p[2]] })) continue;
+    }
+    // 5b. loose things to take into the book: pulled in and vanished (the spell book's; cheap,
+    // and a fight with nothing left flying at him is calmer): only near ones, and only once his
+    // bubble is up or no enemy presses close (it must not crowd out the fight above)
+    if (knows(m, 'bookPull') && (!close || close.d >= REACH.close) && (w.loose ?? []).some((o) => o.p && !o.gone && !o.held && Math.hypot(o.p[0] - m.p[0], o.p[1] - m.p[1], o.p[2] - m.p[2]) <= 12)) {
+      if (cast(sim, m, 'bookPull', {})) continue;
     }
     // 6. a fire bolt at his feet
     if (seen.length) {

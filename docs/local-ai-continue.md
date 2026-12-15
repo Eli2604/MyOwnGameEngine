@@ -32,19 +32,28 @@ the opened crate in 📦 Objects.
 The command runs `scripts/intent-router.mjs` with the cheap `routerModel` configured in
 [.continue/intent-router.json](../.continue/intent-router.json). The router:
 
-1. Finds the intent and whether it is code, tests, editor, Objects, generation, motion, notes or files.
+1. Finds the intent and whether it is codebase context, implementation, review, research, browser use,
+   hosting, tests, editor, Objects, generation, motion, notes or files.
 2. Splits it into short subtasks.
 3. Assigns each subtask a task model from `taskModels`.
 4. Assigns a small engine MCP tool subset from `engineGroups`.
+5. If the router model fails, tries the local models in `routerFallbacks`, then a word-based fallback.
 
 Example:
 
 ```json
 {
   "routerModel": "qwen2.5-coder:1.5b",
+  "routerFallbacks": [],
   "taskModels": {
     "coding": "qwen3-coder-agent",
     "test": "qwen3-coder-agent",
+    "implementation": "qwen3-coder-agent",
+    "context": "qwen3-coder-agent",
+    "review": "qwen3-coder-agent",
+    "research": "qwen3-coder-agent",
+    "browser": "qwen3-coder-agent",
+    "hosting": "qwen3-coder-agent",
     "strong": "qwen3-coder-agent-40k",
     "editor": "qwen3-coder-agent"
   },
@@ -62,6 +71,20 @@ Run it manually with:
 npm run intent-route -- "Fix test/materials.test.js"
 npm run intent-route -- "Bevel the opened crate" --model qwen2.5-coder:1.5b
 ```
+
+### Crash and context-overflow fallback
+
+The editor pane (🤖 Assistant) runs its own router and subtasks, so it shows a live card per agent with
+the prompt, elapsed time, tokens/s and CPU/GPU share. If a subtask crashes with a context overflow
+(or a tool, server or model error), the pane retries it on another model: first the local models in
+the **Fallbacks** field, then the **Online fallback** (an OpenAI-compatible endpoint such as OpenRouter
+for Claude) when the allow box is ticked. A retry uses a short conversation (system prompt + that
+subtask) so the larger window does not fill up again.
+
+In Continue the model cannot change during a turn. On a context-overflow error the agent stops,
+writes `.continue/handoff.md` and tells you to switch to **Qwen3 Coder 30B - 40k (more memory)** or
+**Claude Opus 5.5 - online** in the model menu, then type `/resume`. The diagrams of both flows are in
+[assistant-architecture.md](engine/assistant-architecture.md#intent-routing-and-subtask-budgets).
 
 Continue cannot change model roles by itself once the agent turn has started. When the route names a model
 different from the one selected in Continue, switch to that model in the Continue model menu and resume with
@@ -202,6 +225,8 @@ In `~/.continue/config.yaml`, under the agent model:
   context, so it must stay well below `contextLength`. (At 16384 with a context of 8192 there was
   no room left for your message at all.)
 - A copy of the config before these changes: `~/.continue/config.yaml.bak-2026-12-10`.
+- Benchmark of Hybrid GPU vs CPU-only, the results, and the best performance settings:
+  [local-ai-benchmark.md](local-ai-benchmark.md).
 
 ## Using it
 

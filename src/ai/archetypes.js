@@ -64,6 +64,14 @@ export const ARCHETYPES = {
     extra: ['knife'],
     style: { range: 'melee' },
   },
+  ninja: {
+    label: 'Ninja',
+    kit: { primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'] } },
+    outfit: { id: 'ninja', cloth: [0.07, 0.07, 0.09], mix: 1, trim: [0.16, 0.14, 0.12] },
+    skills: ['ninja', 'cloak', 'parkour', 'jump'],
+    extra: ['knife'],
+    style: { range: 'throw' },
+  },
   // the historic formations (ai/formations.js, PLAN3 EM): a Roman legionary (scutum, pilum, gladius),
   // a pikeman of the phalanx (the sarissa, a small round shield), a horse archer of the steppe (the
   // composite bow; on foot too, an archer of the line)
@@ -191,6 +199,14 @@ export const SCULPTS = {
     groom: { hair: 'ponytail', beard: 'clean', hairColour: '#111111', age: 0.35, regions: { scalp: { len: 0.24, clump: 0.65, lie: 0.98 } } },
     // (the hakama, wide; the kosode; tabi)
     outfit: [G('trousers', { n: 'Hakama', col: '#1e2236', ease: 0.45, thick: 1.2 }), G('shirt', { n: 'Kosode', mat: 'silk', col: '#2a2e44', ease: 0.1 }), G('boots', { n: 'Tabi', mat: 'cotton', col: '#e8e4d8', h: 0.07 })],
+    skin: 'tan',
+  },
+  ninja: {
+    label: 'Ninja',
+    build: { bones: 'average', layers: 'lean', over: { torsoW: 0.97, thighW: 1.02 } },
+    groom: { hair: 'short', beard: 'clean', hairColour: '#111111', age: 0.3, regions: { scalp: { len: 0.004, dens: 0.6 } } },
+    // (all in black cloth: the tight trousers with their wraps, the wrapped jacket, the hood, the soft boots)
+    outfit: [G('trousers', { n: 'Ninja trousers', col: '#101014', ease: 0.12 }), G('jacket', { n: 'Ninja jacket', mat: 'cotton', col: '#141419', ease: 0.08 }), G('hood', { col: '#101014' }), G('boots', { n: 'Soft boots', mat: 'cotton', col: '#0d0d10', h: 0.06 })],
     skin: 'tan',
   },
   legionary: {

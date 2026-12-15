@@ -1,0 +1,19 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The ninja example: the shuriken object (objects/kit/weapons.js example-shuriken) with the agent's throwShuriken animation (operator/rig.js). Events: press J to throw a star, the signal 'throwShuriken' (the agent throws, one star at a time).",
+  "rigs": {
+    "ninja": {
+      "id": "ninja",
+      "label": "Ninja: throw a shuriken",
+      "object": "example-shuriken",
+      "animations": [
+        { "id": "anim-ninja-throw", "name": "Agent throws a shuriken", "target": "agent", "clip": "throwShuriken", "length": 0.7, "loop": false }
+      ],
+      "events": [
+        { "id": "event-ninja-throw", "name": "Throw a shuriken (J)", "trigger": "press", "when": { "key": "J", "agent": "user" }, "action": { "animation": "anim-ninja-throw", "object": "example-shuriken" } },
+        { "id": "event-ninja-throw-signal", "name": "Signal: throw a shuriken", "trigger": "signal", "when": { "signal": "throwShuriken" }, "action": { "animation": "anim-ninja-throw", "object": "example-shuriken" } }
+      ]
+    }
+  }
+}

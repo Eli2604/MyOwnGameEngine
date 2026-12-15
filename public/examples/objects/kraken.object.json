@@ -1892,7 +1892,88 @@
      -15.192
     ]
    },
-   "kind": "creature"
+   "kind": "creature",
+   "hitZones": [],
+   "pieces": [
+    {
+     "id": "piece-0",
+     "name": "Head",
+     "regions": [
+      0
+     ],
+     "material": "skin",
+     "phys": {
+      "role": "body",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal"
+     },
+     "tags": [
+      "creature part"
+     ]
+    },
+    {
+     "id": "piece-1",
+     "name": "Mantle",
+     "regions": [
+      1
+     ],
+     "material": "skin",
+     "tags": []
+    },
+    {
+     "id": "piece-2",
+     "name": "Underside",
+     "regions": [
+      2
+     ],
+     "material": "skin",
+     "tags": []
+    },
+    {
+     "id": "piece-3",
+     "name": "Eyes",
+     "regions": [
+      3
+     ],
+     "material": "glass",
+     "phys": {
+      "role": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak"
+     },
+     "tags": [
+      "creature part"
+     ]
+    },
+    {
+     "id": "piece-4",
+     "name": "Arms",
+     "regions": [
+      4
+     ],
+     "material": "skin",
+     "tags": []
+    },
+    {
+     "id": "piece-5",
+     "name": "Arm undersides (suckers)",
+     "regions": [
+      5
+     ],
+     "material": "skin",
+     "phys": {
+      "role": "body",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal"
+     },
+     "tags": [
+      "creature part"
+     ]
+    }
+   ]
   }
  ]
 }

@@ -465,9 +465,23 @@ function swordFight(sq, m, h, d, dt) {
     } else if (!sq.busy(m)) sq.setAnim(m, 'idle');
     return true;
   }
+  // a ninja's shurikens: thrown again and again from 4–16 m (his ninja tree's throwShuriken), up to his
+  // carried count (m.shurikensLeft, 6 by default); at zero he fights bare-handed
+  m.shurikensLeft ??= prim === 'shuriken' ? 6 : 0;
+  if (prim === 'shuriken' && m.shurikensLeft > 0 && d > 4 && d < 16 && knows(m, 'throwShuriken') && sq.host.loose) {
+    m.shurikensLeft--;
+    sq.setAnim(m, 'throwShuriken', 0.7);
+    sq.host.loose(m, h, 'shuriken');
+    if (m.shurikensLeft <= 0) {
+      m.kit = { ...m.kit, primary: m.offhand ?? 'none' };
+      if (m.offhand === 'knife') m.weapon = 'knife';
+      m.offhand = undefined;
+    }
+    return true;
+  }
   // a dagger, a hand axe or a spear thrown at him from 4–14 m (his tree's throwBlade), once; then the weapon in his
   // other hand, or his fists
-  if (HAND_WEAPONS[prim]?.throw && !m.bladeThrown && d > 4 && d < 14 && knows(m, 'throwBlade') && sq.host.loose) {
+  if (HAND_WEAPONS[prim]?.throw && prim !== 'shuriken' && !m.bladeThrown && d > 4 && d < 14 && knows(m, 'throwBlade') && sq.host.loose) {
     m.bladeThrown = true;
     sq.setAnim(m, 'throwGrenade', 1.2);
     sq.host.loose(m, h, prim === 'dagger' ? 'dagger' : prim === 'handAxe' ? 'handAxe' : 'spear');
