@@ -1,0 +1,15 @@
+﻿"Mode","Context","Run","PromptTokens","GeneratedTokens","PromptTokensPerSecond","GenerationTokensPerSecond","LoadSeconds","PromptEvalSeconds","GenerationSeconds","TotalSeconds","DoneReason","OutputCharacters","CriticalRAMObserved","CriticalRAMSampleCount","OllamaPSAfter","AvailableRAMAfter_GB"
+"Hybrid","8192","1","3740","1024","18,94","8,06","47,51","197,5","127,05","372,13","length","4368","True","86","NAME                            ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3-coder-hybrid-8k:latest    a47b42f7f42d    4.3 GB    20%/80% CPU/GPU    8192       llamacpp    9 minutes from now","0,9"
+"Hybrid","8192","2","3744","1024","43,69","8,43","0,02","85,7","121,5","207,37","length","4233","True","64","NAME                            ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3-coder-hybrid-8k:latest    a47b42f7f42d    4.3 GB    20%/80% CPU/GPU    8192       llamacpp    9 minutes from now","0,53"
+"Hybrid","12288","1","3743","1024","25,86","8,26","40,39","144,73","124,02","309,2","length","5205","True","74","NAME                            ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3-coder-hybrid-8k:latest    a47b42f7f42d    4.7 GB    26%/74% CPU/GPU    12288      llamacpp    9 minutes from now","0,43"
+"Hybrid","12288","2","3746","1024","42,67","8,47","0,01","87,8","120,94","208,91","length","4602","True","66","NAME                            ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3-coder-hybrid-8k:latest    a47b42f7f42d    4.7 GB    26%/74% CPU/GPU    12288      llamacpp    9 minutes from now","0,53"
+"Hybrid","16384","1","3743","1024","28,92","8,3","38,63","129,44","123,45","291,55","length","4607","True","68","NAME                            ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3-coder-hybrid-8k:latest    a47b42f7f42d    5.1 GB    31%/69% CPU/GPU    16384      llamacpp    9 minutes from now","0,52"
+"Hybrid","16384","2","3742","1024","36,4","8,45","0,02","102,8","121,22","224,26","length","4857","True","70","NAME                            ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3-coder-hybrid-8k:latest    a47b42f7f42d    5.1 GB    31%/69% CPU/GPU    16384      llamacpp    9 minutes from now","1,08"
+"CPU-only","8192","1","3741","1024","72,78","11,56","31,01","51,4","88,56","171,02","length","4768","True","44","NAME                            ID              SIZE     PROCESSOR    CONTEXT    RUNNER      UNTIL              
+qwen3-coder-hybrid-8k:latest    a47b42f7f42d    19 GB    100% CPU     8192       llamacpp    9 minutes from now","1,03"
