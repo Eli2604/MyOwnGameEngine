@@ -10,7 +10,7 @@ The editor's examples, one folder per kind. All of it but `rigs/` is written fro
 | `agents/`  | Agent files (`<id>.agent.json`, its `.svg` thumbnail) and `index.json`: the Rig's presets and the rescue team. |
 | `groups/`  | Group files (`<id>.group.json`), their agents with them, and `index.json`. |
 | `objects/` | Object files (`<id>.object.json`) and `index.json`. Each names its mesh by URL (`library/objects/<id>/<file>.glb`) instead of carrying it: the mesh is kept once, in the project's object library. |
-| `rigs/`    | Rig event files (`<id>.rig.json`: a door, a health crate, a power-up, a vehicle, a horse, the ninja), written by hand (rig/rigEvents.js reads them), not by the export. |
+| `rigs/`    | Rig files (`<name>.rig.json`, PLAN3 GR): each item's rig — its acts, moving parts and their pivots (joints), clips, tunables, animations and the events that trigger them —, attached to its 📦 library object: the dragon, phoenix, helicopter, the vehicles and their parts, the SUV, tank, motorcycle and rocket truck, the doors, the animals' clips, the terminal's cranes, the film camera; the door, health crate, power-up, vehicle, horse and ninja examples. The source, not written by the export: src/rig/rigFiles.js bundles them and the code that drives each reads it; the editor (the Rig's 🎬 Rig events and workbench) opens and saves them. |
 | `stories/` | Story files (`<id>.story.json`) and `index.json`. |
 
 `public/library/objects/` is the project's **📦 Objects library**: one folder per object (`entry.json`,

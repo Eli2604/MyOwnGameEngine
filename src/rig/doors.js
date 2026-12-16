@@ -16,79 +16,14 @@
  * Pure: no three.js, no DOM.
  */
 import { normalizeRigDef } from './rigEvents.js';
+import { rigFile } from './rigFiles.js';
 
-const CLIPS = {
-  agentPush: { id: 'anim-agent-push', name: 'Agent pushes the door', target: 'agent', clip: 'pushDoor', length: 1.4, loop: true },
-  agentCrank: { id: 'anim-agent-crank', name: 'Agent cranks the winch', target: 'agent', clip: 'crankWinch', length: 1.2, loop: true },
-  agentOpen: { id: 'anim-agent-open', name: 'Agent opens the door', target: 'agent', clip: 'openDoor', length: 1.2, loop: false },
-  agentWalk: { id: 'anim-agent-walk', name: 'Agent walks through', target: 'agent', clip: 'walkThrough', length: 1.5, loop: false },
-  handleTurn: { id: 'anim-handle', name: 'Handle turns', target: 'Handle', clip: 'handleTurn', length: 0.4, loop: false },
-  leafSwingL: { id: 'anim-leaf-l', name: 'Left leaf swings', target: 'Leaf L', clip: 'doorSwing', length: 1.6, loop: false },
-  leafSwingR: { id: 'anim-leaf-r', name: 'Right leaf swings', target: 'Leaf R', clip: 'doorSwing', length: 1.6, loop: false },
-  beamPlace: { id: 'anim-beam-place', name: 'Wooden beam put across', target: 'Wooden Beam', clip: 'beamPlace', length: 1.1, loop: false },
-  beamRemove: { id: 'anim-beam-remove', name: 'Wooden beam taken off', target: 'Wooden Beam', clip: 'beamRemove', length: 1.0, loop: false },
-  winchTurn: { id: 'anim-winch', name: 'Winch turns', target: 'Winch', clip: 'winchTurn', length: 2.0, loop: true },
-  chainMove: { id: 'anim-chain-l', name: 'Chains move', target: 'Chain L', clip: 'chainMove', length: 2.0, loop: true },
-  chainMoveR: { id: 'anim-chain-r', name: 'Chains move (right)', target: 'Chain R', clip: 'chainMove', length: 2.0, loop: true },
-  pulleyTurn: { id: 'anim-pulley', name: 'Pulleys turn', target: 'Pulley', clip: 'pulleyTurn', length: 2.0, loop: true },
-  deckLower: { id: 'anim-deck', name: 'Drawbridge lowers', target: 'Deck', clip: 'deckLower', length: 3.0, loop: false },
-  fenceRaise: { id: 'anim-fence', name: 'Iron fence rises', target: 'Fence', clip: 'fenceRaise', length: 2.4, loop: false },
-  keyTurn: { id: 'anim-key', name: 'Key turns', target: 'Keylock', clip: 'keyTurn', length: 0.6, loop: false },
-  slidePanels: { id: 'anim-slide', name: 'Sliding panels move', target: 'Panel L', clip: 'slidePanels', length: 1.2, loop: false },
-  slidePanelsR: { id: 'anim-slide-r', name: 'Sliding panel moves (right)', target: 'Panel R', clip: 'slidePanels', length: 1.2, loop: false },
-};
-
-/** The door objects and their rules. Piece names match the example objects in objects/examples.js. */
-export const DOOR_PRESETS = {
-  castleGate: {
-    id: 'castleGate', label: 'Castle gate (needs several agents, wooden beam)', object: 'example-castle-gate', kind: 'gate',
-    agents: 2, lock: 'beam', hinge: 'leaf', pieces: ['Leaf L', 'Leaf R', 'Wooden Beam', 'Handle'],
-    animations: [CLIPS.agentPush, CLIPS.handleTurn, CLIPS.leafSwingL, CLIPS.leafSwingR, CLIPS.beamPlace, CLIPS.beamRemove],
-    events: [
-      { id: 'event-push', name: 'Push the castle gate (E, 2 agents)', trigger: 'press', when: { key: 'E', agent: 'user' }, action: { animation: 'anim-agent-push', object: 'example-castle-gate', also: ['anim-handle', 'anim-leaf-l', 'anim-leaf-r'] } },
-      { id: 'event-beam-place', name: 'Put the wooden beam across', trigger: 'signal', when: { signal: 'beam' }, action: { animation: 'anim-beam-place', object: 'example-castle-gate' } },
-      { id: 'event-beam-remove', name: 'Take the wooden beam off', trigger: 'signal', when: { signal: 'unbeam' }, action: { animation: 'anim-beam-remove', object: 'example-castle-gate' } },
-    ],
-  },
-  drawbridge: {
-    id: 'drawbridge', label: 'Castle drawbridge (chains and pulleys)', object: 'example-drawbridge', kind: 'drawbridge',
-    agents: 1, lock: 'winch', hinge: 'chain', pieces: ['Deck', 'Chain L', 'Chain R', 'Pulley', 'Winch'],
-    animations: [CLIPS.agentCrank, CLIPS.winchTurn, CLIPS.chainMove, CLIPS.chainMoveR, CLIPS.pulleyTurn, CLIPS.deckLower],
-    events: [
-      { id: 'event-crank', name: 'Turn the winch (E)', trigger: 'press', when: { key: 'E', agent: 'user' }, action: { animation: 'anim-agent-crank', object: 'example-drawbridge', also: ['anim-winch', 'anim-chain-l', 'anim-chain-r', 'anim-pulley', 'anim-deck'] } },
-      { id: 'event-open', name: 'Signal: lower the bridge', trigger: 'signal', when: { signal: 'lower' }, action: { animation: 'anim-deck', object: 'example-drawbridge', also: ['anim-winch', 'anim-chain-l', 'anim-pulley'] } },
-      { id: 'event-close', name: 'Signal: raise the bridge', trigger: 'signal', when: { signal: 'raise' }, action: { animation: 'anim-deck', object: 'example-drawbridge', also: ['anim-winch', 'anim-chain-l', 'anim-pulley'] } },
-    ],
-  },
-  portcullis: {
-    id: 'portcullis', label: 'Castle iron fence / portcullis (chains)', object: 'example-portcullis', kind: 'portcullis',
-    agents: 1, lock: 'winch', hinge: 'chain', pieces: ['Fence', 'Chain L', 'Chain R', 'Winch', 'Pulley'],
-    animations: [CLIPS.agentCrank, CLIPS.winchTurn, CLIPS.chainMove, CLIPS.chainMoveR, CLIPS.pulleyTurn, CLIPS.fenceRaise],
-    events: [
-      { id: 'event-crank', name: 'Turn the winch (E)', trigger: 'press', when: { key: 'E', agent: 'user' }, action: { animation: 'anim-agent-crank', object: 'example-portcullis', also: ['anim-winch', 'anim-chain-l', 'anim-chain-r', 'anim-pulley', 'anim-fence'] } },
-      { id: 'event-open', name: 'Signal: raise the fence', trigger: 'signal', when: { signal: 'raise' }, action: { animation: 'anim-fence', object: 'example-portcullis', also: ['anim-winch', 'anim-chain-l', 'anim-pulley'] } },
-      { id: 'event-close', name: 'Signal: lower the fence', trigger: 'signal', when: { signal: 'lower' }, action: { animation: 'anim-fence', object: 'example-portcullis', also: ['anim-winch', 'anim-chain-l', 'anim-pulley'] } },
-    ],
-  },
-  glassDoor: {
-    id: 'glassDoor', label: 'Modern glass door (handle, hinges, keylock)', object: 'example-glass-door', kind: 'glass', key: 'brass-key',
-    agents: 1, lock: 'key', hinge: 'hinge', pieces: ['Frame', 'Leaf', 'Handle', 'Keylock'],
-    animations: [CLIPS.agentOpen, CLIPS.handleTurn, CLIPS.keyTurn, { ...CLIPS.leafSwingL, id: 'anim-glass-leaf', name: 'Glass leaf swings', target: 'Leaf' }],
-    events: [
-      { id: 'event-open', name: 'Open the glass door (E)', trigger: 'press', when: { key: 'E', agent: 'user' }, action: { animation: 'anim-agent-open', object: 'example-glass-door', also: ['anim-handle', 'anim-glass-leaf'] } },
-      { id: 'event-unlock', name: 'Unlock with the key', trigger: 'signal', when: { signal: 'unlock' }, action: { animation: 'anim-key', object: 'example-glass-door' } },
-      { id: 'event-enter', name: 'Someone walks up to the door', trigger: 'enterArea', when: { area: { center: [0, 1, 0.8], size: [1.4, 2.2, 1.2] } }, action: { animation: 'anim-glass-leaf', object: 'example-glass-door' } },
-    ],
-  },
-  slidingDoor: {
-    id: 'slidingDoor', label: 'Sliding building door', object: 'example-sliding-door', kind: 'sliding', agents: 1, lock: 'none', hinge: 'slide', pieces: ['Frame', 'Panel L', 'Panel R', 'Handle'],
-    animations: [CLIPS.agentOpen, CLIPS.slidePanels, CLIPS.slidePanelsR],
-    events: [
-      { id: 'event-open', name: 'Open the sliding door (E)', trigger: 'press', when: { key: 'E', agent: 'user' }, action: { animation: 'anim-agent-open', object: 'example-sliding-door', also: ['anim-slide', 'anim-slide-r'] } },
-      { id: 'event-enter', name: 'Someone walks up: the door slides open', trigger: 'enterArea', when: { area: { center: [0, 1, 0.8], size: [1.6, 2.2, 1.2] } }, action: { animation: 'anim-slide', object: 'example-sliding-door', also: ['anim-slide-r'] } },
-    ],
-  },
-};
+/**
+ * The door objects and their rules: the rig file's (public/examples/rigs/doors.rig.json, one rig per door,
+ * attached to its 📦 object): agents needed, the lock (beam, winch, key, none), the hinge, the pieces
+ * (named as the example objects' in objects/examples.js), the animations and the events that trigger them.
+ */
+export const DOOR_PRESETS = Object.fromEntries(Object.entries(rigFile('doors').rigs).map(([k, { driver, ...P }]) => [k, P]));
 export const DOOR_IDS = Object.keys(DOOR_PRESETS);
 
 /** A door's rig events definition (animations and triggers, rig/rigEvents.js). */

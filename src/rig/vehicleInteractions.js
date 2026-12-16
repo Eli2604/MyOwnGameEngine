@@ -20,68 +20,22 @@
  * Pure: no three.js, no DOM.
  */
 import { normalizeRigDef } from './rigEvents.js';
+import { rigFile } from './rigFiles.js';
 
-export const VEHICLE_INTERACTION_PRESETS = {
-  car: {
-    id: 'vehicle', label: 'Vehicle: enter, drive, leave', object: 'example-car', kind: 'car',
-    pieces: { doors: 'Doors', trunk: 'Trunk', wheels: 'Wheel FL' },
-    animations: [
-      { id: 'anim-car-door-open', name: 'Car doors open', target: 'Doors', clip: 'doorOpen', length: 0.8, loop: false },
-      { id: 'anim-car-door-close', name: 'Car doors shut', target: 'Doors', clip: 'doorClose', length: 0.7, loop: false },
-      { id: 'anim-car-trunk-open', name: 'Trunk lid lifts', target: 'Trunk', clip: 'trunkOpen', length: 0.7, loop: false },
-      { id: 'anim-car-trunk-close', name: 'Trunk lid shuts', target: 'Trunk', clip: 'trunkClose', length: 0.6, loop: false },
-      { id: 'anim-agent-put-in', name: 'Agent puts an object in the trunk', target: 'agent', clip: 'putInTrunk', length: 1.0, loop: false },
-      { id: 'anim-agent-drag-out', name: 'Agent drags an object out of the trunk', target: 'agent', clip: 'takeFromTrunk', length: 1.0, loop: false },
-      { id: 'anim-agent-climb-in', name: 'Agent climbs into the trunk', target: 'agent', clip: 'climbIntoTrunk', length: 1.2, loop: false },
-      { id: 'anim-agent-climb-out', name: 'Agent climbs out of the trunk', target: 'agent', clip: 'climbOutOfTrunk', length: 1.2, loop: false },
-      { id: 'anim-car-enter', name: 'Agent gets in', target: 'agent', clip: 'enterCar', length: 1.3, loop: false },
-      { id: 'anim-car-drive', name: 'Agent drives', target: 'agent', clip: 'driveCar', length: 1.0, loop: true },
-      { id: 'anim-car-leave', name: 'Agent gets out', target: 'agent', clip: 'leaveCar', length: 1.2, loop: false },
-    ],
-    events: [
-      { id: 'event-car-enter', name: 'Get in the car (F)', trigger: 'press', when: { key: 'F', agent: 'user' }, action: { animation: 'anim-car-enter', object: 'example-car', also: ['anim-car-door-open'] } },
-      { id: 'event-car-drive', name: 'Signal: drive', trigger: 'signal', when: { signal: 'drive' }, action: { animation: 'anim-car-drive', object: 'example-car' } },
-            { id: 'event-car-leave', name: 'Signal: leave', trigger: 'signal', when: { signal: 'leave' }, action: { animation: 'anim-car-leave', object: 'example-car', also: ['anim-car-door-open'] } },
-      { id: 'event-car-trunk', name: 'Open or shut the trunk (T)', trigger: 'press', when: { key: 'T', agent: 'user' }, action: { animation: 'anim-car-trunk-open', object: 'example-car', also: ['anim-car-trunk-close'] } },
-      { id: 'event-car-put', name: 'Signal: put in the trunk', trigger: 'signal', when: { signal: 'putInTrunk' }, action: { animation: 'anim-agent-put-in', object: 'example-car' } },
-      { id: 'event-car-take', name: 'Signal: take out of the trunk', trigger: 'signal', when: { signal: 'takeFromTrunk' }, action: { animation: 'anim-agent-drag-out', object: 'example-car' } },
-    ],
-  },
-  tank: {
-    id: 'tankEnter', label: 'Tank: hatch, enter, drive', object: 'example-tank', kind: 'tank', pieces: { doors: 'Turret', wheels: 'Tracks' },
-    animations: [
-      { id: 'anim-tank-hatch-open', name: 'Hatch opens', target: 'Turret', clip: 'hatchOpen', length: 0.9, loop: false },
-      { id: 'anim-tank-enter', name: 'Agent climbs in', target: 'agent', clip: 'climbIn', length: 1.6, loop: false },
-      { id: 'anim-tank-drive', name: 'Agent drives the tank', target: 'agent', clip: 'driveTank', length: 1.0, loop: true },
-      { id: 'anim-tank-leave', name: 'Agent climbs out', target: 'agent', clip: 'climbOut', length: 1.5, loop: false },
-    ],
-    events: [
-      { id: 'event-tank-enter', name: 'Climb into the tank (F)', trigger: 'press', when: { key: 'F', agent: 'user' }, action: { animation: 'anim-tank-enter', object: 'example-tank', also: ['anim-tank-hatch-open'] } },
-      { id: 'event-tank-drive', name: 'Signal: drive', trigger: 'signal', when: { signal: 'drive' }, action: { animation: 'anim-tank-drive', object: 'example-tank' } },
-      { id: 'event-tank-leave', name: 'Signal: leave', trigger: 'signal', when: { signal: 'leave' }, action: { animation: 'anim-tank-leave', object: 'example-tank', also: ['anim-tank-hatch-open'] } },
-    ],
-  },
-  boat: {
-    id: 'boatEnter', label: 'Row boat: step aboard, row, leave', object: 'example-rowboat', kind: 'boat', pieces: { doors: 'Hull', wheels: 'Oars' },
-    animations: [
-      { id: 'anim-boat-enter', name: 'Agent steps aboard', target: 'agent', clip: 'boardBoat', length: 1.4, loop: false },
-      { id: 'anim-boat-row', name: 'Agent rows', target: 'agent', clip: 'rowBoat', length: 1.2, loop: true },
-      { id: 'anim-boat-leave', name: 'Agent steps ashore', target: 'agent', clip: 'leaveBoat', length: 1.3, loop: false },
-    ],
-    events: [
-      { id: 'event-boat-enter', name: 'Step aboard (F)', trigger: 'press', when: { key: 'F', agent: 'user' }, action: { animation: 'anim-boat-enter', object: 'example-rowboat' } },
-      { id: 'event-boat-row', name: 'Signal: row', trigger: 'signal', when: { signal: 'row' }, action: { animation: 'anim-boat-row', object: 'example-rowboat' } },
-      { id: 'event-boat-leave', name: 'Signal: leave', trigger: 'signal', when: { signal: 'leave' }, action: { animation: 'anim-boat-leave', object: 'example-rowboat' } },
-    ],
-  },
-};
+/**
+ * The car, the tank and the row boat: the rig file's (public/examples/rigs/vehicle.rig.json, one rig each:
+ * vehicle, tankEnter, boatEnter), keyed here by their kind: the object, its pieces (doors, trunk, wheels),
+ * the animations and the events.
+ */
+export const VEHICLE_INTERACTION_PRESETS = Object.fromEntries(Object.values(rigFile('vehicle').rigs).filter((P) => P.kind).map(({ driver, ...P }) => [P.kind, P]));
 export const VEHICLE_INTERACTION_IDS = Object.keys(VEHICLE_INTERACTION_PRESETS);
 
 /** The rig events of a vehicle interaction (car = the same definition as rig/rigEvents.js rigVehicleExample). */
 export function vehicleInteractionDef(kind = 'car') {
   const P = VEHICLE_INTERACTION_PRESETS[kind];
   if (!P) throw new Error(`No vehicle interaction “${kind}” (${VEHICLE_INTERACTION_IDS.join(', ')}).`);
-  return normalizeRigDef({ id: P.id, label: P.label, object: P.object, animations: P.animations, events: P.events });
+  // (the rig as its file has it: its kind, pieces and driver too)
+  return normalizeRigDef(rigFile('vehicle').rigs[P.id]);
 }
 export function vehicleInteractionDefs() {
   return Object.fromEntries(VEHICLE_INTERACTION_IDS.map((k) => [k, vehicleInteractionDef(k)]));

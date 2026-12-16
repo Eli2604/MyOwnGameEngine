@@ -1,0 +1,107 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The phoenix's rig: the 📦 object example-phoenix, its acts (rig/phoenixStage.js plays them; sitting: on the perch or the ground), its tunables (the sliders: label, min, max, value) and the damage of a hit by weapon.",
+  "rigs": {
+    "phoenix": {
+      "id": "phoenix",
+      "label": "Phoenix",
+      "object": "example-phoenix",
+      "driver": "rig/phoenixStage.js",
+      "acts": [
+        {
+          "id": "perch",
+          "name": "Perch (watches you)",
+          "sitting": true
+        },
+        {
+          "id": "stretch",
+          "name": "Spread wings",
+          "sitting": true
+        },
+        {
+          "id": "call",
+          "name": "Call",
+          "sitting": true
+        },
+        {
+          "id": "takeoff",
+          "name": "Take off"
+        },
+        {
+          "id": "fly",
+          "name": "Fly"
+        },
+        {
+          "id": "hover",
+          "name": "Hover (waits)"
+        },
+        {
+          "id": "glide",
+          "name": "Glide"
+        },
+        {
+          "id": "bank",
+          "name": "Bank"
+        },
+        {
+          "id": "dive",
+          "name": "Dive (stoop)"
+        },
+        {
+          "id": "flare",
+          "name": "Flame burst"
+        },
+        {
+          "id": "land",
+          "name": "Land on the perch"
+        },
+        {
+          "id": "settle",
+          "name": "Settle on the ground"
+        },
+        {
+          "id": "die",
+          "name": "Burst into flame (dies)"
+        },
+        {
+          "id": "rebirth",
+          "name": "Rise from the ashes"
+        }
+      ],
+      "params": {
+        "span": {
+          "label": "Wing span ×",
+          "min": 0.6,
+          "max": 1.6,
+          "value": 1
+        },
+        "heat": {
+          "label": "Flames ×",
+          "min": 0.3,
+          "max": 2.5,
+          "value": 1
+        },
+        "size": {
+          "label": "Size ×",
+          "min": 0.6,
+          "max": 2,
+          "value": 1
+        },
+        "speed": {
+          "label": "Flight (m/s)",
+          "min": 1.5,
+          "max": 8,
+          "value": 3.4
+        }
+      },
+      "weapons": {
+        "bullet": 22,
+        "arrow": 30,
+        "blast": 140
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

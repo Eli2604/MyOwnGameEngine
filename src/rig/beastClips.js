@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rigOf } from './rigFiles.js';
 
 /**
  * A creature's clips by keys (the Rig's 🦴 Keys for any animal or dog: a camel of the library, a horse, a cat, a
@@ -210,9 +211,12 @@ export function bakeClip(F, poseFn, id, o = {}) {
 }
 
 /** A built-in move that is a gait (baked over one stride) by its id. */
-export const isGaitId = (id) => /walk|trot|canter|gallop|run|stalk|hop|bound|scurry|swim|fly/.test(id);
+/** (the moves that are gaits, the acts' own times, the legs' names: the rig file's, public/examples/rigs/beasts.rig.json) */
+const RIG = rigOf('beasts');
+const GAIT = new RegExp(RIG.gaits.join('|'));
+export const isGaitId = (id) => GAIT.test(id);
 /** An act's own time (s) when baked (else 2 s). */
-export const ACT_LEN = { jump: 1.6, pounce: 1.6, rear: 3, shake: 1.2, sit: 1.5, lie: 2, graze: 3 };
+export const ACT_LEN = RIG.actLength;
 
 /** The key at t (within a frame of it) or where one would go: index, or -1. */
 export const keyAt = (c, t, near = 1 / 30) => c.keys.findIndex((k) => Math.abs(k.t - t) <= near);
@@ -268,7 +272,7 @@ export function ikChain(chain, end, target, iters = 12, maxStep = 0.6) {
   return d;
 }
 
-const LEG_LABEL = { LF: 'Left fore foot', RF: 'Right fore foot', LH: 'Left hind foot', RH: 'Right hind foot', FL: 'Left fore foot', FR: 'Right fore foot', BL: 'Left hind foot', BR: 'Right hind foot' };
+const LEG_LABEL = RIG.legs;
 /**
  * Its IK handles, found from its bones: each leg to its foot (a skinned beast's bones 0-2, its end the hoof; a jointed
  * one's top and low, its end the low's tip), its head on its neck, its tail's tip, its body (moved, not turned); and the
@@ -295,7 +299,7 @@ export function ikHandles(F) {
     }
   }
   if (F.b) {
-    for (const L of ['LF', 'RF', 'LH', 'RH']) if (b[L + '0'] && b[L + '3']) out.push({ id: L, label: LEG_LABEL[L], chain: [b[L + '0'], b[L + '1'], b[L + '2']].filter(Boolean), end: b[L + '3'] });
+    for (const L of RIG.skinnedLegs) if (b[L + '0'] && b[L + '3']) out.push({ id: L, label: LEG_LABEL[L], chain: [b[L + '0'], b[L + '1'], b[L + '2']].filter(Boolean), end: b[L + '3'] });
     if (b.head && b.neck) out.push({ id: 'head', label: 'Head', chain: [b.neck, b.neck2].filter(Boolean), end: b.head });
     const tl = ['tail0', 'tail1', 'tail2', 'tail3'].filter((n) => b[n]);
     if (tl.length > 1) out.push({ id: 'tail', label: 'Tail', chain: tl.slice(0, -1).map((n) => b[n]), end: tipOf(b[tl.at(-1)], false) });

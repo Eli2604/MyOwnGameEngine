@@ -302,9 +302,13 @@ export class LibraryFileMenu {
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
   }
-  /** An example opened: into the library (clashes asked), selected in its module. */
+  /**
+   * An example opened: into the library, selected in its module. Opening an example just opens it (FEAT-178 b):
+   * one of that name already in the library (yours, maybe changed since) is opened as it is, not asked about,
+   * imported again or renamed; what it needs that you have is kept as yours. (o.ask: ask after all.)
+   */
   async openExample(kind, id, o = {}) {
-    return this.importText(await this.exampleText(kind, id), { want: kind, ...o });
+    return this.importText(await this.exampleText(kind, id), { want: kind, ask: () => ({ default: 'skip' }), ...o });
   }
 
   /* ------------------------------------------------------------ the Open dialog, the menu */

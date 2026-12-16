@@ -1,0 +1,36 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The animals' and dogs' clips by keys (rig/beastClips.js): the moves that are gaits (baked over one stride), an act's own time when baked (s, else 2), the legs' names and the IK chains a skinned beast's bones make (each leg's bones 0-2 to its hoof 3, the head on its neck, the tail).",
+  "rigs": {
+    "beasts": {
+      "id": "beasts",
+      "label": "Animals and dogs (clips by keys)",
+      "object": "example-horse",
+      "driver": "rig/beastClips.js",
+      "gaits": ["walk","trot","canter","gallop","run","stalk","hop","bound","scurry","swim","fly"],
+      "actLength": {
+        "jump": 1.6,
+        "pounce": 1.6,
+        "rear": 3,
+        "shake": 1.2,
+        "sit": 1.5,
+        "lie": 2,
+        "graze": 3
+      },
+      "legs": {
+        "LF": "Left fore foot",
+        "RF": "Right fore foot",
+        "LH": "Left hind foot",
+        "RH": "Right hind foot",
+        "FL": "Left fore foot",
+        "FR": "Right fore foot",
+        "BL": "Left hind foot",
+        "BR": "Right hind foot"
+      },
+      "skinnedLegs": ["LF","RF","LH","RH"],
+      "animations": [],
+      "events": []
+    }
+  }
+}

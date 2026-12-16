@@ -26,11 +26,14 @@ import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft, thwartsOf, ROWLOCK_X } from
 import { bodyFromSpec, placeAt, stepBody, framePose, makeBody, boxHull } from '../sim/buoyancy.js';
 import { RigPointLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
+import { rigOf } from './rigFiles.js';
 
-const NAMES = { car: 'Car', jet: 'Jet', boat: 'Boat', jetFlight: 'Jet flight', pilot: 'Pilot', rowBoat: 'Row boat' };
-const CAMS = { car: [[6.4, 3.0, 8.2], [0, 0.7, 0]], jet: [[19, 8.5, 24], [-1.5, 1.8, 1.5]], boat: [[7.5, 3.6, 9.5], [0, 0.4, 0]], rowBoat: [[6, 2.8, 7.5], [0, 0.3, 0]], jetFlight: [[80, 50, 110], [0, 24, 0]], pilot: [[7, 3.5, 9], [0, 1.6, 0]] };
+/** The vehicles' rig (public/examples/rigs/vehicles.rig.json): each one's name, its 📦 object, its first camera ([eye, target]). */
+const RIG = rigOf('vehicles');
+const NAMES = Object.fromEntries(Object.entries(RIG.vehicles).map(([k, v]) => [k, v.name]));
+const CAMS = Object.fromEntries(Object.entries(RIG.vehicles).map(([k, v]) => [k, v.camera]));
 /** The rig's flight: slow and tight enough to stay over the field. */
-const RIG_FLIGHT = { altitude: 28, speed: 30, orbitRadius: 75, target: [150, 0, -40], holdTime: 12 };
+const RIG_FLIGHT = RIG.flight;
 const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * dt);
 /** Where a circle of radius R round the middle puts you at angle a, and which way you face (+x forward). */
 const onCircle = (R, a) => ({ x: R * Math.cos(a), z: R * Math.sin(a), yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) });

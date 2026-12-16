@@ -492,8 +492,10 @@ async function campPiece(which) {
 async function filmCamera() {
   const { filmCameraMeshes } = await import('../cinema/cameraGizmo.js');
   const root = new THREE.Group();
+  const { rigOf } = await import('../rig/rigFiles.js');
   const g = new THREE.Group();
-  g.position.y = 1.5;
+  // (the head on its pan pivot: the film camera's rig file, public/examples/rigs/film-camera.rig.json)
+  g.position.y = rigOf('film-camera').joints.pan.pivot[1];
   const [body, lens, ...reels] = filmCameraMeshes((geo) => new THREE.Mesh(geo, bakeMaterial({ color: 0x2b2d30, metalness: 0.4 })));
   lens.material = bakeMaterial({ color: 0x15171a, metalness: 0.5 });
   g.add(body, lens, ...reels);

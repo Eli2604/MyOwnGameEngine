@@ -1500,6 +1500,74 @@ rig/rigBench.js draws and plays it on the stage.
   vehicles.js `boat`, as the rowing boat does; it was a fixed bob), the workbench's wind on its side.
   The readout gives its offset, speed, roll, pitch, the wind and, afloat, its draft.
 
+### Rig files: every item's rig as a file (PLAN3 GR, FEAT-171, 175, 176)
+
+An item's rig is a file, not code: **public/examples/rigs/<name>.rig.json**, attached to its 📦 library
+object. The code in src/rig/ only drives it (rig/dragonStage.js plays the dragon's acts, rig/rigParts.js the
+parts' pivots and clips, rig/doors.js the doors' rules, harbour/terminal.js the cranes…), reading its tables
+through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the page and the tests read the same.
+
+**The format** (one for all, the rig events' own):
+
+```json
+{
+  "kind": "fireSim.rigEvents", "version": 1, "note": "what it is",
+  "defaults": { "openTime": { "hinge": 0.9, "slide": 1.1 } },
+  "rigs": {
+    "tank": {
+      "id": "tankMesh", "label": "Tank (turret and gun)", "object": "example-tank", "driver": "rig/tankMesh.js",
+      "joints": {
+        "turret": { "label": "Turret (traverse)", "parent": "body", "pivot": [-0.35, 1.78, 0], "axis": "y", "drive": "td.turret", "rate": 0.698 },
+        "gun": { "parent": "turret", "pivot": [1.2, 0.4, 0], "axis": "z", "drive": "td.gunEl" }
+      },
+      "animations": [ { "id": "…", "name": "…", "target": "a piece, agent or object", "clip": "…", "length": 1, "loop": false, "speed": 1 } ],
+      "events": [ { "id": "…", "trigger": "press | start | enterArea | signal", "when": { "key": "E" }, "action": { "animation": "…", "also": [] } } ]
+    }
+  }
+}
+```
+
+- `object`: the 📦 library object it rigs (public/library/objects/<id>/); `driver`: the code that plays it.
+- `animations`, `events`: as rig/rigEvents.js has them (the 🎬 Rig events pane).
+- The driver's own tables: `acts` (the buttons: `{ id, name }` and flags, e.g. the dragon's `ground`, `evade`;
+  the helicopter's `guns`, `crash`), `params` (sliders: label, min, max, value), `parts` (rigParts.js: hinge or
+  slide on a pivot, limits, closed and open values, the mesh's node), `boarding` (the two-actor clips), `seat`,
+  `joints`, `machine` (the terminal's sizes and times), `moves`, `subjects`, `clips` (the film camera), `looks`
+  (the bikes' materials), `skeleton` (the workbench's).
+- **Joints** (FEAT-176): `{ axis: 'x'|'y'|'z', type: 'hinge'|'slide', pivot, drive: 'a.path' or [paths: the first
+  there], scale, offset, rest, min, max }`. `compileJoints(joints, nodes)` once, `jointsPose(list, state)` each frame
+  (allocation-free: 600 joints in 0.015 ms): the bikes' steering, wheels and cranks, the rocket truck's launcher, the
+  terminal's cranes and carriers. A joint without a drive is left to its code (the bike's stand).
+
+| File | Rigs | Driver |
+|------|------|--------|
+| dragon, phoenix, heli | the acts, sliders, weapons, the ground targets | rig/dragonStage.js, phoenixStage.js, heliStage.js |
+| vehicles | the Rig stage's vehicles: names, cameras, the jet's flight | rig/vehicles.js |
+| parts | car, suv, van, tank, helicopter, boat, jet, door, doorSliding, doorDouble, gate: parts, seats, boarding | rig/rigParts.js (partsRig.js draws them) |
+| suv, tank, rocket-truck, motorcycle | their meshes' joints; the bikes' LOD and looks | the meshes in rig/, bikeKit.js |
+| vehicle | the car's, tank's, row boat's interactions | rig/vehicleInteractions.js |
+| doors | the castle gate, drawbridge, portcullis, glass and sliding doors | rig/doors.js |
+| beasts | the animals' gaits, act times, legs | rig/beastClips.js |
+| cranes | the ship-to-shore crane, the straddle carrier | harbour/terminal.js, render/terminal.js |
+| film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
+| door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js |
+
+**Opening and saving them.** The 🎬 **Rig events** pane: **Rig file** — 📂 Open (each of its rigs an item to edit),
+💾 Save (the items laid over the file, `withRigEdits`: kept in this browser, fireSim.rigFiles, and downloaded as
+<name>.rig.json), 📄 Import… (a file from this computer), ↺ Built-in. The **workbench**'s Animations section has
+the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts (played on the stage) and a transport for
+an animation (▶, ■, scrub, ×speed, loop: FEAT-171). Its **Skeleton & IK** edits the bones (name, parent, hinge or
+slide, axis, pivot, limits) and IK chains (rig/rigSkeleton.js: `addBone`, `updateBone`, `removeBone`, `setIK`),
+seeded from the file's joints or the entry's pivots; saved as the rig's `skeleton` and, in the file, its `joints`
+(FEAT-175). A file kept in the browser is played from the next load (the drivers read their tables when loaded);
+put it in public/examples/rigs/ to make it the project's.
+
+**Walking: an object operated by its file** (src/walk/rigOperate.js). A placed library object with a rig whose
+events answer E: walking up and pressing E plays them (the door's handle turns and leaf swings, the agent's own
+animation), leaves their result on you (the health crate +25, then it is gone), and a door of rig/doors.js plays by
+its rules (a locked glass door wants its key). Their animations run with the walk (`o.pose[target].u`).
+
+
 ### The editor's layout
 
 One rule for every module (ui/panes.js `dockBoxes`, `MODULE_DOCKS`); the Rig's numbers and its overlay and

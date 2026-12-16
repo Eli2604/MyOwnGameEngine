@@ -15,6 +15,7 @@ import {
   addRigAnimation, updateRigAnimation, removeRigAnimation,
   addRigEvent, updateRigEvent, removeRigEvent, dueRigEvents, rigEventPresets,
 } from './rigEvents.js';
+import { RIG_FILE_NAMES, RIG_FILE_EXT, rigFile, readRigFile, rigFileText, rigFileName, withRigEdits, keepRigFile, forgetRigFile, keptRigFileNames, builtinRigFile } from './rigFiles.js';
 import { DOOR_PRESETS, DOOR_IDS, doorEventPresets, createDoorState, doorInteract, doorPose, doorPassable } from './doors.js';
 import { createVehicleState, vehicleInteract, vehiclePose, trunkOf, VEHICLE_INTERACTION_PRESETS } from './vehicleInteractions.js';
 
@@ -115,6 +116,71 @@ export function mountRigEventsPanel(o = {}) {
       this.save();
       this.status = `Loaded the example “${P.label ?? key}”.`;
       this.show(key);
+    },
+    /* ---------- rig files (rig/rigFiles.js: public/examples/rigs/<name>.rig.json) ---------- */
+    /** Which file each rig item came from (its rigs are saved back into it). */
+    fileOf: {},
+    /** The rig file's names: the built-in ones, then the ones kept in this browser only. */
+    fileNames() {
+      return [...new Set([...RIG_FILE_NAMES, ...keptRigFileNames(storage)])];
+    },
+    /** A rig file opened: each of its rigs a rig item here (its animations and events to edit), the first one shown. */
+    openRigFile(name, file = null) {
+      try {
+        const f = file ? readRigFile(file) : rigFile(name, storage) ?? rigFile(name);
+        if (!f) throw new Error(`No rig file “${name}”`);
+        const ids = Object.keys(f.rigs);
+        for (const id of ids) {
+          this.rigs[id] = normalizeRigDef({ id, ...f.rigs[id] });
+          this.fileOf[id] = name;
+        }
+        this.id = ids[0];
+        this.save();
+        this.status = `Opened ${name}${RIG_FILE_EXT}: ${ids.length} rig${ids.length > 1 ? 's' : ''} (${ids.join(', ')}).`;
+        this.show(this.id);
+        return f;
+      } catch (e) {
+        return this.fail(e);
+      }
+    },
+    /** The rig file of the current item with the changes made here (only its rigs' animations, events, zones…). */
+    rigFileNow(name = this.fileOf[this.id]) {
+      const f = rigFile(name, storage) ?? rigFile(name);
+      if (!f) throw new Error(`No rig file “${name}” for “${this.id}”: open one first`);
+      return withRigEdits(f, this.rigs);
+    },
+    /** Saved: kept in this browser (its driver plays it from the next load) and handed over as <name>.rig.json. → the file. */
+    async saveRigFile(name = this.fileOf[this.id], { download = true } = {}) {
+      try {
+        const f = this.rigFileNow(name);
+        const kept = keepRigFile(name, f, storage);
+        if (download) {
+          const { saveFile } = await import('../ui/saveFile.js');
+          await saveFile(new Blob([rigFileText(f)], { type: 'application/json' }), `${name}${RIG_FILE_EXT}`);
+        }
+        this.status = `Saved ${name}${RIG_FILE_EXT}${kept ? ' (kept in this browser: played from the next load)' : ''}.`;
+        this.render();
+        return f;
+      } catch (e) {
+        return this.fail(e);
+      }
+    },
+    /** A rig file from this computer (its text): checked, kept under its name, opened. */
+    importRigFile(text, fileName = 'imported.rig.json') {
+      try {
+        const f = readRigFile(text);
+        const name = rigFileName(fileName) || 'imported';
+        keepRigFile(name, f, storage);
+        return this.openRigFile(name, f);
+      } catch (e) {
+        return this.fail(e);
+      }
+    },
+    /** The browser's copy of a rig file forgotten: the built-in one is played again (and opened). */
+    resetRigFile(name = this.fileOf[this.id]) {
+      forgetRigFile(name, storage);
+      if (!builtinRigFile(name)) return this.fail(`“${name}” is not a built-in rig file: forgotten.`);
+      return this.openRigFile(name, builtinRigFile(name));
     },
     /** The door preset of the current rig item, or null (the door test controls show for doors). */
     doorIdOf() {
@@ -258,6 +324,17 @@ export function mountRigEventsPanel(o = {}) {
         ui('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'),
       );
       panel.append(bar);
+      // (the rig files: open one, save the item's back into its file, a file from this computer, the built-in again)
+      const fileSel = ui('select', { title: 'A rig file (public/examples/rigs/)' },
+        ...this.fileNames().map((n) => ui('option', { value: n, selected: n === this.fileOf[this.id] }, `${n}${RIG_FILE_EXT}`)));
+      const pick = ui('input', { type: 'file', accept: '.json,.rig.json', style: 'display:none', onchange: async (e) => { const F = e.target.files?.[0]; if (F) this.importRigFile(await F.text(), F.name); } });
+      panel.append(ui('div', { class: 'rpRow', 'data-id': 'rigFileRow' },
+        ui('span', { class: 'rpSmall' }, 'Rig file'), fileSel,
+        ui('button', { title: 'Open the rig file: its rigs to edit', onclick: () => this.openRigFile(fileSel.value) }, '📂 Open'),
+        ui('button', { title: 'Save the item into its rig file (kept in this browser and downloaded)', onclick: () => this.saveRigFile(this.fileOf[this.id] ?? fileSel.value) }, '💾 Save'),
+        ui('button', { title: 'A rig file from this computer', onclick: () => pick.click() }, '📄 Import…'), pick,
+        ui('button', { title: 'Forget this browser’s copy: the built-in file again', onclick: () => this.resetRigFile(fileSel.value) }, '↺ Built-in'),
+        this.fileOf[this.id] ? ui('span', { class: 'rpSmall' }, `(${this.id} is in ${this.fileOf[this.id]}${RIG_FILE_EXT})`) : ''));
       const D = this.cur();
       if (!D) {
         panel.append(ui('p', { class: 'rpSmall' }, 'No rig item yet: pick an example and press Load example.'));

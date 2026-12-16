@@ -21,33 +21,20 @@ import { Helicopter } from '../ai/helicopter.js';
 import { stepRopes } from '../ai/rope.js';
 import { stepLines } from '../sim/lines.js';
 import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
+import { rigOf, actLabels, actsWith, actField } from './rigFiles.js';
 
-/** What the helicopter does, as buttons. */
-export const HELI_ACTS = {
-  parked: 'Parked (rotor still)',
-  startUp: 'Start-up & take-off',
-  hover: 'Hover',
-  transit: 'Transit (forward flight)',
-  approach: 'Approach & flare',
-  land: 'Land (troops out)',
-  doors: 'Doors open / shut',
-  fastRope: 'Fast-rope (troops down cables)',
-  doorGun: 'Door gunners fire',
-  troopsFire: 'Troops fire from the doors',
-  crashTail: 'Hit: tail rotor (spins down)',
-  crashMain: 'Hit: main rotor (falls)',
-  crashEngine: 'Hit: engine (autorotation)',
-  fuelFire: 'Hit: fuel tank (fire)',
-};
+/** The helicopter's rig (public/examples/rigs/heli.rig.json): what it does, as buttons. */
+const RIG = rigOf('heli');
+export const HELI_ACTS = actLabels(RIG.acts);
 /** The acts the targets are up for. */
-const GUN_ACTS = new Set(['doorGun', 'troopsFire', 'hover', 'approach']);
+const GUN_ACTS = actsWith(RIG.acts, 'guns');
 /** The targets on the ground (the guns' and the troops'). */
-export const STAGE_TARGETS = [[34, 0.9, 30], [-30, 0.9, 34], [28, 0.9, -32], [-36, 0.9, -26], [6, 0.9, 42], [4, 0.9, -44]];
+export const STAGE_TARGETS = RIG.targets;
 /** How much a stage target takes before it falls; what a round does to it (by weapon). */
-export const TARGET_HP = 100;
-const ROUND_DMG = { mg: 34, rifle: 25 };
+export const TARGET_HP = RIG.targetHp;
+const ROUND_DMG = RIG.roundDamage;
 /** Crash acts: which part, when (s into the act), with what. */
-const CRASH = { crashTail: ['tailRotor', 2], crashMain: ['rotor', 2.5], crashEngine: ['engine', 2.5], fuelFire: ['fuel', 2.5] };
+const CRASH = actField(RIG.acts, 'crash');
 
 export function createHeliStage() {
   const world = { time: 0, events: [], noises: [], enemies: [], ropes: [], tracers: [], voxelAt: () => -1, mat: [] };

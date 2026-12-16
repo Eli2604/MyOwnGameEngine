@@ -24,10 +24,20 @@ import { normalizeKind, normalizeSubjectId } from '../ai/human.js';
 import { sampleKeys, keysDuration, ease } from './keyframes.js';
 import { evalPath, pathDuration } from './path.js';
 import { followables } from './followCam.js';
+import { rigOf } from '../rig/rigFiles.js';
 
-export const MOVES = ['static', 'keys', 'path', 'dolly', 'truck', 'crane', 'orbit', 'follow', 'track'];
+/** The film camera's rig (public/examples/rigs/film-camera.rig.json): its moves, the subjects it follows, its head's joints, its clips. */
+export const CAMERA_RIG = rigOf('film-camera');
+export const MOVES = CAMERA_RIG.moves.map((m) => m.id);
 // (what is in the air too, for a camera to ride with: cinema/followCam.js; a round for the bullet cam: sim/camRound.js)
-export const SUBJECTS = ['none', 'dragon', 'helicopter', 'human', 'boat', 'car', 'jet', 'phoenix', 'bullet', 'grenade', 'gl', 'rocket', 'arrow', 'drone'];
+export const SUBJECTS = [...CAMERA_RIG.subjects];
+/** The camera's clips: { id: { label, params } } (a move and its settings). */
+export const CAMERA_CLIPS = CAMERA_RIG.clips;
+/** A clip's settings, laid over a camera's params (a copy; null: no such clip). */
+export function cameraClipParams(id, params = {}) {
+  const c = CAMERA_CLIPS[id];
+  return c ? { ...params, ...c.params } : null;
+}
 
 const DEG = Math.PI / 180;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

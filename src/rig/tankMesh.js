@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { RigPointLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
+import { rigOf } from './rigFiles.js';
+
+/** The turret, the gun and its recoil: the rig file's joints (public/examples/rigs/tank.rig.json). */
+const JOINTS = rigOf('tank').joints;
 
 /**
  * A main battle tank's mesh (PLAN2 I, sim/tankDynamics.js; after the Leopard 2's class and
@@ -110,7 +114,7 @@ export function buildTankMesh(p = {}) {
   group.add(shoes);
   // the turret: on its ring behind the middle; its wedge armour at the front, its bustle at the back
   const turret = new THREE.Group();
-  turret.position.set(-0.35, 1.78, 0);
+  turret.position.set(...JOINTS.turret.pivot);
   body.add(turret);
   const top = new THREE.Shape();
   top.moveTo(-2.1, -1.55);
@@ -144,7 +148,7 @@ export function buildTankMesh(p = {}) {
   box(0.9, 0.35, 2.9, dark, -2.4, 0.45, 0, turret);
   // the gun: its mantlet, the barrel with its thermal sleeve, the fume extractor, the muzzle
   const gun = new THREE.Group();
-  gun.position.set(1.2, 0.4, 0);
+  gun.position.set(...JOINTS.gun.pivot);
   turret.add(gun);
   const recoil = new THREE.Group();
   gun.add(recoil);
@@ -173,7 +177,7 @@ export function buildTankMesh(p = {}) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
   // (what is drawn: the turret's and the gun's angles, the shot's run back and flash, on the screen's clock)
   const shown = { turret: null, el: null, fired: null, shotAt: -1e9, last: null };
-  const TRAVERSE = (40 * Math.PI) / 180, ELEVATE = (4 * Math.PI) / 180;
+  const TRAVERSE = JOINTS.turret.rate, ELEVATE = JOINTS.gun.rate;
   const tank = {
     group, body, turret, gun, recoil, shoes, wheels: [], doors: [], paint,
     dims: [7.7, 2.6, 3.7],
@@ -204,7 +208,7 @@ export function buildTankMesh(p = {}) {
       }
       const ts = now - shown.shotAt;
       const back = ts < 0.06 ? ts / 0.06 : Math.max(0, 1 - (ts - 0.06) / 0.4);
-      recoil.position.x = -0.55 * back * (2 - back);
+      recoil.position.x = JOINTS.recoil.travel * back * (2 - back);
       const fl = ts < 0.12 ? 1 - ts / 0.12 : 0;
       flash.material.opacity = fl;
       flash.scale.set(0.8 + 2.4 * fl, 0.6 + fl, 0.6 + fl);
