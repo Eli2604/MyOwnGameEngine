@@ -49,6 +49,10 @@ export const BALLISTIC = {
   earth: { crit: 6, keep: 0.45, out: 1.4, cone: 12, R: 3.5e3, toll: 0, dirt: 1, dust: 0.6 },
   sand: { crit: 5, keep: 0.4, out: 1.5, cone: 14, R: 7e3, toll: 0, dirt: 1, dust: 0.8 },
   water: { crit: 7, keep: 0.55, out: 1.2, cone: 6, R: 3.5e3, toll: 0, splash: 1 },
+  // (a heavy ball on the sea, round shot: a sphere far denser than the water skips under a critical
+  // angle of its own, ~18°/√(ρ_ball/ρ_water) (Johnson's rule: ~6.5° for iron), whatever its speed; it
+  // keeps more of it than a bullet, and leaves flatter)
+  waterShot: { crit: 6.5, fixed: true, keep: 0.85, out: 0.75, cone: 2, R: 3.5e3, toll: 0, splash: 1 },
   flesh: { crit: 0, keep: 0.5, out: 1, cone: 10, R: 5e3, toll: 0 },
   soft: { crit: 0, keep: 0.5, out: 1, cone: 10, R: 1.5e3, toll: 0, dust: 0.3 },
   // (rawhide over wood: a shield's face, PLAN3 EM ai/formations.js; an arrow skids off it below ~27°)
@@ -91,6 +95,7 @@ export function ballisticClass(M) {
 export function critAngle(cls, v = V_REF) {
   const B = BALLISTIC[cls] ?? BALLISTIC.soft;
   if (!B.crit) return 0;
+  if (B.fixed) return B.crit * DEG;
   return Math.min(45, B.crit * Math.min(2, (V_REF / Math.max(120, v)) ** 0.3)) * DEG;
 }
 
