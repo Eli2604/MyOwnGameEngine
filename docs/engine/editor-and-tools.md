@@ -1489,6 +1489,12 @@ rig/rigBench.js draws and plays it on the stage.
   off and falling, a stagger, death), the blow pushes it, and the readout says what was hit, the
   damage, the hit points before and after and what followed. ↺ Reset to whole: the zones, the kind's
   own reset (revive, repair), the broken parts back, the effects out.
+  **Splat** (FEAT-197, PLAN3 GT), on the human: a fluid (water, rain, puddle, mud, sand, blood, oil, fuel, wine,
+  paint) or a throw as it is done (wineInFace, mudFall, bloodSpatter, bucket, sandKick, puddleStep), how much, how
+  wide, paint's colour; Throw, or a click on him (the hit taken back to his bind pose: operator/traceFig.js
+  `bindOfHit`); time × 0, 1, 10 or 60; Reset to clean; a readout each second of what is on him where (wet, mud,
+  sand, stains by region and layer). His trace map (sim/traceMap.js) is drawn on his skin, clothes, hair and glasses
+  as it soaks, runs, spreads, dries. The assistant's `splat` tool does the same (stage.js `__rigSplat`).
 - **Physics & environment** (FEAT-179): where it is (land, sea, air, space, custom), gravity,
   buoyancy (on the sea the water's density, in the air its lift × its weight), wind, drag, the
   weather, and custom forces (a steady force, a push, a push down, a tow line; a hit pushes too).

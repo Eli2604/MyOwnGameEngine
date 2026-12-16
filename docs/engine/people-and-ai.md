@@ -862,6 +862,34 @@ his clothes by patterns (operator/clothFigure.js), a dog's or an animal's fur (r
   the rime on hair, the scene's driver and its cost for 4, 20 and 100 men, drops only near the camera,
   a dog's shake-off, the Rig's Weather tab and its presets, the tab in the sculpt mode).
 
+### Traces up close: wet, mud, stains and sand where they touched (sim/traceMap.js, PLAN3 GT, FEAT-197)
+
+The masks above are one value a region. A near figure has a **trace map** as well: what touched him, where.
+
+- **The chart** (sim/traceMap.js `TR_CHART`, the same numbers in GLSL: operator/traceFig.js `TRACE_GLSL`): each of the
+  18 regions unwrapped round its axis in the bind pose into a tile of one atlas (the head 4 × 2 cells of an 8 × 4 grid;
+  the trunk's front and back halves their own tiles); `chartOf(p, r)` / `chartPoint(r, u, v)` go between a point and its
+  texel. Four layers on it: skin, cloth (the regions his clothes cover), hair (his scalp's and beard's), hard (his
+  glasses). A texel holds wet, mud, sand, the flowing amount, the stain's amount, colour, dryness and fluid.
+- **The model** (`TraceMap`, pure): `splat`, `throwFluid` (drops through a proxy of his body: capped cylinders, the
+  head's ellipsoid, the glasses' shell), `rain`, `wash` (wading), `clear`, `step(dt)` at 10 Hz over the texels in use
+  only: runs downhill and across tiles and layers (chin → collar, a lens's rim → cheek and off as a drip, the hair's
+  ends → skin), soaking and wicking in cloth, beads and a film on the hard layer, drying by the air, mud caking, sand
+  sticking only where wet or muddy. `regions()` folds it back into the masks (and `stain`, the middle distance's tint)
+  when he goes off; `encode` writes the texture (RGBA8, 2N × 4N), dirty texels only. Presets: `THROWS`.
+- **On him** (operator/traceFig.js `attachTraces`, `stepTraces`, `splatFigure`, `traceGlass`): the skin's program,
+  garments (colour, cling, weight: `traceWet` into LiveCloth's mass), the hair (per vertex: wet locks, drying from the
+  roots) and his kit's clear glasses (ai/agentKit.js FACEGEAR `glasses`) read it.
+- **Who gets one** (render/traceFx.js `TraceFx`, from render/bodyWeatherFx.js): `traceTiers` by distance and the
+  quality's `traceN`, `traceNear`, `traceMax` (ultra 128 texels / 12 m / 8 figures … low 32 / 3 m / 2, lowest none);
+  a close-up (`e.closeUp`: the portrait's throw) always. Fed by `e.splats` (a preset or a throw), rain, wading, mud and
+  sand underfoot.
+- **Cost** (the browser, quality high, N 64, the wineInFace scene): one figure's map 0.1–1.4 ms a frame while the wine
+  runs (100–540 texels in use; up to 4 ms on the frame of the throw, washed clean first), nothing once it has dried
+  and settled; a step of the map itself 0.1–0.5 ms; a texture upload (128 KB) only on a step that
+  changed it (10 Hz at most). Middle distance: one uniform array (18 vec4) a figure; far: nothing.
+- Tests: test/traceMap.test.js, test/wineInFace.test.js (the user's case: wine in the face of a man in glasses).
+
 ### Faces that move
 
 (operator/faceRig.js, operator/faceAnim.js; PLAN3 BV.) The lab page `faces.html` shows a sailor and
