@@ -106,7 +106,9 @@ export class AnnotationsUi {
     this.group.visible = on;
     // (the notes changed behind our back: a scene opened, undone to, a place gone to)
     const S = this.scene();
-    const seen = [S, notesOf(S), this.place()];
+    // (the scene's own list, not notesOf's: a scene without notes gives a new [] each call, which
+    // refreshed the pins and the whole outliner and properties every tick: PLAN3 GL, ENG-81)
+    const seen = [S, S?.annotations ?? null, this.place()];
     if (!all && (!this.seen || seen.some((q, k) => q !== this.seen[k]))) {
       this.seen = seen;
       return this.refresh();

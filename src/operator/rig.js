@@ -142,14 +142,30 @@ function trunk(y) {
  * (below 0 the seat, 1 the knee, 2 the ankle), 3 the head, 4 a hand).
  */
 function skinWeights(name, pos, lb) {
+  const S = skinStart(pos);
+  skinRange(S, name, pos, lb, 0, pos.length / 3);
+  return S;
+}
+/** skinWeights' arrays, to fill (skinRange). */
+function skinStart(pos) {
   const n = pos.length / 3;
-  const SI = new Uint16Array(n * 4);
-  const SW = new Float32Array(n * 4);
-  const G = new Float32Array(n * 2);
+  return { SI: new Uint16Array(n * 4), SW: new Float32Array(n * 4), G: new Float32Array(n * 2) };
+}
+/** skinWeights over a slice of a large mesh a frame at a time (the bare body's: ~50 ms at once; PLAN3 GL). */
+async function skinWeightsLater(name, pos, lb, per = 6000) {
+  const S = skinStart(pos);
+  const n = pos.length / 3;
+  for (let i = 0; i < n; i += per) {
+    if (i) await nextFrame();
+    skinRange(S, name, pos, lb, i, Math.min(n, i + per));
+  }
+  return S;
+}
+function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
   const p = new THREE.Vector3();
   const A = [0, 1].map((i) => ({ S: V3(SC.ARMS[i].S), E: V3(SC.ARMS[i].E), C: V3(SC.ARMS[i].C) }));
   const legs = [-1, 1].map((sx) => ({ hip: V3([sx * 0.1, 0.95, 0]), knee: V3([sx * 0.115, 0.52, 0.045]), ank: V3([sx * 0.125, 0.12, 0.005]) }));
-  for (let i = 0; i < n; i++) {
+  for (let i = i0; i < i1; i++) {
     p.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
     let w;
     G[i * 2 + 1] = p.y;
@@ -198,7 +214,6 @@ function skinWeights(name, pos, lb) {
       SW[i * 4 + k] = w[k] ? w[k][1] / s : 0;
     }
   }
-  return { SI, SW, G };
 }
 function toFigure(F, d) {
   if (!F) return;
@@ -212,7 +227,7 @@ function toFigure(F, d) {
     }
   }
 }
-function geometryOf(d, off, skin) {
+function geometryOf(d, off, skin, skinned = null) {
   if (off) for (let i = 0; i < d.pos.length; i += 3) for (let k = 0; k < 3; k++) d.pos[i + k] -= off.getComponent(k);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
@@ -222,7 +237,7 @@ function geometryOf(d, off, skin) {
   g.setAttribute('aAO', new THREE.BufferAttribute(d.ao, 1));
   g.setIndex(new THREE.BufferAttribute(d.idx, 1));
   if (skin) {
-    const { SI, SW, G } = skinWeights(skin, d.pos, d.lb);
+    const { SI, SW, G } = skinned ?? skinWeights(skin, d.pos, d.lb);
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
@@ -4205,15 +4220,27 @@ export function weaponClips(kind) {
   if (!S) return {};
   if (STYLE_CACHE.has(kind)) return STYLE_CACHE.get(kind);
   const c = {};
+  // (each clip baked when first read, then kept: all of them at once were ~0.45 s in the frame the
+  // first man holding the kind was made, after a group was placed; a man plays a few; PLAN3 GL, ENG-81)
+  const lazy = (k, make) =>
+    Object.defineProperty(c, k, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const v = make();
+        Object.defineProperty(c, k, { value: v, enumerable: true, configurable: true, writable: true });
+        return v;
+      },
+    });
   for (const k in CLIPS) {
     if (NO_STYLE[k] || SHOOT[k]) continue;
     const [dur, fn] = k === 'reload' && RELOAD_AS[kind] ? RELOAD_AS[kind] : CLIPS[k];
-    c[k] = makeClip(k, dur, styled(S, k, fn));
+    lazy(k, () => makeClip(k, dur, styled(S, k, fn)));
   }
   // put away to (and drawn from) a holster on the hip or a clip at the side, not the back
   if (HIP_SLOT[kind]) {
-    c.holsterRifle = makeClip('holsterRifle', PUT_T, styled(S, 'holsterRifle', (t) => hipHolster(kind, t / PUT_T)));
-    c.drawRifle = makeClip('drawRifle', DRAW_T.rifle, styled(S, 'drawRifle', (t) => hipHolster(kind, 1 - t / DRAW_T.rifle)));
+    lazy('holsterRifle', () => makeClip('holsterRifle', PUT_T, styled(S, 'holsterRifle', (t) => hipHolster(kind, t / PUT_T))));
+    lazy('drawRifle', () => makeClip('drawRifle', DRAW_T.rifle, styled(S, 'drawRifle', (t) => hipHolster(kind, 1 - t / DRAW_T.rifle))));
   }
   STYLE_CACHE.set(kind, c);
   return c;
@@ -4600,14 +4627,30 @@ export function loadSailorAssets({ lod = 'game', sync = false } = {}) {
  * spacings. Sculpted on demand (in workers), cached per lod. → Promise of [body, null (no legs of their
  * own), face, hands] (A.person's order).
  */
+/** The next frame (or 100 ms, the page hidden: no frames then). */
+function nextFrame() {
+  return new Promise((r) => {
+    const t = setTimeout(r, 100);
+    globalThis.requestAnimationFrame?.(() => (clearTimeout(t), r()));
+  });
+}
 export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
   const key = 'anat:' + lod;
   if (cache[key]) return cache[key];
   const H = LOD[lod] ?? LOD.game;
-  cache[key] = sculptParts(['anat', 'faceBare', 'handsBare'], { anat: H.person, faceBare: H.face, handsBare: H.hands }, { sync }).then((R) => {
+  cache[key] = sculptParts(['anat', 'faceBare', 'handsBare'], { anat: H.person, faceBare: H.face, handsBare: H.hands }, { sync }).then(async (R) => {
     toFigure(P.H, R.faceBare);
     toFigure(P.R, R.handsBare);
-    return [geometryOf(R.anat, null, 'body'), null, geometryOf(R.faceBare, null, 'face'), geometryOf(R.handsBare, null, 'hands')];
+    // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
+    // placed; PLAN3 GL, ENG-81)
+    // (the body's weights a slice a frame, then its geometry on a frame of its own)
+    const bw = sync ? null : await skinWeightsLater('body', R.anat.pos, R.anat.lb);
+    if (!sync) await nextFrame();
+    const body = geometryOf(R.anat, null, 'body', bw);
+    if (!sync) await nextFrame();
+    const face = geometryOf(R.faceBare, null, 'face');
+    if (!sync) await nextFrame();
+    return [body, null, face, geometryOf(R.handsBare, null, 'hands')];
   });
   return cache[key];
 }
@@ -6716,7 +6759,8 @@ export class OperatorFigure {
     const clips = {};
     if (was !== kind) {
       const own = weaponClips(kind);
-      for (const n of STYLED) clips[n] = own[n] ?? this.A.clips[n];
+      // (the kind's own clips read, so baked, only when played: swapClips takes a function for them)
+      for (const n of STYLED) clips[n] = n in own ? () => own[n] : this.A.clips[n];
     }
     if (R && kind !== 'torch') {
       let sc = SHOOT_CACHE.get(key);
@@ -6725,18 +6769,43 @@ export class OperatorFigure {
     } else for (const n of Object.keys(SHOOT)) clips[n] = this.A.clips[n];
     this.swapClips(clips);
   }
-  /** Put these clips in place of the ones of the same names (the one playing goes on where it was). */
+  /**
+   * Put these clips in place of the ones of the same names (the one playing goes on where it was). A
+   * clip given as a function is made when its action is first read (this.actions[name]), unless it is
+   * the one playing now: a weapon kind's clips baked as they are played (weaponClips).
+   */
   swapClips(clips) {
+    const A = this.actions;
+    const keep = (name, v) => Object.defineProperty(A, name, { value: v, enumerable: true, configurable: true, writable: true });
     for (const name in clips) {
-      const old = this.actions[name];
-      const clip = clips[name];
-      if (!clip || old?.getClip() === clip) continue;
-      const a = this.mixer.clipAction(clip);
-      if (ONCE[name]) {
-        a.setLoop(THREE.LoopOnce);
-        a.clampWhenFinished = true;
+      // (an action not made yet, its clip still to bake: none to stop)
+      const old = Object.getOwnPropertyDescriptor(A, name)?.get ? null : A[name];
+      let clip = clips[name];
+      if (typeof clip === 'function') {
+        if (!old || this.current !== old) {
+          if (old) {
+            old.stop();
+            if (!BASE_CLIPS.has(old.getClip())) this.mixer.uncacheAction(old.getClip());
+          }
+          const make = clip;
+          Object.defineProperty(A, name, {
+            enumerable: true,
+            configurable: true,
+            get: () => {
+              const c = make();
+              const a = c ? this.actionOf(name, c) : undefined;
+              keep(name, a);
+              return a;
+            },
+            set: (v) => keep(name, v),
+          });
+          continue;
+        }
+        clip = clip();
       }
-      this.actions[name] = a;
+      if (!clip || old?.getClip() === clip) continue;
+      const a = this.actionOf(name, clip);
+      keep(name, a);
       if (!old) continue;
       if (this.current === old) {
         const t = old.time, k = old.getEffectiveTimeScale();
@@ -6750,6 +6819,15 @@ export class OperatorFigure {
       } else old.stop();
       if (!BASE_CLIPS.has(old.getClip())) this.mixer.uncacheAction(old.getClip());
     }
+  }
+  /** The mixer's action for a clip under name (once: played once and held at its end). */
+  actionOf(name, clip) {
+    const a = this.mixer.clipAction(clip);
+    if (ONCE[name]) {
+      a.setLoop(THREE.LoopOnce);
+      a.clampWhenFinished = true;
+    }
+    return a;
   }
   /** The shotgun's pump: where the left hand has it along the barrel (it slides back in the pump stroke). */
   updatePump() {
