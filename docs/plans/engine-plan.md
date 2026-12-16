@@ -12,7 +12,7 @@ is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, do
 **priority** (P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two to three, L a week or more).
 **The priorities are first guesses** from the old list's wording and order, for the user to adjust.
 
-Counts: 25 items — 23 open, 2 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-81 and ENG-90 partly done in GK; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2.)
+Counts: 25 items — 23 open, 2 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-81 and ENG-90 partly done in GK; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2; ENG-130 … ENG-137 added 2026-12-16 (the ship on the engine), all open: P1 5, P2 2, P3 1.)
 
 ## One engine
 
@@ -169,6 +169,37 @@ but the first item here.
 - **ENG-17** · open · P2 · L — **Boats and aircraft on the shared physics**: boats, the helicopter and the jets still on
   their own models ([vehicles: known limits](../engine/vehicles.md#known-limits)).
 - **ENG-18** · open · P3 · L — **A general navigation mesh** for walkers and vehicles (old "Later: AI and tools").
+
+**The ship on the engine** (requested 2026-12-16 after a read-only audit of src/ship, sub, harbour, camp, voyage: the
+frigate is simulated three ways (voxels at her berth; a stashed hull of scalars under way with its own fire, damage and
+rig; the sub a copy of her hull) where the engine has moving voxel bodies, fire on them, holes and water aboard, lines
+and cloth that tear, part and burn, hull contacts and grounding; and sim/ imports src/ship in five places). Each move
+comes with an engine test for the ship case.
+
+- **ENG-130** · open · P1 · S — **Direct duplicates onto the engine**: frigateWorld.js stepStashFire → physics/chunkFire.js
+  stepChunkFire; guns.js stepBall's water skip → ballistics.js resolveImpact (class water); the shot's voxel breaking
+  (worldHooks.strike, breakEnergy) → a public energy-budget penetrator from tankGun.js penetrate.
+- **ENG-131** · open · P1 · M — **Flooding by the engine**: shipDamage.js stepDamage and subSim's leaks → buoyancy.js holes
+  and water aboard on her body (leaks as holeBoat holes); the engine gains pumps (an outflow) and settling on the bed.
+  Test: a breach lowers her freeboard and lists her by Archimedes; the pumps hold a small leak.
+- **ENG-132** · open · P1 · M — **The rig's lines as engine lines**: shipParts.js's breakN table and overload timers →
+  lines.js makeLine hemp kinds near the eye (part, roundThroughLines, blastLines); rigTensions the far estimate. Test: a
+  sheet parts when the sail's load passes its breaking load.
+- **ENG-133** · open · P1 · M — **Sail damage read from the cloth**: no scalar torn increments (rigStruck, blastAboard,
+  stepSails' split and blow-out): the net's tear (tornOf), a coarse net far off; a net-level cloth fire in lines.js (heat
+  per cell, spread, burning scraps) so igniteSail is an adapter. Test: a sail in a gale vs at rest; a sail burns through.
+- **ENG-134** · open · P1 · M — **Collisions, links and ragdolls aboard by the engine**: tactics.js stepCollisions and
+  stepLinks → hull bodies in the shared PhysicsWorld (as boatCore.js) and DistanceJoints; a ragdoll in a moving frame in
+  sim/bodyRagdoll.js (deckRagdoll.js's), removing the sim/ → ship/ imports. Tests: a ram holes the struck ship; rock
+  holes a keel, sand only drags.
+- **ENG-135** · open · P2 · L — **One 6DOF hull for everything afloat**: buoyancy.js stepBody and boats.js stepDrift one step
+  with a foil list and external loads; hullDynamics.js and subDynamics.js coefficient sets; one sail-aero function for
+  the dinghy and the frigate.
+- **ENG-136** · open · P2 · L — **The frigate as engine voxels at sea** (movingBody.js, no stash): her object's materials
+  (objects/shipObject.js) the source; shipFire.js's combustion gone, burnt planking floods (plankHoles). Test: a gun's wad
+  lights her oak hull under way, it spreads, not below the waterline.
+- **ENG-137** · open · P3 · M — **The leftovers**: spars that break under bending (masts), cargo that shifts, an engine
+  anchor for any float, an underwater blast on any float.
 
 ## The renderer path
 

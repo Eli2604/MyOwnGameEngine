@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
+Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2.)
 
 ## Critical: first to fix (P0)
 
@@ -540,6 +540,29 @@ engine (no 2D); we close the gaps that stop a game maker from shipping a game ma
   ([CH](PLAN3.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car)), the night's light
   ([CI](PLAN3.md#phase-ci--the-nights-light-and-the-fixes-after-the-seventh-browser-check)). To be read and sorted into
   the three plans' items at the next tidy-up.
+
+**Crews, fleets and machine fleets as groups** (requested 2026-12-16 with ENG-130–137: crew.js, battle.js,
+tactics.js, frigatePilot.js, subCrew.js, the terminal's dispatcher and the voyage crew ashore as group files using
+the groups mechanism, ai/groups.js and friends; ai/crewSkills.js already assigns ship and gun posts). Group files:
+frigate-crew, gun-crew, frigate-fleet, terminal-fleet.
+
+- **FEAT-190** · open · P1 · S — **Stations on a moving object**: a vehicle or object names stations in its own frame (its
+  layout or rig pivots); a formation slot can be a station; members kept there while she heels.
+- **FEAT-191** · open · P1 · M — **Orders as data**: { when, claim { role, n, near }, do: steps, drives { control, rate per
+  man } } with priority and preemption (the fire party takes men off the sheets); replaces crew.js's task classes, the gun
+  drill, the carpenter.
+- **FEAT-192** · open · P1 · M — **Members operating a machine**: a clip's acts drive the object's rig pivots and controls
+  (braces, capstan, the gun's drill; then crane axes, a turret). Test: a gun crew from a group file runs its drill, slower
+  with a man down.
+- **FEAT-193** · open · P2 · M — **Groups of groups and fleets**: a member can be a group or a vehicle with its crew; orders
+  flow captain → officers → sub-groups; a vessel strategy set in strategy.js from battle.js and tactics.js. Test: two
+  fleets in line, one breaks on morale, the other boards.
+- **FEAT-194** · open · P2 · M — **A dispatch behaviour**: a job queue, assignment, reservations and locks for machine
+  fleets (the terminal's cranes and carriers; later the shipyard, the railway). Test: the terminal fleet from its file
+  completes a call with today's move count.
+- **FEAT-195** · open · P3 · S — **A day plan**: timed task behaviours (the voyage crew ashore, the ships' watches).
+- **FEAT-196** · open · P3 · S — **Paths on a moving deck**: crewNav, aloftRoute and the sub's ladders as group pathing
+  in the vessel's frame.
 
 ## Known bugs
 
