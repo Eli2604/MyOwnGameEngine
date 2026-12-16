@@ -45,33 +45,54 @@
      "name": "object / Bowl",
      "color": "#2e2f31",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Coals",
      "color": "#7a2b1d",
      "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Legs",
      "color": "#353638",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -698,6 +719,50 @@
    },
    "rev": 1,
    "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Bowl",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Coals",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Legs",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
    "physics": {
     "environment": "land",
     "gravity": 1,
@@ -773,9 +838,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -788,9 +857,13 @@
      "material": "stone",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -803,9 +876,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     }

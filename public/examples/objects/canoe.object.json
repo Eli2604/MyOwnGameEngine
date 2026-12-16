@@ -45,33 +45,54 @@
      "name": "object / Hull",
      "color": "#a45a2a",
      "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Deck",
      "color": "#b08a5a",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Paddles",
      "color": "#c49a68",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "handle",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -1030,6 +1051,88 @@
     ]
    },
    "kind": "vehicle",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Hull",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Deck",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Paddles",
+      "phys": {
+       "role": "handle",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "boat",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 1.4,
+     "length": 4.8,
+     "width": 0.95,
+     "body": [
+      0,
+      0.4,
+      -0.013
+     ],
+     "pivots": [
+      {
+       "name": "paddles",
+       "label": "Paddles",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0,
+        0.42,
+        0.287
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -0.5,
+       "max": 0.5,
+       "parts": [
+        "Paddles"
+       ]
+      }
+     ]
+    }
+   },
    "physics": {
     "environment": "sea",
     "gravity": 1,
@@ -1067,9 +1170,13 @@
      "material": "oak",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "vehicle body"
@@ -1084,9 +1191,13 @@
      "material": "pine",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1099,9 +1210,13 @@
      "material": "pine",
      "phys": {
       "role": "handle",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"

@@ -1,0 +1,359 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Bed",
+ "description": "The bed of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+ "objects": [
+  {
+   "id": "example-bed",
+   "name": "Bed",
+   "tags": [
+    "furniture",
+    "bed",
+    "prop"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 5644,
+     "data": "Z2xURgIAAAAMFgAA4AcAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAiLCJnZW5lcmF0b3IiOiJmaXJlLXNpbXVsYXRpb24gb2JqZWN0cyJ9LCJzY2VuZSI6MCwic2NlbmVzIjpbeyJub2RlcyI6WzBdfV0sIm5vZGVzIjpbeyJuYW1lIjoiQmVkIiwibWVzaCI6MH1dLCJtZXNoZXMiOlt7Im5hbWUiOiJCZWQiLCJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowLCJOT1JNQUwiOjF9LCJpbmRpY2VzIjoyLCJtYXRlcmlhbCI6MCwibW9kZSI6NH0seyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowLCJOT1JNQUwiOjF9LCJpbmRpY2VzIjozLCJtYXRlcmlhbCI6MSwibW9kZSI6NH0seyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowLCJOT1JNQUwiOjF9LCJpbmRpY2VzIjo0LCJtYXRlcmlhbCI6MiwibW9kZSI6NH1dfV0sIm1hdGVyaWFscyI6W3sibmFtZSI6Indvb2QiLCJwYnJNZXRhbGxpY1JvdWdobmVzcyI6eyJiYXNlQ29sb3JGYWN0b3IiOlswLjE3MTQ0MTEwMDczMjgyMjYsMC4wODQzNzYyMTE1NDQxNDg4MiwwLjAzMzEwNDc2NjU3MDg4NTA1NSwxXSwibWV0YWxsaWNGYWN0b3IiOjAsInJvdWdobmVzc0ZhY3RvciI6MC44fSwiZG91YmxlU2lkZWQiOnRydWUsImV4dHJhcyI6eyJzaW1NYXRlcmlhbCI6Indvb2QiLCJjb2xvciI6IiM3MzUyMzMiLCJwaHlzIjp7InJvbGUiOiJib2R5In19fSx7Im5hbWUiOiJmb2FtIiwicGJyTWV0YWxsaWNSb3VnaG5lc3MiOnsiYmFzZUNvbG9yRmFjdG9yIjpbMC44MzA3Njk4NzY3NzQ2NTQ2LDAuODMwNzY5ODc2Nzc0NjU0NiwwLjc5MTI5Nzk0MDMzMjYzMDIsMV0sIm1ldGFsbGljRmFjdG9yIjowLCJyb3VnaG5lc3NGYWN0b3IiOjAuOH0sImRvdWJsZVNpZGVkIjp0cnVlLCJleHRyYXMiOnsic2ltTWF0ZXJpYWwiOiJmYWJyaWMiLCJjb2xvciI6IiNlYmViZTYiLCJwaHlzIjp7InJvbGUiOiJib2R5In19fSx7Im5hbWUiOiJmYWJyaWMiLCJwYnJNZXRhbGxpY1JvdWdobmVzcyI6eyJiYXNlQ29sb3JGYWN0b3IiOlswLjEzMjg2ODMyMTU1MzgxNzk4LDAuMTcxNDQxMTAwNzMyODIyNiwwLjMxODU0Njc3ODEyNTA5MTg2LDFdLCJtZXRhbGxpY0ZhY3RvciI6MCwicm91Z2huZXNzRmFjdG9yIjowLjh9LCJkb3VibGVTaWRlZCI6dHJ1ZSwiZXh0cmFzIjp7InNpbU1hdGVyaWFsIjoiZmFicmljIiwiY29sb3IiOiIjNjY3Mzk5IiwicGh5cyI6eyJyb2xlIjoiYm9keSJ9fX1dLCJhY2Nlc3NvcnMiOlt7ImJ1ZmZlclZpZXciOjAsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoxMjAsInR5cGUiOiJWRUMzIiwibWluIjpbLTAuODAwMDAwMDExOTIwOTI5LC01Ljk2MDQ2NDU2NjM1NjkwNDVlLTksLTEuMDI0OTk5OTc2MTU4MTQyXSwibWF4IjpbMC44MDAwMDAwMTE5MjA5MjksMC45NDk5OTk5ODgwNzkwNzEsMS4wMjQ5OTk5NzYxNTgxNDJdfSx7ImJ1ZmZlclZpZXciOjEsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoxMjAsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoyLCJjb21wb25lbnRUeXBlIjo1MTI1LCJjb3VudCI6NzIsInR5cGUiOiJTQ0FMQVIifSx7ImJ1ZmZlclZpZXciOjMsImNvbXBvbmVudFR5cGUiOjUxMjUsImNvdW50IjozNiwidHlwZSI6IlNDQUxBUiJ9LHsiYnVmZmVyVmlldyI6NCwiY29tcG9uZW50VHlwZSI6NTEyNSwiY291bnQiOjcyLCJ0eXBlIjoiU0NBTEFSIn1dLCJidWZmZXJWaWV3cyI6W3siYnVmZmVyIjowLCJieXRlT2Zmc2V0IjowLCJieXRlTGVuZ3RoIjoxNDQwLCJ0YXJnZXQiOjM0OTYyfSx7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MTQ0MCwiYnl0ZUxlbmd0aCI6MTQ0MCwidGFyZ2V0IjozNDk2Mn0seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjI4ODAsImJ5dGVMZW5ndGgiOjI4OCwidGFyZ2V0IjozNDk2M30seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjMxNjgsImJ5dGVMZW5ndGgiOjE0NCwidGFyZ2V0IjozNDk2M30seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjMzMTIsImJ5dGVMZW5ndGgiOjI4OCwidGFyZ2V0IjozNDk2M31dLCJidWZmZXJzIjpbeyJieXRlTGVuZ3RoIjozNjAwfV19ICAQDgAAQklOAM3MTD+amZk+MzODP83MTD/NzMyxMzODP83MTD+amZk+MzODv83MTD/NzMyxMzODv83MTL+amZk+MzODv83MTL/NzMyxMzODv83MTL+amZk+MzODP83MTL/NzMyxMzODP83MTL+amZk+MzODv83MTL+amZk+MzODP83MTD+amZk+MzODv83MTD+amZk+MzODP83MTL/NzMyxMzODP83MTL/NzMyxMzODv83MTD/NzMyxMzODP83MTD/NzMyxMzODv83MTL+amZk+MzODP83MTL/NzMyxMzODP83MTD+amZk+MzODP83MTD/NzMyxMzODP83MTD+amZk+MzODv83MTD/NzMyxMzODv83MTL+amZk+MzODv83MTL/NzMyxMzODv83MTD8zM3M/PQp3v83MTD+amZk+PQp3v83MTD8zM3M/MzODv83MTD+amZk+MzODv83MTL8zM3M/MzODv83MTL+amZk+MzODv83MTL8zM3M/PQp3v83MTL+amZk+PQp3v83MTL8zM3M/MzODv83MTL8zM3M/PQp3v83MTD8zM3M/MzODv83MTD8zM3M/PQp3v83MTL+amZk+PQp3v83MTL+amZk+MzODv83MTD+amZk+PQp3v83MTD+amZk+MzODv83MTL8zM3M/PQp3v83MTL+amZk+PQp3v83MTD8zM3M/PQp3v83MTD+amZk+PQp3v83MTD8zM3M/MzODv83MTD+amZk+MzODv83MTL8zM3M/MzODv83MTL+amZk+MzODv1yPQj+4HgU/Urh+P1yPQj+amZk+Urh+P1yPQj+4HgU/4np0v1yPQj+amZk+4np0v1yPQr+4HgU/4np0v1yPQr+amZk+4np0v1yPQr+4HgU/Urh+P1yPQr+amZk+Urh+P1yPQr+4HgU/4np0v1yPQr+4HgU/Urh+P1yPQj+4HgU/4np0v1yPQj+4HgU/Urh+P1yPQr+amZk+Urh+P1yPQr+amZk+4np0v1yPQj+amZk+Urh+P1yPQj+amZk+4np0v1yPQr+4HgU/Urh+P1yPQr+amZk+Urh+P1yPQj+4HgU/Urh+P1yPQj+amZk+Urh+P1yPQj+4HgU/4np0v1yPQj+amZk+4np0v1yPQr+4HgU/4np0v1yPQr+amZk+4np0v1yPQj/hehQ/Urh+P1yPQj+4HgU/Urh+P1yPQj/hehQ/NDPzvlyPQj+4HgU/NDPzvlyPQr/hehQ/NDPzvlyPQr+4HgU/NDPzvlyPQr/hehQ/Urh+P1yPQr+4HgU/Urh+P1yPQr/hehQ/NDPzvlyPQr/hehQ/Urh+P1yPQj/hehQ/NDPzvlyPQj/hehQ/Urh+P1yPQr+4HgU/Urh+P1yPQr+4HgU/NDPzvlyPQj+4HgU/Urh+P1yPQj+4HgU/NDPzvlyPQr/hehQ/Urh+P1yPQr+4HgU/Urh+P1yPQj/hehQ/Urh+P1yPQj+4HgU/Urh+P1yPQj/hehQ/NDPzvlyPQj+4HgU/NDPzvlyPQr/hehQ/NDPzvlyPQr+4HgU/NDPzvnsULj9SuB4/MzMTv3sULj+4HgU/MzMTv3sULj9SuB4/zcxsv3sULj+4HgU/zcxsv3sULr9SuB4/zcxsv3sULr+4HgU/zcxsv3sULr9SuB4/MzMTv3sULr+4HgU/MzMTv3sULr9SuB4/zcxsv3sULr9SuB4/MzMTv3sULj9SuB4/zcxsv3sULj9SuB4/MzMTv3sULr+4HgU/MzMTv3sULr+4HgU/zcxsv3sULj+4HgU/MzMTv3sULj+4HgU/zcxsv3sULr9SuB4/MzMTv3sULr+4HgU/MzMTv3sULj9SuB4/MzMTv3sULj+4HgU/MzMTv3sULj9SuB4/zcxsv3sULj+4HgU/zcxsv3sULr9SuB4/zcxsv3sULr+4HgU/zcxsvwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAABAAAAAgAAAAEAAAADAAAAAgAAAAQAAAAFAAAABgAAAAUAAAAHAAAABgAAAAgAAAAJAAAACgAAAAkAAAALAAAACgAAAAwAAAANAAAADgAAAA0AAAAPAAAADgAAABAAAAARAAAAEgAAABEAAAATAAAAEgAAABQAAAAVAAAAFgAAABUAAAAXAAAAFgAAABgAAAAZAAAAGgAAABkAAAAbAAAAGgAAABwAAAAdAAAAHgAAAB0AAAAfAAAAHgAAACAAAAAhAAAAIgAAACEAAAAjAAAAIgAAACQAAAAlAAAAJgAAACUAAAAnAAAAJgAAACgAAAApAAAAKgAAACkAAAArAAAAKgAAACwAAAAtAAAALgAAAC0AAAAvAAAALgAAADAAAAAxAAAAMgAAADEAAAAzAAAAMgAAADQAAAA1AAAANgAAADUAAAA3AAAANgAAADgAAAA5AAAAOgAAADkAAAA7AAAAOgAAADwAAAA9AAAAPgAAAD0AAAA/AAAAPgAAAEAAAABBAAAAQgAAAEEAAABDAAAAQgAAAEQAAABFAAAARgAAAEUAAABHAAAARgAAAEgAAABJAAAASgAAAEkAAABLAAAASgAAAEwAAABNAAAATgAAAE0AAABPAAAATgAAAFAAAABRAAAAUgAAAFEAAABTAAAAUgAAAFQAAABVAAAAVgAAAFUAAABXAAAAVgAAAFgAAABZAAAAWgAAAFkAAABbAAAAWgAAAFwAAABdAAAAXgAAAF0AAABfAAAAXgAAAGAAAABhAAAAYgAAAGEAAABjAAAAYgAAAGQAAABlAAAAZgAAAGUAAABnAAAAZgAAAGgAAABpAAAAagAAAGkAAABrAAAAagAAAGwAAABtAAAAbgAAAG0AAABvAAAAbgAAAHAAAABxAAAAcgAAAHEAAABzAAAAcgAAAHQAAAB1AAAAdgAAAHUAAAB3AAAAdgAAAA=="
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.06
+   },
+   "parts": [
+    {
+     "name": "object / wood",
+     "color": "#735233",
+     "material": "wood",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / foam",
+     "color": "#ebebe6",
+     "material": "fabric",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / fabric",
+     "color": "#667399",
+     "material": "fabric",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 40,
+   "shape": {
+    "min": [
+     -0.800000011920929,
+     0,
+     -1.024999976158142
+    ],
+    "max": [
+     0.800000011920929,
+     0.949999988079071,
+     1.024999976158142
+    ],
+    "size": [
+     1.600000023841858,
+     0.9499999940395356,
+     2.049999952316284
+    ],
+    "cell": 0.06,
+    "origin": [
+     -0.8099999999999999,
+     -0.00500000596046446,
+     -1.05
+    ],
+    "n": [
+     27,
+     16,
+     35
+    ],
+    "cells": "gggBUQICABcDBAAXA4kBAKIBAVECAgAXAwQAFwOJAQCiAQFRAgIAFwMEABcDiQEAogEBUQICABcDBAAXA4kBAKIBAVECAgAXAwQAFwOJAQCiAQFRAgIAFwMEABcDiQEAogEBUQK9AQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAA==",
+    "count": 9861,
+    "hull": [
+     [
+      0,
+      0,
+      -1,
+      1.025
+     ],
+     [
+      1,
+      0,
+      0,
+      0.8
+     ],
+     [
+      -1,
+      0,
+      0,
+      0.8
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      1.025
+     ],
+     [
+      0,
+      0.10653,
+      0.99431,
+      1.05113
+     ],
+     [
+      -0.98809,
+      0.14627,
+      0.04778,
+      0.88333
+     ],
+     [
+      0,
+      0.98264,
+      0.1855,
+      0.75451
+     ],
+     [
+      0,
+      1,
+      0,
+      0.95
+     ],
+     [
+      0.98809,
+      0.14627,
+      0.04778,
+      0.88333
+     ]
+    ],
+    "tris": 60
+   },
+   "thumb": null,
+   "category": "From the code: buildings and props",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "wood",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "foam",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "fabric",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Wood parts",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Foam parts",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Fabric parts",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [],
+   "pieces": [
+    {
+     "id": "piece-wood-parts",
+     "name": "Wood parts",
+     "regions": [
+      0
+     ],
+     "material": "wood",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": [
+      "furniture",
+      "bed"
+     ]
+    },
+    {
+     "id": "piece-foam-parts",
+     "name": "Foam parts",
+     "regions": [
+      1
+     ],
+     "material": "fabric",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": [
+      "furniture",
+      "bed"
+     ]
+    },
+    {
+     "id": "piece-fabric-parts",
+     "name": "Fabric parts",
+     "regions": [
+      2
+     ],
+     "material": "fabric",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": [
+      "furniture",
+      "bed"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -45,33 +45,54 @@
      "name": "object / Hull",
      "color": "#7b5230",
      "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Deck",
      "color": "#b08a5a",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Oars",
      "color": "#b58b5e",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "handle",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -676,6 +697,88 @@
     ]
    },
    "kind": "vehicle",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Hull",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Deck",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Oars",
+      "phys": {
+       "role": "handle",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "boat",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 1.4,
+     "length": 4.3,
+     "width": 1.45,
+     "body": [
+      -0.063,
+      0.4,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "oars",
+       "label": "Oars (sweep)",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0.138,
+        0.68,
+        0
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -0.45,
+       "max": 0.45,
+       "parts": [
+        "Oars"
+       ]
+      }
+     ]
+    }
+   },
    "physics": {
     "environment": "sea",
     "gravity": 1,
@@ -713,9 +816,13 @@
      "material": "oak",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "vehicle body"
@@ -730,9 +837,13 @@
      "material": "pine",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -745,9 +856,13 @@
      "material": "pine",
      "phys": {
       "role": "handle",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"

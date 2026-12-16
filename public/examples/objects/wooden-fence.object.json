@@ -44,22 +44,36 @@
      "name": "object / Posts",
      "color": "#7a5a39",
      "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Rails",
      "color": "#94714a",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -218,6 +232,37 @@
    },
    "rev": 1,
    "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Posts",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rails",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
    "physics": {
     "environment": "land",
     "gravity": 1,
@@ -274,9 +319,13 @@
      "material": "oak",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -289,9 +338,13 @@
      "material": "pine",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     }

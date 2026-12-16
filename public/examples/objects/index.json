@@ -4,9 +4,10 @@
  "kind": "object",
  "categories": [
   "Designed",
+  "Kit (gear, garments, helmets, weapons)",
   "From the intro movie (rigged)",
-  "From the code: vehicles",
   "From the code: creatures",
+  "From the code: vehicles",
   "From the code: buildings and props"
  ],
  "items": [
@@ -62,7 +63,655 @@
    "thumbnail": "objects/door.svg",
    "file": "objects/door.object.json",
    "summary": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it…",
-   "bytes": 14891
+   "bytes": 15884
+  },
+  {
+   "id": "short-sword",
+   "title": "Short sword",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/short-sword.svg",
+   "file": "objects/short-sword.object.json",
+   "summary": "Gear as an object of pieces: Blade, Blade tip, Crossguard, Grip and Pommel (each with its material and hit physics); a hand weapon an agent holds, carries on his hip or in the other hand.",
+   "bytes": 63913
+  },
+  {
+   "id": "longsword",
+   "title": "Longsword",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/longsword.svg",
+   "file": "objects/longsword.object.json",
+   "summary": "A two-handed longsword as an object of pieces: Blade, Blade tip, Crossguard, Grip and Pommel. The hand-and-a-half sword of HAND_WEAPONS.",
+   "bytes": 63481
+  },
+  {
+   "id": "dagger",
+   "title": "Dagger",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/dagger.svg",
+   "file": "objects/dagger.object.json",
+   "summary": "A fighting knife as an object of pieces: Blade, Blade tip, Crossguard, Grip and Pommel; thrown or held in the offhand.",
+   "bytes": 65545
+  },
+  {
+   "id": "katana",
+   "title": "Katana",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/katana.svg",
+   "file": "objects/katana.object.json",
+   "summary": "A katana as an object of pieces: a curved Blade in three pieces, Tsuba, Grip and Pommel; the companion wakizashi is a second hand weapon (DUAL_PAIRS).",
+   "bytes": 68290
+  },
+  {
+   "id": "sword-grip",
+   "title": "Sword grip",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/sword-grip.svg",
+   "file": "objects/sword-grip.object.json",
+   "summary": "A sword or dagger grip as its own piece object: a wrapped Grip (Capsule) you can absorb into any sword (objects/pieces.js absorbObject pattern); its material decides what its leather does in fire…",
+   "bytes": 17574
+  },
+  {
+   "id": "spear",
+   "title": "Spear",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/spear.svg",
+   "file": "objects/spear.object.json",
+   "summary": "A spear as an object of pieces: Spearhead, Socket, Shaft and Butt cap; a thrown or two-handed polearm. The banner spear adds a Banner piece in these pieces (cloth).",
+   "bytes": 39210
+  },
+  {
+   "id": "halberd",
+   "title": "Halberd",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/halberd.svg",
+   "file": "objects/halberd.object.json",
+   "summary": "A halberd as an object of pieces: Axe blade, Spike, Beak, Shaft and Butt cap: axe, spike and hook on one haft.",
+   "bytes": 42999
+  },
+  {
+   "id": "hand-axe",
+   "title": "Hand axe",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/hand-axe.svg",
+   "file": "objects/hand-axe.object.json",
+   "summary": "A hand axe (hatchet) as an object of pieces: Axe bit, Axe eye, Poll and Haft; a dual-wielded, throwable hand weapon.",
+   "bytes": 33460
+  },
+  {
+   "id": "flanged-mace",
+   "title": "Flanged mace",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/flanged-mace.svg",
+   "file": "objects/flanged-mace.object.json",
+   "summary": "A flanged mace as an object of pieces: Mace head, Mace cap and Haft; a blunt one-handed weapon.",
+   "bytes": 47382
+  },
+  {
+   "id": "bow",
+   "title": "Bow",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/bow.svg",
+   "file": "objects/bow.object.json",
+   "summary": "A bow as an object of pieces: two Bow limbs, a Grip and a Bowstring; arrows fly from it (HAND_WEAPONS bow).",
+   "bytes": 46809
+  },
+  {
+   "id": "rifle",
+   "title": "Rifle",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/rifle.svg",
+   "file": "objects/rifle.object.json",
+   "summary": "Gear as an object of pieces: the stock, the barrel and the magazine (each with its material and hit physics); it can be rigged as a piece of a figure (hand).",
+   "bytes": 25992
+  },
+  {
+   "id": "pistol",
+   "title": "Pistol",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/pistol.svg",
+   "file": "objects/pistol.object.json",
+   "summary": "A 9 mm pistol as an object of pieces: Slide, Frame, Grip and Magazine; a one-handed firearm.",
+   "bytes": 29755
+  },
+  {
+   "id": "crossbow",
+   "title": "Crossbow",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/crossbow.svg",
+   "file": "objects/crossbow.object.json",
+   "summary": "A crossbow as an object of pieces: Prod, Tiller, Stirrup and Bolt groove; it shoots bolts.",
+   "bytes": 29419
+  },
+  {
+   "id": "shuriken-throwing-star",
+   "title": "Shuriken (throwing star)",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/shuriken-throwing-star.svg",
+   "file": "objects/shuriken-throwing-star.object.json",
+   "summary": "A shuriken as an object of pieces: four Shuriken points round a hub, with a hole in the middle; thrown again and again by a ninja (HAND_WEAPONS shuriken).",
+   "bytes": 44952
+  },
+  {
+   "id": "round-shield",
+   "title": "Round shield",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/round-shield.svg",
+   "file": "objects/round-shield.object.json",
+   "summary": "A Viking round shield as an object of pieces: Shield face, Rim, Boss, Grip and Plank pieces (wood, iron-rimmed). Held before its man: SHIELD_KINDS round.",
+   "bytes": 81261
+  },
+  {
+   "id": "heater-shield",
+   "title": "Heater shield",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/heater-shield.svg",
+   "file": "objects/heater-shield.object.json",
+   "summary": "A knight’s heater shield as an object of pieces, with a painted Cross (fabric) over its wooden face.",
+   "bytes": 39745
+  },
+  {
+   "id": "tower-shield",
+   "title": "Tower shield",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/tower-shield.svg",
+   "file": "objects/tower-shield.object.json",
+   "summary": "A pavise tower shield as an object of pieces: a tall Shield face, Rim, Grip and Plank pieces; it covers nearly all of its man (cover 0.85).",
+   "bytes": 66259
+  },
+  {
+   "id": "buckler",
+   "title": "Buckler",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/buckler.svg",
+   "file": "objects/buckler.object.json",
+   "summary": "A steel buckler as an object of pieces: Shield face, Rim and a large Boss; a fist shield that blocks cuts.",
+   "bytes": 59378
+  },
+  {
+   "id": "riot-shield",
+   "title": "Riot shield",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/riot-shield.svg",
+   "file": "objects/riot-shield.object.json",
+   "summary": "A clear riot shield as an object of pieces: a polycarbonate Shield face (glass role: it crazes, never bends), Rim and Grip.",
+   "bytes": 29991
+  },
+  {
+   "id": "kite-shield",
+   "title": "Kite shield",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/kite-shield.svg",
+   "file": "objects/kite-shield.object.json",
+   "summary": "A Norman kite shield as an object of pieces: a tall Shield face narrowing to a point, with a Boss.",
+   "bytes": 29470
+  },
+  {
+   "id": "scutum",
+   "title": "Scutum",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/scutum.svg",
+   "file": "objects/scutum.object.json",
+   "summary": "A legionary’s scutum as an object of pieces: a curved Shield face in four pieces, Rim, Boss and Grip.",
+   "bytes": 57541
+  },
+  {
+   "id": "aspis",
+   "title": "Aspis",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/aspis.svg",
+   "file": "objects/aspis.object.json",
+   "summary": "A hoplite’s aspis as an object of pieces: a broad bronze Shield face, Rim, Boss and Grip.",
+   "bytes": 43571
+  },
+  {
+   "id": "military-helmet",
+   "title": "Military helmet",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/military-helmet.svg",
+   "file": "objects/military-helmet.object.json",
+   "summary": "A modern steel helmet as an object of pieces: Dome, Brim and a Chin strap on each side. It hides his hair and stops most cuts, arrows and pistol rounds (HEADGEAR military).",
+   "bytes": 51399
+  },
+  {
+   "id": "knight-s-great-helm",
+   "title": "Knight’s great helm",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/knight-s-great-helm.svg",
+   "file": "objects/knight-s-great-helm.object.json",
+   "summary": "A knight’s great helm as an object of pieces: Helm, Sight slit, Cross slit and a cloth Crest. It stops nearly every cut but leaves him half his view.",
+   "bytes": 38536
+  },
+  {
+   "id": "nasal-helm",
+   "title": "Nasal helm",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/nasal-helm.svg",
+   "file": "objects/nasal-helm.object.json",
+   "summary": "A conical nasal helm as an object of pieces: Dome, Skirt and a Nasal bar down the face.",
+   "bytes": 33037
+  },
+  {
+   "id": "cap",
+   "title": "Cap",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/cap.svg",
+   "file": "objects/cap.object.json",
+   "summary": "A peaked cap as an object of pieces: Crown, Peak and Band (cloth, no protection).",
+   "bytes": 41993
+  },
+  {
+   "id": "felt-hat",
+   "title": "Felt hat",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/felt-hat.svg",
+   "file": "objects/felt-hat.object.json",
+   "summary": "A brimmed felt hat as an object of pieces: Crown, Brim and Band.",
+   "bytes": 34859
+  },
+  {
+   "id": "hood",
+   "title": "Hood",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/hood.svg",
+   "file": "objects/hood.object.json",
+   "summary": "A hood as an object of pieces: a cloth Hood and Capelet; it hides his hair.",
+   "bytes": 39537
+  },
+  {
+   "id": "gas-mask",
+   "title": "Gas mask",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/gas-mask.svg",
+   "file": "objects/gas-mask.object.json",
+   "summary": "A gas mask as an object of pieces: Mask, two Filters and a Lens; facegear that leaves him ¾ of his view.",
+   "bytes": 56344
+  },
+  {
+   "id": "ritual-mask",
+   "title": "Ritual mask",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/ritual-mask.svg",
+   "file": "objects/ritual-mask.object.json",
+   "summary": "A carved wooden ritual mask as an object of pieces: Mask, Eye slit and Mouth slit; it hides his face.",
+   "bytes": 48355
+  },
+  {
+   "id": "gambeson",
+   "title": "Gambeson",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/gambeson.svg",
+   "file": "objects/gambeson.object.json",
+   "summary": "A quilted gambeson as an object of pieces: a padded torso and two sleeves (cloth). Under everything else: it stops cuts and arrows, not bullets.",
+   "bytes": 50356
+  },
+  {
+   "id": "mail",
+   "title": "Mail",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/mail.svg",
+   "file": "objects/mail.object.json",
+   "summary": "A mail hauberk as an object of pieces: Mail torso, a Mail skirt and sleeves of steel rings. It stops cuts and arrows; a spear point slips some rings.",
+   "bytes": 52041
+  },
+  {
+   "id": "lamellar",
+   "title": "Lamellar",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/lamellar.svg",
+   "file": "objects/lamellar.object.json",
+   "summary": "Lamellar armour as an object of pieces: rows of Lamellar plates laced over a Torso lining. Strong against arrows and cuts.",
+   "bytes": 207215
+  },
+  {
+   "id": "breastplate",
+   "title": "Breastplate",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/breastplate.svg",
+   "file": "objects/breastplate.object.json",
+   "summary": "A breastplate and backplate as an object of pieces: Breastplate, Backplate and a Fauld of steel. Plate over mail over a gambeson.",
+   "bytes": 58812
+  },
+  {
+   "id": "plate-arms",
+   "title": "Plate arms",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/plate-arms.svg",
+   "file": "objects/plate-arms.object.json",
+   "summary": "Plate arms as an object of pieces: Pauldrons, Vambraces and Gauntlets for both arms.",
+   "bytes": 72410
+  },
+  {
+   "id": "plate-legs",
+   "title": "Plate legs",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/plate-legs.svg",
+   "file": "objects/plate-legs.object.json",
+   "summary": "Plate legs as an object of pieces: Cuisses, Greaves and Sabatons for both legs.",
+   "bytes": 48959
+  },
+  {
+   "id": "cloak",
+   "title": "Cloak",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/cloak.svg",
+   "file": "objects/cloak.object.json",
+   "summary": "A hooded cloak as an object of pieces: a Hood and a Cloth body hanging behind (cloth body type: it flutters).",
+   "bytes": 33689
+  },
+  {
+   "id": "mantle",
+   "title": "Mantle",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/mantle.svg",
+   "file": "objects/mantle.object.json",
+   "summary": "A mantle as an object of pieces: a short cape over the shoulders and its collar.",
+   "bytes": 19933
+  },
+  {
+   "id": "surcoat",
+   "title": "Surcoat",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/surcoat.svg",
+   "file": "objects/surcoat.object.json",
+   "summary": "A surcoat as an object of pieces: a sleeveless cloth Surcoat over the armour, with a skirt.",
+   "bytes": 34986
+  },
+  {
+   "id": "tabard",
+   "title": "Tabard",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/tabard.svg",
+   "file": "objects/tabard.object.json",
+   "summary": "A tabard as an object of pieces: Tabard front and back panels, open at the sides.",
+   "bytes": 15675
+  },
+  {
+   "id": "tunic",
+   "title": "Tunic",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/tunic.svg",
+   "file": "objects/tunic.object.json",
+   "summary": "A garment as an object of pieces: the cloth body and the belt (cloth flaps in the wind as the physics of a garment part).",
+   "bytes": 25935
+  },
+  {
+   "id": "shirt",
+   "title": "Shirt",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/shirt.svg",
+   "file": "objects/shirt.object.json",
+   "summary": "A shirt as an object of pieces: a Cloth body and two Sleeves.",
+   "bytes": 34637
+  },
+  {
+   "id": "trousers",
+   "title": "Trousers",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/trousers.svg",
+   "file": "objects/trousers.object.json",
+   "summary": "Trousers as an object of pieces: two Trouser legs and a Waistband.",
+   "bytes": 27915
+  },
+  {
+   "id": "dress",
+   "title": "Dress",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/dress.svg",
+   "file": "objects/dress.object.json",
+   "summary": "A dress as an object of pieces: a Bodice and a flaring Skirt (cloth, fluttering).",
+   "bytes": 24418
+  },
+  {
+   "id": "boots",
+   "title": "Boots",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/boots.svg",
+   "file": "objects/boots.object.json",
+   "summary": "Combat boots as an object of pieces: Boot leg, Boot foot and Sole for each foot; the sole is soft rubber.",
+   "bytes": 51741
+  },
+  {
+   "id": "sandals",
+   "title": "Sandals",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/sandals.svg",
+   "file": "objects/sandals.object.json",
+   "summary": "Sandals as an object of pieces: a wooden Sole and a Strap for each foot; quiet and light (FOOTWEAR sandals).",
+   "bytes": 25914
+  },
+  {
+   "id": "gloves",
+   "title": "Gloves",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/gloves.svg",
+   "file": "objects/gloves.object.json",
+   "summary": "Gloves as an object of pieces: a Palm and a Cuff for each hand.",
+   "bytes": 30917
+  },
+  {
+   "id": "scarf",
+   "title": "Scarf",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/scarf.svg",
+   "file": "objects/scarf.object.json",
+   "summary": "A scarf as an object of pieces: a Neck loop and a hanging Scarf end (cloth).",
+   "bytes": 20324
+  },
+  {
+   "id": "belt-with-pouches",
+   "title": "Belt with pouches",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/belt-with-pouches.svg",
+   "file": "objects/belt-with-pouches.object.json",
+   "summary": "A belt with its buckle and two pouches as an object of pieces: Belt, Buckle and Pouch ×2.",
+   "bytes": 31649
+  },
+  {
+   "id": "climbing-harness",
+   "title": "Climbing harness",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/climbing-harness.svg",
+   "file": "objects/climbing-harness.object.json",
+   "summary": "A climbing harness as an object of pieces: Waist strap, two Leg loops and a Buckle ring.",
+   "bytes": 31942
+  },
+  {
+   "id": "hammer",
+   "title": "Hammer",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/hammer.svg",
+   "file": "objects/hammer.object.json",
+   "summary": "Hammer as an object of pieces (TOOLS hammer: build).",
+   "bytes": 19492
+  },
+  {
+   "id": "pickaxe",
+   "title": "Pickaxe",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/pickaxe.svg",
+   "file": "objects/pickaxe.object.json",
+   "summary": "Pickaxe as an object of pieces (TOOLS pickaxe: dig).",
+   "bytes": 27459
+  },
+  {
+   "id": "shovel",
+   "title": "Shovel",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/shovel.svg",
+   "file": "objects/shovel.object.json",
+   "summary": "Shovel as an object of pieces (TOOLS shovel: dig).",
+   "bytes": 35630
+  },
+  {
+   "id": "crowbar",
+   "title": "Crowbar",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/crowbar.svg",
+   "file": "objects/crowbar.object.json",
+   "summary": "Crowbar (a pry bar) as an object of pieces (TOOLS crowbar: pry).",
+   "bytes": 15689
+  },
+  {
+   "id": "lantern",
+   "title": "Lantern",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/lantern.svg",
+   "file": "objects/lantern.object.json",
+   "summary": "Lantern (oil) as an object of pieces (TOOLS lantern: light). Its Light piece is a light (rig/pieceLights.js).",
+   "bytes": 48849
+  },
+  {
+   "id": "torch",
+   "title": "Torch",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/torch.svg",
+   "file": "objects/torch.object.json",
+   "summary": "Torch (a burning brand) as an object of pieces (TOOLS torch: light). Its Light piece is a light (rig/pieceLights.js).",
+   "bytes": 27544
+  },
+  {
+   "id": "rope-coil",
+   "title": "Rope coil",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/rope-coil.svg",
+   "file": "objects/rope-coil.object.json",
+   "summary": "Rope coil (30 m) as an object of pieces (TOOLS rope: rope).",
+   "bytes": 37793
+  },
+  {
+   "id": "water-flask",
+   "title": "Water flask",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/water-flask.svg",
+   "file": "objects/water-flask.object.json",
+   "summary": "Water flask (1 l) as an object of pieces (TOOLS flask: water).",
+   "bytes": 47095
+  },
+  {
+   "id": "pouch",
+   "title": "Pouch",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/pouch.svg",
+   "file": "objects/pouch.object.json",
+   "summary": "Pouch as an object of pieces (TOOLS pouch: carry).",
+   "bytes": 33143
+  },
+  {
+   "id": "radio",
+   "title": "Radio",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/radio.svg",
+   "file": "objects/radio.object.json",
+   "summary": "Radio (handheld) as an object of pieces (TOOLS radio: radio).",
+   "bytes": 25462
+  },
+  {
+   "id": "wand",
+   "title": "Wand",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/wand.svg",
+   "file": "objects/wand.object.json",
+   "summary": "A magician’s wand as an object of pieces: a Wand shaft and a Crystal. It gives his spells focus (ai/magic.js).",
+   "bytes": 36327
+  },
+  {
+   "id": "staff",
+   "title": "Staff",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/staff.svg",
+   "file": "objects/staff.object.json",
+   "summary": "A magician’s staff as an object of pieces: Staff shaft, a glowing Stone and its band.",
+   "bytes": 44098
+  },
+  {
+   "id": "scabbard",
+   "title": "Scabbard",
+   "category": "Kit (gear, garments, helmets, weapons)",
+   "thumbnail": "objects/scabbard.svg",
+   "file": "objects/scabbard.object.json",
+   "summary": "A blade’s scabbard as an object of pieces: Scabbard and Throat; a sheathed sword rides in it on the hip, back or thigh (gear.sheath).",
+   "bytes": 15865
+  },
+  {
+   "id": "street-lamp",
+   "title": "Street lamp",
+   "category": "Designed",
+   "thumbnail": "objects/street-lamp.svg",
+   "file": "objects/street-lamp.object.json",
+   "summary": "A street lamp with a lamp piece that is a light: Post, Hood and Light. Its rig (rig/pieceLights.js lightRigDef): the Light can switch on/off, pulse, flicker, change colour and warm glow, and piece…",
+   "bytes": 22803
+  },
+  {
+   "id": "traffic-light",
+   "title": "Traffic light",
+   "category": "Designed",
+   "thumbnail": "objects/traffic-light.svg",
+   "file": "objects/traffic-light.object.json",
+   "summary": "A traffic light whose three lamps are light pieces: Pole, Housing, Red Light, Amber Light, Green Light. Light clips (rig/pieceLights.js): pulse, redAlert, colourCycle, beacon, switchOn/off, dim;…",
+   "bytes": 35856
+  },
+  {
+   "id": "castle-gate",
+   "title": "Castle gate",
+   "category": "Designed",
+   "thumbnail": "objects/castle-gate.svg",
+   "file": "objects/castle-gate.object.json",
+   "summary": "A large castle gate of two wooden leaves and a handle, plus a wooden beam. Its rig (rig/doors.js castleGate): 2 agents push it; they can put the beam across (holding it shut) and take it off;…",
+   "bytes": 29323
+  },
+  {
+   "id": "castle-drawbridge",
+   "title": "Castle drawbridge",
+   "category": "Designed",
+   "thumbnail": "objects/castle-drawbridge.svg",
+   "file": "objects/castle-drawbridge.object.json",
+   "summary": "A wooden drawbridge deck on chains with pulleys and a winch. Its rig (rig/doors.js drawbridge): the winch turns, the chains and pulleys move, the deck lowers; pieces Deck, Chain L, Chain R, Pulley,…",
+   "bytes": 40118
+  },
+  {
+   "id": "castle-iron-fence-portcullis",
+   "title": "Castle iron fence (portcullis)",
+   "category": "Designed",
+   "thumbnail": "objects/castle-iron-fence-portcullis.svg",
+   "file": "objects/castle-iron-fence-portcullis.object.json",
+   "summary": "A lowering iron fence on chains, with a winch and pulley. Its rig (rig/doors.js portcullis): the winch turns, the chains move, the fence rises and falls; pieces Fence, Chain L, Chain R, Winch, Pulley.",
+   "bytes": 39746
+  },
+  {
+   "id": "modern-glass-door",
+   "title": "Modern glass door",
+   "category": "Designed",
+   "thumbnail": "objects/modern-glass-door.svg",
+   "file": "objects/modern-glass-door.object.json",
+   "summary": "A modern glass door in a frame: glass leaf on hinges, a handle and a keylock. Its rig (rig/doors.js glassDoor): locked, it needs brass-key; unlock, then the handle turns and the leaf swings on its…",
+   "bytes": 31112
+  },
+  {
+   "id": "sliding-building-door",
+   "title": "Sliding building door",
+   "category": "Designed",
+   "thumbnail": "objects/sliding-building-door.svg",
+   "file": "objects/sliding-building-door.object.json",
+   "summary": "A building door with two sliding panels in a frame. Its rig (rig/doors.js slidingDoor): the panels slide sideways on E or when someone walks up; pieces Frame, Panel L, Panel R, Handle.",
+   "bytes": 28975
+  },
+  {
+   "id": "health-crate",
+   "title": "Health crate",
+   "category": "Designed",
+   "thumbnail": "objects/health-crate.svg",
+   "file": "objects/health-crate.object.json",
+   "summary": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and…",
+   "bytes": 15967
+  },
+  {
+   "id": "power-cell",
+   "title": "Power cell",
+   "category": "Designed",
+   "thumbnail": "objects/power-cell.svg",
+   "file": "objects/power-cell.object.json",
+   "summary": "A power upgrade pickup: pieces Cell and Cap. Its rig event (public/examples/rigs/power-up.rig.json): on E the agent uses it, the cell disappears and its power goes up by 15 (capped by maxPower).",
+   "bytes": 22335
   },
   {
    "id": "kraken",
@@ -71,7 +720,16 @@
    "thumbnail": "objects/kraken.svg",
    "file": "objects/kraken.object.json",
    "summary": "The intro movie’s kraken (sim/kraken.js, render/kraken.js): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its tip), its head and mantle;…",
-   "bytes": 284131
+   "bytes": 289713
+  },
+  {
+   "id": "ship-generic-frigate-hull",
+   "title": "Ship (generic frigate hull)",
+   "category": "From the intro movie (rigged)",
+   "thumbnail": "objects/ship-generic-frigate-hull.svg",
+   "file": "objects/ship-generic-frigate-hull.object.json",
+   "summary": "The ship object (objects/shipObject.js shipMesh) baked as one ship made from the frigate layout: hull banded copper, wales, ochre strake and bulwarks; masts, yards and sails (a mast’s square sails…",
+   "bytes": 533961
   },
   {
    "id": "frigate",
@@ -80,7 +738,7 @@
    "thumbnail": "objects/frigate.svg",
    "file": "objects/frigate.object.json",
    "summary": "The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards…",
-   "bytes": 505746
+   "bytes": 532082
   },
   {
    "id": "pirate-frigate",
@@ -89,7 +747,34 @@
    "thumbnail": "objects/pirate-frigate.svg",
    "file": "objects/pirate-frigate.object.json",
    "summary": "The pirate of the intro movie: the same frigate under the black flag (src/ship/nations.js), rigged as ours is (her rudder, wheel, capstan, yards, gaff and guns on pivots).",
-   "bytes": 505741
+   "bytes": 532083
+  },
+  {
+   "id": "dog-feelings",
+   "title": "Dog (feelings)",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/dog-feelings.svg",
+   "file": "objects/dog-feelings.object.json",
+   "summary": "A dog of pieces: ears, eyes, pupils, eyelids, brows, jaw, mouth, hair and tail. Its feelings are piece animations (rig/pieceAnim.js): angry and growling with hair up, cautious with ears up…",
+   "bytes": 89946
+  },
+  {
+   "id": "human-face-feelings",
+   "title": "Human face (feelings)",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/human-face-feelings.svg",
+   "file": "objects/human-face-feelings.object.json",
+   "summary": "A human face of pieces (with a right arm to wave): brows, eyelids, pupils, jaw, mouth and hair. Its feelings are piece animations: happy, angry, sad, surprised and waving.",
+   "bytes": 88231
+  },
+  {
+   "id": "car",
+   "title": "Car",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/car.svg",
+   "file": "objects/car.object.json",
+   "summary": "The plain car in code baked as an object: body, doors, trunk (lid and box), glass and wheels as pieces; its four wheels on pivots; hit zones. Its rig events (public/examples/rigs/vehicle.rig.json):…",
+   "bytes": 89015
   },
   {
    "id": "main-battle-tank",
@@ -98,7 +783,7 @@
    "thumbnail": "objects/main-battle-tank.svg",
    "file": "objects/main-battle-tank.object.json",
    "summary": "The tank in code (models/tank.js) baked as an object: armoured hull and tracks, its turret and gun on pivots, and hit zones for the hull, tracks, turret and gun.",
-   "bytes": 58387
+   "bytes": 61268
   },
   {
    "id": "helicopter",
@@ -107,7 +792,7 @@
    "thumbnail": "objects/helicopter.svg",
    "file": "objects/helicopter.object.json",
    "summary": "The helicopter in code (models/helicopter.js) baked as an object: fuselage, glass, tail, skids, and main and tail rotors on pivots that turn.",
-   "bytes": 55714
+   "bytes": 59617
   },
   {
    "id": "fighter-jet",
@@ -116,7 +801,7 @@
    "thumbnail": "objects/fighter-jet.svg",
    "file": "objects/fighter-jet.object.json",
    "summary": "The fighter jet in code (models/jetFlight.js) baked as an object: fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones.",
-   "bytes": 55832
+   "bytes": 59613
   },
   {
    "id": "rowing-boat",
@@ -125,7 +810,7 @@
    "thumbnail": "objects/rowing-boat.svg",
    "file": "objects/rowing-boat.object.json",
    "summary": "The rowing boat’s hull (sim/buoyancy.js rowBoatHull) baked as an object: hull, deck, thwarts and oars, the oars on a pivot; it floats (buoyancy 1).",
-   "bytes": 55442
+   "bytes": 57483
   },
   {
    "id": "motor-boat",
@@ -134,7 +819,7 @@
    "thumbnail": "objects/motor-boat.svg",
    "file": "objects/motor-boat.object.json",
    "summary": "A motor boat from the same hull with cabin, windscreen and outboard motor on a steering pivot; floats.",
-   "bytes": 62411
+   "bytes": 65473
   },
   {
    "id": "sailing-dinghy",
@@ -143,7 +828,7 @@
    "thumbnail": "objects/sailing-dinghy.svg",
    "file": "objects/sailing-dinghy.object.json",
    "summary": "A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.",
-   "bytes": 59169
+   "bytes": 62490
   },
   {
    "id": "canoe",
@@ -152,7 +837,7 @@
    "thumbnail": "objects/canoe.svg",
    "file": "objects/canoe.object.json",
    "summary": "A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.",
-   "bytes": 55770
+   "bytes": 57813
   },
   {
    "id": "catapult",
@@ -161,7 +846,7 @@
    "thumbnail": "objects/catapult.svg",
    "file": "objects/catapult.object.json",
    "summary": "The catapult in code (models/catapult.js) baked as an object: timber frame, wheels, throwing arm, bucket and rope; wheels and arm on pivots, with hit zones.",
-   "bytes": 42025
+   "bytes": 45370
   },
   {
    "id": "horse",
@@ -170,7 +855,7 @@
    "thumbnail": "objects/horse.svg",
    "file": "objects/horse.object.json",
    "summary": "The horse of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 47068
+   "bytes": 51633
   },
   {
    "id": "red-deer",
@@ -179,7 +864,7 @@
    "thumbnail": "objects/red-deer.svg",
    "file": "objects/red-deer.object.json",
    "summary": "The deer of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 52946
+   "bytes": 57502
   },
   {
    "id": "cow",
@@ -188,7 +873,7 @@
    "thumbnail": "objects/cow.svg",
    "file": "objects/cow.object.json",
    "summary": "The cattle of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 49467
+   "bytes": 54027
   },
   {
    "id": "sheep",
@@ -197,7 +882,7 @@
    "thumbnail": "objects/sheep.svg",
    "file": "objects/sheep.object.json",
    "summary": "The sheep of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 66705
+   "bytes": 71259
   },
   {
    "id": "wild-boar",
@@ -206,7 +891,7 @@
    "thumbnail": "objects/wild-boar.svg",
    "file": "objects/wild-boar.object.json",
    "summary": "The boar of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 47944
+   "bytes": 52506
   },
   {
    "id": "red-fox",
@@ -215,7 +900,7 @@
    "thumbnail": "objects/red-fox.svg",
    "file": "objects/red-fox.object.json",
    "summary": "The fox of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 63334
+   "bytes": 67889
   },
   {
    "id": "elephant",
@@ -224,7 +909,7 @@
    "thumbnail": "objects/elephant.svg",
    "file": "objects/elephant.object.json",
    "summary": "The elephant of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 71240
+   "bytes": 75800
   },
   {
    "id": "crow",
@@ -233,7 +918,7 @@
    "thumbnail": "objects/crow.svg",
    "file": "objects/crow.object.json",
    "summary": "The crow of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
-   "bytes": 39217
+   "bytes": 43656
   },
   {
    "id": "gull",
@@ -242,7 +927,7 @@
    "thumbnail": "objects/gull.svg",
    "file": "objects/gull.object.json",
    "summary": "The gull of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
-   "bytes": 38624
+   "bytes": 43048
   },
   {
    "id": "pigeon",
@@ -251,7 +936,7 @@
    "thumbnail": "objects/pigeon.svg",
    "file": "objects/pigeon.object.json",
    "summary": "The pigeon of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
-   "bytes": 39031
+   "bytes": 43457
   },
   {
    "id": "buzzard",
@@ -260,7 +945,7 @@
    "thumbnail": "objects/buzzard.svg",
    "file": "objects/buzzard.object.json",
    "summary": "The buzzard of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
-   "bytes": 38708
+   "bytes": 43143
   },
   {
    "id": "golden-eagle",
@@ -269,7 +954,7 @@
    "thumbnail": "objects/golden-eagle.svg",
    "file": "objects/golden-eagle.object.json",
    "summary": "The eagle of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.",
-   "bytes": 38358
+   "bytes": 42777
   },
   {
    "id": "dragon",
@@ -278,7 +963,7 @@
    "thumbnail": "objects/dragon.svg",
    "file": "objects/dragon.object.json",
    "summary": "The dragon in code (models/dragon.js, render/dragon.js) baked as an object: body, neck, head, spread wings, three tail segments and legs; neck, head, wings and tail on pivots, part physics and hit…",
-   "bytes": 77615
+   "bytes": 84614
   },
   {
    "id": "phoenix",
@@ -287,7 +972,7 @@
    "thumbnail": "objects/phoenix.svg",
    "file": "objects/phoenix.object.json",
    "summary": "The phoenix in code (models/phoenixPerch.js) baked as an object: body, head, crest, spread wings, three tail feathers and legs, on pivots that flap and turn, with part physics and hit zones.",
-   "bytes": 69024
+   "bytes": 75754
   },
   {
    "id": "house",
@@ -296,7 +981,7 @@
    "thumbnail": "objects/house.svg",
    "file": "objects/house.object.json",
    "summary": "A timber-framed house in the manner of models/house.js: plaster walls, tiled gable roof, chimney, framed windows and a front door on a hinge pivot; walls, roof, door, windows, timber and floor as…",
-   "bytes": 38580
+   "bytes": 42543
   },
   {
    "id": "brazier",
@@ -305,7 +990,7 @@
    "thumbnail": "objects/brazier.svg",
    "file": "objects/brazier.object.json",
    "summary": "The iron brazier in code (models/brazier.js) baked as an object: bowl, coals and legs as pieces; the coals catch fire when hit.",
-   "bytes": 36064
+   "bytes": 37527
   },
   {
    "id": "wooden-fence",
@@ -314,7 +999,187 @@
    "thumbnail": "objects/wooden-fence.svg",
    "file": "objects/wooden-fence.object.json",
    "summary": "The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.",
-   "bytes": 25054
+   "bytes": 26045
+  },
+  {
+   "id": "brick-house",
+   "title": "Brick house",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/brick-house.svg",
+   "file": "objects/brick-house.object.json",
+   "summary": "A brick house in the manner of models/furnishedHouse.js baked as an object: brick walls, plaster skin, flat concrete roof, chimney, framed windows, hinged front door and kitchen units inside; every…",
+   "bytes": 74822
+  },
+  {
+   "id": "chair",
+   "title": "Chair",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/chair.svg",
+   "file": "objects/chair.object.json",
+   "summary": "The chair of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 11344
+  },
+  {
+   "id": "armchair",
+   "title": "Armchair",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/armchair.svg",
+   "file": "objects/armchair.object.json",
+   "summary": "The armchair of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 16663
+  },
+  {
+   "id": "sofa",
+   "title": "Sofa",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/sofa.svg",
+   "file": "objects/sofa.object.json",
+   "summary": "The sofa of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 15813
+  },
+  {
+   "id": "coffee-table",
+   "title": "Coffee table",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/coffee-table.svg",
+   "file": "objects/coffee-table.object.json",
+   "summary": "The coffee table of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 10344
+  },
+  {
+   "id": "dining-table",
+   "title": "Dining table",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/dining-table.svg",
+   "file": "objects/dining-table.object.json",
+   "summary": "The dining table of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 10315
+  },
+  {
+   "id": "desk",
+   "title": "Desk",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/desk.svg",
+   "file": "objects/desk.object.json",
+   "summary": "The desk of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 8947
+  },
+  {
+   "id": "wardrobe",
+   "title": "Wardrobe",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/wardrobe.svg",
+   "file": "objects/wardrobe.object.json",
+   "summary": "The wardrobe of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 9667
+  },
+  {
+   "id": "bookshelf",
+   "title": "Bookshelf",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/bookshelf.svg",
+   "file": "objects/bookshelf.object.json",
+   "summary": "The bookshelf of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 13046
+  },
+  {
+   "id": "bed",
+   "title": "Bed",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/bed.svg",
+   "file": "objects/bed.object.json",
+   "summary": "The bed of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+   "bytes": 13880
+  },
+  {
+   "id": "floor-lamp",
+   "title": "Floor lamp",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/floor-lamp.svg",
+   "file": "objects/floor-lamp.object.json",
+   "summary": "The floor lamp of models/furniturePieces.js baked as an object: its parts grouped by material into pieces, its bulb a light piece.",
+   "bytes": 21316
+  },
+  {
+   "id": "table-lamp",
+   "title": "Table lamp",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/table-lamp.svg",
+   "file": "objects/table-lamp.object.json",
+   "summary": "The table lamp of models/furniturePieces.js baked as an object: its parts grouped by material into pieces, its bulb a light piece.",
+   "bytes": 19028
+  },
+  {
+   "id": "train-station",
+   "title": "Train station",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/train-station.svg",
+   "file": "objects/train-station.object.json",
+   "summary": "The train station in code (render/rail.js, rail/plan.js) baked as an object, 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and…",
+   "bytes": 108227
+  },
+  {
+   "id": "traffic-signal",
+   "title": "Traffic signal",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/traffic-signal.svg",
+   "file": "objects/traffic-signal.object.json",
+   "summary": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.",
+   "bytes": 33561
+  },
+  {
+   "id": "torpedo",
+   "title": "Torpedo",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/torpedo.svg",
+   "file": "objects/torpedo.object.json",
+   "summary": "A torpedo as an object: warhead, body, fins, motor and propeller as pieces, its propeller on a pivot that turns; it floats (buoyancy 1). Warhead, body and motor hit zones.",
+   "bytes": 40810
+  },
+  {
+   "id": "couch",
+   "title": "Couch",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/couch.svg",
+   "file": "objects/couch.object.json",
+   "summary": "The couch of models/couch.js baked as an object: wooden frame and legs, foam upholstery (soft, burns), seat and back cushions, and a wool plaid over one arm; each a piece.",
+   "bytes": 27809
+  },
+  {
+   "id": "shipyard",
+   "title": "Shipyard",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/shipyard.svg",
+   "file": "objects/shipyard.object.json",
+   "summary": "The shipyard of models/docks.js and models/port.js baked as an object: quay and water, twin slipways, a timber shed, a crane whose jib slews on a pivot, stacked timber and barrels; quay, slipway,…",
+   "bytes": 47627
+  },
+  {
+   "id": "terminal",
+   "title": "Terminal",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/terminal.svg",
+   "file": "objects/terminal.object.json",
+   "summary": "A terminal hall baked as an object: the glazed hall and its roof, a control tower with its cab, desks, lit screens and a front door on a hinge pivot; hall, glazing, roof, tower, desks, screens and…",
+   "bytes": 36172
+  },
+  {
+   "id": "cenote",
+   "title": "Cenote",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/cenote.svg",
+   "file": "objects/cenote.object.json",
+   "summary": "The cenote of models/cenote.js baked as an object: a limestone rim and inner rock walls round a deep water hole, with hanging roots; rim, walls, water and roots as pieces.",
+   "bytes": 69225
+  },
+  {
+   "id": "climbing-gym",
+   "title": "Climbing gym",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/climbing-gym.svg",
+   "file": "objects/climbing-gym.object.json",
+   "summary": "The climbing gym of models/climbGym.js baked as an object: the glazed hall, a bouldering wall and a 12.5 m rope wall with holds, crash mats, belay lines and benches, and a front door on a hinge…",
+   "bytes": 86716
   }
  ]
 }

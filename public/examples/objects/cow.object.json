@@ -45,44 +45,72 @@
      "name": "object / Body",
      "color": "#8a5e3a",
      "material": "skin",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Head",
      "color": "#8a5e3a",
      "material": "skin",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Legs",
      "color": "#463526",
      "material": "skin",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Tail",
      "color": "#8a5e3a",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "tail",
+      "body": "soft",
       "wind": "flutter",
       "stiffness": 0.3,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.3,
+      "friction": 0.7,
+      "damping": 0.3
      }
     }
    ],
@@ -1028,6 +1056,262 @@
     }
    },
    "kind": "creature",
+   "motion": {
+    "model": "quadruped",
+    "parts": [
+     {
+      "name": "Body",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Head",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Legs",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Tail",
+      "phys": {
+       "role": "tail",
+       "body": "soft",
+       "wind": "flutter",
+       "stiffness": 0.3,
+       "hit": "normal",
+       "bounce": 0.3,
+       "friction": 0.7,
+       "damping": 0.3
+      }
+     }
+    ],
+    "rig": {
+     "kind": "quadruped",
+     "like": "cattle",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "shoulder": 1.14,
+     "width": 0.546,
+     "length": 3.231,
+     "height": 1.592,
+     "belly": 0.288,
+     "nose": [
+      0,
+      1.386,
+      1.773
+     ],
+     "tailTip": [
+      0,
+      0.408,
+      -1.458
+     ],
+     "bones": {
+      "body": [
+       0,
+       0.806,
+       -0.014
+      ],
+      "hips": [
+       0,
+       0.834,
+       -0.775
+      ],
+      "chest": [
+       0,
+       0.734,
+       0.746
+      ],
+      "neck": [
+       0,
+       0.893,
+       0.845
+      ],
+      "neck2": [
+       0,
+       1.487,
+       1.321
+      ],
+      "head": [
+       0,
+       1.418,
+       1.408
+      ],
+      "jaw": [
+       0,
+       1.322,
+       1.614
+      ],
+      "earL": [
+       0.048,
+       1.497,
+       1.388
+      ],
+      "earR": [
+       -0.048,
+       1.497,
+       1.388
+      ],
+      "tail0": [
+       0,
+       1.02,
+       -0.994
+      ],
+      "tail1": [
+       0,
+       0.867,
+       -1.11
+      ],
+      "tail2": [
+       0,
+       0.714,
+       -1.226
+      ],
+      "tail3": [
+       0,
+       0.561,
+       -1.342
+      ],
+      "LF0": [
+       0.137,
+       0.564,
+       0.77
+      ],
+      "LF1": [
+       0.161,
+       0.402,
+       0.738
+      ],
+      "LF2": [
+       0.161,
+       0.217,
+       0.746
+      ],
+      "LF3": [
+       0.161,
+       0.052,
+       0.746
+      ],
+      "RF0": [
+       -0.137,
+       0.564,
+       0.77
+      ],
+      "RF1": [
+       -0.161,
+       0.402,
+       0.738
+      ],
+      "RF2": [
+       -0.161,
+       0.217,
+       0.746
+      ],
+      "RF3": [
+       -0.161,
+       0.052,
+       0.746
+      ],
+      "LH0": [
+       0.137,
+       0.623,
+       -0.728
+      ],
+      "LH1": [
+       0.161,
+       0.437,
+       -0.666
+      ],
+      "LH2": [
+       0.161,
+       0.235,
+       -0.79
+      ],
+      "LH3": [
+       0.161,
+       0.052,
+       -0.775
+      ],
+      "RH0": [
+       -0.137,
+       0.623,
+       -0.728
+      ],
+      "RH1": [
+       -0.161,
+       0.437,
+       -0.666
+      ],
+      "RH2": [
+       -0.161,
+       0.235,
+       -0.79
+      ],
+      "RH3": [
+       -0.161,
+       0.052,
+       -0.775
+      ],
+      "trunk0": [
+       0,
+       1.418,
+       1.408
+      ],
+      "trunk1": [
+       0,
+       1.418,
+       1.408
+      ],
+      "trunk2": [
+       0,
+       1.418,
+       1.408
+      ],
+      "trunk3": [
+       0,
+       1.418,
+       1.408
+      ],
+      "lance": [
+       0,
+       0.806,
+       -0.014
+      ],
+      "shield": [
+       0,
+       0.806,
+       -0.014
+      ]
+     }
+    }
+   },
    "physics": {
     "environment": "land",
     "gravity": 1,
@@ -1103,9 +1387,13 @@
      "material": "skin",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1118,9 +1406,13 @@
      "material": "skin",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1133,9 +1425,13 @@
      "material": "skin",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1148,9 +1444,13 @@
      "material": "cotton",
      "phys": {
       "role": "tail",
+      "body": "soft",
       "wind": "flutter",
       "stiffness": 0.3,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.3,
+      "friction": 0.7,
+      "damping": 0.3
      },
      "tags": []
     }

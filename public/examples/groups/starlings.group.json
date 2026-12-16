@@ -68,7 +68,85 @@
      "then": "advance",
      "after": 3,
      "skill": null
-    }
+    },
+    "layers": [
+     {
+      "type": "flock",
+      "on": true,
+      "params": {
+       "separation": 1.6,
+       "alignment": 1.2,
+       "cohesion": 1,
+       "wander": 0.8,
+       "speed": 9
+      }
+     },
+     {
+      "type": "tactics",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "patrol",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "crew",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "graze",
+      "on": false,
+      "params": {
+       "moveOn": 25,
+       "speed": 0.35
+      }
+     },
+     {
+      "type": "follow",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "hold",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "drill",
+      "on": false,
+      "params": {
+       "after": 3
+      }
+     },
+     {
+      "type": "flee",
+      "on": true,
+      "params": {
+       "at": 15,
+       "to": 40
+      }
+     },
+     {
+      "type": "morale",
+      "on": true,
+      "params": {}
+     }
+    ],
+    "rigs": [],
+    "cues": []
    },
    "home": {
     "shape": "radius",

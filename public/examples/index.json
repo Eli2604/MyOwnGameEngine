@@ -1510,6 +1510,21 @@
    "bytes": 7513
   },
   {
+   "id": "heliTreeFall",
+   "title": "Helicopter over a tree: a rocket, a spin, a fall (FEAT-165)",
+   "category": "Other examples",
+   "thumbnail": "heliTreeFall/thumbnail.svg",
+   "scene": "heliTreeFall.scene.json",
+   "scenes": [
+    "heliTreeFall.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A helicopter hovers over a big oak; its rotor wash blows the leaves and branches about. A rocket takes its tail rotor; the machine spins, a man trips out of the door into the crown, shedding leaves…",
+   "bytes": 1924
+  },
+  {
    "id": "timeLab",
    "title": "Time zones: a stasis, a slow bubble, a fast one",
    "category": "Other examples",
@@ -1632,19 +1647,18 @@
    "bytes": 557
   },
   {
-   "id": "heliTreeFall",
-   "title": "Helicopter over a tree: a rocket, a spin, a fall (FEAT-165)",
+   "id": "smithyplace",
+   "title": "Untitled scene",
    "category": "Other examples",
-   "thumbnail": "heliTreeFall/thumbnail.svg",
-   "scene": "heliTreeFall.scene.json",
+   "thumbnail": "smithyplace/thumbnail.svg",
+   "scene": "smithyplace.scene.json",
    "scenes": [
-    "heliTreeFall.scene.json"
+    "smithyplace.scene.json"
    ],
    "start": {
     "as": "environment"
    },
-   "summary": "A helicopter hovers over a big oak; its rotor wash blows the leaves and branches about. A rocket takes its tail rotor; the machine spins, a man trips out of the door into the crown, shedding leaves…",
-   "bytes": 1739
+   "bytes": 1109
   },
   {
    "id": "heliBattle",

@@ -69,9 +69,6 @@ export const SCENARIO_ALIASES = {
   // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
   riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [63, 8, 58], target: [75, 4, 44] }, walkStart: { p: [64, null, 33], yaw: -2.29 } }, // (facing the camp's fire, 16 m off: yaw 2.4 faced away from it; the camera clear of the crown at (61, 10, 61), whose leaves filled the view)
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
-  // the smithy on its own (src/smithyPlace.js: the workshop in the Fantasy world's harbour village, as its
-  // own importable scene file)
-  smithyplace: smithyScene(),
   // camera spots of the Fantasy world's places (their frames; not walking): the castle's cherry avenue
   // up the spur, the drawbridge under the blossom, the courtyard (the pond, the ancient oak, the
   // fountain wall); the harbour tavern, The Anchor, from the landing stage and inside
@@ -2023,6 +2020,9 @@ export const SCENARIOS = {
     description: 'The sculpted operator on its own page: every animation, the hit areas, the detachable gear, and the squad AI on a range you edit.',
     page: 'rig.html',
   },
+  // the smithy on its own (src/smithyPlace.js: the workshop in the Fantasy world's harbour village, as its
+  // own importable scene file)
+  smithyplace: smithyScene(),
 };
 
 // the places in objects (below deck in the carrier) as zones of their scenes

@@ -44,22 +44,36 @@
      "name": "object / Leaf",
      "color": "#8a5a34",
      "material": "wood",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "door",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Handle",
      "color": "#c9a24a",
      "material": "brass",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "handle",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -175,6 +189,37 @@
    },
    "rev": 1,
    "kind": "building",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Leaf",
+      "phys": {
+       "role": "door",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Handle",
+      "phys": {
+       "role": "handle",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
    "hitZones": [],
    "pieces": [
     {
@@ -186,9 +231,13 @@
      "material": "cotton",
      "phys": {
       "role": "door",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"
@@ -203,9 +252,13 @@
      "material": "steel",
      "phys": {
       "role": "handle",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"

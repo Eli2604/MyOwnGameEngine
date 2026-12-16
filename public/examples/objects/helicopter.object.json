@@ -45,66 +45,109 @@
      "name": "object / Fuselage",
      "color": "#425343",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Glass",
      "color": "#8fb6c9",
      "material": "glass",
+     "tags": [
+      "physics:glass"
+     ],
      "phys": {
       "role": "glass",
+      "body": "glass",
       "wind": "none",
       "stiffness": 1,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
      }
     },
     {
      "name": "object / Tail",
      "color": "#39473a",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / MainRotor",
      "color": "#2d302f",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / TailRotor",
      "color": "#2d302f",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Skids",
      "color": "#2b2c2b",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -484,6 +527,149 @@
     ]
    },
    "kind": "vehicle",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Fuselage",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Glass",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     },
+     {
+      "name": "Tail",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "MainRotor",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "TailRotor",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Skids",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "helicopter",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 3.4,
+     "length": 9.2,
+     "width": 9.2,
+     "body": [
+      0.675,
+      1.905,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "mainRotor",
+       "label": "Main rotor",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0.675,
+        3.175,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": 0,
+       "max": 6.283185307179586,
+       "parts": [
+        "MainRotor"
+       ]
+      },
+      {
+       "name": "tailRotor",
+       "label": "Tail rotor",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        -4.925,
+        2.655,
+        0.2
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": 0,
+       "max": 6.283185307179586,
+       "parts": [
+        "TailRotor"
+       ]
+      }
+     ]
+    }
+   },
    "physics": {
     "environment": "air",
     "gravity": 1,
@@ -578,9 +764,13 @@
      "material": "steel",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "vehicle body"
@@ -595,9 +785,14 @@
      "material": "glass",
      "phys": {
       "role": "glass",
+      "body": "glass",
       "wind": "none",
       "stiffness": 1,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
      },
      "tags": []
     },
@@ -610,9 +805,13 @@
      "material": "steel",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -625,9 +824,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"
@@ -642,9 +845,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"
@@ -659,9 +866,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     }

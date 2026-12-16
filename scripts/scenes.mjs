@@ -169,7 +169,7 @@ export async function libraryExamples() {
   const { itemExamples } = await imp('src/editor/libraryExamples.js');
   return itemExamples();
 }
-const KIND_DIRS = ['agents', 'groups', 'objects', 'stories'];
+const KIND_DIRS = ['agents', 'groups', 'objects', 'rigs', 'stories'];
 
 async function exportAll(ids) {
   const { projects, index } = await exampleProjects();

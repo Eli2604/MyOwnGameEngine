@@ -21,6 +21,7 @@
 import { BREEDS } from '../models/dog.js';
 import { SPECIES } from '../models/animal.js';
 import { normalizeEntry } from '../models/modelLibrary.js';
+import { bakeMaterial } from './library.js';
 import { rigTargetForCreature } from '../rig/objects.js';
 
 /** The Open dialog's headings for them. */
@@ -104,7 +105,7 @@ export async function creatureMesh(pick) {
     let part = null;
     for (let q = o; q && !part; q = q.parent) part = partOf.get(q) ?? null;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
-    const m = new THREE.Mesh(o.geometry, mats.map((M) => new THREE.MeshStandardMaterial({ name: BONE.test(`${o.name} ${M?.name ?? ''}`) ? 'bone' : '', color: M?.color?.isColor ? M.color.clone() : new THREE.Color(0x999999) })));
+    const m = new THREE.Mesh(o.geometry, mats.map((M) => bakeMaterial({ roughness: 1, name: BONE.test(`${o.name} ${M?.name ?? ''}`) ? 'bone' : '', color: M?.color?.isColor ? M.color.clone() : new THREE.Color(0x999999) })));
     if (mats.length === 1) m.material = m.material[0];
     m.name = part ?? 'Body';
     m.matrixAutoUpdate = false;

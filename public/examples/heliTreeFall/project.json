@@ -3,7 +3,7 @@
  "version": 1,
  "id": "heliTreeFall",
  "title": "Helicopter over a tree: a rocket, a spin, a fall (FEAT-165)",
- "description": "A helicopter hovers over a big oak; its rotor wash blows the leaves and branches about. A rocket takes its tail rotor; the machine spins, a man trips out of the door into the crown, shedding leaves and snapping branches, the pilot jumps with a parachute, and the wreck comes down hard (sim/trees.js, ai/helicopter.js, sim/ejection.js).",,
+ "description": "A helicopter hovers over a big oak; its rotor wash blows the leaves and branches about. A rocket takes its tail rotor; the machine spins, a man trips out of the door into the crown, shedding leaves and snapping branches, the pilot jumps with a parachute, and the wreck comes down hard (sim/trees.js, ai/helicopter.js, sim/ejection.js).",
  "category": "Other examples",
  "start": {
   "scene": "heliTreeFall.scene.json",

@@ -1,0 +1,15 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "smithyplace",
+ "title": "Untitled scene",
+ "category": "Other examples",
+ "start": {
+  "scene": "smithyplace.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "smithyplace.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

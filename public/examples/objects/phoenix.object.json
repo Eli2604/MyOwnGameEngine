@@ -46,99 +46,162 @@
      "name": "object / Body",
      "color": "#d8561f",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Head",
      "color": "#f0b23c",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Crest",
      "color": "#e74522",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "hair",
+      "body": "soft",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.3,
+      "friction": 0.7,
+      "damping": 0.3
      }
     },
     {
      "name": "object / WingL",
      "color": "#e36f25",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / WingR",
      "color": "#e36f25",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Tail0",
      "color": "#e84a24",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "tail",
+      "body": "soft",
       "wind": "flutter",
       "stiffness": 0.3,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.3,
+      "friction": 0.7,
+      "damping": 0.3
      }
     },
     {
      "name": "object / Tail1",
      "color": "#f2a33c",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "tail",
+      "body": "soft",
       "wind": "flutter",
       "stiffness": 0.3,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.3,
+      "friction": 0.7,
+      "damping": 0.3
      }
     },
     {
      "name": "object / Tail2",
      "color": "#f6d35c",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "tail",
+      "body": "soft",
       "wind": "flutter",
       "stiffness": 0.3,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.3,
+      "friction": 0.7,
+      "damping": 0.3
      }
     },
     {
      "name": "object / Legs",
      "color": "#8a5a2a",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -944,6 +1007,297 @@
     ]
    },
    "kind": "creature",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Body",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Head",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Crest",
+      "phys": {
+       "role": "hair",
+       "body": "soft",
+       "wind": "flutter",
+       "stiffness": 0.2,
+       "hit": "normal",
+       "bounce": 0.3,
+       "friction": 0.7,
+       "damping": 0.3
+      }
+     },
+     {
+      "name": "WingL",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "WingR",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Tail0",
+      "phys": {
+       "role": "tail",
+       "body": "soft",
+       "wind": "flutter",
+       "stiffness": 0.3,
+       "hit": "normal",
+       "bounce": 0.3,
+       "friction": 0.7,
+       "damping": 0.3
+      }
+     },
+     {
+      "name": "Tail1",
+      "phys": {
+       "role": "tail",
+       "body": "soft",
+       "wind": "flutter",
+       "stiffness": 0.3,
+       "hit": "normal",
+       "bounce": 0.3,
+       "friction": 0.7,
+       "damping": 0.3
+      }
+     },
+     {
+      "name": "Tail2",
+      "phys": {
+       "role": "tail",
+       "body": "soft",
+       "wind": "flutter",
+       "stiffness": 0.3,
+       "hit": "normal",
+       "bounce": 0.3,
+       "friction": 0.7,
+       "damping": 0.3
+      }
+     },
+     {
+      "name": "Legs",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Wings",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Tail feathers",
+      "phys": {
+       "role": "tail",
+       "body": "soft",
+       "wind": "flutter",
+       "stiffness": 0.3,
+       "hit": "normal",
+       "bounce": 0.3,
+       "friction": 0.7,
+       "damping": 0.3
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "bird",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 1.4,
+     "length": 2.3,
+     "width": 3,
+     "body": [
+      0.897,
+      0.704,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "head",
+       "label": "Head",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0.897,
+        1.004,
+        0.4
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -1,
+       "max": 1,
+       "parts": [
+        "Head"
+       ]
+      },
+      {
+       "name": "wingL",
+       "label": "Wing (left)",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0.917,
+        0.814,
+        0.17
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -1.2,
+       "max": 1.2,
+       "parts": [
+        "WingL"
+       ]
+      },
+      {
+       "name": "wingR",
+       "label": "Wing (right)",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0.917,
+        0.814,
+        -0.17
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -1.2,
+       "max": 1.2,
+       "parts": [
+        "WingR"
+       ]
+      },
+      {
+       "name": "tail0",
+       "label": "Tail root",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0.597,
+        0.704,
+        0
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.6,
+       "max": 0.6,
+       "parts": [
+        "Tail0"
+       ]
+      },
+      {
+       "name": "tail1",
+       "label": "Tail middle",
+       "role": "other",
+       "parent": "tail0",
+       "at": [
+        0.047,
+        0.744,
+        0
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.7,
+       "max": 0.7,
+       "parts": [
+        "Tail1"
+       ]
+      },
+      {
+       "name": "tail2",
+       "label": "Tail tip",
+       "role": "other",
+       "parent": "tail1",
+       "at": [
+        -0.453,
+        0.864,
+        0
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.8,
+       "max": 0.8,
+       "parts": [
+        "Tail2"
+       ]
+      }
+     ]
+    }
+   },
    "physics": {
     "environment": "air",
     "gravity": 1,
@@ -1038,9 +1392,13 @@
      "material": "cotton",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1053,9 +1411,13 @@
      "material": "cotton",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1068,9 +1430,13 @@
      "material": "cotton",
      "phys": {
       "role": "hair",
+      "body": "soft",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.3,
+      "friction": 0.7,
+      "damping": 0.3
      },
      "tags": [
       "creature part"
@@ -1086,9 +1452,13 @@
      "material": "cotton",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "creature part"
@@ -1105,9 +1475,13 @@
      "material": "cotton",
      "phys": {
       "role": "tail",
+      "body": "soft",
       "wind": "flutter",
       "stiffness": 0.3,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.3,
+      "friction": 0.7,
+      "damping": 0.3
      },
      "tags": []
     },
@@ -1120,9 +1494,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     }

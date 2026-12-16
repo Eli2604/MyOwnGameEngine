@@ -45,66 +45,109 @@
      "name": "object / Fuselage",
      "color": "#6a7176",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Glass",
      "color": "#7fa9bd",
      "material": "glass",
+     "tags": [
+      "physics:glass"
+     ],
      "phys": {
       "role": "glass",
+      "body": "glass",
       "wind": "none",
       "stiffness": 1,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
      }
     },
     {
      "name": "object / Wings",
      "color": "#596064",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Tail",
      "color": "#596064",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Rudder",
      "color": "#4c5357",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Exhaust",
      "color": "#2b2d2f",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -1027,6 +1070,142 @@
     ]
    },
    "kind": "vehicle",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Fuselage",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Glass",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     },
+     {
+      "name": "Wings",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Tail",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rudder",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Exhaust",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Canopy",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "jet",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 4.3,
+     "length": 12,
+     "width": 9.6,
+     "body": [
+      0.212,
+      0.525,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "rudder",
+       "label": "Rudder",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        -5.137,
+        1.375,
+        0
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -0.45,
+       "max": 0.45,
+       "parts": [
+        "Rudder"
+       ]
+      }
+     ]
+    }
+   },
    "physics": {
     "environment": "air",
     "gravity": 1,
@@ -1121,9 +1300,13 @@
      "material": "steel",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "vehicle body"
@@ -1138,9 +1321,14 @@
      "material": "glass",
      "phys": {
       "role": "glass",
+      "body": "glass",
       "wind": "none",
       "stiffness": 1,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
      },
      "tags": []
     },
@@ -1153,9 +1341,13 @@
      "material": "steel",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1168,9 +1360,13 @@
      "material": "steel",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1183,9 +1379,13 @@
      "material": "steel",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -1198,9 +1398,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     }

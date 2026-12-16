@@ -47,220 +47,360 @@
      "name": "object / Copper sheathing",
      "color": "#c7764d",
      "material": "copper",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "armour",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Hull: wales and upper works",
      "color": "#24211e",
      "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Hull: ochre strake",
      "color": "#efab4c",
      "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Bulwarks",
      "color": "#b3803d",
      "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Stern (transom)",
      "color": "#2b4579",
      "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Decks",
      "color": "#c9b08a",
      "material": "wood",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Masts and bowsprit",
      "color": "#b48d5c",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Fore yards",
      "color": "#a9824f",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Fore sails",
      "color": "#ece3cc",
      "material": "cotton",
+     "tags": [
+      "physics:cloth"
+     ],
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Main yards",
      "color": "#a9824f",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Main sails",
      "color": "#ece3cc",
      "material": "cotton",
+     "tags": [
+      "physics:cloth"
+     ],
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Mizzen yards",
      "color": "#a9824f",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Mizzen sails",
      "color": "#ece3cc",
      "material": "cotton",
+     "tags": [
+      "physics:cloth"
+     ],
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Staysails and jibs",
      "color": "#ece3cc",
      "material": "cotton",
+     "tags": [
+      "physics:cloth"
+     ],
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Spanker",
      "color": "#ece3cc",
      "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Gaff and boom",
      "color": "#a9824f",
      "material": "pine",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
      "name": "object / Ensign (black)",
      "color": "#0a0a0a",
      "material": "fabric",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "flag",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.05,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Ensign (white)",
      "color": "#edebe0",
      "material": "fabric",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "flag",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.05,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Pennant",
      "color": "#0a0a0a",
      "material": "fabric",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "flag",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.05,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Guns",
      "color": "#2a2b2d",
      "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     },
     {
@@ -292,11 +432,18 @@
      "name": "object / Launch (boat)",
      "color": "#8c6b4a",
      "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      }
     }
    ],
@@ -3457,6 +3604,1249 @@
     ]
    },
    "kind": "vehicle",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Copper sheathing",
+      "phys": {
+       "role": "armour",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Hull: wales and upper works",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Hull: ochre strake",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Bulwarks",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Stern (transom)",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Decks",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Masts and bowsprit",
+      "phys": {
+       "role": "mast",
+       "body": "rigid",
+       "wind": "bend",
+       "stiffness": 0.8,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Fore yards",
+      "phys": {
+       "role": "mast",
+       "body": "rigid",
+       "wind": "bend",
+       "stiffness": 0.8,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Fore sails",
+      "phys": {
+       "role": "sail",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.2,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
+      }
+     },
+     {
+      "name": "Main yards",
+      "phys": {
+       "role": "mast",
+       "body": "rigid",
+       "wind": "bend",
+       "stiffness": 0.8,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Main sails",
+      "phys": {
+       "role": "sail",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.2,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
+      }
+     },
+     {
+      "name": "Mizzen yards",
+      "phys": {
+       "role": "mast",
+       "body": "rigid",
+       "wind": "bend",
+       "stiffness": 0.8,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Mizzen sails",
+      "phys": {
+       "role": "sail",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.2,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
+      }
+     },
+     {
+      "name": "Staysails and jibs",
+      "phys": {
+       "role": "sail",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.2,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
+      }
+     },
+     {
+      "name": "Spanker",
+      "phys": {
+       "role": "sail",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.2,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
+      }
+     },
+     {
+      "name": "Gaff and boom",
+      "phys": {
+       "role": "mast",
+       "body": "rigid",
+       "wind": "bend",
+       "stiffness": 0.8,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Ensign (black)",
+      "phys": {
+       "role": "flag",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.05,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
+      }
+     },
+     {
+      "name": "Ensign (white)",
+      "phys": {
+       "role": "flag",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.05,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
+      }
+     },
+     {
+      "name": "Pennant",
+      "phys": {
+       "role": "flag",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.05,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
+      }
+     },
+     {
+      "name": "Guns",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Launch (boat)",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Gun carriages",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Wheel",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Wheel stand",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "ship",
+     "forward": "+x",
+     "yaw": 0,
+     "scale": 1,
+     "height": 48.45,
+     "length": 63.43,
+     "width": 22.8,
+     "body": [
+      -5.509,
+      5.454,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "gun.port.1",
+       "label": "Gun port 1",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -24.109,
+        7.774,
+        4.65
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.2",
+       "label": "Gun port 2",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -21.359,
+        7.774,
+        4.773
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.3",
+       "label": "Gun port 3",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -18.609,
+        7.774,
+        4.835
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.4",
+       "label": "Gun port 4",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -15.859,
+        7.774,
+        4.86
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.5",
+       "label": "Gun port 5",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -13.109,
+        7.774,
+        4.866
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.6",
+       "label": "Gun port 6",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -10.359,
+        7.774,
+        4.866
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.7",
+       "label": "Gun port 7",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -7.609,
+        7.774,
+        4.866
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.8",
+       "label": "Gun port 8",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -4.859,
+        7.774,
+        4.866
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.9",
+       "label": "Gun port 9",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -2.109,
+        7.774,
+        4.866
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.10",
+       "label": "Gun port 10",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        0.641,
+        7.774,
+        4.837
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.11",
+       "label": "Gun port 11",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        3.391,
+        7.774,
+        4.732
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.12",
+       "label": "Gun port 12",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        6.141,
+        7.774,
+        4.524
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.port.13",
+       "label": "Gun port 13",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        8.891,
+        7.774,
+        4.175
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.port.1",
+       "label": "Gun port 1 (quarterdeck)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -26.509,
+        12.174,
+        3.838
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.port.2",
+       "label": "Gun port 2 (quarterdeck)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -24.509,
+        12.174,
+        3.977
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.port.3",
+       "label": "Gun port 3 (quarterdeck)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -17.709,
+        12.174,
+        4.147
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.port.4",
+       "label": "Gun port 4 (forecastle)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        12.091,
+        12.174,
+        3.051
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.port.5",
+       "label": "Gun port 5 (forecastle)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        14.491,
+        12.174,
+        2.373
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.1",
+       "label": "Gun starboard 1",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -24.109,
+        7.774,
+        -4.65
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.2",
+       "label": "Gun starboard 2",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -21.359,
+        7.774,
+        -4.773
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.3",
+       "label": "Gun starboard 3",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -18.609,
+        7.774,
+        -4.835
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.4",
+       "label": "Gun starboard 4",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -15.859,
+        7.774,
+        -4.86
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.5",
+       "label": "Gun starboard 5",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -13.109,
+        7.774,
+        -4.866
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.6",
+       "label": "Gun starboard 6",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -10.359,
+        7.774,
+        -4.866
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.7",
+       "label": "Gun starboard 7",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -7.609,
+        7.774,
+        -4.866
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.8",
+       "label": "Gun starboard 8",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -4.859,
+        7.774,
+        -4.866
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.9",
+       "label": "Gun starboard 9",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -2.109,
+        7.774,
+        -4.866
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.10",
+       "label": "Gun starboard 10",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        0.641,
+        7.774,
+        -4.837
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.11",
+       "label": "Gun starboard 11",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        3.391,
+        7.774,
+        -4.732
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.12",
+       "label": "Gun starboard 12",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        6.141,
+        7.774,
+        -4.524
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "gun.starboard.13",
+       "label": "Gun starboard 13",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        8.891,
+        7.774,
+        -4.175
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.starboard.1",
+       "label": "Gun starboard 1 (quarterdeck)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -26.509,
+        12.174,
+        -3.838
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.starboard.2",
+       "label": "Gun starboard 2 (quarterdeck)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -24.509,
+        12.174,
+        -3.977
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.starboard.3",
+       "label": "Gun starboard 3 (quarterdeck)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        -17.709,
+        12.174,
+        -4.147
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.starboard.4",
+       "label": "Gun starboard 4 (forecastle)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        12.091,
+        12.174,
+        -3.051
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "upper.starboard.5",
+       "label": "Gun starboard 5 (forecastle)",
+       "role": "gun",
+       "parent": "body",
+       "at": [
+        14.491,
+        12.174,
+        -2.373
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.12,
+       "max": 0.26,
+       "parts": [
+        "Guns"
+       ]
+      },
+      {
+       "name": "rudder",
+       "label": "Rudder",
+       "role": "rudder",
+       "parent": "body",
+       "at": [
+        -26.939,
+        0.254,
+        0
+       ],
+       "axis": [
+        -0.1884,
+        0.98209,
+        0
+       ],
+       "min": -0.6108652381980153,
+       "max": 0.6108652381980153,
+       "parts": [
+        "Rudder and tiller"
+       ]
+      },
+      {
+       "name": "wheel",
+       "label": "Wheel",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -22.709,
+        12.454,
+        0
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -10.995574287564276,
+       "max": 10.995574287564276,
+       "parts": [
+        "Wheel"
+       ]
+      },
+      {
+       "name": "capstan",
+       "label": "Capstan",
+       "role": "capstan",
+       "parent": "body",
+       "at": [
+        -11.509,
+        9.204,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -100,
+       "max": 100,
+       "parts": [
+        "Capstan"
+       ]
+      },
+      {
+       "name": "foreYards",
+       "label": "Fore yards (braced)",
+       "role": "yard",
+       "parent": "body",
+       "at": [
+        9.991,
+        5.454,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -0.65,
+       "max": 0.65,
+       "parts": [
+        "Fore yards",
+        "Fore sails"
+       ]
+      },
+      {
+       "name": "mainYards",
+       "label": "Main yards (braced)",
+       "role": "yard",
+       "parent": "body",
+       "at": [
+        -4.509,
+        5.454,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -0.65,
+       "max": 0.65,
+       "parts": [
+        "Main yards",
+        "Main sails"
+       ]
+      },
+      {
+       "name": "mizzenYards",
+       "label": "Mizzen yards (braced)",
+       "role": "yard",
+       "parent": "body",
+       "at": [
+        -19.509,
+        5.454,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -0.65,
+       "max": 0.65,
+       "parts": [
+        "Mizzen yards",
+        "Mizzen sails"
+       ]
+      },
+      {
+       "name": "gaff",
+       "label": "Gaff, boom and spanker",
+       "role": "gaff",
+       "parent": "body",
+       "at": [
+        -19.509,
+        5.454,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -1,
+       "max": 1,
+       "parts": [
+        "Gaff and boom",
+        "Spanker",
+        "Ensign (black)",
+        "Ensign (white)"
+       ]
+      }
+     ]
+    }
+   },
    "hitZones": [],
    "pieces": [
     {
@@ -3468,9 +4858,13 @@
      "material": "copper",
      "phys": {
       "role": "armour",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3483,9 +4877,13 @@
      "material": "oak",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3498,9 +4896,13 @@
      "material": "oak",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3513,9 +4915,13 @@
      "material": "oak",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3528,9 +4934,13 @@
      "material": "oak",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3543,9 +4953,13 @@
      "material": "wood",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3558,9 +4972,13 @@
      "material": "pine",
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3573,9 +4991,13 @@
      "material": "pine",
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3588,9 +5010,13 @@
      "material": "cotton",
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -3603,9 +5029,13 @@
      "material": "pine",
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3618,9 +5048,13 @@
      "material": "cotton",
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -3633,9 +5067,13 @@
      "material": "pine",
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3648,9 +5086,13 @@
      "material": "cotton",
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -3663,9 +5105,13 @@
      "material": "cotton",
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -3678,9 +5124,13 @@
      "material": "cotton",
      "phys": {
       "role": "sail",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.2,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -3693,9 +5143,13 @@
      "material": "pine",
      "phys": {
       "role": "mast",
+      "body": "rigid",
       "wind": "bend",
       "stiffness": 0.8,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3708,9 +5162,13 @@
      "material": "fabric",
      "phys": {
       "role": "flag",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.05,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -3723,9 +5181,13 @@
      "material": "fabric",
      "phys": {
       "role": "flag",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.05,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -3738,9 +5200,13 @@
      "material": "fabric",
      "phys": {
       "role": "flag",
+      "body": "cloth",
       "wind": "flutter",
       "stiffness": 0.05,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -3753,9 +5219,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     },
@@ -3768,9 +5238,13 @@
      "material": "steel",
      "phys": {
       "role": "metal part",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour"
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"
@@ -3794,9 +5268,13 @@
      "material": "rubber",
      "phys": {
       "role": "wheel",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"
@@ -3811,9 +5289,13 @@
      "material": "rubber",
      "phys": {
       "role": "wheel",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "weak"
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": [
       "gear"
@@ -3837,9 +5319,13 @@
      "material": "oak",
      "phys": {
       "role": "body",
+      "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "normal"
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     }

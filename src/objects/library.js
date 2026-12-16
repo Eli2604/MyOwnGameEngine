@@ -66,11 +66,17 @@ export function uniqueName(entries, name) {
 /** An object's crease angle (degrees: its edges sharper than it drawn sharp), as its entry keeps it. */
 export const creaseOf = (E) => (Number.isFinite(E?.design?.crease) ? Math.max(0, Math.min(180, E.design.crease)) : CREASE_DEFAULT);
 
+/**
+ * A plain material of a baked or designed object (its region's name and colour, what the .glb keeps): the
+ * object library's one maker of them (scenes draw with render/materials.js mat(); these are files' carriers).
+ */
+export const bakeMaterial = (o) => new THREE.MeshStandardMaterial({ roughness: 0.8, ...o });
+
 /** A designed mesh as a three.js model (one mesh, a material a region, named as the regions; its sharp edges split). */
 export function designRoot(mesh0, { texture = null, crease = CREASE_DEFAULT } = {}) {
   const m = compactRegions(mesh0);
   const geo = toGeometry(m, { crease });
-  const mats = m.regions.map((r) => new THREE.MeshStandardMaterial({ name: r.name, color: texture || m.col ? 0xffffff : r.color, map: texture, vertexColors: !!m.col, roughness: 0.8, side: THREE.DoubleSide }));
+  const mats = m.regions.map((r) => bakeMaterial({ name: r.name, color: texture || m.col ? 0xffffff : r.color, map: texture, vertexColors: !!m.col, side: THREE.DoubleSide }));
   const mesh = new THREE.Mesh(geo, mats.length > 1 ? mats : mats[0]);
   mesh.name = 'object';
   const g = new THREE.Group();

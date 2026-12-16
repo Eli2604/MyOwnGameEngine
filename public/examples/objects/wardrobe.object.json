@@ -1,0 +1,269 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Wardrobe",
+ "description": "The wardrobe of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.",
+ "objects": [
+  {
+   "id": "example-wardrobe",
+   "name": "Wardrobe",
+   "tags": [
+    "furniture",
+    "wardrobe",
+    "prop"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 3000,
+     "data": "Z2xURgIAAAC4CwAA/AUAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAiLCJnZW5lcmF0b3IiOiJmaXJlLXNpbXVsYXRpb24gb2JqZWN0cyJ9LCJzY2VuZSI6MCwic2NlbmVzIjpbeyJub2RlcyI6WzBdfV0sIm5vZGVzIjpbeyJuYW1lIjoiV2FyZHJvYmUiLCJtZXNoIjowfV0sIm1lc2hlcyI6W3sibmFtZSI6IldhcmRyb2JlIiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MCwiTk9STUFMIjoxfSwiaW5kaWNlcyI6MiwibWF0ZXJpYWwiOjAsIm1vZGUiOjR9LHsiYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MCwiTk9STUFMIjoxfSwiaW5kaWNlcyI6MywibWF0ZXJpYWwiOjEsIm1vZGUiOjR9XX1dLCJtYXRlcmlhbHMiOlt7Im5hbWUiOiJ3b29kIiwicGJyTWV0YWxsaWNSb3VnaG5lc3MiOnsiYmFzZUNvbG9yRmFjdG9yIjpbMC4yMTU4NjA1MDAxMTM4OTkyNiwwLjEwNzAyMzEwMjk3ODI2NzYxLDAuMDQ2NjY1MDg2MzM2ODgwMDk1LDFdLCJtZXRhbGxpY0ZhY3RvciI6MCwicm91Z2huZXNzRmFjdG9yIjowLjh9LCJkb3VibGVTaWRlZCI6dHJ1ZSwiZXh0cmFzIjp7InNpbU1hdGVyaWFsIjoid29vZCIsImNvbG9yIjoiIzgwNWMzZCIsInBoeXMiOnsicm9sZSI6ImJvZHkifX19LHsibmFtZSI6ImZhYnJpYyIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuMjE1ODYwNTAwMTEzODk5MjYsMC4xMzI4NjgzMjE1NTM4MTc5OCwwLjE3MTQ0MTEwMDczMjgyMjYsMV0sIm1ldGFsbGljRmFjdG9yIjowLCJyb3VnaG5lc3NGYWN0b3IiOjAuOH0sImRvdWJsZVNpZGVkIjp0cnVlLCJleHRyYXMiOnsic2ltTWF0ZXJpYWwiOiJmYWJyaWMiLCJjb2xvciI6IiM4MDY2NzMiLCJwaHlzIjp7InJvbGUiOiJib2R5In19fV0sImFjY2Vzc29ycyI6W3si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"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.06
+   },
+   "parts": [
+    {
+     "name": "object / wood",
+     "color": "#805c3d",
+     "material": "wood",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / fabric",
+     "color": "#806673",
+     "material": "fabric",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 45,
+   "shape": {
+    "min": [
+     -0.6000000238418579,
+     0,
+     -0.30000001192092896
+    ],
+    "max": [
+     0.6000000238418579,
+     2,
+     0.30000001192092896
+    ],
+    "size": [
+     1.2000000476837158,
+     2,
+     0.6000000238418579
+    ],
+    "cell": 0.06,
+    "origin": [
+     -0.63,
+     -0.020000000000000018,
+     -0.32999999999999996
+    ],
+    "n": [
+     21,
+     34,
+     11
+    ],
+    "cells": "3AcBEwICARMCAgETAgIBEwICARMCAgETAgIBEwICARMCAgETAgIBEwICARMCAgETAgIBEwICARMCAgETAgIBEwICARMCAgETAtICARMCAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICARMC0gIBEwICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBEwLSAgETAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgETAtICARMCAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICARMC0gIBEwICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBEwLSAgETAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgEBAhEAAQICAQECEQABAgIBAQIRAAECAgETAtICARMCAgETAgIBEwICARMCAgETAgIBEwICARMCAgETAgIBEwICARMCAgETAgIBEwICARMCAgETAgIBEwICARMCAgETAgIBEwLUCwE=",
+    "count": 6222,
+    "hull": [
+     [
+      1,
+      0,
+      0,
+      0.6
+     ],
+     [
+      0,
+      1,
+      0,
+      2
+     ],
+     [
+      0,
+      0,
+      -1,
+      0.3
+     ],
+     [
+      -1,
+      0,
+      0,
+      0.6
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      0.3
+     ]
+    ],
+    "tris": 24
+   },
+   "thumb": null,
+   "category": "From the code: buildings and props",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "wood",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "fabric",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Wood parts",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Fabric parts",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [],
+   "pieces": [
+    {
+     "id": "piece-wood-parts",
+     "name": "Wood parts",
+     "regions": [
+      0
+     ],
+     "material": "wood",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": [
+      "furniture",
+      "wardrobe"
+     ]
+    },
+    {
+     "id": "piece-fabric-parts",
+     "name": "Fabric parts",
+     "regions": [
+      1
+     ],
+     "material": "fabric",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": [
+      "furniture",
+      "wardrobe"
+     ]
+    }
+   ]
+  }
+ ]
+}
