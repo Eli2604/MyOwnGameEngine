@@ -8,6 +8,9 @@ import { F_BURNING } from '../src/sim/world.js';
 import { stepChunkFire } from '../src/physics/chunkFire.js';
 import { penetrator, PEN_OPEN, PEN_STOP } from '../src/sim/tankGun.js';
 import { resolveImpact } from '../src/sim/ballistics.js';
+import { makeHold, stepFlood, holdWater, restOnBed, rot } from '../src/sim/buoyancy.js';
+import { Frigate } from '../src/ship/frigateSim.js';
+import { hullStruck, stepDamage, damageOf } from '../src/ship/shipDamage.js';
 
 /* ------------------------------------------------------------------ ENG-130 */
 
@@ -94,4 +97,71 @@ test('ENG-130: round shot on the sea is the engine’s impact on water (resolveI
   assert.ok(graze.dir[1] > 0 && graze.v < 900, 'off the water, slower');
   const steep = resolveImpact({ cls: 'water', d: d(20), n: [0, 1, 0], v: 900, E: 6e5, rand: () => 0.5 });
   assert.notEqual(steep.outcome, 'ricochet');
+});
+
+/* ------------------------------------------------------------------ ENG-131 */
+
+/** A box hull's cells (10 × 4 × 3 m, a metre cube each), its frame at the keel amidships. */
+function boxCells() {
+  const xs = [], ys = [], zs = [], vs = [];
+  for (let x = -4.5; x < 5; x++) for (let y = 0.5; y < 3; y++) for (let z = -1.5; z < 2; z++) (xs.push(x), ys.push(y), zs.push(z), vs.push(1));
+  return { n: xs.length, x: Float32Array.from(xs), y: Float32Array.from(ys), z: Float32Array.from(zs), v: Float32Array.from(vs) };
+}
+
+test('ENG-131: the engine floods a hull that floats by its own dynamics: in through a hole under the sea (Torricelli), the water lying low on the side it came in by, the pumps holding a small leak', () => {
+  const h = makeHold(boxCells(), { part: (x, y, z) => (z > 0 ? 0 : 1), parts: 2, between: [{ a: 0, b: 1, area: 0.01, p: [0, 0.05, 0] }], dx: 1, dy: 1, dz: 1 });
+  // her keel 2 m under the sea, upright
+  const env = (holes, pump = 0) => ({ toWorld: (q) => [q[0], q[1] - 2, q[2]], R: rot(0, 0, 0), surface: () => 0, holes, pump });
+  const hole = [{ p: [0, 0.5, 1.9], area: 0.01 }];
+  for (let k = 0; k < 600; k++) stepFlood(h, 0.1, env(hole));
+  const Q0 = 0.62 * 0.01 * Math.sqrt(2 * 9.81 * 1.5);
+  assert.ok(h.total > 0.5 * Q0 * 60 && h.total < Q0 * 60 * 1.01, `${h.total.toFixed(2)} m³ in a minute (${(Q0 * 60).toFixed(2)} at the start)`);
+  assert.ok(h.water[0] > h.water[1] * 2, 'most of it on the holed side');
+  assert.ok(h.at[2] > 0.2, 'its weight off the centreline towards the hole');
+  assert.ok(h.at[1] < 1, 'low in her');
+  // it levels out through the opening between the sides, given time
+  const before = h.water[0] - h.water[1];
+  for (let k = 0; k < 6000; k++) stepFlood(h, 0.1, env([]));
+  assert.ok(h.water[0] - h.water[1] < before * 0.5, 'crossed to the other side');
+  // the pumps (an outflow) against a small leak: they hold it, the water goes down to nothing
+  const small = [{ p: [0, 0.5, 1.9], area: 0.002 }];
+  for (let k = 0; k < 3000; k++) stepFlood(h, 0.1, env(small, 0.03));
+  assert.ok(h.total < 0.05, `pumped out against the leak (${h.total.toFixed(3)} m³ left)`);
+  assert.ok(h.pumped > 0 && h.inflow > 0, 'pumping while it leaks');
+  // set from outside (a shipyard pumps her out): shared as it was
+  holdWater(h, 4);
+  assert.ok(Math.abs(holdWater(h) - 4) < 1e-9);
+});
+
+test('ENG-131: a breach under her waterline lowers her freeboard and lists her to it by Archimedes (the frigate’s hull, the engine’s flooding)', () => {
+  const s = new Frigate({ sails: 'furled' });
+  const F = { ship: s, level: 0, pr: { params: { seed: 1 } }, mode: 'underWay' };
+  const env = { wind: { speed: 0, dir: 0 }, near: false };
+  for (let k = 0; k < 300; k++) s.step(1 / 30, env);
+  const rail = () => s.toWorld([0, 6, 0])[1];
+  const fb0 = rail();
+  // two holes on her port side (+z), a metre and more under the waterline
+  hullStruck(null, F, [-4, -1.2, 5.6], [0, 0, -1], 3e5, { hole: 0.06 });
+  hullStruck(null, F, [4, -1.4, 5.6], [0, 0, -1], 3e5, { hole: 0.06 });
+  for (let k = 0; k < 30 * 120; k++) {
+    stepDamage(null, F, 1 / 30);
+    s.step(1 / 30, env);
+  }
+  const D = damageOf(F);
+  assert.ok(D.water > 20, `${D.water.toFixed(1)} m³ aboard`);
+  assert.ok(rail() < fb0 - 0.05, `her freeboard down ${(fb0 - rail()).toFixed(2)} m`);
+  // listed to port: her port rail lower than her starboard
+  const port = s.toWorld([0, 6, 5.6])[1], star = s.toWorld([0, 6, -5.6])[1];
+  assert.ok(port < star - 0.05, `lists to the holes (${(star - port).toFixed(2)} m)`);
+  // the water's weight where it lies: on her port side, low
+  assert.ok(s.loads[0].at[2] > 0.3 && s.loads[0].at[1] < 0, `at ${s.loads[0].at.map((v) => v.toFixed(1))}`);
+});
+
+test('ENG-131: settling on the bed: a hull under the bottom is lifted onto it, its sinking stopped, its rolling dying out', () => {
+  const b = { Y: -10, vy: -2, wr: 1, wp: 1, vx: 3, vz: 0, wy: 0.2 };
+  assert.equal(restOnBed(b, -12, -11, 0.5), true);
+  assert.equal(b.Y, -9);
+  assert.equal(b.vy, 0);
+  assert.ok(b.wr < 1 && b.vx < 3);
+  assert.equal(restOnBed(b, -5, -11), false);
 });

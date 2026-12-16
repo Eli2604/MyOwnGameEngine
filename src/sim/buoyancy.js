@@ -539,18 +539,29 @@ export function waterAboard(b, pose) {
   const V = b.water;
   if (V <= 1e-9) return null;
   const R = rot(b.yaw, pose.roll, pose.pitch);
-  const c = b.cells;
-  const vin = b.vfl ?? c.vin;
-  const [gx, gy, gz] = b.G;
+  const r = lieWater(b, b.cells, b.vfl ?? b.cells.vin, b.G, R, V, null);
+  return { ...r, level: pose.Y + r.level };
+}
+
+/**
+ * Where V m³ of water lies at rest in the open inside vin of cells (or the listed ones only: a
+ * compartment), the frame turned by R (frame → world axes), about the frame point G → { level
+ * (world y, relative to G's height), c (its centre from G, world axes), local (the same in the
+ * frame's axes), area, breadth, length, depth }. s: scratch arrays kept on it.
+ */
+export function lieWater(scr, c, vin, G, R, V, list) {
+  const [gx, gy, gz] = G;
   const n = c.n;
-  const ys = (b._ys ??= new Float32Array(n));
-  const xs = (b._xs ??= new Float32Array(n));
-  const zs = (b._zs ??= new Float32Array(n));
-  const es = (b._es ??= new Float32Array(n));
+  const ys = (scr._ys ??= new Float32Array(n));
+  const xs = (scr._xs ??= new Float32Array(n));
+  const zs = (scr._zs ??= new Float32Array(n));
+  const es = (scr._es ??= new Float32Array(n));
   const ex = c.dx * Math.abs(R[3]), ez = c.dz * Math.abs(R[5]), ey = Math.abs(R[4]);
   const banded = !!c.i0;
+  const m = list ? list.length : n;
   let lo = Infinity, hi = -Infinity;
-  for (let i = 0; i < n; i++) {
+  for (let e = 0; e < m; e++) {
+    const i = list ? list[e] : e;
     if (!vin[i]) continue;
     const lx = c.x[i] - gx, ly = (banded ? (c.i0[i] + c.i1[i]) / 2 : c.y[i]) - gy, lz = c.z[i] - gz;
     xs[i] = R[0] * lx + R[1] * ly + R[2] * lz;
@@ -562,7 +573,8 @@ export function waterAboard(b, pose) {
   }
   const filled = (lvl) => {
     let s = 0;
-    for (let i = 0; i < n; i++) {
+    for (let e = 0; e < m; e++) {
+      const i = list ? list[e] : e;
       if (!vin[i]) continue;
       const f = Math.min(1, Math.max(0, (lvl - (ys[i] - es[i] / 2)) / es[i]));
       s += vin[i] * f;
@@ -576,7 +588,8 @@ export function waterAboard(b, pose) {
   }
   const lvl = (lo + hi) / 2;
   let s = 0, cx = 0, cy = 0, cz = 0, area = 0, z0 = Infinity, z1 = -Infinity, x0 = Infinity, x1 = -Infinity;
-  for (let i = 0; i < n; i++) {
+  for (let e = 0; e < m; e++) {
+    const i = list ? list[e] : e;
     if (!vin[i]) continue;
     const f = Math.min(1, Math.max(0, (lvl - (ys[i] - es[i] / 2)) / es[i]));
     if (!f) continue;
@@ -597,7 +610,150 @@ export function waterAboard(b, pose) {
   // (in the hull's own axes: the transpose of R)
   const local = [R[0] * w[0] + R[3] * w[1] + R[6] * w[2], R[1] * w[0] + R[4] * w[1] + R[7] * w[2], R[2] * w[0] + R[5] * w[1] + R[8] * w[2]];
   const breadth = z1 >= z0 ? z1 - z0 + c.dz : 0, length = x1 >= x0 ? x1 - x0 + c.dx : 0;
-  return { level: pose.Y + lvl, c: w, local, area, breadth, length, depth: area > 0 ? V / area : 0 };
+  return { level: lvl, c: w, local, area, breadth, length, depth: area > 0 ? V / area : 0 };
+}
+
+/* ------------------------------------------------------------------ flooding a hull that floats by its own dynamics */
+
+/**
+ * A hull's hold for flooding (ENG-131): the frigate's six-degree hull (src/ship/hullDynamics.js),
+ * the submarine's (src/sub/subDynamics.js) float by their own cells; their holes, the water
+ * aboard, its pumps and where it lies are the engine's, as a boat's are here (stepBody's inflow,
+ * waterAboard):
+ *   cells    { n, x, y, z, v } in the hull's frame, with dx, dy, dz (their size)
+ *   open     (x, y, z) → the share of a cell that is open inside (where water goes: not ballast,
+ *            planking, stores)
+ *   part     (x, y, z) → its compartment (0 … parts−1); between: [{ a, b, area (m²), p (frame
+ *            point of the opening) }]: the water runs from one to the other through it (the hold's
+ *            stores, a bulkhead's limbers: slowly, so a breach's side fills first and she lists)
+ * Its state: water per compartment (m³), kept on it.
+ */
+export function makeHold(cells, { open = () => 1, part = null, parts = 1, between = [], dx = 1, dy = 0.5, dz = 1 } = {}) {
+  const n = cells.n;
+  const vin = new Float32Array(n);
+  const lists = Array.from({ length: parts }, () => []);
+  const cap = new Float64Array(parts);
+  for (let i = 0; i < n; i++) {
+    const x = cells.x[i], y = cells.y[i], z = cells.z[i];
+    vin[i] = cells.v[i] * Math.max(0, Math.min(1, open(x, y, z)));
+    if (!vin[i]) continue;
+    const k = part ? part(x, y, z) : 0;
+    lists[k].push(i);
+    cap[k] += vin[i];
+  }
+  return {
+    cells: { n, x: cells.x, y: cells.y, z: cells.z, dx, dy, dz }, vin, part, parts: lists.map((l) => Int32Array.from(l)), cap,
+    between, water: new Float64Array(parts), level: new Float64Array(parts).fill(-Infinity), inflow: 0, pumped: 0, at: [0, 0, 0],
+  };
+}
+
+/** Its water (m³), all of it; set: shared out as it was (or into the lowest compartments first, none before). */
+export function holdWater(h, V = null) {
+  let s = 0;
+  for (const v of h.water) s += v;
+  if (V == null || Math.abs(V - s) < 1e-9) return s;
+  if (s > 1e-9) for (let k = 0; k < h.water.length; k++) h.water[k] *= Math.max(0, V) / s;
+  else for (let k = 0; k < h.water.length; k++) h.water[k] = (Math.max(0, V) * h.cap[k]) / Math.max(1e-9, h.cap.reduce((a, b) => a + b, 0));
+  return Math.max(0, V);
+}
+
+/**
+ * One step (dt s) of the sea through a hull's holes: in through each one under the sea, Torricelli
+ * (Q = 0.62·A·√(2g·Δh), Δh the sea over the water inside or the hole, whichever is higher), out
+ * through one the water inside stands over; between its compartments through their openings; out
+ * by its pumps (pump: m³/s, from the fullest compartment). env: { toWorld(p) → world point,
+ * R (frame → world rotation, 9 numbers), surface(x, z) → the sea's height there, holes:
+ * [{ p (frame), area (m²) }], pump, add: [{ p, Q }] (m³/s poured in at a frame point: a hatch
+ * under the sea, a port awash) }. Returns the hold: water, inflow (m³/s in by the holes),
+ * pumped, level (each compartment's, world), at (the centre of all its water, frame), total.
+ */
+export function stepFlood(h, dt, env) {
+  const R = env.R;
+  const o = env.toWorld([0, 0, 0]);
+  const P = h.parts.length;
+  const lie = (h._lie ??= new Array(P).fill(null));
+  for (let k = 0; k < P; k++) {
+    lie[k] = h.water[k] > 1e-9 ? lieWater(h, h.cells, h.vin, [0, 0, 0], R, h.water[k], h.parts[k]) : null;
+    h.level[k] = lie[k] ? o[1] + lie[k].level : -Infinity;
+  }
+  const partOf = (p) => (h.part ? Math.max(0, Math.min(P - 1, h.part(p[0], p[1], p[2]))) : 0);
+  const dV = new Float64Array(P);
+  let inflow = 0;
+  for (const H of env.holes ?? []) {
+    const w = env.toWorld(H.p);
+    const k = partOf(H.p);
+    const out = env.surface(w[0], w[2]);
+    const inside = h.level[k];
+    const yin = Math.max(inside, w[1]);
+    if (out > yin) {
+      const q = 0.62 * H.area * Math.sqrt(2 * G * (out - yin));
+      dV[k] += q * dt;
+      inflow += q;
+    } else if (inside > w[1] && inside > out) dV[k] -= 0.62 * H.area * Math.sqrt(2 * G * (inside - Math.max(out, w[1]))) * dt;
+  }
+  for (const A of env.add ?? []) {
+    const q = Math.max(0, A.Q);
+    dV[partOf(A.p)] += q * dt;
+    inflow += q;
+  }
+  // (from one compartment to the next: the higher level over the opening runs to the lower)
+  for (const B of h.between) {
+    const y = env.toWorld(B.p)[1];
+    const la = h.level[B.a], lb = h.level[B.b];
+    const hi = Math.max(la, lb), lo = Math.max(Math.min(la, lb), y);
+    if (hi <= lo) continue;
+    const from = la > lb ? B.a : B.b, to = from === B.a ? B.b : B.a;
+    // (no more than brings them level: half the difference in a step)
+    const q = Math.min(0.62 * B.area * Math.sqrt(2 * G * (hi - lo)) * dt, 0.5 * Math.max(0, h.water[from] + dV[from] - (h.water[to] + dV[to])));
+    dV[from] -= q;
+    dV[to] += q;
+  }
+  // the pumps: out of the fullest compartment
+  let pumped = 0;
+  if (env.pump > 0) {
+    let f = 0;
+    for (let k = 1; k < P; k++) if (h.water[k] + dV[k] > h.water[f] + dV[f]) f = k;
+    pumped = Math.min(env.pump * dt, Math.max(0, h.water[f] + dV[f]));
+    dV[f] -= pumped;
+  }
+  let total = 0;
+  const at = [0, 0, 0];
+  for (let k = 0; k < P; k++) {
+    h.water[k] = Math.max(0, Math.min(h.cap[k], h.water[k] + dV[k]));
+    total += h.water[k];
+  }
+  // (where it lies now: the centre of all of it, in the frame)
+  for (let k = 0; k < P; k++) {
+    if (h.water[k] <= 1e-9) continue;
+    const r = lieWater(h, h.cells, h.vin, [0, 0, 0], R, h.water[k], h.parts[k]);
+    for (let c = 0; c < 3; c++) at[c] += r.local[c] * h.water[k];
+  }
+  if (total > 1e-9) for (let c = 0; c < 3; c++) at[c] /= total;
+  h.at = at;
+  h.total = total;
+  h.inflow = inflow;
+  h.pumped = dt > 0 ? pumped / dt : 0;
+  return h;
+}
+
+/**
+ * Settling on the bed: a hull whose lowest point (minY, world) is under the bottom there is lifted
+ * onto it, its sinking stopped and its rolling and pitching dying out (b: Y, vy, wr, wp; for the
+ * six-degree bodies also vx, vz, wy, taken off by `grip` a step). Returns whether it rests there.
+ */
+export function restOnBed(b, minY, bottom, grip = 0) {
+  if (!(minY < bottom)) return false;
+  b.Y += bottom - minY;
+  if (b.vy < 0) b.vy = 0;
+  b.wr *= 0.9;
+  b.wp *= 0.9;
+  if (grip > 0) {
+    const k = Math.max(0, 1 - grip);
+    if (b.vx != null) b.vx *= k;
+    if (b.vz != null) b.vz *= k;
+    if (b.wy != null) b.wy *= k;
+  }
+  return true;
 }
 
 /**
@@ -947,13 +1103,7 @@ export function stepBody(b, dt, env = {}) {
     b.roll += b.wr * h;
     b.pitch += b.wp * h;
     // on the bottom: it rests there
-    if (env.bottom !== undefined && hy.minY < env.bottom) {
-      b.Y += env.bottom - hy.minY;
-      if (b.vy < 0) b.vy = 0;
-      b.wr *= 0.9;
-      b.wp *= 0.9;
-      b.aground = true;
-    } else b.aground = false;
+    b.aground = env.bottom !== undefined && restOnBed(b, hy.minY, env.bottom);
   }
   // the state: swamped (full of water), sunk (under, or down on the bottom full of water)
   const pose = framePose(b);
