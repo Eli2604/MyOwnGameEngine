@@ -38,55 +38,90 @@
    "name": "object / Hull",
    "color": "#3b6b8c",
    "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Deck",
    "color": "#b08a5a",
    "material": "pine",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Mast",
    "color": "#a88a5c",
    "material": "pine",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "mast",
+    "body": "rigid",
     "wind": "bend",
     "stiffness": 0.8,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Sail",
    "color": "#eae5d5",
    "material": "cotton",
+   "tags": [
+    "physics:cloth"
+   ],
    "phys": {
     "role": "sail",
+    "body": "cloth",
     "wind": "flutter",
     "stiffness": 0.2,
-    "hit": "weak"
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    }
   },
   {
    "name": "object / Rudder",
    "color": "#6b4a2e",
    "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   }
  ],
@@ -778,6 +813,135 @@
   ]
  },
  "kind": "vehicle",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Hull",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Deck",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Mast",
+    "phys": {
+     "role": "mast",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.8,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sail",
+    "phys": {
+     "role": "sail",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.2,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Rudder",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "boat",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 5.3,
+   "length": 4.6,
+   "width": 1.6,
+   "body": [
+    0.025,
+    0.545,
+    -0.551
+   ],
+   "pivots": [
+    {
+     "name": "sail",
+     "label": "Sail and boom (swing)",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0.275,
+      1.145,
+      -0.551
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -0.9,
+     "max": 0.9,
+     "parts": [
+      "Sail"
+     ]
+    },
+    {
+     "name": "rudder",
+     "label": "Rudder",
+     "role": "rudder",
+     "parent": "body",
+     "at": [
+      -2.075,
+      0.425,
+      -0.551
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -0.7,
+     "max": 0.7,
+     "parts": [
+      "Rudder"
+     ]
+    }
+   ]
+  }
+ },
  "physics": {
   "environment": "sea",
   "gravity": 1,
@@ -834,9 +998,13 @@
    "material": "oak",
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "vehicle body"
@@ -851,9 +1019,13 @@
    "material": "pine",
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   },
@@ -866,9 +1038,13 @@
    "material": "pine",
    "phys": {
     "role": "mast",
+    "body": "rigid",
     "wind": "bend",
     "stiffness": 0.8,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   },
@@ -881,9 +1057,13 @@
    "material": "cotton",
    "phys": {
     "role": "sail",
+    "body": "cloth",
     "wind": "flutter",
     "stiffness": 0.2,
-    "hit": "weak"
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    },
    "tags": []
   },
@@ -896,12 +1076,16 @@
    "material": "oak",
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   }
  ],
- "savedAt": "2026-12-15T15:35:58.367Z"
+ "savedAt": "2026-12-16T10:47:00.902Z"
 }

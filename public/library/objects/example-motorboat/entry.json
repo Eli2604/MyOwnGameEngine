@@ -37,55 +37,91 @@
    "name": "object / Hull",
    "color": "#e4e1d8",
    "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Deck",
    "color": "#b08a5a",
    "material": "pine",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Cabin",
    "color": "#d9d2c2",
    "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Windscreen",
    "color": "#9cc4d4",
    "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
    "phys": {
     "role": "glass",
+    "body": "glass",
     "wind": "none",
     "stiffness": 1,
-    "hit": "weak"
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
    }
   },
   {
    "name": "object / Outboard",
    "color": "#2f3236",
    "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "engine",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "vital"
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   }
  ],
@@ -972,6 +1008,115 @@
   ]
  },
  "kind": "vehicle",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Hull",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Deck",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cabin",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Windscreen",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Outboard",
+    "phys": {
+     "role": "engine",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "vital",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "boat",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 1.4,
+   "length": 5.6,
+   "width": 1.9,
+   "body": [
+    0.228,
+    0.4,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "outboard",
+     "label": "Outboard motor (steer)",
+     "role": "rudder",
+     "parent": "body",
+     "at": [
+      -2.752,
+      0.77,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -0.7,
+     "max": 0.7,
+     "parts": [
+      "Outboard"
+     ]
+    }
+   ]
+  }
+ },
  "physics": {
   "environment": "sea",
   "gravity": 1,
@@ -1047,9 +1192,13 @@
    "material": "oak",
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "vehicle body"
@@ -1064,9 +1213,13 @@
    "material": "pine",
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   },
@@ -1079,9 +1232,13 @@
    "material": "fabric",
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   },
@@ -1094,9 +1251,14 @@
    "material": "glass",
    "phys": {
     "role": "glass",
+    "body": "glass",
     "wind": "none",
     "stiffness": 1,
-    "hit": "weak"
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
    },
    "tags": []
   },
@@ -1109,14 +1271,18 @@
    "material": "steel",
    "phys": {
     "role": "engine",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "vital"
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "gear"
    ]
   }
  ],
- "savedAt": "2026-12-15T15:35:58.366Z"
+ "savedAt": "2026-12-16T10:47:00.898Z"
 }

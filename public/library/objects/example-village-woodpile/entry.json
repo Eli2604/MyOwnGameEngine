@@ -1,0 +1,1278 @@
+{
+ "id": "example-village-woodpile",
+ "name": "Woodpile",
+ "tags": [
+  "woodpile",
+  "village",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 134956
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.09
+ },
+ "parts": [
+  {
+   "name": "object / Log",
+   "color": "#584331",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Post",
+   "color": "#543e2b",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cover",
+   "color": "#825f3c",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Block",
+   "color": "#543e2b",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Endgrain",
+   "color": "#c39c65",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Oak",
+   "color": "#67472b",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Iron",
+   "color": "#3a3836",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Wood",
+   "color": "#9a754c",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 300,
+ "shape": {
+  "min": [
+   -1.491619348526001,
+   0,
+   -0.46013903617858887
+  ],
+  "max": [
+   1.491619348526001,
+   1.1812113523483276,
+   0.46013903617858887
+  ],
+  "size": [
+   2.9832388162612915,
+   1.1812113939759001,
+   0.9202781021595001
+  ],
+  "cell": 0.09,
+  "origin": [
+   -1.53,
+   -0.039394323825836186,
+   -0.495
+  ],
+  "n": [
+   34,
+   14,
+   11
+  ],
+  "cells": "mAMAGQMtAAQBAQACAQUACAEOAAQBAQACAQEADAEPAAgBAgAKAQ0ACgEBAAoBDQACAQEABwEBAAIBAQADAQEAAgEPAAwBAQABAQIABAENAA0BAQAHAQ0AAgEBABEBDwACAQEAAQEBAA8BDQAEAQEACAEBAAcBDQAEAQEABwEDAAMBFwACARcAGQMtAAkBAQABAQEACAEOABQBDwAUAQ0AFQENABQBDwAUAQ0AFQENABQBDwAUAQ0AFQENABQBFQACAQgAAQEBAAEBDAAZAy0ACQEBAAEBAQAIAQ4AFAEPABQBDQAVAQ0AFAEPABQBDQAVAQ0AFAEPABQBDQAVAQ0AFAEVAAIBBwACAQEAAQEMABkDLAABAgkBAQABAQEACAECAgQIAQQGAAECFAECAgQAAQQGAAICFAEBAgQAAQQGAAECFQEBAgQAAQQGAAECFAECAgQAAQQGAAICFAEBAgQAAQQGAAECFQEBAgsAAQIUAQICCwACAhQBAQIKAAICFQEBAgoAAgIUAQICCgACAgQAAQECAAIBBwACAQEAAQECAgoAAgIUAwICAQMJAAICFAMCAgEDCgABAgkBAQABAQEACAECAgIIBQQBCAMAAQIUAQICAgAFBAQAAQIBABQBAQICAAUEBAABAhUBAQICAAUEBAABAhQBAgICAAUEBAABAgEAFAEBAgIABQQEAAECFQEBAgsAAQIUAQECDAABAgEAFAEMAAECFQEMAAECFAEBAgwAAQIEAAEBAgABAQgAAgEBAAEBAQILAAEDAQIUAwECAgMJAAEDAQIUAwECAgMLAAkBAQABAQEACAEEAAUEAQgEABQBBAAFBAYAFAEDAAUEBQAVAQMABQQFABQBBAAFBAYAFAEDAAUEBQAVAQUAAwYFABQBCAACBgUAFAEIAAMGAgAVAQoAAQYCABQBEgABAQsAAgEBAAEBDAAZAwkAGQMLAAUBAgACAQEACgECAAIIBQQBCAQABQECAAIBAQAKAQQABQQGAAUBAQAMAQUABQQFAA4BAQAFAQQABQQFAAkBAQAFAQEABAEEAAIEAQcCBAYACgEBAAUBAQABAQUABQQFABEBCQACBgcABAEDAAkBEgAPAQEAAgEPABABAQACAQ8ACQEBAAYBAgACARIAAQEOAAEBLgAZAyMABQQCCBsABQQdAAUEHQAFBB0ABQQdAAUE8QEAGQMjAAUEAwgaAAUEHQAFBB0ABAQeAAQEHgAEBK4CAAIIAQACCAEAAgi6AwA=",
+  "count": 2059,
+  "hull": [
+   [
+    -0.00059,
+    -0.99999,
+    0.00534,
+    0.00001
+   ],
+   [
+    -0.01656,
+    -0.99662,
+    0.08047,
+    0.0185
+   ],
+   [
+    -0.00338,
+    -0.99978,
+    0.0209,
+    0.0031
+   ],
+   [
+    0.00109,
+    -0.99961,
+    0.02796,
+    0.01043
+   ],
+   [
+    -0.77517,
+    -0.30262,
+    0.55456,
+    1.06682
+   ],
+   [
+    -0.37228,
+    -0.8493,
+    0.3743,
+    0.50605
+   ],
+   [
+    0.16244,
+    0.97962,
+    -0.11812,
+    1.23049
+   ],
+   [
+    0.03887,
+    0,
+    0.99924,
+    0.49528
+   ],
+   [
+    0,
+    0.14901,
+    0.98884,
+    0.4573
+   ],
+   [
+    -0.31674,
+    0.94169,
+    -0.11355,
+    1.55249
+   ],
+   [
+    0.09783,
+    0.99005,
+    -0.1011,
+    1.20511
+   ],
+   [
+    0.13135,
+    0.98308,
+    -0.12766,
+    1.21818
+   ],
+   [
+    0,
+    0.98391,
+    -0.17867,
+    1.15608
+   ],
+   [
+    -0.00006,
+    0.98398,
+    -0.17829,
+    1.15608
+   ],
+   [
+    -0.00007,
+    0.99746,
+    -0.07121,
+    1.15805
+   ],
+   [
+    0,
+    0.99748,
+    -0.07089,
+    1.15807
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.49162
+   ],
+   [
+    -0.96656,
+    -0.12968,
+    0.22123,
+    1.35615
+   ],
+   [
+    -0.81143,
+    -0.21541,
+    0.54331,
+    1.11881
+   ],
+   [
+    -0.51423,
+    -0.19903,
+    0.83424,
+    0.77817
+   ],
+   [
+    -0.07138,
+    0,
+    0.99745,
+    0.3938
+   ],
+   [
+    -0.01449,
+    0.1197,
+    0.9927,
+    0.4454
+   ],
+   [
+    -0.16603,
+    -0.37603,
+    0.91161,
+    0.33821
+   ],
+   [
+    -0.08048,
+    -0.84353,
+    0.53102,
+    0.16799
+   ],
+   [
+    0.40176,
+    0.90916,
+    -0.10963,
+    1.30724
+   ],
+   [
+    0.51082,
+    -0.04938,
+    -0.85827,
+    0.67734
+   ],
+   [
+    -0.99818,
+    -0.05988,
+    0.00722,
+    1.42204
+   ],
+   [
+    0.03839,
+    0.15709,
+    0.98684,
+    0.49155
+   ],
+   [
+    0.84647,
+    0,
+    0.53244,
+    1.45442
+   ],
+   [
+    -0.02249,
+    0.98498,
+    -0.1712,
+    1.18735
+   ],
+   [
+    -0.19042,
+    0.9725,
+    -0.13411,
+    1.40716
+   ],
+   [
+    -0.14369,
+    0.98489,
+    -0.09663,
+    1.35021
+   ],
+   [
+    -0.02275,
+    0.99676,
+    -0.07714,
+    1.18938
+   ],
+   [
+    -0.13567,
+    -0.26854,
+    0.95367,
+    0.31405
+   ],
+   [
+    -0.13588,
+    -0.13754,
+    0.98113,
+    0.32694
+   ],
+   [
+    -0.00016,
+    -1,
+    0.00315,
+    -0.00039
+   ],
+   [
+    0.99982,
+    0,
+    0.01879,
+    1.49273
+   ],
+   [
+    0.67955,
+    -0.08598,
+    -0.72857,
+    0.90516
+   ],
+   [
+    0.99705,
+    -0.03381,
+    -0.06887,
+    1.45614
+   ],
+   [
+    0.91807,
+    -0.15417,
+    -0.36522,
+    1.22897
+   ],
+   [
+    0.83031,
+    0.54066,
+    -0.13517,
+    1.64551
+   ],
+   [
+    0.56905,
+    0.61737,
+    -0.54316,
+    1.2984
+   ],
+   [
+    0.4241,
+    0.89254,
+    -0.15335,
+    1.32392
+   ],
+   [
+    -0.80631,
+    -0.23426,
+    -0.54313,
+    1.20197
+   ],
+   [
+    -0.55563,
+    -0.22132,
+    -0.80143,
+    0.95972
+   ],
+   [
+    -0.77641,
+    -0.30717,
+    -0.55031,
+    1.16003
+   ],
+   [
+    0,
+    -0.06076,
+    -0.99815,
+    0.39297
+   ],
+   [
+    0.83031,
+    0.54066,
+    -0.13516,
+    1.64551
+   ],
+   [
+    0.83031,
+    0.54067,
+    -0.13516,
+    1.64551
+   ],
+   [
+    0.8303,
+    0.54067,
+    -0.13516,
+    1.64551
+   ],
+   [
+    0.47544,
+    0.75786,
+    0.44676,
+    1.33531
+   ],
+   [
+    0.38832,
+    0.37304,
+    0.84265,
+    0.936
+   ],
+   [
+    0.82968,
+    0.19819,
+    0.52188,
+    1.42863
+   ],
+   [
+    0.83923,
+    0.19311,
+    0.50834,
+    1.43774
+   ],
+   [
+    -0.15369,
+    -0.1455,
+    0.97735,
+    0.34324
+   ],
+   [
+    -0.18862,
+    -0.1543,
+    0.96985,
+    0.38306
+   ],
+   [
+    -0.00016,
+    -0.99996,
+    -0.00924,
+    0.00082
+   ],
+   [
+    -0.06713,
+    -0.11944,
+    -0.99057,
+    0.42556
+   ],
+   [
+    -0.02583,
+    -0.09535,
+    -0.99511,
+    0.39235
+   ],
+   [
+    0.00172,
+    -1,
+    0.00046,
+    0.00081
+   ],
+   [
+    0.00695,
+    -0.99997,
+    0.00186,
+    0.00759
+   ],
+   [
+    0.00621,
+    -0.99997,
+    0.00391,
+    0.00725
+   ],
+   [
+    0.14211,
+    -0.70531,
+    -0.69451,
+    0.27642
+   ],
+   [
+    0.06796,
+    -0.12539,
+    -0.98978,
+    0.38315
+   ],
+   [
+    0.05588,
+    -0.09866,
+    -0.99355,
+    0.38628
+   ],
+   [
+    -0.15974,
+    -0.15502,
+    0.97491,
+    0.34818
+   ],
+   [
+    -0.16875,
+    -0.15976,
+    0.97263,
+    0.35785
+   ],
+   [
+    -0.1614,
+    -0.23164,
+    0.95932,
+    0.34412
+   ],
+   [
+    -0.15278,
+    -0.21891,
+    0.96371,
+    0.3356
+   ],
+   [
+    -0.03772,
+    -0.99489,
+    -0.09368,
+    0.06409
+   ],
+   [
+    -0.00714,
+    -0.99969,
+    -0.02389,
+    0.01218
+   ],
+   [
+    -0.56552,
+    -0.68231,
+    -0.46329,
+    0.85087
+   ],
+   [
+    -0.37222,
+    -0.85189,
+    -0.36842,
+    0.56798
+   ],
+   [
+    -0.13817,
+    -0.31177,
+    -0.94006,
+    0.46637
+   ],
+   [
+    -0.13817,
+    -0.32631,
+    -0.93511,
+    0.4645
+   ],
+   [
+    -0.13858,
+    -0.32011,
+    -0.93719,
+    0.46574
+   ],
+   [
+    0.12572,
+    -0.75637,
+    -0.64194,
+    0.25279
+   ],
+   [
+    0.0082,
+    -0.99243,
+    -0.12258,
+    0.03598
+   ],
+   [
+    0.00303,
+    -0.66964,
+    -0.74268,
+    0.27227
+   ],
+   [
+    0.0519,
+    -0.32384,
+    -0.94469,
+    0.36003
+   ],
+   [
+    -0.13225,
+    -0.15814,
+    -0.97852,
+    0.47612
+   ],
+   [
+    -0.13389,
+    -0.17441,
+    -0.97553,
+    0.47634
+   ],
+   [
+    -0.13512,
+    -0.15907,
+    -0.97798,
+    0.47917
+   ],
+   [
+    0.0013,
+    -1,
+    0.0013,
+    0.00052
+   ],
+   [
+    0.00522,
+    -0.99997,
+    0.00522,
+    0.00639
+   ],
+   [
+    0.00325,
+    -0.99992,
+    0.01212,
+    0.00658
+   ],
+   [
+    0.00061,
+    -1,
+    0.00228,
+    0.00008
+   ],
+   [
+    0.00207,
+    -1,
+    -0.00056,
+    0.00108
+   ],
+   [
+    0.01462,
+    -0.99988,
+    -0.00582,
+    0.01615
+   ],
+   [
+    0.01125,
+    -0.99993,
+    -0.00302,
+    0.01218
+   ],
+   [
+    0.006,
+    -0.99909,
+    -0.04216,
+    0.00787
+   ],
+   [
+    0.00754,
+    -0.99902,
+    -0.04361,
+    0.00886
+   ],
+   [
+    0.00752,
+    -0.99905,
+    -0.04281,
+    0.00874
+   ],
+   [
+    0.00418,
+    -0.99979,
+    -0.02001,
+    0.00401
+   ],
+   [
+    0.00235,
+    -0.99977,
+    -0.02147,
+    0.00325
+   ],
+   [
+    0.27367,
+    -0.17836,
+    -0.94514,
+    0.42232
+   ],
+   [
+    0.07018,
+    -0.11197,
+    -0.99123,
+    0.38432
+   ],
+   [
+    0.07048,
+    -0.10815,
+    -0.99163,
+    0.38466
+   ],
+   [
+    0.09694,
+    -0.11915,
+    -0.98813,
+    0.38846
+   ],
+   [
+    0.19573,
+    -0.16085,
+    -0.96738,
+    0.39975
+   ],
+   [
+    0.19781,
+    -0.18954,
+    -0.96174,
+    0.39713
+   ],
+   [
+    0.18681,
+    -0.26913,
+    -0.94481,
+    0.38589
+   ],
+   [
+    0.01436,
+    -0.99846,
+    -0.05359,
+    0.01642
+   ],
+   [
+    0.01225,
+    -0.99985,
+    -0.01225,
+    0.01291
+   ],
+   [
+    0.00247,
+    -0.99999,
+    -0.00247,
+    0.00146
+   ],
+   [
+    0.0037,
+    -0.9999,
+    -0.01382,
+    0.00318
+   ],
+   [
+    0.01482,
+    -0.99954,
+    -0.02628,
+    0.01622
+   ],
+   [
+    0.02039,
+    -0.99753,
+    -0.06715,
+    0.02367
+   ],
+   [
+    0.0425,
+    -0.98924,
+    -0.13998,
+    0.05308
+   ],
+   [
+    0.17095,
+    -0.83899,
+    -0.5166,
+    0.22418
+   ],
+   [
+    0.31716,
+    -0.28491,
+    -0.90456,
+    0.42014
+   ],
+   [
+    0.32791,
+    -0.20541,
+    -0.92211,
+    0.43465
+   ],
+   [
+    0.33172,
+    -0.18897,
+    -0.92426,
+    0.43975
+   ],
+   [
+    0.43945,
+    -0.10753,
+    -0.89181,
+    0.58232
+   ],
+   [
+    0.49009,
+    -0.06711,
+    -0.86909,
+    0.64932
+   ]
+  ],
+  "tris": 2688
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Log",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Post",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cover",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Block",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Endgrain",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Oak",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Iron",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-log",
+   "name": "Log",
+   "shape": "box",
+   "center": [
+    -0.414,
+    0.485,
+    -0.091
+   ],
+   "size": [
+    1.779,
+    0.964,
+    0.609
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Log"
+  },
+  {
+   "id": "zone-post",
+   "name": "Post",
+   "shape": "box",
+   "center": [
+    -0.427,
+    0.576,
+    -0.084
+   ],
+   "size": [
+    2.039,
+    1.153,
+    0.095
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Post"
+  },
+  {
+   "id": "zone-cover",
+   "name": "Cover",
+   "shape": "box",
+   "center": [
+    -0.417,
+    1.121,
+    -0.086
+   ],
+   "size": [
+    2.15,
+    0.12,
+    0.748
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Cover"
+  },
+  {
+   "id": "zone-block",
+   "name": "Block",
+   "shape": "box",
+   "center": [
+    1.033,
+    0.226,
+    0.164
+   ],
+   "size": [
+    0.44,
+    0.45,
+    0.44
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Block"
+  },
+  {
+   "id": "zone-wood",
+   "name": "Wood",
+   "shape": "box",
+   "center": [
+    1.036,
+    0.009,
+    0.167
+   ],
+   "size": [
+    0.9,
+    0.05,
+    0.587
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Wood"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-log",
+   "name": "Log",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-post",
+   "name": "Post",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cover",
+   "name": "Cover",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-block",
+   "name": "Block",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-endgrain",
+   "name": "Endgrain",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak",
+   "name": "Oak",
+   "regions": [
+    5
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-iron",
+   "name": "Iron",
+   "regions": [
+    6
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood",
+   "name": "Wood",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:01.441Z"
+}

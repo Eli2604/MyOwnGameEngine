@@ -1,0 +1,400 @@
+{
+ "id": "example-harness",
+ "name": "Climbing harness",
+ "tags": [
+  "gear",
+  "harness",
+  "climbing"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 18364
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Waist strap",
+   "color": "#26313d",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Leg loop",
+   "color": "#26313d",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Buckle ring",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.45,
+ "shape": {
+  "min": [
+   -0.2199999988079071,
+   0,
+   -0.16750000417232513
+  ],
+  "max": [
+   0.2199999988079071,
+   0.24500000476837158,
+   0.16750000417232513
+  ],
+  "size": [
+   0.4399999976158142,
+   0.24499999731779099,
+   0.33500000834465027
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.22,
+   -0.002499997615814209,
+   -0.17
+  ],
+  "n": [
+   44,
+   25,
+   34
+  ],
+  "cells": "xAYAiAIBxAYAiAIBxAYAiAIBxAYAiAIBxAYAiAIBxAYAiAIBxAYAiAIBAQASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAukEAIgCAQEAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgLpBACIAgEBABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABIC6QQAiAIBAQASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAukEAIgCAQEAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgLpBACIAgEBABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABIC6QQAiAIBAQASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAukEAIgCAQEAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgLpBACIAgEBABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABIC6QQAiAIBAQASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAukEAIgCAQEAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgLpBACIAgEBABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABIC6QQAiAIBAQASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAukEAIgCAQEAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgLpBACIAgEBABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABIC6QQAiAIBAQASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgICABICBgASAukEAIgCAQEAEgIGABICAgASAgYAEgICABICBgASAgIAEgIGABICAgASAgYAEgLpBACIAgHEBgCIAgHEBgCIAgHEBgCIAgHEBgCIAgGfAwAGAyYABgPzAgCIAgGfAwAGAyYABgPzAgCIAgGfAwAGAyYABgPzAgCIAgGfAwAGAyYABgOaCAAGAyYABgOaCAAGAyYABgP7BAA=",
+  "count": 11316,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0.245
+   ],
+   [
+    0,
+    -0.75036,
+    0.66103,
+    0.04131
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.1675
+   ],
+   [
+    1,
+    0,
+    0,
+    0.22
+   ],
+   [
+    0.99478,
+    -0.10203,
+    0,
+    0.19896
+   ],
+   [
+    0,
+    -0.33786,
+    -0.94119,
+    0.09177
+   ],
+   [
+    -0.99478,
+    -0.10203,
+    0,
+    0.19896
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.22
+   ],
+   [
+    0,
+    0.24668,
+    0.9691,
+    0.18884
+   ],
+   [
+    0.32932,
+    -0.34876,
+    0.87745,
+    0.12071
+   ],
+   [
+    0.17612,
+    0,
+    0.98437,
+    0.16917
+   ],
+   [
+    0,
+    0,
+    1,
+    0.1675
+   ],
+   [
+    -0.17612,
+    0,
+    0.98437,
+    0.16917
+   ],
+   [
+    0.27053,
+    -0.43427,
+    0.8592,
+    0.10781
+   ],
+   [
+    -0.08124,
+    0.13041,
+    0.98813,
+    0.18075
+   ],
+   [
+    -0.32932,
+    -0.34876,
+    0.87745,
+    0.12071
+   ],
+   [
+    0.14305,
+    -0.59793,
+    0.78868,
+    0.0779
+   ],
+   [
+    0.04809,
+    -0.70228,
+    0.71027,
+    0.05401
+   ],
+   [
+    0.04368,
+    0.18259,
+    0.98222,
+    0.18449
+   ],
+   [
+    0.01531,
+    0.22358,
+    0.97457,
+    0.18727
+   ],
+   [
+    0.08124,
+    0.13041,
+    0.98813,
+    0.18075
+   ],
+   [
+    -0.04368,
+    0.18259,
+    0.98222,
+    0.18449
+   ],
+   [
+    -0.01531,
+    0.22358,
+    0.97457,
+    0.18727
+   ],
+   [
+    -0.27053,
+    -0.43427,
+    0.8592,
+    0.10781
+   ],
+   [
+    -0.14305,
+    -0.59793,
+    0.78868,
+    0.0779
+   ],
+   [
+    -0.04809,
+    -0.70228,
+    0.71027,
+    0.05401
+   ]
+  ],
+  "tris": 492
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Waist strap",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Leg loop",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Buckle ring",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Waist strap",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Leg loop",
+   "regions": [
+    1
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": [
+    "gear",
+    "creature part"
+   ]
+  },
+  {
+   "id": "piece-2",
+   "name": "Buckle ring",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.705Z"
+}

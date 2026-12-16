@@ -1,0 +1,935 @@
+{
+ "id": "example-station",
+ "name": "Train station",
+ "tags": [
+  "station",
+  "train",
+  "railway",
+  "building",
+  "rigged"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 68572
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Platforms",
+   "color": "#9a958c",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Paving",
+   "color": "#b5b0a6",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Building",
+   "color": "#c9b896",
+   "material": "plaster",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "wall",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glazing",
+   "color": "#7fa9bd",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Roofs",
+   "color": "#5a4632",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "roof",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Canopies",
+   "color": "#4a4d52",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Footbridge",
+   "color": "#8a847c",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Ballast",
+   "color": "#6e675e",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Benches",
+   "color": "#7a5a36",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Doors",
+   "color": "#5a3d26",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "door",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 900000,
+ "shape": {
+  "min": [
+   -39.5,
+   0,
+   -18.549999237060547
+  ],
+  "max": [
+   39.5,
+   7.625,
+   18.549999237060547
+  ],
+  "size": [
+   79,
+   7.6250000476837165,
+   37.099998474121094
+  ],
+  "cell": 1.234375,
+  "origin": [
+   -39.5,
+   -0.5078125,
+   -19.1328125
+  ],
+  "n": [
+   64,
+   7,
+   31
+  ],
+  "cells": "QABAAp8BAAIHPgACB2AAPgEBAAECPgEBAp8BAAIHPgACB2AAPgEBAAECPgEBAh8AAgc+AAIHJgAyBiYAAgdgAD4BAQABAj4BAQIfAAIHPgACByYAMgYmAAIHYAA+AQEAAQI+AQECCgABBgMJAwABBgYAAQYCCQQAAgYEAAIJAQYGAAEGAwADCQEGFAABBgYAAQYGAAEGBgACBgYAAQYGAAEGBgABBhEAMgYmAAIHYAA+AQEAAQI+AQEChwEAMgYmAAIHYAA+AQEAAQI+AQECnwEAAgc+AAIHnwEAQAKfAQACBz4AAgdgAD4I4AEAAgc+AAIHYAA+COABAAIHPgACB2AAPgjgAQACBz4AAgdgAD4IAQBAAp8BAAIHPgACB58BAEACnwEAAgc+AAIHYAA+AQEAAQI+AQECnwEAAgc+AAIHYAA+AQEAAQI+AQEChwEAMgYmAAIHYAA+AQEAAQI+AQECCgABBgMJAwABBgYAAQYCCQQAAgYEAAIJAQYGAAEGAwADCQEGFAABBgYAAQYGAAEGBgACBgYAAQYGAAEGBgABBhEAMgYmAAIHYAA+AQEAAQI+AQECHwACBz4AAgcmADIGJgACB2AAPgEBAAECPgEBAocBADIGJgACB2AAPgEBAAECPgEBAgYANAMMADQDDAA0AwwANAMLAAEFNAMBBQsANAMGAEACBgA0AwwANAMMADQDDAA0AwsAAQU0AwEFCwA0AwwANAMMADQDDAA0AwwANAMMADQDCwABBTQDAQULADQDDAA0AwwANAMMADQDDAA0AwwANAMLAAEFNAMBBQsANAMMADQDDAA0AwwANAMMADQDDAA0AwsAAQU0AwEFCwA0AwwANAMMADQDDAA0AwwANAMMADQDCwABBTQDAQULADQDDAA0AwwANAMMADQDDAA0AwwANAMLAAEFNAMBBQsANAMMADQDDAA0AwwANAMMADQDDAA0AwsAAQU0AwEFCwA0AwwANAMMADQDDAA0AwwANAMMADQDCwABBTQDAQULADQDDAA0AwwANAMMADQDDAA0AwwANAMLAAEFNAMBBQsANAMMADQDDAA0AwwANAMMADQDDAA0AwsAAQU0AwEFCwA0AwwANAMMADQDDAA0AwwANAMMADQDCwABBTQDAQULADQDDAA0AwwANAMMADQDDAA0AwwANAMLAAEFNAMBBQUA",
+  "count": 7202,
+  "hull": [
+   [
+    -0.87069,
+    0,
+    0.49184,
+    37.07264
+   ],
+   [
+    -0.83981,
+    -0.11783,
+    0.52994,
+    35.93108
+   ],
+   [
+    0,
+    -0.0857,
+    0.99632,
+    17.85824
+   ],
+   [
+    0,
+    0,
+    1,
+    18.55
+   ],
+   [
+    -1,
+    0,
+    0,
+    39.5
+   ],
+   [
+    -0.65327,
+    0.75712,
+    0,
+    26.74313
+   ],
+   [
+    0,
+    -0.8064,
+    -0.59136,
+    10.08275
+   ],
+   [
+    -0.48192,
+    -0.87622,
+    0,
+    18.07195
+   ],
+   [
+    1,
+    0,
+    0,
+    39.5
+   ],
+   [
+    0,
+    0,
+    -1,
+    18.55
+   ],
+   [
+    0.65327,
+    0.75712,
+    0,
+    26.74313
+   ],
+   [
+    0.2972,
+    0.93895,
+    -0.17333,
+    16.11893
+   ],
+   [
+    0.83981,
+    -0.11783,
+    0.52994,
+    35.93108
+   ],
+   [
+    0,
+    -0.99977,
+    0.02142,
+    0.08462
+   ],
+   [
+    -0.36868,
+    -0.91244,
+    0.17756,
+    14.5267
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.48192,
+    -0.87622,
+    0,
+    18.07195
+   ],
+   [
+    0,
+    0.09645,
+    -0.99534,
+    18.58312
+   ],
+   [
+    0,
+    1,
+    0,
+    7.625
+   ],
+   [
+    0.87069,
+    0,
+    0.49184,
+    37.07264
+   ],
+   [
+    0.36868,
+    -0.91244,
+    0.17756,
+    14.5267
+   ],
+   [
+    0,
+    0.99837,
+    -0.05715,
+    7.42109
+   ],
+   [
+    0.06878,
+    0.9854,
+    -0.15572,
+    9.19992
+   ],
+   [
+    0.08815,
+    0.72092,
+    -0.68739,
+    17.12701
+   ],
+   [
+    -0.08815,
+    0.72092,
+    -0.68739,
+    17.12701
+   ],
+   [
+    -0.06878,
+    0.9854,
+    -0.15572,
+    9.19992
+   ],
+   [
+    -0.2972,
+    0.93895,
+    -0.17333,
+    16.11893
+   ]
+  ],
+  "tris": 1132
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "rig": {
+  "kind": "pivots",
+  "like": "building",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 8,
+  "length": 79,
+  "width": 39,
+  "body": [
+   0,
+   3,
+   10.95
+  ],
+  "pivots": [
+   {
+    "name": "doorL",
+    "label": "Station door (left)",
+    "role": "hinge",
+    "parent": "body",
+    "at": [
+     -9.8,
+     0.3,
+     3.9
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -1.65,
+    "max": 0,
+    "parts": [
+     "Doors"
+    ]
+   },
+   {
+    "name": "doorR",
+    "label": "Station door (right)",
+    "role": "hinge",
+    "parent": "body",
+    "at": [
+     9.8,
+     0.3,
+     3.9
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -1.65,
+    "max": 0,
+    "parts": [
+     "Doors"
+    ]
+   }
+  ]
+ },
+ "kind": "building",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Platforms",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Paving",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Building",
+    "phys": {
+     "role": "wall",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glazing",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Roofs",
+    "phys": {
+     "role": "roof",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Canopies",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Footbridge",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Ballast",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Benches",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Doors",
+    "phys": {
+     "role": "door",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "building",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 8,
+   "length": 79,
+   "width": 39,
+   "body": [
+    0,
+    3,
+    10.95
+   ],
+   "pivots": [
+    {
+     "name": "doorL",
+     "label": "Station door (left)",
+     "role": "hinge",
+     "parent": "body",
+     "at": [
+      -9.8,
+      0.3,
+      3.9
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -1.65,
+     "max": 0,
+     "parts": [
+      "Doors"
+     ]
+    },
+    {
+     "name": "doorR",
+     "label": "Station door (right)",
+     "role": "hinge",
+     "parent": "body",
+     "at": [
+      9.8,
+      0.3,
+      3.9
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -1.65,
+     "max": 0,
+     "parts": [
+      "Doors"
+     ]
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-platforms",
+   "name": "Platforms",
+   "shape": "box",
+   "center": [
+    0,
+    0.8,
+    -6.55
+   ],
+   "size": [
+    75,
+    1.6,
+    21
+   ],
+   "multiplier": 1,
+   "hp": 3000,
+   "effect": "none",
+   "linkedPart": "Platforms"
+  },
+  {
+   "id": "zone-building",
+   "name": "Station building",
+   "shape": "box",
+   "center": [
+    0,
+    3.5,
+    10.95
+   ],
+   "size": [
+    63,
+    7,
+    14
+   ],
+   "multiplier": 1,
+   "hp": 4000,
+   "effect": "none",
+   "linkedPart": "Building"
+  },
+  {
+   "id": "zone-bridge",
+   "name": "Footbridge",
+   "shape": "box",
+   "center": [
+    0,
+    5.4,
+    -7.05
+   ],
+   "size": [
+    2.4,
+    1.5,
+    22
+   ],
+   "multiplier": 1.2,
+   "hp": 900,
+   "effect": "break",
+   "linkedPart": "Footbridge"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-platforms",
+   "name": "Platforms",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-paving",
+   "name": "Paving",
+   "regions": [
+    1
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-building",
+   "name": "Building",
+   "regions": [
+    2
+   ],
+   "material": "plaster",
+   "phys": {
+    "role": "wall",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glazing",
+   "name": "Glazing",
+   "regions": [
+    3
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roofs",
+   "name": "Roofs",
+   "regions": [
+    4
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "roof",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-canopies",
+   "name": "Canopies",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-footbridge",
+   "name": "Footbridge",
+   "regions": [
+    6
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ballast",
+   "name": "Ballast",
+   "regions": [
+    7
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-benches",
+   "name": "Benches",
+   "regions": [
+    8
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-doors",
+   "name": "Doors",
+   "regions": [
+    9
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "door",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:01.060Z"
+}

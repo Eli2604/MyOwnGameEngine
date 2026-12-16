@@ -1,0 +1,226 @@
+{
+ "id": "example-crowbar",
+ "name": "Crowbar",
+ "tags": [
+  "gear",
+  "tool",
+  "crowbar"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8856
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Crowbar",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Crowbar hook",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1.8,
+ "shape": {
+  "min": [
+   -0.3047601878643036,
+   0,
+   -0.012500000186264515
+  ],
+  "max": [
+   0.3047601878643036,
+   0.1408725529909134,
+   0.012500000186264515
+  ],
+  "size": [
+   0.6095203906297684,
+   0.14087255857884884,
+   0.02500000037252903
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.31,
+   -0.009563723504543306,
+   -0.02
+  ],
+  "n": [
+   31,
+   8,
+   2
+  ],
+  "cells": "GgEBAgQAGgEBAgQAGgECAh0AAwIcAAQCHAADAh0AAwIdAAICGgEBAgQAGgEBAgQAGgECAh0AAwIcAAQCHAADAh0AAwIdAAIC",
+  "count": 194,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.0125
+   ],
+   [
+    -0.01556,
+    -0.99988,
+    0,
+    -0.00319
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.0125
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.30476
+   ],
+   [
+    -0.17997,
+    0.98367,
+    0,
+    0.08725
+   ],
+   [
+    0.78333,
+    -0.62161,
+    0,
+    0.16082
+   ],
+   [
+    0.62161,
+    0.78333,
+    0,
+    0.28762
+   ]
+  ],
+  "tris": 216
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "motion": {
+  "parts": [
+   {
+    "name": "Crowbar",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Crowbar hook",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Crowbar",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Crowbar hook",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.728Z"
+}
