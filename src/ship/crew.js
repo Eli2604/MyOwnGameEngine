@@ -1,8 +1,10 @@
 import { frigateLayout, DECK_Y, BREAKS, innerHalf, railY } from './frigateLayout.js';
 import { onYard, braceFor } from './sails.js';
 import { ventOf, muzzleOf, GUN } from './guns.js';
-import { CLIP, CREW_CLIPS, actsBetween } from './crewClips.js';
-import { gunPosts, postSkill, timeK } from '../ai/crewSkills.js';
+import { CLIP, CREW_CLIPS, actsBetween, GUN_DRILL_ACTS, CAPSTAN_ACTS } from './crewClips.js';
+import { gunPosts, postSkill, crewTimeK } from '../ai/crewSkills.js';
+import { operate, actHandlers } from '../ai/machineOps.js';
+import { shipMachine } from './shipMachine.js';
 import { mulberry32 } from '../sim/rng.js';
 import { idCounter } from '../sim/ids.js';
 import { stationAt, memberWorld } from '../ai/stations.js';
@@ -1628,7 +1630,8 @@ class LetGoTask extends Task {
       const pAt = [pawl[0] + pd[0] * 0.7, C.at[1], pawl[2] + pd[2] * 0.7];
       pawlMan.plan = [
         { k: 'go', to: pAt, run: true },
-        { k: 'act', clip: CLIP.maul, dur: 1.6, face: mul(pd, -1), pose: maulPose(pawl), on: { strike: () => ((ship.capstan.pawls = false), (this.pawlsOut = true)) } },
+        // (the maul's strike knocks the pawls out: its act on her machine, crewClips.js CAPSTAN_ACTS)
+        { k: 'act', clip: CLIP.maul, dur: 1.6, face: mul(pd, -1), pose: maulPose(pawl), on: actHandlers(shipMachine(ship), [CAPSTAN_ACTS.pawls], { strike: () => (this.pawlsOut = true) }) },
         { k: 'act', clip: CLIP.maul, dur: 1.6, pose: maulPose(C.pawls[1].at) },
         // (well clear of the bars' sweep while it spins)
         { k: 'go', to: [C.at[0] - 4.2, C.at[1], 2.6] },
@@ -1638,7 +1641,7 @@ class LetGoTask extends Task {
       stopMan.plan = [
         { k: 'go', to: stopAt.at, run: true },
         { k: 'wait', face: sf, until: () => this.pawlsOut },
-        { k: 'act', clip: CLIP.maul, dur: 1.6, face: sf, pose: maulPose(A.stopper), on: { strike: () => this.letGo() } },
+        { k: 'act', clip: CLIP.maul, dur: 1.6, face: sf, pose: maulPose(A.stopper), on: actHandlers(shipMachine(ship), [], { strike: () => this.letGo() }) },
         { k: 'wait', face: sf, until: () => this.state === 'stopper' || this.done },
         { k: 'act', clip: CLIP.belay, pose: belayPose(A.stopper) },
         { k: 'do', fn: () => this.finish(true) },
@@ -1715,7 +1718,7 @@ class WeighTask extends Task {
         const at = this.place(B, phi);
         m.plan = [
           { k: 'go', to: at, run: true },
-          { k: 'act', clip: CLIP.shipBar, dur: 3, face: barTangent(phi), pose: (mm, u) => this.shipBarPose(B, u), on: { barShipped: (mm) => ((mm.shipped = true), (ship.capstan.bars = true)) } },
+          { k: 'act', clip: CLIP.shipBar, dur: 3, face: barTangent(phi), pose: (mm, u) => this.shipBarPose(B, u), on: actHandlers(shipMachine(ship), [CAPSTAN_ACTS.bar], { barShipped: (mm) => (mm.shipped = true) }) },
           { k: 'wait', face: barTangent(phi), until: () => this.state === 'heave' || this.done, pose: () => this.pushPose(B, 0, true) },
           { k: 'do', fn: (mm) => (mm.pushing = true) },
           { k: 'act', clip: CLIP.push, loop: true, until: () => this.state !== 'heave', pose: (mm, u) => this.pushPose(B, u) },
@@ -2062,8 +2065,9 @@ class GunCrew {
     this.m = { captain, sponger, loader, tackle };
     this.hands = [...new Set([captain, sponger, loader, tackle])];
     // (how quick they are at the drill: the loader's and the captain's skill; unrated men 1×)
+    // (and how many they are: a man down, the others doubling, slower: ai/crewSkills.js crewTimeK)
     const sk = [postSkill(loader, 'loader'), postSkill(captain, 'gunner')].filter((x) => x != null);
-    this.k = sk.length ? timeK(sk.reduce((x, y) => x + y, 0) / sk.length) : 1;
+    this.k = crewTimeK(sk.length ? sk.reduce((x, y) => x + y, 0) / sk.length : null, this.hands.length, 4);
     for (const [role, m] of Object.entries(this.m)) m.gunRole = role;
   }
   has(m) {
@@ -2246,26 +2250,26 @@ class GunCrew {
       case 'port':
         // the tackle man hauls the port lid up by its tackle
         tackle.plan = [{ k: 'go', to: this.at(0.9, 1.2) }, { k: 'act', clip: CLIP.haul, dur: T('port'), loop: true, until: (m, st) => st.t >= T('port'), pose: haulPose(G.port.lid.hinge, null), on: {} }];
-        ship.openPort(id, 1 / T('port'));
+        this.act('openPort', 1 / T('port'));
         this.portT = 0;
         break;
       case 'runIn': {
-        ship.runIn(id, G.recoil / T('runIn'));
+        this.act('runIn', G.recoil / T('runIn'));
         // (the train tackle: from the carriage's rear in to a ring bolt in the deck; they haul it in towards them)
         const lead = [G.at[0], G.at[1] + 0.4, G.carriage.rear[2] - s * G.recoil * 0.5];
         for (const [m, dx] of [[tackle, 0.3], [loader, -0.3]]) m.plan = [{ k: 'go', to: [G.at[0] + dx, G.at[1], G.carriage.rear[2] - s * (G.recoil + 1.0)] }, tackleHaul(m, dx, lead, () => g.runTarget == null)];
         break;
       }
       case 'sponge':
-        sponger.plan = [...stand(sponger, 'sponger'), { k: 'act', clip: CLIP.sponge, dur: T('sponge'), face: [Math.sign(G.at[0] - sponger.p[0]) || 1, 0, 0], pose: staffPose(g, 'sponge', 2.35), on: { sponge: () => this.act('sponge') } }];
+        sponger.plan = [...stand(sponger, 'sponger'), { k: 'act', clip: CLIP.sponge, dur: T('sponge'), face: [Math.sign(G.at[0] - sponger.p[0]) || 1, 0, 0], pose: staffPose(g, 'sponge', 2.35), on: this.acts('sponge') }];
         break;
       case 'cartridge':
         loader.carry = [{ kind: 'cartridge', hand: 'R' }];
         this.cartridge = false;
-        loader.plan = [...stand(loader, 'loader'), { k: 'act', clip: CLIP.load, dur: T('cartridge'), face: [Math.sign(G.at[0] - this.spot.loader.at[0]) || -1, 0, 0], pose: loadPose(g, 'cartridge'), on: { load: (m) => ((m.carry = []), this.act('loadCartridge')) } }];
+        loader.plan = [...stand(loader, 'loader'), { k: 'act', clip: CLIP.load, dur: T('cartridge'), face: [Math.sign(G.at[0] - this.spot.loader.at[0]) || -1, 0, 0], pose: loadPose(g, 'cartridge'), on: this.acts('cartridge', (m) => (m.carry = [])) }];
         break;
       case 'wad':
-        loader.plan = [{ k: 'act', clip: CLIP.load, dur: T('wad'), pose: loadPose(g, 'wad'), on: { load: () => this.act('loadWad') } }];
+        loader.plan = [{ k: 'act', clip: CLIP.load, dur: T('wad'), pose: loadPose(g, 'wad'), on: this.acts('wad') }];
         break;
       case 'shot': {
         const rack = G.rack.at;
@@ -2273,20 +2277,20 @@ class GunCrew {
           { k: 'go', to: [rack[0] + 0.25, rack[1], rack[2] - s * 0.55] },
           { k: 'act', clip: CLIP.pick, dur: 1.5, pose: pickPose([rack[0], rack[1] + 0.15, rack[2]]), on: { take: (m) => (m.carry = [{ kind: 'ball', hand: 'both', r: G.rack.ball }]) } },
           ...stand(loader, 'loader'),
-          { k: 'act', clip: CLIP.load, dur: Math.max(2, T('shot') - 5), face: [Math.sign(G.at[0] - this.spot.loader.at[0]) || -1, 0, 0], pose: loadPose(g, 'ball'), on: { load: (m) => ((m.carry = []), this.act('loadShot')) } },
+          { k: 'act', clip: CLIP.load, dur: Math.max(2, T('shot') - 5), face: [Math.sign(G.at[0] - this.spot.loader.at[0]) || -1, 0, 0], pose: loadPose(g, 'ball'), on: this.acts('shot', (m) => (m.carry = [])) },
         ];
         break;
       }
       case 'ram':
-        sponger.plan = [{ k: 'act', clip: CLIP.ram, dur: T('ram'), pose: staffPose(g, 'rammer', 2.05, true), on: { ram: () => this.act('ram') } }];
+        sponger.plan = [{ k: 'act', clip: CLIP.ram, dur: T('ram'), pose: staffPose(g, 'rammer', 2.05, true), on: this.acts('ram') }];
         break;
       case 'prime': {
         const v = ventOf(g);
-        captain.plan = [{ k: 'go', to: [v[0] - 0.55, G.at[1], v[2] - s * 0.35] }, { k: 'act', clip: CLIP.prime, dur: T('prime'), pose: primePose(g), on: { prime: () => this.act('prime') } }];
+        captain.plan = [{ k: 'go', to: [v[0] - 0.55, G.at[1], v[2] - s * 0.35] }, { k: 'act', clip: CLIP.prime, dur: T('prime'), pose: primePose(g), on: this.acts('prime') }];
         break;
       }
       case 'runOut':
-        ship.runOut(id, G.recoil / T('runOut'));
+        this.act('runOut', G.recoil / T('runOut'));
         tackle.plan = [{ k: 'go', to: this.at(0.95, 1.5) }, tackleHaul(tackle, 0.95, ring(0.75), () => g.runTarget == null)];
         loader.plan = [{ k: 'go', to: this.at(-0.95, 1.5) }, tackleHaul(loader, -0.95, ring(-0.75), () => g.runTarget == null)];
         sponger.plan = [{ k: 'go', to: this.at(-0.95, 2.2) }, tackleHaul(sponger, -0.95, ring(-0.75), () => g.runTarget == null)];
@@ -2302,7 +2306,7 @@ class GunCrew {
         ];
         captain.plan = [
           { k: 'go', to: [G.breech[0] + 0.15, G.at[1], G.breech[2] - s * 0.95] },
-          { k: 'act', clip: CLIP.sight, dur: T('aim') * 0.5, face: out, pose: sightPose(G, g), on: { elevate: () => this.act('elevate', this.elevation()) } },
+          { k: 'act', clip: CLIP.sight, dur: T('aim') * 0.5, face: out, pose: sightPose(G, g), on: this.acts('aim', null, () => [this.elevation()]) },
         ];
         // (the others stand clear of the recoil, beside the gun)
         loader.plan = [{ k: 'go', to: this.at(1.15, 1.0) }];
@@ -2319,14 +2323,15 @@ class GunCrew {
       case 'fire': {
         captain.plan = [{
           k: 'act', clip: CLIP.touch, dur: 1.4, face: out, pose: (m, u) => linstockPose(g, m, u, true),
-          on: {
-            fire: (m) => {
-              const P = linstockPose(g, m, 0.55, true);
-              const r = ship.fire(id, { lit: this.linstockLit, at: P.tip, by: m.id });
-              if (!r.ok) this.say(`would not fire: ${r.reason}`);
+          // (the match at the vent: its act fires her gun, with the linstock's tip where the clip has it)
+          on: this.acts(
+            'fire',
+            (m, st, r) => {
+              if (!r?.ok) this.say(`would not fire: ${r?.reason}`);
               else this.firedAt = crew.t;
             },
-          },
+            (m) => [{ lit: this.linstockLit, at: linstockPose(g, m, 0.55, true).tip, by: m.id }],
+          ),
         }, { k: 'wait', face: out, until: () => !g.firing && g.v === 0 && this.crew.t - (this.firedAt ?? 0) > 0.3, pose: (m) => linstockPose(g, m, 1, false) }];
         break;
       }
@@ -2341,10 +2346,29 @@ class GunCrew {
     // (laid for the range the captain gives, src/ship/battle.js; else level with the sea)
     return (this.crew.laying ?? 0.015) + heel * this.s;
   }
+  /**
+   * A drill step's acts (crewClips.js GUN_DRILL_ACTS: the act of the clip its man plays works its
+   * control on her machine, src/ship/shipMachine.js, ai/machineOps.js), then extra(m, st, result);
+   * args(m, st): the control's arguments beyond the gun.
+   */
+  acts(step, extra = null, args = null) {
+    const B = GUN_DRILL_ACTS[step];
+    const M = (this.machine ??= shipMachine(this.ship));
+    return actHandlers(M, [{ act: B.act, control: B.control, args: [this.gun], ...(args ? { with: args } : {}) }], {
+      [B.act]: (m, st, r) => {
+        this.logAct(B.control, r, m, st);
+        extra?.(m, st, r);
+      },
+    });
+  }
+  logAct(name, r, m = null, st = null) {
+    this.log.push({ t: this.crew.t, act: name, ok: r?.ok !== false, reason: r?.reason, ...(m ? { by: m.id, role: m.gunRole, clip: st?.clip, u: st?.u } : {}) });
+    if (r?.ok === false && name !== 'fire') this.crew.say(`${this.gun}: ${name} refused: ${r.reason}`);
+  }
+  /** A control of her gun worked directly (not by a clip's act). */
   act(name, ...args) {
-    const r = this.ship[name](this.gun, ...args);
-    this.log.push({ t: this.crew.t, act: name, ok: r?.ok !== false, reason: r?.reason });
-    if (r?.ok === false) this.crew.say(`${this.gun}: ${name} refused: ${r.reason}`);
+    const r = operate((this.machine ??= shipMachine(this.ship)), { control: name, args: [this.gun] }, ...args);
+    this.logAct(name, r);
     return r;
   }
 }

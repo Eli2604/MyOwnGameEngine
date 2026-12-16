@@ -183,6 +183,27 @@ export const CREW_CLIPS = {
   },
 };
 
+/**
+ * What the acts drive (PLAN3 GO, FEAT-192: ai/machineOps.js bindings on her machine, src/ship/shipMachine.js):
+ * the gun's drill step by step (the clip its man plays, the act at which it is done, the control it
+ * works), the capstan's (the maul's strike knocks the pawls out; a bar shipped). Data: a crane's axes,
+ * a turret's traverse are bound the same way (a pivot set or moved by an act).
+ */
+export const GUN_DRILL_ACTS = {
+  sponge: { role: 'sponger', clip: CLIP.sponge, act: 'sponge', control: 'sponge' },
+  cartridge: { role: 'loader', clip: CLIP.load, act: 'load', control: 'loadCartridge' },
+  wad: { role: 'loader', clip: CLIP.load, act: 'load', control: 'loadWad' },
+  shot: { role: 'loader', clip: CLIP.load, act: 'load', control: 'loadShot' },
+  ram: { role: 'sponger', clip: CLIP.ram, act: 'ram', control: 'ram' },
+  prime: { role: 'captain', clip: CLIP.prime, act: 'prime', control: 'prime' },
+  aim: { role: 'captain', clip: CLIP.sight, act: 'elevate', control: 'elevate' },
+  fire: { role: 'captain', clip: CLIP.touch, act: 'fire', control: 'fire' },
+};
+export const CAPSTAN_ACTS = {
+  pawls: { clip: CLIP.maul, act: 'strike', pivot: 'capstan.pawls', set: false },
+  bar: { clip: CLIP.shipBar, act: 'barShipped', pivot: 'capstan.bars', set: true },
+};
+
 /** A clip's acts that its phase passed going from u0 to u1 (u1 >= u0, both of this play). */
 export function actsBetween(id, u0, u1) {
   const C = CREW_CLIPS[id];

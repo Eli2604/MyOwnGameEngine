@@ -15,6 +15,7 @@ import { mulberry32 } from '../sim/rng.js';
  *                              without a tree or a level: he does it as before, at 1×)
  *   timeK(s)  errK(s)          × on the time a job takes (a reload, a sail set, a hole plugged),
  *                              × on the scatter of a lay; a regular (0.5) is 1×, an elite ~0.7×
+ *   crewTimeK(s, have, need)   timeK × shortHandedK: slower a man down (a gun's three, its posts doubled)
  *   assignPosts(men, slots)    the posts filled by skill: slots [{ post, n }] in their order of
  *                              need; each taken by the free man best at it less what he would be
  *                              worth at the posts still to fill (the archer is not made the driver
@@ -73,6 +74,13 @@ export function postSkill(m, post, kind = null) {
 
 /** × on a job's time by the skill of whoever does it (null: 1, as before). */
 export const timeK = (s) => (s == null ? 1 : clamp(1.35 - 0.7 * s, 0.65, 1.4));
+/**
+ * × on a job's time for a crew short of hands (PLAN3 GO, FEAT-192): have of the need, the others
+ * doubling up at the missing man's post (a gun's four down to three: ~1.2×; to two: ~1.6×); none short, 1.
+ */
+export const shortHandedK = (have, need) => (!(need > 0) || have >= need ? 1 : clamp((need / Math.max(1, have)) ** 0.7, 1, 2.6));
+/** × on a crew's job time: its skill's (timeK) and its hands' (shortHandedK). */
+export const crewTimeK = (s, have, need) => timeK(s) * shortHandedK(have, need);
 /** × on a lay's scatter. */
 export const errK = (s) => (s == null ? 1 : clamp(1.9 - 1.8 * s, 0.3, 1.9));
 
