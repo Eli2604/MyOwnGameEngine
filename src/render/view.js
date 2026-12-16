@@ -2064,6 +2064,7 @@ export class View {
     if (!smoothShown) this.voxels.update(this.time);
     if (smooth !== this.surface.visible) this.surface.setVisible(smooth);
     this.surface.mode = this.voxels.mode;
+    this.surface.inPlay = !this.loadingHold;
     this.surface.update(this.time, this.camera);
     this.surface.group.visible = smooth && this.surface.ready;
     const scale = this.pointScale();

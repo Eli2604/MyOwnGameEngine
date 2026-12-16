@@ -557,7 +557,10 @@ export class WorldSurface {
       // laptop). Whole jobs, as many as the pool had free workers, were a fifth of the burning great
       // forest's frame. A scene's first meshing, behind the loading screen: as many as the pool takes.)
       const tSend = performance.now();
-      const sendMs = this.ready ? this.budgetMs : this.firstSendMs ?? Infinity;
+      // (not behind the loading screen (inPlay: render/view.js): a surface not whole yet after a crossing, its area not
+      // made ahead in time, gathered within playSendMs a frame, not as many whole jobs as the pool takes: 200-370 ms
+      // frames on the Port city; PLAN3 GL, ENG-121)
+      const sendMs = this.ready ? this.budgetMs : this.firstSendMs ?? (this.inPlay ? this.playSendMs ?? 12 : Infinity);
       if (Number.isFinite(sendMs)) {
         let G = this.gathering;
         if (G && G.gen !== gen) G = this.gathering = null;

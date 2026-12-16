@@ -142,14 +142,30 @@ function trunk(y) {
  * (below 0 the seat, 1 the knee, 2 the ankle), 3 the head, 4 a hand).
  */
 function skinWeights(name, pos, lb) {
+  const S = skinStart(pos);
+  skinRange(S, name, pos, lb, 0, pos.length / 3);
+  return S;
+}
+/** skinWeights' arrays, to fill (skinRange). */
+function skinStart(pos) {
   const n = pos.length / 3;
-  const SI = new Uint16Array(n * 4);
-  const SW = new Float32Array(n * 4);
-  const G = new Float32Array(n * 2);
+  return { SI: new Uint16Array(n * 4), SW: new Float32Array(n * 4), G: new Float32Array(n * 2) };
+}
+/** skinWeights over a slice of a large mesh a frame at a time (the bare body's: ~50 ms at once; PLAN3 GL). */
+async function skinWeightsLater(name, pos, lb, per = 6000) {
+  const S = skinStart(pos);
+  const n = pos.length / 3;
+  for (let i = 0; i < n; i += per) {
+    if (i) await nextFrame();
+    skinRange(S, name, pos, lb, i, Math.min(n, i + per));
+  }
+  return S;
+}
+function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
   const p = new THREE.Vector3();
   const A = [0, 1].map((i) => ({ S: V3(SC.ARMS[i].S), E: V3(SC.ARMS[i].E), C: V3(SC.ARMS[i].C) }));
   const legs = [-1, 1].map((sx) => ({ hip: V3([sx * 0.1, 0.95, 0]), knee: V3([sx * 0.115, 0.52, 0.045]), ank: V3([sx * 0.125, 0.12, 0.005]) }));
-  for (let i = 0; i < n; i++) {
+  for (let i = i0; i < i1; i++) {
     p.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
     let w;
     G[i * 2 + 1] = p.y;
@@ -198,7 +214,6 @@ function skinWeights(name, pos, lb) {
       SW[i * 4 + k] = w[k] ? w[k][1] / s : 0;
     }
   }
-  return { SI, SW, G };
 }
 function toFigure(F, d) {
   if (!F) return;
@@ -212,7 +227,7 @@ function toFigure(F, d) {
     }
   }
 }
-function geometryOf(d, off, skin) {
+function geometryOf(d, off, skin, skinned = null) {
   if (off) for (let i = 0; i < d.pos.length; i += 3) for (let k = 0; k < 3; k++) d.pos[i + k] -= off.getComponent(k);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
@@ -222,7 +237,7 @@ function geometryOf(d, off, skin) {
   g.setAttribute('aAO', new THREE.BufferAttribute(d.ao, 1));
   g.setIndex(new THREE.BufferAttribute(d.idx, 1));
   if (skin) {
-    const { SI, SW, G } = skinWeights(skin, d.pos, d.lb);
+    const { SI, SW, G } = skinned ?? skinWeights(skin, d.pos, d.lb);
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
@@ -4628,7 +4643,10 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     toFigure(P.R, R.handsBare);
     // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
     // placed; PLAN3 GL, ENG-81)
-    const body = geometryOf(R.anat, null, 'body');
+    // (the body's weights a slice a frame, then its geometry on a frame of its own)
+    const bw = sync ? null : await skinWeightsLater('body', R.anat.pos, R.anat.lb);
+    if (!sync) await nextFrame();
+    const body = geometryOf(R.anat, null, 'body', bw);
     if (!sync) await nextFrame();
     const face = geometryOf(R.faceBare, null, 'face');
     if (!sync) await nextFrame();
