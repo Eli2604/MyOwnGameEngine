@@ -776,6 +776,8 @@ export function quadRemesh(mesh, { faces = 2000, symmetry = null, sharp = 40, it
         pos.push(-pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
       }
     }
+    // (a polygon lying wholly on the plane, where a part crosses it, is inside the whole: it and its mirror go)
+    polys = polys.filter((P) => P.some((v) => twin[v] !== v));
     const m = polys.map((P) => P.map((v) => twin[v]).reverse());
     polys = polys.concat(m);
   }
