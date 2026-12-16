@@ -9545,7 +9545,7 @@ FEAT-197 in progress (P0).
   on them). The middle distance: a stain as a region's tint (bodyWeather's `stain`, uWxS); far: nothing new.
 - **By the LOD and the quality (render/traceFx.js).** The nearest figures get maps (`traceTiers`: near within
   `traceNear`, at most `traceMax`; a close-up always), of `traceN` texels a side (render/quality.js: ultra 128 / 12 m /
-  8, high 64 / 8 m / 6, medium 64 / 5 m / 3, low 32 / 3 m / 2, lowest none). Fed by throws queued on a figure
+  8, high 128 / 8 m / 6, medium 64 / 5 m / 3, low 32 / 3 m / 2, lowest none). Fed by throws queued on a figure
   (`e.splats`), rain, wading, mud and sand underfoot; drips fall from where runs leave him. A figure going off folds his
   map into his masks and his map is freed.
 - **The Splat tool.** The Rig workbench's Hit it section has a Splat row: a fluid or a preset throw, how much, how wide,
@@ -9559,6 +9559,17 @@ FEAT-197 in progress (P0).
   washing, mud and sand, rain and wading, cost and encode, the fold to masks, the LOD tiers, the proxy),
   test/wineInFace.test.js.
 
-**Left**: animals' fur and feathers' own maps; objects' cloth (sails, tents, flags); the hair frizzing as it dries, snow
-on hair; the Splat tool on the Objects editor's library objects (it works on the Rig's figure); drips coloured by their
-fluid; a figure's coverage rebuilt when garments come after his map.
+- **Second pass** (after the first close-ups): cloth wicks without making water (down most, across less, up least),
+  soaks till full and lets the rest run on down in streaks (a texel's hold varies by its column: channels), the pigment
+  carried with the water, a darker edge left; a drop falling off him lands on what is below (the chin's onto the collar
+  and shirt front) and runs on, drawn in its fluid's colour; high quality's maps 128 a side, only the changed rows
+  uploaded (two steps before a frame add their rows; a whole upload waiting stays whole), a Reset writing only what had
+  something on it; the lookups warped by a coherent noise (no texel blocks); hair and beard read the skin under them
+  (the forehead's wine wets the fringe, the chin's the beard), wet hair hangs more, a stain shows on dark hair, the
+  beard covered by his groom; mud on cloth a pale crust once dry, coarser and brighter sand grains; the wine throw
+  square to his face. The Rig's Splat run in the browser (blood, mud and sand on the Foot soldier: hits, the readout,
+  the map uploaded).
+
+**Left**: animals' fur and feathers' own maps; objects' cloth (sails, tents, flags) and the Splat tool on the Objects
+editor's library objects (it works on the Rig's figure); the hair frizzing as it dries, snow on hair; a figure's
+coverage rebuilt when garments come after his map.
