@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open.)
 
 ## Critical: first to fix (P0)
 
@@ -106,6 +106,37 @@ item and into a group.
   other gear; (d) a car: the wheels, the chassis. **The test:** import or use the palm tree (photo → TRELLIS, in the
   project library), the tank and the ship from the movie, and take each through the editor from an object to a
   rigged item to a group.
+
+- **FEAT-197** · open · P0 · L — **Skin and cloth that get wet, muddy, stained and sandy, and keep the traces**.
+  Today sim/bodyWeather.js steps wet, mud, snow and sweat per body region (about 20 regions, one value each) and
+  operator/bodyWeatherFig.js puts them on the skin, hair and clothes as masks: a region is wet or muddy as a whole,
+  and a fluid leaves nothing of its own. Wanted, on skin and on cloth alike: (a) **wet** where the water touched
+  (the water line, a splash, rain on the side facing it, a soaked sleeve), cloth darker, heavier and clinging
+  (the cloth simulation's mass and stiffness by its wetness), drying from the edges; (b) **mud** where it was
+  picked up (feet, knees, hands, a fall's side), caked when it dries, flaking off; (c) **fluid traces**: blood,
+  oil, fuel, wine, paint, water leave a stain where they hit or ran (a splash's spatter, a drip's run down by
+  gravity), soaking into cloth and spreading along its weave, drying to its own colour and staying until washed;
+  (d) **sand sticks**: on wet skin and cloth, and on mud, grains drawn where it stuck, falling off as it dries or
+  is brushed off. Painted in each surface's own texture space (a small per-figure, per-garment map, written where
+  the contact is), not per region; read by the skin, cloth and hair shaders; the same for animals' fur and for
+  objects' cloth (sails, tents, flags). Washing: water, rain, wading. **This is detail, by the LOD**: most of it
+  matters only up close, so it is simulated and drawn only there. Close up (the camera's near figures, a
+  close-up, the Rig): the maps, the stains' runs and spread, the sand's grains, wet cloth's weight. At middle
+  distance: the per-region masks only, stains as a region's tint, no grains, no cloth weight. Far: nothing new
+  stepped or drawn. A figure coming close starts from its regions' values; its maps are freed when it goes.
+  Cost: measured per figure; the maps' size and the near distance by the quality setting.
+  **A Splat tool in the Objects editor** (beside the force test, FEAT-174's Hit it): pick what (water, mud,
+  sand, blood, oil, fuel, wine, paint, rain, a puddle stepped in), how much and how fast, then click or drag on
+  the object, a figure or a garment to throw it there; watch it soak, run, spread, stick, dry and wash off, with
+  time sped up or paused, a readout (how wet, what stain where) and Reset to clean. Works on any object with skin,
+  cloth, fur or a material that takes it; also an assistant tool (splat).
+  **Hair (and fur, feathers) too**: today the hair groom reads one wet value for the whole head (operator/hairGroom.js:
+  shorter, clumped, hanging straighter, darker and glossier). Wanted: wet where the rain or the splash reached it (the
+  top and the wind's side first; a fringe, a beard, the ends that dipped in water), the strands clumping into wet
+  locks there, heavier and swinging less in the wind and on a turn of the head, dripping from the ends, drying from
+  the roots and frizzing up as it dries; mud and blood matting locks together, sand caught in it, snow lying on top.
+  By the LOD as above: strands and locks up close, the one value for the head beyond. The Splat tool and rain on the
+  Rig work on a groom as on cloth.
 
 ## Open requests
 
