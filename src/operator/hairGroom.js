@@ -7,6 +7,7 @@ import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fr
 import { workers } from '../ui/workers.js';
 export { browY, browMask, TIE, SHELL_MAX, CARD_SEG, faceRegions, bodyRegions } from './hairBuild.js';
 import { patchShader } from '../render/shaderPatch.js';
+import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 
 /**
  * A man's hair, beard, brows and body hair drawn from his groom (sim/groom.js; the sculpting tool's
@@ -25,7 +26,10 @@ import { patchShader } from '../render/shaderPatch.js';
  *    wider as there are fewer, a prefix of one random order (one draw, no rebuild);
  *  - the shading (render/furShade.js): an anisotropic highlight in two lobes along the strand,
  *    backlight scatter; wet (his head's weather mask, operator/sculptLayers.js skinMasks: clumped,
- *    flattened, darker, glossier) and snow (white on top), so phase 5 only sets the masks;
+ *    flattened, darker, glossier) and snow (white on top), so phase 5 only sets the masks; close up his
+ *    trace map's hair layer (operator/traceFig.js, FEAT-197) per strand: wet where the rain or the splash
+ *    reached it (clumping into locks there, darker, glossier, hanging straighter and swinging less),
+ *    drying from the roots (the ends wet longest); mud and blood matting it, a stain's colour, sand in it;
  *  - **motion and wind**: one spring per figure (furShade.js FurSpring: the wind less his head's
  *    velocity) bends the shells and the cards by the square of how far out along the strand, and a
  *    flutter per lock by the wind's strength.
@@ -66,7 +70,20 @@ export function cardGeometry(geo, G, style, full = 720, seed = 1) {
 }
 
 /* ---------- the materials ---------- */
+// (the trace map's hair layer per vertex: vTrW its wet (by how far out: dried from the roots) and sand, vTrS the stain's or mud's colour and amount)
+const TRACE_HAIR = `float trWet = 0.0;vec4 trS = vec4(0.0);float trSd = 0.0;
+if (uTrOn.x > 0.5) {
+  vec2 tuv = trUV(position, 0);vec4 ta = trA(tuv, 2.0);vec4 tb = trB(tuv, 2.0);
+  trWet = clamp(ta.x * 1.6 - (1.0 - TR_OUT) * (1.0 - ta.x) * 1.4 + ta.y * 0.4, 0.0, 1.0);
+  vec3 sc = pow(tb.rgb * tb.rgb, vec3(2.2)) * mix(1.0, 0.55, tb.w);
+  trS = ta.y > ta.w ? vec4(vec3(0.16, 0.11, 0.07), ta.y) : vec4(sc, ta.w);
+  trSd = ta.z;
+}
+vTrW = vec2(trWet, trSd);vTrS = trS;`;
 const VERT_COMMON = `#include <common>
+${TRACE_GLSL}
+varying vec2 vTrW;
+varying vec4 vTrS;
 uniform vec3 uFlow;
 uniform float uTime;
 uniform vec2 uFurWx;
@@ -77,13 +94,15 @@ varying vec3 vTip;
 varying float vOut;
 ${FUR_VERT_DECL}`;
 const FRAG_COMMON = `#include <common>
+varying vec2 vTrW;
+varying vec4 vTrS;
 varying vec3 vRoot;
 varying vec3 vTip;
 varying float vOut;
 float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${FUR_FRAG_DECL}`;
 function shellMaterial() {
-  const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uShells: { value: 4 }, ...furUniforms([70, 0.16, 0.22, 0.55]) };
+  const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uShells: { value: 4 }, ...furUniforms([70, 0.16, 0.22, 0.55]), ...traceUniformValues() };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0 });
   m.userData.hair = U;
   patchShader(m, 'hairGroom:409', (sh) => {
@@ -99,7 +118,8 @@ varying float vPat;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 // (the shells from just off the skin to the tip: the skin's own paint is the root)
 float hs = (float(gl_InstanceID) + 1.0) / max(1.0, uShells);
-float wet = clamp(uFurWx.x, 0.0, 1.0);
+${TRACE_HAIR.replace('TR_OUT', 'hs')}
+float wet = max(clamp(uFurWx.x, 0.0, 1.0), trWet);
 float hL = aHairA.x * (1.0 - 0.25 * wet);
 vec3 hDir = normalize(aHairDir.xyz + normal * 0.05 - vec3(0.0, 0.35 * wet, 0.0) * step(0.02, hL));
 transformed += hDir * hs * hL + normal * 0.0003;
@@ -149,17 +169,21 @@ float furOut = vOut;
   c *= mix(1.0, (0.82 + 0.32 * hh(q + 3.7)), fine) * (0.62 + 0.38 * vOut);
   // the pattern painted in: darker spots (a region's markings)
   if (vPat > 0.01) c *= 1.0 - 0.55 * vPat * step(0.55, hh(floor(vSP.xy * 60.0)));
+  // (the trace map: stained or matted with mud, sand caught in it, this strand's wet)
+  c = mix(c, c * vTrS.rgb * 2.6, clamp(vTrS.w, 0.0, 1.0));
+  if (hh(q + 11.3) < vTrW.y * 0.5) c = vec3(0.5, 0.42, 0.28);
+  furWetL = vTrW.x;
   diffuseColor.rgb = c;
 }
 ${FUR_FRAG_COLOUR}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
   });
-  m.customProgramCacheKey = () => 'hair-shells-v2';
+  m.customProgramCacheKey = () => 'hair-shells-v3';
   return m;
 }
 function cardMaterial() {
-  const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCardW: { value: 1 }, ...furUniforms([80, 0.2, 0.25, 0.7]) };
+  const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCardW: { value: 1 }, ...furUniforms([80, 0.2, 0.25, 0.7]), ...traceUniformValues() };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
   m.userData.hair = U;
   patchShader(m, 'hairGroom:485', (sh) => {
@@ -171,8 +195,9 @@ attribute vec3 aSide;
 attribute vec4 aCard;
 varying vec2 vCard;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-float wet = clamp(uFurWx.x, 0.0, 1.0);
 float ct = aCard.x;
+${TRACE_HAIR.replace('TR_OUT', 'ct')}
+float wet = max(clamp(uFurWx.x, 0.0, 1.0), trWet);
 // (wider as there are fewer; wet: narrower, clumped, hanging straighter)
 transformed += aSide * (aCard.y - 0.5) * uCardW * (1.0 - 0.45 * wet);
 vCard = vec2(aCard.y, ct);
@@ -205,13 +230,16 @@ float furOut = vOut;
   if (vCard.y > len || (fine > 0.5 && abs(fx) > 0.42 * (1.0 - 0.6 * vCard.y / len)) || (fine <= 0.5 && edge < 0.2)) discard;
   vec3 c = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), smoothstep(0.0, 1.0, vCard.y));
   c *= mix(1.0, 0.82 + 0.34 * hh(vec2(k, 7.1)), fine) * (0.7 + 0.3 * vCard.y);
+  c = mix(c, c * vTrS.rgb * 2.6, clamp(vTrS.w, 0.0, 1.0));
+  if (hh(vec2(k, floor(vCard.y * 40.0))) < vTrW.y * 0.5) c = vec3(0.5, 0.42, 0.28);
+  furWetL = vTrW.x;
   diffuseColor.rgb = c;
 }
 ${FUR_FRAG_COLOUR}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
   });
-  m.customProgramCacheKey = () => 'hair-cards-v1';
+  m.customProgramCacheKey = () => 'hair-cards-v2';
   return m;
 }
 

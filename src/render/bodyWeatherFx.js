@@ -4,6 +4,7 @@ import { applyBodyWeather, windOnFigure } from '../operator/bodyWeatherFig.js';
 import { setCreatureWeather } from './furShade.js';
 import { BodyDrips } from './bodyDrips.js';
 import { airAt } from '../sim/airAt.js';
+import { TraceFx } from './traceFx.js';
 import { weatherWind } from '../sim/wind.js';
 
 /**
@@ -21,6 +22,9 @@ import { weatherWind } from '../sim/wind.js';
  *    alone. His breath's rate (his effort) for the view's breath in the cold (render/breath.js).
  *  - the shared coats (apes, hoofed beasts: render/furShade.js setCreatureWeather) by the animals'
  *    weather on average.
+ *  - **the trace maps** (render/traceFx.js, FEAT-197): the nearest men's wet, mud, stains and sand where
+ *    they touched (fed by the weather sampled here and what is thrown at them: e.splats), freed into
+ *    their masks when they go.
  * `stats`: the last frame's steps, figures updated, drops, and its cost (ms).
  */
 export class BodyWeatherFx {
@@ -29,11 +33,14 @@ export class BodyWeatherFx {
     this.drips = new BodyDrips(parent);
     this.t = 0;
     this.k = 0;
-    this.stats = { steps: 0, applied: 0, near: 0, drops: 0, ms: 0 };
+    this.stats = { steps: 0, applied: 0, near: 0, drops: 0, ms: 0, traces: null };
+    this.traces = new TraceFx();
+    this.traceList = [];
   }
 
   setWorld() {
     this.drips.clear();
+    this.traces.clear();
   }
 
   /**
@@ -53,6 +60,8 @@ export class BodyWeatherFx {
     const cam = o.cam;
     const near = (p) => !cam || (p[0] - cam[0]) ** 2 + (p[1] - cam[1]) ** 2 + (p[2] - cam[2]) ** 2 < BW.drawNear * BW.drawNear;
     // the men
+    const TL = this.traceList;
+    TL.length = 0;
     for (const e of w.enemies ?? []) {
       if (e.devoured || !e.p) continue;
       const st = (e.bw ??= createBodyWeather((this.k++ * 0.618034) % 1));
@@ -60,10 +69,18 @@ export class BodyWeatherFx {
       // (who has no figure (the far crowd's stand-ins) only once a second: kept going, nothing drawn of it)
       const t = tickDue(st, dt, f ? BW.rate : BW.farRate);
       if (t) {
-        stepBodyWeather(st, sampleEnv(w, weather, e.p, ctxOf()), activityOf(e, st, t), t);
+        const env = sampleEnv(w, weather, e.p, ctxOf());
+        const act = activityOf(e, st, t);
+        stepBodyWeather(st, env, act, t);
+        st.env = env;
+        st.act = act;
         S.steps++;
       }
-      if (!f) continue;
+      if (!f) {
+        if (e.splats?.length) e.splats.length = 0;
+        continue;
+      }
+      if (cam) TL.push({ fig: f, st, d: Math.hypot(e.p[0] - cam[0], e.p[1] + 1.2 - cam[1], e.p[2] - cam[2]), env: st.env, act: st.act, splats: e.splats, ground: e.p[1], always: !!e.closeUp });
       if (applyBodyWeather(f, st)) S.applied++;
       windOnFigure(f, st, dt, this.t);
       if (st.drip > 0.05 && f.group?.visible !== false && near(e.p)) {
@@ -107,6 +124,7 @@ export class BodyWeatherFx {
     creatures(w.dogs, o.dogs?.figs, (d) => 0.55 * (d.size ?? 1));
     creatures(w.animals, o.animals?.figs, (a) => 0.7 * (a.size ?? 1));
     if (an) setCreatureWeather(aw / an, as / an);
+    S.traces = this.traces.update(dt, TL, { drips: this.drips, parent: this.parent });
     this.drips.light = o.light ?? 1;
     this.drips.update(dt, o.scale ?? 800);
     S.drops = this.drips.n;
@@ -120,6 +138,7 @@ export class BodyWeatherFx {
   }
 
   dispose() {
+    this.traces.clear();
     this.drips.dispose();
   }
 }

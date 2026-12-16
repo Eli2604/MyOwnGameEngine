@@ -42,10 +42,11 @@ export const furVertTan = (expr) => `{
   vFurTan = normalize(normalMatrix * furT + 1e-5);
   vFurUp = transformDirectionByInverseViewMatrix(transformedNormal, viewMatrix).y;
 }`;
-export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform float uFurRime;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;';
+export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform float uFurRime;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;\nfloat furWetL = 0.0;';
 /** After the colour is set (diffuseColor.rgb): wet darker, snow on the strands facing up, rime (a hard frost) on the tips whichever way they face. */
 export const FUR_FRAG_COLOUR = `{
-  float wet = clamp(uFurWx.x, 0.0, 1.0), snow = clamp(uFurWx.y, 0.0, 1.0);
+  // (furWetL: this strand's own wet, a trace map's close up: operator/hairGroom.js; else the one value)
+  float wet = max(clamp(uFurWx.x, 0.0, 1.0), furWetL), snow = clamp(uFurWx.y, 0.0, 1.0);
   diffuseColor.rgb *= 1.0 - 0.45 * wet;
   furGloss = 1.0 + 2.0 * wet;
   float sn = snow * smoothstep(0.15, 0.6, vFurUp) * smoothstep(0.2, 0.9, furOut + 0.25);
@@ -64,7 +65,7 @@ export const FUR_FRAG_LIGHT = `
 {
   vec3 furV = normalize(vViewPosition);
   vec3 furTn = normalize(vFurTan);
-  float wetK = clamp(uFurWx.x, 0.0, 1.0);
+  float wetK = max(clamp(uFurWx.x, 0.0, 1.0), furWetL);
   for (int fi = 0; fi < NUM_DIR_LIGHTS; fi++) {
     vec3 furL = directionalLights[fi].direction;
     vec3 furH = normalize(furL + furV);
