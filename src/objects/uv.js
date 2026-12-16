@@ -17,7 +17,7 @@
  *   moveIsland(m, faces, M)      their uv through a 2×3 matrix [a, b, c, d, e, f]: u' = a u + c v + e, v' = b u + d v + f
  *   uvStretch(m)                 how far its uv is from its shape (0 none): the mean of each face's area ratio's spread
  */
-import { weldMap } from './design.js';
+import { weldMap } from './weld.js';
 
 export const UNWRAPS = { smart: 'Smart (charts by sharp edges and seams)', box: 'Box (each face by its axis)', planar: 'Planar (along one axis)', cylinder: 'Cylinder (round y)', sphere: 'Sphere' };
 
