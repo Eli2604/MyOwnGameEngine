@@ -222,7 +222,9 @@ export function sampleLightClip(clip, t = 0, bases = {}, pieces = null) {
     if (u <= K[0].t) a = b = K[0];
     else if (u >= K.at(-1).t) a = b = K.at(-1);
     else for (let i = 1; i < K.length; i++) if (u <= K[i].t) { a = K[i - 1]; b = K[i]; w = b.t === a.t ? 0 : (u - a.t) / (b.t - a.t); break; }
-    const colA = a.colour ?? base.colour, colB = b.colour ?? colA;
+    // (a colour holds from the key that set it until a later key changes it: headlightOn sets its warm white once)
+    const held = (k) => { for (let i = K.indexOf(k); i >= 0; i--) if (K[i].colour !== undefined) return K[i].colour; return base.colour; };
+    const colA = held(a), colB = b.colour ?? colA;
     const powerA = a.power ?? (a.intensity !== undefined ? a.intensity / Math.max(1e-6, base.intensity) : 1);
     const powerB = b.power ?? (b.intensity !== undefined ? b.intensity / Math.max(1e-6, base.intensity) : 1);
     const power = lerp(powerA, powerB, w);

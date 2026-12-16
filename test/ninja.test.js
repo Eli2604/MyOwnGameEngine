@@ -46,7 +46,8 @@ test('the shuriken drawn: a flat four-point star with a hole, small on the hand'
   const ex = OBJECT_EXAMPLES.find((e) => e.id === 'example-shuriken');
   assert.ok(ex, 'a piece object of it (objects/kit/weapons.js)');
   assert.equal(ex.name, 'Shuriken (throwing star)');
-  const parts = ex.mesh().children.map((c) => c.name);
+  // (an example object is a designed mesh now: its regions are its parts)
+  const parts = ex.mesh().regions.map((r) => r.name);
   assert.ok(parts.some((n) => n.startsWith('Shuriken point')), 'four points');
   assert.ok(parts.includes('Shuriken hub'), 'the hub');
 });

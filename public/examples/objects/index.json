@@ -1180,6 +1180,411 @@
    "file": "objects/climbing-gym.object.json",
    "summary": "The climbing gym of models/climbGym.js baked as an object: the glazed hall, a bouldering wall and a 12.5 m rope wall with holds, crash mats, belay lines and benches, and a front door on a hinge…",
    "bytes": 86716
+  },
+  {
+   "id": "cat",
+   "title": "Cat",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/cat.svg",
+   "file": "objects/cat.object.json",
+   "summary": "The cat as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 283746
+  },
+  {
+   "id": "tiger",
+   "title": "Tiger",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/tiger.svg",
+   "file": "objects/tiger.object.json",
+   "summary": "The tiger as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 286241
+  },
+  {
+   "id": "leopard",
+   "title": "Leopard",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/leopard.svg",
+   "file": "objects/leopard.object.json",
+   "summary": "The leopard as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 285952
+  },
+  {
+   "id": "lion",
+   "title": "Lion",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/lion.svg",
+   "file": "objects/lion.object.json",
+   "summary": "The lion as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 303409
+  },
+  {
+   "id": "squirrel",
+   "title": "Squirrel",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/squirrel.svg",
+   "file": "objects/squirrel.object.json",
+   "summary": "The squirrel as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 150601
+  },
+  {
+   "id": "rabbit",
+   "title": "Rabbit",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/rabbit.svg",
+   "file": "objects/rabbit.object.json",
+   "summary": "The rabbit as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 142595
+  },
+  {
+   "id": "mouse",
+   "title": "Mouse",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/mouse.svg",
+   "file": "objects/mouse.object.json",
+   "summary": "The mouse as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 92762
+  },
+  {
+   "id": "adder",
+   "title": "Adder",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/adder.svg",
+   "file": "objects/adder.object.json",
+   "summary": "The adder as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 79363
+  },
+  {
+   "id": "grass-snake",
+   "title": "Grass snake",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/grass-snake.svg",
+   "file": "objects/grass-snake.object.json",
+   "summary": "The grass snake as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 84757
+  },
+  {
+   "id": "songbird",
+   "title": "Songbird",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/songbird.svg",
+   "file": "objects/songbird.object.json",
+   "summary": "The songbird as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 107636
+  },
+  {
+   "id": "starling",
+   "title": "Starling",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/starling.svg",
+   "file": "objects/starling.object.json",
+   "summary": "The starling as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 108041
+  },
+  {
+   "id": "owl",
+   "title": "Owl",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/owl.svg",
+   "file": "objects/owl.object.json",
+   "summary": "The owl as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 111952
+  },
+  {
+   "id": "bat",
+   "title": "Bat",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/bat.svg",
+   "file": "objects/bat.object.json",
+   "summary": "The bat as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 104984
+  },
+  {
+   "id": "swallow",
+   "title": "Swallow",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/swallow.svg",
+   "file": "objects/swallow.object.json",
+   "summary": "The swallow as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 111025
+  },
+  {
+   "id": "chicken",
+   "title": "Chicken",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/chicken.svg",
+   "file": "objects/chicken.object.json",
+   "summary": "The chicken as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
+   "bytes": 140981
+  },
+  {
+   "id": "german-shepherd",
+   "title": "German shepherd",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/german-shepherd.svg",
+   "file": "objects/german-shepherd.object.json",
+   "summary": "The German shepherd as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
+   "bytes": 284884
+  },
+  {
+   "id": "malinois",
+   "title": "Malinois",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/malinois.svg",
+   "file": "objects/malinois.object.json",
+   "summary": "The Malinois as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
+   "bytes": 283784
+  },
+  {
+   "id": "labrador",
+   "title": "Labrador",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/labrador.svg",
+   "file": "objects/labrador.object.json",
+   "summary": "The Labrador as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
+   "bytes": 331041
+  },
+  {
+   "id": "husky",
+   "title": "Husky",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/husky.svg",
+   "file": "objects/husky.object.json",
+   "summary": "The Husky as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
+   "bytes": 286928
+  },
+  {
+   "id": "wolf",
+   "title": "Wolf",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/wolf.svg",
+   "file": "objects/wolf.object.json",
+   "summary": "The Wolf as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
+   "bytes": 285302
+  },
+  {
+   "id": "dolphin",
+   "title": "Dolphin",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/dolphin.svg",
+   "file": "objects/dolphin.object.json",
+   "summary": "The bottlenose dolphin of render/cetaceans.js (dolphinGeometry) baked as an object, 2.6 m long.",
+   "bytes": 185752
+  },
+  {
+   "id": "humpback-whale",
+   "title": "Humpback whale",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/humpback-whale.svg",
+   "file": "objects/humpback-whale.object.json",
+   "summary": "The humpback of render/cetaceans.js (whaleGeometry, humpbackPec) baked as an object, 14 m: its body and its two pectorals on pivots.",
+   "bytes": 402427
+  },
+  {
+   "id": "helicopter-detailed",
+   "title": "Helicopter (detailed)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/helicopter-detailed.svg",
+   "file": "objects/helicopter-detailed.object.json",
+   "summary": "The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.",
+   "bytes": 674689
+  },
+  {
+   "id": "fighter-jet-detailed",
+   "title": "Fighter jet (detailed)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/fighter-jet-detailed.svg",
+   "file": "objects/fighter-jet-detailed.object.json",
+   "summary": "The fighter jet the world flies (render/jetMesh.js buildJetMesh) baked as an object: fuselage, canopy, wings, tail, fins, engine, gear and its rockets as pieces.",
+   "bytes": 214009
+  },
+  {
+   "id": "train-car",
+   "title": "Train car",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/train-car.svg",
+   "file": "objects/train-car.object.json",
+   "summary": "A car of the train (render/railTrain.js buildTrain) baked as an object (its doors shut, as it stands at a platform).",
+   "bytes": 955741
+  },
+  {
+   "id": "sedan-shaped",
+   "title": "Sedan (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/sedan-shaped.svg",
+   "file": "objects/sedan-shaped.object.json",
+   "summary": "The shaped sedan the city drives (render/carShape.js buildShapedCar) baked as an object: body, glass and four wheels on pivots.",
+   "bytes": 329022
+  },
+  {
+   "id": "suv-shaped",
+   "title": "SUV (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/suv-shaped.svg",
+   "file": "objects/suv-shaped.object.json",
+   "summary": "The shaped SUV (render/carShape.js buildShapedCar, family suv) baked as an object: body, glass and four wheels on pivots.",
+   "bytes": 311039
+  },
+  {
+   "id": "van-shaped",
+   "title": "Van (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/van-shaped.svg",
+   "file": "objects/van-shaped.object.json",
+   "summary": "The shaped van (render/carShape.js buildShapedCar, family van) baked as an object: body, glass and four wheels on pivots.",
+   "bytes": 347596
+  },
+  {
+   "id": "truck-shaped",
+   "title": "Truck (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/truck-shaped.svg",
+   "file": "objects/truck-shaped.object.json",
+   "summary": "The shaped truck (render/carShape.js buildShapedCar, family truck) baked as an object: body, glass and wheels on pivots.",
+   "bytes": 300596
+  },
+  {
+   "id": "rowing-boat-detailed",
+   "title": "Rowing boat (detailed)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/rowing-boat-detailed.svg",
+   "file": "objects/rowing-boat-detailed.object.json",
+   "summary": "The rowing boat the world floats (render/rowBoatMesh.js buildRowBoatMesh) baked as an object: hull, thwarts and oars.",
+   "bytes": 183907
+  },
+  {
+   "id": "shipyard-launch",
+   "title": "Shipyard launch",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/shipyard-launch.svg",
+   "file": "objects/shipyard-launch.object.json",
+   "summary": "The shipyard’s boat (render/docks.js buildDockPiece launch): thwarts and oars.",
+   "bytes": 35795
+  },
+  {
+   "id": "sheer-legs",
+   "title": "Sheer legs",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/sheer-legs.svg",
+   "file": "objects/sheer-legs.object.json",
+   "summary": "The shipyard’s sheer legs (render/docks.js buildDockPiece sheers): two spars lashed at the head, a tackle hanging from it.",
+   "bytes": 35595
+  },
+  {
+   "id": "village-house-stone-two-storeys",
+   "title": "Village house (stone, two storeys)",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/village-house-stone-two-storeys.svg",
+   "file": "objects/village-house-stone-two-storeys.object.json",
+   "summary": "A village house as the world builds it (render/villageHouse.js buildHouse): stone ground floor, jettied upper storey, tiled roof; walls, timbers, windows, door and roof as pieces.",
+   "bytes": 1002559
+  },
+  {
+   "id": "village-cottage-thatched",
+   "title": "Village cottage (thatched)",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/village-cottage-thatched.svg",
+   "file": "objects/village-cottage-thatched.object.json",
+   "summary": "A thatched one-storey cottage (render/villageHouse.js buildHouse): plastered walls, thatched roof.",
+   "bytes": 525186
+  },
+  {
+   "id": "barrels",
+   "title": "Barrels",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/barrels.svg",
+   "file": "objects/barrels.object.json",
+   "summary": "The village’s barrels as the world builds it (render/villageProps.js buildProp barrel) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 316074
+  },
+  {
+   "id": "crates",
+   "title": "Crates",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/crates.svg",
+   "file": "objects/crates.object.json",
+   "summary": "The village’s crates as the world builds it (render/villageProps.js buildProp crate) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 142491
+  },
+  {
+   "id": "hand-cart",
+   "title": "Hand cart",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/hand-cart.svg",
+   "file": "objects/hand-cart.object.json",
+   "summary": "The village’s hand cart as the world builds it (render/villageProps.js buildProp cart) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 224416
+  },
+  {
+   "id": "well",
+   "title": "Well",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/well.svg",
+   "file": "objects/well.object.json",
+   "summary": "The village’s well as the world builds it (render/villageProps.js buildProp well) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 560539
+  },
+  {
+   "id": "village-fence",
+   "title": "Village fence",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/village-fence.svg",
+   "file": "objects/village-fence.object.json",
+   "summary": "The village’s village fence as the world builds it (render/villageProps.js buildProp fence) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 37805
+  },
+  {
+   "id": "woodpile",
+   "title": "Woodpile",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/woodpile.svg",
+   "file": "objects/woodpile.object.json",
+   "summary": "The village’s woodpile as the world builds it (render/villageProps.js buildProp woodpile) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 200256
+  },
+  {
+   "id": "sacks",
+   "title": "Sacks",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/sacks.svg",
+   "file": "objects/sacks.object.json",
+   "summary": "The village’s sacks as the world builds it (render/villageProps.js buildProp sacks) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 85034
+  },
+  {
+   "id": "lantern-post",
+   "title": "Lantern post",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/lantern-post.svg",
+   "file": "objects/lantern-post.object.json",
+   "summary": "The village’s lantern post as the world builds it (render/villageProps.js buildProp lantern) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 34773
+  },
+  {
+   "id": "market-stall",
+   "title": "Market stall",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/market-stall.svg",
+   "file": "objects/market-stall.object.json",
+   "summary": "The village’s market stall as the world builds it (render/villageProps.js buildProp stall) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 353484
+  },
+  {
+   "id": "forge",
+   "title": "Forge",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/forge.svg",
+   "file": "objects/forge.object.json",
+   "summary": "The village’s forge as the world builds it (render/villageProps.js buildProp forge) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 706667
+  },
+  {
+   "id": "beehive",
+   "title": "Beehive",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/beehive.svg",
+   "file": "objects/beehive.object.json",
+   "summary": "The village’s beehive as the world builds it (render/villageProps.js buildProp hive) baked as an object: its parts as pieces, hit zones.",
+   "bytes": 223084
   }
  ]
 }

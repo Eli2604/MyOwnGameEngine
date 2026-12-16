@@ -76,7 +76,7 @@ test('health crate and power upgrade presets: E or walking in plays the pickup, 
 
 test('the health crate and power cell are objects of pieces, tagged pickup', async () => {
   const S = new ModelStore();
-  for (const [id, tags, pieces] of [['example-health-crate', ['health', 'pickup'], ['Cross', 'Crate']], ['example-power-cell', ['power', 'pickup'], ['Cap', 'Cell']]]) {
+  for (const [id, tags, pieces] of [['example-health-crate', ['health', 'pickup'], ['Crate', 'Cross']], ['example-power-cell', ['power', 'pickup'], ['Cap', 'Cell']]]) {
     const X = OBJECT_EXAMPLES.find((e) => e.id === id);
     assert.ok(X, id);
     const E = await saveDesign(S, X.mesh(), { name: X.name, tags: X.tags });
