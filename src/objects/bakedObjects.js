@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centreOnBase } from './meshBuild.js';
 import { guessMaterial } from '../models/modelLibrary.js';
+import { bakeMaterial } from './library.js';
 
 const TAU = Math.PI * 2;
 const r3 = (v) => v.map((x) => +x.toFixed(3));
@@ -188,7 +189,7 @@ function partsObject(B) {
     const c = new THREE.Color(hex);
     c.r *= tint[0] ?? 1, c.g *= tint[1] ?? 1, c.b *= tint[2] ?? 1;
     const k = `${key}|${c.getHexString()}`;
-    if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color: c, transparent: PALETTE[key]?.[1] === 'glass', opacity: PALETTE[key]?.[1] === 'glass' ? 0.5 : 1 }));
+    if (!mats.has(k)) mats.set(k, bakeMaterial({ roughness: 1, color: c, transparent: PALETTE[key]?.[1] === 'glass', opacity: PALETTE[key]?.[1] === 'glass' ? 0.5 : 1 }));
     return mats.get(k);
   };
   const groups = new Map();
@@ -331,7 +332,7 @@ async function cetacean(kind) {
   // (1 long along +z in the builder; scaled as the world scales them: a bottlenose 2.6 m, a humpback 14 m)
   const root = new THREE.Group();
   root.scale.setScalar(whale ? 14 : 2.6);
-  const skin = new THREE.MeshStandardMaterial({ color: whale ? 0x3c434a : 0x6f7c87 });
+  const skin = bakeMaterial({ roughness: 1, color: whale ? 0x3c434a : 0x6f7c87 });
   const body = new THREE.Mesh(whale ? C.whaleGeometry(1) : C.dolphinGeometry(1), skin);
   root.add(body);
   // (a humpback's pectorals apart, on their pivots: render/cetaceans.js holds them out and down)
