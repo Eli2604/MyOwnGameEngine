@@ -4,7 +4,7 @@ import { installFakeDom } from './fakeDom.js';
 import { templateGarment, normalizeCloth } from '../src/sim/clothPattern.js';
 import { drapeCloth } from '../src/sim/clothDrape.js';
 
-// The clothes draped off the main thread (PLAN3 GI, ENG-81): operator/clothFigure.js drapesFor sends a design
+// The clothes draped off the main thread (PLAN3 GK, ENG-81): operator/clothFigure.js drapesFor sends a design
 // to the drape worker (sim/clothDrape.worker.js) and draws his old painted clothes till it is in; the same
 // drapes as on the main thread; one task per design however many wait; the main thread where the worker fails.
 

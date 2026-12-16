@@ -23,7 +23,7 @@ import { workers } from '../ui/workers.js';
  *  - **The baked drape** (most of the time): each garment draped once per design (his clothes and his
  *    build: cached, shared by every figure of the same) and skinned to his skeleton as his body is
  *    (bound with his body's inverses, so phase 1's bone maps carry it). Nothing runs per frame for it.
- *    Draped in a worker (sim/clothDrape.worker.js; PLAN3 GI, ENG-81: 0.3–16 s a design on the main thread
+ *    Draped in a worker (sim/clothDrape.worker.js; PLAN3 GK, ENG-81: 0.3–16 s a design on the main thread
  *    stood the view still after a group was placed): till it is in, he wears his old painted clothes; on
  *    this thread where there are no workers (node, the tests) or the worker fails.
  *  - **Live close up** (quality.js `cloth`, `clothNear`; sim/clothDrape.js clothLod): the panels marked

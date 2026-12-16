@@ -52,7 +52,7 @@ function cable(parent, pts, mat) {
     strut(g, [a[0], 0.06, a[2]], [b[0], 0.06, b[2]], 0.03, mat, 5);
   }
   parent.add(g);
-  // (its struts one mesh: PLAN3 GI, ENG-90)
+  // (its struts one mesh: PLAN3 GK, ENG-90)
   mergeByMaterial(g);
   return g;
 }
@@ -237,7 +237,7 @@ export class ParkDrawing extends Drawing {
       }
     }
     this.group.add(rails);
-    // (the rails and posts one mesh, not one a strut: PLAN3 GI, ENG-90)
+    // (the rails and posts one mesh, not one a strut: PLAN3 GK, ENG-90)
     mergeByMaterial(rails);
     this.detail.push(rails);
     // the inverter's status light on the container, the cable to the camp
@@ -410,7 +410,7 @@ export class CampDrawing extends Drawing {
     this.group.add(jams);
     this.detail.push(jams);
     // (what stands still merged, a mesh a material in each node shown and hidden by the level of detail; the lit
-    // and switched parts (screens, lamps, lights) kept: PLAN3 GI, ENG-90: the camp was ~60 draws, twice with the shadow)
+    // and switched parts (screens, lamps, lights) kept: PLAN3 GK, ENG-90: the camp was ~60 draws, twice with the shadow)
     const lit = new Set([...this.screens, ...this.lamps, ...this.leds, ...this.jamLeds, this.beacon]);
     mergeByMaterial(this.group, new Set([...lit, ...this.detail, ...this.fine]));
     for (const n of [chair, drones, mast, jams]) mergeByMaterial(n, lit);

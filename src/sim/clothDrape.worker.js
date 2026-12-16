@@ -1,7 +1,7 @@
 import { drapeCloth } from './clothDrape.js';
 
 /**
- * A man's clothes draped off the main thread (operator/clothFigure.js drapesFor; PLAN3 GI, ENG-81): his
+ * A man's clothes draped off the main thread (operator/clothFigure.js drapesFor; PLAN3 GK, ENG-81): his
  * clothes (normalized), his body's layers and the kit flag in, the drapes out (drapeCloth's, every array
  * transferred). The body's distance field is sampled once per worker and kept for the next drapes.
  */

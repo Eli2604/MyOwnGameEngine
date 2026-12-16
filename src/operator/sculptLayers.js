@@ -67,7 +67,7 @@ export function basisOf(geo, kind = 'person') {
 }
 
 /**
- * The basis worked out in a worker (operator/fleshBasis.worker.js; PLAN3 GI, ENG-81): the first figure with a
+ * The basis worked out in a worker (operator/fleshBasis.worker.js; PLAN3 GK, ENG-81): the first figure with a
  * build of his own on a base mesh took 0.7–1.9 s of one frame for it. Meanwhile he wears the average body's
  * mesh; when it is in, every figure waiting on it takes his bake. On this thread where there are no workers.
  */

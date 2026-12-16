@@ -98,7 +98,7 @@ export function templateOf(m) {
 /**
  * What a material looks like, as a key (null: not one to merge so): two of the library's (render/materials.js:
  * the same program, its patch's uniforms) or two plain ones with the same type, colours, maps and settings look
- * the same. (PLAN3 GI, ENG-90)
+ * the same. (PLAN3 GK, ENG-90)
  */
 export function sameLook(m) {
   if (!m || !TEMPLATE_TYPES.has(m.type)) return null;

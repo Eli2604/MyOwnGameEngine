@@ -181,7 +181,7 @@ export class PropsRenderer {
     const o = this.build(pr);
     if (!o) return;
     // (the deck's fittings built here of parts (a mast's lattice, a radar's elements, the wires' supports): a mesh a
-    // material, what turns merged within itself: PLAN3 GI, ENG-90)
+    // material, what turns merged within itself: PLAN3 GK, ENG-90)
     if (MERGED.has(pr.type)) {
       const turning = this.spin.slice(spun).map((s) => s.o);
       mergeByMaterial(o, new Set(turning));

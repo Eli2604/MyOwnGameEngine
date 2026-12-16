@@ -5,7 +5,7 @@ import { campPowerDrawing } from '../src/render/campPower.js';
 import { PropsRenderer } from '../src/render/props.js';
 import { countDraws } from '../src/render/mergeStatic.js';
 
-// campNight's draws cut (PLAN3 GI, ENG-90): the drone camp's and the solar park's parts and the deck's fittings
+// campNight's draws cut (PLAN3 GK, ENG-90): the drone camp's and the solar park's parts and the deck's fittings
 // merged into a mesh a material; what is lit, switched or turning kept as it was; the level of detail as before.
 
 const camp = {

@@ -2,7 +2,7 @@ import { surfaceBasis, meshNormals, anchorsOf, smoothDirs } from '../sim/bodyScu
 
 /**
  * A base mesh's shares of the body's layers worked out off the main thread (operator/sculptLayers.js
- * basisOf, the first figure with a build of his own; PLAN3 GI, ENG-81: 0.7–1.9 s on the main thread
+ * basisOf, the first figure with a build of his own; PLAN3 GK, ENG-81: 0.7–1.9 s on the main thread
  * after a group was placed): its positions, normals, index, regions and skin depths in; its anchors,
  * smoothed directions, shares and mesh normals out (transferred).
  */

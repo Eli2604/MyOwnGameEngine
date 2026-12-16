@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { layersPreset } from '../src/sim/bodyLayers.js';
 
-// A base mesh's basis (its shares of the body's layers) worked out in a worker (PLAN3 GI, ENG-81:
+// A base mesh's basis (its shares of the body's layers) worked out in a worker (PLAN3 GK, ENG-81:
 // operator/sculptLayers.js basisLater, operator/fleshBasis.worker.js): the figure wears the average body
 // meanwhile, then his bake, the same as made on the main thread.
 

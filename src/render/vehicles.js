@@ -12,7 +12,7 @@ export class VehicleRenderer {
     this.scene = scene;
     this.items = new Map();
     // (a place drawn beside you, render/scenery.js: its jets stand still, each one mesh a look of material,
-    // ~9 draws where it was ~50, darkened as one by its char: PLAN3 GI, ENG-90)
+    // ~9 draws where it was ~50, darkened as one by its char: PLAN3 GK, ENG-90)
     this.mergeParts = false;
   }
 
