@@ -39,7 +39,7 @@ import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { openCreatureGroom } from './groomPanel.js';
 import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
-import { libraryEntries, onRegistered, getEntry } from '../models/modelLibrary.js';
+import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
 import * as THREE from 'three';
 import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
 import { flashBang } from '../audio/radio.js';
@@ -95,6 +95,11 @@ import { BODY_MASS, impactsOf } from './objects.js';
 import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../sim/impact.js';
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
+import { RigBench } from './rigBench.js';
+import { FORCES, toLibraryZone, listZones as listZonesOf } from '../models/hitZones.js';
+import { defaultZones, applyItemZones, applyStoredZones, tableOf } from '../sim/zoneTables.js';
+import { setItemZones, storedItemZones } from '../sim/itemZones.js';
+import { phoenixZones } from '../ai/phoenix.js';
 import { setCueSink, cueSink } from '../audio/cues.js';
 import { cueSinkFor } from '../audio/cueSounds.js';
 import { mountSoundtrack } from '../editor/soundtrackPanel.js';
@@ -622,11 +627,31 @@ export function mountRig(root, opts = {}) {
     // the Rig workbench: the same sections for every kind (rig/rigWorkbenchPanel.js, FEAT-170…)
     if (!globalThis.__rigWorkbenchPanel) {
       import('./rigWorkbenchPanel.js').then(({ mountRigWorkbenchPanel }) => {
+        // (the saved zones of every item in the tables the Rig's kinds draw and hit: FEAT-172)
+        try {
+          applyStoredZones(opts.storage ?? globalThis.localStorage);
+        } catch (e) {
+          console.warn('rig: the saved hit zones not applied', e);
+        }
         globalThis.__rigWorkbenchPanel = mountRigWorkbenchPanel({
           host: ED.top,
           storage: opts.storage,
-          onView: (v) => { zonesByHand = !!v.zones; showHitZones(); },
+          itemId: benchItem(),
+          kindOf: (id) => kindOfItem(id),
+          zones: (id) => seedZones(id),
+          onZones: (id, zones) => zonesInForce(id, zones),
+          onView: (v) => bench?.setView(v),
+          onHit: (r, it, force) => bench?.hit(r, force) ?? null,
+          onReset: () => bench?.reset(),
+          onEnvironment: (env) => bench?.setEnvironment(env),
+          onPush: (dv) => bench?.impulse(dv),
+          onTow: (on) => bench?.tow(on),
+          envState: () => bench?.envState(),
+          rigOf: (id) => getEntry(id)?.rig ?? getEntry(`example-${id}`)?.rig ?? null,
+          ownPane: (sec) => ownPaneFor(sec),
         });
+        benchKey = null;
+        if (qs.get('rigDebug')) globalThis.__rigBench = () => bench;
       }).catch((e) => console.warn('rig: the workbench pane not made', e));
     }
     // the multi-frame overlay pane: several moments of a piece clip in one picture (rig/overlayPanel.js)
@@ -3713,6 +3738,13 @@ export function mountRig(root, opts = {}) {
     const pane = man ? null : kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : kind === 'parts' ? 'parts' : 'vehicle';
     if (ED) for (const b of tabsEl.querySelectorAll('button')) b.hidden = man ? /^(dragon|phoenix|heli|vehicle|parts)$/.test(b.dataset.tab) : b.dataset.tab !== pane;
     else tabsEl.hidden = !man;
+    // (FEAT-170: one Rig UI: a kind's own pane's controls live in the workbench's sections; its tab opens it)
+    ownPanesBack();
+    if (!man) {
+      const P = globalThis.__rigWorkbenchPanel;
+      if (P && !P.open) P.show(P.section ?? 'animations');
+      else P?.render();
+    }
     $('selBox').hidden = !man;
     $('squadBox').hidden = kind !== 'squad';
     statsEl.textContent = man ? humanStats() : STATS[kind];
@@ -3738,6 +3770,255 @@ export function mountRig(root, opts = {}) {
     edRefresh();
   }
   const humanStats = () => (A ? `Skinned sculpt · ${Math.round(A.tris / 1000)}k tris · 21 bones · ${Object.keys(LABELS).length} clips` : 'Skinned sculpt · 21 bones');
+
+  /* ================= the Rig workbench on the stage: one way for every kind (FEAT-170, 172…174, 179) ================= */
+  // (rig/rigWorkbenchPanel.js sets it; rig/rigBench.js draws and plays it on what is on the stage; the zones are
+  // the simulation's: sim/zoneTables.js puts them into its tables, saved with the item's rig definition)
+  // eslint-disable-next-line no-var
+  var bench = null, benchKey = null;
+  const KIND_MASS = { human: 80, dog: 30, animal: 300, dragon: 900, phoenix: 7, car: 1200, jet: 12000, boat: 650, rowBoat: 180, helicopter: 6000, tank: 62000, suv: 2000, van: 2500 };
+  const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
+  /** The rig item on the stage: its zones' and its rig definition's id. */
+  function benchItem() {
+    const man = kind === 'human' || kind === 'squad';
+    if (man && standInFor && standInAgent) {
+      const S = standInAgent;
+      if (S.entry) return S.entry;
+      return S.kind === 'vehicle' ? S.vehicle?.type ?? 'vehicle' : S.kind === 'dog' ? 'dog' : S.kind === 'animal' ? 'animal' : S.kind ?? 'animal';
+    }
+    if (man) return 'human';
+    if (kind === 'parts') return partsRig?.kind ?? 'parts';
+    return tableOf(kind);
+  }
+  const worldOf = (o) => (o ? new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) : null);
+  /** What the workbench works on, for the kind on the stage. */
+  function benchTarget() {
+    const item = benchItem();
+    const man = kind === 'human' || kind === 'squad';
+    const T = { item, kind, mass: KIND_MASS[item] ?? getEntry(item)?.kg ?? 300, isExtra: (id) => !defaultZones(item).some((z) => z.id === id) };
+    if (man && standInFor) {
+      const S = () => standIn;
+      return Object.assign(T, {
+        root: () => S()?.root, flesh: standInAgent?.kind !== 'vehicle' && standInAgent?.kind !== 'rigged', frameScale: item === 'dog' || item === 'animal' ? (S()?.tall ?? 1) * 0.8 : 1, sways: 0.6,
+        ownZones: (on) => setStandInZones(on),
+        zoneAt: (k) => {
+          const m = standInZones?.group.children.find((c) => c.userData.zone?.k === k && c.visible);
+          return m ? m.getWorldPosition(new THREE.Vector3()) : null;
+        },
+        hit: () => {
+          S()?.play?.('hit');
+          return `${standInName ?? 'It'} is hit.`;
+        },
+        kill: () => S()?.play?.('die'),
+        reset: () => S()?.play?.(S()?.clip ?? 'idle'),
+      });
+    }
+    if (man) {
+      return Object.assign(T, {
+        root: () => selected?.fig.group, frame: () => selected?.fig.group, flesh: true, sways: 0.05,
+        ownZones: (on) => ((zonesByHand = on), showHitZones()),
+        zoneAt: (k) => {
+          const m = selected?.fig.zones.find((q) => q.userData.zone?.k === k);
+          return m ? m.getWorldPosition(new THREE.Vector3()) : null;
+        },
+        hit: (k, force, r) => {
+          const e = selected;
+          if (!e) return null;
+          e.damage(r.damage, k);
+          return `${e.name}: ${e.hp} hp${e.d.dead ? ', down' : ''}.`;
+        },
+        kill: () => selected && selected.damage(selected.hp),
+        reset: () => selected?.reset(),
+      });
+    }
+    if (kind === 'dragon' && dragonRig) {
+      const st = dragonRig.stage;
+      return Object.assign(T, {
+        root: () => dragonRig.group, noEnv: true, flesh: true,
+        ownZones: (on) => (dragonRig.showZones = on),
+        zoneAt: (k) => {
+          const Z = dragonZones(st.dragon, st.world).find((z) => z.k === k);
+          const p = Z?.pts[Math.floor(Z.pts.length / 2)]?.p;
+          return p ? dragonRig.group.localToWorld(new THREE.Vector3(...p)) : null;
+        },
+        skeleton: () => {
+          const d = st.dragon;
+          const P = (d?.spine ?? []).map((p) => dragonRig.group.localToWorld(new THREE.Vector3(...p)).toArray());
+          const segs = P.slice(1).map((p, i) => [P[i], p]);
+          if (d?.head?.p && P[0]) segs.unshift([dragonRig.group.localToWorld(new THREE.Vector3(...d.head.p)).toArray(), P[0]]);
+          return segs;
+        },
+        hit: (k, force) => {
+          const dmg = st.hitZone(k, WEAPON_OF[force] ?? 'bullet');
+          return `The dragon: ${Math.round(dmg ?? 0)} damage, ${Math.round(st.dragon.health)} health.`;
+        },
+        kill: () => {
+          for (let i = 0; i < 30 && st.dragon.health > 0; i++) st.hitZone('head', 'rocket');
+        },
+        reset: () => st.revive(),
+      });
+    }
+    if (kind === 'phoenix' && phoenixRig) {
+      const st = phoenixRig.stage;
+      return Object.assign(T, {
+        root: () => phoenixRig.group, noEnv: true, flesh: true,
+        ownZones: (on) => (phoenixRig.showZones = on),
+        zoneAt: (k) => {
+          const Z = phoenixZones(st.bird).find((z) => z.k === k);
+          return Z ? phoenixRig.group.localToWorld(new THREE.Vector3(...Z.a.map((v, i) => (v + Z.b[i]) / 2))) : null;
+        },
+        hit: (k) => {
+          const dmg = st.hitZone(k, 'bullet');
+          return `The phoenix: ${Math.round(dmg ?? 0)} damage.`;
+        },
+        kill: () => {
+          for (let i = 0; i < 30; i++) st.hitZone('body', 'bullet');
+        },
+        reset: () => st.revive(),
+      });
+    }
+    if (kind === 'helicopter' && heliRig) {
+      const st = heliRig.stage;
+      return Object.assign(T, {
+        root: () => heliRig.group, noEnv: true,
+        ownZones: (on) => (heliRig.showZones = on),
+        hit: (k, force) => {
+          st.hitZone(k, WEAPON_OF[force] === 'arrow' ? 'bullet' : WEAPON_OF[force] ?? 'bullet');
+          return `The helicopter: ${k} hit.`;
+        },
+        reset: () => st.play?.(st.act ?? 'hover'),
+      });
+    }
+    if (kind === 'parts' && partsRig) {
+      return Object.assign(T, { root: () => partsRig.m?.group ?? partsRig.holder, hit: (k) => `${partsRig.kind}: ${k} hit.` });
+    }
+    // a car, a jet, a boat (rig/vehicles.js: its parts' damage, a fire, a flat tyre, a wing gone, sinking)
+    return Object.assign(T, {
+      root: () => vehicleRig.v?.group, floats: kind === 'boat' || kind === 'rowBoat',
+      // (its own hull's state, sim/buoyancy.js: how it rides, its draft, the water aboard)
+      floatState: () => {
+        const b = (kind === 'boat' ? vehicleRig.mb : vehicleRig.rb)?.body;
+        return b && { y: vehicleRig.v?.group.position.y ?? 0, roll: b.roll, pitch: b.pitch, sunk: !!b.sunk, draft: b.eq?.draft ?? null, water: b.water ?? 0 };
+      },
+      ownZones: (on) => (vehicleRig.showZones = on),
+      zoneAt: (k) => worldOf(vehicleRig.zones?.find((z) => z.k === k)?.group),
+      hit: (k, force) => {
+        const r = vehicleRig.hit(k, FORCES[force]?.damage ?? 25);
+        return r ? `${r.zone.label}: ${Math.round((vehicleRig.dmg[k] ?? 0) * 100)}% damaged${r.destroyed ? `, destroyed (${r.zone.effect})` : ''}.` : null;
+      },
+      kill: () => {
+        for (const z of vehicleRig.zones ?? []) vehicleRig.hit(z.k, 1e6);
+      },
+      reset: () => vehicleRig.reset(),
+      setEnv: (env) => (vehicleRig.env = env),
+    });
+  }
+  /**
+   * FEAT-170: a kind's own controls (the dragon's, the phoenix's, the helicopter's, a vehicle's, the
+   * parts') in the workbench's sections, kept as they were: its acts' speed, flight and crew settings
+   * under Animations; its table's sliders under Hit zones; its weapon, damage on click, revive or
+   * repair and its last hit under Hit it. Put back in its pane when another kind comes.
+   */
+  const OWN_PANE = { dragon: 'dragon', phoenix: 'phoenix', helicopter: 'heli', parts: 'parts' };
+  const OWN_SECTION = (el) => {
+    const ids = [el.dataset?.id ?? '', ...[...el.querySelectorAll?.('[data-id]') ?? []].map((q) => q.dataset.id)].join(' ');
+    if (/(Zones|ZoneSel|ZoneInfo|z[RLMS]o?)\b/.test(ids) && !/Fire/.test(ids)) return 'hitZones';
+    if (/Fire|Weapon|Revive|Repair|Clean|LastHit|Hp\b|Crew|Log\b/.test(ids) || (el.tagName === 'PRE' && el.dataset.id === 'vParts')) return 'hit';
+    return 'animations';
+  };
+  function ownPaneEl() {
+    const man = kind === 'human' || kind === 'squad';
+    if (man) return null;
+    return root.querySelector(`section[data-pane="${OWN_PANE[kind] ?? 'vehicle'}"]`);
+  }
+  function ownPaneFor(sec) {
+    const P = ownPaneEl();
+    if (!P) return null;
+    P.__kids ??= [...P.children];
+    const box = document.createElement('div');
+    box.className = 'wbOwnBox';
+    box.style.cssText = 'display:grid;gap:6px;width:100%';
+    for (const c of P.__kids) if (OWN_SECTION(c) === sec) box.append(c);
+    return box.children.length ? box : null;
+  }
+  /**
+   * FEAT-174: the workbench's Hit it open, a click on the item hits the zone nearest the ray (its own
+   * place: on its bones, its parts), with the force chosen there.
+   */
+  {
+    let wbDown = null;
+    renderer.domElement.addEventListener('pointerdown', (ev) => (wbDown = [ev.clientX, ev.clientY]));
+    renderer.domElement.addEventListener('pointerup', (ev) => {
+      const P = globalThis.__rigWorkbenchPanel;
+      if (!P?.open || P.section !== 'hit' || !bench?.T || !wbDown || Math.hypot(ev.clientX - wbDown[0], ev.clientY - wbDown[1]) > 6) return;
+      const z = benchPick(ev.clientX, ev.clientY);
+      if (z) P.hit(z.id, P.force ?? 'bullet');
+    });
+  }
+  /** The workbench zone under a point of the canvas (px): the nearest to the ray within its size. */
+  function benchPick(x, y) {
+    const r = renderer.domElement.getBoundingClientRect();
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+    const P = globalThis.__rigWorkbenchPanel;
+    const zones = P?.curItem ? listZonesOf(P.curItem().entry) : [];
+    const k = bench.T?.frameScale ?? 1;
+    let best = null;
+    for (const z of zones) {
+      const at = bench.zoneWorld(z);
+      const d = rc.ray.distanceToPoint(at);
+      const reach = Math.max(0.12, (Math.max(...z.size) * k) / 2) * 1.2;
+      const score = d / reach;
+      if (score <= 1 && (!best || score < best.score - 1e-3 || (Math.abs(score - best.score) < 1e-3 && z.size[0] < best.z.size[0]))) best = { z, score };
+    }
+    return best?.z ?? null;
+  }
+  globalThis.__rigBenchPick = (x, y) => (bench ? benchPick(x, y) : null);
+  /** Every kind's own controls back in their panes. */
+  function ownPanesBack() {
+    for (const P of root.querySelectorAll('section[data-pane]')) if (P.__kids) P.append(...P.__kids);
+  }
+  /** The workbench on what is on the stage now (its item, its zones in force, its view, its environment). */
+  function syncBench() {
+    bench ??= new RigBench({ scene, camera, renderer });
+    const T = benchTarget();
+    bench.setTarget(T);
+    const P = globalThis.__rigWorkbenchPanel;
+    if (P?.setItem) {
+      P.setItem(T.item, kindOfItem(T.item));
+      bench.setZones(listZonesOf(P.curItem().entry));
+    }
+    else {
+      const zs = storedItemZones(opts.storage ?? globalThis.localStorage)[T.item];
+      if (zs) bench.setZones(zs);
+    }
+  }
+  const kindOfItem = (id) => (['dog', 'animal', 'dragon', 'phoenix', 'car', 'tank', 'jet', 'helicopter', 'boat', 'rowBoat'].includes(id) ? id : id === 'human' ? 'human' : getEntry(id)?.kind === 'plant' || /palm|tree|plant/i.test(id) ? 'plant' : 'parts');
+  /** The zones of an item to seed the workbench's from: its table's, else its 📦 entry's. */
+  function seedZones(id) {
+    const D = defaultZones(id);
+    if (D.length) return D;
+    return getEntry(id)?.hitZones ?? getEntry(`example-${id}`)?.hitZones ?? [];
+  }
+  /** The user's zones of the item: in force in the simulation's tables, kept on its 📦 entry, drawn. */
+  function zonesInForce(id, zones) {
+    if (defaultZones(id).length) applyItemZones(id, zones);
+    else setItemZones(id, zones, seedZones(id));
+    if (tableOf(id) === 'human') for (const Z of ZONES) {
+      const z = zones.find((q) => q.id === Z.k);
+      Z.mult = z ? z.multiplier : 0;
+    }
+    const E = getEntry(id);
+    if (E) registerEntries([{ ...E, hitZones: zones.map(toLibraryZone) }]);
+    bench?.setZones(zones);
+    // (the kinds' own drawings of their zones: made again from the tables)
+    vehicleRig.v && vehicleRig.buildZones?.();
+    heliRig?.buildZones?.();
+    if (standInZones) {
+      setStandInZones(false);
+      setStandInZones(true);
+    }
+  }
 
   /* ================= select (from the editor) ================= */
   let pending = null;
@@ -4279,6 +4560,15 @@ export function mountRig(root, opts = {}) {
       for (const s of soldiers) s.fig.group.visible = false;
     }
     if (partsRig?.active) TR.bar?.tick();
+    // the workbench on what is on the stage (FEAT-170…179): its item followed, its view, effects and environment
+    {
+      const key = `${kind}|${benchItem()}`;
+      if (key !== benchKey) {
+        benchKey = key;
+        syncBench();
+      }
+      bench?.update(frozen ? 0 : dt);
+    }
     if (A) trSkeleton();
     controls.update();
     renderer.render(scene, camera);

@@ -232,3 +232,55 @@ test('the workbench panel: the same sections, hit zones made and hit, view and e
   // a preset door example still loads into the rig store independently
   assert.equal(rigDoorExample().events.length, 2);
 });
+
+test('FEAT-170/172/174/179: the panel follows the stage’s item, saves its zones with it (its rig definition), hits through the stage, pushes and tows', () => {
+  installFakeDom();
+  const S = memStorage();
+  const calls = { zones: [], hits: [], resets: 0, push: [], tow: [], env: [] };
+  const host = document.createElement('div');
+  document.body.append(host);
+  const seed = [{ id: 'engine', name: 'Engine', center: [1.4, 0.6, 0], size: [1.2, 0.6, 1.2], multiplier: 1.5, hp: 120, effect: 'fire', amount: 1 }];
+  const P = mountRigWorkbenchPanel({
+    host, storage: S, itemId: 'human',
+    zones: (id) => (id === 'car' ? seed : []),
+    kindOf: (id) => id,
+    onZones: (id, zones) => calls.zones.push([id, zones.length]),
+    onHit: (r, it, force) => (calls.hits.push([r.zone.id, force]), 'The car: engine 100% damaged.'),
+    onReset: () => calls.resets++,
+    onPush: (dv) => calls.push.push(dv),
+    onTow: (on) => calls.tow.push(on),
+    onEnvironment: (e) => calls.env.push(e.environment),
+    envState: () => ({ p: [0, 0.1, 0], v: [0, 0, 0], roll: 0, pitch: 0, wind: 3, floats: true, draft: 0.3, sunk: false }),
+    ownPane: (sec) => (sec === 'hit' ? Object.assign(document.createElement('div'), { textContent: 'Damage on click' }) : null),
+  });
+  P.setItem('car', 'car');
+  assert.equal(P.id, 'car');
+  assert.equal(listZones(P.curItem().entry)[0].id, 'engine', 'seeded from its table');
+  P.show('hitZones');
+  P.updateZone('engine', { multiplier: 3, hp: 50 });
+  assert.deepEqual(calls.zones.at(-1), ['car', 1]);
+  assert.equal(loadRigEvents(S).car.hitZones[0].multiplier, 3, 'saved with the item: its rig definition');
+  assert.equal(loadRigEvents(S).car.hitZones[0].hpMax, 50);
+  P.openSection('hit');
+  P.force = 'shell';
+  P.hit('engine', P.force); // 600 × 3 > 50: broken, fire
+  assert.deepEqual(calls.hits[0], ['engine', 'shell']);
+  assert.equal(P.last.effect, 'fire');
+  assert.match(P.status, /engine 100% damaged/);
+  assert.ok(P.panel.textContent.includes('Damage on click'), 'the kind’s own controls in the section');
+  P.resetZones();
+  assert.equal(calls.resets, 1);
+  assert.equal(listZones(P.curItem().entry)[0].hp, 50, 'whole again');
+  P.openSection('physics');
+  P.setEnvironment({ environment: 'sea' });
+  P.push([2, 0, 0]);
+  P.tow(true);
+  assert.deepEqual(calls.push[0], [2, 0, 0]);
+  assert.deepEqual(calls.tow, [true]);
+  assert.ok(calls.env.includes('sea'));
+  assert.match(P.panel.textContent, /floats by Archimedes/);
+  // another item: its own zones (none saved: seeded again from what the stage gives)
+  P.setItem('human', 'human');
+  assert.equal(P.id, 'human');
+  assert.equal(listZones(P.curItem().entry).length, 0);
+});

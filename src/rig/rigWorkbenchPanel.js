@@ -67,9 +67,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       return this.rigs[this.id];
     },
     curItem() {
+      // (its zones: the ones saved with the item, its rig definition's; else its table's or its 📦 entry's, FEAT-172)
+      const saved = this.rigs[this.id]?.hitZones;
       if (!this.items[this.id]) {
         const k = o.kindOf?.(this.id) ?? (this.id === 'animal' || this.id === 'horse' ? 'animal' : this.id === 'car' ? 'car' : this.id === 'plant' ? 'plant' : 'human');
-        this.items[this.id] = normalizeWorkbenchItem({ kind: k, entry: { hitZones: o.zones?.(this.id) ?? [] } }, this.id);
+        this.items[this.id] = normalizeWorkbenchItem({ kind: k, entry: { hitZones: saved?.length ? saved : o.zones?.(this.id) ?? [] } }, this.id);
+      } else if (!listZones(this.items[this.id].entry).length) {
+        const seed = saved?.length ? saved : o.zones?.(this.id) ?? [];
+        if (seed.length) this.items[this.id].entry = { hitZones: seed };
       }
       return this.items[this.id];
     },
@@ -78,6 +83,28 @@ export function mountRigWorkbenchPanel(o = {}) {
     },
     saveItem() {
       saveWorkbench(this.items, storage);
+    },
+    /** The zones saved with the item (its rig definition: what its rig file carries) and put in force in the simulation. */
+    saveZones() {
+      const it = this.curItem();
+      const zones = listZones(it.entry);
+      this.rigs[this.id] = { ...this.curRig(), hitZones: zones };
+      this.saveRig();
+      this.saveItem();
+      o.onZones?.(this.id, zones, it);
+    },
+    /** What is on the Rig's stage: its item (the rig definition, the zones) and its kind. */
+    setItem(id, kind = null) {
+      const k = String(id ?? '').trim();
+      if (!k) return;
+      const changed = k !== this.id;
+      this.id = k;
+      const it = this.curItem();
+      if (kind && it.kind !== kind) it.kind = kind;
+      if (changed) this.glow = null;
+      o.onView?.(it.view, it);
+      o.onEnvironment?.(it.environment, it);
+      this.render();
     },
     toggle() {
       this.open = !this.open;
@@ -170,7 +197,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         const it = this.curItem();
         const n = listZones(it.entry).length + 1;
         it.entry = addZone(it.entry, { name: `Zone ${n}`, center: [0, 0.5, 0], size: [0.4, 0.4, 0.4], multiplier: 1, hp: 100, ...def });
-        this.saveItem();
+        this.saveZones();
         this.status = `Hit zone “${listZones(it.entry).at(-1).name}” added.`;
       } catch (e) {
         this.status = `Error: ${e?.message ?? e}`;
@@ -181,7 +208,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       try {
         const it = this.curItem();
         it.entry = updateZone(it.entry, ref, patch);
-        this.saveItem();
+        this.saveZones();
         this.status = `Hit zone “${ref}” changed.`;
       } catch (e) {
         this.status = `Error: ${e?.message ?? e}`;
@@ -192,7 +219,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       try {
         const it = this.curItem();
         it.entry = removeZone(it.entry, ref);
-        this.saveItem();
+        this.saveZones();
         this.status = `Hit zone “${ref}” removed.`;
       } catch (e) {
         this.status = `Error: ${e?.message ?? e}`;
@@ -205,9 +232,11 @@ export function mountRigWorkbenchPanel(o = {}) {
         const { entry, result: r } = applyHit(it.entry, zoneRef, force);
         it.entry = entry;
         this.saveItem();
-        this.glow = { ...r.zone, hp: r.hpAfter, broken: r.broken };
-        o.onHit?.(r, it);
-        this.status = `💥 ${r.text}`;
+        this.glow = { ...r.zone, hp: r.hpAfter, broken: r.broken, effect: r.effect, amount: r.amount };
+        // (on the stage: the kind's own hit and the zone's effect played, FEAT-174: rig/rigBench.js)
+        const own = o.onHit?.(r, it, force);
+        this.last = { ...r, own: own ?? null, force };
+        this.status = `💥 ${r.text}${own ? ` ${own}` : ''}`;
       } catch (e) {
         this.status = `Error: ${e?.message ?? e}`;
       }
@@ -217,7 +246,9 @@ export function mountRigWorkbenchPanel(o = {}) {
       const it = this.curItem();
       it.entry = resetZonesTo(it.entry);
       this.saveItem();
+      o.onReset?.(it);
       this.glow = null;
+      this.last = null;
       this.status = 'Zones reset to whole.';
       this.render();
     },
@@ -237,6 +268,18 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.saveItem();
       o.onEnvironment?.(it.environment, it);
       this.status = `Environment: ${ENVIRONMENTS[it.environment.environment].label} (gravity ${it.environment.gravity}, buoyancy ${it.environment.buoyancy}, wind ${it.environment.wind}).`;
+      this.render();
+    },
+    /** A push on it (m/s along x, y, z), a tow on or off: on the stage's body (rig/rigBench.js). */
+    push(dv = [2, 0, 0]) {
+      o.onPush?.(dv);
+      this.status = `Pushed (${dv.join(', ')} m/s).`;
+      this.render();
+    },
+    tow(on) {
+      this.towing = !!on;
+      o.onTow?.(this.towing);
+      this.status = this.towing ? 'Towed: a line 6 m off pulls it.' : 'Let go of the tow.';
       this.render();
     },
     stepEnv(dt = 1 / 60) {
@@ -290,6 +333,8 @@ export function mountRigWorkbenchPanel(o = {}) {
     bodyFor(it, D) {
       const B = el('div', { style: 'display:grid;gap:6px' });
       const sec = this.section;
+      // (FEAT-170: the kind's own controls of this section, kept, under the shared ones)
+      const own = o.ownPane?.(sec, it);
       if (sec === 'animations') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Animations'), el('button', { onclick: () => this.addAnimation({}) }, '＋ Animation')));
         if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No animations yet.'));
@@ -354,17 +399,21 @@ export function mountRigWorkbenchPanel(o = {}) {
         B.append(el('p', { class: 'wbSmall' }, 'The same five switches for every kind: any mix works.'));
       } else if (sec === 'hit') {
         const zones = listZones(it.entry);
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Hit it'),
-          el('span', { class: 'wbSmall' }, 'pick a zone and a force: its damage and effect play'),
-          el('button', { title: 'Zones back to whole', onclick: () => this.resetZones() }, '↺ Reset to whole')));
+        this.force = FORCE_KEYS.includes(this.force) ? this.force : 'bullet';
+        const fSel = el('select', { title: 'The weapon or force', 'data-id': 'wbForce', onchange: (e) => { this.force = e.target.value; } }, ...FORCE_KEYS.map((k) => el('option', { value: k, selected: k === this.force }, FORCES[k].label)));
+        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Hit it'), el('span', { class: 'wbSmall' }, 'with'), fSel,
+          el('span', { class: 'wbSmall' }, 'then click the item on the stage (or a zone’s 💥 here): its damage and effect play'),
+          el('button', { title: 'The item whole again: its zones, its parts, the effects', onclick: () => this.resetZones() }, '↺ Reset to whole')));
         if (!zones.length) B.append(el('p', { class: 'wbSmall' }, 'No hit zones yet: add them under Hit zones.'));
         for (const z of zones) {
-          const f = el('select', { title: 'The force' }, ...FORCE_KEYS.map((k) => el('option', { value: k }, FORCES[k].label)));
-          B.append(el('div', { class: 'wbRow' },
-            el('span', {}, `${z.name} — ×${z.multiplier}, ${z.hp} hp, ${z.effect}${z.effect !== 'none' ? ` (${z.amount})` : ''}${z.linkedPart ? ` on ${z.linkedPart}` : ''}`),
-            f, el('button', { title: 'Hit this zone', onclick: () => this.hit(z.id, f.value) }, '💥 Hit')));
+          const pct = z.hpMax > 0 ? Math.round((100 * z.hp) / z.hpMax) : 0;
+          B.append(el('div', { class: 'wbRow', 'data-zone': z.id },
+            el('span', { style: 'flex:1 1 160px' }, `${z.name} — ×${z.multiplier}, ${Math.round(z.hp)}/${z.hpMax} hp, ${z.effect}${z.effect !== 'none' ? ` (${z.amount})` : ''}${z.linkedPart ? ` on ${z.linkedPart}` : ''}`),
+            el('span', { class: 'wbSmall', style: `width:60px;height:5px;background:linear-gradient(90deg,${pct > 50 ? '#8fb36a' : pct > 0 ? '#d9a441' : '#d4553b'} ${pct}%,#333 ${pct}%)` }),
+            el('button', { title: 'Hit this zone with the force chosen', onclick: () => this.hit(z.id, this.force) }, '💥 Hit')));
         }
-        if (this.glow) B.append(el('p', { class: 'wbOut' }, `Result: ${this.glow.name} ${this.glow.broken ? 'is broken' : 'holds'}${this.glow.broken ? ` — ${this.glow.effect} (${this.glow.amount})` : ''}.`));
+        const L = this.last;
+        if (L) B.append(el('p', { class: 'wbOut', 'data-id': 'wbReadout' }, `Last: ${L.zone.name} hit by ${FORCES[L.force]?.label ?? L.force} — ${L.damage} damage, ${L.hpBefore} → ${L.hpAfter} hp; ${L.effect === 'none' ? 'it holds' : `${L.effect}${L.amount ? ` (${L.amount})` : ''}${L.killed ? ': it dies' : ''}`}.${L.own ? ` ${L.own}` : ''}`));
       } else if (sec === 'skeleton') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Skeleton & IK')));
         const rig = o.rigOf?.(this.id);
@@ -383,12 +432,19 @@ export function mountRigWorkbenchPanel(o = {}) {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Physics & environment'), el('span', { class: 'wbSmall' }, 'where it is'), envSel));
         for (const f of ENV_FIELDS) {
           B.append(el('label', { class: 'wbRow' }, el('span', { style: 'width:90px' }, f), el('input', { type: 'number', step: f === 'gravity' ? 0.1 : 0.01, value: E[f], onchange: (e) => this.setEnvironment({ [f]: +e.target.value }) }),
-            el('span', { class: 'wbSmall' }, { gravity: 'm/s²', buoyancy: '0..1 (1 floats: as heavy as the water it moves)', wind: '× the wind speed', drag: 'air/water drag' }[f])));
+            el('span', { class: 'wbSmall' }, { gravity: 'm/s²', buoyancy: '0..1 on the sea: the water’s density (1 sea water: Archimedes floats it by its size and mass); in the air: its lift × its weight', wind: '× the wind speed', drag: 'air/water drag' }[f])));
         }
         const wSel = el('select', { onchange: (e) => this.setEnvironment({ weather: e.target.value }) }, ...['clear', 'breeze', 'windy', 'rain', 'storm', 'snow'].map((k) => el('option', { value: k, selected: k === E.weather }, k)));
         B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'weather'), wSel,
           el('button', { title: 'Advance the floating preview 1/60 s', onclick: () => this.stepEnv(1 / 60) }, '▶ Step 1/60 s'),
-          el('button', { title: 'A 1 s push of 100 N to the side', onclick: () => this.setEnvironment({ force: [10, 0, 0] }) }, 'Push +x (10 N/kg)')));
+          el('button', { title: 'A steady force on it, N per kg (again: off)', onclick: () => this.setEnvironment({ force: it.environment.force[0] ? [0, 0, 0] : [10, 0, 0] }) }, it.environment.force[0] ? 'Force off' : 'Force +x (10 N/kg)')));
+        B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'custom forces'),
+          el('button', { title: 'A shove: 2 m/s along +x', onclick: () => this.push([2, 0, 0]) }, '➡ Push'),
+          el('button', { title: 'A blow from above: 2 m/s down', onclick: () => this.push([0, -2, 0]) }, '⬇ Push down'),
+          el('button', { class: this.towing ? 'on' : '', title: 'A tow line 6 m off along +x pulls it', onclick: () => this.tow(!this.towing) }, this.towing ? '⛓ Let go' : '⛓ Tow'),
+          el('span', { class: 'wbSmall' }, 'a hit (Hit it) pushes it too')));
+        const st = o.envState?.();
+        if (st) B.append(el('p', { class: 'wbOut', 'data-id': 'wbEnvState' }, `On the stage: offset (${st.p.join(', ')}) m, v (${st.v.join(', ')}) m/s, roll ${st.roll}, pitch ${st.pitch}, wind ${st.wind} m/s${st.floats ? ` · floats by Archimedes${st.draft != null ? `, draft ${(+st.draft).toFixed(2)} m` : ''}${st.sunk ? ' · sunk' : ''}` : ''}.`));
       }
       if (sec === 'skeleton' || sec === 'physics' || sec === 'hitZones') {
         // (the species groom preset of FEAT-180 sits under physics & environment: the animal's own coat)
@@ -407,6 +463,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         B.append(el('div', { class: 'wbRow' }, sp, coats, el('button', { title: 'Apply this species and coat as the item’s groom preset', onclick: () => this.applySpecies(spKey, coats.value || coatKey) }, 'Apply coat preset')));
         if (it.species) B.append(el('p', { class: 'wbSmall' }, `Now: ${it.species} — ${it.coat} (${Object.keys(it.groom?.regions ?? {}).length} regions).`));
       }
+      if (own) B.append(el('div', { class: 'wbRow wbOwn', title: 'This kind’s own controls for the section' }, own));
       return B;
     },
   };
