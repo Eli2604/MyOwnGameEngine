@@ -46,6 +46,7 @@ const workers = [
   ['src/objects/scan.js', './pointCloud.worker.js', 'src/objects/pointCloud.worker.js'],
   ['src/operator/clothFigure.js', '../sim/clothDrape.worker.js', 'src/sim/clothDrape.worker.js'],
   ['src/operator/sculptLayers.js', './fleshBasis.worker.js', 'src/operator/fleshBasis.worker.js'],
+  ['src/operator/hairGroom.js', './hairBuild.worker.js', 'src/operator/hairBuild.worker.js'],
 ];
 const workerCode = {};
 for (const [, , src] of workers) workerCode[src] = await bundle(src);

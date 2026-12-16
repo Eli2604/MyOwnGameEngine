@@ -646,6 +646,28 @@ function sloshStep(S, h) {
  * `sinks`: even wholly under it does not carry its weight (overloaded, or a dense hull swamped).
  */
 export function equilibrium(b, { level = 0, roll = 0, pitch = 0 } = {}) {
+  const k = restKey(b, 'eq', level, roll, pitch);
+  if (!k) return equilibriumOf(b, level, roll, pitch);
+  let r = REST.get(k);
+  if (!r) keepRest(k, (r = equilibriumOf(b, level, roll, pitch)));
+  return { ...r };
+}
+/**
+ * At rest worked out once for a body of a spec (bodyFromSpec's eqKey) in a state (its mass and its centre,
+ * the water in it, its shell lost, its heading) on water at a level: a boat put on the water again where it
+ * was (a voyage's boat at its stop, the area walked into again) took 40-150 ms of a frame on the Fantasy isle
+ * (its equilibrium, then its tuning at the first step); the same numbers, kept (PLAN3 GL, ENG-122).
+ */
+const REST = new Map();
+function restKey(b, what, ...more) {
+  if (!b.eqKey) return null;
+  return [b.eqKey, what, b.M, b.G?.join(','), b.water, b.shellLoss || 0, b.yaw, ...more].join('|');
+}
+function keepRest(k, v) {
+  REST.set(k, v);
+  if (REST.size > 256) REST.delete(REST.keys().next().value);
+}
+function equilibriumOf(b, level, roll, pitch) {
   const surf = () => level;
   const W = (b.M + b.rho * b.water) * G;
   const pose = { Y: level, roll, pitch };
@@ -746,6 +768,15 @@ export function placeAt(b, x, level, z, yaw = 0) {
 
 /** Stiffness and natural periods at rest (for the damping and the step size). */
 function tune(b, level) {
+  // (the first tuning of a body (none before: the sinking one keeps what it had) as worked out before: REST)
+  const k = b.tuned ? null : restKey(b, 'tune', level);
+  const t = k && REST.get(k);
+  if (t) return (b.tuned = { ...t, periods: t.periods.slice() });
+  tuneOf(b, level);
+  if (k) keepRest(k, { ...b.tuned, periods: b.tuned.periods.slice() });
+  return b.tuned;
+}
+function tuneOf(b, level) {
   const surf = () => level;
   const eq = equilibrium(b, { level });
   if (eq.sinks) {
@@ -1069,6 +1100,8 @@ export function bodyFromSpec(spec, rho = RHO_SEA) {
   // (the cells and the planking as the prototype's: no need to sample the hull again)
   const b = makeBody({ hull: proto.hull, cellsData: proto.cells, mass: proto.hullMass, cg: proto.hullCg, loads: spec.loads, flotation: spec.flotation, rho, windage: spec.windage });
   b.material = spec.material;
+  // (what its rest depends on besides its state: equilibrium, tune)
+  b.eqKey = key + JSON.stringify([spec.loads ?? null, spec.flotation ?? null, spec.windage ?? null, rho]);
   return b;
 }
 

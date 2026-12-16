@@ -4205,15 +4205,27 @@ export function weaponClips(kind) {
   if (!S) return {};
   if (STYLE_CACHE.has(kind)) return STYLE_CACHE.get(kind);
   const c = {};
+  // (each clip baked when first read, then kept: all of them at once were ~0.45 s in the frame the
+  // first man holding the kind was made, after a group was placed; a man plays a few; PLAN3 GL, ENG-81)
+  const lazy = (k, make) =>
+    Object.defineProperty(c, k, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const v = make();
+        Object.defineProperty(c, k, { value: v, enumerable: true, configurable: true, writable: true });
+        return v;
+      },
+    });
   for (const k in CLIPS) {
     if (NO_STYLE[k] || SHOOT[k]) continue;
     const [dur, fn] = k === 'reload' && RELOAD_AS[kind] ? RELOAD_AS[kind] : CLIPS[k];
-    c[k] = makeClip(k, dur, styled(S, k, fn));
+    lazy(k, () => makeClip(k, dur, styled(S, k, fn)));
   }
   // put away to (and drawn from) a holster on the hip or a clip at the side, not the back
   if (HIP_SLOT[kind]) {
-    c.holsterRifle = makeClip('holsterRifle', PUT_T, styled(S, 'holsterRifle', (t) => hipHolster(kind, t / PUT_T)));
-    c.drawRifle = makeClip('drawRifle', DRAW_T.rifle, styled(S, 'drawRifle', (t) => hipHolster(kind, 1 - t / DRAW_T.rifle)));
+    lazy('holsterRifle', () => makeClip('holsterRifle', PUT_T, styled(S, 'holsterRifle', (t) => hipHolster(kind, t / PUT_T))));
+    lazy('drawRifle', () => makeClip('drawRifle', DRAW_T.rifle, styled(S, 'drawRifle', (t) => hipHolster(kind, 1 - t / DRAW_T.rifle))));
   }
   STYLE_CACHE.set(kind, c);
   return c;
@@ -4600,14 +4612,27 @@ export function loadSailorAssets({ lod = 'game', sync = false } = {}) {
  * spacings. Sculpted on demand (in workers), cached per lod. → Promise of [body, null (no legs of their
  * own), face, hands] (A.person's order).
  */
+/** The next frame (or 100 ms, the page hidden: no frames then). */
+function nextFrame() {
+  return new Promise((r) => {
+    const t = setTimeout(r, 100);
+    globalThis.requestAnimationFrame?.(() => (clearTimeout(t), r()));
+  });
+}
 export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
   const key = 'anat:' + lod;
   if (cache[key]) return cache[key];
   const H = LOD[lod] ?? LOD.game;
-  cache[key] = sculptParts(['anat', 'faceBare', 'handsBare'], { anat: H.person, faceBare: H.face, handsBare: H.hands }, { sync }).then((R) => {
+  cache[key] = sculptParts(['anat', 'faceBare', 'handsBare'], { anat: H.person, faceBare: H.face, handsBare: H.hands }, { sync }).then(async (R) => {
     toFigure(P.H, R.faceBare);
     toFigure(P.R, R.handsBare);
-    return [geometryOf(R.anat, null, 'body'), null, geometryOf(R.faceBare, null, 'face'), geometryOf(R.handsBare, null, 'hands')];
+    // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
+    // placed; PLAN3 GL, ENG-81)
+    const body = geometryOf(R.anat, null, 'body');
+    if (!sync) await nextFrame();
+    const face = geometryOf(R.faceBare, null, 'face');
+    if (!sync) await nextFrame();
+    return [body, null, face, geometryOf(R.handsBare, null, 'hands')];
   });
   return cache[key];
 }
@@ -6716,7 +6741,8 @@ export class OperatorFigure {
     const clips = {};
     if (was !== kind) {
       const own = weaponClips(kind);
-      for (const n of STYLED) clips[n] = own[n] ?? this.A.clips[n];
+      // (the kind's own clips read, so baked, only when played: swapClips takes a function for them)
+      for (const n of STYLED) clips[n] = n in own ? () => own[n] : this.A.clips[n];
     }
     if (R && kind !== 'torch') {
       let sc = SHOOT_CACHE.get(key);
@@ -6725,18 +6751,43 @@ export class OperatorFigure {
     } else for (const n of Object.keys(SHOOT)) clips[n] = this.A.clips[n];
     this.swapClips(clips);
   }
-  /** Put these clips in place of the ones of the same names (the one playing goes on where it was). */
+  /**
+   * Put these clips in place of the ones of the same names (the one playing goes on where it was). A
+   * clip given as a function is made when its action is first read (this.actions[name]), unless it is
+   * the one playing now: a weapon kind's clips baked as they are played (weaponClips).
+   */
   swapClips(clips) {
+    const A = this.actions;
+    const keep = (name, v) => Object.defineProperty(A, name, { value: v, enumerable: true, configurable: true, writable: true });
     for (const name in clips) {
-      const old = this.actions[name];
-      const clip = clips[name];
-      if (!clip || old?.getClip() === clip) continue;
-      const a = this.mixer.clipAction(clip);
-      if (ONCE[name]) {
-        a.setLoop(THREE.LoopOnce);
-        a.clampWhenFinished = true;
+      // (an action not made yet, its clip still to bake: none to stop)
+      const old = Object.getOwnPropertyDescriptor(A, name)?.get ? null : A[name];
+      let clip = clips[name];
+      if (typeof clip === 'function') {
+        if (!old || this.current !== old) {
+          if (old) {
+            old.stop();
+            if (!BASE_CLIPS.has(old.getClip())) this.mixer.uncacheAction(old.getClip());
+          }
+          const make = clip;
+          Object.defineProperty(A, name, {
+            enumerable: true,
+            configurable: true,
+            get: () => {
+              const c = make();
+              const a = c ? this.actionOf(name, c) : undefined;
+              keep(name, a);
+              return a;
+            },
+            set: (v) => keep(name, v),
+          });
+          continue;
+        }
+        clip = clip();
       }
-      this.actions[name] = a;
+      if (!clip || old?.getClip() === clip) continue;
+      const a = this.actionOf(name, clip);
+      keep(name, a);
       if (!old) continue;
       if (this.current === old) {
         const t = old.time, k = old.getEffectiveTimeScale();
@@ -6750,6 +6801,15 @@ export class OperatorFigure {
       } else old.stop();
       if (!BASE_CLIPS.has(old.getClip())) this.mixer.uncacheAction(old.getClip());
     }
+  }
+  /** The mixer's action for a clip under name (once: played once and held at its end). */
+  actionOf(name, clip) {
+    const a = this.mixer.clipAction(clip);
+    if (ONCE[name]) {
+      a.setLoop(THREE.LoopOnce);
+      a.clampWhenFinished = true;
+    }
+    return a;
   }
   /** The shotgun's pump: where the left hand has it along the barrel (it slides back in the pump stroke). */
   updatePump() {
