@@ -56,7 +56,8 @@ test('each group in the model’s tokens: the request with its tools less the on
     const sent = S.bodies.find((b) => b.body.tools?.some((t) => t.function.name === 'editMesh')).body;
     assert.equal(sent.options.num_predict, 1);
     assert.ok(sent.tools.find((t) => t.function.name === 'editMesh').function.parameters.properties.apply);
-    assert.match(formatRows(out), /objects\s+7 tools\s+\d+ chars\/4\s+\d+ qwen-test tokens/);
+    // the count read from the group, so a tool added to it does not break this line
+    assert.match(formatRows(out), new RegExp('objects\\s+' + toolsOfGroups(['objects']).length + ' tools\\s+\\d+ chars/4\\s+\\d+ qwen-test tokens'));
   } finally {
     S.server.close();
   }

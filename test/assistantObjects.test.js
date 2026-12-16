@@ -98,7 +98,7 @@ test('FEAT-181: regions split into linked subobjects with independent physics', 
 });
 
 test('the Objects’ tools: in the table and a group, their lists the module’s own, picked by their words', () => {
-  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV'];
+  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
   for (const n of names) assert.ok(TOOLS.some((t) => t.name === n), n);
   assert.deepEqual(TOOL_GROUPS.objects.tools, names);
   assert.deepEqual(OBJECT_SECTION_KEYS, OBJECT_SECTIONS.map((s) => s[0]));

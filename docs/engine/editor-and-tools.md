@@ -2206,7 +2206,7 @@ file, a scan or a photo: src/objects/panel.js `openNewObject`), **Duplicate**, *
 (the module) and a **📦** on each of your models (it opens there); its *Place* and *Edit* work as
 before.
 
-**LOD (levels of detail)** (objects/lod.js, Objects › **LOD**): an object can keep simpler mesh files (`lod1.glb`, `lod2.glb`, …) with `entry.lod = { thresholds, levels }`. **Generate** makes two levels by vertex clustering (about 50% and 20% of the faces, regions kept); **Preview** buttons show each level on the stage; each threshold is the screen size in pixels of the object's radius where that level takes over. The world renderer (render/statue.js `applyLod`) loads a level when needed and switches by that screen size, using `render/lod.js` (`pickLevel`). Collision, shape, hit zones, pieces, rig and physics stay those of the full model. Editing the mesh drops old LOD levels; make them again in LOD. Library files carry the entry's LOD data and files.
+**LOD (levels of detail)** (objects/lod.js, Objects › **LOD**): an object can keep simpler mesh files (`lod1.glb`, `lod2.glb`, …) with `entry.lod = { thresholds, levels }`. **Generate** makes two levels by quadric decimation (objects/decimate.js, PLAN3 GQ: about 50% and 20% of the faces, each from the one before, regions and uv kept; vertex clustering where it cannot reach the count); **Preview** buttons show each level on the stage; each threshold is the screen size in pixels of the object's radius where that level takes over. The world renderer (render/statue.js `applyLod`) loads a level when needed and switches by that screen size, using `render/lod.js` (`pickLevel`). Collision, shape, hit zones, pieces, rig and physics stay those of the full model. Editing the mesh drops old LOD levels; make them again in LOD. Library files carry the entry's LOD data and files.
 
 **Creatures as objects** (src/objects/creatures.js). File › **Open…** › *yours* (and the picker's **🐾
 Creatures: dogs, animals, a human…**) lists, after your objects and read-only, every dog breed, every animal
@@ -2254,6 +2254,23 @@ drawn mesh is read again).
   red subtract, yellow intersect) that follows the mouse on the surface, turned to it (grid snap), its
   result computed live in the worker (a coarser tool while it moves, in full at rest) and drawn in the
   object's place; a click or Enter applies it (one undo step), G / R / S its gizmo (X / Y / Z), Esc.
+  **Remesh** (PLAN3 GQ, FEAT-144; objects/remesh.js, in a worker: objects/remesh.worker.js, `remeshAsync`): a new
+  surface for a sculpted, scanned or generated mesh, by **Method**:
+  - **Voxel** (objects/voxelRemesh.js) at a voxel size (m; the faces it will make shown): a signed distance on a
+    grid, its zero by marching cubes: closed and welded whatever came in (open, crossing, inside out, hollow; the
+    outside is a flood from the grid's border, so only the outer skin is kept, filled). Its regions from the
+    nearest face of the original, colours too; a new smart uv; with **Bake a normal map** the original's detail.
+  - **Quads** (objects/quadRemesh.js) at a face count: isotropic remeshing (split, collapse, flip, smooth, on the
+    original or a voxel copy of it) with a 4-way cross field along the sharp edges (**Sharp edges kept over**)
+    and the curvature, the vertices drawn onto the field's lattice, then triangles paired into quads (about
+    80–90 % quads, the rest triangles; **All quads** splits each once more). **Symmetric**: the +x half
+    remeshed and mirrored. Its regions, colours and pieces carried over; a new uv with the original's look
+    baked into it (objects/bake.js: the normal map, by default, and each slot's image).
+  - **Decimate** (objects/decimate.js) to a face count: quadric edge collapses, uv seams and region borders
+    kept (the LOD's levels too).
+  **Preview** shows it in the object's place with its wire (light blue: the quads' edges), the counts and time in
+  the status, nothing changed; **Apply** makes it the object's mesh, one undo step (the pieces' faces remapped);
+  **Cancel**, another object or another section drops it.
 - **Edit** (objects/meshEdit.js, the operations as plain data): vertices, edges, faces (1 / 2 / 3),
   picked by a click (Shift adds), a box, a loop (Alt+click, a double click); the gizmo (G / R / S,
   X / Y / Z) on what is picked, live, one undo step on release; extrude (E), inset (I), bevel (B: a
@@ -2892,7 +2909,7 @@ Nothing leaves the machine: the pane talks to Ollama on 127.0.0.1, the MCP bridg
 | --- | --- |
 | read | `getScene`, `getSelection`, `describe` (an object's parameters with their options and ranges), `listObjectTypes`, `listAgents`, `getAgent`, `listMaterials`, `listClips`, `getFilmScript`, `getWeather`, `screenshot` (a JPEG of the view), `help`, `listAnnotations`, `getAnnotation`, `listExamples`, `exportItem` (the library files: below), `getObject` (the 📦 Objects' object: below) |
 | view | `select`, `setMode`, `setPanes`, `play`, `pause`, `undo`, `redo`, `applyPreview`, `discardPreview`, `setObjectView` |
-| edit | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `paintTerrain` (raise, lower, smooth, flatten, noise, paint, vegetation, erase), `placeForest` (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation patch without a terrain), `setWeather`, `setTime`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `makeClip`, `editFilmScript`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` (the notes: below), `openExample`, `importItem` (the library files: below), `editMesh`, `previewBoolean`, `importTexture`, `setMaterialLayers`, `unwrapUV` (the 📦 Objects: below) |
+| edit | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `paintTerrain` (raise, lower, smooth, flatten, noise, paint, vegetation, erase), `placeForest` (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation patch without a terrain), `setWeather`, `setTime`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `makeClip`, `editFilmScript`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` (the notes: below), `openExample`, `importItem` (the library files: below), `editMesh`, `previewBoolean`, `importTexture`, `setMaterialLayers`, `unwrapUV`, `remesh`, `quadRemesh` (the 📦 Objects: below) |
 
 **The 📦 Objects' tools** (PLAN3 GE; editor/assistantObjects.js, the group `objects`): on the object open in the
 Objects module, or one of its library named by `object` (its id or name: opened there).
@@ -2906,6 +2923,8 @@ Objects module, or one of its library named by `object` (its id or name: opened 
 | `importTexture` | edit | an image (a data URL, base64, a URL the page fetches) into a region's slot, its tint, tiling, a slot's own tiling |
 | `setMaterialLayers` | edit | a region's stack: the whole (`layers`), `add`, `remove`, `set` (a layer's kind, colours, blend, opacity, mask with painted dabs, decal) |
 | `unwrapUV` | edit | smart, box, planar, cylinder, sphere |
+| `remesh` | edit | voxel (closed, at a voxel size) or decimate (to a face count); symmetric; a normal map baked from the original |
+| `quadRemesh` | edit | clean quads along the shape at a face count; symmetric, the sharp edges' angle, all quads; the original's detail baked as a normal map |
 
 Each edit is planned on a copy of the mesh and **shown on the Objects' stage in its place** (the preview;
 `stage.previewMesh`), nothing changed; applied, the mesh goes in as one step of the Objects' undo and one of

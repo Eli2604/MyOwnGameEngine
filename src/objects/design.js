@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { guessMaterial } from '../models/modelLibrary.js';
+import { weldMap } from './weld.js';
 
 /** The primitives an object starts from (their size: 1 m across). */
 export const PRIMITIVES = {
@@ -134,22 +135,8 @@ export function meshVolume(m) {
   return v / 6;
 }
 
-/**
- * The vertices at one place as one (a uv or a colour seam: several vertices there): → Int32Array, each
- * vertex's first twin (itself when alone). q: the tolerance (m).
- */
-export function weldMap(pos, q = 1e-5) {
-  const n = pos.length / 3;
-  const out = new Int32Array(n);
-  const seen = new Map();
-  for (let i = 0; i < n; i++) {
-    const key = `${Math.round(pos[i * 3] / q)},${Math.round(pos[i * 3 + 1] / q)},${Math.round(pos[i * 3 + 2] / q)}`;
-    const j = seen.get(key);
-    if (j === undefined) seen.set(key, (out[i] = i));
-    else out[i] = j;
-  }
-  return out;
-}
+/** The vertices at one place as one (objects/weld.js: free of three.js, for the workers). */
+export { weldMap };
 
 /**
  * Is it closed (watertight): every edge (between welded vertices) in exactly two triangles?

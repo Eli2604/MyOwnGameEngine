@@ -179,8 +179,10 @@ export async function saveLod(store, id, { count = 2, thresholds = null } = {}) 
   const old = normalizeLod(E.lod)?.levels?.map((l) => l.file) ?? [];
   const put = [];
   const levels = [];
+  // (each level from the one before: the collapses cost what is left to collapse)
+  let prev = mesh;
   for (let i = 0; i < n; i++) {
-    const m = simplifyMesh(mesh, LOD_RATIOS[i]);
+    const m = (prev = simplifyMesh(prev, LOD_RATIOS[i] / (i ? LOD_RATIOS[i - 1] : 1)));
     const file = `lod${i + 1}.glb`;
     const data = writeGlb(m, { name: `${E.name} LOD ${i + 1}`, crease: creaseOf(E) });
     put.push({ name: file, data });

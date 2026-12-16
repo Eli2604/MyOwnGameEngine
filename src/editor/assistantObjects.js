@@ -3,7 +3,9 @@
  * the object open in the Objects module (or one named: opened there) read (getObject), shown (setObjectView: the
  * view mode, the section, the camera), and changed: editMesh (the Edit mode's operations on a selection made by
  * the tool's arguments), previewBoolean (the tool's middle, turn and size; the result shown before it is done),
- * importTexture (an image into a region's slot), setMaterialLayers (a region's material layers), unwrapUV.
+ * importTexture (an image into a region's slot), setMaterialLayers (a region's material layers), unwrapUV, remesh
+ * (voxel: closed at a voxel size; decimate: fewer faces, uv kept) and quadRemesh (clean quads at a face count, a normal
+ * map baked from the original): objects/remesh.js, PLAN3 GQ.
  *
  * Each edit is planned on a copy of the object's mesh (objects/design.js cloneMesh) and shown on the Objects' stage
  * in its place (the preview: stage.previewMesh); applied, the mesh is put in as one step of the Objects' own undo
@@ -17,6 +19,7 @@ import { cloneMesh, primitive, transformMesh, defaultRegion, meshBounds } from '
 import { emptySel, selVerts, extrude, inset, bevelFaces, bevelEdges, loopCut, mergeVerts, deleteSel, fillHoles, mirror, moveVerts, setOrigin, bridgeLoops, knifeCut } from '../objects/meshEdit.js';
 import { unwrap, islands } from '../objects/uv.js';
 import { booleanAsync } from '../objects/csg.js';
+import { remeshAsync, remapPieces } from '../objects/remesh.js';
 import { newLayer, normalizeLayer, normalizeLayers, MAX_LAYERS } from '../objects/materialLayers.js';
 import { setSlot } from '../objects/texturePanel.js';
 import { splitObject, promotePiece, absorbObject } from '../objects/library.js';
@@ -25,7 +28,7 @@ import { piecesOf, proposePieces, proposePiecesFromSeen, normalizePieces, findPi
 import { normalizePhys, normalizeHitZone, physicsTags, bodyOfName } from '../objects/partPhysics.js';
 
 /** The edits of an object's mesh: their own undo (assistantApi.js). */
-export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV'];
+export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
 export const OBJECT_LIBRARY = Object.fromEntries(OBJECT_EDITS.map((n) => [n, 'object']));
 
 /** The Objects module's stage (the page's; a test's own: api.o.objects), shown. */
@@ -419,7 +422,26 @@ export const objectPlans = {
     T.obj.mesh = U;
     return { summary: `${T.obj.name}: unwrapped (${kind}): ${islands(U).length} islands.` };
   },
+  async remesh(a, T) {
+    const method = a.method ?? 'voxel';
+    if (method !== 'voxel' && method !== 'decimate') throw new Error('method: voxel or decimate (quadRemesh for quads).');
+    const R = await remeshAsync(T.obj.mesh, { method, ...(a.voxel ? { voxel: a.voxel } : {}), ...(a.faces ? { faces: a.faces } : {}), symmetry: a.symmetry ? 'x' : null, normalMap: !!a.normalMap });
+    return remeshed(T, R);
+  },
+  async quadRemesh(a, T) {
+    const R = await remeshAsync(T.obj.mesh, { method: 'quad', faces: a.faces ?? 2000, symmetry: a.symmetry ? 'x' : null, sharp: a.sharp ?? 40, pure: !!a.pure, normalMap: a.normalMap !== false });
+    return remeshed(T, R);
+  },
 };
+
+/** A remesh's result as the plan's mesh (its pieces' faces carried over), and its summary. */
+function remeshed(T, R) {
+  const s = R.stats;
+  const before = T.obj.mesh.idx.length / 3;
+  T.obj.mesh = R.mesh;
+  if (s.method !== 'decimate' && T.obj.entry?.pieces?.some((p) => p.faces?.length)) T.obj.entry = { ...T.obj.entry, pieces: remapPieces(T.obj.entry.pieces, R.srcFace) };
+  return { summary: `${T.obj.name}: ${s.method} remesh, ${before} → ${s.faces} faces${s.quads ? ` (${Math.round((100 * s.quads) / Math.max(1, s.faces))} % quads)` : ''}, ${s.closed ? 'closed' : 'open'}${R.mesh.regions.some((r) => r.maps?.normal) ? ', normal map baked' : ''} (${(s.ms / 1000).toFixed(1)} s).`, result: { faces: s.faces, quads: s.quads, closed: s.closed, ms: s.ms } };
+}
 
 /** The edit done: the plan on a copy, put in as one step of the Objects' undo and of the editor's. */
 export async function applyObject(api, T, args) {
@@ -435,6 +457,8 @@ export async function applyObject(api, T, args) {
     if (P.doc().entry?.id !== entryId) await P.select(entryId);
     P.applyMesh(cloneMesh(m), 'edit', '');
   };
+  // (a remesh: the pieces' faces carried over, saved with the mesh)
+  if ((T.name === 'remesh' || T.name === 'quadRemesh') && target.obj.entry?.pieces) P.doc().entry = { ...P.doc().entry, pieces: target.obj.entry.pieces };
   await put(after);
   const entryOnly = T.name === 'setObjectPhysics' || T.name === 'proposePieceSplit' || T.name === 'setObjectPieces';
   if (T.name === 'splitObject') {

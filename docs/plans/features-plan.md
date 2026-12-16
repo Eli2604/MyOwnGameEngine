@@ -343,9 +343,11 @@ Note: integrating needs Blender installed by the user (the agents still install 
   stack (mirror, array, bevel, boolean with a live tool object, subdivision, solidify, decimate, remesh, displace by a
   map, smooth, weld) applied on the fly, each toggled, edited or applied; saved in the object file; the assistant's
   editMesh able to add modifiers.
-- **FEAT-144** · open · P1 · L — **Retopology and remeshing**: voxel remesh and an automatic quad remesh of a sculpted or
+- **FEAT-144** · done ([GQ](PLAN3.md#phase-gq--retopology-and-remeshing-retopo)) · P1 · L — **Retopology and remeshing**: voxel remesh and an automatic quad remesh of a sculpted or
   imported mesh (a field-aligned method written ourselves or a small permissive one vendored), with the detail baked
-  back as a normal map; decimate with UVs kept; LOD levels generated for the quality tiers.
+  back as a normal map; decimate with UVs kept; LOD levels generated for the quality tiers. (2026-12-16: all four, in
+  Model › Shape › Remesh and the assistant's `remesh` and `quadRemesh`, in a worker. Left: a source normal map
+  carried over, sharp edges kept on a voxel base, a pieces' remap undone with the mesh.)
 - **FEAT-145** · open · P2 · L — **Sculpting to a higher level**: multiresolution (subdivision levels, sculpt at each),
   dynamic topology (detail added where the brush works), masks, face sets, more brushes (clay strips, snake hook,
   layer), alphas.
