@@ -130,6 +130,8 @@ const wetSkin = (m) => Math.max(m[R.foreArmL * 4], m[R.foreArmR * 4], m[R.head *
 export function createBodyWeather(phase = simRandom()) {
   return {
     m: new Float32Array(NR * 4),
+    // (the stains' tint per region: sRGB, amount; what a trace map left when it was freed, FEAT-197: sim/traceMap.js)
+    stain: new Float32Array(NR * 4),
     mudCol: DIRT.mud.col.slice(),
     mudDry: 0,
     line: 0,
@@ -273,6 +275,7 @@ export function stepBodyWeather(st, env, act, dt) {
     if (under > 0) {
       wet = Math.max(wet, under);
       mud *= Math.exp(-dt * 0.35 * under * (1 + speed));
+      if (st.stain?.[k + 3] > 0) st.stain[k + 3] *= Math.exp(-dt * 0.12 * under * (1 + speed));
       sn *= 1 - under;
       sw *= 1 - under;
     }
@@ -281,6 +284,7 @@ export function stepBodyWeather(st, env, act, dt) {
       const c = _catch[i] * open;
       wet = Math.min(1, wet + BW.wetK * rain * c * dt);
       mud = Math.max(0, mud - rainWash * _catch[i] * (0.5 + mud));
+      if (st.stain?.[k + 3] > 0) st.stain[k + 3] = Math.max(0, st.stain[k + 3] - rainWash * _catch[i] * 0.3);
     }
     // snow falling on him; melting into wet
     if (snow > 0 && T < 1.5) sn = Math.min(1, sn + BW.snowK * snow * _catchS[i] * open * dt * (1 - 0.6 * clamp01(sn)));
