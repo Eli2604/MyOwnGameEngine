@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey } from '../sim/clothPattern.js';
-import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES } from '../sim/clothDrape.js';
+import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes } from '../sim/clothDrape.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
@@ -9,6 +9,8 @@ import { fleshFigure } from './sculptLayers.js';
 import { REGION_GEO } from '../sim/bodyWeather.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { workers } from '../ui/workers.js';
+import { rigLayout, REST } from './rig.js';
+import { I3 } from '../sim/body.js';
 import { matUnique } from '../render/materials.js';
 
 /**
@@ -54,7 +56,7 @@ import { matUnique } from '../render/materials.js';
 /** (the drapes shared by every figure of the same clothes and build: a few designs kept) */
 const DRAPES = new Map();
 const DRAPES_MAX = 12;
-export const CLOTH_STATS = { drapes: 0, drapeMs: 0, inWorker: 0, workerMs: 0 };
+export const CLOTH_STATS = { drapes: 0, drapeMs: 0, inWorker: 0, workerMs: 0, fits: 0, fitMs: 0 };
 /** The drape worker (sim/clothDrape.worker.js), where there are workers; off: on this thread (the tests set it). */
 export const DRAPE_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('../sim/clothDrape.worker.js', import.meta.url), { type: 'module' }) };
 // (one of the page's workers, ui/workers.js; two at most, each keeps the body's field it sampled; not the scene's: a drape is kept by design)
@@ -108,19 +110,100 @@ function drapesFor(cloth, L, kit, ready = null) {
 }
 /** A design's drapes into the cache (the oldest let go past DRAPES_MAX). */
 function keep(key, D) {
-  const v = { key, D, geo: new Map() };
+  const v = { key, D, geo: new Map(), fit: new Map() };
   DRAPES.set(key, v);
   if (DRAPES.size > DRAPES_MAX) {
     const [k0, v0] = DRAPES.entries().next().value;
     DRAPES.delete(k0);
-    for (const g of v0.geo.values()) g.dispose();
+    disposeDrapes(v0);
   }
   return v;
 }
+function disposeDrapes(v) {
+  for (const g of v.geo.values()) g.dispose();
+  for (const F of v.fit.values()) for (const g of F.geo.values()) g.dispose();
+}
 /** Forget the drapes (a test, a scene change). */
 export function clearDrapes() {
-  for (const v of DRAPES.values()) for (const g of v.geo.values()) g.dispose();
+  for (const v of DRAPES.values()) disposeDrapes(v);
   DRAPES.clear();
+}
+
+/** (each body mesh indexed once for the fit: its bind-pose vertices, normals and skin by BONE_NAMES) */
+const BODY_IX = new WeakMap();
+const FITS_PER_DESIGN = 4;
+// (the live sculpt's position arrays by a number each: a stroke bumps its version, new muscle or fat a new array)
+const ATTR_ID = new WeakMap();
+let ATTR_N = 0;
+/**
+ * A design's drapes fitted to the body mesh he is drawn with (AAA-9; sim/clothDrape.js fitDrapes): his bake of the
+ * bare body (his muscle, fat and brush sculpt as drawn), so no build's chest or belly stands through his shirt and
+ * the cloth on his skin moves as his skin does. Once per design and body mesh (a few kept per design), on this
+ * thread (about 0.1 s a garment set in the browser at the Rig's detail, at a change of build or dress, never a frame's;
+ * the drape itself, seconds, is the worker's).
+ */
+function fittedFor(V, geo, skel, maps = null, stamp = '') {
+  const mk = (maps?.key ?? '') + stamp;
+  let F = V.fit.get(geo);
+  if (F?.mk === mk) return F;
+  if (F) for (const g of F.geo.values()) g.dispose();
+  const t0 = performance.now();
+  let B = BODY_IX.get(geo);
+  if (B?.mk !== mk) B = null;
+  if (!B) {
+    const si = geo.attributes.skinIndex?.array, sw = geo.attributes.skinWeight?.array;
+    let bsi = null, bsw = null;
+    if (si && sw) {
+      const map = skel.bones.map((b) => BONE_NAMES.indexOf(b.name));
+      bsi = new Uint8Array(si.length);
+      bsw = new Float32Array(sw.length);
+      for (let k = 0; k < si.length; k++) {
+        const b = map[si[k]] ?? -1;
+        bsi[k] = b < 0 ? 0 : b;
+        bsw[k] = b < 0 ? 0 : sw[k];
+      }
+    }
+    BODY_IX.set(geo, (B = bodyIndex(geo.attributes.position.array, geo.attributes.normal.array, geo.index.array, bsi, bsw, undefined, maps)));
+    B.mk = mk;
+  }
+  F = { D: fitDrapes(V.D, B, maps), geo: new Map(), mk };
+  V.fit.delete(geo);
+  V.fit.set(geo, F);
+  if (V.fit.size > FITS_PER_DESIGN) {
+    const [g0, F0] = V.fit.entries().next().value;
+    V.fit.delete(g0);
+    for (const g of F0.geo.values()) g.dispose();
+  }
+  CLOTH_STATS.fits++;
+  CLOTH_STATS.fitMs += performance.now() - t0;
+  return F;
+}
+/**
+ * His build's bone maps at rest (operator/rig.js setBody: a vertex of a bone goes to J' + M (v − J)) per bone of
+ * BONE_NAMES, for the fit (sim/clothDrape.js mapPoints): the drape is made on the average skeleton and his body and
+ * clothes are carried onto his by their skins, so a woman's lowered seat and wider hips came down through what hangs
+ * from the thigh. null: the average skeleton's (nothing moved).
+ */
+export function bodyMaps(body) {
+  if (!body) return null;
+  const Lo = rigLayout(body);
+  const M = new Float64Array(BONE_NAMES.length * 9), t = new Float64Array(BONE_NAMES.length * 3);
+  let moved = false;
+  BONE_NAMES.forEach((n, b) => {
+    const m = Lo.M[n] ?? I3, J = Lo.J[n], R = REST[n];
+    for (let q = 0; q < 9; q++) {
+      M[b * 9 + q] = m[q];
+      if (Math.abs(m[q] - I3[q]) > 1e-6) moved = true;
+    }
+    for (let q = 0; q < 3; q++) {
+      t[b * 3 + q] = J[q] - (m[q * 3] * R.x + m[q * 3 + 1] * R.y + m[q * 3 + 2] * R.z);
+      if (Math.abs(J[q] - R.getComponent(q)) > 1e-6) moved = true;
+    }
+  });
+  if (!moved) return null;
+  let h = 0;
+  for (const a of [M, t]) for (let i = 0; i < a.length; i++) h = (Math.imul(h, 31) + Math.round(a[i] * 1e4)) | 0;
+  return { M, t, key: 'm' + h };
 }
 /** Whether drapes are being made in a worker now (how many designs). */
 export const drapesPending = () => PENDING.size;
@@ -560,8 +643,10 @@ export class ClothRig {
       m.bind(this.fig.skel, IDENT);
       const parts = new Set(g.shell ? ['feet'] : g.panels.map((p) => p.part));
       const wx = [...new Set([...parts].flatMap((p) => PART_WX[p] ?? []))];
-      this.items.push({ g, D, mesh: m, liveMesh: null, sim: D.live.some((x) => x > 0) || (this.pull && !g.shell) ? null : false, mat, wx });
+      this.items.push({ g, D, i, mesh: m, liveMesh: null, sim: D.live.some((x) => x > 0) || (this.pull && !g.shell) ? null : false, mat, wx });
     });
+    this.V = V;
+    this.fitOn = null;
     this.bareOn();
     this.mode = null;
     this.update(0);
@@ -603,7 +688,51 @@ export class ClothRig {
     }
     fig.hair?.rebuild?.();
     this.carrier(true);
+    this.fit();
     this.mode = null;
+  }
+  /**
+   * His garments fitted to the body he is drawn with now (AAA-9: fittedFor): when he is bare under them and near
+   * (his bake of the bare body), again whenever that mesh changes (his build's bake in, his sculpt closed, a new
+   * build); in the Rig's sculpt mode to his live copy, once a stroke or a slider has rested a moment (its
+   * positions' version the key); not a garment a blade has cut.
+   */
+  fit() {
+    const fig = this.fig;
+    if (!this.V || !this.items.length || !this.bare || !fig.detail || !ANAT) return;
+    const geo = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry;
+    if (!geo?.index) return;
+    let stamp = '';
+    const live = fig.fleshLive && [...fig.fleshLive.values()].includes(geo);
+    if (live) {
+      if (geo.attributes.position.count !== ANAT[0].attributes.position.count) return; // (his clothed meshes sculpted: no bare body to fit to)
+      const p = geo.attributes.position;
+      if (!ATTR_ID.has(p)) ATTR_ID.set(p, ++ATTR_N);
+      stamp = `|${ATTR_ID.get(p)}.${p.version}`;
+      const now = performance.now();
+      if (stamp !== this.liveStamp) (this.liveStamp = stamp), (this.liveAt = now);
+      if (now - this.liveAt < 300) return;
+    } else if (!(geo === ANAT[0] || geo.userData?.fleshOf === ANAT[0])) return;
+    if (geo === this.fitOn && fig.body === this.fitBody && stamp === (this.fitStamp ?? '')) return;
+    this.fitOn = geo;
+    this.fitStamp = stamp;
+    if (fig.body !== this.fitBody) (this.fitBody = fig.body), (this.maps = bodyMaps(fig.body));
+    const F = fittedFor(this.V, geo, fig.skel, this.maps, stamp);
+    for (const it of this.items) {
+      const D = F.D[it.i];
+      if (!D || D === it.D || it.cutter) continue;
+      let g = F.geo.get(it.i);
+      if (!g) F.geo.set(it.i, (g = drapeGeometry(D, fig.skel)));
+      it.D = D;
+      it.mesh.geometry = g;
+      // (its live cloth made again from the fitted drape, its plain mesh's attributes the fitted geometry's)
+      if (it.sim) it.sim = null;
+      if (it.liveMesh) {
+        it.liveMesh.parent?.remove(it.liveMesh);
+        it.liveMesh.geometry.dispose();
+        it.liveMesh = null;
+      }
+    }
   }
   /** Whether he is drawn bare under his garments now. */
   get bare() {
@@ -663,7 +792,8 @@ export class ClothRig {
     if (bare && fig.detail && !fig.fleshLive) {
       const legs = (this.legs ??= fig.lod?.find(([, k, i]) => k === 'person' && i === 1)?.[0]);
       if (legs && legs.geometry !== fig.A.person[1]) this.retake();
-    }
+      else this.fit();
+    } else if (bare && fig.detail) this.fit();
     // not yet bare: his old painted clothes, no garments; far (his low meshes, render/people.js level 1): the painted
     // clothes and his loose garments baked over them ('far': a robe stays a robe, it was the outfit's low-poly cone)
     // (capped by his rung of the ladder, render/people.js rungAllows: simulated at the close rung only, skinned past it)

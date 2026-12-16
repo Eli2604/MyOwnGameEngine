@@ -261,10 +261,12 @@ function gFace(x,y,z){
   n=smin(n,sdSph(x+.0118,y+.018,z-.096,.0074),.006);
   n=smax(n,-sdSph(x-.0062,y+.0258,z-.1,.0034),.002);n=smax(n,-sdSph(x+.0062,y+.0258,z-.1,.0034),.002);
   d=smin(d,n,.012);
-  // the folds from the nose to the mouth's corners: the surface let in a millimetre along a line, not a cut (a
-  // capsule carved under the skin left a hidden void that met the surface as a black pit by each corner)
+  // the folds from the nose to the mouth's corners: the surface let in a little along a line, not a cut (a capsule carved
+  // under the skin left a hidden void that met the surface as a black pit by each corner); a soft crease under the
+  // cheek's fullness beside it (AAA-1: it was a 1.1 mm groove 2.7 mm wide, a hard line drawn on a young face)
   if(z>.05)for(var sx=-1;sx<=1;sx+=2){var gx=x-sx*.017,gy=y+.012,ux=sx*.0105,uy=-.033,tq=(gx*ux+gy*uy)/(ux*ux+uy*uy);tq=tq<0?0:tq>1?1:tq;
-    var qx=gx-ux*tq,qy=gy-uy*tq;d+=.0011*Math.exp(-(qx*qx+qy*qy)/.0000075)*Math.min(1,tq*6)*Math.min(1,(1-tq)*4);}
+    var qx=gx-ux*tq,qy=gy-uy*tq,ta=Math.min(1,tq*6)*Math.min(1,(1-tq)*4),cx=qx-sx*.0055;
+    d+=(.00065*Math.exp(-(qx*qx+qy*qy)/.000016)-.0004*Math.exp(-(cx*cx+qy*qy)/.00003))*ta;}
   d=smin(d,sdCap(x,y,z,[-.015,-.052,.087],[.015,-.052,.087],.0072,.0072),.006);
   // the lips: the upper a roll over the mouth's line, the lower a fuller one under it (the mouth's cut, faceRig.js, between them)
   d=smin(d,sdE(x,y+.0497,z-.0953,.0195,.003,.0042),.0025);

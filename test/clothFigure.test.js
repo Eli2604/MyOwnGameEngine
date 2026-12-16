@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
-import { normalizeBody } from '../src/sim/body.js';
-import { layersPreset } from '../src/sim/bodyLayers.js';
+import { normalizeBody, bodyPreset } from '../src/sim/body.js';
+import { layersPreset, LAYER_PRESETS } from '../src/sim/bodyLayers.js';
 import { templateGarment, normalizeCloth, encodeCloth } from '../src/sim/clothPattern.js';
-import { bodyDistance, kitCap } from '../src/sim/clothDrape.js';
+import { bodyDistance, kitCap, bodyIndex, bodyDepth, mapPoints, BONE_NAMES } from '../src/sim/clothDrape.js';
 import { LIVE, QUALITY_PRESETS } from '../src/render/quality.js';
 import { setFurWind } from '../src/render/furShade.js';
 
@@ -21,7 +21,7 @@ doc.createElement = (t) => Object.assign(mk(t), t === 'canvas' ? { getContext: (
 globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 globalThis.cancelAnimationFrame ??= (i) => clearTimeout(i);
 const { loadOperatorAssets, loadAnatAssets, OperatorFigure } = await import('../src/operator/rig.js');
-const { clearDrapes } = await import('../src/operator/clothFigure.js');
+const { clearDrapes, bodyMaps, CLOTH_STATS } = await import('../src/operator/clothFigure.js');
 const { normalizeAgent } = await import('../src/ai/agents.js');
 const { openSculpt } = await import('../src/rig/sculptPanel.js');
 const A = await loadOperatorAssets({ lod: 'low', sync: true, distant: false });
@@ -110,6 +110,54 @@ test('a shirt and trousers on two builds: the heavy man’s drape stands further
   };
   assert.ok(belly(shirt(heavy)) > belly(shirt(lean)) + 0.03, `the heavy man’s shirt ${belly(shirt(heavy)).toFixed(3)} out at his belly, the lean man’s ${belly(shirt(lean)).toFixed(3)}`);
   assert.ok(shirt(heavy).stats.stretch > shirt(lean).stats.stretch, 'the same pattern stretched more');
+});
+
+
+test('fitted to his sculpted body (AAA-9): no build’s body through his shirt and trousers at rest, refitted when his build changes', async () => {
+  clearDrapes();
+  // a mesh's rest positions under his build's bone maps (the space the fit is made in: clothFigure.js bodyMaps)
+  const rest = (f, m, maps) => {
+    const g = m.geometry, n = g.attributes.position.count;
+    if (!maps) return { pos: g.attributes.position.array, si: null, sw: null };
+    const map = f.skel.bones.map((b) => BONE_NAMES.indexOf(b.name));
+    const si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);
+    for (let k = 0; k < n * 4; k++) {
+      const b = map[g.attributes.skinIndex.array[k]];
+      si[k] = b < 0 ? 0 : b;
+      sw[k] = b < 0 ? 0 : g.attributes.skinWeight.array[k];
+    }
+    return { pos: mapPoints(g.attributes.position.array, si, sw, maps), si, sw };
+  };
+  const inside = (f) => {
+    const maps = bodyMaps(f.body);
+    const body = f.lod.find(([, k, i]) => k === 'person' && i === 0)[0];
+    const B = bodyIndex(rest(f, body, maps).pos, body.geometry.attributes.normal.array, body.geometry.index.array);
+    const out = {};
+    for (const it of f.cloth.items) {
+      const P = rest(f, it.mesh, maps).pos;
+      let k = 0, worst = 0;
+      for (let i = 0; i < P.length / 3; i++) {
+        const d = bodyDepth(B, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+        if (d !== null && d < -0.001) k++;
+        if (d !== null) worst = Math.min(worst, d);
+      }
+      out[it.g.t] = { k, worst: +(worst * 1000).toFixed(1) };
+    }
+    return out;
+  };
+  const C = { g: [templateGarment('shirt'), templateGarment('trousers')] };
+  const f = new OperatorFigure(A);
+  const fits = CLOTH_STATS.fits;
+  for (const b of ['obese', 'woman']) {
+    const P = LAYER_PRESETS[b];
+    f.setBody(normalizeBody({ ...(P.bones ? bodyPreset(P.bones) : {}), layers: layersPreset(b) }));
+    if (!f.cloth) f.setLooks({ cloth: C });
+    await settle(f);
+    for (const it of f.cloth.items) assert.ok(it.D.fit, `the ${it.g.t} fitted on the ${b} build`);
+    const I = inside(f);
+    for (const [t, r] of Object.entries(I)) assert.equal(r.k, 0, `the ${b} build’s body through his ${t}: ${r.k} vertices, worst ${r.worst} mm`);
+  }
+  assert.ok(CLOTH_STATS.fits >= fits + 2, 'fitted again when his build changed');
 });
 
 test('the live cloth only close up: a cape moves in the wind at ultra near, is baked past clothNear and at low', async () => {

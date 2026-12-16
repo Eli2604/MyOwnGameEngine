@@ -1147,6 +1147,289 @@ export function drapeCloth(cloth, opts = {}) {
     return D;
   });
 }
+
+/* ---------- fitted to the sculpted body (AAA-9) ---------- */
+/**
+ * The sculpted body a man's drapes are fitted to (fitDrapes): his body mesh in the bind pose as it is drawn (his
+ * bake: muscle, fat, brush sculpt), its vertices' normals, triangles and skin (bone indices into BONE_NAMES), its
+ * vertices hashed by place (H m cells), each vertex's triangles listed. The drape's own body is a field (SC.skinDepth
+ * less his tissue by region), close to the mesh but not the mesh: an obese chest and belly, a woman's bust stood up
+ * to 1.5 cm through the shirt; and the cloth's skin by region parted from the body's by group under a build's bone
+ * maps (4.6 cm into a woman's trousers and jacket, posed).
+ */
+export function bodyIndex(pos, nrm, idx, si = null, sw = null, H = 0.03, maps = null) {
+  // (mapped by a build: its normals made again from its faces, each turned the way its own was)
+  if (maps && si && sw) {
+    const n0 = nrm;
+    pos = mapPoints(pos, si, sw, maps);
+    nrm = faceNormals(pos, idx, pos.length / 3);
+    for (let i = 0; i < nrm.length; i += 3) if (nrm[i] * n0[i] + nrm[i + 1] * n0[i + 1] + nrm[i + 2] * n0[i + 2] < 0) (nrm[i] = -nrm[i]), (nrm[i + 1] = -nrm[i + 1]), (nrm[i + 2] = -nrm[i + 2]);
+  }
+  const n = pos.length / 3;
+  const N = new Float32Array(n * 3);
+  const sc = nrm instanceof Int8Array ? 1 / 127 : 1;
+  for (let i = 0; i < n; i++) {
+    const x = nrm[i * 3] * sc, y = nrm[i * 3 + 1] * sc, z = nrm[i * 3 + 2] * sc;
+    const l = Math.hypot(x, y, z) || 1;
+    (N[i * 3] = x / l), (N[i * 3 + 1] = y / l), (N[i * 3 + 2] = z / l);
+  }
+  const cell = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = cellKey(Math.floor(pos[i * 3] / H), Math.floor(pos[i * 3 + 1] / H), Math.floor(pos[i * 3 + 2] / H));
+    const L = cell.get(k);
+    if (L) L.push(i);
+    else cell.set(k, [i]);
+  }
+  // each vertex's triangles (offsets into one list)
+  const ro = new Uint32Array(n + 1);
+  for (let t = 0; t < idx.length; t++) ro[idx[t] + 1]++;
+  for (let i = 0; i < n; i++) ro[i + 1] += ro[i];
+  const ring = new Uint32Array(idx.length), fill = ro.slice(0, n);
+  for (let t = 0; t < idx.length; t++) ring[fill[idx[t]]++] = (t / 3) | 0;
+  return { pos, nrm: N, idx, si, sw, n, H, cell, ro, ring };
+}
+const cellKey = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
+/**
+ * The body's surface nearest p (x, y, z): the vertex nearest it within a cell round its own, then the nearest point
+ * on that vertex's triangles. → false (none near) or true with Q: { a, b, c (the triangle's vertices), u, v, w (its
+ * barycentrics), n (the normal there: the vertices' blended), sd (p's distance out along it) }.
+ */
+/** How far a point is out from the indexed body's surface (m, < 0 inside; null: no body within a cell or two of it). */
+export function bodyDepth(B, x, y, z) {
+  const Q = { a: 0, b: 0, c: 0, u: 0, v: 0, w: 0, n: [0, 0, 0], sd: 0 };
+  return nearestBody(B, x, y, z, Q) ? Q.sd : null;
+}
+function nearestBody(B, x, y, z, Q) {
+  const H = B.H, cx = Math.floor(x / H), cy = Math.floor(y / H), cz = Math.floor(z / H), P = B.pos;
+  let best = Infinity, bj = -1;
+  for (let a = -1; a <= 1; a++)
+    for (let b = -1; b <= 1; b++)
+      for (let c = -1; c <= 1; c++) {
+        const L = B.cell.get(cellKey(cx + a, cy + b, cz + c));
+        if (!L) continue;
+        for (let q = 0; q < L.length; q++) {
+          const j = L[q] * 3;
+          const d = (P[j] - x) ** 2 + (P[j + 1] - y) ** 2 + (P[j + 2] - z) ** 2;
+          if (d < best) (best = d), (bj = L[q]);
+        }
+      }
+  if (bj < 0) return false;
+  // (the vertex itself, unless one of its triangles has a nearer point)
+  Q.a = Q.b = Q.c = bj;
+  Q.u = 1;
+  Q.v = Q.w = 0;
+  let bd = best;
+  const I = B.idx, bc = _bc;
+  for (let r = B.ro[bj]; r < B.ro[bj + 1]; r++) {
+    const t = B.ring[r] * 3;
+    const ia = I[t], ib = I[t + 1], ic = I[t + 2];
+    const d = closestOnTri(x, y, z, P, ia * 3, ib * 3, ic * 3, bc);
+    if (d < bd) (bd = d), (Q.a = ia), (Q.b = ib), (Q.c = ic), (Q.u = bc[0]), (Q.v = bc[1]), (Q.w = bc[2]);
+  }
+  const N = B.nrm, A = Q.a * 3, Bb = Q.b * 3, C = Q.c * 3;
+  let nx = N[A] * Q.u + N[Bb] * Q.v + N[C] * Q.w, ny = N[A + 1] * Q.u + N[Bb + 1] * Q.v + N[C + 1] * Q.w, nz = N[A + 2] * Q.u + N[Bb + 2] * Q.v + N[C + 2] * Q.w;
+  const l = Math.hypot(nx, ny, nz) || 1;
+  Q.n[0] = nx /= l;
+  Q.n[1] = ny /= l;
+  Q.n[2] = nz /= l;
+  const px = P[A] * Q.u + P[Bb] * Q.v + P[C] * Q.w, py = P[A + 1] * Q.u + P[Bb + 1] * Q.v + P[C + 1] * Q.w, pz = P[A + 2] * Q.u + P[Bb + 2] * Q.v + P[C + 2] * Q.w;
+  Q.sd = (x - px) * nx + (y - py) * ny + (z - pz) * nz;
+  return true;
+}
+const _bc = [0, 0, 0];
+/** The squared distance from p to a triangle (its corners at offsets a, b, c of P), its nearest point's barycentrics into bc (Ericson's). */
+function closestOnTri(x, y, z, P, a, b, c, bc) {
+  const abx = P[b] - P[a], aby = P[b + 1] - P[a + 1], abz = P[b + 2] - P[a + 2];
+  const acx = P[c] - P[a], acy = P[c + 1] - P[a + 1], acz = P[c + 2] - P[a + 2];
+  const apx = x - P[a], apy = y - P[a + 1], apz = z - P[a + 2];
+  const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+  let u, v, w;
+  if (d1 <= 0 && d2 <= 0) (u = 1), (v = 0), (w = 0);
+  else {
+    const bpx = x - P[b], bpy = y - P[b + 1], bpz = z - P[b + 2];
+    const d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+    const cpx = x - P[c], cpy = y - P[c + 1], cpz = z - P[c + 2];
+    const d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+    const vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+    if (d3 >= 0 && d4 <= d3) (u = 0), (v = 1), (w = 0);
+    else if (d6 >= 0 && d5 <= d6) (u = 0), (v = 0), (w = 1);
+    else if (vc <= 0 && d1 >= 0 && d3 <= 0) (v = d1 / (d1 - d3)), (u = 1 - v), (w = 0);
+    else if (vb <= 0 && d2 >= 0 && d6 <= 0) (w = d2 / (d2 - d6)), (u = 1 - w), (v = 0);
+    else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) (w = (d4 - d3) / (d4 - d3 + (d5 - d6))), (v = 1 - w), (u = 0);
+    else {
+      const den = 1 / (va + vb + vc);
+      v = vb * den;
+      w = vc * den;
+      u = 1 - v - w;
+    }
+  }
+  bc[0] = u;
+  bc[1] = v;
+  bc[2] = w;
+  const qx = P[a] * u + P[b] * v + P[c] * w - x, qy = P[a + 1] * u + P[b + 1] * v + P[c + 1] * w - y, qz = P[a + 2] * u + P[b + 2] * v + P[c + 2] * w - z;
+  return qx * qx + qy * qy + qz * qz;
+}
+/** (how the fit spreads a push to the cloth round it: a share per edge, a few edges out, to what is within `near` of its offset; how near its own offset over the skin (a jacket's further out than a shirt's, so the layers move together) the body's skin is taken whole, and by where it is let go) */
+export const FIT = { spread: 0.55, passes: 4, near: 0.015, skinIn: 0.006, skinOut: 0.024 };
+/**
+ * A man's drapes (drapeCloth's, in layer order) fitted to his sculpted body (bodyIndex): each garment's cloth pushed
+ * out to its offset from the body's actual surface where it was nearer (the push spread smoothly to the cloth round
+ * it; each garment fitted after the ones under it and kept over them), and the cloth near the skin skinned as the
+ * skin under it is (its weights the body's at the nearest point, blended to the drape's own by distance and by how
+ * live it is), so the two move alike in every pose and under any build's bone maps. → new drapes (the inputs
+ * untouched; shells and gloves as they were), each with fit: { pushed, maxPush (m), skinned (vertices) }.
+ */
+export function fitDrapes(Ds, B, maps = null) {
+  if (!B?.n) return Ds;
+  const done = [];
+  const Q = { a: 0, b: 0, c: 0, u: 0, v: 0, w: 0, n: [0, 0, 0], sd: 0 };
+  return Ds.map((D) => {
+    if (!D || !D.edges?.length) return D;
+    const n = D.n, pos = maps ? mapPoints(D.pos, D.si, D.sw, maps) : D.pos.slice(), off = D.off ?? 0.006;
+    const has = new Uint8Array(n), sd = new Float32Array(n), r = new Float32Array(n);
+    const tri = new Int32Array(n * 3), bar = new Float32Array(n * 3), nn = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      if (!nearestBody(B, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], Q)) {
+        sd[i] = 1;
+        continue;
+      }
+      has[i] = 1;
+      sd[i] = Q.sd;
+      r[i] = Math.max(0, off - Q.sd);
+      (tri[i * 3] = Q.a), (tri[i * 3 + 1] = Q.b), (tri[i * 3 + 2] = Q.c);
+      (bar[i * 3] = Q.u), (bar[i * 3 + 1] = Q.v), (bar[i * 3 + 2] = Q.w);
+      (nn[i * 3] = Q.n[0]), (nn[i * 3 + 1] = Q.n[1]), (nn[i * 3 + 2] = Q.n[2]);
+    }
+    // the push spread along the cloth (only to what lies near the skin: a loose tail is not lifted)
+    const E = D.edges;
+    for (let p = 0; p < FIT.passes; p++)
+      for (let e = 0; e < E.length; e += 2) {
+        const a = E[e], b = E[e + 1];
+        if (r[b] * FIT.spread > r[a] && has[a] && sd[a] < off + FIT.near) r[a] = r[b] * FIT.spread;
+        else if (r[a] * FIT.spread > r[b] && has[b] && sd[b] < off + FIT.near) r[b] = r[a] * FIT.spread;
+      }
+    let pushed = 0, maxPush = 0;
+    for (let i = 0; i < n; i++) {
+      const k = r[i];
+      if (!(k > 0)) continue;
+      pos[i * 3] += nn[i * 3] * k;
+      pos[i * 3 + 1] += nn[i * 3 + 1] * k;
+      pos[i * 3 + 2] += nn[i * 3 + 2] * k;
+      sd[i] += k;
+      pushed++;
+      if (k > maxPush) maxPush = k;
+    }
+    // over the garments under it (fitted already): out over their nearest vertex's face by the layers' spacing
+    const prev = done.length ? done[done.length - 1].off ?? 0 : 0;
+    const push = layerPush(done, pos, D.pin ?? new Uint8Array(n), Math.max(0.003, off - prev));
+    if (push) for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) push(i);
+    // skinned as the skin under it where it lies on him (at its offset: the shirt and the jacket over it alike)
+    const si = D.si.slice(), sw = D.sw.slice();
+    let skinned = 0;
+    if (B.si && B.sw) {
+      const W = new Map();
+      const add = (b, w) => w > 0 && W.set(b, (W.get(b) ?? 0) + w);
+      for (let i = 0; i < n; i++) {
+        if (!has[i]) continue;
+        const t = Math.max(0, Math.min(1, (sd[i] - off - FIT.skinIn) / (FIT.skinOut - FIT.skinIn)));
+        const wb = (1 - t * t * (3 - 2 * t)) * (1 - (D.live?.[i] ?? 0));
+        if (wb <= 0.001) continue;
+        W.clear();
+        for (let k = 0; k < 4; k++) add(D.si[i * 4 + k], D.sw[i * 4 + k] * (1 - wb));
+        for (let c = 0; c < 3; c++) {
+          const j = tri[i * 3 + c] * 4, f = bar[i * 3 + c] * wb;
+          if (f > 0) for (let k = 0; k < 4; k++) add(B.si[j + k], B.sw[j + k] * f);
+        }
+        const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
+        const s = top.reduce((a, x) => a + x[1], 0) || 1;
+        for (let k = 0; k < 4; k++) (si[i * 4 + k] = top[k]?.[0] ?? 0), (sw[i * 4 + k] = top[k] ? top[k][1] / s : 0);
+        skinned++;
+      }
+      const SM = D.seams;
+      // (a seam's two ends where they meet skinned alike, as finish has them)
+      for (let s = 0; s < (SM?.length ?? 0); s += 4) {
+        const f = SM[s + 3];
+        if (f > 0.02 && f < 0.98) continue;
+        const v = SM[s], j = f <= 0.02 ? SM[s + 1] : SM[s + 2];
+        const a = Math.min(v, j), b = Math.max(v, j);
+        for (let k = 0; k < 4; k++) (si[b * 4 + k] = si[a * 4 + k]), (sw[b * 4 + k] = sw[a * 4 + k]);
+      }
+    }
+    // (the garments under the next one as fitted, in the space it is fitted in)
+    done.push({ n, pos: maps ? pos.slice() : pos, nrm: faceNormals(pos, D.idx, n), off });
+    // back to the bind pose: where its new skin carries it to the place it was fitted to
+    const bind = maps ? unmapPoints(pos, si, sw, maps) : pos;
+    const depth = D.depth.slice();
+    for (let i = 0; i < n; i++) if (r[i] > 0) depth[i] += r[i];
+    return { ...D, pos: bind, nrm: faceNormals(bind, D.idx, n), si, sw, depth, fit: { pushed, maxPush, skinned } };
+  });
+}
+/**
+ * The bind pose's points as a build's bone maps place them at rest (maps: per bone of BONE_NAMES a linear map M (9,
+ * row by row) and a shift t (3): a vertex of that bone goes to M v + t (operator/rig.js setBody: J' + M (v − J)),
+ * blended by the points' skin (si, sw).
+ */
+export function mapPoints(P, si, sw, maps) {
+  const n = P.length / 3, out = new Float32Array(n * 3), M = maps.M, T = maps.t;
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    let ox = 0, oy = 0, oz = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = sw[i * 4 + k];
+      if (!(w > 0)) continue;
+      const b = si[i * 4 + k], m = b * 9, t = b * 3;
+      ox += w * (M[m] * x + M[m + 1] * y + M[m + 2] * z + T[t]);
+      oy += w * (M[m + 3] * x + M[m + 4] * y + M[m + 5] * z + T[t + 1]);
+      oz += w * (M[m + 6] * x + M[m + 7] * y + M[m + 8] * z + T[t + 2]);
+    }
+    (out[i * 3] = ox), (out[i * 3 + 1] = oy), (out[i * 3 + 2] = oz);
+  }
+  return out;
+}
+/** mapPoints undone: the bind pose's points that these skins (si, sw) carry to Q (the blend of the maps inverted). */
+export function unmapPoints(Q, si, sw, maps) {
+  const n = Q.length / 3, out = new Float32Array(n * 3), M = maps.M, T = maps.t;
+  const A = new Float64Array(9), b = new Float64Array(3);
+  for (let i = 0; i < n; i++) {
+    A.fill(0);
+    b.fill(0);
+    for (let k = 0; k < 4; k++) {
+      const w = sw[i * 4 + k];
+      if (!(w > 0)) continue;
+      const B = si[i * 4 + k];
+      for (let q = 0; q < 9; q++) A[q] += w * M[B * 9 + q];
+      for (let q = 0; q < 3; q++) b[q] += w * T[B * 3 + q];
+    }
+    const x = Q[i * 3] - b[0], y = Q[i * 3 + 1] - b[1], z = Q[i * 3 + 2] - b[2];
+    const c0 = A[4] * A[8] - A[5] * A[7], c1 = A[5] * A[6] - A[3] * A[8], c2 = A[3] * A[7] - A[4] * A[6];
+    const det = A[0] * c0 + A[1] * c1 + A[2] * c2;
+    if (Math.abs(det) < 1e-9) {
+      (out[i * 3] = Q[i * 3]), (out[i * 3 + 1] = Q[i * 3 + 1]), (out[i * 3 + 2] = Q[i * 3 + 2]);
+      continue;
+    }
+    const d = 1 / det;
+    out[i * 3] = (c0 * x + (A[2] * A[7] - A[1] * A[8]) * y + (A[1] * A[5] - A[2] * A[4]) * z) * d;
+    out[i * 3 + 1] = (c1 * x + (A[0] * A[8] - A[2] * A[6]) * y + (A[2] * A[3] - A[0] * A[5]) * z) * d;
+    out[i * 3 + 2] = (c2 * x + (A[1] * A[6] - A[0] * A[7]) * y + (A[0] * A[4] - A[1] * A[3]) * z) * d;
+  }
+  return out;
+}
+/** A mesh's vertex normals (the faces' area-weighted sum). */
+function faceNormals(pos, idx, n) {
+  const nrm = new Float32Array(n * 3);
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const o of [a, b, c]) (nrm[o] += nx), (nrm[o + 1] += ny), (nrm[o + 2] += nz);
+  }
+  for (let i = 0; i < n; i++) {
+    const l = Math.hypot(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]) || 1;
+    (nrm[i * 3] /= l), (nrm[i * 3 + 1] /= l), (nrm[i * 3 + 2] /= l);
+  }
+  return nrm;
+}
 /** How far out from his skin a plate carrier must sit over these clothes (m): their thicknesses and gaps, a little slack. */
 export function kitCap(gs) {
   let t = 0;
