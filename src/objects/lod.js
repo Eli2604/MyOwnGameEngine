@@ -9,10 +9,12 @@
  * largest first, measured in pixels on the screen. Collision, hit zones, pieces and rig stay those
  * of the full object; LOD changes only the mesh that is drawn.
  *
- * simplifyMesh(mesh, ratio) reduces a designed mesh by vertex clustering (plain arrays, no three.js):
- * each vertex moves to the average of its cell, degenerate triangles are dropped, and every
- * triangle keeps its region, colour and texture coordinate.
+ * simplifyMesh(mesh, ratio) reduces a designed mesh by quadric edge collapses (objects/decimate.js, PLAN3 GQ: its uv,
+ * colours, regions and rims kept; plain arrays, no three.js); where that cannot get near the target (a mesh of
+ * loose bits), by vertex clustering: each vertex moves to the average of its cell, degenerate triangles are
+ * dropped, and every triangle keeps its region, colour and texture coordinate.
  */
+import { decimate } from './decimate.js';
 
 export const LOD_MAX_LEVELS = 4;
 export const DEFAULT_LOD_THRESHOLDS = [90, 30, 10, 3];
@@ -111,6 +113,12 @@ export function simplifyMesh(mesh, ratio = 0.5) {
   const tris = mesh.idx.length / 3;
   const target = Math.max(4, Math.min(tris, Math.round(tris * Math.max(0.01, Math.min(1, ratio)))));
   if (tris <= target) return { ...mesh };
+  try {
+    const D = decimate(mesh, { faces: target });
+    if (D.idx.length / 3 <= target * 1.25) return D;
+  } catch (e) {
+    console.warn('lod: decimation failed, clustering', e);
+  }
   const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < mesh.pos.length; i += 3)
     for (let k = 0; k < 3; k++) (mn[k] = Math.min(mn[k], mesh.pos[i + k])), (mx[k] = Math.max(mx[k], mesh.pos[i + k]));
