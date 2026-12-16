@@ -712,9 +712,16 @@ Counts: 24 items — all open; P1 5, P2 13, P3 6.
 The MCP test drive's look, against photoreal ([FR](PLAN3.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser);
 the screenshots of [docs/showcase/rescue-team-script.md](../showcase/rescue-team-script.md)), is AAA-1 to AAA-8.
 
-- **AAA-1** · open · P1 · L · A5, A6 — **Faces**: the face sliders on the base head read as a caricature at a close-up
+- **AAA-1** · partly done (PLAN3 [GM](PLAN3.md#phase-gm--faces-at-a-close-up-the-clothes-fitted-to-the-sculpted-body-p1body)) · P1 · L · A5, A6 — **Faces**: the face sliders on the base head read as a caricature at a close-up
   (large eyes, a hard nasolabial line, a long woman's head); no scanned or high-frequency base, no detail normal map per
   region (1.1).
+  *Done (GM):* the eyes' size slider ±8 % (was ±14 %: a doll's eyeball at 1; the look of a large or small eye is the
+  lids' opening, the arcs); the nasolabial fold a soft crease under the cheek's fullness (was a 1.1 mm groove 2.7 mm
+  wide) and its painted line a soft shade; the lids' shade on the eyeball by where this pose's lid edges are (lid,
+  squint, the sculpt's arcs) and turned with the gaze (was a shade by height that turned with the eye, the white bright
+  round the iris); the lips deeper towards the line between them, the upper's pale roll at its border, the lower's
+  middle wetter. *Left:* the woman's long head (the fem deltas), a scanned or high-frequency base, detail normals by
+  region, the slider ranges past these.
 - **AAA-2** · partly done (PLAN3 [GJ](PLAN3.md#phase-gj--fabric-you-can-name-skin-that-takes-the-light-p1look)) · P1 · M · A6 — **Skin**: plastic-smooth at the close rung in the Rig's studio (the pores and the
   subsurface do not show); a soft line across the upper chest where the bare body's layers meet (1.2).
   *Done (GJ):* the operator program's direct diffuse wrapped round the terminator per channel where it is skin (red
@@ -733,13 +740,22 @@ the screenshots of [docs/showcase/rescue-team-script.md](../showcase/rescue-team
   leather grain): the weave's relief as a surface-gradient bump in the pattern's metres, the yarn's streaks, a soft
   crumple, a fold and welt along every panel edge with a row of stitches (each vertex's nearness to its panel's edge,
   `seamNearness`), each band-limited to the pixel and off on low/lowest (the library's detail); before, the cloth was a
-  smooth tint. *Left:* the strain-driven wrinkle normal, CC0 fabric scans, the boots' shell in the Rig, the clipping (AAA-9).
+  smooth tint. *Left:* the strain-driven wrinkle normal, CC0 fabric scans, the boots' shell in the Rig, the clipping (AAA-9: fitted in GM but for the posed creases).
 - **AAA-5** · open · P2 · S · A0 (bench), A4 — **The Rig's stage**: a saturated blue gradient over a flat sand floor, no
   environment for a portrait (1.11).
-- **AAA-9** · open · P1 · M · A3 — **Cloth through the body** (CM, sculpting phase 4): an obese chest pokes through the
+- **AAA-9** · mostly done (PLAN3 [GM](PLAN3.md#phase-gm--faces-at-a-close-up-the-clothes-fitted-to-the-sculpted-body-p1body)) · P1 · M · A3 — **Cloth through the body** (CM, sculpting phase 4): an obese chest pokes through the
   shirt where it meets the arm; small slits at the shoulder seams and armpits — seen 2026-12-10 in `faceGallery`'s
   close rung (FP `F-fg-face0.png`) as large ragged holes under both arms and at the neckline of the home shirts, the
   skin through them (1.5).
+  *Done (GM):* the drape (made on the average skeleton against the layers' field) fitted to the body as drawn, when the
+  garments are built and again when the build changes (sim/clothDrape.js `fitDrapes`, operator/clothFigure.js
+  `ClothRig.fit`): both taken into the build's rest space (its bone maps), each garment pushed out of the sculpted mesh
+  to its offset, the push spread to the cloth round it, layered over the garments under it, skinned near the skin as
+  the skin under it at its offset (the body's weights at the nearest triangle: a jacket moves with the shirt under it),
+  then back to the bind pose; in the Rig's sculpt mode to the live copy, once a stroke rests. No garment vertex inside
+  the body at rest on the obese, heavy, woman, bodybuilder and average builds (before: up to 40 a garment, 15 mm deep).
+  *Left:* posed, the deep creases (the buttock on the thigh, the armpit in a crouch or an aim) where the body meets
+  itself; a mask of the skin under a garment would hide them.
 - **AAA-10** · open · P2 · M · A7, A12, A14 — **Hair and fur** (CM, sculpting phase 3): long hair reads as flat stringy
   cards and pokes through helmets and hats; short hair, stubble and brows are heavy close up; a groomed dog's coat looks
   patchy with shaggy pale leg columns; the wet highlight can glare on a beard; the hair casts no shadow; hoofed beasts,
