@@ -2,7 +2,7 @@ import { blow, outcome } from '../sim/injury.js';
 import { railY, KEEL_Y, DECK_Y } from './frigateLayout.js';
 import { makeHold, holdWater, stepFlood, restOnBed } from '../sim/buoyancy.js';
 import { shotThroughLines, dropMast } from './shipParts.js';
-import { shotThroughSails } from './sails.js';
+import { shotThroughSails, tearSail } from './sails.js';
 
 /**
  * What round shot does to a ship (src/ship/battle.js; the shot: src/ship/guns.js, its strike on a
@@ -107,7 +107,10 @@ export function repair(x, part, amount = 1) {
       for (const q of Object.values(s.sails)) {
         // (a sail shot away: a new one bent to its yard, its mast standing)
         if (q.shotAway && n(amount) >= 1 && !s.mastLost?.[q.def.mast]) (q.shotAway = false), (q.lost = false), (q.torn = 1);
-        if (!q.lost) q.torn = Math.max(0, (q.torn ?? 0) - n(amount));
+        const was = q.torn ?? 0;
+        if (!q.lost) q.torn = Math.max(0, was - n(amount));
+        // (its cloth mended: its net, the record of its holes, made anew to what is left torn: ENG-133)
+        if (q.net && q.torn < was) (q.net = null), (q.cloth = null), (q.rent = 0), (q.blownOut = false), (q._owe = 0);
       }
       break;
     case 'masts': {
@@ -115,7 +118,7 @@ export function repair(x, part, amount = 1) {
       for (const id of ids) {
         if (s.mastLost) s.mastLost[id] = false;
         D.masts[id] = 0;
-        for (const q of Object.values(s.sails)) if (q.def.mast === id) (q.lost = false), (q.torn = 0), (q.shotAway = false), (q.burnt = false), (q.burn = 0);
+        for (const q of Object.values(s.sails)) if (q.def.mast === id) (q.lost = false), (q.torn = 0), (q.shotAway = false), (q.burnt = false), (q.burn = 0), (q.net = null), (q.cloth = null), (q.rent = 0), (q.blownOut = false);
         // (its fall and its wreckage done with, its lines rove anew: src/ship/shipParts.js)
         if (s.mastFall) delete s.mastFall[id];
         if (x.wreckage) x.wreckage = x.wreckage.filter((W) => W.mast !== id);
@@ -284,7 +287,7 @@ export function rigStruck(sim, F, a, b) {
       best.lost = true;
       best.torn = 1;
       sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: `the ${best.id} is shot away` });
-    } else best.torn = Math.min(0.9, (best.torn ?? 0) + 0.1 + 0.15 * rnd(F));
+    } else tearSail(best, 0.1 + 0.15 * rnd(F), 'load', s.rig);
   }
   rigHealth(F);
   return { x, y, z, sail: best?.id ?? null, mast: hit };
@@ -300,14 +303,14 @@ function rigHealth(F) {
 
 /**
  * Her hold for the engine's flooding (sim/buoyancy.js makeHold): her hull's cells (hullDynamics),
- * open inside over her ballast (stores and timbers take a third of it); two sides, the water
+ * open inside over her ballast (her stores, guns and timbers take a tenth of it); two sides, the water
  * crossing her hold slowly through the casks and stores under the orlop, freely over her gun deck.
  */
 export function holdOf(s) {
   if (s.bilge) return s.bilge;
   const floor = KEEL_Y + 0.8;
   s.bilge = makeHold(s.H.cells, {
-    open: (x, y) => (y < floor ? 0 : 0.7),
+    open: (x, y) => (y < floor ? 0 : 0.9),
     part: (x, y, z) => (z >= 0 ? 0 : 1),
     parts: 2,
     between: [

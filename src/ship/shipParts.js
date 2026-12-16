@@ -1,10 +1,10 @@
 import { damageOf } from './shipDamage.js';
 import { startFire, SHIPFIRE } from './shipFire.js';
 import { DECK_Y, halfBreadth, railY } from './frigateLayout.js';
-import { spread } from './sails.js';
+import { spread, tearSail, sailNet, readTorn } from './sails.js';
 import { blow, outcome } from '../sim/injury.js';
 import { shipPosts } from '../ai/crewSkills.js';
-import { LINE_KINDS, haulLine, pullLine } from '../sim/lines.js';
+import { LINE_KINDS, haulLine, pullLine, igniteNet, stepNetFire } from '../sim/lines.js';
 
 /**
  * A ship damaged piece by piece (PLAN3 DG), on top of src/ship/shipDamage.js (her hull's soundness,
@@ -273,6 +273,9 @@ export function igniteSail(sim, F, id, why = 'fire') {
   if (!q || q.lost || (q.burn ?? 0) > 0) return false;
   q.burn = 0.02;
   q.burnWhy = why;
+  // (the engine's cloth fire on its net, lit at the middle of its foot: sim/lines.js igniteNet)
+  const net = sailNet(q, F.ship.rig);
+  if (net) igniteNet(net, net.n - Math.ceil(net.cols / 2));
   sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: `the ${id} is alight (${why})` });
   note(sim, F, `the ${id} catches fire (${why})`, { part: 'sail', id, by: why });
   sailKeep(F);
@@ -298,8 +301,9 @@ function stepSails(sim, F, dt) {
       sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: `the ${q.id} splits right across and blows out` });
       note(sim, F, `the ${q.id} splits right across and blows out`, { part: 'sail', id: q.id, by: 'tear' });
     } else if (!q.blownOut) q._blownNoted = false;
-    if (on && !netTears && (q.torn ?? 0) > 0.05 && p > PARTS.split) q.torn = Math.min(0.9, q.torn + 0.002 * ((p - PARTS.split) / 100) * dt);
-    if (on && q.flogging && U > 6) q.torn = Math.min(0.9, (q.torn ?? 0) + 0.004 * (U / 10) ** 2 * dt);
+    // (far off: its coarse net torn by as much, sails.js tearSail: its torn read from the cloth)
+    if (on && !netTears && (q.torn ?? 0) > 0.05 && p > PARTS.split) tearSail(q, 0.002 * ((p - PARTS.split) / 100) * dt, 'load', s.rig);
+    if (on && q.flogging && U > 6) tearSail(q, 0.004 * (U / 10) ** 2 * dt, 'load', s.rig);
     // too much sail in a gale: blown out of its bolt-ropes
     if (on && p > PARTS.blowOut) {
       q._over = (q._over ?? 0) + dt;
@@ -314,8 +318,15 @@ function stepSails(sim, F, dt) {
     } else q._over = 0;
     // burning
     if ((q.burn ?? 0) > 0) {
-      q.burn = Math.min(1, q.burn + (PARTS.burn + PARTS.burnWind * U) * dt);
-      q.torn = Math.max(q.torn ?? 0, Math.min(0.9, 0.9 * q.burn));
+      // (the engine's fire on its net: sim/lines.js stepNetFire, the canvas burning through, up it faster;
+      // what is burnt of it its q.burn, its torn read from the cloth; burning scraps falling off it)
+      const net = q.net?.flame ? q.net : null;
+      const rate = PARTS.burn + PARTS.burnWind * U;
+      if (net) {
+        const r = stepNetFire(net, dt, { rate });
+        q.burn = Math.max(q.burn, Math.min(1, r.burnt / 0.95));
+        readTorn(q);
+      } else q.burn = Math.min(1, q.burn + rate * dt);
       changed = true;
       if (q.burn > PARTS.spreadUp && !q._spreadUp) {
         q._spreadUp = true;
@@ -323,7 +334,9 @@ function stepSails(sim, F, dt) {
         const up = Object.values(s.sails).filter((o) => o !== q && o.def.mast === q.def.mast && !o.lost && o.ce[1] > q.ce[1]).sort((a, b) => a.ce[1] - b.ce[1])[0];
         if (up) igniteSail(sim, F, up.id, `the ${q.id} burning under it`);
       }
-      if (q.burn > 0.5 && !q._scraps && sim) {
+      const scrap = net?.events.some((e) => e.type === 'burningScrap');
+      if (net) net.events.length = 0;
+      if ((scrap || (!net && q.burn > 0.5)) && !q._scraps && sim) {
         q._scraps = true;
         // (burning scraps down onto her deck under it)
         const x = q.ce[0], z = Math.max(-4, Math.min(4, q.ce[2] * 0.3));
@@ -605,7 +618,7 @@ export function blastAboard(sim, F, c, E) {
     if (S.lost) continue;
     const d = Math.hypot(S.ce[0] - q[0], S.ce[1] - q[1], S.ce[2] - q[2]);
     if (d > r * 1.5) continue;
-    S.torn = Math.min(0.9, (S.torn ?? 0) + 0.3 * (1 - d / (r * 1.5)));
+    tearSail(S, 0.3 * (1 - d / (r * 1.5)), 'cut', s.rig);
     if (E > PARTS.blastMast / 4 && d < r) igniteSail(sim, F, S.id, 'a blast');
     out.sails.push(S.id);
   }
@@ -651,7 +664,7 @@ export function arrowAboard(sim, F, p, g = null) {
     if (Math.abs(q[1] - S.ce[1]) > hy || Math.abs(q[2] - S.ce[2]) > hz) continue;
     if (g) g.hitPos = p.slice();
     if (burning && r < 0.75) igniteSail(sim, F, S.id, 'a fire arrow');
-    else S.torn = Math.min(0.9, (S.torn ?? 0) + 0.01);
+    else tearSail(S, 0.01, 'cut', s.rig);
     w?.events?.push({ type: 'frigateHit', pos: p.slice(), time: w.time ?? 0, name: `${burning ? 'a burning arrow' : 'an arrow'} into the ${S.id}` });
     return true;
   }

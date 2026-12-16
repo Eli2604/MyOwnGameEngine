@@ -2087,6 +2087,82 @@ export function pullLine(N, F, dt, wear = 0) {
 
 /* ------------------------------------------------------------------ a cloth's own fire (ENG-133) */
 
+/**
+ * Fire on a cloth by its net (a sail in a rigging fire, an awning, a flag: cloth off the voxels,
+ * where sim/cloth.js's voxel fire does not reach). Per point: its heat (N.fireHeat, 0 → 1: alight)
+ * and how far it has burnt (N.flame, 0 → 1, 0 not alight). A burning point heats the points it is
+ * joined to, flames running up the cloth (`up`: its own frame's up, or the net's rows: row 0 the
+ * top) three times as fast as across, a third as fast down; the wind fans it. Its threads go where
+ * both ends have burnt past half (part, why 'fire'): the cloth burns through; a piece let go burning
+ * falls as a burning scrap (an event: { type: 'burningScrap', pos }), a fire where it lands.
+ *   igniteNet(N, i)                    point i alight (a fire arrow's, the flames from under it)
+ *   stepNetFire(N, dt, { rate, wind }) rate: the share of the cloth a second it burns at (the whole
+ *                                      cloth in ~1/rate s), wind (m/s) fanning it → { burning, burnt }
+ *   netBurnt(N)                        the share of its points burnt through
+ */
+export function igniteNet(N, i) {
+  N.fireHeat ??= new Float32Array(N.n);
+  N.flame ??= new Float32Array(N.n);
+  if (i < 0 || i >= N.n || N.flame[i] > 0) return false;
+  N.flame[i] = 1e-3;
+  N.fireHeat[i] = 1;
+  N.asleep = false;
+  return true;
+}
+
+export function netBurnt(N) {
+  if (!N.flame) return 0;
+  let s = 0;
+  for (let k = 0; k < N.n; k++) if (N.flame[k] >= 1) s++;
+  return s / N.n;
+}
+
+export function stepNetFire(N, dt, { rate = 0.02, wind = 0 } = {}) {
+  if (!N.flame || !(dt > 0)) return { burning: 0, burnt: netBurnt(N) };
+  const F = N.flame, H = N.fireHeat;
+  const cols = N.cols ?? 0;
+  const fan = 1 + Math.min(2, Math.max(0, wind) / 8);
+  // (a point's own burning, twice the rate; the flames' run to the next point, ~ a row's worth)
+  const own = rate * 2 * fan * dt;
+  const run = rate * Math.max(4, cols) * 0.6 * fan * dt;
+  const adj = adjOf(N);
+  let burning = 0;
+  const lit = [];
+  for (let k = 0; k < N.n; k++) {
+    if (!(F[k] > 0) || F[k] >= 1) continue;
+    burning++;
+    F[k] = Math.min(1, F[k] + own);
+    const rk = cols ? Math.floor(k / cols) : 0;
+    for (let q = adj.at[k]; q < adj.at[k + 1]; q++) {
+      const c = adj.c[q];
+      if (N.broken[c]) continue;
+      const j = N.a[c * 2] === k ? N.a[c * 2 + 1] : N.a[c * 2];
+      if (F[j] > 0) continue;
+      // (up the cloth: a lower row index; along it; down)
+      const rj = cols ? Math.floor(j / cols) : 0;
+      const dir = rj < rk ? 3 : rj > rk ? 0.3 : 1;
+      H[j] += run * dir;
+      if (H[j] >= 1) lit.push(j);
+    }
+  }
+  for (const j of lit) if (!(F[j] > 0)) F[j] = 1e-3;
+  // its threads burnt through: both ends past half
+  let parted = 0;
+  for (let c = 0; c < N.nc; c++) {
+    if (N.broken[c] || N.flag[c] === 2) continue;
+    const i = N.a[c * 2], j = N.a[c * 2 + 1];
+    if (F[i] > 0.5 && F[j] > 0.5) {
+      part(N, c, 'fire');
+      parted++;
+      // (a burning scrap let go: every sixteenth thread burnt through drops one)
+      N._scrap = (N._scrap ?? 0) + 1;
+      if (N._scrap % 16 === 1) N.events.push({ type: 'burningScrap', pos: [(N.x[i * 3] + N.x[j * 3]) / 2, (N.x[i * 3 + 1] + N.x[j * 3 + 1]) / 2, (N.x[i * 3 + 2] + N.x[j * 3 + 2]) / 2] });
+    }
+  }
+  if (parted) N.version++;
+  return { burning, burnt: netBurnt(N) };
+}
+
 /** A blast at p (E J, R m its reach): every net within pushed out from it, cloth shredded near, ropes frayed. */
 export function blastLines(w, p, E, R) {
   for (const N of w.lines ?? []) {

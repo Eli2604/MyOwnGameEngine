@@ -11,7 +11,9 @@ import { resolveImpact, critAngle } from '../src/sim/ballistics.js';
 import { makeHold, stepFlood, holdWater, restOnBed, rot } from '../src/sim/buoyancy.js';
 import { Frigate } from '../src/ship/frigateSim.js';
 import { hullStruck, stepDamage, damageOf } from '../src/ship/shipDamage.js';
-import { LINE_KINDS, RIG_HEMP, haulLine, pullLine, maxTension } from '../src/sim/lines.js';
+import { LINE_KINDS, RIG_HEMP, haulLine, pullLine, maxTension, makeCloth, igniteNet, stepNetFire, netBurnt, WHY } from '../src/sim/lines.js';
+import { stepShipParts, partsState, igniteSail } from '../src/ship/shipParts.js';
+import { tearSail } from '../src/ship/sails.js';
 
 /* ------------------------------------------------------------------ ENG-130 */
 
@@ -195,4 +197,74 @@ test('ENG-132: the rig in the engine’s hemp: each line a kind of its breaking 
   const held = haulLine({ kind: 'hemp_sheet', length: 5 });
   for (let t = 0; t < 10; t += 1 / 30) pullLine(held, 0.8 * B, 1 / 30);
   assert.ok(!held.parted && Math.abs(maxTension(held) / B - 0.8) < 0.05, `holds 0.8 of it (${(maxTension(held) / B).toFixed(2)})`);
+});
+
+/* ------------------------------------------------------------------ ENG-133 */
+
+test('ENG-133: a cloth’s own fire: lit at its foot it burns through, faster up than down, its threads gone by fire, burning scraps falling', () => {
+  const N = makeCloth({ material: 'sailcloth', width: 7, height: 7, spacing: 1, touch: false });
+  igniteNet(N, N.n - 4);
+  let t = 0, scraps = 0, topAt = null, half = null;
+  for (; t < 120; t += 0.25) {
+    const r = stepNetFire(N, 0.25, { rate: 0.025 });
+    scraps += N.events.filter((e) => e.type === 'burningScrap').length;
+    N.events.length = 0;
+    if (half == null && r.burnt > 0.5) half = t;
+    if (topAt == null && N.flame[3] > 0) topAt = t;
+    if (r.burnt > 0.95) break;
+  }
+  assert.ok(netBurnt(N) > 0.95, 'burnt through');
+  assert.ok(t > 15 && t < 80, `in ${t.toFixed(0)} s (the whole cloth in ~1/rate)`);
+  assert.ok(topAt != null && topAt < half + 10, 'up to its head early');
+  let fire = 0;
+  for (let c = 0; c < N.nc; c++) if (N.broken[c] && N.why[c] === WHY.fire) fire++;
+  assert.ok(fire > 100, `${fire} threads gone by fire`);
+  assert.ok(scraps >= 3, `${scraps} burning scraps`);
+});
+
+/** A frigate under sail with no world (as test/crewsShips.test.js), far from the camera. */
+function sailing(U) {
+  const s = new Frigate({ sails: 'set' });
+  for (const Y of Object.values(s.yards)) Y.braceTarget = Y.brace = 0.4;
+  const F = { ship: s, level: 0, pr: { params: { seed: 3 } }, mode: 'underWay' };
+  const sim = { world: { time: 0, events: [] } };
+  const run = (secs) => {
+    for (let k = 0; k < Math.round(secs * 30); k++) {
+      s.step(1 / 30, { wind: { speed: U, dir: 100 }, near: false });
+      stepShipParts(sim, F, 1 / 30);
+      sim.world.time += 1 / 30;
+    }
+  };
+  return { s, F, sim, run };
+}
+
+test('ENG-133: a sail’s damage is its cloth’s, near or far: far off a holed sail in a gale splits (its coarse net torn, its torn read from it), at rest it does not; set burning it burns through by the cloth’s fire', () => {
+  const tornNet = (q) => q.net.broken.slice(0, q.net.structEnd).reduce((a, b) => a + b, 0);
+  for (const [U, grows] of [[24, true], [0.5, false]]) {
+    const R = sailing(U);
+    R.run(2);
+    const q = R.s.sails.mainTopsail;
+    tearSail(q, 0.12, 'load', R.s.rig);
+    assert.ok(q.net && q.net.lod === 'still', 'far off: a coarse net kept as the record, not stepped');
+    const t0 = q.torn, n0 = tornNet(q);
+    assert.ok(t0 > 0.1 && n0 > 5, `torn ${t0.toFixed(2)} from ${n0} threads`);
+    R.run(30);
+    const n1 = tornNet(q);
+    if (grows) assert.ok(q.lost || (q.torn > t0 + 0.02 && n1 > n0), `in a gale it splits: ${t0.toFixed(2)} → ${q.torn.toFixed(2)} (${n0} → ${n1} threads)`);
+    else assert.ok(Math.abs(q.torn - t0) < 1e-9 && n1 === n0, 'at rest it stays as it was');
+    // (the torn is the net's: the share of its threads gone)
+    if (!q.lost) assert.ok(Math.abs(q.torn - Math.min(0.9, (q.net.gone ?? n1) / (q.net.tearOrder.length * 0.7))) < 0.02, 'its torn read from its net');
+  }
+  // a sail set burning: the cloth's own fire on its net, through to burnt away
+  const R = sailing(6);
+  R.run(1);
+  assert.ok(igniteSail(R.sim, R.F, 'foreTopsail', 'a test'));
+  const q = R.s.sails.foreTopsail;
+  assert.ok(q.net?.flame, 'its net alight');
+  let burnt = false;
+  for (let k = 0; k < 120 && !burnt; k++) {
+    R.run(1);
+    burnt = !!q.burnt;
+  }
+  assert.ok(burnt && q.lost, `burnt away (${partsState(R.F).sails.foreTopsail?.burn})`);
 });
