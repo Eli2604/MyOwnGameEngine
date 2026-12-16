@@ -185,6 +185,8 @@ export const FACEGEAR = {
   balaclava: { label: 'Balaclava', kg: 0.1, hidesFace: true },
   carnival: { label: 'Carnival mask (Venetian, over the eyes)', kg: 0.15 },
   ritual: { label: 'Ritual mask (carved wood, the whole face)', kg: 0.6, view: 0.8, hidesFace: true },
+  // (clear glasses: hard, non-porous; what is thrown at him beads and runs on them, FEAT-197)
+  glasses: { label: 'Glasses', kg: 0.03 },
 };
 /** Accessories (small kit: dropped far off, PLAN3 ET's ladder). */
 export const ACCESSORIES = { belt: { label: 'A belt with its buckle', kg: 0.3 }, pouch: { label: 'Belt pouches', kg: 0.4 }, chalkBag: { label: 'A chalk bag', kg: 0.15 }, harness: { label: 'A climbing harness', kg: 0.45 } };

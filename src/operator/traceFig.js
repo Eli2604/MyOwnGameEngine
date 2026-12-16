@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchShader } from '../render/shaderPatch.js';
 import { TR_CHART, TraceMap, TR_REGIONS, normalizeCoverage, THROWS, FLUIDS } from '../sim/traceMap.js';
 
 /**
@@ -52,6 +53,34 @@ TR_BLANK.needsUpdate = true;
 /** A program's uniforms for a map (each material its own: bound to a figure's map while he has one). */
 export const traceUniformValues = () => ({ uTr: { value: TR_BLANK }, uTrOn: { value: new THREE.Vector4(0, 1, 0, 0) } });
 
+/**
+ * A hard piece's material reading his map's hard layer (his kit's glasses, operator/kitGear.js: lenses and frames, their
+ * vertices in the bind pose): the liquid in beads that glint, a film where it ran or dried; nothing soaked in. Its
+ * uniforms (material.userData.trace) bound with his others while he has a map. → the material.
+ */
+export function traceGlass(m) {
+  const U = (m.userData.trace = traceUniformValues());
+  patchShader(m, 'traceGlass', (s) => {
+    s.uniforms.uTr = U.uTr;
+    s.uniforms.uTrOn = U.uTrOn;
+    s.vertexShader = 'varying vec3 vTrP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrP=position;');
+    s.fragmentShader =
+      TRACE_GLSL + 'varying vec3 vTrP;float trBd=0.;vec2 trFq=vec2(0.);\n' +
+      s.fragmentShader
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+if(uTrOn.x>.5){vec2 tuv=trUV(vTrP,0);vec4 ta=trA(tuv,3.),tc=trB(tuv,3.);vec3 lc=ta.w>.01?pow(tc.rgb*tc.rgb,vec3(2.2)):vec3(.75);
+ vec2 q=vTrP.xy*420.;float hb=fract(sin(dot(floor(q),vec2(127.1,311.7)))*43758.5453);trFq=fract(q)-.5;float rb=.22+.2*hb;
+ trBd=step(hb,ta.x*1.1)*(1.-smoothstep(rb*.7,rb,length(trFq)));float fl=clamp(ta.w*1.4+ta.x*.3,0.,.75)*(1.-trBd);
+ diffuseColor.rgb=mix(diffuseColor.rgb,lc*.55,max(trBd*.85,fl*.7));diffuseColor.a=max(diffuseColor.a,max(trBd*.92,fl*.55));
+ roughnessFactor=mix(roughnessFactor,.03,max(trBd,fl*.5));}`,
+        )
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.6)*trBd*(1.-smoothstep(0.,.09,length(trFq+vec2(.07,-.07))));');
+  });
+  return m;
+}
+
 /** The regions his garments cover (operator/clothFigure.js: each garment's regions), else his painted clothes' (all but his head and hands). */
 export function coverageOf(fig) {
   const items = fig?.cloth?.items;
@@ -77,6 +106,7 @@ function materialsOf(fig) {
   for (const it of fig.cloth?.items ?? []) if (it.mat?.userData?.cloth?.uTr) out.push(it.mat.userData.cloth);
   const H = fig.hair;
   for (const M of [H?.shellMat, H?.cardMat]) if (M?.userData?.hair?.uTr) out.push(M.userData.hair);
+  for (const U of fig.kitGear?.traceMats ?? []) out.push(U);
   return out;
 }
 function bind(fig, tex, N) {

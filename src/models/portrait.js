@@ -6,7 +6,9 @@
  * shows what his looks give him: freckles, jewellery, a blind eye, bruises, tears. Dressed for the day as a civilian
  * (ai/archetypes.js dressedAs: a shirt or a T-shirt, or a winter coat and scarf), or as an archetype (a knight: his helm,
  * a magician: his robe and cloak). The cold of the scene's weather gives him goosebumps where his skin is bare
- * (sim/bodyWeather.js chill). Stepped by sim/acts.js (the actors' 'pose' act: portraitStep).
+ * (sim/bodyWeather.js chill). Stepped by sim/acts.js (the actors' 'pose' act: portraitStep). Something thrown at him
+ * (FEAT-197: `splat`, a throw of sim/traceMap.js THROWS: a glass of wine in the face, a bucket, mud, blood) at
+ * `splatAt` s and again every `splatEvery` s, washed clean first: a throw replayed (render/traceFx.js draws it on him).
  */
 import { dressedAs, sculptedLooks, SCULPTS } from '../ai/archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
@@ -14,6 +16,7 @@ import { voiceOf } from '../audio/voice.js';
 import { KIT_EXAMPLES } from '../ai/agentKit.js';
 import { PRIMARY } from '../ai/loadout.js';
 import { DESIGN_KEYS, designBody, randomBody } from '../sim/bodyDesign.js';
+import { THROWS } from '../sim/traceMap.js';
 
 export const PORTRAIT_DRESS = ['home', 'winter', 'gym', 'knight', 'magician', 'king', 'soldier'];
 /** A bare chest far off (the figure's outfit colour, linear): by his skin. */
@@ -47,6 +50,11 @@ export default {
     // kitted as one of the Agent tab's examples (ai/agentKit.js KIT_EXAMPLES, PLAN3 EV): his weapons, shield, armour,
     // headgear, tools and skin as chosen there (none: dressed as above)
     kit: { value: 'none', options: ['none', ...Object.keys(KIT_EXAMPLES)], label: 'Kitted as (the Agent tab’s examples)' },
+    // a throw at him (FEAT-197: sim/traceMap.js THROWS), replayed: first at splatAt s, then every splatEvery s (0: once)
+    glasses: { value: false, label: 'Glasses (clear: what is thrown at him beads and runs on them)' },
+    splat: { value: 'none', options: ['none', ...Object.keys(THROWS)], label: 'Thrown at him (wine in the face, a bucket, mud, blood…)' },
+    splatAt: { value: 3, min: 0, max: 120, step: 0.5, label: 'The throw at (s)' },
+    splatEvery: { value: 0, min: 0, max: 600, step: 1, label: 'Again every (s; 0: once)' },
   },
   build(p) {
     const k = Math.round(p.seed ?? 1);
@@ -73,6 +81,7 @@ export default {
     }
     const list = (s) => String(s ?? '').split(/[ ,]+/).filter(Boolean);
     const HAIR = { short: [0.03, 0.2], long: [0.2, 0.3], ponytail: [0.24, 0], cropped: [0.012, 0] };
+    if (p.glasses && (!kit.gear?.face || kit.gear.face === 'none')) kit = { ...kit, gear: { ...(kit.gear ?? {}), face: 'glasses' } };
     if (p.skin && p.skin !== 'seed') looks = { ...looks, skin: p.skin };
     if (HAIR[p.hair]) looks = { ...looks, hair: p.hair === 'cropped' ? 'short' : p.hair, groom: normalizeGroom({ regions: { scalp: { len: HAIR[p.hair][0], curl: HAIR[p.hair][1] } } }, 'human') };
     // (a woman by her body: no beard; bare-chested in shorts: his far figure in his skin's colour, not his shorts')
@@ -95,6 +104,7 @@ export default {
       moveEvery: p.moveEvery ?? 4,
       facing: p.facing,
       crying: !!p.crying,
+      ...(p.splat && p.splat !== 'none' ? { splat: p.splat, splatAt: p.splatAt ?? 3, splatEvery: p.splatEvery ?? 0 } : {}),
       // (no soldier: his hands at rest, not a fighter's guard; drawn as the crowd far off: render/enemies.js)
       civilian: !X && p.dress !== 'knight' && p.dress !== 'soldier',
       outfit,
@@ -140,6 +150,15 @@ export function portraitStep(w, e, t) {
       }
     }
   }
+  // the throw at him (FEAT-197), washed clean first each time it is replayed; he is drawn close up (a trace map) while it is on
+  if (R.splat && t >= R.splatAt) {
+    const n = R.splatEvery > 0 ? Math.floor((t - R.splatAt) / R.splatEvery) : 0;
+    if (n !== R.splatN) {
+      R.splatN = n;
+      (e.splats ??= []).push({ preset: R.splat, fresh: true });
+    }
+  }
+  if (R.splat) e.closeUp = true;
   // (talking with his hands while a line is under way; else his moves in turn (on the spot: a run, a jump), or standing at rest)
   const mv = R.moves?.length ? R.moves[Math.floor(Math.max(0, t) / Math.max(0.5, R.moveEvery ?? 4)) % R.moves.length] : 'idle';
   e.anim = t - (R.lineAt ?? -99) < (R.lineDur ?? 0) && mv === 'idle' ? 'talk' : mv;

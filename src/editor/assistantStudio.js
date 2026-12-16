@@ -99,6 +99,40 @@ export const studioMethods = {
     await st.ready;
     return st;
   },
+  /** FEAT-197: a throw at the human on the Rig's stage (rig/stage.js __rigSplat; his trace map sim/traceMap.js). */
+  async splat(a = {}) {
+    await this.rigStage(true);
+    for (let k = 0; k < 120 && !globalThis.__rigSplat?.fig; k++) await nextFrame();
+    const S = globalThis.__rigSplat;
+    if (!S?.fig) throw new Error('No human on the Rig’s stage (showAgent one first).');
+    const { TR_REGIONS, chartPoint, THROWS } = await import('../sim/traceMap.js');
+    if (a.reset) S.reset();
+    if (a.speed != null) S.speed = a.speed;
+    let r = { hits: 0 };
+    if (a.preset || a.fluid) {
+      const o = { amount: a.amount ?? 0.4, spread: a.spread ?? 0.15 };
+      if (a.colour && /^#?[0-9a-f]{6}$/i.test(a.colour)) o.colour = [0, 2, 4].map((i) => parseInt(a.colour.replace('#', '').slice(i, i + 2), 16) / 255);
+      if (a.preset) {
+        if (!THROWS[a.preset]) throw new Error(`No throw "${a.preset}": ${Object.keys(THROWS).join(', ')}.`);
+        r = S.throw({ preset: a.preset, ...(a.amount != null ? { amount: a.amount } : {}), ...(a.spread != null ? { spread: a.spread } : {}) });
+      } else {
+        // (aimed at the region from the side asked: its surface's point facing that way most)
+        const ri = Math.max(0, TR_REGIONS.indexOf(a.region ?? 'chest'));
+        const want = { front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0], top: [0, 1, 0] }[a.side ?? 'front'] ?? [0, 0, 1];
+        let best = null;
+        for (let i = 0; i < 24; i++) {
+          const c = chartPoint(ri, (i + 0.5) / 24, 0.55);
+          const s = c.n[0] * want[0] + c.n[1] * want[1] + c.n[2] * want[2];
+          if (!best || s > best.s) best = { s, c };
+        }
+        const p = best.c.p, n = want;
+        r = S.throw({ fluid: a.fluid, ...o, at: p, from: [p[0] + n[0] * 0.8, p[1] + n[1] * 0.8 + 0.05, p[2] + n[2] * 0.8] });
+      }
+    }
+    const t = Math.max(0, Math.min(60, a.wait ?? 0));
+    if (t > 0) await new Promise((res) => setTimeout(res, t * 1000));
+    return { hits: r.hits ?? 0, readout: S.readout(), speed: S.speed, note: 'screenshot to see it; splat { reset: true } cleans him.' };
+  },
   async showAgent(a = {}) {
     const ed = this.ed;
     const { ensureLibrary } = await import('../ai/agents.js');

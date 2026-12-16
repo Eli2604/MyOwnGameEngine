@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, matUnique } from '../render/materials.js';
+import { traceGlass } from './traceFig.js';
 import { templateGarment } from '../sim/clothPattern.js';
 import { REST, greatHelmGeometry } from './rig.js';
 import {
@@ -732,6 +733,50 @@ function wandModel(kind) {
 /** A felt hat's brim (a lathe), and a cap's peak. */
 const brim = (r1, r0 = 0.1) => new THREE.LatheGeometry([[r0, -0.004], [r1 * 0.75, -0.003], [r1, 0.006], [r1, 0.012], [r1 * 0.75, 0.005], [r0, 0.004]].map(([x, y]) => new THREE.Vector2(x, y)), 40);
 
+/**
+ * A lens of his glasses in his head's frame (operator/sculpt.js's sunglasses: a rounded box per eye, the outer side a
+ * little lower, on the shell round his face): rings from its middle to its rim, each vertex on the shell, its normal
+ * the shell's. → { lens (BufferGeometry), rim (the frame's line, Vector3s) }.
+ */
+function lensGeometry(s) {
+  const shellZ = (x, y) => 0.0115 + 0.1 * Math.sqrt(Math.max(0, 1 - (x / 0.087) ** 2 - ((y - 0.022) / 0.098) ** 2));
+  const at = (dx, dy, lift) => {
+    const x = s * (0.0345 + dx), y = 0.0215 - (0.0025 * dx) / 0.02 + dy;
+    return [x, y, shellZ(x, y) + lift];
+  };
+  const out = [];
+  for (const [cx, cy, a0] of [[0.0145, 0.0075, 0], [-0.0145, 0.0075, 0.5], [-0.0145, -0.0075, 1], [0.0145, -0.0075, 1.5]])
+    for (let i = 0; i < 10; i++) {
+      const a = (a0 + (i / 9) * 0.5) * Math.PI;
+      out.push([cx + 0.0085 * Math.cos(a), cy + 0.0085 * Math.sin(a)]);
+    }
+  const R = 4, n = out.length, P = [], N = [], I = [];
+  const push = (p) => {
+    P.push(...p);
+    const g = V(p[0] / 0.087 ** 2, (p[1] - 0.022) / 0.098 ** 2, (p[2] - 0.0115) / 0.1 ** 2).normalize();
+    N.push(g.x, g.y, g.z);
+  };
+  push(at(0, 0, 0.0004));
+  for (let r = 1; r <= R; r++) for (const [dx, dy] of out) push(at((dx * r) / R, (dy * r) / R, 0.0004));
+  const vi = (r, i) => (r === 0 ? 0 : 1 + (r - 1) * n + (i % n));
+  const tri = (a, b, c) => {
+    // (wound to face out of the shell)
+    const A = V(P[a * 3], P[a * 3 + 1], P[a * 3 + 2]), B = V(P[b * 3], P[b * 3 + 1], P[b * 3 + 2]), C2 = V(P[c * 3], P[c * 3 + 1], P[c * 3 + 2]);
+    const f = B.sub(A).cross(C2.sub(A)).dot(V(N[a * 3], N[a * 3 + 1], N[a * 3 + 2]));
+    if (f >= 0) I.push(a, b, c);
+    else I.push(a, c, b);
+  };
+  for (let i = 0; i < n; i++) tri(0, vi(1, i), vi(1, i + 1));
+  for (let r = 1; r < R; r++)
+    for (let i = 0; i < n; i++) (tri(vi(r, i), vi(r + 1, i), vi(r + 1, i + 1)), tri(vi(r, i), vi(r + 1, i + 1), vi(r, i + 1)));
+  const lens = new THREE.BufferGeometry();
+  lens.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  lens.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  lens.setIndex(I);
+  const rim = out.map(([dx, dy]) => V(...at(dx, dy, 0.0008)));
+  return { lens, rim };
+}
+
 /** A mask's painted face (carnival: gilt over a colour, the eyes cut out; ritual: wood, painted stripes, dark holes). */
 const maskTexture = (kind, col) =>
   paintedTexture(`mask:${kind}:${col}`, 256, 128, (g, w, h) => {
@@ -979,6 +1024,7 @@ export function removeKitGear(fig) {
   if (fig.offSword) (fig.offSword.parent?.remove(fig.offSword), (fig.offSword = null));
   if (K.helmetForced && fig.parts?.helmet) fig.parts.helmet.visible = K.helmetWas;
   if (K.maskForced) fig.setMask?.(false);
+  if (K.G?.face === 'glasses') fig.glasses = undefined;
   fig.kitGear = null;
   fig.kitGearKey = null;
   kitCover(fig);
@@ -1203,6 +1249,20 @@ export function wearKitGear(fig, kit) {
     put(mesh(C(0.1, 0.12, 0.12, 20, true), knit), 'headFrame', [0, -0.13, -0.01]);
     K.hidesHair = true;
     K.hidesFace = true;
+  } else if (G.face === 'glasses') {
+    // clear glasses where the soldier's sunglasses are (operator/sculpt.js: each lens on a shell round the face, a frame
+    // round it, the bridge, the arms back to the ears); what is thrown at him beads and runs on them (traceFig.js traceGlass)
+    const lensM = traceGlass(matUnique('glass', { color: '#d4dde0', side: THREE.DoubleSide }));
+    const frameM = traceGlass(matUnique('plastic', { color: '#17191b', rough: 0.3 }));
+    for (const s of [-1, 1]) {
+      const { lens, rim } = lensGeometry(s);
+      put(mesh(lens, lensM), 'headFrame', [0, 0, 0], { small: true });
+      put(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 56, 0.0018, 6, true), frameM), 'headFrame', [0, 0, 0], { small: true });
+      between([s * 0.0745, 0.0305, 0.058], [s * 0.083, 0.029, -0.008], 0.0016, 0.0016, frameM, 'headFrame', false);
+    }
+    between([-0.0105, 0.0285, 0.1097], [0.0105, 0.0285, 0.1097], 0.0019, 0.0019, frameM, 'headFrame', false);
+    K.traceMats = [lensM.userData.trace, frameM.userData.trace];
+    fig.glasses = true;
   } else if (G.face === 'carnival' || G.face === 'ritual') {
     const carnival = G.face === 'carnival';
     const tx = maskTexture(G.face, carnival ? (G.overColour ?? '#7a1630') : '#c8a030');

@@ -384,6 +384,22 @@
    "bytes": 7141
   },
   {
+   "id": "wineInFace",
+   "title": "Wine in the face: a man in glasses, his hair, his face and his shirt (wet, stained, drying)",
+   "category": "Humans, skills and squads",
+   "thumbnail": "wineInFace/thumbnail.svg",
+   "scene": "wineInFace.scene.json",
+   "scenes": [
+    "wineInFace.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A man in clear glasses and a shirt stands still on a terrace on a mild evening while a glass of red wine is thrown in his face (the throw replayed every forty seconds, washed clean first:…",
+   "showcase": "wineInFace",
+   "bytes": 4178
+  },
+  {
    "id": "armoury",
    "title": "Armoury: agents kitted in the Agent tab (weapons, shields, armour, headgear, tools, skin, limbs)",
    "category": "Humans, skills and squads",
