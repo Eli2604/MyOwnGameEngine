@@ -47,8 +47,8 @@ import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
-import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf, splitObject, promotePiece, absorbObject, saveLod, clearLod } from './library.js';
-import { normalizeLod } from './lod.js';
+import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf, splitObject, promotePiece, absorbObject, saveLod, clearLod, remakeLod, saveLevelMesh, setLevelRecipe, importLevelFile, loadLodMesh } from './library.js';
+import { normalizeLod, LOD_METHODS, LOD_METHOD_KEYS, LOD_MAX_LEVELS } from './lod.js';
 import { remeshAsync, remapPieces, REMESH_METHODS } from './remesh.js';
 import { voxelFaces, voxelForFaces } from './voxelRemesh.js';
 import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
@@ -184,6 +184,8 @@ export function mountObjectsPanel(root, o = {}) {
   let explodeK = 0;
   // (the LOD level shown on the stage; 0: the full mesh)
   let lodPreview = 0;
+  // (the levels made again after the full mesh changed, FEAT-199: its job and its timer)
+  let lodJob = null, lodTimer = null;
 
   const list = mk('div', 'ed-outliner obj-list');
   list.dataset.id = 'objList';
@@ -311,14 +313,21 @@ export function mountObjectsPanel(root, o = {}) {
     if (!D.entry || !D.mesh) return;
     const doc = D;
     D.dirty = false;
+    // (its levels being made again: saved after, with them)
+    if (lodJob) await lodJob;
     // (its sculpt layers into its entry: their lattices; the base goes in the .glb)
     const { layers: _old, ...design } = doc.entry.design ?? {};
     const layers = doc.sculpt?.layersJSON();
-    saving = saveDesign(store, doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb, maps: o.layerMaps ?? null })
+    // (a level edited (FEAT-199): its own file, hand-made and locked; else the full mesh)
+    const job = doc.level
+      ? saveLevelMesh(store, doc.entry.id, doc.level, doc.mesh, { entry: doc.entry })
+      : saveDesign(store, doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb, maps: o.layerMaps ?? null });
+    saving = job
       .then((E) => {
         if (doc === D) D.entry = E;
-        status.text = `✓ Saved: "${E.name}"`;
+        status.text = `✓ Saved: "${E.name}"${doc.level ? ` (LOD ${doc.level}, by hand)` : ''}`;
         o.onSaved?.(E);
+        if (doc.lodChanged) remakeLevelsSoon(doc);
         drawList();
         return E;
       })
@@ -438,6 +447,7 @@ export function mountObjectsPanel(root, o = {}) {
         }
         list.append(subs);
       }
+      drawLevels(E);
       list.append(mk('h4', null, 'Hit zones'));
       if (E.hitZones?.length) {
         const z = mk('div', 'list');
@@ -721,12 +731,132 @@ export function mountObjectsPanel(root, o = {}) {
     ];
     openContextMenu({ x, y, title: D.entry?.name ?? 'Objects', items });
   }
-  /** Its mesh changed: older LOD files no longer match it; they are dropped (make them again in LOD). */
+  /**
+   * Its mesh changed (FEAT-199): its full mesh's, its levels made again by their recipes once it is saved, the
+   * locked ones marked stale (library.js remakeLod); a level's own (edited as a level), it is kept as hand-made.
+   */
   function invalidateLod() {
-    if (!D.entry?.lod) return;
-    D.entry = { ...D.entry, lod: undefined };
+    if (!D.entry?.lod || D.level) return;
+    D.lodChanged = true;
+    if (lodPreview) {
+      lodPreview = 0;
+      o.onLod?.(0);
+    }
+  }
+  /** Its levels made again a moment after it is saved (not while it is being changed). */
+  function remakeLevelsSoon(doc) {
+    clearTimeout(lodTimer);
+    lodTimer = setTimeout(() => {
+      if (doc !== D || !doc.lodChanged || doc.level) return;
+      if (doc.dirty || saving || lodJob) return remakeLevelsSoon(doc);
+      doc.lodChanged = false;
+      say('Making its levels again…');
+      lodJob = remakeLod(store, doc.entry.id)
+        .then((E) => {
+          if (!E || doc !== D) return;
+          D.entry = { ...D.entry, lod: E.lod, files: E.files, rev: E.rev };
+          o.onSaved?.(E);
+          const L = normalizeLod(E.lod);
+          const stale = L?.levels.filter((l) => l.stale).length ?? 0;
+          say(`✓ Levels made again: ${L.levels.map((l, i) => `LOD ${i + 1} ${l.triangles.toLocaleString()}${l.stale ? ' (stale)' : ''}`).join(', ')}${stale ? '. A stale level is locked: unlock it, or edit it to match.' : '.'}`);
+        })
+        .catch((e) => say(`Its levels were not made again: ${e.message}`))
+        .finally(() => {
+          lodJob = null;
+          draw();
+        });
+    }, o.lodDelay ?? 2500);
+  }
+  /**
+   * A level made the mesh being edited (FEAT-199; 0: the full mesh again): its own undo; saved to its file, as
+   * hand-made and locked (library.js saveLevelMesh). The full mesh is kept aside meanwhile.
+   */
+  async function editLevel(k) {
+    if (!D.entry || !D.mesh) return;
+    k = Math.max(0, Math.round(k) || 0);
+    if (k === (D.level ?? 0)) return;
+    clearTimeout(saveT);
+    if (D.dirty) await save();
+    if (saving) await saving;
+    const doc = D;
+    if (k === 0) {
+      doc.sculpt = doc.full.sculpt;
+      doc.full = null;
+      doc.level = 0;
+    } else {
+      let m;
+      try {
+        m = await loadLodMesh(store, doc.entry, k, { placed: true });
+      } catch (e) {
+        return say(`LOD ${k} could not be read: ${e.message}`);
+      }
+      if (!m || doc !== D) return;
+      if (!doc.level) doc.full = { sculpt: doc.sculpt };
+      doc.level = k;
+      doc.sculpt = new MeshSculpt(m, { subdivide: doc.full.sculpt.subdivide ?? true, layers: null });
+    }
+    doc.mesh = doc.sculpt.mesh;
+    brush.region = Math.min(brush.region, doc.mesh.regions.length - 1);
+    edit.sel = emptySel(edit.sel.mode);
     lodPreview = 0;
     o.onLod?.(0);
+    showFaces();
+    o.onMesh?.(doc, 'level');
+    say(k ? `Editing LOD ${k}: ${triangleCount(doc.mesh).toLocaleString()} faces. A change keeps it as hand-made (locked).` : 'Editing the full mesh.');
+    draw();
+  }
+  /** A level's lock (not made again with the full mesh) or its recipe changed: made again where its recipe says. */
+  async function setLevel(k, patch, said = '') {
+    if (!D.entry?.lod) return;
+    clearTimeout(saveT);
+    if (D.dirty) await save();
+    if (saving) await saving;
+    try {
+      say(`LOD ${k}: ${said || 'making it again…'}`);
+      const E = await setLevelRecipe(store, D.entry.id, k, patch);
+      D.entry = E;
+      o.onSaved?.(E);
+      if (lodPreview === k) o.onLod?.(k);
+      const l = normalizeLod(E.lod).levels[k - 1];
+      say(`✓ LOD ${k}: ${LOD_METHODS[l.method].label.split(' (')[0]}, ${l.triangles.toLocaleString()} faces${l.locked ? ', locked' : ''}.`);
+    } catch (e) {
+      say(`LOD ${k} not changed: ${e.message}`);
+    }
+    draw();
+  }
+  /** One more level, made from the last by its default recipe (decimate). */
+  async function addLevel() {
+    const L = normalizeLod(D.entry?.lod);
+    const n = L?.levels.length ?? 0;
+    if (n >= LOD_MAX_LEVELS) return say(`At most ${LOD_MAX_LEVELS} levels.`);
+    if (!L) return generateLod(1);
+    try {
+      if (D.dirty) await save();
+      say(`Making LOD ${n + 1}…`);
+      const E = await saveLod(store, D.entry.id, { levels: [...L.levels, { method: 'decimate', from: n }] });
+      D.entry = E;
+      o.onSaved?.(E);
+      say(`✓ LOD ${n + 1}: ${normalizeLod(E.lod).levels[n].triangles.toLocaleString()} faces.`);
+    } catch (e) {
+      say(`No level added: ${e.message}`);
+    }
+    draw();
+  }
+  /** A level from a 3D file (in the object's own file frame): kept as imported, locked. */
+  async function importLevel(k, files) {
+    if (!D.entry) return;
+    try {
+      if (D.dirty) await save();
+      const data = await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })));
+      const E = await importLevelFile(store, D.entry.id, k, data);
+      D.entry = E;
+      o.onSaved?.(E);
+      if (lodPreview === k) o.onLod?.(k);
+      say(`✓ LOD ${k} from ${files[0].name}: ${normalizeLod(E.lod).levels[k - 1].triangles.toLocaleString()} faces, locked.`);
+    } catch (e) {
+      say(`LOD ${k} not imported: ${e.message}`);
+    }
+    draw();
   }
   /** A mesh made by an operation, as one step of the undo; the edit selection its new faces where given. */
   function applyMesh(m, what = 'edit', label = '') {
@@ -2111,6 +2241,36 @@ export function mountObjectsPanel(root, o = {}) {
       say(`Could not read the library: ${e.message}`);
     }
   }
+  /**
+   * The outliner's Levels node (FEAT-199): LOD 0 (the full mesh), LOD 1, …: its faces, method and screen size, an
+   * eye (shown on the stage), a lock (not made again with the full mesh); picked, it is the mesh being edited.
+   */
+  function drawLevels(E) {
+    const L = normalizeLod(E.lod);
+    const head = mk('h4', null, 'Levels');
+    head.title = 'Levels of detail: simpler meshes drawn when the object is small on screen (LOD tab)';
+    list.append(head);
+    const box = mk('div', 'list');
+    box.dataset.id = 'objLevels';
+    const full = D.level ? D.full?.sculpt?.mesh : D.mesh;
+    const rows = [{ k: 0, faces: full ? triangleCount(full) : 0, method: 'full', px: L ? `> ${L.thresholds[0]} px` : 'all sizes' }];
+    L?.levels.forEach((l, i) => rows.push({ k: i + 1, faces: l.triangles, method: LOD_METHODS[l.method].label.split(' (')[0].toLowerCase(), px: `< ${L.thresholds[i]} px`, l }));
+    for (const r of rows) {
+      const row = mk('div', 'row');
+      const on = (D.level ?? 0) === r.k;
+      const b = btn(`${on ? '✎' : '▤'} LOD ${r.k}${r.k ? '' : ' (full)'} · ${r.faces.toLocaleString()} · ${r.method} · ${r.px}${r.l?.stale ? ' · stale' : ''}`, () => (section('lod'), editLevel(r.k)), r.k ? `Edit LOD ${r.k} (a change keeps it as hand-made, locked)` : 'Edit the full mesh', on ? 'on' : '', `objLevel-${r.k}`);
+      const eye = btn(lodPreview === r.k ? '◉' : '👁', () => previewLod(r.k), `Show LOD ${r.k} on the stage`, `x${lodPreview === r.k ? ' on' : ''}`, `objLevelEye-${r.k}`);
+      row.append(b, eye);
+      if (r.k) row.append(btn(r.l.locked ? '🔒' : '🔓', () => setLevel(r.k, { locked: !r.l.locked }, r.l.locked ? 'unlocking…' : 'locking…'), r.l.locked ? 'Locked: kept when the full mesh changes (unlock: made again by its recipe)' : 'Made again by its recipe when the full mesh changes (lock: kept as it is)', 'x', `objLevelLock-${r.k}`));
+      box.append(row);
+    }
+    list.append(box);
+    if (!L || L.levels.length < LOD_MAX_LEVELS) {
+      const t = mk('div', 'tools');
+      t.append(btn('+ Level', () => (section('lod'), addLevel()), 'Add a simpler level (decimated from the last; its recipe in the LOD tab)', '', 'objLevelAdd'));
+      list.append(t);
+    }
+  }
   /** Show a LOD level on the stage (0: the full mesh). */
   function previewLod(k) {
     lodPreview = Math.max(0, Math.round(k) || 0);
@@ -2136,6 +2296,7 @@ export function mountObjectsPanel(root, o = {}) {
   }
   async function removeLod() {
     if (!D.entry) return;
+    if (D.level) await editLevel(0);
     try {
       const E = await clearLod(store, D.entry.id);
       D.entry = E;
@@ -2160,11 +2321,16 @@ export function mountObjectsPanel(root, o = {}) {
     if (!D.entry) return need(to);
     if (!D.mesh) return void to.append(mk('p', 'hint', 'Its mesh is not read: the LOD levels cannot be made.'));
     const L = normalizeLod(D.entry.lod);
-    const total = triangleCount(D.mesh);
+    const total = triangleCount(D.level ? D.full.sculpt.mesh : D.mesh);
     to.append(mk('div', 'lab', 'Mesh levels'));
-    to.append(mk('p', 'hint', `Full mesh: ${total.toLocaleString()} faces. A LOD level draws a simpler mesh when the object is small on screen. Collision, hit zones, pieces and rig stay those of the full object.`));
+    to.append(mk('p', 'hint', `Full mesh: ${total.toLocaleString()} faces. A LOD level draws a simpler mesh when the object is small on screen. Each level keeps how it is made (its recipe): when the full mesh changes, the unlocked levels are made again; a locked one stays and is marked stale. Collision, hit zones, pieces and rig stay those of the full object.`));
+    if (D.level) {
+      const r = mk('div', 'row');
+      r.append(mk('span', null, `✎ Editing LOD ${D.level}: ${triangleCount(D.mesh).toLocaleString()} faces (saved to ${L?.levels[D.level - 1]?.file ?? 'its file'}, hand-made, locked).`), btn('Back to the full mesh', () => editLevel(0), 'Edit the full mesh again', '', 'objLodEditFull'));
+      to.append(r);
+    }
     if (!L) {
-      to.append(mk('p', 'hint', 'No simpler levels yet. Make them, then set the screen size where each one takes over.'));
+      to.append(mk('p', 'hint', 'No simpler levels yet. Make them, then set each one’s recipe and the screen size where it takes over.'));
       to.append(btn('Generate 2 LOD levels', () => generateLod(2), 'Write lod1.glb and lod2.glb (about 50% and 20% of the faces) and keep them with the object', 'big', 'objLodGenerate'));
       return;
     }
@@ -2174,18 +2340,40 @@ export function mountObjectsPanel(root, o = {}) {
       ...L.levels.map((l, i) => btn(`LOD ${i + 1} (${l.triangles.toLocaleString()})`, () => previewLod(i + 1), `Show LOD ${i + 1} on the stage`, lodPreview === i + 1 ? 'on' : '', `objLodPreview-${i + 1}`)),
     );
     to.append(views);
+    const methods = LOD_METHOD_KEYS.map((k) => [k, LOD_METHODS[k].label]);
     L.levels.forEach((l, i) => {
+      const k = i + 1;
+      to.append(mk('div', 'lab', `LOD ${k}: ${l.triangles.toLocaleString()} faces, ${l.vertices.toLocaleString()} points${l.stale ? ' · stale (the full mesh changed)' : ''}`));
       const row = mk('div', 'row');
-      row.append(mk('span', null, `LOD ${i + 1}: ${l.file}, ${l.triangles.toLocaleString()} faces, ${l.vertices.toLocaleString()} points`));
-      const px = num(L.thresholds[i], 0.5, 2000, 0.5, (v) => setLodThreshold(i, v), `objLodPx-${i}`);
-      const wrap = field('Shown below (px on screen)', px);
-      row.append(wrap);
+      row.append(field('Made by', select(methods, l.method, (v) => setLevel(k, { method: v }), `objLodMethod-${k}`)));
+      if (LOD_METHODS[l.method].made) {
+        row.append(field('From', select(Array.from({ length: k }, (_, j) => [String(j), j ? `LOD ${j}` : 'Full mesh']), String(l.from), (v) => setLevel(k, { from: +v }), `objLodFrom-${k}`)));
+        if (l.method === 'decimate') row.append(field('Keep (share)', num(l.params.ratio, 0.01, 1, 0.05, (v) => setLevel(k, { params: { ratio: v } }), `objLodRatio-${k}`)));
+        if (l.method === 'quad') row.append(field('Faces (empty: 40 %)', num(l.params.faces ?? '', 8, 200000, 50, (v) => setLevel(k, { params: { faces: v } }), `objLodFaces-${k}`)));
+        if (l.method === 'voxel') row.append(field('Voxel m (empty: for 40 %)', num(l.params.voxel ?? '', 0.001, 10, 0.005, (v) => setLevel(k, { params: { voxel: v } }), `objLodVoxel-${k}`)));
+        if (l.method === 'billboard') row.append(field('Cards', num(l.params.planes, 1, 4, 1, (v) => setLevel(k, { params: { planes: v } }), `objLodPlanes-${k}`)));
+      }
       to.append(row);
+      const row2 = mk('div', 'row');
+      row2.append(
+        field('Drop pieces under (share of its size)', num(l.drop, 0, 0.5, 0.01, (v) => setLevel(k, { drop: v }), `objLodDrop-${k}`)),
+        field('Materials at most (0: all)', num(l.materials, 0, 64, 1, (v) => setLevel(k, { materials: v }), `objLodMats-${k}`)),
+        field('Shown below (px on screen)', num(L.thresholds[i], 0.5, 2000, 0.5, (v) => setLodThreshold(i, v), `objLodPx-${i}`)),
+      );
+      to.append(row2);
+      const row3 = mk('div', 'row');
+      row3.append(
+        check('Locked', l.locked, (v) => setLevel(k, { locked: v }, v ? 'locking…' : 'unlocking…'), `objLodLock-${k}`),
+        btn(D.level === k ? '✎ Editing' : 'Edit it', () => editLevel(k), `Make LOD ${k} the mesh being edited (a change keeps it as hand-made, locked)`, D.level === k ? 'on' : '', `objLodEdit-${k}`),
+        filePick('Import a file…', '.glb,.gltf,.bin,.obj,.fbx,.stl,.ply', true, (F) => importLevel(k, F), `objLodImport-${k}`, `LOD ${k} from a 3D file in the object's own frame (kept as imported, locked)`),
+      );
+      to.append(row3);
     });
-    to.append(mk('p', 'hint', 'The numbers are pixels of the object’s radius on the screen (render/lod.js, the same measure as Detail (LOD bias)). A level loads only when it is needed.'));
+    to.append(mk('p', 'hint', 'The screen sizes are pixels of the object’s radius on the screen (render/lod.js, the same measure as Detail (LOD bias)). A level loads only when it is needed.'));
     const ops = mk('div', 'row');
     ops.append(
-      btn('Generate again', () => generateLod(L.levels.length), 'Make new levels from the current mesh and keep their screen sizes', '', 'objLodGenerate'),
+      btn('Make again', () => generateLod(L.levels.length), 'Make the unlocked levels again from the current mesh by their recipes, and keep their screen sizes', '', 'objLodGenerate'),
+      ...(L.levels.length < LOD_MAX_LEVELS ? [btn('+ Level', addLevel, 'Add a simpler level (decimated from the last)', '', 'objLodAdd')] : []),
       btn('Remove LOD levels', removeLod, 'Delete the simpler files and turn their levels off', '', 'objLodRemove'),
     );
     to.append(ops);
@@ -2270,6 +2458,12 @@ export function mountObjectsPanel(root, o = {}) {
     exportAs,
     exportRigged,
     invalidateLod,
+    editLevel,
+    setLevel,
+    addLevel,
+    importLevel,
+    /** The levels being made again (FEAT-199), or null. */
+    lodWork: () => lodJob,
     importFiles,
     importCloud,
     modelFromPhoto,

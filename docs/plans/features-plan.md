@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; FEAT-199 added 2026-12-16 (levels of detail defined up front), P0; FEAT-181 done in GS.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; FEAT-199 added 2026-12-16 (levels of detail defined up front), P0; FEAT-181 and FEAT-199 done in GS.)
 
 ## Critical: first to fix (P0)
 
@@ -137,7 +137,7 @@ item and into a group.
   the roots and frizzing up as it dries; mud and blood matting locks together, sand caught in it, snow lying on top.
   By the LOD as above: strands and locks up close, the one value for the head beyond. The Splat tool and rain on the
   Rig work on a groom as on cloth.
-- **FEAT-199** · open · P0 · M — **Levels of detail defined up front, in the hierarchy and in the file**. Today LOD is a
+- **FEAT-199** · done ([GS](PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects): a recipe per level in the entry and the file — method (decimate, quad or voxel remesh, billboard, hand-made, imported), params, from, drop, materials, locked, stale; old entries read as decimate; the Levels node in the outliner with eye and lock, a level edited as the mesh; the full mesh's edit remakes the unlocked levels and marks the locked stale; three library objects given levels by scripts/codeObjects.mjs, checked; (e) left to FEAT-197 and FEAT-198) · P0 · M — **Levels of detail defined up front, in the hierarchy and in the file**. Today LOD is a
   section of Objects (objects/panel.js drawLod: Generate 2 levels at ~50 % and ~20 %, preview buttons, a screen size
   each, Generate again, Remove); the entry keeps `lod: { thresholds, levels: [{ file, triangles, vertices }] }` with
   lod1.glb, lod2.glb… beside object.glb (objects/lod.js). How a level was made is not kept, a level cannot be edited,

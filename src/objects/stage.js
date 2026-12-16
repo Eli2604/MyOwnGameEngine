@@ -177,7 +177,7 @@ export function mountObjects(root, opts = {}) {
     const key = `${D.entry.id}:${D.entry.rev}:${level}`;
     if (lodKey !== key) {
       try {
-        const m = await loadLodMesh(store, D.entry, level, { placed: true });
+        const m = await loadLodMesh(panel.store, D.entry, level, { placed: true });
         if (panel?.previewLevel?.() !== level) return;
         lodMesh = m;
         lodKey = key;

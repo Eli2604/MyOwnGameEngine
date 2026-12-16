@@ -9518,7 +9518,7 @@ items, not yet on the files).
 ## Phase GS — P0 objects: parts and species (`p0Objects`)
 
 Branch `p0Objects`; P0 items of the [features plan](features-plan.md): FEAT-181 (a model split into parts to prepare it
-for rigging) done, FEAT-199 (levels of detail defined up front) and FEAT-180 (animal species as presets of the real
+for rigging) done, FEAT-199 (levels of detail defined up front) done, and FEAT-180 (animal species as presets of the real
 groom) after it.
 
 - **FEAT-181: from an object to a rigged item to a group** (objects/rigPrep.js, pure; the Objects outliner's Pieces
@@ -9559,7 +9559,37 @@ groom) after it.
   47 pivots, 12 cloth, 9 lines, 13 IK chains), the three files kept and listed in the Rig, a scene (dunes) loaded;
   no page errors.
 
+- **FEAT-199: levels of detail defined up front** (objects/lod.js, objects/lodMake.js, objects/library.js; the
+  Objects outliner's **Levels** and the LOD tab). Each level keeps its recipe in the entry and the file: `method`
+  (`LOD_METHODS`: decimate { ratio of the level it is made from }, quad remesh { faces }, voxel remesh { voxel } —
+  none given: about 40 % of the faces it is made from —, billboard { planes: crossed cards }, hand-made, an imported
+  file), `params`, `from`, `drop` (connected bits under this share of its size dropped), `materials` (at most this many,
+  the rest merged into the nearest in colour), `locked`, `stale`; an older entry reads as decimate at its old ratios
+  (`normalizeLodSpec`). `saveLod` makes the levels by their recipes, `remakeLod` after an edit of the full mesh (the
+  unlocked made again, the locked kept and marked stale: the panel's `invalidateLod` no longer drops them; the remake
+  runs a moment after the save, not while it is being changed), `saveLevelMesh` a level edited by hand (locked),
+  `importLevelFile` one from a file, `setLevelRecipe` one recipe changed. The outliner's Levels node: LOD 0 (full),
+  LOD 1, …, each its faces, method, screen size, an eye (shown on the stage) and a lock; picked, a level is the mesh
+  being edited (its own undo; saved to its file). The LOD tab: method, source, parameters, dropped bits, materials,
+  lock, screen size, Edit it, Import a file…, + Level, Make again. The library objects' levels are code
+  (objects/exampleLevels.js): the oak and the poplar (decimate 40 %, then 30 % of that with bits dropped and four
+  materials, then cards) and the village house (two decimated levels); `node scripts/codeObjects.mjs --check` checks
+  their files. **Size**: the three add 1.1 MB; DEFAULT_LEVELS for all 285 example objects would add about 33 MB to
+  their 74 MB of full meshes (the giant spider 2.0 MB, the motorcycle 1.7 MB), so they are listed a few at a time; the
+  ten Poly Haven scans cannot be made in node (their textures need a browser). Fixed on the way: the stage's LOD
+  preview read an undefined `store` (no level was ever shown). Nothing of it runs each frame.
+- Tests: test/lodRecipes.test.js (old entries and the recipes' limits; the makers: bits dropped, materials merged, a
+  billboard; saveLod by recipes, remakeLod after the full mesh grew: the unlocked follow it, the locked one stale and
+  its file kept, unlocked again, a voxel recipe; a level by hand and from a .glb; the panel: the Levels node, a level
+  edited as the mesh and saved as hand-made, the full mesh's edit remaking LOD 2 and marking LOD 1 stale, a recipe
+  changed in the LOD tab, + Level). objectLod, lod, objectsPanel, objects, materials green. In Chrome
+  (ropes-work/p0obj-lod.mjs): the oak's four levels listed, the billboard shown by the eye, LOD 1 edited as the mesh
+  and back, LOD 2 made a voxel remesh (1 000 faces), LOD 1 locked, the full mesh stretched: LOD 2 and 3 made again,
+  LOD 1 stale, in 3.4 s with the save; a scene (dunes) loaded; no page errors.
+
 **Left**: the parts' rig is data the drivers do not play yet (the cloth and line parts are not handed to the cloth
 and rope solvers, a placed object's pieces are not moved by its pose: GR's left renderer); a fruit found by shape
 on a merged mesh (the palm has none; a fruit is a piece said to hang); the fronds of a fused crown are sectors, not
-each frond; a pirate taken through it (the cases are tested by name, the pirate model is FEAT-198's).
+each frond; a pirate taken through it (the cases are tested by name, the pirate model is FEAT-198's). FEAT-199: the
+billboard is plain coloured cards, not a baked impostor picture; the rest of the library's objects have no levels
+yet (their size, above); FEAT-199 (e), the same levels for FEAT-197's detail and FEAT-198's small gear.

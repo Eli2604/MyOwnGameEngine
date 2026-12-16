@@ -1293,10 +1293,13 @@
   {
    "id": "example-tree-poplar",
    "name": "Lombardy poplar",
-   "rev": 1,
-   "savedAt": "2026-12-16T11:52:10.059Z",
+   "rev": 2,
+   "savedAt": "2026-12-16T21:54:32.525Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb",
+    "lod3.glb"
    ]
   },
   {
@@ -1464,10 +1467,13 @@
   {
    "id": "example-tree-oak",
    "name": "Oak",
-   "rev": 1,
-   "savedAt": "2026-12-16T11:52:10.020Z",
+   "rev": 2,
+   "savedAt": "2026-12-16T21:54:32.489Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb",
+    "lod3.glb"
    ]
   },
   {
@@ -2419,10 +2425,12 @@
   {
    "id": "example-village-house",
    "name": "Village house (stone, two storeys)",
-   "rev": 1,
-   "savedAt": "2026-12-16T10:47:01.364Z",
+   "rev": 2,
+   "savedAt": "2026-12-16T21:54:32.430Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {

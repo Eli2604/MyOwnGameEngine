@@ -14,6 +14,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 715076
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 315656
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 113328
   }
  ],
  "main": "object.glb",
@@ -1208,7 +1218,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "building",
  "motion": {
   "model": "rigid",
@@ -1819,6 +1829,40 @@
    "linkedPart": "Sill"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 5100,
+    "vertices": 3549,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 1506,
+    "vertices": 1603,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-wall",
@@ -2525,5 +2569,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T10:47:01.364Z"
+ "savedAt": "2026-12-16T21:54:32.430Z"
 }

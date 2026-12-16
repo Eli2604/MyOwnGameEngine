@@ -3,7 +3,17 @@
  * and the screen-size thresholds where the world renderer switches between them.
  *
  *   entry.lod = { thresholds: [px1, px2, …],       // below px1 level 1, below px2 level 2, …
- *                 levels: [{ file, triangles, vertices }, …] }  // simplified files (lod1.glb, …)
+ *                 levels: [{ file, triangles, vertices,         // simplified files (lod1.glb, …)
+ *                            method, params, from, locked, stale, drop, materials }, …] }
+ *
+ * Each level says how it is made, so it is made again the same way (FEAT-199, PLAN3 GS): its `method`
+ * (LOD_METHODS: decimate, quad remesh, voxel remesh — PLAN3 GQ —, a hand-made mesh, an imported file, a
+ * billboard) and its `params` (decimate { ratio } of the level it is made from; quad { faces }; voxel { voxel m } (none: about 40 %
+ * of the faces it is made from); billboard { planes }), `from` (the level it is made from: 0 the full mesh), `drop` (small pieces dropped:
+ * a connected part smaller than this share of the object's size), `materials` (at most this many, the rest
+ * merged into the nearest in colour; 0: all kept), `locked` (not made again when the full mesh changes: a
+ * hand-made or imported level, or one fixed by hand) and `stale` (locked, and the full mesh changed since).
+ * An entry of before (no method) reads as decimate at the ratios it was made with.
  *
  * Level 0 is the object's full mesh (its main file). The thresholds follow render/lod.js pickLevel:
  * largest first, measured in pixels on the screen. Collision, hit zones, pieces and rig stay those
@@ -20,6 +30,40 @@ export const LOD_MAX_LEVELS = 4;
 export const DEFAULT_LOD_THRESHOLDS = [90, 30, 10, 3];
 export const LOD_RATIOS = [0.5, 0.2, 0.08, 0.03];
 
+/** How a level is made (FEAT-199). made: made from another level by code (remade when the full mesh changes). */
+export const LOD_METHODS = {
+  decimate: { label: 'Decimate (fewer faces, uv kept)', made: true },
+  quad: { label: 'Quad remesh', made: true },
+  voxel: { label: 'Voxel remesh (closed)', made: true },
+  billboard: { label: 'Billboard (crossed cards, the farthest)', made: true },
+  hand: { label: 'Hand-made (edited here)', made: false },
+  import: { label: 'An imported file', made: false },
+};
+export const LOD_METHOD_KEYS = Object.keys(LOD_METHODS);
+const num = (v, d, lo, hi) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : d);
+/** A level's method parameters cleaned (k: its index, 0-based; its default ratio the old fixed ones'). */
+export function lodParams(method, p = {}, k = 0) {
+  const P = p && typeof p === 'object' ? p : {};
+  if (method === 'decimate') return { ratio: Math.round(num(P.ratio, LOD_RATIOS[k] / (k ? LOD_RATIOS[k - 1] : 1), 0.01, 1) * 1000) / 1000 };
+  // (none given: about 40 % of the faces of the level it is made from, lodMake.js; so it follows its size)
+  if (method === 'quad') return { faces: P.faces == null || P.faces === '' ? null : Math.round(num(P.faces, 1000, 8, 200000)) };
+  if (method === 'voxel') return { voxel: P.voxel == null || P.voxel === '' ? null : num(P.voxel, 0.05, 0.001, 10) };
+  if (method === 'billboard') return { planes: Math.round(num(P.planes, 2, 1, 4)) };
+  return {};
+}
+/** One level's recipe cleaned (what saveLod makes it from): { method, params, from, locked, drop, materials }. */
+export function normalizeLodSpec(q = {}, k = 0) {
+  const method = LOD_METHODS[q?.method] ? q.method : 'decimate';
+  return {
+    method,
+    params: lodParams(method, q?.params, k),
+    from: Math.round(num(q?.from, k, 0, k)),
+    locked: LOD_METHODS[method].made ? !!q?.locked : true,
+    drop: num(q?.drop, 0, 0, 0.5),
+    materials: Math.round(num(q?.materials, 0, 0, 64)),
+  };
+}
+
 /** A clean LOD description ({ thresholds, levels }) or null. */
 export function normalizeLod(l) {
   if (!l || typeof l !== 'object' || !Array.isArray(l.levels)) return null;
@@ -29,7 +73,8 @@ export function normalizeLod(l) {
     if (!file) continue;
     const triangles = Number.isFinite(+q.triangles) ? Math.max(0, Math.round(+q.triangles)) : 0;
     const vertices = Number.isFinite(+q.vertices) ? Math.max(0, Math.round(+q.vertices)) : 0;
-    levels.push({ file, triangles, vertices });
+    const S = normalizeLodSpec(q, levels.length);
+    levels.push({ file, triangles, vertices, ...S, ...(S.locked && q.stale ? { stale: true } : {}) });
   }
   if (!levels.length) return null;
   const src = Array.isArray(l.thresholds) ? l.thresholds : [];
