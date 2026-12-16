@@ -25,6 +25,7 @@ import { modelStore } from './modelStore.js';
 import { MODELS, defaultParams } from '../models/index.js';
 import { insideFn } from '../models/voxelizer.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
+import { matUnique } from '../render/materials.js';
 import { searchLibrary, PART_MATERIALS, COLLISION_MODES, UP_AXES, normalizeEntry, shapeCells } from '../models/modelLibrary.js';
 import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTRA_EXT } from '../models/meshTools.js';
 import { importedParams } from '../models/imported.js';
@@ -107,7 +108,7 @@ export function voxelPreview(type) {
       return X < 0 || Y < 0 || Z < 0 || X >= n[0] || Y >= n[1] || Z >= n[2] || !cells.has(X + n[0] * (Y + n[1] * Z));
     });
   });
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(h, h, h), new THREE.MeshStandardMaterial({ roughness: 0.85 }), shown.length);
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(h, h, h), matUnique('plasticMatte', { color: 0xffffff, rough: 0.85, vary: 0, rain: 0, settle: 0 }), shown.length);
   const m4 = new THREE.Matrix4();
   const c = new THREE.Color();
   shown.forEach(([k, col], i) => {

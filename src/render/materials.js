@@ -32,6 +32,9 @@ import { SETTLE_UNIFORMS, SETTLE_GLSL } from './settleCover.js';
  *                (paint: the metal; wood: paler wood; steel: brighter bare steel)
  *   vary         the colour and roughness wandering over the surface (default the kind's)
  *   emissive, emissiveIntensity
+ *   sheen        0..1: a cloth's soft rim at grazing angles (wool, velvet, satin: MeshPhysicalMaterial's sheen, the
+ *                Charlie lobe; its colour the albedo's square root, as a dyed fibre's), sheenRough its roughness
+ *                (default 0.6); untextured only (a garment's own weave: operator/clothFigure.js clothMaterial)
  *   maps         false: never the PBR library's textures (the tier decides otherwise)
  *   scale        the texture's size (× the layer's tile)
  *   side, transparent, opacity, depthWrite, flatShading, vertexColors, map, alphaTest, envMapIntensity,
@@ -247,7 +250,7 @@ export function physicalAlbedo(c, metal) {
 }
 
 // the options handled here; any other is a MeshStandardMaterial field passed on
-const OWN = new Set(['color', 'rough', 'roughness', 'metal', 'metalness', 'wet', 'rain', 'settle', 'dirt', 'wear', 'vary', 'maps', 'scale', 'emissive', 'emissiveIntensity', 'side', 'transparent', 'opacity', 'depthWrite', 'name']);
+const OWN = new Set(['color', 'rough', 'roughness', 'metal', 'metalness', 'wet', 'rain', 'settle', 'dirt', 'wear', 'vary', 'maps', 'scale', 'emissive', 'emissiveIntensity', 'side', 'transparent', 'opacity', 'depthWrite', 'name', 'sheen', 'sheenRough']);
 const keyVal = (v) => (v == null ? '' : v.isTexture ? `T${v.uuid}` : v.isColor ? v.getHexString() : typeof v === 'object' ? JSON.stringify(v) : String(v));
 const CACHE = new Map();
 const STATS = { made: 0, shared: 0, hits: 0, unique: 0, kinds: {} };
@@ -277,13 +280,15 @@ function resolve(kind, o) {
     wear: o.wear ?? 0,
     vary: o.vary ?? (textured ? 0 : k.vary),
     scale: o.scale ?? 1,
+    sheen: textured ? 0 : Math.max(0, Math.min(1, o.sheen ?? 0)),
+    sheenRough: Math.max(0.05, Math.min(1, o.sheenRough ?? 0.6)),
     emissive: o.emissive != null ? new THREE.Color(o.emissive) : null,
     emissiveIntensity: o.emissiveIntensity ?? 1,
   };
 }
 
 function keyOf(r) {
-  const parts = [r.kind, r.color.getHexString(), r.rough.toFixed(3), (+r.metal).toFixed(3), r.transparent ? 1 : 0, r.opacity.toFixed(3), r.side, r.depthWrite ? 1 : 0, r.wet.toFixed(2), r.rain.toFixed(2), r.settle.toFixed(2), r.dirt.toFixed(2), r.wear.toFixed(2), r.vary.toFixed(2), r.scale.toFixed(3), r.textured ? 1 : 0, r.emissive ? r.emissive.getHexString() : '', r.emissive ? r.emissiveIntensity.toFixed(3) : ''];
+  const parts = [r.kind, r.color.getHexString(), r.rough.toFixed(3), (+r.metal).toFixed(3), r.transparent ? 1 : 0, r.opacity.toFixed(3), r.side, r.depthWrite ? 1 : 0, r.wet.toFixed(2), r.rain.toFixed(2), r.settle.toFixed(2), r.dirt.toFixed(2), r.wear.toFixed(2), r.vary.toFixed(2), r.scale.toFixed(3), r.textured ? 1 : 0, r.emissive ? r.emissive.getHexString() : '', r.emissive ? r.emissiveIntensity.toFixed(3) : '', r.sheen ? `s${r.sheen.toFixed(2)}/${r.sheenRough.toFixed(2)}` : ''];
   for (const f of Object.keys(r.extra).sort()) parts.push(`${f}=${keyVal(r.extra[f])}`);
   return parts.join('|');
 }
@@ -298,8 +303,14 @@ function build(r) {
     const lin = (x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
     const tint = new THREE.Color(Math.min(3, r.color.r / lin(base[0])), Math.min(3, r.color.g / lin(base[1])), Math.min(3, r.color.b / lin(base[2])));
     m = pbrMaterial(k.layer, { color: tint, roughness: r.rough / k.lr, metalness: r.metal, space: 'scaled', scale: r.scale, dirt: 0.3 + r.dirt, moss: 0, decal: 0, side: r.side });
-  } else if (k.physical) {
+  } else if (k.physical || r.sheen > 0) {
     m = new THREE.MeshPhysicalMaterial({ color: r.color, roughness: r.rough, metalness: r.metal, ...k.physical });
+    if (r.sheen > 0) {
+      // (the fibres' soft rim, tinted as a dyed fibre's: the albedo's square root)
+      m.sheen = r.sheen;
+      m.sheenColor.setRGB(Math.sqrt(r.color.r), Math.sqrt(r.color.g), Math.sqrt(r.color.b));
+      m.sheenRoughness = r.sheenRough;
+    }
   } else {
     m = new THREE.MeshStandardMaterial({ color: r.color, roughness: r.rough, metalness: r.metal });
   }
