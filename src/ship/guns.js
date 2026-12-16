@@ -1,4 +1,6 @@
 import { stepProjectile, sphereCd } from '../sim/projectiles.js';
+import { resolveImpact, V_REF } from '../sim/ballistics.js';
+import { simRandom } from '../sim/rng.js';
 /**
  * The frigate's guns (src/ship/frigateLayout.js guns): 26 eighteen-pounders on the gun deck, ten
  * eight-pounders on the quarterdeck and forecastle, each on its truck carriage, held to the side
@@ -304,15 +306,19 @@ export function stepBall(b, dt, { water, hit = null, strike = null, seg = 8 }, e
       const graze = Math.atan2(-b.v[1], vh);
       const speed = Math.hypot(vh, b.v[1]);
       b.path.push(at.slice());
-      if (graze < (7 * Math.PI) / 180 && speed > 90) {
-        // it skips: off the water at much its angle, slower
+      // (the engine's impact on water, sim/ballistics.js resolveImpact class water: a ball grazing
+      // the sea under its critical angle skips off it, slower, at much its angle; steeper it goes in.
+      // A heavy ball's critical angle stays the water's own as it slows (a bullet's grows: asked at
+      // the reference speed), and a spent one (under ~90 m/s) goes in)
+      const E = 0.5 * b.m * speed * speed;
+      const vr = Math.max(speed, V_REF);
+      const R = speed > 90 ? resolveImpact({ cls: 'water', d: [b.v[0] / speed, b.v[1] / speed, b.v[2] / speed], n: [0, 1, 0], v: vr, E, rand: b.rand ?? simRandom }) : null;
+      if (R?.outcome === 'ricochet') {
         b.p = at;
         b.p[1] = wy + 0.05;
-        b.v[1] = -b.v[1] * 0.5;
-        b.v[0] *= 0.7;
-        b.v[2] *= 0.7;
+        for (let k = 0; k < 3; k++) b.v[k] = (R.dir[k] * R.v * speed) / vr;
         b.bounces++;
-        ev.push({ kind: 'ricochet', p: at, v: speed, graze, E: 0.5 * b.m * speed * speed });
+        ev.push({ kind: 'ricochet', p: at, v: speed, graze, E });
       } else {
         b.p = at;
         b.done = true;

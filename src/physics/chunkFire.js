@@ -20,10 +20,30 @@
  *
  * Everything stays in the body's state (B.s), so the restamp when it lands puts it back into the
  * grid as it is now: still burning, with the fuel it has left.
+ *
+ * Any set of voxels off the grid is such a chunk (ENG-130): a ship's hull stashed while she is
+ * under way (src/ship/frigateWorld.js) is stepped by the same laws, with these optional fields on
+ * the chunk c in place of a rigid body's:
+ *  - c.place(k, out): voxel k's centre in the world now (default: the body's pose, B.local);
+ *  - c.speed: the air's speed past it, m/s (default: the body's);
+ *  - c.active: a Set of the voxels worth stepping (the rest are skipped): a neighbour heated joins
+ *    it, one back at the air's temperature leaves it (a big hull: only its fire is stepped);
+ *  - c.gone: per voxel, 1 when it is no longer there (shot away: an open face for its neighbours);
+ *  - c.wet(k, p): true when it is under the water (quenched: at the air's temperature, out);
+ *  - c.toAir === false: its heat and smoke are not put into the grid's air (the caller places
+ *    them, e.g. as a heater over the returned middle of the fire, mid);
+ *  - c.skin === 'grid': each voxel's surface node as the grid's solid pass has it (sim/simulation.js
+ *    skinShare: a few mm under each open face) instead of a third of the voxel: a big timber's
+ *    face heats, lights and cools as the grid's does;
+ *  - c.flameFlux: W/m² a burning voxel's flames put on each open face of its neighbours (up to
+ *    two of them: a wall fire's ~20–30 kW/m², the flames licking along a hull's planking) in place
+ *    of the default, 3 % of its heat to each neighbour (a tumbling brand's flames trail behind it);
+ *  - B.s.hrr: when present, each voxel's heat release (W) is written there.
  */
 import { MATERIALS, cpAt } from '../sim/materials.js';
 
 import { F_BURNING } from '../sim/world.js';
+import { skinShare } from '../sim/simulation.js';
 const RAD_FRACTION = 0.3; // (as sim/simulation.js)
 
 /** The chunk's neighbour table (6 per voxel, -1: none) and exposed faces, from its body-frame voxel centres. */
@@ -62,32 +82,55 @@ export function stepChunkFire(sim, c, dt) {
   const nbr = c.nbr ?? chunkTopology(c);
   const share = sim.airShare ?? 1;
   const Tamb = w.ambient ?? 15;
-  const speed = Math.hypot(body.vel[0], body.vel[1], body.vel[2]);
+  const speed = c.speed ?? Math.hypot(body.vel[0], body.vel[1], body.vel[2]);
+  const hotSet = c.active instanceof Set ? c.active : null, goneOf = c.gone ?? null, toAir = c.toAir !== false;
+  const hrrOut = S.hrr ?? null;
+  const mid = [0, 0, 0];
+  const joined = hotSet ? [] : null;
+  const thin = c.skin === 'grid', flux = c.flameFlux ?? 0;
+  // (a voxel's surface node: a third of it, or the grid's skin under its open faces)
+  const skinC = (j, M, Cv, ex) => (thin ? Cv * (skinShare(M, S.flags[j], ex, S.dens[j] || 1, h) || 1) : Cv * 0.3);
+  const list = hotSet ? [...hotSet] : null;
+  const count = list ? list.length : n;
   // the rush of air past a flying brand feeds it (forced convection: ~√ of the speed), up to 2.5×
   const windO2 = Math.min(2.5, 1 + 0.35 * Math.sqrt(speed));
   // forced-convection film coefficient for cooling (W/m²K)
   const hc = 10 + 6 * Math.sqrt(speed);
   const p = [0, 0, 0], l = [0, 0, 0];
   let burning = 0, Q = 0, used = 0, gone = 0;
-  for (let k = 0; k < n; k++) {
+  const empty = (j) => j < 0 || !S.mat[j] || (goneOf !== null && goneOf[j] > 0);
+  for (let e = 0; e < count; e++) {
+    const k = list ? list[e] : e;
     const m = S.mat[k];
-    if (!m) continue;
+    if (!m || (goneOf !== null && goneOf[k] > 0)) {
+      if (hotSet) hotSet.delete(k);
+      continue;
+    }
     const M = MATERIALS[m];
     let f = S.flags[k];
     let ex = 0;
-    for (let q = 0; q < 6; q++) {
-      const j = nbr[6 * k + q];
-      if (j < 0 || !S.mat[j]) ex++;
-    }
+    for (let q = 0; q < 6; q++) if (empty(nbr[6 * k + q])) ex++;
     if (ex === 0) continue; // (inside the chunk: nothing reaches it)
     let Ts = S.skin[k], T = S.temp[k];
     const hot = f & F_BURNING || Ts > 60 || T > 60;
-    if (!hot && !(M.combustible && Ts >= M.ignitionTemp)) continue;
+    // (a listed voxel only just over the air's temperature still cools: the list is what is stepped)
+    if (!hot && !(M.combustible && Ts >= M.ignitionTemp) && !hotSet) continue;
     // where it is: its air cell
-    l[0] = B.local[3 * k];
-    l[1] = B.local[3 * k + 1];
-    l[2] = B.local[3 * k + 2];
-    body.shapeToWorld(l, p);
+    if (c.place) c.place(k, p);
+    else {
+      l[0] = B.local[3 * k];
+      l[1] = B.local[3 * k + 1];
+      l[2] = B.local[3 * k + 2];
+      body.shapeToWorld(l, p);
+    }
+    if (c.wet && c.wet(k, p)) {
+      // (under the water: quenched)
+      S.skin[k] = S.temp[k] = Tamb;
+      S.flags[k] = f & ~F_BURNING;
+      if (hrrOut) hrrOut[k] = 0;
+      if (hotSet) hotSet.delete(k);
+      continue;
+    }
     const ax = Math.floor(p[0] / w.ah), ay = Math.floor(p[1] / w.ah), az = Math.floor(p[2] / w.ah);
     const a = ax >= 0 && ay >= 0 && az >= 0 && ax < w.anx && ay < w.any && az < w.anz ? w.airIdx(ax, ay, az) : -1;
     const Tair = a >= 0 ? w.airT[a] : Tamb;
@@ -114,10 +157,10 @@ export function stepChunkFire(sim, c, dt) {
           q = (dm * M.heatOfCombustion) / Math.max(dt, 1e-6);
           // the surface held at burning temperature by its own flame
           const cap = M.maxBurnTemp ?? 900;
-          if (Ts < cap) Ts = Math.min(cap, Ts + (q * (M.selfHeating ?? 0.1) * dt) / Math.max(1e-6, Cvox * 0.3));
-          const toAir = q * (1 - (M.selfHeating ?? 0.1) - RAD_FRACTION);
-          if (a >= 0) {
-            w.airQ[a] += toAir * share;
+          if (Ts < cap) Ts = Math.min(cap, Ts + (q * (M.selfHeating ?? 0.1) * dt) / Math.max(1e-6, skinC(k, M, Cvox, ex)));
+          const heatToAir = q * (1 - (M.selfHeating ?? 0.1) - RAD_FRACTION);
+          if (a >= 0 && toAir) {
+            w.airQ[a] += heatToAir * share;
             w.radSrc[a] += q * RAD_FRACTION * share;
             w.flameAcc[a] += q * share;
             const Hc = M.heatOfCombustion || 1;
@@ -136,15 +179,23 @@ export function stepChunkFire(sim, c, dt) {
           const ch = 0.35 + 0.65 * (1 - S.fuel[k]);
           if (S.char[k] < ch) S.char[k] = ch;
           // its neighbours on the chunk heat up (and catch)
-          for (let e = 0; e < 6; e++) {
-            const j = nbr[6 * k + e];
-            if (j < 0 || !S.mat[j]) continue;
+          for (let e2 = 0; e2 < 6; e2++) {
+            const j = nbr[6 * k + e2];
+            if (empty(j)) continue;
             const N = MATERIALS[S.mat[j]];
-            const Cj = N.density * (S.dens[j] || 1) * V * cpAt(S.mat[j], S.skin[j]) * 0.3;
-            S.skin[j] = Math.min(Math.max(S.skin[j], Ts), S.skin[j] + (q * 0.03 * dt) / Math.max(1e-6, Cj));
+            let exj = 0;
+            if (thin || flux) for (let f2 = 0; f2 < 6; f2++) if (empty(nbr[6 * j + f2])) exj++;
+            const Cj = skinC(j, N, N.density * (S.dens[j] || 1) * V * cpAt(S.mat[j], S.skin[j]), Math.max(1, exj));
+            const gain = flux ? flux * h * h * Math.min(2, exj) : q * 0.03;
+            S.skin[j] = Math.min(Math.max(S.skin[j], Ts), S.skin[j] + (gain * dt) / Math.max(1e-6, Cj));
+            if (joined && !hotSet.has(j)) joined.push(j);
           }
           burning++;
           Q += q;
+          mid[0] += p[0];
+          mid[1] += p[1];
+          mid[2] += p[2];
+          if (hrrOut) hrrOut[k] = q;
           if (S.fuel[k] <= 1e-6) {
             // burnt out: its residue, or gone
             if (M.residueId) {
@@ -166,15 +217,22 @@ export function stepChunkFire(sim, c, dt) {
       // cooling towards the air it flies through (convection; radiation when hot)
       const sig = 5.67e-8 * (M.emissivity ?? 0.9);
       const loss = (hc * (Ts - Tair) + sig * ((Ts + 273) ** 4 - (Tair + 273) ** 4)) * A * dt;
-      const dT = loss / Math.max(1e-6, Cvox * 0.3);
+      const dT = loss / Math.max(1e-6, skinC(k, M, Cvox, ex));
       Ts -= Math.abs(dT) > Math.abs(Ts - Tair) ? Ts - Tair : dT;
-      if (a >= 0) w.airQ[a] += (loss / Math.max(dt, 1e-6)) * share; // (the heat it gives off warms the air there)
+      if (a >= 0 && toAir) w.airQ[a] += (loss / Math.max(dt, 1e-6)) * share; // (the heat it gives off warms the air there)
       T += (Ts - T) * Math.min(1, dt * 0.5);
+      if (hrrOut) hrrOut[k] = 0;
+      if (hotSet && Math.abs(Ts - Tair) < 1 && Math.abs(T - Tair) < 1) {
+        Ts = T = Tair;
+        hotSet.delete(k);
+      }
     } else T += (Ts - T) * Math.min(1, dt * 0.3);
     S.skin[k] = Ts;
     S.temp[k] = T;
     S.flags[k] = f;
   }
+  if (joined) for (const j of joined) hotSet.add(j);
   if (gone) w.geomVersion++;
-  return { burning, q: Q, fuelUsed: used };
+  if (burning) for (let i = 0; i < 3; i++) mid[i] /= burning;
+  return { burning, q: Q, fuelUsed: used, mid };
 }

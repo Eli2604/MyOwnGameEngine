@@ -1,0 +1,97 @@
+// The ship on the engine (docs/plans/engine-plan.md "The ship on the engine", ENG-130 … ENG-134,
+// PLAN3 phase GN): the ship's cases done by the engine's general laws, each proved here on the
+// engine itself (no ship code where it can be helped).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAT } from '../src/sim/materials.js';
+import { F_BURNING } from '../src/sim/world.js';
+import { stepChunkFire } from '../src/physics/chunkFire.js';
+import { penetrator, PEN_OPEN, PEN_STOP } from '../src/sim/tankGun.js';
+import { resolveImpact } from '../src/sim/ballistics.js';
+
+/* ------------------------------------------------------------------ ENG-130 */
+
+/** A wall of oak voxels off the grid (a ship's side stashed under way): n long, 4 high, one thick. */
+function oakWall(n, h = 0.25, y0 = -0.5) {
+  const N = n * 4;
+  const s = { mat: new Uint8Array(N).fill(MAT.oak), flags: new Uint8Array(N), skin: new Float32Array(N).fill(15), temp: new Float32Array(N).fill(15), fuel: new Float32Array(N).fill(1), moist: new Float32Array(N).fill(0.1), char: new Float32Array(N), dens: new Float32Array(N).fill(1), hrr: new Float32Array(N) };
+  const at = (k) => [(k % n) * h, y0 + Math.floor(k / n) * h, 0];
+  const nbr = new Int32Array(6 * N).fill(-1);
+  for (let k = 0; k < N; k++) {
+    const x = k % n, y = Math.floor(k / n);
+    if (x + 1 < n) nbr[6 * k] = k + 1;
+    if (x > 0) nbr[6 * k + 1] = k - 1;
+    if (y + 1 < 4) nbr[6 * k + 2] = k + n;
+    if (y > 0) nbr[6 * k + 3] = k - n;
+  }
+  const c = {
+    B: { n: N, s }, h, nbr, active: new Set(), gone: new Uint8Array(N), toAir: false, skin: 'grid', flameFlux: 25e3, speed: 2,
+    place: (k, out) => ((out[0] = at(k)[0]), (out[1] = at(k)[1]), (out[2] = 0), out),
+    wet: (k, p) => p[1] < 0,
+  };
+  const sim = { world: { ambient: 15, ah: 1, anx: 0, any: 0, anz: 0, geomVersion: 0 } };
+  return { c, s, sim, n, N };
+}
+
+test('ENG-130: a fire on voxels off the grid (a hull under way) is the engine’s chunk fire: it spreads along the timbers, the sea quenches what is under it, a hot voxel out of reach of the flames cools', () => {
+  const { c, s, sim, n } = oakWall(12);
+  // (lit in the middle of its second row from the top, over the water)
+  const k0 = 2 * n + 6;
+  s.skin[k0] = s.temp[k0] = 420;
+  c.active.add(k0);
+  let peak = 0, mid = null;
+  for (let t = 0; t < 120; t += 0.2) {
+    const r = stepChunkFire(sim, c, 0.2);
+    peak = Math.max(peak, r.burning);
+    if (r.burning) mid = r.mid;
+  }
+  assert.ok(peak >= 3, `${peak} burning at once: it spread`);
+  assert.ok(mid && mid[1] >= 0, 'the middle of the fire, for the heater over it');
+  assert.ok(s.hrr.some((q) => q > 1000), 'its heat release written per voxel');
+  assert.ok(s.char.filter((v) => v > 0.3).length >= 3, 'charred');
+  // the bottom row is under the sea: never alight
+  for (let x = 0; x < n; x++) assert.equal(s.flags[x] & F_BURNING, 0, 'under the waterline: quenched');
+  // a voxel heated short of catching, nothing burning: cools to the air and leaves the active set
+  const { c: c2, s: s2, sim: sim2 } = oakWall(6);
+  s2.skin[20] = s2.temp[20] = 200;
+  c2.active.add(20);
+  for (let t = 0; t < 600; t += 1) stepChunkFire(sim2, c2, 1);
+  assert.ok(s2.temp[20] < 60 && !(s2.flags[20] & F_BURNING), `cooled to ${s2.temp[20].toFixed(0)} °C`);
+  // a voxel shot away (gone) is an open face for its neighbours, and is not stepped
+  c2.gone[21] = 1;
+  c2.active.add(21);
+  stepChunkFire(sim2, c2, 1);
+  assert.ok(!c2.active.has(21));
+});
+
+test('ENG-130: the energy-budget penetrator: by the cell (round shot: a voxel’s breaking energy each) and per metre (the long rod); through, stopped, or dug in', () => {
+  // a row of cells 0..9 along x, each costing 1e5 J; open past x = 2.5
+  const cellAt = (q) => (q[0] < 0 || q[0] > 5 ? PEN_STOP : q[0] < 2.5 ? Math.floor(q[0] / 0.25) : PEN_OPEN);
+  const broke = [];
+  const R = penetrator({ p: [0, 0, 0], d: [1, 0, 0], budget: 1.25e6, step: 0.08, cellAt, cost: () => 1e5, onBreak: (i) => broke.push(i) });
+  assert.equal(R.out, true, 'through the ten cells');
+  assert.equal(R.broken.length, 10);
+  assert.deepEqual(broke, R.broken);
+  assert.ok(Math.abs(R.left - 2.5e5) < 1, 'what it has left');
+  const S = penetrator({ p: [0, 0, 0], d: [1, 0, 0], budget: 4.5e5, step: 0.08, cellAt, cost: () => 1e5 });
+  assert.equal(S.out, false);
+  assert.equal(S.broken.length, 4);
+  assert.equal(S.stopped, 4, 'stopped in the fifth');
+  // per metre: 1 budget per metre of the way, 2 m of it → stopped at ~2 m
+  const P = penetrator({ p: [0, 0, 0], d: [1, 0, 0], budget: 2, step: 0.05, perMetre: true, cellAt, cost: () => 1 });
+  assert.equal(P.out, false);
+  assert.ok(Math.abs(P.at[0] - 2) < 0.1, `${P.at[0].toFixed(2)} m in`);
+  // the ground digs it in: PEN_STOP
+  const D = penetrator({ p: [0, 0, 0], d: [1, 0, 0], budget: 1e9, step: 0.1, maxLen: 20, cellAt: (q) => (q[0] > 1 ? PEN_STOP : PEN_OPEN), cost: () => 1 });
+  assert.equal(D.out, false);
+  assert.equal(D.stopped, -1);
+});
+
+test('ENG-130: round shot on the sea is the engine’s impact on water (resolveImpact, class water): grazing it skips, steeply it goes in', () => {
+  const d = (deg) => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180), 0];
+  const graze = resolveImpact({ cls: 'water', d: d(3), n: [0, 1, 0], v: 900, E: 6e5, rand: () => 0.5 });
+  assert.equal(graze.outcome, 'ricochet');
+  assert.ok(graze.dir[1] > 0 && graze.v < 900, 'off the water, slower');
+  const steep = resolveImpact({ cls: 'water', d: d(20), n: [0, 1, 0], v: 900, E: 6e5, rand: () => 0.5 });
+  assert.notEqual(steep.outcome, 'ricochet');
+});
