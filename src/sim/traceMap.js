@@ -424,7 +424,9 @@ export class TraceMap {
     const hold = Math.max(this.W[g] * 1.3, this.M[g], this.F[g] * 3);
     if (fl.sand) {
       // sand sticks to what is wet or muddy; off a dry surface most of it bounces
-      this.Sd[g] = Math.min(1, this.Sd[g] + a * (0.08 + 0.92 * clamp01(hold)));
+      // (cloth's weave catches some even dry; skin and glass little)
+      const layer = (g / this.L.NN) | 0;
+      this.Sd[g] = Math.min(1, this.Sd[g] + a * ((layer === 1 ? 0.3 : 0.08) + 0.7 * clamp01(hold)));
       this.touch(g);
       return;
     }
@@ -523,12 +525,15 @@ export class TraceMap {
 
   /** Clean and dry (Reset). */
   clear() {
+    // (only what has something on it marked to be written again: a few hundred texels, not the whole map)
+    const { W, M, Sd, F, St, Ag } = this;
+    if (this.dirtyList) {
+      for (let g = 0; g < this.L.T; g++) if ((W[g] || M[g] || Sd[g] || F[g] || St[g] || Ag[g]) && !this.dirty[g]) (this.dirty[g] = 1), this.dirtyList.push(g);
+    }
     for (const a of [this.W, this.M, this.Sd, this.F, this.St, this.C, this.Ag]) a.fill(0);
     this.Fk.fill(0);
     for (const g of this.act) this.on[g] = 0;
     this.act.length = 0;
-    this.dirty.fill(1);
-    this.dirtyList = null; // (all of it)
     this.drips.length = 0;
     this.version++;
   }
@@ -587,7 +592,7 @@ export class TraceMap {
         // running down: what is more than it holds, towards its link (another texel, another layer, off him)
         // (the weave and the skin not even: a texel holds more or less, by its column most (the runs find channels: streaks))
         const tx = t % L.N, ty = (t / L.N) | 0;
-        const ir = ((Math.imul(tx * 73856093 ^ ((ty >> 3) * 19349663), 2654435761) >>> 0) % 1000) / 1000;
+        const ir = 0.7 * (((Math.imul(tx * 73856093 + 11, 2654435761) >>> 0) % 1000) / 1000) + 0.3 * (((Math.imul(tx * 73856093 ^ (ty * 19349663), 2654435761) >>> 0) % 1000) / 1000);
         const hold = P.hold * (fl.visc < 0.5 ? 1.6 : 1) * (layer === 1 ? 0.45 + 1.1 * ir : 1);
         if (F[g] > hold && fl.visc > 0) {
           const e = (F[g] - hold) * Math.min(1, P.run * fl.visc * h);

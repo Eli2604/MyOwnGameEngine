@@ -176,7 +176,7 @@ void wxSurf(vec3 p,int id,float up){
  // the traces close up (FEAT-197: his map, skin and clothes folded; the glasses' own layer): wet and mud by the texel
  vec4 ta=vec4(0.),tc=vec4(0.);bool hard=id==7||id==5;
  if(uTrOn.x>.5){vec2 tuv=trUV(p,rg);if(hard){ta=trA(tuv,3.);tc=trB(tuv,3.);tc.rgb=pow(tc.rgb*tc.rgb,vec3(2.2));}else trBody(tuv,ta,tc);
-  float tn=.6+.8*vn(p*90.);ta.w=clamp(ta.w*tn,0.,1.);ta.y=clamp(ta.y*tn,0.,1.);
+  float tn=.6+.8*vn(p*90.);ta.w=clamp(ta.w*tn,0.,1.);ta.y=clamp(sqrt(ta.y)*tn,0.,1.);
   if(!hard){W.x=max(W.x,smoothstep(.05,.6,ta.x*tn));W.y=max(W.y,ta.y);}}
  if(W.x+W.y+W.z+W.w+rime+ta.x+ta.z+ta.w+WS.w<=0.)return;
  bool skin=id==1||id==16||id==20;

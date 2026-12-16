@@ -152,10 +152,16 @@ export function stepTraces(fig, dt) {
     T.version = T.map.version;
     T.map.encode(T.data);
     // (only the rows that changed, once the whole has gone up: a run's few rows, not the map's 512 KB at 128)
+    // (two steps before a frame draws: their rows added up; a whole upload waiting stays whole till it has gone up)
     const M = T.map, rows = M.rowList, H = T.N * 4;
-    T.tex.clearUpdateRanges?.();
-    if (T.uploads > 0 && rows.length < H * 0.5 && T.tex.addUpdateRange) for (const r of rows) T.tex.addUpdateRange(r * T.N * 2 * 4, T.N * 2 * 4);
-    T.rowsUp = (T.rowsUp ?? 0) + (T.uploads > 0 && rows.length < H * 0.5 ? rows.length : H);
+    const part = T.uploads > 0 && !T.wholeDue && rows.length < H * 0.5 && !!T.tex.addUpdateRange;
+    if (part) for (const r of rows) T.tex.addUpdateRange(r * T.N * 2 * 4, T.N * 2 * 4);
+    else {
+      T.tex.clearUpdateRanges?.();
+      T.wholeDue = true;
+      T.tex.onUpdate = () => (T.wholeDue = false);
+    }
+    T.rowsUp = (T.rowsUp ?? 0) + (part ? rows.length : H);
     for (const r of rows) M.rows[r] = 0;
     rows.length = 0;
     T.tex.needsUpdate = true;

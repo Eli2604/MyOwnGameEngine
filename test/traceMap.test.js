@@ -151,10 +151,13 @@ test('cost: only the texels with something going on are stepped; a clean map cos
   m.throwFluid(THROWS.wineInFace);
   steps(m, 10);
   assert.ok(m.cost.texels / m.cost.steps < 1500, `per step ${m.cost.texels / m.cost.steps}`);
-  // encode: all once, then only what changed
+  // encode: only what changed (a clear only what had something on it, written clean again)
   const out = new Uint8Array(64 * 2 * 64 * 4 * 4);
+  m.encode(out);
   m.clear();
-  assert.equal(m.encode(out), m.L.T);
+  const nc = m.encode(out);
+  assert.ok(nc > 0 && nc < m.L.T / 4, `cleared: ${nc} of ${m.L.T}`);
+  assert.ok(out.every((x) => x === 0), 'clean');
   m.splat(0, [0, 1.3, 0.15], { fluid: 'water', amount: 1, radius: 0.02 });
   const n = m.encode(out);
   assert.ok(n > 0 && n < 200, `changed only: ${n}`);
