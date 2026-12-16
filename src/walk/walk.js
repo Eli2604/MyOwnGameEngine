@@ -25,6 +25,7 @@ import { FireAudio } from '../sim/fireAudio.js';
 import { F_FALLING } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { toggleDoor, nearestDoor, doorGlassBroken } from '../sim/doors.js';
+import { rigObjectNear, operateRigObject, stepRigObjects } from './rigOperate.js';
 import { initGates, operateGate } from '../sim/gates.js';
 import { drawbridgeNear, useDrawbridge, fountainNear } from '../sim/castleCourt.js';
 import { F_BROKEN } from '../sim/world.js';
@@ -651,6 +652,14 @@ export class Walkthrough {
     const dk = nearestDoor(w, p, bd);
     // (the drawbridge's own doors are worked by its windlass)
     if (dk >= 0 && !w.doors[dk].name?.startsWith('drawbridge')) best = { door: dk };
+    // a placed 📦 object with a rig file (walk/rigOperate.js): operated as its file says (its events: E)
+    const ro = !best && !this.seated ? rigObjectNear(w, [this.pos.x, this.pos.y, this.pos.z]) : null;
+    if (ro) {
+      const r = operateRigObject(w, ro, { key: 'E', agent: { health: this.health, maxHealth: 100 }, keys: [...(this.carriedKeys ?? [])] });
+      if (r.applied?.agent && Number.isFinite(r.applied.agent.health)) this.health = r.applied.agent.health;
+      if (r.ok) this.sound.door?.();
+      return this.say(r.said, 3);
+    }
     if (!best) {
       // a candle within reach: blow it out (light it again with the fire torch, 2)
       const cd = w.heaters.find((ht) => ht.kind === 'candle' && Math.hypot(ht.pos[0] - p[0], ht.pos[1] - p[1], ht.pos[2] - p[2]) < 1.2);
@@ -2748,6 +2757,9 @@ export class Walkthrough {
     if (!this.active) return;
     this.warmOperator(); // (your figure's and hands' program, from the start: warmOperator)
     this.updateWalk(dt);
+    // (the rig objects' animations on: walk/rigOperate.js; nothing when none plays)
+    const rw = this.hooks.getSim?.()?.world;
+    if (rw?.rigObjects?.length) stepRigObjects(rw, dt);
     this.stepFollowCam(dt);
   }
   /**
