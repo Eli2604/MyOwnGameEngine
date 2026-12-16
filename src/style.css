@@ -691,6 +691,13 @@ body[data-mode] #hud {
   flex: none;
   color: var(--muted);
 }
+/* a piece's use for its rig (FEAT-181): a small pick beside its name */
+:is(#outliner, .ed-outliner) .list .row select.use {
+  flex: none;
+  width: 68px;
+  margin: 0 2px;
+  font-size: 11px;
+}
 :is(#outliner, .ed-outliner) .list .row.place button:first-child {
   font-style: italic;
 }

@@ -1,0 +1,159 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "Palm grove",
+ "groups": [
+  {
+   "id": "preset-palm-grove",
+   "name": "Palm grove",
+   "kind": "objects",
+   "notes": "Five palms: the project library’s palm (a photo made 3D by TRELLIS), split in the Objects editor into its trunk and fronds and rigged (palm-tree.rig.json: its trunk a chain that sways, its fronds fluttering from its top).",
+   "side": "neutral",
+   "unit": "Alpha",
+   "members": [
+    {
+     "object": "palm-tree-kjkfv9",
+     "count": 5,
+     "rig": "palm-tree#palmTree",
+     "label": "Palm tree"
+    }
+   ],
+   "formation": {
+    "shape": "herd",
+    "spacing": 1.6,
+    "facing": 0
+   },
+   "behaviour": {
+    "mode": "hold",
+    "tactics": null,
+    "route": [],
+    "order": "loop",
+    "vehicle": "none",
+    "threat": [
+     0,
+     -20
+    ],
+    "flock": {
+     "separation": 1.5,
+     "alignment": 1,
+     "cohesion": 1,
+     "wander": 0.6,
+     "speed": 8
+    },
+    "graze": {
+     "moveOn": 25,
+     "speed": 0.35
+    },
+    "follow": false,
+    "flee": {
+     "on": true,
+     "at": 18,
+     "to": 45
+    },
+    "morale": {
+     "on": true,
+     "start": 0.8,
+     "breakAt": 0.3,
+     "rallyAt": 0.55,
+     "recover": 0.01,
+     "k": {
+      "losses": 0.6,
+      "leaderDown": 0.25,
+      "outnumbered": 0.03,
+      "underFire": 0.04,
+      "blasts": 0.08
+     }
+    },
+    "drill": {
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "skill": null
+    },
+    "layers": [
+     {
+      "type": "hold",
+      "on": true,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "tactics",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "patrol",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "crew",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "flock",
+      "on": false,
+      "params": {
+       "separation": 1.5,
+       "alignment": 1,
+       "cohesion": 1,
+       "wander": 0.6,
+       "speed": 8
+      }
+     },
+     {
+      "type": "graze",
+      "on": false,
+      "params": {
+       "moveOn": 25,
+       "speed": 0.35
+      }
+     },
+     {
+      "type": "follow",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "drill",
+      "on": false,
+      "params": {
+       "after": 3
+      }
+     },
+     {
+      "type": "flee",
+      "on": true,
+      "params": {
+       "at": 18,
+       "to": 45
+      }
+     },
+     {
+      "type": "morale",
+      "on": true,
+      "params": {}
+     }
+    ],
+    "rigs": [],
+    "cues": []
+   },
+   "home": {
+    "shape": "radius",
+    "r": 8
+   }
+  }
+ ]
+}

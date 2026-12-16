@@ -354,7 +354,7 @@ export function mountGroupsPanel(root, o = {}) {
     G.members.forEach((m, i) => {
       const A = m.agent ? (m.agentDef ?? agents().find((a) => a.name === m.agent)) : null;
       if (m.agent && !A) return;
-      const name = m.agent ? m.agent : GROUP_SPECIES[m.species]?.label.replace(/ \(.*/, '') ?? m.species;
+      const name = m.agent ? m.agent : m.object ? `📦 ${m.label ?? m.object}` : GROUP_SPECIES[m.species]?.label.replace(/ \(.*/, '') ?? m.species;
       const kids = [];
       for (let c = 0; c < m.count; c++, k++) {
         const j = k;

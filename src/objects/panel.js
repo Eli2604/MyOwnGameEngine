@@ -62,6 +62,10 @@ import { MATTES } from './generate.js';
 import { WIND_MODES as WIND_LABELS } from './wind.js';
 import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, HIT_EFFECTS, HIT_ZONE_SHAPES, ROLE_DEFAULTS, BODY_TYPES, BODY_TAGS, BODY_DEFAULTS, normalizePhys, normalizeHitZone, roleOfName, physicsTags } from './partPhysics.js';
 import { describeRig } from './rigFit.js';
+import { PART_USES, PART_USE_KEYS, useOfPart } from './partPhysics.js';
+import { separatePiece, separatePlant, prepareRig, standingRigging, rigFileOfObject, describePrep, groupOfRig, USE_MAKES } from './rigPrep.js';
+import { keepRigFile, rigFileText, RIG_FILE_EXT } from '../rig/rigFiles.js';
+import { loadGroups, saveGroups, putGroup } from '../ai/groups.js';
 
 /** The sections, in the bar's order. */
 export const OBJECT_SECTIONS = [
@@ -252,6 +256,46 @@ export function mountObjectsPanel(root, o = {}) {
   /** The second row's face count: the object shown, now (also after a stroke split its faces). */
   function showFaces() {
     readout.textContent = D.mesh ? `${triangleCount(D.mesh).toLocaleString()} faces` : '';
+  }
+  /* ---------------- parts for rigging (FEAT-181: objects/rigPrep.js) ---------------- */
+  function setPieces(pieces, said) {
+    D.entry = normalizeEntry({ ...D.entry, pieces });
+    D.rigPrep = null;
+    touch(true);
+    say(said);
+    draw();
+  }
+  function prepRig() {
+    if (!D.entry || !D.mesh) return null;
+    const prep = prepareRig(D.entry, D.mesh, piecesOf(D.entry, D.mesh));
+    const lines = prep.parts.some((p) => p.use === 'bend' && /mast/i.test(p.name)) ? standingRigging(prep).length : 0;
+    D.rigPrep = prep;
+    say(`Rig prepared: ${describePrep(prep)}${lines ? ` (${lines} shrouds and stays)` : ''}.`);
+    drawList();
+    return prep;
+  }
+  const rigName = () => String(D.entry?.name ?? 'object').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'object';
+  function saveRigFile() {
+    const prep = D.rigPrep?.object === D.entry?.id ? D.rigPrep : prepRig();
+    if (!prep) return null;
+    const file = rigFileOfObject(prep);
+    const name = rigName();
+    const kept = keepRigFile(name, file);
+    o.download?.(`${name}${RIG_FILE_EXT}`, rigFileText(file), 'application/json');
+    D.rigFile = name;
+    say(`Rig file ${name}${RIG_FILE_EXT}: ${describePrep(prep)}${kept ? ', kept in this browser (🎬 Rig events opens it)' : ''}.`);
+    return { name, file };
+  }
+  function makeRigGroup() {
+    const F = D.rigFile ? { name: D.rigFile } : saveRigFile();
+    if (!F) return null;
+    const prep = D.rigPrep;
+    const g = groupOfRig(prep, { file: F.name, rig: Object.keys(rigFileOfObject(prep).rigs)[0], name: `${D.entry.name} group` });
+    const lib = loadGroups();
+    putGroup(lib, g);
+    saveGroups(lib);
+    say(`Group “${g.name}”: ${g.members[0].count} of ${D.entry.name} with its rig, in 👥 Groups.`);
+    return g;
   }
   /** Changed: saved a moment later (or now). */
   function touch(now = false) {
@@ -483,10 +527,26 @@ export function mountObjectsPanel(root, o = {}) {
           } catch (err) {
             say(`Not converted: ${err.message}`);
           }
-        }, 'Convert this piece to an object of the library');
-        row.append(b, toObj);
+        }, 'Convert this piece to an object of the library', 'x');
+        // (what it is for its rig, FEAT-181: rigid, on a pivot, cloth, a line, bends, flutters, hangs, worn, carried)
+        const use = mk('select', 'use');
+        use.dataset.id = 'objPieceUse';
+        use.title = `What this piece is for its rig: ${USE_MAKES[useOfPart(p)]}`;
+        for (const u of PART_USE_KEYS) {
+          const op = mk('option', '', u);
+          op.value = u;
+          op.title = `${PART_USES[u].label} (${PART_USES[u].note})`;
+          if (u === useOfPart(p)) op.selected = true;
+          use.append(op);
+        }
+        use.addEventListener('change', () => setPieces(pieces.map((q, i) => (i === k ? { ...q, rig: { ...(q.rig ?? {}), use: use.value } } : q)), `${p.name}: ${PART_USES[use.value].label.toLowerCase()}.`));
+        const sep = btn('⋔', () => {
+          const r = separatePiece(D.mesh, pieces, k);
+          if (!r.made.length) return say(`${p.name} is one connected part: nothing to separate (pick faces in Edit and give them to a part).`);
+          setPieces(r.pieces, `${p.name} separated into ${r.made.length} parts.`);
+        }, 'Separate this piece into its connected parts (the guns into each gun, the masts into each mast)', 'x', 'objPieceSeparate');
+        row.append(b, use, sep, toObj);
         pieceBox.append(row);
-        void k;
       }
       list.append(pieceBox);
       const pieceTools = mk('div', 'tools');
@@ -498,8 +558,22 @@ export function mountObjectsPanel(root, o = {}) {
           say(`Proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.note})${r.tags.length ? `, tags: ${r.tags.join(', ')}` : ''}.`);
           draw();
         }, 'Propose how it splits into pieces from its parts names, materials and shape', '', 'objPiecePropose'),
+        btn('Separate plant', () => {
+          const r = separatePlant(D.mesh, { fronds: 6 });
+          setPieces(r.pieces, `Separated by its shape: its trunk (${r.pieces[0].faces?.length ?? 0} faces, up to ${r.crown[1].toFixed(2)} m) and ${r.pieces.length - 1} fronds.`);
+        }, 'A plant of one merged mesh (a generated palm): its trunk followed up its axis to the crown, the crown in fronds', '', 'objPlantSplit'),
       );
       list.append(pieceTools);
+      // (prepared for rigging: the skeleton and the parts' rig from the pieces; a rig file; a group of it)
+      list.append(mk('h4', null, 'Rig from its parts'));
+      const rigTools = mk('div', 'tools');
+      rigTools.append(
+        btn('Prepare rig', () => prepRig(), 'Bones for its pivots, chains for what bends, cloth pinned, lines tied (a ship’s shrouds and stays too)', '', 'objRigPrep'),
+        btn('Save rig file', () => saveRigFile(), 'The rig as a rig file (the Rig’s format: open it in 🎬 Rig events, edit its Skeleton & IK), kept in this browser and downloaded', '', 'objRigSave'),
+        btn('Make group', () => makeRigGroup(), 'A group of three of it with its rig (👥 Groups: a grove, a platoon, a squadron)', '', 'objRigGroup'),
+      );
+      list.append(rigTools);
+      if (D.rigPrep?.object === E.id) list.append(mk('p', 'hint', `Prepared: ${describePrep(D.rigPrep)}.`));
       const explodeRow = mk('div', 'row');
       explodeRow.append(slider('Explode', explodeK, 0, 1, 0.05, (v) => { explodeK = v; o.onMesh?.(D, 'explode'); }, 'objExplode'));
       list.append(explodeRow);
@@ -2186,6 +2260,10 @@ export function mountObjectsPanel(root, o = {}) {
     setCrease,
     updateHitZone,
     touch,
+    setPieces,
+    prepRig,
+    saveRigFile,
+    makeRigGroup,
     undo,
     redo,
     applyBoolean,
