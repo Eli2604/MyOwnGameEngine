@@ -56,7 +56,7 @@ export function makeOperatorMaterial() {
   U[JIG_UNIFORM] = jiggleUniformValue();
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v15';
+  m.customProgramCacheKey = () => 'operator-v16';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -132,6 +132,21 @@ const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3
  float k=rw.y;vec3 env=k>0.?mix(vec3(.55,.6,.66),vec3(.22,.32,.5),sqrt(k)):mix(vec3(.2,.18,.15),vec3(.05,.045,.04),sqrt(-k));
  env+=vec3(.9)*smoothstep(.55,.7,k)*(1.-smoothstep(.85,.95,k))*.6;
  float fr=.04+.96*pow(1.-clamp(dot(normal,vd),0.,1.),5.);totalEmissiveRadiance+=env*(fr*.85+.07);}`;
+/**
+ * The skin's light (AAA-2; the plan's 1.2: pre-integrated scattering's shape without its table): three's physical direct
+ * light with its diffuse, where sSSS (skinSurf) says skin, wrapped round the terminator per channel (red the furthest, as
+ * light that went under the skin and came out past the shadow's edge: the red bleed at a shadow's edge), its red lit by
+ * the normal before the pores' and lines' relief (sN0: the relief blurred out of it as the light under the skin blurs
+ * it); and the occlusion's shade warmer on skin (the aomap step). A few instructions a light; every rung, every tier.
+ */
+export const SKIN_ANCHOR = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
+const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+  SKIN_ANCHOR,
+  `vec3 sIrr=irradiance;
+	if(sSSS>0.){vec3 sw=vec3(.42,.16,.1);float sl0=dot(sN0,directLight.direction),sl=dot(geometryNormal,directLight.direction);
+		sIrr=mix(irradiance,clamp((vec3(sl0,sl,sl)+sw)/(1.+sw),0.,1.)*directLight.color,sSSS);}
+	reflectedLight.directDiffuse += sIrr * diffuseBRDF * ( 1.0 - F );`,
+);
 // (his vertices: the id, the uv, the occlusion, the garments' thickness and the jiggle; his program's and his stand-in's)
 function operatorVertex(sh) {
   sh.vertexShader=sh.vertexShader
@@ -166,6 +181,8 @@ vec3 camo(vec3 p){
 vec3 bumpN(vec3 sp,vec3 n,float h){vec3 dx=dFdx(sp),dy=dFdy(sp);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);
  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
 vec3 sc,sSheen,sEm;float sr,sm,sh;
+// (AAA-2: how much of the light goes under the skin (skinSurf), the normal before the relief: SKIN_LIGHT)
+float sSSS;vec3 sN0;
 float gFw;
 // (a noise's octave band-limited to the pixel (gFw): faded to its mean where its cells are under ~3 pixels,
 // so a far or a fine pattern is not drawn as a stipple (aliasing: a bump's per-quad derivative of it most of all))
@@ -174,7 +191,7 @@ float vQ(vec3 q,float f){float a=aF(f);if(a<=0.)return .5;return mix(.5,vn(q),a)
 float vA(vec3 p,float f){return vQ(p*f,f);}
 ${GARMENT_FRAG_FN}${SKIN_FRAG_FN}
 void surf(){
- int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);
+ int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;
  gFw=length(fwidth(p));float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
  if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vA(p,420.);
    sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
@@ -214,7 +231,7 @@ void surf(){
  if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
  if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}
 ${SKIN_GARMENT_FRAG}
- if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);}
+ if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;}
  if(uClay>1.5){float k=float(id);sc=.5+.5*cos(6.28*(k*.13+vec3(0.,.33,.67)));sh=0.;sm=0.;sr=1.;}
 }`)
    .replace('#include <color_fragment>','#include <color_fragment>\nsurf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}'+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),transformDirectionByInverseViewMatrix(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
@@ -222,6 +239,7 @@ ${SKIN_GARMENT_FRAG}
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
-   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=aoD;reflectedLight.indirectSpecular*=aoD;')
-   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=bumpN(-vViewPosition,normal,sh*1.4);');
+   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS);reflectedLight.indirectSpecular*=aoD;')
+   .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=normal;normal=bumpN(-vViewPosition,normal,sh*1.4);');
 }

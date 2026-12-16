@@ -190,11 +190,25 @@ void skinSurf(vec3 p,bool face){
  sr=.5+.12*vn(p*90.);sm=0.;
  // (pores: a fine, shallow grain, only where it resolves (vA); the old 2.6 and 5.2 mm^-1 octaves were a stipple)
  // (the ladder's skin rung, PLAN3 ET: uSkM.z 0 unset (all of it), 1 none, 2 baked colours, 3 the fine detail too: the pores at 3 only)
- sh=(.000016*vA(p,1600.)+.000008*vA(p,3200.))*(uSkM.z<.5||uSkM.z>2.5?1.:0.);
+ float cr=uSkM.z<.5||uSkM.z>2.5?1.:0.;
+ sh=(.000016*vA(p,1600.)+.000008*vA(p,3200.))*cr;
  sSheen=vec3(0.);
  sEm=t*vec3(.05,.016,.011);
+ // (AAA-2) the light under the skin (shader.js: the terminator wrapped, red the furthest; the red lit through the pores'
+ // relief): every rung, a few instructions a light
+ sSSS=1.;
+ // (AAA-2) the close rung's micro detail where it resolves: pores, small pits (rougher and a little darker in them), and the
+ // skin's fine criss-cross of lines; too fine to see, the highlight a little broader for them (its roughness)
+ if(cr>0.){float pa=aF(1100.),la=aF(560.);
+  float po=pa>0.?smoothstep(.62,.84,vn(p*1100.+3.))*pa:0.;
+  float ln=0.;if(la>0.){float wv=.35*vn(p*70.);
+   ln=(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(.62,.74,.26))*560.+wv)-.5)))+(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(-.66,.71,-.24))*560.+wv)-.5)));ln*=la*.5;}
+  sh-=.00008*po+.000028*ln;sr+=.16*po+.04*ln+.06*(1.-pa);sc*=1.-.08*po-.04*ln;}
  if(!face)return;
  vec3 h=headL(p);float ax=abs(h.x);
+ // (AAA-2) the face's larger pores: the nose and the cheeks
+ if(cr>0.){float pz=e2(vec2(h.x,h.y+.012)/vec2(.016,.03))*step(.07,h.z)+e2(vec2(ax-.04,h.y+.02)/vec2(.022,.02))*step(.04,h.z);float pa=aF(800.);
+  if(pz*pa>0.){float po=smoothstep(.64,.84,vn(h*800.+7.))*pa*min(pz,1.);sh-=.0001*po;sr+=.14*po;sc*=1.-.07*po;}}
  float flush=e2(vec2(ax-.046,h.y+.014)/vec2(.02,.018))*step(.035,h.z)+.7*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+.5*smoothstep(.068,.082,ax);
  // (the flush of effort and heat over his own (uFM.z, faceAnim.js); pale with fear, grey in death (< 0))
  sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.),0.,2.2));

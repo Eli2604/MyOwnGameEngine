@@ -8,6 +8,7 @@ import { FUR_WIND } from '../render/furShade.js';
 import { fleshFigure } from './sculptLayers.js';
 import { REGION_GEO } from '../sim/bodyWeather.js';
 import { patchShader } from '../render/shaderPatch.js';
+import { matUnique } from '../render/materials.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -96,11 +97,72 @@ function drapeGeometry(D, skel) {
     cl[i * 4 + 3] = D.live[i];
   }
   g.setAttribute('aCl', new THREE.BufferAttribute(cl, 4));
+  g.setAttribute('aSeam', new THREE.BufferAttribute((D.seamNear ??= seamNearness(D)), 1));
   weatherAttributes(g, D);
   g.setIndex(new THREE.BufferAttribute(D.idx, 1));
   g.computeBoundingSphere();
   g.userData.drape = D;
   return g;
+}
+
+/** (how far the seams' and hems' stitching reaches in: aSeam is 1 at a panel's edge, 0 from SEAM_REACH m in) */
+export const SEAM_REACH = 0.03;
+/**
+ * Each vertex's nearness to its panel's edge (AAA-4): 1 − its distance (m, in the pattern) to the nearest border
+ * segment of its own panel over SEAM_REACH, 0 past it. The border: the panel's triangle edges used once (a seam,
+ * a hem, an opening). Linear over a triangle, so the shader's seam line (the fold into it, the stitching beside
+ * it) is drawn by distance; 0 where the attribute is missing (no seam).
+ */
+export function seamNearness(D) {
+  const n = D.n, uv = D.uv, idx = D.idx, P = D.panel;
+  const out = new Float32Array(n);
+  if (!uv || !idx) return out;
+  const pan = (i) => (P ? P[i] : 0);
+  const count = new Map();
+  for (let t = 0; t < idx.length; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = idx[t + k], b = idx[t + ((k + 1) % 3)];
+      const key = a < b ? a * n + b : b * n + a;
+      count.set(key, (count.get(key) ?? 0) + 1);
+    }
+  }
+  // the border segments bucketed by panel and a grid of SEAM_REACH cells (each vertex looks in its 3 × 3)
+  const R = SEAM_REACH, grid = new Map();
+  const cellKey = (p, cx, cy) => `${p}|${cx}|${cy}`;
+  for (const [key, c] of count) {
+    if (c !== 1) continue;
+    const a = Math.floor(key / n), b = key - a * n;
+    if (pan(a) !== pan(b)) continue;
+    const x0 = Math.floor(Math.min(uv[a * 2], uv[b * 2]) / R), x1 = Math.floor(Math.max(uv[a * 2], uv[b * 2]) / R);
+    const y0 = Math.floor(Math.min(uv[a * 2 + 1], uv[b * 2 + 1]) / R), y1 = Math.floor(Math.max(uv[a * 2 + 1], uv[b * 2 + 1]) / R);
+    for (let cx = x0; cx <= x1; cx++)
+      for (let cy = y0; cy <= y1; cy++) {
+        const k = cellKey(pan(a), cx, cy);
+        let L = grid.get(k);
+        if (!L) grid.set(k, (L = []));
+        L.push(a, b);
+      }
+  }
+  for (let i = 0; i < n; i++) {
+    const px = uv[i * 2], py = uv[i * 2 + 1];
+    const cx = Math.floor(px / R), cy = Math.floor(py / R);
+    let best = R;
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        const L = grid.get(cellKey(pan(i), cx + dx, cy + dy));
+        if (!L) continue;
+        for (let s = 0; s < L.length; s += 2) {
+          const a = L[s], b = L[s + 1];
+          const ax = uv[a * 2], ay = uv[a * 2 + 1], ex = uv[b * 2] - ax, ey = uv[b * 2 + 1] - ay;
+          const l2 = ex * ex + ey * ey;
+          const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / l2)) : 0;
+          const d = Math.hypot(px - ax - ex * t, py - ay - ey * t);
+          if (d < best) best = d;
+        }
+      }
+    out[i] = 1 - best / R;
+  }
+  return out;
 }
 
 /**
@@ -147,35 +209,122 @@ const hexRGB = (h) => {
   return new THREE.Color(((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255).convertSRGBToLinear();
 };
 /**
- * A garment's material: a MeshStandardMaterial (its colour, the material's roughness and sheen) with
- * its print drawn by the pattern's own coordinates (stripes, check, camo, dots, herringbone: they
- * follow the cut, not the world), a weave, wet (darker, glossier, clinging), snow on what faces up.
+ * Each cloth's fabric (AAA-4; drawn by FABRIC_GLSL): its weave (FABRIC_WEAVES: 0 leather's grain, 1 plain, 2 twill,
+ * 3 knit, 4 ripstop, 5 canvas, 6 satin), the weave's period (m: a thread and its gap; a knit's loop), its relief
+ * (the threads' height over the period), its streaks (the yarn's slubs and heather, along the warp), the stitching's
+ * thread (null: the cloth's own, darker; a colour: contrast stitching, denim's gold) and its stitch (m), the sheen
+ * (render/materials.js `sheen`: × the cloth's) and the sheen's roughness. Wool is knitted in a T-shirt, a scarf, a
+ * hood or gloves, woven as a twill (a tweed, a melton) in anything else.
+ */
+export const FABRIC_WEAVES = ['leather', 'plain', 'twill', 'knit', 'ripstop', 'canvas', 'satin'];
+export const FABRICS = {
+  cotton: { weave: 'plain', period: 0.0011, relief: 0.1, streak: 0.1, stitch: 0.0032, sheen: 0.45, sheenRough: 0.65 },
+  denim: { weave: 'twill', period: 0.0016, relief: 0.14, streak: 0.32, thread: '#c99a4a', stitch: 0.0034, sheen: 0.35, sheenRough: 0.6 },
+  wool: { weave: 'twill', period: 0.002, relief: 0.12, streak: 0.3, stitch: 0.004, sheen: 0.8, sheenRough: 0.75 },
+  woolKnit: { weave: 'knit', period: 0.0034, relief: 0.24, streak: 0.12, stitch: 0.004, sheen: 0.8, sheenRough: 0.75 },
+  canvas: { weave: 'canvas', period: 0.0018, relief: 0.16, streak: 0.15, stitch: 0.0038, sheen: 0.3, sheenRough: 0.7 },
+  nylon: { weave: 'ripstop', period: 0.0006, relief: 0.1, streak: 0.04, stitch: 0.003, sheen: 0.55, sheenRough: 0.4 },
+  silk: { weave: 'satin', period: 0.0005, relief: 0.05, streak: 0.06, stitch: 0.0026, sheen: 1, sheenRough: 0.3 },
+  leather: { weave: 'leather', period: 0.0013, relief: 0.22, streak: 0, stitch: 0.0042, sheen: 0.12, sheenRough: 0.5 },
+};
+const KNITTED = new Set(['tshirt', 'scarf', 'hood', 'gloves']);
+/** A garment's fabric (FABRICS) by its cloth and its template. */
+export const fabricOf = (g) => (g.mat === 'wool' && KNITTED.has(g.t) ? FABRICS.woolKnit : FABRICS[g.mat] ?? FABRICS.cotton);
+
+/**
+ * The fabric in the fragment (AAA-4): fabW(q (the pattern's m), fw (the pixel's footprint, m), sd (m from the panel's
+ * edge), sg (sd's gradient in the pattern), det (the material library's detail, uMatWx.y)) → the albedo's factor; fabG the relief's slope in the pattern (the normal
+ * bent by it where the normals are made), fabR the roughness's change, fabS the stitching's colour and cover. Each
+ * part band-limited to the pixel (faded to its mean where its cells are under ~2 pixels: no moiré, nothing to pay for
+ * far off) and off where the library's detail is (the low and lowest tiers).
+ */
+const FABRIC_GLSL = `
+uniform vec4 uFab;uniform vec4 uFab2;varying float vSeam;vec2 fabG,fabD1,fabD2;float fabR;vec4 fabS;
+float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
+ int k=int(uFab.x+.5);float p=uFab.y,A=uFab.z,S=uFab.w;
+ const float TP=6.2831853;
+ fabG=vec2(0.);fabR=0.;fabS=vec4(0.);float al=1.;
+ float a=(1.-smoothstep(.3,.7,fw/p))*det;
+ if(a>0.){vec2 s=q*(TP/p);float h=0.;vec2 g=vec2(0.);
+  if(k==1||k==4||k==5||k==6){float su=sin(s.x),cu=cos(s.x),sv=sin(s.y),cv=cos(s.y);
+   // plain: the warp over the weft, then under (a checker of crossings), each thread's rounded back
+   if(k==6){su=sin(s.x*.25);cu=.25*cos(s.x*.25);}
+   h=.5*su*sv+.25*(abs(su)+abs(sv))-.25;g=vec2(.5*cu*sv+.25*sign(su)*cu,.5*su*cv+.25*sign(sv)*cv);}
+  else if(k==2){float d=s.x+s.y;
+   // twill: diagonal wales, the weft's ribs across them
+   h=.7*sin(d)+.3*sin(2.*s.x);g=vec2(.7*cos(d)+.6*cos(2.*s.x),.7*cos(d));}
+  else if(k==3){float cu=fract(q.x/p)-.5;float ph=TP*(q.y/(.8*p)+abs(cu)*1.4);
+   // knit (jersey): columns of V-shaped loops, a groove between the columns
+   h=.5*cos(ph)-.3*cos(s.x);g=vec2(-.7*sin(ph)*sign(cu)+.3*sin(s.x),-.625*sin(ph));}
+  else{vec2 t=q/p;float n0=clN(t),n1=clN(t+vec2(.25,0.)),n2=clN(t+vec2(0.,.25));
+   // leather: the grain's pebbles (a slope of its noise, not its waves)
+   h=n0-.5;g=vec2(n1-n0,n2-n0)*4./TP;}
+  fabG=.4*A*TP*a*g;al+=.3*A*a*h;fabR=.06*a*h;}
+ // ripstop: the grid of heavier threads every 5.5 mm, raised
+ if(k==4){float G=.0055;float ag=(1.-smoothstep(.3,.7,fw/(G*.18)))*det;
+  if(ag>0.){vec2 e=fract(q/G+.5)-.5;vec2 b=exp(-e*e/.0049);fabG+=ag*.045*vec2(-2.*e.x/.0049*b.x,-2.*e.y/.0049*b.y);al*=1.+.07*ag*(b.x+b.y);}}
+ // the yarn's slubs and heather: streaks along the warp, fine (a thread or two wide) and coarse (a finger's width)
+ if(S>0.){float a1=(1.-smoothstep(.3,.7,fw/(p*1.6)))*det,a2=(1.-smoothstep(.3,.7,fw*140.))*det;
+  float st=a1>0.?clN(vec2(q.x/(p*1.6),q.y*22.)):.5,st2=a2>0.?clN(vec2(q.x*140.,q.y*7.)+9.):.5;
+  al*=1.+S*((st-.5)*a1+(st2-.5)*.7*a2);}
+ // the cloth's soft crumple (a few cm across: a fabric never lies flat) and its mottling
+ {vec2 cq=q*24.;float c0=clN(cq),c1=clN(cq+vec2(.2,0.)),c2=clN(cq+vec2(0.,.2));
+  fabG+=det*.003*24.*vec2(c1-c0,c2-c0)/.2;al*=1.+.08*(c0-.5);}
+ // the seam: the cloth turned in over its last 5 mm (darker, a fold), the allowance under it a welt beside it, and a
+ // row of stitches through the welt
+ float gl=length(sg);
+ if(sd<.014&&gl>.2){vec2 tn=sg/gl;
+  float x=clamp(sd/.005,0.,1.);float fo=1.-x*x*(3.-2.*x);
+  float rw=(sd-.0085)/.0028;float rg=exp(-rw*rw);
+  fabG+=det*(.0008*6.*x*(1.-x)/.005-.0004*2.*rw/.0028*rg)*tn;al*=(1.-.36*fo)*(1.+.07*rg);fabR+=.06*fo;
+  float sa=(1.-smoothstep(.0007,.002,fw))*det;
+  float dl=(sd-.0068)/.00055;float th=exp(-dl*dl);
+  if(sa>0.){float ds=fract(dot(q,vec2(-tn.y,tn.x))/uFab2.w);float dash=smoothstep(0.,.1,ds)*(1.-smoothstep(.7,.82,ds));
+   fabS=vec4(uFab2.rgb,th*dash*sa);fabG+=sa*dash*.0003*(-2.*dl/.00055)*th*tn;}
+  // (too fine to see: the stitch line's shade only)
+  al*=1.-.15*th*(1.-sa)*smoothstep(.0006,.004,fw)*(1.-smoothstep(.004,.012,fw));}
+ return al;}`;
+
+/**
+ * A garment's material: the material library's (render/materials.js matUnique: its cloth's kind, untextured, the
+ * fibres' sheen; leather and canvas their own kinds, the rest 'fabric') with its print drawn by the pattern's own
+ * coordinates (stripes, check, camo, dots, herringbone: they follow the cut, not the world), the fabric's weave,
+ * streaks, seams and stitching (FABRICS, FABRIC_GLSL), wet (darker, glossier, clinging), snow on what faces up.
  * userData.cloth: its uniforms (uCol2, uPrint, uWx (wet, snow, regions on), uOff; uWxR, uWxE: his
  * weather masks and their extras, the figure's own arrays, read per region of each vertex (aWxR):
  * wet to the water line, mud in the ground's colour drying paler, sweat's dark patches on the back,
- * the chest's middle and the armpits, snow on what faces up).
+ * the chest's middle and the armpits, snow on what faces up; uFab, uFab2: the fabric).
  */
 export function clothMaterial(g) {
   const M = CLOTH_MATERIALS[g.mat] ?? CLOTH_MATERIALS.cotton;
-  const mat = new THREE.MeshStandardMaterial({ color: hexRGB(g.col), roughness: M.rough, metalness: 0, side: THREE.DoubleSide });
-  if (mat.sheen !== undefined && M.sheen) (mat.sheenColor = hexRGB(g.col).multiplyScalar(0.6)), (mat.sheenRoughness = 0.6);
-  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uWeave: { value: g.mat === 'leather' ? 0 : g.mat === 'denim' || g.mat === 'canvas' ? 2 : 1 } };
+  const F = fabricOf(g);
+  const kind = g.mat === 'leather' ? 'leather' : g.mat === 'canvas' ? 'canvas' : 'fabric';
+  // (no wandering, rain or settled dust of the library's: the garment's own weather draws them, by his masks)
+  const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough });
+  const thread = F.thread ? hexRGB(F.thread) : hexRGB(g.col).multiplyScalar(g.mat === 'leather' ? 1.25 : 0.72);
+  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) } };
   mat.userData.cloth = U;
   patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nuniform vec3 uWx;\nuniform float uOff;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;')
       // (wet: clinging, pulled in towards his skin by what stood off it)
-      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position) - normal * (uWx.x * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position) - normal * (uWx.x * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;')
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform float uWeave;uniform vec4 uWxR[18];uniform vec4 uWxE[2];vec4 clW;
+varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];vec4 clW;
 float clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}`)
+float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}
+${FABRIC_GLSL}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+ // (the pattern's derivatives, outside any branch: the fabric's footprint, the seam's way, the normal's frame)
+ fabD1=dFdx(vCl.xy);fabD2=dFdy(vCl.xy);
+ float fabSd=(1.-clamp(vSeam,0.,1.))*${SEAM_REACH.toFixed(3)};vec2 fabSg=vec2(0.);
+ {float sx=dFdx(fabSd),sy=dFdy(fabSd);float dt=fabD1.x*fabD2.y-fabD1.y*fabD2.x;if(abs(dt)>1e-14)fabSg=vec2(fabD2.y*sx-fabD1.y*sy,-fabD2.x*sx+fabD1.x*sy)/dt;}
+ float fabFw=max(length(fabD1),length(fabD2));
  {vec2 q=vCl.xy;float m=0.;int pr=int(uPrint+.5);
   if(pr==1)m=step(.5,fract(q.y*14.));
   else if(pr==2)m=max(step(.5,fract(q.x*10.)),step(.5,fract(q.y*10.)))*.6+step(.5,fract(q.x*10.))*step(.5,fract(q.y*10.))*.4;
@@ -184,9 +333,9 @@ float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(
   else if(pr==5){float b=fract(q.x*18.);float z=fract(q.y*36.+(b<.5?b:1.-b)*2.);m=step(.5,z)*.5;}
   else if(pr==6){m=max(step(abs(q.x),.032)*step(.1,q.y)*step(q.y,.72),step(abs(q.y-.3),.032)*step(abs(q.x),.13));}
   diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,m);
-  // the weave: threads across and down, finely
-  float w=uWeave>1.5?abs(sin((q.x+q.y)*1400.))*.06:uWeave>.5?(abs(sin(q.x*1800.))+abs(sin(q.y*1800.)))*.025:0.;
-  diffuseColor.rgb*=1.-w+.04*(clN(q*120.)-.5);
+  // the fabric (AAA-4): its weave's relief and shade, the yarn's streaks, the seams and their stitching
+  diffuseColor.rgb*=fabW(q,fabFw,fabSd,fabSg,uMatWx.y)+.04*(clN(q*120.)-.5);
+  diffuseColor.rgb=mix(diffuseColor.rgb,fabS.rgb,fabS.a);
   // the weather: his masks by the region under this point (phase 5: sim/bodyWeather.js), or the garment's most
   clW=vec4(uWx.x,0.,uWx.y,0.);
   if(uWx.z>.5){clW=uWxR[int(vWxR+.5)];
@@ -209,9 +358,20 @@ float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(
   // snow on what faces up
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),clW.z*smoothstep(.25,.75,vUp));}`,
       )
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor*=1.-.55*clW.x;');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor*(1.-.55*clW.x)+fabR*(1.-clW.x),.03,1.);')
+      // the fabric's relief on the normal (a surface gradient: the pattern's metres to the screen's, Mikkelsen's
+      // bump; no tangents needed), flattened when soaked
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+ {vec3 fp1=dFdx(-vViewPosition),fp2=dFdy(-vViewPosition);vec3 r1=cross(fp2,normal),r2=cross(normal,fp1);float fdt=dot(fp1,r1);
+  vec2 fg=fabG*(1.-.7*clW.x);vec3 sgv=sign(fdt)*(r1*(fabD1.x*fg.x+fabD1.y*fg.y)+r2*(fabD2.x*fg.x+fabD2.y*fg.y));
+  if(abs(fdt)>0.)normal=normalize(abs(fdt)*normal-sgv);}`,
+      );
   });
-  mat.customProgramCacheKey = () => 'cloth-v2';
+  mat.customProgramCacheKey = () => 'cloth-v3';
+  // (a copy is a garment's material again, its patch and uniforms its own: the library's clone would drop them)
+  mat.clone = () => clothMaterial(g);
   return mat;
 }
 
@@ -494,6 +654,7 @@ export class ClothRig {
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
       g.setAttribute('aCl', it.mesh.geometry.attributes.aCl);
+      if (it.mesh.geometry.attributes.aSeam) g.setAttribute('aSeam', it.mesh.geometry.attributes.aSeam);
       // (the weather read by the bind pose's place and region, as the baked drape's)
       if (it.mesh.geometry.attributes.aWxR) g.setAttribute('aWxR', it.mesh.geometry.attributes.aWxR);
       if (it.mesh.geometry.attributes.aBind) g.setAttribute('aBind', it.mesh.geometry.attributes.aBind);
