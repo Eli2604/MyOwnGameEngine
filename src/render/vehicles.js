@@ -1,4 +1,5 @@
 import { buildJetMesh } from './jetMesh.js';
+import { mergeByMaterial } from './mergeStatic.js';
 
 /**
  * Parked vehicles drawn as objects: the jet on the flight deck is simulated as
@@ -10,6 +11,9 @@ export class VehicleRenderer {
   constructor(scene) {
     this.scene = scene;
     this.items = new Map();
+    // (a place drawn beside you, render/scenery.js: its jets stand still, each one mesh a look of material,
+    // ~9 draws where it was ~50, darkened as one by its char: PLAN3 GI, ENG-90)
+    this.mergeParts = false;
   }
 
   setWorld(world) {
@@ -35,6 +39,7 @@ export class VehicleRenderer {
         it.voxels = [];
         for (let k = 0; k < w.solidCount; k++) if (w.owner[w.solids[k]] === v.owner) it.voxels.push(w.solids[k]);
         it.n0 = Math.max(1, it.voxels.length);
+        if (this.mergeParts) mergeByMaterial(it.group, new Set([it.flame]), { alike: true });
         this.scene.add(it.group);
         this.items.set(v, it);
       }

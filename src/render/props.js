@@ -19,6 +19,7 @@ import { OfficeDress } from './officeDress.js';
 import { colossusFigure } from './colossusFigure.js';
 import { mat } from './materials.js';
 import { tickAnimatedTextures } from './animTextures.js';
+import { mergeByMaterial } from './mergeStatic.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -53,6 +54,9 @@ function canvasText(text, w, h, color = '#e8e8e0') {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+/** The props built of plain parts here (build), merged by material when placed. */
+const MERGED = new Set(['mast', 'radarArray', 'radarDish', 'catapult', 'wires', 'net']);
 
 /** Pixels a metre of a deck's markings' decal (case 'deckMarks'; at most a 4096 texture). */
 export const DECK_PPM = 16;
@@ -173,8 +177,16 @@ export class PropsRenderer {
 
   /** A prop of the world built and put in its place. */
   place(pr) {
+    const spun = this.spin.length;
     const o = this.build(pr);
     if (!o) return;
+    // (the deck's fittings built here of parts (a mast's lattice, a radar's elements, the wires' supports): a mesh a
+    // material, what turns merged within itself: PLAN3 GI, ENG-90)
+    if (MERGED.has(pr.type)) {
+      const turning = this.spin.slice(spun).map((s) => s.o);
+      mergeByMaterial(o, new Set(turning));
+      for (const t of turning) mergeByMaterial(t);
+    }
     o.position.set(pr.p[0], pr.p[1], pr.p[2]);
     o.rotation.y = pr.heading ?? 0;
     o.traverse((c) => {

@@ -15,8 +15,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  * template: materials alike but for their colour merged too (a frozen place's church, its parts
  * each a material of their own so that each can char): their colours taken into the vertices.
  * Only plain three.js materials (no shader of their own), alike in every other respect.
+ *
+ * alike: materials that look the same merged as one (sameLook: the library's own made each its own, a jet's
+ * parts each a paint of their own to be darkened apart), the first one's material drawn for all.
  */
-export function mergeByMaterial(node, keep = new Set(), { template = false } = {}) {
+export function mergeByMaterial(node, keep = new Set(), { template = false, alike = false } = {}) {
   node.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(node.matrixWorld).invert();
   const groups = new Map();
@@ -28,7 +31,8 @@ export function mergeByMaterial(node, keep = new Set(), { template = false } = {
     const g = o.geometry;
     // (geometries merge only with the same attributes, indexed or not alike)
     const t = template && templateOf(o.material);
-    const sig = Object.keys(g.attributes).filter((k) => !t || k !== 'color').sort().join(',') + (g.index ? '|i' : '|n') + '|' + (t ? 't:' + t : o.material.uuid);
+    const look = !t && alike ? sameLook(o.material) : null;
+    const sig = Object.keys(g.attributes).filter((k) => !t || k !== 'color').sort().join(',') + (g.index ? '|i' : '|n') + '|' + (t ? 't:' + t : look ? 'l:' + look : o.material.uuid);
     (groups.get(sig) ?? groups.set(sig, []).get(sig)).push(o);
   });
   const made = [];
@@ -89,6 +93,21 @@ export function templateOf(m) {
   if (!TEMPLATE_TYPES.has(m.type) || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) return null;
   const e = m.emissive ? m.emissive.getHexString() + '*' + m.emissiveIntensity : '';
   return [m.type, ...MAPS.map((k) => m[k]?.uuid ?? ''), m.roughness, m.metalness, e, m.transparent ? m.opacity : 1, m.side, m.alphaTest, m.depthWrite, m.depthTest, m.blending, m.flatShading, m.toneMapped, m.fog, m.polygonOffset].join('|');
+}
+
+/**
+ * What a material looks like, as a key (null: not one to merge so): two of the library's (render/materials.js:
+ * the same program, its patch's uniforms) or two plain ones with the same type, colours, maps and settings look
+ * the same. (PLAN3 GI, ENG-90)
+ */
+export function sameLook(m) {
+  if (!m || !TEMPLATE_TYPES.has(m.type)) return null;
+  const lib = m.userData?.matU;
+  if (!lib && (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey)) return null;
+  const U = lib ? Object.keys(lib).sort().map((k) => k + '=' + (lib[k]?.value?.toArray?.() ?? [lib[k]?.value]).map((x) => (typeof x === 'number' ? +x.toFixed(4) : String(x))).join(',')) : [];
+  const c = (x) => (x?.isColor ? x.getHexString() : '');
+  const e = m.emissive ? c(m.emissive) + '*' + m.emissiveIntensity : '';
+  return [m.type, m.name, lib ? m.customProgramCacheKey() : '', c(m.color), ...MAPS.map((k) => m[k]?.uuid ?? ''), m.roughness, m.metalness, e, m.transparent ? m.opacity : 1, m.side, m.alphaTest, m.depthWrite, m.depthTest, m.blending, m.flatShading, m.toneMapped, m.fog, m.polygonOffset, m.polygonOffsetFactor, m.vertexColors ? 1 : 0, m.transmission ?? '', m.clearcoat ?? '', m.sheen ?? '', m.ior ?? '', ...U].join('|');
 }
 
 /** Meshes and draws under a node (as drawn: its visible meshes; an instanced mesh is one). */
