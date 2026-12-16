@@ -9519,7 +9519,7 @@ items, not yet on the files).
 
 Branch `p0Objects`; P0 items of the [features plan](features-plan.md): FEAT-181 (a model split into parts to prepare it
 for rigging) done, FEAT-199 (levels of detail defined up front) done, and FEAT-180 (animal species as presets of the real
-groom) after it.
+groom) done.
 
 - **FEAT-181: from an object to a rigged item to a group** (objects/rigPrep.js, pure; the Objects outliner's Pieces
   and **Rig from its parts**). Separating: **⋔** by a piece splits it into its connected parts (`separatePiece`,
@@ -9587,9 +9587,31 @@ groom) after it.
   and back, LOD 2 made a voxel remesh (1 000 faces), LOD 1 locked, the full mesh stretched: LOD 2 and 3 made again,
   LOD 1 stale, in 3.4 s with the save; a scene (dunes) loaded; no page errors.
 
+- **FEAT-180: animal species as presets of the groom** (sim/groomPresets.js; the Groom tab on an animal). Each
+  species and coat is a groom in a file, public/examples/grooms/species.groom.json (`fireSim.groomPresets` v1,
+  41 presets of 27 species: each region's coat colour at its root and tip, its markings as pattern and patCol; made
+  once from the colours the workbench mapped in code, which are gone from it: rig/rigWorkbench.js
+  `speciesGroomPreset` reads the file). In Groom on an animal: **Use the preset** (its regions into the groom, to
+  brush over), **Save as species preset** (`keepGroomPreset`, this browser) and **Forget**; render/animals.js draws a
+  kept preset on every animal of that species and coat without a groom of its own (`groomPresetOf` each frame: two
+  map lookups, about 30 ns an animal; the coat re-groomed only when the preset changes), `groomPresetsFile` writes
+  the project's file with the kept ones over it. scripts/scenes.mjs knows public/examples/grooms/ (hand-written,
+  like rigs/).
+- Tests: test/groomPresets.test.js (the file: every species and coat, its markings; the workbench reads it; kept,
+  read again from storage, forgotten, written as a file; the renderer: a kept preset's stripes on the ginger cat, the
+  one with its own groom kept, forgotten back to the coat, no re-groom a frame; Groom's buttons: use, save, forget).
+  groomFigure, rigWorkbench, libraryFiles, materials green. In Chrome (ropes-work/p0obj-groom.mjs): the wildlife
+  scene, a preset kept for its agouti rabbits: all seven drawn with it (markings stripes), forgotten: back to the
+  coat; no page errors.
+
 **Left**: the parts' rig is data the drivers do not play yet (the cloth and line parts are not handed to the cloth
 and rope solvers, a placed object's pieces are not moved by its pose: GR's left renderer); a fruit found by shape
 on a merged mesh (the palm has none; a fruit is a piece said to hang); the fronds of a fused crown are sectors, not
 each frond; a pirate taken through it (the cases are tested by name, the pirate model is FEAT-198's). FEAT-199: the
 billboard is plain coloured cards, not a baked impostor picture; the rest of the library's objects have no levels
-yet (their size, above); FEAT-199 (e), the same levels for FEAT-197's detail and FEAT-198's small gear.
+yet (their size, above); FEAT-199 (e), the same levels for FEAT-197's detail and FEAT-198's small gear. FEAT-180:
+the world's animals are drawn by their coat shaders until a preset is kept (the groom's six patterns only come near
+the shaders' markings, a tiger's, a zebra's: a preset for every species drawn by default wants that look matched
+first); the hoofed beasts, the fox, the apes and monkeys have no groom yet (their coats in render/beasts.js and
+render/apes.js); a species as a rigged object example is not made; the kept presets are this browser's until
+written into the file.

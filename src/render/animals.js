@@ -8,6 +8,7 @@ import { buildBeast, poseBeast } from './beasts.js';
 import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
+import { groomPresetOf } from '../sim/groomPresets.js';
 import { setFurMood } from './furGroom.js';
 import { cullStatic, cullDynamic, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
@@ -1783,7 +1784,7 @@ export class AnimalRenderer {
       }
       poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, time, dt);
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
-      if (F.shells?.length && F.groomed !== (a.groom ?? null)) applyAnimalGroom(F, a);
+      if (F.shells?.length && F.groomed !== (a.groom ?? groomPresetOf(a.species, a.coat))) applyAnimalGroom(F, a);
       // (hidden behind the world: its fur is not seen, its shadow has none: not moved)
       if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
     }
@@ -1804,10 +1805,14 @@ export class AnimalRenderer {
   }
 }
 
-/** An animal's coat from its groom (sim/groom.js: its species' and coat's by default, the brushes' over it): render/furGroom.js. */
+/**
+ * An animal's coat from its groom (sim/groom.js: its species' and coat's by default, the brushes' over it): its own,
+ * else its species' preset where one is kept (FEAT-180, sim/groomPresets.js); render/furGroom.js.
+ */
 export function applyAnimalGroom(F, a) {
-  F.groomed = a.groom ?? null;
-  return applyCreatureGroom(F, 'animal', { species: a.species, coat: a.coat, size: a.size }, a.groom ?? null, { SPECIES });
+  const g = a.groom ?? groomPresetOf(a.species, a.coat);
+  F.groomed = g;
+  return applyCreatureGroom(F, 'animal', { species: a.species, coat: a.coat, size: a.size }, g, { SPECIES });
 }
 
 /** The level of detail of an animal d m off: 0 close, 1, 2 far (fewer shells of fur; no shadow; no small parts). */

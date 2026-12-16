@@ -151,10 +151,35 @@ export function groomTab(env) {
       if (state.wet || state.snow) env.weather?.(0, 0);
     },
     showRing,
+    // the species' preset (FEAT-180, sim/groomPresets.js; env.presets: groom(), keep(groom), forget(), kept())
+    usePreset() {
+      const g = env.presets?.groom?.();
+      if (!g) return (presetSaid = 'No preset for this species and coat.'), draw(), null;
+      regions = JSON.parse(JSON.stringify(g.regions ?? {}));
+      presetSaid = 'The preset’s coat and markings are in the regions: brush over them, then save it as the species’ preset.';
+      live(true);
+      save(true);
+      draw();
+      return regions;
+    },
+    keepPreset() {
+      try {
+        env.presets.keep(stored() ?? env.presets.groom?.());
+        presetSaid = 'Kept: every animal of this species and coat without a groom of its own is drawn with it.';
+      } catch (e) {
+        presetSaid = `Not kept: ${e.message}`;
+      }
+      draw();
+    },
+    forgetPreset() {
+      env.presets?.forget?.();
+      presetSaid = 'Forgotten: its animals are drawn with the coat of code again.';
+      draw();
+    },
   };
 
   /* ---------- the panel ---------- */
-  let box = null, readEl = null;
+  let box = null, readEl = null, presetSaid = '';
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
@@ -183,6 +208,19 @@ export function groomTab(env) {
         s.addEventListener('change', () => (env.setBase?.(key, s.value), live(true), draw()));
         box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), s));
       }
+    }
+    // the species' preset (FEAT-180): its coat and markings as the regions' fields, kept for all its animals
+    if (env.presets) {
+      const P = env.presets;
+      box.append(head(`Species preset${P.kept() ? ' (kept: drawn on its animals)' : ''}`));
+      const r = el('div', { className: 'row' });
+      r.append(
+        btn('Use the preset', () => api.usePreset(), 'Its coat colours and markings into the regions (the brushes kept)', false, 'groomPresetUse'),
+        btn('Save as species preset', () => api.keepPreset(), 'Every animal of this species and coat without a groom of its own drawn with this one', false, 'groomPresetKeep'),
+        ...(P.kept() ? [btn('Forget', () => api.forgetPreset(), 'Its animals drawn with the coat of code again', false, 'groomPresetForget')] : []),
+      );
+      box.append(r);
+      if (presetSaid) box.append(el('p', { className: 'hint', textContent: presetSaid }));
     }
     // the brushes
     box.append(head('Groom brush'));
@@ -336,6 +374,7 @@ export async function openCreatureGroom(env) {
   const fg = await import('../render/furGroom.js');
   const { BREEDS } = await import('../models/dog.js');
   const { SPECIES, COATS } = await import('../models/animal.js');
+  const presets = await import('../sim/groomPresets.js');
   const isDog = A.kind === 'dog';
   const sp = A.animal?.species;
   const coatOf = () => (A.animal.coat && A.animal.coat !== 'auto' ? A.animal.coat : SPECIES[sp].coats[0]);
@@ -389,6 +428,15 @@ export async function openCreatureGroom(env) {
       env.setGroom?.(g, isDog ? { breed: A.dog.breed } : { coat: A.animal.coat });
     },
     live: (regions, doc) => fg.applyCreatureGroom(F, A.kind, ctx(), { regions }, models, doc),
+    // (an animal's species preset: sim/groomPresets.js)
+    ...(isDog ? {} : {
+      presets: {
+        groom: () => presets.speciesPreset(sp, coatOf())?.groom ?? null,
+        keep: (g) => presets.keepGroomPreset(sp, coatOf(), g),
+        forget: () => presets.forgetGroomPreset(sp, coatOf()),
+        kept: () => !!presets.groomPresetOf(sp, coatOf()),
+      },
+    }),
     bases: isDog ? [['breed', 'Breed', Object.keys(BREEDS).map((k) => [k, BREEDS[k].label ?? k]), () => A.dog.breed]] : [['coat', 'Coat', SPECIES[sp].coats.filter((k) => COATS[k]), () => coatOf()]],
     setBase: (k, v) => {
       if (isDog) A.dog.breed = v;

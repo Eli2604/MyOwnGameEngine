@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; FEAT-199 added 2026-12-16 (levels of detail defined up front), P0; FEAT-181 and FEAT-199 done in GS.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; FEAT-199 added 2026-12-16 (levels of detail defined up front), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS.)
 
 ## Critical: first to fix (P0)
 
@@ -97,7 +97,7 @@ item and into a group.
   look fixed, but a boat should float by physics. For every rig: where it is (on land, on the sea, in the air),
   gravity, buoyancy, wind and the weather, custom forces (a hit, a push, a tow), each adjustable, so its animation is
   seen under them (the Rig's weather panel, sim/buoyancy.js, sim/wind.js).
-- **FEAT-180** · open · P0 · M — **Animal species as presets of the real groom**: each species a preset of the
+- **FEAT-180** · done ([GS](PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects): each species and coat a groom preset in a file, public/examples/grooms/species.groom.json — its coat at the regions' root and tip, its markings as pattern and colour —; used, brushed and saved as the species' preset in Groom; a kept preset drawn on all its animals by the renderer; the world's default stays the coat shaders until one is kept) · P0 · M — **Animal species as presets of the real groom**: each species a preset of the
   groom (its coat and its markings as parts, editable in Groom), or a rigged object example, instead of a fixed
   look in code (FEAT-167 reads a coat from a photo; this is the species' own).
 - **FEAT-181** · done ([GS](PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects): the parts separated (a piece into its connected parts; a merged plant by its shape), each said what it is for its rig, a rig prepared from them — skeleton, IK, cloth pinned, lines tied, a ship's shrouds and stays — saved as a rig file in GR's format and made a group of the new kind Rigged objects; the palm, the tank and the frigate taken through the editor in node and in Chrome. Extrude and subdivide were there: Edit's extrude, Model's Subdivide mesh) · P0 · L — **Split a model into parts, to prepare it for rigging**: extrude, subdivide and

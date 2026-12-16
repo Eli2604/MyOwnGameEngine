@@ -19,7 +19,7 @@
  * Pure: no three.js, no DOM. Tests drive it as it is.
  */
 import { SPECIES, COATS } from '../models/animal.js';
-import { groomBase, normalizeGroom } from '../sim/groom.js';
+import { speciesPreset } from '../sim/groomPresets.js';
 
 /** The one section order for every rig kind (FEAT-170). */
 export const RIG_SECTIONS = [
@@ -183,29 +183,15 @@ export const SPECIES_GROOM_PRESETS = Object.fromEntries(
 export const SPECIES_KEYS = Object.keys(SPECIES_GROOM_PRESETS);
 
 /**
- * A species as a groom preset: the base groom of its kind and coat, with the coat's colours and
- * markings stored as region fields (root the base, tip the stripe, pattern, patCol the belly or
- * the accent) so it opens in Groom and can be brushed further.
+ * A species as a groom preset (FEAT-180): its coat's colours and markings as the groom's region fields (root, tip,
+ * pattern, patCol), read from data (sim/groomPresets.js: this browser's kept preset, else
+ * public/examples/grooms/species.groom.json), so it opens in Groom and can be brushed further.
  */
 export function speciesGroomPreset(species, coat = null) {
-  const S = SPECIES[species];
-  if (!S) throw new Error(`No species “${species}” (${SPECIES_KEYS.join(', ')}).`);
-  const c = (S.coats ?? []).includes(coat) ? coat : S.coats?.[0] ?? 'fox';
-  const C = COATS[c] ?? { base: [0.5, 0.45, 0.4], stripe: [0.25, 0.2, 0.15], belly: [0.8, 0.75, 0.7], pattern: 0 };
-  const hex = (rgb) => '#' + rgb.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
-  const base = groomBase('animal', { species, coat: c }, { SPECIES });
-  const pattern = C.pattern === 1 ? 'stripes' : C.pattern === 2 ? 'stripes' : C.pattern === 3 ? 'spots' : C.pattern === 4 || C.pattern === 5 ? 'stripes' : C.pattern === 12 || C.pattern === 22 ? 'spots' : C.pattern === 21 ? 'spots' : 'none';
-  const regions = {};
-  for (const [r, R] of Object.entries(base)) {
-    const part = r === 'muzzle' || r === 'pale' ? C.belly : r === 'mane' && C.mane ? C.mane : C.base;
-    regions[r] = {
-      ...R,
-      root: hex(part),
-      tip: r === 'mane' || r === 'tail' ? hex(C.mane ?? C.stripe) : hex(C.stripe),
-      ...(pattern !== 'none' && r !== 'muzzle' && r !== 'pale' ? { pattern, patCol: hex(r === 'tail' ? C.mane ?? C.stripe : C.stripe) } : { pattern: 'none' }),
-    };
-  }
-  return { species, coat: c, label: `${S.label.replace(/ \(.*\)$/, '')} — ${c}`, groom: normalizeGroom({ v: 1, regions }, 'animal') ?? { v: 1, regions } };
+  if (!SPECIES[species]) throw new Error(`No species “${species}” (${SPECIES_KEYS.join(', ')}).`);
+  const P = speciesPreset(species, coat);
+  if (!P) throw new Error(`No groom preset for ${species}`);
+  return { species: P.species, coat: P.coat, label: P.label, groom: P.groom, kept: P.kept };
 }
 
 /* ------------------------------------------------------------------ kept in this browser */
