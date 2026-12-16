@@ -1,0 +1,472 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The rigged doors and castle mechanisms (rig/doors.js plays their rules: agents needed, the lock — beam, winch, key —, the hinge): each with its 📦 object, its pieces, its animations and the events that trigger them.",
+  "rigs": {
+    "castleGate": {
+      "id": "castleGate",
+      "label": "Castle gate (needs several agents, wooden beam)",
+      "object": "example-castle-gate",
+      "kind": "gate",
+      "agents": 2,
+      "lock": "beam",
+      "hinge": "leaf",
+      "pieces": ["Leaf L","Leaf R","Wooden Beam","Handle"],
+      "animations": [
+        {
+          "id": "anim-agent-push",
+          "name": "Agent pushes the door",
+          "target": "agent",
+          "clip": "pushDoor",
+          "length": 1.4,
+          "loop": true
+        },
+        {
+          "id": "anim-handle",
+          "name": "Handle turns",
+          "target": "Handle",
+          "clip": "handleTurn",
+          "length": 0.4,
+          "loop": false
+        },
+        {
+          "id": "anim-leaf-l",
+          "name": "Left leaf swings",
+          "target": "Leaf L",
+          "clip": "doorSwing",
+          "length": 1.6,
+          "loop": false
+        },
+        {
+          "id": "anim-leaf-r",
+          "name": "Right leaf swings",
+          "target": "Leaf R",
+          "clip": "doorSwing",
+          "length": 1.6,
+          "loop": false
+        },
+        {
+          "id": "anim-beam-place",
+          "name": "Wooden beam put across",
+          "target": "Wooden Beam",
+          "clip": "beamPlace",
+          "length": 1.1,
+          "loop": false
+        },
+        {
+          "id": "anim-beam-remove",
+          "name": "Wooden beam taken off",
+          "target": "Wooden Beam",
+          "clip": "beamRemove",
+          "length": 1,
+          "loop": false
+        }
+      ],
+      "events": [
+        {
+          "id": "event-push",
+          "name": "Push the castle gate (E, 2 agents)",
+          "trigger": "press",
+          "when": {
+            "key": "E",
+            "agent": "user"
+          },
+          "action": {
+            "animation": "anim-agent-push",
+            "object": "example-castle-gate",
+            "also": ["anim-handle","anim-leaf-l","anim-leaf-r"]
+          }
+        },
+        {
+          "id": "event-beam-place",
+          "name": "Put the wooden beam across",
+          "trigger": "signal",
+          "when": {
+            "signal": "beam"
+          },
+          "action": {
+            "animation": "anim-beam-place",
+            "object": "example-castle-gate"
+          }
+        },
+        {
+          "id": "event-beam-remove",
+          "name": "Take the wooden beam off",
+          "trigger": "signal",
+          "when": {
+            "signal": "unbeam"
+          },
+          "action": {
+            "animation": "anim-beam-remove",
+            "object": "example-castle-gate"
+          }
+        }
+      ],
+      "driver": "rig/doors.js"
+    },
+    "drawbridge": {
+      "id": "drawbridge",
+      "label": "Castle drawbridge (chains and pulleys)",
+      "object": "example-drawbridge",
+      "kind": "drawbridge",
+      "agents": 1,
+      "lock": "winch",
+      "hinge": "chain",
+      "pieces": ["Deck","Chain L","Chain R","Pulley","Winch"],
+      "animations": [
+        {
+          "id": "anim-agent-crank",
+          "name": "Agent cranks the winch",
+          "target": "agent",
+          "clip": "crankWinch",
+          "length": 1.2,
+          "loop": true
+        },
+        {
+          "id": "anim-winch",
+          "name": "Winch turns",
+          "target": "Winch",
+          "clip": "winchTurn",
+          "length": 2,
+          "loop": true
+        },
+        {
+          "id": "anim-chain-l",
+          "name": "Chains move",
+          "target": "Chain L",
+          "clip": "chainMove",
+          "length": 2,
+          "loop": true
+        },
+        {
+          "id": "anim-chain-r",
+          "name": "Chains move (right)",
+          "target": "Chain R",
+          "clip": "chainMove",
+          "length": 2,
+          "loop": true
+        },
+        {
+          "id": "anim-pulley",
+          "name": "Pulleys turn",
+          "target": "Pulley",
+          "clip": "pulleyTurn",
+          "length": 2,
+          "loop": true
+        },
+        {
+          "id": "anim-deck",
+          "name": "Drawbridge lowers",
+          "target": "Deck",
+          "clip": "deckLower",
+          "length": 3,
+          "loop": false
+        }
+      ],
+      "events": [
+        {
+          "id": "event-crank",
+          "name": "Turn the winch (E)",
+          "trigger": "press",
+          "when": {
+            "key": "E",
+            "agent": "user"
+          },
+          "action": {
+            "animation": "anim-agent-crank",
+            "object": "example-drawbridge",
+            "also": ["anim-winch","anim-chain-l","anim-chain-r","anim-pulley","anim-deck"]
+          }
+        },
+        {
+          "id": "event-open",
+          "name": "Signal: lower the bridge",
+          "trigger": "signal",
+          "when": {
+            "signal": "lower"
+          },
+          "action": {
+            "animation": "anim-deck",
+            "object": "example-drawbridge",
+            "also": ["anim-winch","anim-chain-l","anim-pulley"]
+          }
+        },
+        {
+          "id": "event-close",
+          "name": "Signal: raise the bridge",
+          "trigger": "signal",
+          "when": {
+            "signal": "raise"
+          },
+          "action": {
+            "animation": "anim-deck",
+            "object": "example-drawbridge",
+            "also": ["anim-winch","anim-chain-l","anim-pulley"]
+          }
+        }
+      ],
+      "driver": "rig/doors.js"
+    },
+    "portcullis": {
+      "id": "portcullis",
+      "label": "Castle iron fence / portcullis (chains)",
+      "object": "example-portcullis",
+      "kind": "portcullis",
+      "agents": 1,
+      "lock": "winch",
+      "hinge": "chain",
+      "pieces": ["Fence","Chain L","Chain R","Winch","Pulley"],
+      "animations": [
+        {
+          "id": "anim-agent-crank",
+          "name": "Agent cranks the winch",
+          "target": "agent",
+          "clip": "crankWinch",
+          "length": 1.2,
+          "loop": true
+        },
+        {
+          "id": "anim-winch",
+          "name": "Winch turns",
+          "target": "Winch",
+          "clip": "winchTurn",
+          "length": 2,
+          "loop": true
+        },
+        {
+          "id": "anim-chain-l",
+          "name": "Chains move",
+          "target": "Chain L",
+          "clip": "chainMove",
+          "length": 2,
+          "loop": true
+        },
+        {
+          "id": "anim-chain-r",
+          "name": "Chains move (right)",
+          "target": "Chain R",
+          "clip": "chainMove",
+          "length": 2,
+          "loop": true
+        },
+        {
+          "id": "anim-pulley",
+          "name": "Pulleys turn",
+          "target": "Pulley",
+          "clip": "pulleyTurn",
+          "length": 2,
+          "loop": true
+        },
+        {
+          "id": "anim-fence",
+          "name": "Iron fence rises",
+          "target": "Fence",
+          "clip": "fenceRaise",
+          "length": 2.4,
+          "loop": false
+        }
+      ],
+      "events": [
+        {
+          "id": "event-crank",
+          "name": "Turn the winch (E)",
+          "trigger": "press",
+          "when": {
+            "key": "E",
+            "agent": "user"
+          },
+          "action": {
+            "animation": "anim-agent-crank",
+            "object": "example-portcullis",
+            "also": ["anim-winch","anim-chain-l","anim-chain-r","anim-pulley","anim-fence"]
+          }
+        },
+        {
+          "id": "event-open",
+          "name": "Signal: raise the fence",
+          "trigger": "signal",
+          "when": {
+            "signal": "raise"
+          },
+          "action": {
+            "animation": "anim-fence",
+            "object": "example-portcullis",
+            "also": ["anim-winch","anim-chain-l","anim-pulley"]
+          }
+        },
+        {
+          "id": "event-close",
+          "name": "Signal: lower the fence",
+          "trigger": "signal",
+          "when": {
+            "signal": "lower"
+          },
+          "action": {
+            "animation": "anim-fence",
+            "object": "example-portcullis",
+            "also": ["anim-winch","anim-chain-l","anim-pulley"]
+          }
+        }
+      ],
+      "driver": "rig/doors.js"
+    },
+    "glassDoor": {
+      "id": "glassDoor",
+      "label": "Modern glass door (handle, hinges, keylock)",
+      "object": "example-glass-door",
+      "kind": "glass",
+      "key": "brass-key",
+      "agents": 1,
+      "lock": "key",
+      "hinge": "hinge",
+      "pieces": ["Frame","Leaf","Handle","Keylock"],
+      "animations": [
+        {
+          "id": "anim-agent-open",
+          "name": "Agent opens the door",
+          "target": "agent",
+          "clip": "openDoor",
+          "length": 1.2,
+          "loop": false
+        },
+        {
+          "id": "anim-handle",
+          "name": "Handle turns",
+          "target": "Handle",
+          "clip": "handleTurn",
+          "length": 0.4,
+          "loop": false
+        },
+        {
+          "id": "anim-key",
+          "name": "Key turns",
+          "target": "Keylock",
+          "clip": "keyTurn",
+          "length": 0.6,
+          "loop": false
+        },
+        {
+          "id": "anim-glass-leaf",
+          "name": "Glass leaf swings",
+          "target": "Leaf",
+          "clip": "doorSwing",
+          "length": 1.6,
+          "loop": false
+        }
+      ],
+      "events": [
+        {
+          "id": "event-open",
+          "name": "Open the glass door (E)",
+          "trigger": "press",
+          "when": {
+            "key": "E",
+            "agent": "user"
+          },
+          "action": {
+            "animation": "anim-agent-open",
+            "object": "example-glass-door",
+            "also": ["anim-handle","anim-glass-leaf"]
+          }
+        },
+        {
+          "id": "event-unlock",
+          "name": "Unlock with the key",
+          "trigger": "signal",
+          "when": {
+            "signal": "unlock"
+          },
+          "action": {
+            "animation": "anim-key",
+            "object": "example-glass-door"
+          }
+        },
+        {
+          "id": "event-enter",
+          "name": "Someone walks up to the door",
+          "trigger": "enterArea",
+          "when": {
+            "area": {
+              "center": [0,1,0.8],
+              "size": [1.4,2.2,1.2]
+            }
+          },
+          "action": {
+            "animation": "anim-glass-leaf",
+            "object": "example-glass-door"
+          }
+        }
+      ],
+      "driver": "rig/doors.js"
+    },
+    "slidingDoor": {
+      "id": "slidingDoor",
+      "label": "Sliding building door",
+      "object": "example-sliding-door",
+      "kind": "sliding",
+      "agents": 1,
+      "lock": "none",
+      "hinge": "slide",
+      "pieces": ["Frame","Panel L","Panel R","Handle"],
+      "animations": [
+        {
+          "id": "anim-agent-open",
+          "name": "Agent opens the door",
+          "target": "agent",
+          "clip": "openDoor",
+          "length": 1.2,
+          "loop": false
+        },
+        {
+          "id": "anim-slide",
+          "name": "Sliding panels move",
+          "target": "Panel L",
+          "clip": "slidePanels",
+          "length": 1.2,
+          "loop": false
+        },
+        {
+          "id": "anim-slide-r",
+          "name": "Sliding panel moves (right)",
+          "target": "Panel R",
+          "clip": "slidePanels",
+          "length": 1.2,
+          "loop": false
+        }
+      ],
+      "events": [
+        {
+          "id": "event-open",
+          "name": "Open the sliding door (E)",
+          "trigger": "press",
+          "when": {
+            "key": "E",
+            "agent": "user"
+          },
+          "action": {
+            "animation": "anim-agent-open",
+            "object": "example-sliding-door",
+            "also": ["anim-slide","anim-slide-r"]
+          }
+        },
+        {
+          "id": "event-enter",
+          "name": "Someone walks up: the door slides open",
+          "trigger": "enterArea",
+          "when": {
+            "area": {
+              "center": [0,1,0.8],
+              "size": [1.6,2.2,1.2]
+            }
+          },
+          "action": {
+            "animation": "anim-slide",
+            "object": "example-sliding-door",
+            "also": ["anim-slide-r"]
+          }
+        }
+      ],
+      "driver": "rig/doors.js"
+    }
+  }
+}

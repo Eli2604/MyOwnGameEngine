@@ -22,38 +22,15 @@ import { initDragon, pose, groundAt, PLAN, dragonZones, dragonWoundPoint, canFly
 import { startSnatch, stepSnatch, holdCarried, stepThrown, startFight, stepFight, addLoose } from '../ai/dragonAir.js';
 import { startEvade, stepEvade } from '../ai/dragonEvade.js';
 import { trimEvents } from '../sim/events.js';
+import { rigOf, actLabels, actsWith, actField } from './rigFiles.js';
 
-/** What the dragon really does, as buttons. */
-export const DRAGON_ACTS = {
-  rest: 'Rest',
-  walk: 'Walk',
-  run: 'Run / charge',
-  sniff: 'Sniff',
-  roar: 'Roar',
-  breathe: 'Breathe fire',
-  bite: 'Bite',
-  stamp: 'Rear & stamp',
-  climb: 'Climb wall',
-  takeoff: 'Take off',
-  fly: 'Fly',
-  glide: 'Glide',
-  bank: 'Bank',
-  land: 'Land',
-  die: 'Die',
-  fall: 'Shot down',
-  wingHurt: 'Wing hit: lands',
-  wingGone: 'Wing shot: falls',
-  snatch: 'Air grab (snatch & throw)',
-  fight: 'Aerial fight',
-  // (ai/dragonEvade.js: out of the way of an arrow, a rocket, a jet's run, another dragon's fire)
-  evadeRoll: 'Evade: barrel roll',
-  evadeWingOver: 'Evade: wing-over',
-  evadeDive: 'Evade: dive',
-};
-/** The evade acts: which evasion each flies, again and again as it circles. */
-const EVADE_ACT = { evadeRoll: 'barrelRoll', evadeWingOver: 'wingOver', evadeDive: 'dive' };
+/** The dragon's rig (public/examples/rigs/dragon.rig.json): what it really does, as buttons. */
+const RIG = rigOf('dragon');
+export const DRAGON_ACTS = actLabels(RIG.acts);
+/** The evade acts (ai/dragonEvade.js: out of the way of an arrow, a rocket, a jet's run, another dragon's fire): which evasion each flies, again and again as it circles. */
+const EVADE_ACT = actField(RIG.acts, 'evade');
 /** The acts that need it on the ground (in the air, it lands first). */
-const GROUND = new Set(['rest', 'walk', 'run', 'sniff', 'roar', 'breathe', 'bite', 'stamp', 'climb']);
+const GROUND = actsWith(RIG.acts, 'ground');
 
 const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * dt);
 

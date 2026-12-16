@@ -16,6 +16,7 @@
  * saveRigEvents) and edited by the assistant's getRigEvents / editRigEvents. Pure: no three.js.
  */
 import { vehicleInteractionDef } from './vehicleInteractions.js';
+import { rigOf } from './rigFiles.js';
 
 export const RIG_TRIGGERS = { start: 'When the scene starts', press: 'A key or button press', enterArea: 'Someone enters an area', signal: 'A named event (signal)' };
 export const RIG_TRIGGER_KEYS = Object.keys(RIG_TRIGGERS);
@@ -322,21 +323,7 @@ export const rigEventPlans = {
  * 'openDoor' animation: an E press on the door, or anyone entering the 2 m square in front of it.
  */
 export function rigDoorExample() {
-  return normalizeRigDef({
-    id: RIG_ID,
-    label: 'Door',
-    object: 'example-door',
-    animations: [
-      { id: 'anim-handle', name: 'Handle turn', target: 'Handle', clip: 'handleTurn', length: 0.4, loop: false },
-      { id: 'anim-door-open', name: 'Door swing open', target: 'Leaf', clip: 'doorOpen', length: 1.2, loop: false },
-      { id: 'anim-door-close', name: 'Door swing shut', target: 'Leaf', clip: 'doorClose', length: 1.0, loop: false },
-      { id: 'anim-agent-open', name: 'Agent opens the door', target: 'agent', clip: 'openDoor', length: 1.4, loop: false },
-    ],
-    events: [
-      { id: 'event-press', name: 'Press E at the door', trigger: 'press', when: { key: 'E', agent: 'user' }, action: { animation: 'anim-agent-open', object: 'example-door', also: ['anim-handle', 'anim-door-open'] } },
-      { id: 'event-enter', name: 'Enter the doorway', trigger: 'enterArea', when: { area: { center: [0, 1, 1.2], size: [2, 2.2, 2] } }, action: { animation: 'anim-door-open', object: 'example-door' } },
-    ],
-  });
+  return normalizeRigDef(rigOf('door'));
 }
 
 /**
@@ -356,21 +343,7 @@ export function rigVehicleExample() {
  * 'ride' (the agent rides, looped), the signal 'dismount' (the agent gets down).
  */
 export function rigHorseExample() {
-  return normalizeRigDef({
-    id: 'horse',
-    label: 'Horse: mount, ride, dismount',
-    object: 'example-horse',
-    animations: [
-      { id: 'anim-horse-mount', name: 'Agent mounts the horse', target: 'agent', clip: 'mountHorse', length: 1.2, loop: false },
-      { id: 'anim-horse-ride', name: 'Agent rides', target: 'agent', clip: 'rideHorse', length: 1.0, loop: true },
-      { id: 'anim-horse-dismount', name: 'Agent dismounts', target: 'agent', clip: 'dismountHorse', length: 1.0, loop: false },
-    ],
-    events: [
-      { id: 'event-horse-mount', name: 'Mount the horse (F)', trigger: 'press', when: { key: 'F', agent: 'user' }, action: { animation: 'anim-horse-mount', object: 'example-horse' } },
-      { id: 'event-horse-ride', name: 'Signal: ride', trigger: 'signal', when: { signal: 'ride' }, action: { animation: 'anim-horse-ride', object: 'example-horse' } },
-      { id: 'event-horse-dismount', name: 'Signal: dismount', trigger: 'signal', when: { signal: 'dismount' }, action: { animation: 'anim-horse-dismount', object: 'example-horse' } },
-    ],
-  });
+  return normalizeRigDef(rigOf('horse'));
 }
 
 /**
@@ -379,18 +352,7 @@ export function rigHorseExample() {
  * 'throwShuriken' (the agent throws, one star at a time).
  */
 export function rigNinjaExample() {
-  return normalizeRigDef({
-    id: 'ninja',
-    label: 'Ninja: throw a shuriken',
-    object: 'example-shuriken',
-    animations: [
-      { id: 'anim-ninja-throw', name: 'Agent throws a shuriken', target: 'agent', clip: 'throwShuriken', length: 0.7, loop: false },
-    ],
-    events: [
-      { id: 'event-ninja-throw', name: 'Throw a shuriken (J)', trigger: 'press', when: { key: 'J', agent: 'user' }, action: { animation: 'anim-ninja-throw', object: 'example-shuriken' } },
-      { id: 'event-ninja-throw-signal', name: 'Signal: throw a shuriken', trigger: 'signal', when: { signal: 'throwShuriken' }, action: { animation: 'anim-ninja-throw', object: 'example-shuriken' } },
-    ],
-  });
+  return normalizeRigDef(rigOf('ninja'));
 }
 
 /** The built-in examples a rig item can start from (the panel's presets, the files in public/examples/rigs/). */
@@ -400,29 +362,12 @@ export function rigNinjaExample() {
  * health (capped by its maxHealth).
  */
 export function rigHealthCrateExample() {
-  return normalizeRigDef({
-    id: 'healthCrate',
-    label: 'Health crate pickup',
-    object: 'example-health-crate',
-    animations: [{ id: 'anim-pickup', name: 'Agent picks it up', target: 'agent', clip: 'pickup', length: 0.9, loop: false }],
-    events: [
-      { id: 'event-pickup', name: 'Pick up the health crate (E)', trigger: 'press', when: { key: 'E', agent: 'user' }, action: { animation: 'anim-pickup', object: 'example-health-crate' }, result: { hideSelf: true, target: 'agent', updates: { health: 25 } } },
-      { id: 'event-pickup-touch', name: 'Walk into the health crate', trigger: 'enterArea', when: { area: { center: [0, 0.3, 0], size: [1.2, 1.2, 1.2] } }, action: { animation: 'anim-pickup', object: 'example-health-crate' }, result: { hideSelf: true, target: 'agent', updates: { health: 25 } } },
-    ],
-  });
+  return normalizeRigDef(rigOf('health-crate'));
 }
 
 /** A power upgrade: a power cell whose pickup disappears and adds 15 power (capped by maxPower). */
 export function rigPowerUpExample() {
-  return normalizeRigDef({
-    id: 'powerUp',
-    label: 'Power upgrade pickup',
-    object: 'example-power-cell',
-    animations: [{ id: 'anim-power-use', name: 'Agent uses the power cell', target: 'agent', clip: 'usePower', length: 1.0, loop: false }],
-    events: [
-      { id: 'event-power', name: 'Use the power cell (E)', trigger: 'press', when: { key: 'E', agent: 'user' }, action: { animation: 'anim-power-use', object: 'example-power-cell' }, result: { hideSelf: true, target: 'agent', updates: { power: 15 } } },
-    ],
-  });
+  return normalizeRigDef(rigOf('power-up'));
 }
 
 export function rigEventPresets() {

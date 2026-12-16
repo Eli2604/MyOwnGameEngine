@@ -1,0 +1,211 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The film camera's rig (cinema/rig.js plays it; models/camera.js its parameters): the 📦 object example-film-camera on its tripod, its head's joints (pan about y, tilt about x, roll about z at the head's pivot, driven by the camera's pose: yaw, pitch, roll), its moves (the Move parameter's choices), the subjects by kind it can follow, and its clips: a move with its settings, played by setting them on a camera (cinema/rig.js cameraClipParams).",
+  "rigs": {
+    "filmCamera": {
+      "id": "filmCamera",
+      "label": "Film camera",
+      "object": "example-film-camera",
+      "driver": "cinema/rig.js",
+      "joints": {
+        "pan": {
+          "label": "Pan (the head about its post)",
+          "parent": "tripod",
+          "pivot": [0,1.5,0],
+          "axis": "y",
+          "drive": "yaw",
+          "min": -3.141592653589793,
+          "max": 3.141592653589793
+        },
+        "tilt": {
+          "label": "Tilt",
+          "parent": "pan",
+          "axis": "x",
+          "drive": "pitch"
+        },
+        "roll": {
+          "label": "Roll / dutch angle",
+          "parent": "tilt",
+          "axis": "z",
+          "drive": "roll"
+        }
+      },
+      "moves": [
+        {
+          "id": "static",
+          "name": "Static (stays where it stands)"
+        },
+        {
+          "id": "keys",
+          "name": "Keyframes (positions and targets relative to where it stands)"
+        },
+        {
+          "id": "path",
+          "name": "Along a drawn path"
+        },
+        {
+          "id": "dolly",
+          "name": "Dolly (forward by its travel over the duration)"
+        },
+        {
+          "id": "truck",
+          "name": "Truck (sideways)"
+        },
+        {
+          "id": "crane",
+          "name": "Crane (up, still looking at what it looked at)"
+        },
+        {
+          "id": "orbit",
+          "name": "Orbit (round the subject at its speed)"
+        },
+        {
+          "id": "follow",
+          "name": "Follow (behind the subject, with a lag)"
+        },
+        {
+          "id": "track",
+          "name": "Track (alongside the subject)"
+        }
+      ],
+      "subjects": [
+        "none",
+        "dragon",
+        "helicopter",
+        "human",
+        "boat",
+        "car",
+        "jet",
+        "phoenix",
+        "bullet",
+        "grenade",
+        "gl",
+        "rocket",
+        "arrow",
+        "drone"
+      ],
+      "clips": {
+        "dollyIn": {
+          "label": "Dolly in (4 m over 6 s)",
+          "params": {
+            "move": "dolly",
+            "travel": 4,
+            "duration": 6,
+            "moveEase": "easeInOut"
+          }
+        },
+        "dollyOut": {
+          "label": "Dolly out (pull back 6 m over 8 s)",
+          "params": {
+            "move": "dolly",
+            "travel": -6,
+            "duration": 8,
+            "moveEase": "easeInOut"
+          }
+        },
+        "truckRight": {
+          "label": "Truck right (5 m over 6 s)",
+          "params": {
+            "move": "truck",
+            "travel": 5,
+            "duration": 6,
+            "moveEase": "easeInOut"
+          }
+        },
+        "craneUp": {
+          "label": "Crane up (8 m over 10 s)",
+          "params": {
+            "move": "crane",
+            "travel": 8,
+            "duration": 10,
+            "moveEase": "easeInOut"
+          }
+        },
+        "orbitSlow": {
+          "label": "Orbit the subject (12 m out, 15 °/s)",
+          "params": {
+            "move": "orbit",
+            "radius": 12,
+            "height": 3,
+            "speed": 15,
+            "look": "subject"
+          }
+        },
+        "followClose": {
+          "label": "Follow close behind (6 m back, 2 m up)",
+          "params": {
+            "move": "follow",
+            "radius": 6,
+            "height": 2,
+            "lag": 0.4,
+            "look": "subject"
+          }
+        },
+        "trackAlong": {
+          "label": "Track alongside (8 m to its right)",
+          "params": {
+            "move": "track",
+            "radius": 8,
+            "height": 1.5,
+            "lag": 0.3,
+            "look": "subject"
+          }
+        }
+      },
+      "animations": [
+        {
+          "id": "anim-cam-dolly-in",
+          "name": "Dolly in",
+          "target": "object",
+          "clip": "dollyIn",
+          "length": 6,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-cam-crane-up",
+          "name": "Crane up",
+          "target": "object",
+          "clip": "craneUp",
+          "length": 10,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-cam-orbit",
+          "name": "Orbit the subject",
+          "target": "object",
+          "clip": "orbitSlow",
+          "length": 24,
+          "loop": true,
+          "speed": 1
+        },
+        {
+          "id": "anim-cam-pan",
+          "name": "Pan across",
+          "target": "pan",
+          "clip": "pan",
+          "length": 4,
+          "loop": false,
+          "speed": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "event-cam-action",
+          "name": "Signal: action (the dolly in starts)",
+          "trigger": "signal",
+          "when": {
+            "signal": "action"
+          },
+          "action": {
+            "animation": "anim-cam-dolly-in",
+            "object": "example-film-camera"
+          },
+          "enabled": true
+        }
+      ]
+    }
+  }
+}

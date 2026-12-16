@@ -1,0 +1,87 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The helicopter's rig on the Rig's stage: the 📦 object example-helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
+  "rigs": {
+    "heli": {
+      "id": "heli",
+      "label": "Helicopter",
+      "object": "example-helicopter",
+      "driver": "rig/heliStage.js",
+      "acts": [
+        {
+          "id": "parked",
+          "name": "Parked (rotor still)"
+        },
+        {
+          "id": "startUp",
+          "name": "Start-up & take-off"
+        },
+        {
+          "id": "hover",
+          "name": "Hover",
+          "guns": true
+        },
+        {
+          "id": "transit",
+          "name": "Transit (forward flight)"
+        },
+        {
+          "id": "approach",
+          "name": "Approach & flare",
+          "guns": true
+        },
+        {
+          "id": "land",
+          "name": "Land (troops out)"
+        },
+        {
+          "id": "doors",
+          "name": "Doors open / shut"
+        },
+        {
+          "id": "fastRope",
+          "name": "Fast-rope (troops down cables)"
+        },
+        {
+          "id": "doorGun",
+          "name": "Door gunners fire",
+          "guns": true
+        },
+        {
+          "id": "troopsFire",
+          "name": "Troops fire from the doors",
+          "guns": true
+        },
+        {
+          "id": "crashTail",
+          "name": "Hit: tail rotor (spins down)",
+          "crash": ["tailRotor",2]
+        },
+        {
+          "id": "crashMain",
+          "name": "Hit: main rotor (falls)",
+          "crash": ["rotor",2.5]
+        },
+        {
+          "id": "crashEngine",
+          "name": "Hit: engine (autorotation)",
+          "crash": ["engine",2.5]
+        },
+        {
+          "id": "fuelFire",
+          "name": "Hit: fuel tank (fire)",
+          "crash": ["fuel",2.5]
+        }
+      ],
+      "targets": [[34,0.9,30],[-30,0.9,34],[28,0.9,-32],[-36,0.9,-26],[6,0.9,42],[4,0.9,-44]],
+      "targetHp": 100,
+      "roundDamage": {
+        "mg": 34,
+        "rifle": 25
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

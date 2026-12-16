@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BIKES, BIKE_GEO, GRIP_IN } from '../sim/bikeDynamics.js';
 import { Parts, LOOK, tint, bikeMaterial, V, rod, tube, weld, lathe, latheY, mirrorZ, sweep, roundRect, channel, ellipse, extrude as extrudeK, blob, coil, gear, petalDisc, tyre, spokes, chainAlong, linksAlong, digit, M4 } from './bikeKit.js';
+import { rigOf, compileJoints, jointsPose } from './rigFiles.js';
 
 /**
  * A motorcycle's or a bicycle's mesh (PLAN3 AE; sim/bikeDynamics.js, models/motorcycle.js), built on
@@ -42,7 +43,9 @@ import { Parts, LOOK, tint, bikeMaterial, V, rod, tube, weld, lathe, latheY, mir
  *   m.setLod(near), m.lodNear, m.lod: { near, far } (meshes), m.stats: { near, far } (vertices)
  */
 /** m: within this of the camera the near build is drawn, by detail (0..2). */
-export const BIKE_LOD = { near: [0, 18, 30] };
+/** (the bikes' rig file: public/examples/rigs/motorcycle.rig.json: its joints, its LOD, its looks) */
+const RIG = rigOf('motorcycle');
+export const BIKE_LOD = RIG.lod;
 
 const P2 = Math.PI / 2;
 /** How fine a build is. */
@@ -131,6 +134,7 @@ export function buildMotorcycleMesh(p = {}) {
   // the builds: near and far (detail 0: the far one only)
   const ctx = { kind, B, GEO, half, R, H, rake, axle, paint: p.bodyColor ?? B.color, mud: p.mud ?? (kind === 'bicycle' ? 0.45 : 0.8) };
   const nodes = { frame, steer, wheelF: front.spin, wheelR: rear.spin, stand, cranks, pedalL: pedals[0], pedalR: pedals[1] };
+  const joints = compileJoints(RIG.joints, { steer, rearWheel: rear.spin, frontWheel: front.spin, cranks, pedalL: pedals[0], pedalR: pedals[1] });
   const lod = { near: [], far: [] };
   const stats = { near: 0, far: 0 };
   for (const level of detail === 0 ? ['far'] : ['near', 'far']) {
@@ -163,13 +167,8 @@ export function buildMotorcycleMesh(p = {}) {
       for (const m of lod.far) m.visible = !near || detail === 0;
     },
     animate(c) {
-      steer.rotation.y = c.steer ?? 0;
-      rear.spin.rotation.z = -(c.bk?.spin ?? c.spinR ?? 0);
-      front.spin.rotation.z = -(c.bk?.spin ?? c.spinF ?? 0);
-      if (cranks) {
-        cranks.rotation.z = -(c.bk?.crank ?? 0);
-        for (const pd of pedals) pd.rotation.z = c.bk?.crank ?? 0;
-      }
+      // (the steering, the wheels, the cranks and the pedals: the rig file's joints, driven by the state)
+      jointsPose(joints, c);
       // (on its stand: the leg swung down and out; ridden: up along the frame)
       const down = c.bk?.stand && !c.seats?.some((s) => s.who) && Math.abs(c.u ?? 0) < 0.3;
       stand.rotation.set(down ? -0.35 : -0.1, 0, down ? -0.15 : -1.35);

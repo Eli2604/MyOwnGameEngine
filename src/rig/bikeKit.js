@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { matUnique } from '../render/materials.js';
+import { rigOf } from './rigFiles.js';
 
 /**
  * The parts a two-wheeler is built of (rig/motorcycleMesh.js) and the one material they are drawn
@@ -26,31 +27,15 @@ import { matUnique } from '../render/materials.js';
 
 /* ---------------------------------------------------------------- the looks */
 const c = (hex) => new THREE.Color(hex);
-export const LOOK = {
-  paint: (hex) => ({ color: c(hex), rough: 0.32, metal: 0.0, mud: 0.5, clear: 1 }),
-  plastic: (hex = '#ecebe6') => ({ color: c(hex), rough: 0.42, metal: 0, mud: 0.6, clear: 0.2 }),
-  blackPlastic: { color: c('#141517'), rough: 0.55, metal: 0, mud: 0.6, clear: 0 },
-  rubber: { color: c('#0e0e0f'), rough: 0.88, metal: 0, mud: 1, clear: 0 },
-  grip: { color: c('#161618'), rough: 0.8, metal: 0, mud: 0.1, clear: 0 },
-  seat: { color: c('#1c1d20'), rough: 0.78, metal: 0, mud: 0.15, clear: 0 },
-  alloy: { color: c('#a9adb3'), rough: 0.34, metal: 1, mud: 0.6, clear: 0 },
-  castAlloy: { color: c('#8e9196'), rough: 0.5, metal: 0.9, mud: 0.8, clear: 0 },
-  darkAlloy: { color: c('#3a3c40'), rough: 0.42, metal: 0.9, mud: 0.6, clear: 0 },
-  anodBlack: { color: c('#1d1e21'), rough: 0.3, metal: 0.85, mud: 0.6, clear: 0 },
-  anodGold: { color: c('#c9a04c'), rough: 0.26, metal: 1, mud: 0.4, clear: 0 },
-  anodOrange: { color: c('#d4631c'), rough: 0.3, metal: 0.9, mud: 0.6, clear: 0 },
-  anodBlue: { color: c('#2a5db0'), rough: 0.3, metal: 0.9, mud: 0.5, clear: 0 },
-  chrome: { color: c('#e3e5e8'), rough: 0.07, metal: 1, mud: 0.3, clear: 0 },
-  steel: { color: c('#8a8d91'), rough: 0.38, metal: 1, mud: 0.7, clear: 0 },
-  chain: { color: c('#4a4a4c'), rough: 0.5, metal: 1, mud: 0.9, clear: 0 },
-  frame: (hex = '#2a2c30') => ({ color: c(hex), rough: 0.4, metal: 0.35, mud: 0.7, clear: 0.6 }),
-  spring: (hex = '#e2a516') => ({ color: c(hex), rough: 0.3, metal: 0.4, mud: 0.5, clear: 0.8 }),
-  mirror: { color: c('#d8dde2'), rough: 0.03, metal: 1, mud: 0, clear: 0 },
-  lens: { color: c('#fff3d6'), rough: 0.05, metal: 0, mud: 0, clear: 1, emit: 2.2 },
-  tail: { color: c('#c4140f'), rough: 0.1, metal: 0, mud: 0.1, clear: 1, emit: 1.4 },
-  ceramic: { color: c('#e8e4da'), rough: 0.3, metal: 0, mud: 0, clear: 0 },
-  digit: { color: c('#0c0c0d'), rough: 0.5, metal: 0, mud: 0.3, clear: 0.2 },
+/**
+ * The looks (the rig file's: public/examples/rigs/motorcycle.rig.json looks): each { color, rough, metal, mud,
+ * clear, emit }; one with tint is a function of the colour given (its default the file's color).
+ */
+const look = (L) => {
+  const { tint: t, color, ...rest } = L;
+  return t ? (hex = color ?? undefined) => ({ color: c(hex), ...rest }) : { color: c(color), ...rest };
 };
+export const LOOK = Object.fromEntries(Object.entries(rigOf('motorcycle').looks).map(([k, L]) => [k, look(L)]));
 /** A look with some of it changed. */
 export const tint = (look, o) => ({ ...look, ...o });
 

@@ -1,0 +1,53 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The vehicles on the Rig's stage (rig/vehicles.js plays them): each one's name, its 📦 object and where the camera starts ([eye, target]); the jet's flight over the field (altitude m, speed m/s, its orbit's radius, the target it runs at, how long it holds).",
+  "rigs": {
+    "vehicles": {
+      "id": "vehicles",
+      "label": "Vehicles (the Rig stage)",
+      "object": "example-car",
+      "driver": "rig/vehicles.js",
+      "vehicles": {
+        "car": {
+          "name": "Car",
+          "object": "example-car",
+          "camera": [[6.4,3,8.2],[0,0.7,0]]
+        },
+        "jet": {
+          "name": "Jet",
+          "object": "example-jet",
+          "camera": [[19,8.5,24],[-1.5,1.8,1.5]]
+        },
+        "boat": {
+          "name": "Boat",
+          "object": "example-motorboat",
+          "camera": [[7.5,3.6,9.5],[0,0.4,0]]
+        },
+        "jetFlight": {
+          "name": "Jet flight",
+          "object": "example-jet",
+          "camera": [[80,50,110],[0,24,0]]
+        },
+        "pilot": {
+          "name": "Pilot",
+          "camera": [[7,3.5,9],[0,1.6,0]]
+        },
+        "rowBoat": {
+          "name": "Row boat",
+          "object": "example-rowboat",
+          "camera": [[6,2.8,7.5],[0,0.3,0]]
+        }
+      },
+      "flight": {
+        "altitude": 28,
+        "speed": 30,
+        "orbitRadius": 75,
+        "target": [150,0,-40],
+        "holdTime": 12
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

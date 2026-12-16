@@ -18,35 +18,17 @@
 import { createSimulation } from '../sim/createSimulation.js';
 import { initPhoenix, PHOENIX, PHOENIX_ZONES, phoenixZones } from '../ai/phoenix.js';
 import { trimEvents } from '../sim/events.js';
+import { rigOf, actLabels, actsWith } from './rigFiles.js';
 
-/** What the phoenix does, as buttons. */
-export const PHOENIX_ACTS = {
-  perch: 'Perch (watches you)',
-  stretch: 'Spread wings',
-  call: 'Call',
-  takeoff: 'Take off',
-  fly: 'Fly',
-  hover: 'Hover (waits)',
-  glide: 'Glide',
-  bank: 'Bank',
-  dive: 'Dive (stoop)',
-  flare: 'Flame burst',
-  land: 'Land on the perch',
-  settle: 'Settle on the ground',
-  die: 'Burst into flame (dies)',
-  rebirth: 'Rise from the ashes',
-};
-/** Its tunables (the rig's sliders): [min, max, default]. */
-export const PHOENIX_PARAMS = {
-  span: { label: 'Wing span ×', min: 0.6, max: 1.6, value: 1 },
-  heat: { label: 'Flames ×', min: 0.3, max: 2.5, value: 1 },
-  size: { label: 'Size ×', min: 0.6, max: 2, value: 1 },
-  speed: { label: 'Flight (m/s)', min: 1.5, max: 8, value: PHOENIX.SPEED },
-};
+/** The phoenix's rig (public/examples/rigs/phoenix.rig.json): what it does, as buttons. */
+const RIG = rigOf('phoenix');
+export const PHOENIX_ACTS = actLabels(RIG.acts);
+/** Its tunables (the rig's sliders): { label, min, max, value } (the flight's value: ai/phoenix.js PHOENIX.SPEED). */
+export const PHOENIX_PARAMS = RIG.params;
 /** Damage of a hit (a bullet is the simulation's: sim/wounds.js; a blast at the bird: ai/phoenix.js blast). */
-export const PHOENIX_WEAPONS = { bullet: 22, arrow: 30, blast: 140 };
+export const PHOENIX_WEAPONS = RIG.weapons;
 /** The acts on (or onto) something it stands on. */
-const SITTING = new Set(['perch', 'stretch', 'call']);
+const SITTING = actsWith(RIG.acts, 'sitting');
 
 const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * dt);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));

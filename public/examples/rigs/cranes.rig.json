@@ -1,0 +1,258 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The container terminal's machines (src/harbour/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers).",
+  "rigs": {
+    "stsCrane": {
+      "id": "stsCrane",
+      "label": "Ship-to-shore gantry crane",
+      "object": "example-sts-crane",
+      "driver": "harbour/terminal.js",
+      "joints": {
+        "gantry": {
+          "label": "Gantry (along its rails)",
+          "type": "slide",
+          "axis": "x",
+          "drive": "x",
+          "motion": {
+            "v": 0.75,
+            "a": 0.15
+          }
+        },
+        "trolley": {
+          "label": "Trolley (along the boom)",
+          "parent": "gantry",
+          "type": "slide",
+          "axis": "z",
+          "drive": "tz",
+          "motion": {
+            "v": 3,
+            "a": 0.5
+          }
+        },
+        "hoist": {
+          "label": "Spreader (hoist on its ropes)",
+          "parent": "trolley",
+          "type": "slide",
+          "axis": "y",
+          "drive": "ys",
+          "motion": {
+            "vLoad": 1.2,
+            "vEmpty": 2.2,
+            "a": 0.6
+          }
+        },
+        "sway": {
+          "label": "Spreader sway (a damped pendulum driven by the trolley)",
+          "parent": "trolley",
+          "axis": "x",
+          "drive": "th"
+        },
+        "boom": {
+          "label": "Boom (raised to clear the ship)",
+          "parent": "gantry",
+          "pivot": [0,31.2,2],
+          "axis": "x",
+          "min": 0,
+          "max": 1.4
+        }
+      },
+      "machine": {
+        "gauge": 26,
+        "span": 16,
+        "height": 30,
+        "outreach": 36,
+        "backreach": 12,
+        "clear": 22,
+        "travel": 19,
+        "lock": 4,
+        "unlock": 3,
+        "maxTiers": 4
+      },
+      "animations": [
+        {
+          "id": "anim-gantry",
+          "name": "Gantry travels to the bay",
+          "target": "gantry",
+          "clip": "gantryTravel",
+          "length": 20,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-trolley-out",
+          "name": "Trolley out over the ship",
+          "target": "trolley",
+          "clip": "trolleyOut",
+          "length": 12,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-hoist-down",
+          "name": "Spreader lowered",
+          "target": "hoist",
+          "clip": "hoistDown",
+          "length": 14,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-lock",
+          "name": "Spreader locks on the box",
+          "target": "hoist",
+          "clip": "lock",
+          "length": 4,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-unlock",
+          "name": "Spreader unlocks",
+          "target": "hoist",
+          "clip": "unlock",
+          "length": 3,
+          "loop": false,
+          "speed": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "event-discharge",
+          "name": "Signal: discharge the ship",
+          "trigger": "signal",
+          "when": {
+            "signal": "discharge"
+          },
+          "action": {
+            "animation": "anim-trolley-out",
+            "object": "example-sts-crane",
+            "also": ["anim-hoist-down","anim-lock"]
+          },
+          "enabled": true
+        },
+        {
+          "id": "event-load",
+          "name": "Signal: load the ship",
+          "trigger": "signal",
+          "when": {
+            "signal": "load"
+          },
+          "action": {
+            "animation": "anim-hoist-down",
+            "object": "example-sts-crane",
+            "also": ["anim-unlock"]
+          },
+          "enabled": true
+        }
+      ]
+    },
+    "straddleCarrier": {
+      "id": "straddleCarrier",
+      "label": "Straddle carrier",
+      "object": "example-straddle-carrier",
+      "driver": "harbour/terminal.js",
+      "joints": {
+        "travelX": {
+          "label": "Travel (x)",
+          "type": "slide",
+          "axis": "x",
+          "drive": "x"
+        },
+        "travelZ": {
+          "label": "Travel (z)",
+          "type": "slide",
+          "axis": "z",
+          "drive": "z"
+        },
+        "heading": {
+          "label": "Heading",
+          "axis": "y",
+          "drive": "yaw"
+        },
+        "hoist": {
+          "label": "Spreader hoist (up and down its legs)",
+          "parent": "frame",
+          "type": "slide",
+          "axis": "y",
+          "drive": "b",
+          "motion": {
+            "v": 0.45
+          }
+        }
+      },
+      "machine": {
+        "n": 6,
+        "vLoad": 6,
+        "vEmpty": 7.5,
+        "a": 0.5,
+        "b": 1.1,
+        "bMax": 2.5,
+        "aLat": 1.2,
+        "rMax": 5,
+        "hoist": 0.45,
+        "lock": 3,
+        "unlock": 2.5,
+        "half": 5.2,
+        "halfW": 2.55,
+        "gap": 1.4,
+        "height": 14,
+        "bTop": 10
+      },
+      "animations": [
+        {
+          "id": "anim-carrier-drive",
+          "name": "Drives its route",
+          "target": "object",
+          "clip": "drive",
+          "length": 30,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-carrier-lift",
+          "name": "Spreader lifted over the stacks",
+          "target": "hoist",
+          "clip": "hoistUp",
+          "length": 8,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-carrier-lock",
+          "name": "Spreader locks",
+          "target": "hoist",
+          "clip": "lock",
+          "length": 3,
+          "loop": false,
+          "speed": 1
+        },
+        {
+          "id": "anim-carrier-unlock",
+          "name": "Spreader unlocks",
+          "target": "hoist",
+          "clip": "unlock",
+          "length": 2.5,
+          "loop": false,
+          "speed": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "event-fetch",
+          "name": "Signal: fetch a box",
+          "trigger": "signal",
+          "when": {
+            "signal": "fetch"
+          },
+          "action": {
+            "animation": "anim-carrier-drive",
+            "object": "example-straddle-carrier",
+            "also": ["anim-carrier-lock"]
+          },
+          "enabled": true
+        }
+      ]
+    }
+  }
+}

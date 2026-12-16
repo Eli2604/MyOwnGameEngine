@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { RigPointLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
+import { rigOf, compileJoints, jointsPose } from './rigFiles.js';
+
+/** The launcher's turntable and cradle: the rig file's joints (public/examples/rigs/rocket-truck.rig.json). */
+const RIG = rigOf('rocket-truck');
 
 /**
  * A rocket launcher truck's mesh (PLAN2 I, sim/launchers.js; after the HIMARS class: a 6×6 truck,
@@ -49,15 +53,15 @@ export function buildRocketTruckMesh(p = {}) {
     }
   // the launcher: the turntable, the cradle that lifts the pod about its rear, the pod with six tubes
   const turntable = new THREE.Group();
-  turntable.position.set(-1.9, 1.4, 0);
+  turntable.position.set(...RIG.joints.turntable.pivot);
   body.add(turntable);
   const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.2, 20), steel);
   turntable.add(ring);
   const cradle = new THREE.Group();
-  cradle.position.set(-1.2, 0.25, 0); // (its hinge at the back of the pod)
+  cradle.position.set(...RIG.joints.cradle.pivot); // (its hinge at the back of the pod)
   turntable.add(cradle);
   const pod = new THREE.Group();
-  pod.position.set(1.5, 0.42, 0);
+  pod.position.set(...RIG.podAt);
   cradle.add(pod);
   const podBox = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.84, 1.6), paint);
   podBox.castShadow = true;
@@ -75,12 +79,12 @@ export function buildRocketTruckMesh(p = {}) {
   const flash = new RigPointLight(0xffb060, 0, 25, 2);
   flash.position.set(1.8, 0, 0);
   pod.add(flash);
+  const joints = compileJoints(RIG.joints, { turntable, cradle });
   return {
     group, body, wheels: [], doors: [], paint, dims: [7.0, 3.1, 2.4],
     animate(c, time) {
       const R = c.rl ?? {};
-      turntable.rotation.y = R.pod ?? 0;
-      cradle.rotation.z = R.el ?? 0;
+      jointsPose(joints, c);
       // a tube emptied, black; a flash as it goes
       const fired = POD_N - (R.rockets ?? POD_N);
       tubes.forEach((t, k) => (t.material = k < fired ? steel : dark));

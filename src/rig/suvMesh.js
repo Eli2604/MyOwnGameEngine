@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { wearRain } from '../render/glassRain.js';
 import { mat, matUnique } from '../render/materials.js';
+import { rigOf } from './rigFiles.js';
+
+/** The mesh's hinges: its rig file's joints (public/examples/rigs/suv.rig.json). */
+const JOINTS = rigOf('suv').joints;
 
 /**
  * The luxury SUV's mesh (models/suv.js), after the third-generation Cayenne's proportions and
@@ -222,7 +226,7 @@ export function buildSuvMesh(params = {}) {
     g.computeVertexNormals();
     return { geo: g, z0 };
   };
-  for (const [id, x0, x1, s] of [['doorFL', 1.02, 0.02, -1], ['doorFR', 1.02, 0.02, 1], ['doorRL', 0.0, -1.05, -1], ['doorRR', 0.0, -1.05, 1]]) {
+  for (const [id, x0, x1, s] of ['doorFL', 'doorFR', 'doorRL', 'doorRR'].map((id) => [id, JOINTS[id].span[0], JOINTS[id].span[1], JOINTS[id].side])) {
     const pivot = new THREE.Group();
     const { geo, z0 } = doorPanel(x0, x1, s);
     pivot.position.set(x0, 0, z0);
@@ -245,7 +249,8 @@ export function buildSuvMesh(params = {}) {
   }
   // ---- the bonnet (hinged at its back edge): the lower body's top from the windscreen to the nose, raised a little
   const bonnet = new THREE.Group();
-  bonnet.position.set(1.1, B.top(1.1), 0);
+  const bx = JOINTS.bonnet.pivotX;
+  bonnet.position.set(bx, B.top(bx), 0);
   {
     const g = loft(1.1, 2.3, 26, 24, (x, t) => {
       const a = Math.PI * t;
@@ -262,7 +267,8 @@ export function buildSuvMesh(params = {}) {
   parts.bonnet = bonnet;
   // ---- the tailgate (hinged at the roof's end): its glass raked, its lower panel nearly upright
   const tail = new THREE.Group();
-  tail.position.set(-2.2, B.roof(-2.2) - 0.02, 0);
+  const tx = JOINTS.tailgate.pivotX;
+  tail.position.set(tx, B.roof(tx) - 0.02, 0);
   {
     const tw = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 1.18), glassM);
     tw.rotation.set(0, -Math.PI / 2, 0);
@@ -373,11 +379,9 @@ export function poseSuvParts(m, c) {
     const st = c.parts?.[id];
     if (!st) continue;
     o.visible = st.attached;
-    const h = o.userData.hinge;
-    // (a door hangs back from its pivot at its front edge: turned by side × open its back edge goes out;
-    // the bonnet's front rises; the tailgate swings up and back)
-    if (h === 'door') o.rotation.y = o.userData.side * st.open;
-    else if (h === 'bonnet') o.rotation.z = st.open * 0.8;
-    else if (h === 'tailgate') o.rotation.z = -st.open;
+    // (its joint, the rig file's: a door hangs back from its pivot at its front edge, turned by side × open its
+    // back edge goes out; the bonnet's front rises; the tailgate swings up and back)
+    const J = JOINTS[id];
+    if (J) o.rotation[J.axis] = st.open * J.scale;
   }
 }

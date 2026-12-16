@@ -1,0 +1,121 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The dragon's rig: the 📦 object example-dragon, what it does as the Rig's buttons (its acts: each played by the simulation's own dragon code, rig/dragonStage.js; ground: it lands first; evade: the evasion it flies, ai/dragonEvade.js). Its hit zones are ai/dragon.js DRAGON_ZONES, the user's own saved on the rig (hitZones).",
+  "rigs": {
+    "dragon": {
+      "id": "dragon",
+      "label": "Dragon",
+      "object": "example-dragon",
+      "driver": "rig/dragonStage.js",
+      "acts": [
+        {
+          "id": "rest",
+          "name": "Rest",
+          "ground": true
+        },
+        {
+          "id": "walk",
+          "name": "Walk",
+          "ground": true
+        },
+        {
+          "id": "run",
+          "name": "Run / charge",
+          "ground": true
+        },
+        {
+          "id": "sniff",
+          "name": "Sniff",
+          "ground": true
+        },
+        {
+          "id": "roar",
+          "name": "Roar",
+          "ground": true
+        },
+        {
+          "id": "breathe",
+          "name": "Breathe fire",
+          "ground": true
+        },
+        {
+          "id": "bite",
+          "name": "Bite",
+          "ground": true
+        },
+        {
+          "id": "stamp",
+          "name": "Rear & stamp",
+          "ground": true
+        },
+        {
+          "id": "climb",
+          "name": "Climb wall",
+          "ground": true
+        },
+        {
+          "id": "takeoff",
+          "name": "Take off"
+        },
+        {
+          "id": "fly",
+          "name": "Fly"
+        },
+        {
+          "id": "glide",
+          "name": "Glide"
+        },
+        {
+          "id": "bank",
+          "name": "Bank"
+        },
+        {
+          "id": "land",
+          "name": "Land"
+        },
+        {
+          "id": "die",
+          "name": "Die"
+        },
+        {
+          "id": "fall",
+          "name": "Shot down"
+        },
+        {
+          "id": "wingHurt",
+          "name": "Wing hit: lands"
+        },
+        {
+          "id": "wingGone",
+          "name": "Wing shot: falls"
+        },
+        {
+          "id": "snatch",
+          "name": "Air grab (snatch & throw)"
+        },
+        {
+          "id": "fight",
+          "name": "Aerial fight"
+        },
+        {
+          "id": "evadeRoll",
+          "name": "Evade: barrel roll",
+          "evade": "barrelRoll"
+        },
+        {
+          "id": "evadeWingOver",
+          "name": "Evade: wing-over",
+          "evade": "wingOver"
+        },
+        {
+          "id": "evadeDive",
+          "name": "Evade: dive",
+          "evade": "dive"
+        }
+      ],
+      "animations": [],
+      "events": []
+    }
+  }
+}
