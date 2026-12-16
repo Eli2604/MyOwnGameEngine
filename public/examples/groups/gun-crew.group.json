@@ -1,0 +1,355 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "Gun crew",
+ "groups": [
+  {
+   "id": "ship-gun-crew",
+   "name": "Gun crew",
+   "kind": "crew",
+   "notes": "One gun's crew: its captain, three hands (sponger, loader, tackle) and a powder boy. To quarters at their gun from the start: the drill done by their clips' acts (sponge, load, ram, prime, run out, fire); a man down, the others double up, slower.",
+   "side": "friend",
+   "unit": "Bravo",
+   "members": [
+    {
+     "agent": "Gunner",
+     "count": 1
+    },
+    {
+     "agent": "Able seaman",
+     "count": 3
+    },
+    {
+     "agent": "Ship's boy",
+     "count": 1
+    }
+   ],
+   "formation": {
+    "shape": "stations",
+    "spacing": 1,
+    "facing": 0,
+    "slots": [
+     "station:gun.gun.starboard.7.captain",
+     "station:gun.gun.starboard.7.sponger",
+     "station:gun.gun.starboard.7.loader",
+     "station:gun.gun.starboard.7.tackle",
+     "station:gun.gun.starboard.7.powder"
+    ]
+   },
+   "behaviour": {
+    "mode": "crew",
+    "tactics": [],
+    "route": [],
+    "order": "loop",
+    "vehicle": "none",
+    "threat": [
+     0,
+     -20
+    ],
+    "flock": {
+     "separation": 1.5,
+     "alignment": 1,
+     "cohesion": 1,
+     "wander": 0.6,
+     "speed": 8
+    },
+    "graze": {
+     "moveOn": 25,
+     "speed": 0.35
+    },
+    "follow": false,
+    "flee": {
+     "on": false,
+     "at": 18,
+     "to": 45
+    },
+    "morale": {
+     "on": false,
+     "start": 0.8,
+     "breakAt": 0.3,
+     "rallyAt": 0.55,
+     "recover": 0.01,
+     "k": {
+      "losses": 0.6,
+      "leaderDown": 0.25,
+      "outnumbered": 0.03,
+      "underFire": 0.04,
+      "blasts": 0.08
+     }
+    },
+    "drill": {
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "skill": null
+    },
+    "layers": [
+     {
+      "type": "crew",
+      "on": true,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "tactics",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "patrol",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "flock",
+      "on": false,
+      "params": {
+       "separation": 1.5,
+       "alignment": 1,
+       "cohesion": 1,
+       "wander": 0.6,
+       "speed": 8
+      }
+     },
+     {
+      "type": "graze",
+      "on": false,
+      "params": {
+       "moveOn": 25,
+       "speed": 0.35
+      }
+     },
+     {
+      "type": "follow",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "hold",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "drill",
+      "on": false,
+      "params": {
+       "after": 3
+      }
+     },
+     {
+      "type": "flee",
+      "on": false,
+      "params": {
+       "at": 18,
+       "to": 45
+      }
+     },
+     {
+      "type": "morale",
+      "on": false,
+      "params": {}
+     }
+    ],
+    "rigs": [],
+    "cues": [],
+    "vessel": "frigate",
+    "orders": [
+     {
+      "id": "beatToQuarters",
+      "label": "Beat to quarters: four to a gun, a powder boy to every four",
+      "priority": 60,
+      "when": "start",
+      "arg": "starboard",
+      "o": {
+       "guns": 1,
+       "only": [
+        "gun.starboard.7"
+       ]
+      },
+      "claim": {
+       "role": [
+        "gunner",
+        "seaman",
+        "topman"
+       ],
+       "n": 4,
+       "min": 3,
+       "near": "guns"
+      },
+      "do": [
+       "start",
+       "manned",
+       "securing"
+      ]
+     },
+     {
+      "id": "fireParty",
+      "label": "The fire party: buckets and wet swabs to a fire aboard",
+      "priority": 80,
+      "when": "fire",
+      "claim": {
+       "role": [
+        "seaman",
+        "topman",
+        "carpenter"
+       ],
+       "n": 4,
+       "near": "fire"
+      },
+      "do": [
+       "run",
+       "douse"
+      ],
+      "drives": {
+       "control": "fire.douse",
+       "by": "man",
+       "ratePerMan": 0.07
+      },
+      "preempt": [
+       {
+        "after": 3,
+        "below": 60
+       },
+       {
+        "after": 10,
+        "below": 80
+       }
+      ]
+     }
+    ]
+   },
+   "home": {
+    "shape": "radius",
+    "r": 10
+   }
+  }
+ ],
+ "deps": {
+  "agents": [
+   {
+    "name": "Gunner",
+    "kind": "human",
+    "notes": "A gun's captain: he lays it and fires it; seamanship and the loading drill besides.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "gunner",
+    "skill": "veteran",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "seamanship",
+     "loading",
+     "gunnery",
+     "fireParty",
+     "swim",
+     "knife"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#2b3550",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "stubble",
+     "age": 0.5,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Able seaman",
+    "kind": "human",
+    "notes": "On the lines and the braces, at the capstan bars, at a gun at quarters, in the fire party.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "seaman",
+    "skill": "regular",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "seamanship",
+     "loading",
+     "fireParty",
+     "swim"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#9a8a6a",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "stubble",
+     "age": 0.35,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Ship's boy",
+    "kind": "human",
+    "notes": "A powder monkey: cartridges up from the magazine to the guns.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "boy",
+    "skill": "recruit",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "loading",
+     "swim"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#c8c0a8",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "stubble",
+     "age": 0,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   }
+  ]
+ }
+}

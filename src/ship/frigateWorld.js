@@ -1,5 +1,6 @@
 import { Frigate } from './frigateSim.js';
 import { Crew } from './crew.js';
+import { crewFromGroup } from './crewGroups.js';
 import { KEEL_Y, KEEL_DEPTH, stemX, sternX, railY, halfBreadth } from './frigateLayout.js';
 import { seaWaves } from '../sim/waveSpray.js';
 import { hullSprayBoat, pushSpray } from '../sim/hullSpray.js';
@@ -197,13 +198,18 @@ export function addFrigate(sim, pr, opts = {}) {
   const atSea = cp.hull === false || opts.atSea;
   // her crew (src/ship/crew.js), and the scene's routine for them unless the prop says not
   if (opts.crew !== false && cp.crew !== 0) {
-    F.crew = new Crew(ship, { size: opts.crew ?? cp.crew ?? 50, seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1, pirate: F.nation === 'pirates' });
+    // (her crew as a group of the 👥 Groups, its men at her stations with its orders: src/ship/crewGroups.js; PLAN3 GO)
+    const group = opts.crewGroup ?? cp.crewGroup ?? null;
+    F.crew = group ? crewFromGroup(ship, group, { seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1, pirate: F.nation === 'pirates' }) : new Crew(ship, { size: opts.crew ?? cp.crew ?? 50, seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1, pirate: F.nation === 'pirates' });
+    F.crew.owner = F;
     // (the crew's routine waits while the sailing master has her: sailDemo, F.demo)
     F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard', paused: () => !!F.demo || F.mode !== 'berth' || !!F.battle || !!F.struck };
-    if ((opts.crewDemo ?? cp.crewDemo) !== false && !atSea) F.crewDemo = F.crew.order('demo', null, F.demoOpts);
-    // (her crew by their skills: each man a tree and a level, her posts by them: ai/crewSkills.js)
+    // (a group's crew keeps its own orders, not the scene's routine)
+    if ((opts.crewDemo ?? cp.crewDemo) !== false && !atSea && !group) F.crewDemo = F.crew.order('demo', null, F.demoOpts);
+    // (her crew by their skills: each man a tree and a level, her posts by them: ai/crewSkills.js; a group's: its men's own)
     const lvl = opts.crewLevel ?? cp.crewLevel;
-    if (lvl && lvl !== 'unrated') {
+    if (group && F.crew.rated) shipPosts(F);
+    else if (lvl && lvl !== 'unrated') {
       rateCrew(F.crew, { level: lvl, seed: (pr.seed ?? 7) | 0 || 7 });
       shipPosts(F);
     }

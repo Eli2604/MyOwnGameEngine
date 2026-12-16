@@ -1,0 +1,661 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "Frigate crew",
+ "groups": [
+  {
+   "id": "ship-frigate-crew",
+   "name": "Frigate crew",
+   "kind": "crew",
+   "notes": "A frigate's fifty at their stations: gunners at their guns, topmen at the topsail halyards, able seamen on the braces and the capstan bars, helmsmen at the wheel, the carpenters at the pumps, the boys by the guns. Make sail takes the topmen aloft; a fire calls a party off the sheets; a leak sends the carpenters.",
+   "side": "friend",
+   "unit": "Alpha",
+   "members": [
+    {
+     "agent": "Gunner",
+     "count": 8
+    },
+    {
+     "agent": "Topman",
+     "count": 12
+    },
+    {
+     "agent": "Able seaman",
+     "count": 22
+    },
+    {
+     "agent": "Helmsman",
+     "count": 2
+    },
+    {
+     "agent": "Ship's carpenter",
+     "count": 2
+    },
+    {
+     "agent": "Ship's boy",
+     "count": 4
+    }
+   ],
+   "formation": {
+    "shape": "stations",
+    "spacing": 1,
+    "facing": 0,
+    "slots": [
+     "station:gun.gun.starboard.5.captain",
+     "station:gun.gun.starboard.6.captain",
+     "station:gun.gun.starboard.7.captain",
+     "station:gun.gun.starboard.8.captain",
+     "station:gun.gun.port.5.captain",
+     "station:gun.gun.port.6.captain",
+     "station:gun.gun.port.7.captain",
+     "station:gun.gun.port.8.captain",
+     "station:line.foreTopsail.halyard.0",
+     "station:line.foreTopsail.halyard.1",
+     "station:line.foreTopsail.halyard.2",
+     "station:line.foreTopsail.halyard.3",
+     "station:line.mainTopsail.halyard.0",
+     "station:line.mainTopsail.halyard.1",
+     "station:line.mainTopsail.halyard.2",
+     "station:line.mainTopsail.halyard.3",
+     "station:line.mizzenTopsail.halyard.0",
+     "station:line.mizzenTopsail.halyard.1",
+     "station:line.mizzenTopsail.halyard.2",
+     "station:line.mizzenTopsail.halyard.3",
+     "station:brace.mainYard.brace.port.0",
+     "station:brace.mainYard.brace.port.1",
+     "station:brace.mainYard.brace.port.2",
+     "station:brace.mainYard.brace.starboard.0",
+     "station:brace.mainYard.brace.starboard.1",
+     "station:brace.mainYard.brace.starboard.2",
+     "station:brace.foreYard.brace.port.0",
+     "station:brace.foreYard.brace.port.1",
+     "station:brace.foreYard.brace.port.2",
+     "station:brace.foreYard.brace.starboard.0",
+     "station:brace.foreYard.brace.starboard.1",
+     "station:brace.foreYard.brace.starboard.2",
+     "station:capstan.0.0",
+     "station:capstan.1.0",
+     "station:capstan.2.0",
+     "station:capstan.3.0",
+     "station:capstan.4.0",
+     "station:capstan.5.0",
+     "station:capstan.6.0",
+     "station:capstan.7.0",
+     "station:capstan.8.0",
+     "station:capstan.9.0",
+     "station:helm.0",
+     "station:helm.1",
+     "station:pump.0",
+     "station:pump.1",
+     "station:gun.gun.starboard.6.powder",
+     "station:gun.gun.starboard.8.powder",
+     "station:gun.gun.port.6.powder",
+     "station:gun.gun.port.8.powder"
+    ]
+   },
+   "behaviour": {
+    "mode": "crew",
+    "tactics": [],
+    "route": [],
+    "order": "loop",
+    "vehicle": "none",
+    "threat": [
+     0,
+     -20
+    ],
+    "flock": {
+     "separation": 1.5,
+     "alignment": 1,
+     "cohesion": 1,
+     "wander": 0.6,
+     "speed": 8
+    },
+    "graze": {
+     "moveOn": 25,
+     "speed": 0.35
+    },
+    "follow": false,
+    "flee": {
+     "on": false,
+     "at": 18,
+     "to": 45
+    },
+    "morale": {
+     "on": false,
+     "start": 0.8,
+     "breakAt": 0.3,
+     "rallyAt": 0.55,
+     "recover": 0.01,
+     "k": {
+      "losses": 0.6,
+      "leaderDown": 0.25,
+      "outnumbered": 0.03,
+      "underFire": 0.04,
+      "blasts": 0.08
+     }
+    },
+    "drill": {
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "skill": null
+    },
+    "layers": [
+     {
+      "type": "crew",
+      "on": true,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "tactics",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "patrol",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "flock",
+      "on": false,
+      "params": {
+       "separation": 1.5,
+       "alignment": 1,
+       "cohesion": 1,
+       "wander": 0.6,
+       "speed": 8
+      }
+     },
+     {
+      "type": "graze",
+      "on": false,
+      "params": {
+       "moveOn": 25,
+       "speed": 0.35
+      }
+     },
+     {
+      "type": "follow",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "hold",
+      "on": false,
+      "params": {
+       "speedMult": 1
+      }
+     },
+     {
+      "type": "drill",
+      "on": false,
+      "params": {
+       "after": 3
+      }
+     },
+     {
+      "type": "flee",
+      "on": false,
+      "params": {
+       "at": 18,
+       "to": 45
+      }
+     },
+     {
+      "type": "morale",
+      "on": false,
+      "params": {}
+     }
+    ],
+    "rigs": [],
+    "cues": [],
+    "vessel": "frigate",
+    "orders": [
+     {
+      "id": "setSail",
+      "label": "Make sail: the topmen aloft to loose it, the gang hauls the sheets home and the halyard up",
+      "priority": 40,
+      "claim": {
+       "role": [
+        "topman",
+        "seaman"
+       ],
+       "n": 13,
+       "min": 3,
+       "near": "mast"
+      },
+      "do": [
+       "start",
+       "aloft",
+       "haul",
+       "belay"
+      ],
+      "drives": {
+       "control": "sail.set",
+       "by": "share",
+       "rate": 1
+      }
+     },
+     {
+      "id": "furl",
+      "label": "Furl a sail: the gang hauls it up to its yard, the topmen lay out and pass the gaskets",
+      "priority": 40,
+      "claim": {
+       "role": [
+        "topman",
+        "seaman"
+       ],
+       "n": 13,
+       "min": 3,
+       "near": "mast"
+      },
+      "do": [
+       "start",
+       "haulUp",
+       "furlAloft",
+       "belay"
+      ],
+      "drives": {
+       "control": "sail.set",
+       "by": "share",
+       "rate": 1
+      }
+     },
+     {
+      "id": "brace",
+      "label": "Brace the yards round, mast by mast",
+      "priority": 45,
+      "claim": {
+       "role": [
+        "seaman",
+        "topman"
+       ],
+       "n": 8,
+       "min": 2,
+       "near": "braces"
+      },
+      "do": [
+       "start",
+       "haul",
+       "belay",
+       "next"
+      ],
+      "drives": {
+       "control": "yard.brace",
+       "by": "share",
+       "rate": 1
+      }
+     },
+     {
+      "id": "letGo",
+      "label": "Let go the anchor: the pawls out, the stopper knocked off",
+      "priority": 35,
+      "claim": {
+       "role": [
+        "seaman"
+       ],
+       "n": 2,
+       "min": 2,
+       "near": "stopper"
+      },
+      "do": [
+       "start",
+       "pawls",
+       "running",
+       "stopper"
+      ]
+     },
+     {
+      "id": "weigh",
+      "label": "Weigh: the bars shipped, the capstan hove round, the anchor catted",
+      "priority": 35,
+      "claim": {
+       "role": [
+        "seaman",
+        "topman"
+       ],
+       "n": 12,
+       "min": 4,
+       "near": "capstan"
+      },
+      "do": [
+       "start",
+       "ship",
+       "heave",
+       "unship"
+      ],
+      "drives": {
+       "control": "capstan",
+       "by": "man",
+       "ratePerMan": 650
+      }
+     },
+     {
+      "id": "beatToQuarters",
+      "label": "Beat to quarters: four to a gun, a powder boy to every four",
+      "priority": 60,
+      "claim": {
+       "role": [
+        "gunner",
+        "seaman",
+        "topman"
+       ],
+       "n": 4,
+       "min": 3,
+       "near": "guns"
+      },
+      "do": [
+       "start",
+       "manned",
+       "securing"
+      ]
+     },
+     {
+      "id": "fireParty",
+      "label": "The fire party: buckets and wet swabs to a fire aboard",
+      "priority": 80,
+      "when": "fire",
+      "claim": {
+       "role": [
+        "seaman",
+        "topman",
+        "carpenter"
+       ],
+       "n": 4,
+       "near": "fire"
+      },
+      "do": [
+       "run",
+       "douse"
+      ],
+      "drives": {
+       "control": "fire.douse",
+       "by": "man",
+       "ratePerMan": 0.07
+      },
+      "preempt": [
+       {
+        "after": 3,
+        "below": 60
+       },
+       {
+        "after": 10,
+        "below": 80
+       }
+      ]
+     },
+     {
+      "id": "carpenter",
+      "label": "The carpenter's party: to the leak with plugs and mauls",
+      "priority": 70,
+      "when": "leaks",
+      "claim": {
+       "role": [
+        "carpenter",
+        "seaman"
+       ],
+       "n": 3,
+       "min": 1,
+       "near": "leak"
+      },
+      "do": [
+       "start",
+       "plug"
+      ],
+      "drives": {
+       "control": "repair",
+       "by": "man",
+       "ratePerMan": 1
+      }
+     }
+    ]
+   },
+   "home": {
+    "shape": "radius",
+    "r": 30
+   }
+  }
+ ],
+ "deps": {
+  "agents": [
+   {
+    "name": "Gunner",
+    "kind": "human",
+    "notes": "A gun's captain: he lays it and fires it; seamanship and the loading drill besides.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "gunner",
+    "skill": "veteran",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "seamanship",
+     "loading",
+     "gunnery",
+     "fireParty",
+     "swim",
+     "knife"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#2b3550",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "stubble",
+     "age": 0.5,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Topman",
+    "kind": "human",
+    "notes": "Aloft to loose and furl the sails: the youngest and nimblest of the seamen.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "topman",
+    "skill": "veteran",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "seamanship",
+     "rope",
+     "loading",
+     "fireParty",
+     "swim"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#d8d2c0",
+     "skin": "medium",
+     "hair": "ponytail",
+     "hairColour": "#3a2a1c",
+     "beard": "stubble",
+     "age": 0.2,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Able seaman",
+    "kind": "human",
+    "notes": "On the lines and the braces, at the capstan bars, at a gun at quarters, in the fire party.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "seaman",
+    "skill": "regular",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "seamanship",
+     "loading",
+     "fireParty",
+     "swim"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#9a8a6a",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "stubble",
+     "age": 0.35,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Helmsman",
+    "kind": "human",
+    "notes": "At the wheel: he holds her course.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "helmsman",
+    "skill": "veteran",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "seamanship",
+     "helm",
+     "swim"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#4a3a2a",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "full",
+     "age": 0.6,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Ship's carpenter",
+    "kind": "human",
+    "notes": "Damage control: shot holes plugged, lines spliced, wreckage cut away, the pumps.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "carpenter",
+    "skill": "veteran",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "seamanship",
+     "damageControl",
+     "fireParty",
+     "swim"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#6a5a40",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "full",
+     "age": 0.55,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Ship's boy",
+    "kind": "human",
+    "notes": "A powder monkey: cartridges up from the magazine to the guns.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "boy",
+    "skill": "recruit",
+    "rank": "",
+    "kit": null,
+    "skills": [
+     "loading",
+     "swim"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "period",
+     "garmentColour": "#c8c0a8",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "stubble",
+     "age": 0,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false
+    },
+    "body": null,
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   }
+  ]
+ }
+}

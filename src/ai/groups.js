@@ -484,6 +484,9 @@ export function groupParams(g, lib = [], { animSets = null } = {}) {
 export function groupVehicles(g, lib = []) {
   const G = normalizeGroup(g);
   const side = SIDES[G.side].side;
+  // (a ship's crew: the vessel itself, at sea, its crew this group at her stations: src/ship/crewGroups.js)
+  if (G.behaviour.vessel === 'frigate') return [{ type: 'frigate', params: { hull: false, sails: 'furled', crewGroup: withAgentDefs(G, lib) }, x: 0, z: 0 }];
+  if (G.behaviour.vessel === 'submarine') return [{ type: 'submarine', params: {}, x: 0, z: 0 }];
   const vs = memberList(G, lib).filter((m) => m.as === 'vehicle').map((m) => ({ type: m.agent.vehicle.type, params: VEHICLE_TYPES[m.agent.vehicle.type]?.paint ? { bodyColor: m.agent.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[G.behaviour.vehicle];
   if (V) vs.unshift(V);

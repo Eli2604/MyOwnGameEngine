@@ -5,7 +5,8 @@
  *
  *   agents    the presets (ai/agents.js AGENT_PRESETS: the foot soldier, the sniper, the civilian…)
  *             and the rescue team's people (scenes/rescueTeam.js: Lena, Tom, Ines, Ravi, Kaya, Jonas)
- *   groups    the presets (ai/groups.js GROUP_PRESETS) and the rescue team, their agents with them
+ *   groups    the presets (ai/groups.js GROUP_PRESETS), the rescue team and the ships' crews
+ *             (src/ship/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
  *   objects   designed objects (objects/examples.js: a crate, a drum, a cone, a ball, a pot cut by a boolean)
  *   stories   story/examples.js (the castle gate, the riots: their ids stable, as the Story seeds them)
  *
@@ -46,14 +47,17 @@ async function rescueTeam() {
 /** Each kind's examples: [{ id, item, deps, category, title }]. */
 export async function itemExampleList() {
   const team = await rescueTeam();
+  const { SHIP_CREW_GROUPS, SHIP_AGENTS } = await import('../ship/crewGroups.js');
   const presets = AGENT_PRESETS.map((a) => normalizeAgent(a));
-  const people = [...presets, ...team.agents];
+  const people = [...presets, ...team.agents, ...SHIP_AGENTS.map((a) => normalizeAgent(a))];
   const lib = { agents: people, groups: [], clips: {}, animSets: {}, objects: [] };
   const agents = [
     ...presets.map((a) => ({ item: a, category: itemCategory('agent', a) })),
     ...team.agents.map((a) => ({ item: a, category: 'The rescue team' })),
   ];
   const groups = [...GROUP_PRESETS.map((g) => normalizeGroup(g)), ...team.groups].map((g) => ({ item: g, category: g.id.startsWith('rescue-') ? 'The rescue team' : itemCategory('group', g) }));
+  // (the ships' crews: their men at her stations, their orders as data; PLAN3 GO)
+  for (const g of SHIP_CREW_GROUPS) groups.push({ item: normalizeGroup(g), category: 'Ships’ crews' });
   const stories = exampleStories().map((s) => ({ item: s, category: 'Storylines' }));
   const { ModelStore } = await import('./modelStore.js');
   const { exampleObjects } = await import('../objects/examples.js');

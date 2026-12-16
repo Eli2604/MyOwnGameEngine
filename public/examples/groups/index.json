@@ -6,7 +6,8 @@
   "Squads, patrols and crews",
   "Flocks, herds and packs",
   "Schools and troops",
-  "The rescue team"
+  "The rescue team",
+  "Ships’ crews"
  ],
  "items": [
   {
@@ -143,6 +144,24 @@
    "file": "groups/casualty.group.json",
    "summary": "The farmer, down in his hall.",
    "bytes": 7564
+  },
+  {
+   "id": "frigate-crew",
+   "title": "Frigate crew",
+   "category": "Ships’ crews",
+   "thumbnail": "groups/frigate-crew.svg",
+   "file": "groups/frigate-crew.group.json",
+   "summary": "A frigate's fifty at their stations: gunners at their guns, topmen at the topsail halyards, able seamen on the braces and the capstan bars, helmsmen at the wheel, the carpenters at the pumps, the…",
+   "bytes": 13620
+  },
+  {
+   "id": "gun-crew",
+   "title": "Gun crew",
+   "category": "Ships’ crews",
+   "thumbnail": "groups/gun-crew.svg",
+   "file": "groups/gun-crew.group.json",
+   "summary": "One gun's crew: its captain, three hands (sponger, loader, tackle) and a powder boy. To quarters at their gun from the start: the drill done by their clips' acts (sponge, load, ram, prime, run out,…",
+   "bytes": 6675
   }
  ]
 }

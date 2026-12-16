@@ -329,3 +329,22 @@ test('the layout rule in the Groups: at 1280×720 and 1920×1080, in every secti
       }
   assert.equal(RIG_LAYOUT.bar, 70);
 });
+
+test("a ship's crew as a group (PLAN3 GO): its stations as its formation, its vessel and its orders kept through the library (saved, loaded, exported, imported)", async () => {
+  const { SHIP_CREW_GROUPS } = await import('../src/ship/crewGroups.js');
+  const store = memory();
+  const lib = SHIP_CREW_GROUPS.map((g) => normalizeGroup(g));
+  saveGroups(lib, store);
+  const back = loadGroups(store);
+  assert.deepEqual(back, lib, 'saved and loaded the same');
+  const F = back.find((g) => g.name === 'Frigate crew');
+  assert.equal(F.formation.shape, 'stations');
+  assert.equal(F.formation.slots.length, 50);
+  assert.equal(F.behaviour.vessel, 'frigate');
+  assert.deepEqual(F.behaviour.orders.map((o) => o.id), ['setSail', 'furl', 'brace', 'letGo', 'weigh', 'beatToQuarters', 'fireParty', 'carpenter']);
+  assert.ok(F.behaviour.orders.find((o) => o.id === 'fireParty').preempt.length === 2);
+  const added = importGroups([], exportGroups(back, []));
+  assert.deepEqual(added.map((g) => ({ ...g, id: 0 })), back.map((g) => ({ ...g, id: 0 })), 'exported and imported whole');
+  assert.equal(F.kind, 'crew');
+  assert.ok(groupMenu(back).some((c) => c.groups.includes(F)), 'listed under the crews');
+});

@@ -27,6 +27,8 @@ function gearParams(p) {
   if (p.cargo && p.cargo !== 'none') (o.cargo = p.cargo), (o.cargoKg = p.cargoKg ?? 0), (o.cargoSecured = p.cargoSecured !== false);
   if (p.powder != null && p.powder !== 6000) o.powder = p.powder;
   if (p.shot != null && p.shot !== 30000) o.shot = p.shot;
+  // (her crew as a group of the 👥 Groups: its men at her stations with their orders, src/ship/crewGroups.js)
+  if (p.crewGroup) o.crewGroup = p.crewGroup;
   return o;
 }
 /** m: how thick the hold's fill (ballast and stores) is under the gun deck and inside her planking; hollow within. */
@@ -54,6 +56,7 @@ export const frigate = {
     cargoSecured: { value: true, label: 'Her cargo secured (unsecured, it shifts to her low side when she heels hard over)' },
     powder: { value: 6000, min: 0, max: 20000, step: 100, label: 'Powder in her magazine (kg: under 200 a fire there burns, it does not blow her up)' },
     shot: { value: 30000, min: 0, max: 60000, step: 500, label: 'Round shot in her lockers (kg)' },
+    crewGroup: { value: null, list: true, label: 'Her crew as a group (a crew group of the 👥 Groups, its agents with it: placed from the Groups, frigate-crew; none: her fifty as before)' },
   },
   build(p, { h }) {
     const L = frigateLayout();
