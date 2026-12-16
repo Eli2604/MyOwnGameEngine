@@ -6,6 +6,7 @@ import { squadPreset, closeSquadTree } from './squadSkills.js';
 import { parkMiller } from '../sim/rng.js';
 import { DRILLS, drillSlots, ORDERS } from './formations.js';
 import { normalizeMorale } from './groupMorale.js';
+import { isStationSlot } from './stations.js';
 import { ARCHETYPE_KEYS, SCULPT_KEYS } from './archetypes.js';
 import { CUE_SOUNDS } from '../audio/cues.js';
 import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
@@ -64,10 +65,14 @@ export const FORMATIONS = {
   column: { label: 'Column (file)', spacing: 2.5 },
   circle: { label: 'Circle', spacing: 2 },
   herd: { label: 'Loose herd', spacing: 2.5 },
+  // (on a vehicle or an object: each member at a station of it, formation.slots 'station:<id>': ai/stations.js)
+  stations: { label: 'At stations (on a ship, a vehicle: its named places)', spacing: 1 },
   cloud: { label: 'Flock cloud', spacing: 1.2 },
   // the historic ones (ai/formations.js DRILLS: their drill, their shields, pikes and bows)
   ...Object.fromEntries(Object.entries(DRILLS).map(([k, D]) => [k, { label: D.label, spacing: D.spacing, drill: true }])),
 };
+/** The vessels a crew works (behaviour.vessel: src/ship/crewGroups.js places its men aboard at her stations). */
+export const VESSELS = { frigate: 'A frigate (her stations: the guns, the braces and lines, the capstan, the yards)', submarine: 'A submarine (her men’s stations below)' };
 /** The drill's orders (ai/formations.js ORDERS: a cohort's, a troop of horse's). */
 export { ORDERS };
 /** The behaviours (a group's mode; fleeing from threats and following the leader are switches on any). */
@@ -253,6 +258,8 @@ export function normalizeGroup(g = {}) {
   const gr = b.graze ?? {};
   const fe = b.flee ?? {};
   const H = g?.home ?? {};
+  // (the members' stations on a vehicle: 'station:<id>' slots, patterns allowed, ai/stations.js; only kept where given)
+  const slots = (Array.isArray(F.slots) ? F.slots : []).filter((s) => isStationSlot(s)).map((s) => s.slice(0, 80)).slice(0, 256);
   const poly = (Array.isArray(H.points) ? H.points : []).filter((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map((q) => [r2(+q[0]), r2(+q[1])]);
   // (the layer stack drives the legacy fields: a group written either way reads the same. A saved
   // stack wins where it speaks; a field no layer carries (tactics, route, vehicle, morale beyond on)
@@ -274,6 +281,8 @@ export function normalizeGroup(g = {}) {
       layers: layersForMode(BEHAVIOURS[b.mode] ? b.mode : K.behaviour, b),
       rigs: (Array.isArray(b.rigs) ? b.rigs : []).map(normalizeRig).filter(Boolean).slice(0, 32),
       cues: (Array.isArray(b.cues) ? b.cues : []).map(normalizeCueRule).filter(Boolean).slice(0, 32),
+      // (a ship's crew: the vessel it works, its members at her stations; only kept where given)
+      ...(VESSELS[b.vessel] ? { vessel: b.vessel } : {}),
   };
   // (a saved stack, where one was written, is the authority: its parameters land on the legacy
   // fields, its switches on follow/flee/morale.on, its first locomotion layer on mode)
@@ -311,7 +320,7 @@ export function normalizeGroup(g = {}) {
     side: SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
     unit: UNITS.includes(g?.unit) ? g.unit : 'Alpha',
     members: (Array.isArray(g?.members) ? g.members : []).map(normalizeMember).filter(Boolean),
-    formation: { shape, spacing: clamp(F.spacing, 0.3, 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0) },
+    formation: { shape, spacing: clamp(F.spacing, 0.3, 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0), ...(slots.length ? { slots } : {}) },
     behaviour: beh,
     home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}) },
   };
@@ -361,7 +370,7 @@ export function formationSlots(shape, n, spacing = 2, { seed = 1, aloft = false,
   const P = [];
   const R = rngOf(seed);
   for (let k = 0; k < n; k++) {
-    if (shape === 'line') P.push([(k % 2 ? 1 : -1) * Math.ceil(k / 2) * s, 0, 0]);
+    if (shape === 'line' || shape === 'stations') P.push([(k % 2 ? 1 : -1) * Math.ceil(k / 2) * s, 0, 0]);
     else if (shape === 'wedge') {
       const row = Math.ceil(k / 2);
       P.push([(k % 2 ? -1 : 1) * row * s * 0.8, 0, row * s * 0.7]);
@@ -406,6 +415,8 @@ export function placeMembers(g, lib = []) {
   const aloft = G.kind === 'flock' && inForm.every((m) => m.flies);
   const S = formationSlots(G.formation.shape, inForm.length, G.formation.spacing, { seed: seedOf(G.id), aloft, facing: G.formation.facing });
   inForm.forEach((m, k) => (m.slot = S[k]));
+  // (at stations on a vehicle: each his slot's station, ai/stations.js slotStations expands its patterns on the vehicle)
+  if (G.formation.slots?.length) inForm.forEach((m, k) => (m.stationSlot = G.formation.slots[k % G.formation.slots.length]));
   // (a school's fish and a troop's apes: their own sims lay them out, from the group's centre)
   for (const m of L) if (m.as === 'fish' || m.as === 'ape') m.slot = [0, 0, 0];
   return L;

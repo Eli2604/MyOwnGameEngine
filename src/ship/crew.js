@@ -5,6 +5,8 @@ import { CLIP, CREW_CLIPS, actsBetween } from './crewClips.js';
 import { gunPosts, postSkill, timeK } from '../ai/crewSkills.js';
 import { mulberry32 } from '../sim/rng.js';
 import { idCounter } from '../sim/ids.js';
+import { stationAt, memberWorld } from '../ai/stations.js';
+import './shipStations.js';
 
 /**
  * The frigate's crew (src/ship/frigateSim.js Frigate; drawn by render/frigateCrew.js): 40 to 60
@@ -449,6 +451,8 @@ export class Crew {
       p: spot.at.slice(), yaw: yawOf(spot.facing ?? [1, 0, 0]),
       task: null, plan: [], cur: null, duty: null, dutyT: 0,
       carry: [], hurt: null, aloft: null, at: null,
+      // (his station aboard, a group's slot: ai/stations.js; where he stands by when no task has him)
+      station: null,
       pose: standPose(),
     };
     m.firstSpot = spot;
@@ -596,7 +600,12 @@ export class Crew {
     const R = this.rand;
     let spot = m.firstSpot;
     m.firstSpot = null;
-    if (!spot) {
+    // (a man with a station aboard stands by at it: a gun's crew at their gun, the braces' men at the pins; PLAN3 GO)
+    const S = m.station ? stationAt(this.ship, m.station) : null;
+    if (S && !S.aloft) {
+      spot = this.stationSpot(S);
+      m.dutyT = 1e9;
+    } else if (!spot) {
       // (a free spot: nobody else at it)
       const taken = new Set(this.men.filter((q) => q !== m && q.duty).map((q) => q.duty));
       for (let k = 0; k < 8 && !spot; k++) {
@@ -607,12 +616,24 @@ export class Crew {
       m.dutyT = 30 + R() * 70;
     }
     m.duty = spot;
-    const clip = { coil: CLIP.coil, swab: CLIP.swab, rail: CLIP.rail, yarn: CLIP.stand }[spot.kind];
+    const clip = { coil: CLIP.coil, swab: CLIP.swab, rail: CLIP.rail, yarn: CLIP.stand, station: CLIP.stand }[spot.kind];
     m.plan = [
       { k: 'go', to: spot.at },
       { k: 'act', clip, loop: true, idle: true, face: spot.facing, until: () => m.dutyT <= 0 || !!m.task, pose: IDLE_POSE[spot.kind](spot) },
     ];
     m.cur = null;
+  }
+
+  /** A station as an idle spot (made once a station). */
+  stationSpot(S) {
+    const C = (this._spots ??= new Map());
+    if (!C.has(S.id)) C.set(S.id, { kind: 'station', at: S.at.slice(), facing: S.facing.slice(), station: S.id });
+    return C.get(S.id);
+  }
+
+  /** Where a man of hers is in the world now (his place in her frame through hers: she heels, he heels with her). */
+  worldOf(m) {
+    return memberWorld(m, this.ship);
   }
 
   /** What the crew is doing, for the screen: tasks, men at work, aloft, hurt. */
@@ -695,6 +716,8 @@ const IDLE_POSE = {
     return { kind: 'work', lean: 0.3, hands: { R: hR, L: hL }, props: [{ kind: 'swab', a: hR, b: head }], standIn: { lean: 0.3, speed: 0.25 } };
   },
   yarn: (spot) => (m, u) => ({ kind: 'stand', clip: 'idle', look: madd(m.p, spot.facing, 2) }),
+  // (at his station, standing by: looking the way it faces)
+  station: (spot) => (m, u) => ({ kind: 'stand', clip: 'idle', look: madd(m.p, spot.facing, 3) }),
 };
 
 // ------------------------------------------------------------------ a man's plan

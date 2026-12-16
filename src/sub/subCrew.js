@@ -1,4 +1,5 @@
 import { SUB, ladderAt } from './subLayout.js';
+import { registerStations } from '../ai/stations.js';
 
 /**
  * A submarine's crew (src/sub/subSim.js), cheaply: ~40 men, each at his station below (the
@@ -30,28 +31,45 @@ const WATCH = [
 ];
 const BUNKS = { fore: [[13.5, 0], [15.2, 0.3], [16.8, -0.3], [18.6, 0.2], [14.6, -0.2]], aft: [[-5.2, 0.5], [-6.6, 0.4], [-8.6, 0.6]] };
 
+/**
+ * Her crew's home stations (PLAN3 GO, FEAT-190: ai/stations.js), in her frame: each man's place
+ * below, as a group's formation slot names it (`station:home.<role>.<k>`; the off watch's bunks
+ * `mess.fore.<k>`, `mess.aft.<k>`), for a crew of `size`. [{ id, role, at, face, facing }]
+ */
+export function subHomeStations(L, size = 40) {
+  const out = [];
+  const st = L.stations;
+  const add = (id, role, at, face) => out.push({ id, role, at: at.slice(), face, facing: [face?.[0] ?? 1, 0, face?.[2] ?? 0], kind: 'home' });
+  for (const [role, n] of ROLES) {
+    const S = st[role];
+    for (let k = 0; k < n; k++) add(`home.${role}.${k}`, role, [S.at[0] - k * 0.7 * Math.sign(S.face[0] || 1) * (S.face[2] ? 0 : 1) + (S.face[2] ? k * 0.8 : 0), S.at[1], S.at[2] + (S.face[0] ? (k % 2 ? 0.5 : 0) : 0)], S.face);
+  }
+  // the off watch in the messes
+  let b = 0;
+  const nf = { fore: 0, aft: 0 };
+  while (out.length < size) {
+    const fore = b % 2 === 0;
+    const list = fore ? BUNKS.fore : BUNKS.aft;
+    const [x, z] = list[Math.floor(b / 2) % list.length];
+    const w = fore ? 'fore' : 'aft';
+    add(`mess.${w}.${nf[w]++}`, fore ? 'offFore' : 'offAft', [x + Math.floor(b / 10) * 0.3, SUB.main, z], [0, 0, z >= 0 ? -1 : 1]);
+    b++;
+  }
+  return out;
+}
+// (a sub's stations: her men's homes, ai/stations.js; her layout's named posts besides)
+registerStations(
+  (obj) => !!obj?.L?.stations && !!obj.L.ladders && !obj.L.crewStations,
+  (obj) => [...subHomeStations(obj.L, obj.crew?.men?.length ?? 40), ...Object.entries(obj.L.stations).map(([id, q]) => ({ id, at: q.at, facing: [q.face[0], 0, q.face[2]], kind: 'post', role: id }))],
+);
+
 export class SubCrew {
   constructor(sub, o = {}) {
     this.sub = sub;
-    const L = sub.L;
     this.men = [];
     let id = 0;
-    const st = L.stations;
-    const add = (role, at, face) => this.men.push({ id: id++, role, home: at.slice(), p: at.slice(), yaw: Math.atan2(-(face?.[2] ?? 0), face?.[0] ?? 1), path: null, where: 'below', climbing: false, up: null });
-    for (const [role, n] of ROLES) {
-      const S = st[role];
-      for (let k = 0; k < n; k++) add(role, [S.at[0] - k * 0.7 * Math.sign(S.face[0] || 1) * (S.face[2] ? 0 : 1) + (S.face[2] ? k * 0.8 : 0), S.at[1], S.at[2] + (S.face[0] ? (k % 2 ? 0.5 : 0) : 0)], S.face);
-    }
-    // the off watch in the messes
-    const size = o.size ?? 40;
-    let b = 0;
-    while (this.men.length < size) {
-      const fore = b % 2 === 0;
-      const list = fore ? BUNKS.fore : BUNKS.aft;
-      const [x, z] = list[Math.floor(b / 2) % list.length];
-      add(fore ? 'offFore' : 'offAft', [x + Math.floor(b / 10) * 0.3, SUB.main, z], [0, 0, z >= 0 ? -1 : 1]);
-      b++;
-    }
+    // each man at his home station (her frame: ai/stations.js `station:home.<role>.<k>`)
+    for (const H of subHomeStations(sub.L, o.size ?? 40)) this.men.push({ id: id++, role: H.role, station: H.id, home: H.at.slice(), p: H.at.slice(), yaw: Math.atan2(-(H.face?.[2] ?? 0), H.face?.[0] ?? 1), path: null, where: 'below', climbing: false, up: null });
     // who stands the watch topside (the off watch's men, the lookouts from the control room)
     const off = this.men.filter((m) => m.role.startsWith('off'));
     let k = 0;
