@@ -9375,3 +9375,66 @@ animation; simulation and AI; rendering), an agent each in its own branch, merge
 testing agent and a documentation agent. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 the three plans (indexed by [docs/TODO.md](../TODO.md)), the showcase page updated, and the node tests green.
+
+## Phase GR — The rigs as files (`rigFiles`)
+
+Branch `rigFiles`: the per-item rigs stop being JS code in src and become rig files the editor opens, changes and
+saves, each attached to its 📦 library object (public/library/objects/<id>/); the code in src/rig is their driver.
+[Features plan](features-plan.md): FEAT-178 (b) done; FEAT-171, FEAT-175, FEAT-176 in progress; [engine
+plan](engine-plan.md) ENG-128.
+
+- **The files.** public/examples/rigs/<name>.rig.json, one format for all (the rig events' own, `fireSim.rigEvents`
+  v1: `rigs: { id: { id, label, object, driver, animations, events, … the driver's tables } }`, `defaults` shared):
+  `dragon` (its acts: ground, evade), `phoenix` (acts, sliders, weapons), `heli` (acts: guns up, crash parts; the
+  ground targets), `vehicles` (the Rig stage's names, cameras, the jet's flight), `parts` (the moving parts of the car,
+  SUV, van, tank, helicopter, boat, jet and the world's doors and gate: their pivots, limits, seats and boarding clips,
+  the open times), `suv`, `tank`, `rocket-truck`, `motorcycle` (their meshes' joints; the bikes' LOD and looks),
+  `vehicle` (the car's, tank's and row boat's interactions), `doors` (the castle gate, drawbridge, portcullis, glass and
+  sliding doors and their rules), `beasts` (the animals' gaits, act times, legs), `cranes` (the ship-to-shore crane and
+  the straddle carrier), `film-camera` (its head's joints, moves, subjects and clips); the door, horse, ninja, health
+  crate and power-up examples as before. Every object they name is in the library (test/rigFiles.test.js).
+- **The loader and drivers.** src/rig/rigFiles.js bundles them (JSON imports, as the intro's scene file), reads and
+  checks a file (`readRigFile`), writes it as the examples are written (`rigFileText`), keeps a file saved in the
+  editor in this browser (`keepRigFile`, fireSim.rigFiles: read in place of the built-in from the next load,
+  `forgetRigFile` the built-in again), finds an item's or an object's rig (`rigFileOfItem`, `rigsOfObject`) and lays
+  the editor's changes over a file (`withRigEdits`). rig/dragonStage.js, phoenixStage.js, heliStage.js, vehicles.js,
+  rigParts.js, doors.js, vehicleInteractions.js, rigEvents.js (its examples), beastClips.js, bikeKit.js and the
+  suv, tank, motorcycle and rocket truck meshes read their tables from it; the behaviour is the same (the tests
+  dragonrig, phoenixrig, doorsVehicles, vehiclesCore, heliHits, rigWorkbench, rigPickups, rigParts, worldEditor,
+  ninja, cars, riders, suvParts, bikeLook pass unchanged).
+- **Joints (FEAT-176).** A rig's joints (axis, hinge or slide, a drive — a path in the vehicle's state, the first one
+  there —, scale, offset, limits, pivot) are compiled once and posed by one allocation-free loop (`compileJoints`,
+  `jointsPose`: 600 joints a frame in 0.015 ms, a crane in 0.09 µs): the bikes' steering, wheels, cranks and pedals,
+  the rocket truck's turntable and cradle; the SUV's doors, bonnet and tailgate (their spans and hinge scales), the
+  tank's turret and gun pivots, rates and recoil are the file's.
+- **The terminal's machines.** src/harbour/terminal.js reads the crane's and the carrier's machine values from
+  cranes.rig.json and moves a crane by its rig's joints (an op names the joint it drives: gantry x, trolley tz, hoist
+  ys, each with its own motion); render/terminal.js poses each crane and carrier by the same joints from the
+  scheduler's state (the instances placed from the joints' nodes) instead of from the state itself.
+- **The film camera.** cinema/rig.js's moves and subjects are film-camera.rig.json's; its clips (dolly in and out,
+  truck, crane up, orbit, follow, track) are a move and its settings (`cameraClipParams`); the baked camera object's
+  head stands on the file's pan pivot.
+- **Walk: operating an object by its file.** src/walk/rigOperate.js: the world's placed library objects with a rig
+  (initRigObjects), the nearest within reach; E plays what its events say (the door's handle and leaf, the agent's
+  own), its result on you (the health crate: +25, it goes when picked up); a door of rig/doors.js by its rules (the
+  glass door's key). Their animations run on with the walk (`o.pose[target].u`, 0..1), nothing when none plays.
+- **The editor.** The 🎬 Rig events pane opens a rig file (each of its rigs an item to edit), saves the item back into
+  its file (kept in this browser and downloaded), imports one from this computer and resets to the built-in. The
+  workbench (FEAT-171): the Animations section is the same for every kind — the item's animations, each with ▶ and a
+  transport (play, stop, scrub, speed, loop) run by the stage, its acts from its file (the dragon's, the phoenix's,
+  the helicopter's) played on the stage, its rig file loaded and saved. Skeleton & IK (FEAT-175, rig/rigSkeleton.js):
+  bones added, renamed, parented, deleted, their pivot, axis, hinge or slide and limits; IK chains to a bone; seeded
+  from the file's joints or the entry's pivots, saved on the rig and into the file as its joints.
+- **FEAT-178 (b).** Opening an example (File › Open…) just opens it: one of its name already in the library is
+  opened as it is (editor/libraryFileMenu.js openExample: no clash asked, nothing renamed or copied).
+- Tests: test/rigFiles.test.js (the files read, bundled, their objects there, the text round-trips; the drivers'
+  tables are the files'; a kept file read in place of the built-in; joints driven and timed; the skeleton edited and
+  back to joints; the terminal and the camera; the workbench's file, acts, transport and skeleton; the Rig events
+  pane's open, save, import, reset; a door, a crate and the glass door operated walking), test/libraryFileMenu.test.js
+  (an example opened twice: no dialog, yours kept).
+
+**Left**: a renderer that moves a placed object's pieces by `o.pose` (the walk plays the animations; the voxel object
+does not yet move its pieces in the world); the car's, jet's, helicopter's, boats' and frigates' pivots still in their
+mesh code; recording an animation from motion capture in the workbench, and the dragon's keys on a timeline; weights
+painted on a skinned mesh; the assistant's tools for rig files (getRigEvents / editRigEvents work on the browser's
+items, not yet on the files).

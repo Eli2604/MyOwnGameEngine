@@ -12,7 +12,7 @@ is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, do
 **priority** (P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two to three, L a week or more).
 **The priorities are first guesses** from the old list's wording and order, for the user to adjust.
 
-Counts: 25 items before 2026-12-16 — 21 open, 4 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-81 and ENG-90 partly done in GK; ENG-81 further and ENG-121, ENG-122 in progress in GL; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2; ENG-130 … ENG-137 added 2026-12-16 (the ship on the engine): P1 5, P2 2, P3 1; ENG-130 … ENG-133 done and ENG-134 partly done in GN; ENG-127 added and done with FEAT-177's third pass.)
+Counts: 25 items before 2026-12-16 — 21 open, 4 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-81 and ENG-90 partly done in GK; ENG-81 further and ENG-121, ENG-122 in progress in GL; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2; ENG-130 … ENG-137 added 2026-12-16 (the ship on the engine): P1 5, P2 2, P3 1; ENG-130 … ENG-133 done and ENG-134 partly done in GN; ENG-127 added and done with FEAT-177's third pass; ENG-128 added and done in GR.)
 
 ## One engine
 
@@ -240,6 +240,13 @@ comes with an engine test for the ship case.
   the same request at the same time shared, then kept in IndexedDB); a newer entry drops the old files. On a fresh
   profile, windowEntry&mode=edit: the editor up in 8 s (was 40–42 s), all 271 entries in at 21–25 s (was still loading
   after 4 min, entry and .glb one by one: about 63 MB), 0.1–3 MB fetched at start.
+- **ENG-128** · done ([GR](PLAN3.md#phase-gr--the-rigs-as-files-rigfiles)) · P2 · M — **The rigs as data, not code**: the
+  per-item rig tables (the dragon's, phoenix's and helicopter's acts; the vehicles' moving parts, seats and boarding
+  clips; the doors' rules; the vehicle interactions; the animals' clip settings; the bikes' joints and looks; the SUV's,
+  tank's and rocket truck's joints; the terminal's cranes and carriers; the film camera's moves) are rig files in
+  public/examples/rigs/ attached to their 📦 objects, bundled by src/rig/rigFiles.js (JSON imports) and read by the
+  code that drives them; a file saved in the editor is kept in the browser and read in their place from the next load.
+  Joints are driven from a state by one allocation-free loop (rigFiles.js jointsPose: 600 joints in 0.015 ms).
 
 ## Tests and verification
 

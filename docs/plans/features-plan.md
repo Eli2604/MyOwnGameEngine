@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress.)
 
 ## Critical: first to fix (P0)
 
@@ -27,7 +27,7 @@ item and into a group.
   the same order and with the same controls: Animations (FEAT-171), Hit zones (FEAT-172), View (FEAT-173), Hit it
   (FEAT-174), Skeleton and IK (FEAT-175), Physics and environment (FEAT-179). A section only says that something does
   not apply to a kind; it never looks different for one.
-- **FEAT-171** · open · P0 · M — **The animation pane, the same for all**: the list of the item's animations; create
+- **FEAT-171** · in progress ([GR](PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): the workbench's Animations section, the same for every kind: the item's animations listed, added, changed, removed; each played with a transport — play, stop, scrub, speed, loop — run by the stage; the item's rig file loaded and saved there; its acts from the file, the dragon's among them, played on the stage. Left: recording one from motion capture there, and keys and IK set on the timeline for the dragon) · P0 · M — **The animation pane, the same for all**: the list of the item's animations; create
   a new one, record one from motion capture (FEAT-3), update one (keys, IK, timeline), remove one; the transport
   (play, scrub, speed, loop) at the bottom. The dragon has no pane to set frames today; it gets this one.
 - **FEAT-172** · done ([GP](PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics): the zones saved on the item's rig (its rig file, `hitZones`) and its 📦 library entry; the tables (sim/wounds.js ZONES, models/creatureZones.js, models/vehicleZones.js, the dragon's and phoenix's) are the defaults they are seeded from, src/sim/zoneTables.js; the simulation applies them, src/sim/itemZones.js. Left: a zone the user adds on the dragon, the phoenix or a vehicle is hit on the Rig but not yet in a scene's own ray tests) · P0 · L — **Hit zones made by the user**: on any item, create, name, move, resize and remove
@@ -40,11 +40,11 @@ item and into a group.
 - **FEAT-174** · done ([GP](PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics): a force (bullet, arrow, shell, blast, push…), a click on the item or a zone's Hit, its effect played (blood, oil or fuel, smoke, fire, a part broken off, a stagger, death), the readout and Reset to whole) · P0 · M — **Hit it to see what happens**: for every kind, click it (choose the weapon or the
   force) and the zone's damage plays: blood, oil, a fire, a part broken off, it staggers or dies, the readout of
   what was hit and its state. Reset to whole.
-- **FEAT-175** · open · P0 · L — **Make or adapt a skeleton, define its IK, then its animations**, for any object:
+- **FEAT-175** · in progress ([GR](PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): Skeleton & IK in the workbench edits any item's skeleton, rig/rigSkeleton.js: bones added, renamed, parented, deleted, their pivot, axis, hinge or slide and limits set, IK chains to a bone made and removed; seeded from the rig file's joints or the 📦 entry's pivots, saved on the rig and into its file as its joints. Left: weights painted on a skinned mesh, and the bat's wings rigged with it) · P0 · L — **Make or adapt a skeleton, define its IK, then its animations**, for any object:
   add, move and delete bones, parent them, name them, paint or fix the weights, define IK chains and their targets
   and limits. For example the bat has no skeleton today and its wings should be moved; vehicles made of parts
   (FEAT-176). Builds on rig/beastClips.js `ikHandles` and FEAT-165 (the motion map).
-- **FEAT-176** · open · P0 · M — **Vehicles of parts get a skeleton with IK**: the wheels turn and steer, a turret
+- **FEAT-176** · in progress ([GR](PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): the pivots are the rig files' joints — the SUV's doors, bonnet and tailgate, the tank's turret, gun and recoil, the rocket truck's turntable and cradle, the bikes' steering, wheels and cranks, the terminal's cranes and carriers —, each driven by a value of the simulation's state, physics or AI (rigFiles.js jointsPose), editable in Skeleton & IK and saved with the file. Left: the car, the jeep, the jet, the helicopter, the boats and the frigates, whose pivots are still in their mesh code) · P0 · M — **Vehicles of parts get a skeleton with IK**: the wheels turn and steer, a turret
   traverses and its gun elevates, a rudder, the tracks; driven by its own clips and by physics so it actually moves.
   The car, the jeep, the tank, the jet, the helicopter, the boats and the frigates (whose pivots, PLAN3 kraken/ship
   rigs, are written by code today: make them editable).
@@ -89,7 +89,7 @@ item and into a group.
   operator/figureGlb.js) and the scene-sized places (castle, great hall…: voxel scenes, not objects)) · P0 · M — **Every object an example file, not code**:
   check the codebase for every object still made only in code and list each as an example in 📦 Objects and the
   Rig, written to files that open and edit like any object.
-- **FEAT-178** · in progress ((a) done: the dragon, phoenix, helicopter and jets let the view out to 400–600 m and the dragon has Follow; (b) is the rig files' work) · P0 · S — **Bugs in the Rig's navigation**: (a) zoom out is too limited: the dragon flying
+- **FEAT-178** · done ((a): the dragon, phoenix, helicopter and jets let the view out to 400–600 m and the dragon has Follow; (b) [GR](PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): opening an example (File › Open…) just opens it: one of its name already in the library is opened as it is, not asked about or renamed) · P0 · S — **Bugs in the Rig's navigation**: (a) zoom out is too limited: the dragon flying
   leaves the view and cannot be followed (the orbit's max distance by the item's size and its motion; a follow
   camera); (b) opening the dog (File › Open…) does not open it but asks to import and rename it: opening an example
   must just open it.
