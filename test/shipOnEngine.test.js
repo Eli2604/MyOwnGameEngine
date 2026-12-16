@@ -7,10 +7,11 @@ import { MAT } from '../src/sim/materials.js';
 import { F_BURNING } from '../src/sim/world.js';
 import { stepChunkFire } from '../src/physics/chunkFire.js';
 import { penetrator, PEN_OPEN, PEN_STOP } from '../src/sim/tankGun.js';
-import { resolveImpact } from '../src/sim/ballistics.js';
+import { resolveImpact, critAngle } from '../src/sim/ballistics.js';
 import { makeHold, stepFlood, holdWater, restOnBed, rot } from '../src/sim/buoyancy.js';
 import { Frigate } from '../src/ship/frigateSim.js';
 import { hullStruck, stepDamage, damageOf } from '../src/ship/shipDamage.js';
+import { LINE_KINDS, RIG_HEMP, haulLine, pullLine, maxTension } from '../src/sim/lines.js';
 
 /* ------------------------------------------------------------------ ENG-130 */
 
@@ -90,13 +91,16 @@ test('ENG-130: the energy-budget penetrator: by the cell (round shot: a voxel’
   assert.equal(D.stopped, -1);
 });
 
-test('ENG-130: round shot on the sea is the engine’s impact on water (resolveImpact, class water): grazing it skips, steeply it goes in', () => {
+test('ENG-130: round shot on the sea is the engine’s impact on water (resolveImpact, class waterShot): grazing it skips, steeply it goes in', () => {
   const d = (deg) => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180), 0];
   const graze = resolveImpact({ cls: 'water', d: d(3), n: [0, 1, 0], v: 900, E: 6e5, rand: () => 0.5 });
   assert.equal(graze.outcome, 'ricochet');
   assert.ok(graze.dir[1] > 0 && graze.v < 900, 'off the water, slower');
   const steep = resolveImpact({ cls: 'water', d: d(20), n: [0, 1, 0], v: 900, E: 6e5, rand: () => 0.5 });
   assert.notEqual(steep.outcome, 'ricochet');
+  // (round shot: its own class, a heavy sphere's critical angle the same at any speed, Johnson's rule)
+  assert.equal(critAngle('waterShot', 200), critAngle('waterShot', 900));
+  assert.ok(critAngle('water', 200) > critAngle('water', 900), 'a bullet\'s grows as it slows');
 });
 
 /* ------------------------------------------------------------------ ENG-131 */
@@ -164,4 +168,31 @@ test('ENG-131: settling on the bed: a hull under the bottom is lifted onto it, i
   assert.equal(b.vy, 0);
   assert.ok(b.wr < 1 && b.vx < 3);
   assert.equal(restOnBed(b, -5, -11), false);
+});
+
+/* ------------------------------------------------------------------ ENG-132 */
+
+test('ENG-132: the rig in the engine’s hemp: each line a kind of its breaking load; a sheet hauled by its sail parts when the load passes its breaking load, chafed sooner, and holds under it', () => {
+  for (const [role, B] of Object.entries(RIG_HEMP)) {
+    const K = LINE_KINDS[`hemp_${role}`];
+    assert.ok(K && K.breakN === B && K.family === 'fibre', role);
+  }
+  assert.ok(LINE_KINDS.hemp_shroud.d > 0.05 && LINE_KINDS.hemp_clewline.d < 0.02, 'a shroud ~6 cm, a clewline small stuff');
+  const B = LINE_KINDS.hemp_sheet.breakN;
+  const at = (wear) => {
+    const N = haulLine({ kind: 'hemp_sheet', length: 5 });
+    for (let t = 0; t < 20; t += 1 / 30) {
+      const F = (t / 15) * 1.5 * B;
+      if (pullLine(N, F, 1 / 30, wear)) return { F, N };
+    }
+    return { F: Infinity, N };
+  };
+  const whole = at(0);
+  assert.ok(whole.F > 0.95 * B && whole.F < 1.1 * B, `parted at ${(whole.F / B).toFixed(2)} of its breaking load`);
+  assert.ok(whole.N.events.some((e) => e.type === 'lineParted' && e.why === 'load'));
+  const chafed = at(0.5);
+  assert.ok(chafed.F < 0.6 * B, `chafed half through: parted at ${(chafed.F / B).toFixed(2)}`);
+  const held = haulLine({ kind: 'hemp_sheet', length: 5 });
+  for (let t = 0; t < 10; t += 1 / 30) pullLine(held, 0.8 * B, 1 / 30);
+  assert.ok(!held.parted && Math.abs(maxTension(held) / B - 0.8) < 0.05, `holds 0.8 of it (${(maxTension(held) / B).toFixed(2)})`);
 });

@@ -4,6 +4,7 @@ import { DECK_Y, halfBreadth, railY } from './frigateLayout.js';
 import { spread } from './sails.js';
 import { blow, outcome } from '../sim/injury.js';
 import { shipPosts } from '../ai/crewSkills.js';
+import { LINE_KINDS, haulLine, pullLine } from '../sim/lines.js';
 
 /**
  * A ship damaged piece by piece (PLAN3 DG), on top of src/ship/shipDamage.js (her hull's soundness,
@@ -17,8 +18,9 @@ import { shipPosts } from '../ai/crewSkills.js';
  *  - Lines (ship.parted: id → { by, t }): cut by a blade (cutLine), parted by a ball passing within
  *    PARTS.shotR of one (src/ship/shipDamage.js rigStruck → shotThroughLines), by an arrow within
  *    PARTS.arrowR (a chance), burnt through by a sail burning on them, or snapped by overload (its
- *    tension, src/ship/rigging.js when near, or its sail's pull: over its kind's breaking strength
- *    PARTS.breakN for PARTS.overT s). What goes with it: a sheet or a tack parted, its sail flogs
+ *    tension, src/ship/rigging.js, or its sail's pull: near the eye an engine line of its hemp
+ *    (sim/lines.js LINE_KINDS.hemp_<kind>, haulLine) hauled by that load parts when it passes its
+ *    breaking load, chafe and all; far off the estimate over that load for PARTS.overT s). What goes with it: a sheet or a tack parted, its sail flogs
  *    (it draws PARTS.flog of its pull, and a flogging sail in a breeze tears itself to rags); a
  *    brace, the yard swings and the sail draws less (PARTS.brace); a halyard or the jeers, the yard
  *    comes down on the cap and the sail cannot be set; a shroud, a backstay or a stay, its mast held
@@ -64,7 +66,8 @@ import { shipPosts } from '../ai/crewSkills.js';
  *   partsState(F)                   what is left of her, piece by piece (for a test, the inspector)
  */
 export const PARTS = {
-  breakN: { shroud: 2.5e5, backstay: 2.2e5, stay: 3.0e5, futtock: 1.5e5, bobstay: 3e5, bowspritShroud: 1.5e5, jeers: 1.6e5, halyard: 9e4, sheet: 7e4, tack: 7e4, brace: 5e4, lift: 5e4, outhaul: 4e4, vang: 4e4, downhaul: 2e4, clewline: 2e4, buntline: 2e4, brail: 2e4 },
+  // (each line's breaking load: its hemp's, the engine's: sim/lines.js RIG_HEMP)
+  breakN: (kind) => LINE_KINDS[`hemp_${kind}`]?.breakN ?? 0,
   shotR: 0.35, arrowR: 0.1, arrowCut: 0.25,
   overT: 1.5, mastT: 4, // s over its strength: a line, a sail; a mast (a gust's peak and a wave's roll it rides out)
   flog: 0.15, brace: 0.6,
@@ -351,7 +354,7 @@ function stepLoads(sim, F, dt) {
   // lines: their tension (near the camera: src/ship/rigging.js) or their sail's pull
   for (const [id, l] of Object.entries(P.lines)) {
     if (s.parted?.[id]) continue;
-    const lim = PARTS.breakN[l.r.kind];
+    const lim = PARTS.breakN(l.r.kind);
     if (!lim) continue;
     let T = s.near ? s.tension?.[id] ?? 0 : 0;
     const sl = P.sailOf[id];
@@ -359,7 +362,21 @@ function stepLoads(sim, F, dt) {
       const q = s.sails[sid];
       if (q && !q.lost) T = Math.max(T, 0.32 * Math.hypot(q.F?.[0] ?? 0, q.F?.[2] ?? 0));
     }
-    // (chafed by shot passing: l.wear, weaker)
+    // near the eye: the line itself, an engine line of its hemp hauled by the load (sim/lines.js
+    // haulLine: the one solver's tension; it parts past its breaking load, its chafe l.wear the
+    // weaker), while the load is a good part of what it holds; far off: the estimate, over its
+    // breaking load (chafe and all) for PARTS.overT s
+    if (s.near && T > 0.3 * lim * (1 - (l.wear ?? 0))) {
+      l.len ??= l.pts.reduce((a, p, k) => (k ? a + Math.hypot(p[0] - l.pts[k - 1][0], p[1] - l.pts[k - 1][1], p[2] - l.pts[k - 1][2]) : 0), 0);
+      l.net ??= haulLine({ kind: `hemp_${l.r.kind}`, length: Math.min(12, Math.max(2, l.len || 4)) });
+      l.over = 0;
+      if (pullLine(l.net, T, dt, l.wear ?? 0)) {
+        l.net = null;
+        cutLine(sim, F, id, 'overload');
+      }
+      continue;
+    }
+    if (l.net && T < 0.15 * lim) l.net = null;
     if (T > lim * (1 - (l.wear ?? 0))) {
       l.over = (l.over ?? 0) + dt;
       if (l.over > PARTS.overT) cutLine(sim, F, id, 'overload');
