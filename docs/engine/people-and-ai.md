@@ -115,7 +115,7 @@ guard figures stand in.
 - **Objects**: the person, the rifle (with its magazine), the helmet and the backpack are
   separate; any can drop off as a rigid body. Everyone carries a compact carbine on his back
   and draws it when the rifle is gone. A flame trooper carries a flame gun (fires standing only).
-- **Hit zones**: cylinders on the bones with a damage multiplier each.
+- **Hit zones**: cylinders on the bones with a damage multiplier each. The user's zones made in the Rig workbench (models/humanZones.js the table's keys; sim/zoneTables.js, sim/itemZones.js) scale a wound by their × over the table's, add zones hit first, and play a changed zone's effect when its hit points run out (sim/wounds.js `zoneEffect`: bleeding, on fire, slowed, an arm useless, dead).
 
 **Fire teams** (`ai/squad.js`, model `squad`): a commander, a gunner and two riflemen advance on
 a threat by bounding overwatch, from cover to cover (walls and crates: models `wall`, `crate`),

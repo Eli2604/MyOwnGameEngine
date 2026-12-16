@@ -1,0 +1,590 @@
+/**
+ * The Rig workbench on the stage (FEAT-173, FEAT-174, FEAT-179): what rig/rigWorkbenchPanel.js
+ * sets, drawn and played on whatever is on the Rig's stage, the same way for every kind.
+ *
+ *   const bench = new RigBench({ scene, camera, renderer });
+ *   bench.setTarget({ item, kind, root: () => obj3d, ownZones(on), zoneAt(k) → Vector3,
+ *                     hit(k, force) → text, reset(), skeleton() → [[a, b], …], mass, floats })
+ *   bench.setView({ object, skeleton, zones, ik, physics })   (rig/rigWorkbench.js normalizeView)
+ *   bench.setZones(zones)                                       (the user's: the ones added are drawn here)
+ *   bench.playHit(result, at)                                   (FEAT-174: the zone's effect plays)
+ *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
+ *   bench.update(dt)                                            (each frame, after the rigs)
+ *
+ * The view: the object (its meshes hidden or shown), its skeleton (its bones: three's
+ * SkeletonHelper; a kind without bones: what its target says its skeleton is, else its parts' tree),
+ * its hit zones (the kind's own drawing, which follows its bones and pivots, and the zones the user
+ * added, drawn in its frame), its IK handles (the ends of its chains: hands, feet, head, the tips of
+ * its parts' tree) and its physics parts (each part's box). The effects of a hit: blood, oil or fuel,
+ * fire, smoke as particles at the zone; a part broken off falls; slow staggers it; kill drops it.
+ * The environment (FEAT-179): its root moved by physics under its own animation: on land gravity
+ * and friction, on the sea Archimedes (sim/buoyancy.js: a hull of its size and mass, the waves of
+ * the weather), in the air its lift against gravity, in space neither; the wind of the weather
+ * (sim/wind.js gusts) and the custom forces (a hit, a push, a tow) on it.
+ */
+import * as THREE from 'three';
+import { boxHull, makeBody, placeAt, stepBody, framePose, waveSpectrum } from '../sim/buoyancy.js';
+import { gustAt } from '../sim/wind.js';
+import { FORCES } from '../models/hitZones.js';
+import { normalizeEnvironment } from './rigWorkbench.js';
+
+const WEATHER_WIND = { clear: 3, breeze: 6, windy: 11, rain: 7, storm: 18, snow: 5 }; // m/s at wind 1
+const FX_COLOURS = { bleed: ['#8a0d0d', false], leak: ['#141210', false], fuel: ['#c9a227', false], fire: ['#ffa040', true], smoke: ['#5d5852', false], break: ['#8d8a83', false] };
+
+/** A burst of sprites (blood, oil, fire, smoke, debris): the engine's puffs as the vehicles' (rig/vehicles.js). */
+class Burst {
+  constructor(parent, n = 160) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    this.tex = new THREE.CanvasTexture(c);
+    this.group = new THREE.Group();
+    this.group.name = 'rigBench.fx';
+    parent.add(this.group);
+    this.list = Array.from({ length: n }, () => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, transparent: true, depthWrite: false }));
+      s.visible = false;
+      s.userData = { v: new THREE.Vector3(), life: 0, t: 0 };
+      this.group.add(s);
+      return s;
+    });
+    this.next = 0;
+  }
+  emit(p, kind, k = 1) {
+    const [col, add] = FX_COLOURS[kind] ?? FX_COLOURS.smoke;
+    const s = this.list[this.next];
+    this.next = (this.next + 1) % this.list.length;
+    const r = () => Math.random() - 0.5;
+    s.position.copy(p).add(new THREE.Vector3(r() * 0.15 * k, r() * 0.15 * k, r() * 0.15 * k));
+    const up = kind === 'fire' ? 1.8 : kind === 'smoke' ? 0.9 : 1.2;
+    s.userData.v.set(r() * 2.2, up + Math.random(), r() * 2.2);
+    Object.assign(s.userData, { t: 0, life: kind === 'fire' ? 0.8 : kind === 'smoke' ? 2.6 : 1.4, kind, size: (kind === 'smoke' ? 0.35 : kind === 'fire' ? 0.3 : 0.12) * k, fall: kind === 'bleed' || kind === 'leak' || kind === 'fuel' || kind === 'break' });
+    s.material.color.set(col);
+    s.material.blending = add ? THREE.AdditiveBlending : THREE.NormalBlending;
+    s.visible = true;
+  }
+  update(dt) {
+    for (const s of this.list) {
+      if (!s.visible) continue;
+      const u = s.userData;
+      u.t += dt;
+      if (u.t >= u.life) {
+        s.visible = false;
+        continue;
+      }
+      if (u.fall) u.v.y -= 9.81 * dt;
+      s.position.addScaledVector(u.v, dt);
+      if (s.position.y < 0.01) {
+        s.position.y = 0.01;
+        u.v.set(0, 0, 0);
+      }
+      const k = u.t / u.life;
+      s.scale.setScalar(u.size * (u.kind === 'smoke' ? 0.6 + 2 * k : 1 - 0.4 * k));
+      s.material.opacity = (u.kind === 'fire' ? 0.95 : 0.85) * (1 - k);
+    }
+  }
+  clear() {
+    for (const s of this.list) s.visible = false;
+  }
+}
+
+const LINE = (color, opacity = 0.95) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false });
+
+export class RigBench {
+  constructor({ scene, camera, renderer }) {
+    Object.assign(this, { scene, camera, renderer });
+    this.T = null;
+    this.view = { object: true, skeleton: false, zones: false, ik: false, physics: false };
+    this.zones = [];
+    this.layer = new THREE.Group();
+    this.layer.name = 'rigBench';
+    this.layer.renderOrder = 20;
+    scene.add(this.layer);
+    this.fx = new Burst(scene);
+    this.mat = { skel: LINE('#7fe0ff'), zone: LINE('#ff66cc'), pick: LINE('#ffffff'), phys: LINE('#9cff7a', 0.7), ik: new THREE.PointsMaterial({ color: '#ffd24a', size: 9, sizeAttenuation: false, depthTest: false, transparent: true }) };
+    this.hidden = new Set();
+    this.env = normalizeEnvironment({});
+    this.body = null; // (the environment's state: offset, velocity, a floating hull)
+    this.wrap = null;
+    this.fires = [];
+    this.broken = [];
+    this.pick = null;
+    this.stagger = 0;
+  }
+
+  /* ---------------- what is on the stage ---------------- */
+  setTarget(T) {
+    if (T && this.T && T.item === this.T.item && T.kind === this.T.kind) {
+      this.T = T;
+      return;
+    }
+    this.unwrap();
+    this.showObject(true);
+    this.restoreBroken();
+    this.fires = [];
+    this.fx.clear();
+    this.T = T;
+    this.body = null;
+    this.clearLayer();
+    this.zoneLines = null;
+  }
+  root() {
+    const r = this.T?.root?.();
+    return r?.isObject3D ? r : null;
+  }
+
+  /* ---------------- the view (FEAT-173) ---------------- */
+  setView(v) {
+    this.view = { ...this.view, ...v };
+    this.T?.ownZones?.(!!this.view.zones);
+    this.showObject(!!this.view.object);
+    this.clearLayer();
+  }
+  setZones(zones) {
+    this.zones = Array.isArray(zones) ? zones : [];
+    this.zoneLines = null;
+    this.clearLayer();
+  }
+  clearLayer() {
+    for (const c of [...this.layer.children]) {
+      this.layer.remove(c);
+      c.geometry?.dispose?.();
+      c.dispose?.();
+    }
+    this.skel = this.ikPts = this.phys = this.extra = null;
+  }
+  /** The object's own meshes hidden (only its skeleton, zones…) or shown again. */
+  showObject(on) {
+    if (on) {
+      for (const o of this.hidden) o.visible = true;
+      this.hidden.clear();
+      return;
+    }
+    const r = this.root();
+    r?.traverse((o) => {
+      if ((o.isMesh || o.isSkinnedMesh || o.isPoints || o.isSprite) && o.visible && !o.name.startsWith('rigBench')) {
+        o.visible = false;
+        this.hidden.add(o);
+      }
+    });
+  }
+  /** Its skeleton as segments in the world: its bones, what its target says, or its parts' tree. */
+  segments(r) {
+    const out = [];
+    const bones = [];
+    r.traverse((o) => o.isBone && bones.push(o));
+    const a = new THREE.Vector3(), b = new THREE.Vector3();
+    if (bones.length) {
+      for (const o of bones) if (o.parent?.isBone) out.push([o.parent.getWorldPosition(a).clone(), o.getWorldPosition(b).clone()]);
+      return { segs: out, ends: bones.filter((o) => !o.children.some((c) => c.isBone) || /hand|foot|head|paw|wrist|ankle|tip/i.test(o.name)).map((o) => o.getWorldPosition(new THREE.Vector3())) };
+    }
+    const own = this.T?.skeleton?.();
+    if (own?.length) return { segs: own.map(([p, q]) => [new THREE.Vector3(...p), new THREE.Vector3(...q)]), ends: own.filter((s, i) => !own.some((t, j) => j !== i && t[0][0] === s[1][0] && t[0][1] === s[1][1] && t[0][2] === s[1][2])).map((s) => new THREE.Vector3(...s[1])) };
+    // (no bones: the tree of its named parts, each from its parent's place to its own)
+    const ends = [];
+    const walk = (o, from, depth) => {
+      if (depth > 6) return;
+      for (const c of o.children) {
+        if (c.name?.startsWith('rigBench') || !(c.isGroup || c.isObject3D) || c.isLight || c.isCamera) continue;
+        const named = c.name && !c.isMesh;
+        const p = named ? c.getWorldPosition(new THREE.Vector3()) : from;
+        if (named) {
+          out.push([from.clone(), p.clone()]);
+          if (!c.children.some((q) => q.name && !q.isMesh)) ends.push(p.clone());
+        }
+        walk(c, p, depth + 1);
+      }
+    };
+    walk(r, r.getWorldPosition(new THREE.Vector3()), 0);
+    return { segs: out.slice(0, 400), ends: ends.slice(0, 80) };
+  }
+  drawView(full = true) {
+    const r = this.root();
+    if (!r) return;
+    r.updateMatrixWorld(true);
+    const want = this.view.skeleton || this.view.ik;
+    const S = want ? this.segments(r) : null;
+    if (this.view.skeleton && S) {
+      const pos = new Float32Array(S.segs.length * 6);
+      S.segs.forEach(([p, q], i) => pos.set([p.x, p.y, p.z, q.x, q.y, q.z], i * 6));
+      if (!this.skel) {
+        this.skel = new THREE.LineSegments(new THREE.BufferGeometry(), this.mat.skel);
+        this.skel.name = 'rigBench.skeleton';
+        this.skel.renderOrder = 30;
+        this.skel.frustumCulled = false;
+        this.layer.add(this.skel);
+      }
+      this.skel.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.skel.userData.n = S.segs.length;
+    } else if (this.skel) this.skel.visible = false;
+    if (this.view.ik && S) {
+      const pos = new Float32Array(S.ends.length * 3);
+      S.ends.forEach((p, i) => pos.set([p.x, p.y, p.z], i * 3));
+      if (!this.ikPts) {
+        this.ikPts = new THREE.Points(new THREE.BufferGeometry(), this.mat.ik);
+        this.ikPts.name = 'rigBench.ik';
+        this.ikPts.renderOrder = 31;
+        this.ikPts.frustumCulled = false;
+        this.layer.add(this.ikPts);
+      }
+      this.ikPts.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.ikPts.userData.n = S.ends.length;
+    } else if (this.ikPts) this.ikPts.visible = false;
+    if (this.view.physics && (full || !this.phys)) {
+      // its physics parts: each part's box (the largest 60), as the collision sees it
+      const boxes = [];
+      r.traverse((o) => {
+        if (!(o.isMesh || o.isSkinnedMesh) || o.name.startsWith('rigBench')) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        const B = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+        if (Number.isFinite(B.min.x)) boxes.push(B);
+      });
+      boxes.sort((a, b) => b.getSize(new THREE.Vector3()).lengthSq() - a.getSize(new THREE.Vector3()).lengthSq());
+      const B = boxes.slice(0, 60);
+      const pos = new Float32Array(B.length * 72);
+      B.forEach((b, i) => pos.set(boxEdges(b.min, b.max), i * 72));
+      if (!this.phys) {
+        this.phys = new THREE.LineSegments(new THREE.BufferGeometry(), this.mat.phys);
+        this.phys.name = 'rigBench.physics';
+        this.phys.frustumCulled = false;
+        this.layer.add(this.phys);
+      }
+      this.phys.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.phys.userData.n = B.length;
+    } else if (this.phys) this.phys.visible = false;
+    for (const o of [this.skel, this.ikPts, this.phys]) if (o) o.visible = o === this.skel ? !!this.view.skeleton : o === this.ikPts ? !!this.view.ik : !!this.view.physics;
+    // the zones the user added (no table row: the kind's own drawing does not know them), in its frame
+    const extras = this.view.zones ? this.zones.filter((z) => this.T?.isExtra?.(z.id) ?? true) : [];
+    if (extras.length) {
+      if (!this.extra) {
+        this.extra = new THREE.LineSegments(new THREE.BufferGeometry(), this.mat.zone);
+        this.extra.name = 'rigBench.zones';
+        this.extra.renderOrder = 32;
+        this.extra.frustumCulled = false;
+        this.layer.add(this.extra);
+      }
+      const frame = this.T?.frame?.() ?? r;
+      frame.updateMatrixWorld(true);
+      const pos = new Float32Array(extras.length * 72);
+      extras.forEach((z, i) => {
+        const e = boxEdges(new THREE.Vector3(...z.center.map((v, j) => v - z.size[j] / 2)), new THREE.Vector3(...z.center.map((v, j) => v + z.size[j] / 2)));
+        const v = new THREE.Vector3();
+        for (let k = 0; k < 24; k++) {
+          v.set(e[k * 3], e[k * 3 + 1], e[k * 3 + 2]).multiplyScalar(this.T?.frameScale ?? 1).applyMatrix4(frame.matrixWorld);
+          pos.set([v.x, v.y, v.z], i * 72 + k * 3);
+        }
+      });
+      this.extra.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.extra.visible = true;
+      this.extra.userData.n = extras.length;
+    } else if (this.extra) this.extra.visible = false;
+  }
+  /** What the view draws now: { object, skeleton (segments), ik (handles), physics (boxes), zones (added, drawn) }. */
+  drawn() {
+    return {
+      object: this.view.object,
+      skeleton: this.skel?.visible ? this.skel.userData.n : 0,
+      ik: this.ikPts?.visible ? this.ikPts.userData.n : 0,
+      physics: this.phys?.visible ? this.phys.userData.n : 0,
+      zones: this.extra?.visible ? this.extra.userData.n : 0,
+      hidden: this.hidden.size,
+    };
+  }
+
+  /* ---------------- hit it (FEAT-174) ---------------- */
+  /** Where zone k is now (the world): the kind's own (it follows its bones), else in its frame. */
+  zoneWorld(z) {
+    const own = this.T?.zoneAt?.(z.id);
+    if (own) return own;
+    const r = this.root();
+    const frame = this.T?.frame?.() ?? r;
+    if (!frame) return new THREE.Vector3();
+    frame.updateMatrixWorld(true);
+    return new THREE.Vector3(...z.center).multiplyScalar(this.T?.frameScale ?? 1).applyMatrix4(frame.matrixWorld);
+  }
+  /**
+   * A hit: the kind's own hit (its wounds, its parts' damage: what the simulation does to it) and the
+   * zone's effect played here with its amount. → the readout's text.
+   */
+  hit(result, forceKey = 'bullet') {
+    const z = result.zone;
+    const at = this.zoneWorld(z);
+    const own = this.T?.hit?.(z.id, forceKey, result) ?? null;
+    this.playHit(result, at);
+    // the blow pushes it (its environment's body): the force's momentum, from the camera's side
+    const F = FORCES[forceKey] ?? FORCES.bullet;
+    const dir = at.clone().sub(this.camera.position).setY(0).normalize();
+    const m = this.T?.mass ?? 100;
+    this.impulse(dir.multiplyScalar(Math.min(4, (F.damage * 4) / m)).toArray());
+    return own;
+  }
+  playHit(r, at) {
+    const k = Math.min(3, 0.6 + (r.amount || 1) * 0.25);
+    const fx = r.effect === 'leak' ? (r.fluid ?? r.zone.fluid) === 'fuel' ? 'fuel' : 'leak' : r.effect;
+    if (fx === 'bleed' || fx === 'leak' || fx === 'fuel' || fx === 'smoke') this.fires.push({ at: at.clone(), kind: fx, left: 1.5 + (r.amount || 1) * 0.5, k, z: r.zone });
+    else if (fx === 'fire') this.fires.push({ at: at.clone(), kind: 'fire', left: 3 + (r.amount || 1), k, z: r.zone, smoke: true });
+    else if (fx === 'break') {
+      for (let i = 0; i < 18; i++) this.fx.emit(at, 'break', k);
+      this.breakOff(r.zone);
+    } else if (fx === 'slow') this.stagger = 0.8;
+    else if (fx === 'kill') this.T?.kill?.();
+    // (the round's own puff where it struck)
+    for (let i = 0; i < 6; i++) this.fx.emit(at, r.zone.effect === 'bleed' || this.T?.flesh ? 'bleed' : 'smoke', 0.5);
+  }
+  /** Its linked part (by name, in its object) off: it falls (put back by reset). */
+  breakOff(z) {
+    const r = this.root();
+    const name = z.linkedPart || z.name;
+    let part = r?.getObjectByName(name);
+    if (!part && r) r.traverse((o) => !part && o !== r && o.name && o.name.toLowerCase().includes(String(name).toLowerCase()) && (part = o));
+    if (!part || part === r) return false;
+    const wp = part.getWorldPosition(new THREE.Vector3());
+    const wq = part.getWorldQuaternion(new THREE.Quaternion());
+    const holder = new THREE.Group();
+    holder.name = 'rigBench.broken';
+    this.scene.add(holder);
+    holder.position.copy(wp);
+    holder.quaternion.copy(wq);
+    const was = { part, parent: part.parent, p: part.position.clone(), q: part.quaternion.clone(), s: part.scale.clone() };
+    const ws = part.getWorldScale(new THREE.Vector3());
+    holder.add(part);
+    part.position.set(0, 0, 0);
+    part.quaternion.identity();
+    part.scale.copy(ws);
+    this.broken.push({ ...was, holder, v: new THREE.Vector3((Math.random() - 0.5) * 2, 2.5, (Math.random() - 0.5) * 2), w: new THREE.Vector3(Math.random() * 3, Math.random() * 3, Math.random() * 3) });
+    return true;
+  }
+  restoreBroken() {
+    for (const b of this.broken) {
+      b.parent?.add(b.part);
+      b.part.position.copy(b.p);
+      b.part.quaternion.copy(b.q);
+      b.part.scale.copy(b.s);
+      this.scene.remove(b.holder);
+    }
+    this.broken = [];
+  }
+  /** Whole again: the kind's reset, the broken parts back, the effects out, the body at rest. */
+  reset() {
+    this.T?.reset?.();
+    this.restoreBroken();
+    this.fires = [];
+    this.fx.clear();
+    this.stagger = 0;
+    this.body = null;
+  }
+
+  /* ---------------- physics and environment (FEAT-179) ---------------- */
+  setEnvironment(env) {
+    const was = this.env.environment;
+    this.env = normalizeEnvironment(env);
+    if (was !== this.env.environment) this.body = null;
+    this.T?.setEnv?.(this.envOut(0));
+  }
+  impulse(dv) {
+    const B = this.ensureBody();
+    if (!B) return;
+    for (let i = 0; i < 3; i++) B.v[i] += dv[i] ?? 0;
+    if (B.hull) {
+      B.hull.wr += (dv[2] ?? 0) * 0.4;
+      B.hull.vy += (dv[1] ?? 0);
+    }
+  }
+  tow(on) {
+    const B = this.ensureBody();
+    if (B) B.tow = on ? [B.p[0] + 6, B.p[1], B.p[2]] : null;
+  }
+  /** The wind of the weather now (m/s, blowing to +x, with its gusts). */
+  windNow(t = 0) {
+    const U = this.env.wind * (WEATHER_WIND[this.env.weather] ?? 3);
+    return U * gustAt({ windSpeed: U, windDir: 0, vary: this.env.weather === 'storm' ? 'changeable' : null }, t);
+  }
+  envOut(t) {
+    const U = this.windNow(t);
+    return { ...this.env, windSpeed: U, wind: { speed: U, dir: 0 }, waves: this.env.environment === 'sea' ? waveSpectrum({ windSpeed: U, windDir: 0 }) : null, force: this.env.force };
+  }
+  /** The environment's body of the item: its offset, velocity, and on the sea a hull of its size and mass. */
+  ensureBody() {
+    if (this.body) return this.body;
+    const r = this.root();
+    if (!r || this.T?.noEnv) return null;
+    const B = { p: [0, 0, 0], v: [0, 0, 0], roll: 0, pitch: 0, t: 0, tow: null };
+    if (this.env.environment === 'sea' && !this.T?.floats) {
+      // a hull of its size (its box) and its mass: Archimedes decides how deep it floats, or if it sinks
+      const prev = r.parent ? r.parent : null;
+      r.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(r);
+      const s = bb.getSize(new THREE.Vector3());
+      const L = Math.max(0.2, s.x), Bm = Math.max(0.2, s.z), D = Math.max(0.2, s.y);
+      const mass = this.T?.mass ?? 500 * L * Bm * D;
+      const body = makeBody({ hull: boxHull({ length: L, beam: Bm, depth: D }), mass, cg: [0, D * 0.4, 0], solid: true, rho: 1025 * Math.max(0.02, this.env.buoyancy), windage: { area: L * D * 0.5, height: D * 0.75 } });
+      placeAt(body, 0, 0, 0, 0);
+      B.hull = body;
+      B.base = [bb.min.x + s.x / 2 - (prev ? 0 : 0), bb.min.y, bb.min.z + s.z / 2];
+    }
+    this.body = B;
+    return B;
+  }
+  stepEnv(dt) {
+    const r = this.root();
+    if (!r || dt <= 0 || this.T?.noEnv) return;
+    const B = this.ensureBody();
+    if (!B) return;
+    this.wrapRoot(r);
+    B.t += dt;
+    const E = this.env;
+    const out = this.envOut(B.t);
+    this.T?.setEnv?.(out);
+    const m = Math.max(1, this.T?.mass ?? 100);
+    const U = out.windSpeed;
+    // wind on its side: ½ ρ Cd A U² over its mass (A ~ its size², a palm's crown more)
+    const area = this.T?.windArea ?? Math.max(0.3, Math.cbrt(m / 500) ** 2);
+    const windA = (0.5 * 1.2 * 1.0 * area * U * U) / m;
+    const a = [E.force[0] + windA, E.force[1], E.force[2]];
+    if (B.tow) for (let i = 0; i < 3; i++) a[i] += (B.tow[i] - B.p[i]) * 1.5 - B.v[i] * 1.2;
+    if (B.hull) {
+      // afloat: Archimedes on its hull (heave, roll, pitch: sim/buoyancy.js), the waves of the weather
+      const H = B.hull;
+      H.X = B.p[0];
+      H.Z = B.p[2];
+      stepBody(H, dt, { level: 0, t: B.t, waves: out.waves, wind: out.wind, bottom: -8 });
+      const P = framePose(H);
+      for (const i of [0, 2]) {
+        B.v[i] += (a[i] - E.drag * 4 * B.v[i]) * dt;
+        B.p[i] += B.v[i] * dt;
+      }
+      B.p[1] = P.p[1];
+      B.roll = H.roll;
+      B.pitch = H.pitch;
+      B.sunk = H.sunk;
+      B.draft = H.eq?.draft;
+    } else if (this.T?.floats) {
+      // (it floats by its own hull already, rig/vehicles.js: the wind and the forces go to it, and it drifts)
+      for (const i of [0, 2]) {
+        B.v[i] += (a[i] * 0.3 - E.drag * 4 * B.v[i]) * dt;
+        B.p[i] += B.v[i] * dt;
+      }
+    } else {
+      const g = E.gravity;
+      const lift = E.environment === 'air' ? E.buoyancy : E.environment === 'sea' ? E.buoyancy : 0;
+      a[1] += -g + g * lift;
+      const onGround = B.p[1] <= 0 && E.environment !== 'air' && E.environment !== 'space';
+      for (let i = 0; i < 3; i++) {
+        let ai = a[i] - E.drag * B.v[i] * (E.environment === 'air' ? 1.5 : 1);
+        // on land its friction holds it till what pushes it is more (μ g)
+        if (onGround && i !== 1) {
+          const mu = 0.6 * g;
+          if (Math.abs(B.v[i]) < 0.05 && Math.abs(ai) < mu) {
+            B.v[i] = 0;
+            continue;
+          }
+          ai -= Math.sign(B.v[i] || ai) * mu;
+        }
+        // in the air its flight holds it near where it flies (a soft spring back), the wind and blows move it off
+        if (E.environment === 'air') ai += -B.p[i] * 0.4 - B.v[i] * 0.6;
+        B.v[i] += ai * dt;
+        B.p[i] += B.v[i] * dt;
+      }
+      if (E.environment !== 'air' && E.environment !== 'space' && B.p[1] < 0) {
+        B.p[1] = 0;
+        B.v[1] = Math.max(0, -B.v[1] * 0.2);
+      }
+      // its sway in the wind (a tree, a mast: the gusts)
+      B.roll = E.environment === 'space' ? B.roll : -Math.min(0.25, windA * 0.04) * (this.T?.sways ?? 0.3);
+    }
+    // a slowed one staggers (a few hard shakes)
+    let shake = 0;
+    if (this.stagger > 0) {
+      this.stagger = Math.max(0, this.stagger - dt);
+      shake = Math.sin(this.stagger * 40) * 0.06 * this.stagger;
+    }
+    const W = this.wrap?.W;
+    if (W) {
+      const base = B.base ?? [0, 0, 0];
+      W.position.set(B.p[0] + shake, B.p[1] - (B.hull ? base[1] : 0), B.p[2]);
+      W.rotation.set(B.roll ?? 0, 0, (B.pitch ?? 0) + shake * 0.5, 'YXZ');
+    }
+  }
+  /** Its root put in a group the environment moves (its own animation goes on inside). */
+  wrapRoot(r) {
+    if (this.wrap?.root === r && r.parent === this.wrap.W) return;
+    this.unwrap();
+    const parent = r.parent;
+    if (!parent) return;
+    const W = new THREE.Group();
+    W.name = 'rigBench.env';
+    parent.add(W);
+    W.add(r);
+    this.wrap = { root: r, parent, W };
+  }
+  unwrap() {
+    const w = this.wrap;
+    if (!w) return;
+    if (w.root.parent === w.W) w.parent.add(w.root);
+    w.W.parent?.remove(w.W);
+    this.wrap = null;
+  }
+  /** Its state, for the readout. */
+  envState() {
+    const B = this.body;
+    if (!B) return null;
+    // (a boat floats by its own hull: its state is that hull's, rig/vehicles.js)
+    const F = this.T?.floats ? this.T.floatState?.() : null;
+    if (F) return { p: [B.p[0], F.y, B.p[2]].map((v) => +v.toFixed(3)), v: B.v.map((v) => +v.toFixed(3)), roll: +F.roll.toFixed(3), pitch: +F.pitch.toFixed(3), floats: true, sunk: F.sunk, draft: F.draft, water: +F.water.toFixed(3), wind: +this.windNow(B.t).toFixed(2) };
+    return { p: B.p.map((v) => +v.toFixed(3)), v: B.v.map((v) => +v.toFixed(3)), roll: +(B.roll ?? 0).toFixed(3), pitch: +(B.pitch ?? 0).toFixed(3), floats: !!B.hull, sunk: !!B.sunk, draft: B.draft ?? null, wind: +this.windNow(B.t).toFixed(2) };
+  }
+
+  /* ---------------- each frame ---------------- */
+  update(dt) {
+    if (!this.T) return;
+    this.stepEnv(dt);
+    // (the walks over all its meshes, hiding them and boxing them, four times a second: a tank has hundreds)
+    this.slow = (this.slow ?? 0) - dt;
+    const slow = this.slow <= 0;
+    if (slow) this.slow = 0.25;
+    if (!this.view.object && slow) this.showObject(false);
+    this.drawView(slow);
+    for (const F of this.fires) {
+      F.left -= dt;
+      F.acc = (F.acc ?? 0) + dt * (F.kind === 'fire' ? 30 : 14) * F.k;
+      const at = F.z ? this.zoneWorld(F.z) : F.at;
+      while (F.acc > 1) {
+        F.acc -= 1;
+        this.fx.emit(at, F.kind, F.k);
+        if (F.smoke && Math.random() < 0.3) this.fx.emit(at, 'smoke', F.k);
+      }
+    }
+    this.fires = this.fires.filter((F) => F.left > 0);
+    for (const b of this.broken) {
+      if (b.holder.position.y <= 0.05 && b.v.y <= 0) continue;
+      b.v.y -= 9.81 * dt;
+      b.holder.position.addScaledVector(b.v, dt);
+      b.holder.rotation.x += b.w.x * dt;
+      b.holder.rotation.z += b.w.z * dt;
+      if (b.holder.position.y < 0.05) {
+        b.holder.position.y = 0.05;
+        b.v.set(0, 0, 0);
+      }
+    }
+    this.fx.update(dt);
+  }
+  dispose() {
+    this.unwrap();
+    this.showObject(true);
+    this.restoreBroken();
+    this.clearLayer();
+    this.scene.remove(this.layer, this.fx.group);
+  }
+}
+
+/** The 12 edges of a box, as 24 points (72 numbers). */
+function boxEdges(a, b) {
+  const c = [[a.x, a.y, a.z], [b.x, a.y, a.z], [b.x, b.y, a.z], [a.x, b.y, a.z], [a.x, a.y, b.z], [b.x, a.y, b.z], [b.x, b.y, b.z], [a.x, b.y, b.z]];
+  const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+  return E.flatMap(([i, j]) => [...c[i], ...c[j]]);
+}

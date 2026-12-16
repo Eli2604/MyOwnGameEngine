@@ -1441,7 +1441,64 @@ bones drawn over his body (operator/rig.js `showZones`: no depth test, since the
 it and the skin hid them: that is why they "did not show"), the one picked brighter; a click on him
 picks one; their list is in the left dock in that section only (no longer always in the outliner).
 A dragon's, phoenix's, helicopter's or vehicle's hit parts are shown the same way while its section
-is open.
+is open (the workbench's Hit zones and View, below, are the same for every kind).
+
+### The Rig workbench: one way for every kind (FEAT-170, 172, 173, 174, 179)
+
+Every rig item (the soldier, a dog or an animal on its stand-in, the dragon, the phoenix, the
+helicopter, a car, a jet, a boat, the rowing boat, a parts rig such as the tank, a rigged 📦 object
+such as the palm) is worked in the same pane, 🧩 Rig workbench (rig/rigWorkbenchPanel.js), with the
+same sections in the same order: Animations · Events · Hit zones · View · Hit it · Skeleton & IK ·
+Physics & environment (rig/rigWorkbench.js `RIG_SECTIONS`). A section that does not apply says so;
+it never looks different. The workbench follows what is on the stage (rig/stage.js `benchItem`:
+`human`, `dog`, `animal`, `dragon`, `phoenix`, `helicopter`, `car`, `jet`, `boat`, `rowBoat`, the
+parts rig's kind, or a 📦 entry's id) and opens by itself for every kind that is not a person.
+rig/rigBench.js draws and plays it on the stage.
+
+- **A kind's own controls** (FEAT-170): the dragon's, phoenix's, helicopter's, a vehicle's and the
+  parts rig's panes are no longer panes of their own: their controls sit under the workbench's
+  sections (stage.js `ownPaneFor`: speed, flight, crew and the parts' clips under Animations; the
+  table's sliders under Hit zones; the weapon, damage on click, revive or repair, the last hit and
+  the parts' damage under Hit it), and go back to their pane when another kind comes. The acts stay
+  in the outliner's Acts list, the same for every kind. A person keeps his own sections (Agent,
+  Looks, Body, Skills, Gear, Clips) beside the workbench.
+- **Hit zones** (FEAT-172): one zone format (models/hitZones.js: id, name, box or sphere, centre and
+  size in the item's frame, multiplier, hit points, effect: bleed, leak (oil or fuel), fire, smoke,
+  break, slow, kill, with its amount, and the bone or part it is linked to). An item's zones are
+  seeded from the simulation's fixed table (sim/zoneTables.js `defaultZones`: operator/rig.js's via
+  models/humanZones.js, models/creatureZones.js, ai/dragon.js `DRAGON_ZONES`, ai/phoenix.js
+  `PHOENIX_ZONES`, models/vehicleZones.js), else from its 📦 entry. Every change is saved with the
+  item, on its rig definition (`fireSim.rigEvents`: `rigs[item].hitZones`, what its rig file
+  carries) and on its 📦 entry, and put in force at once: `applyItemZones` writes the zones into the
+  live table (multiplier, hit points, a box moved or resized, a zone added as a new part, one removed
+  gone; null puts the table back), so every part of the simulation that reads the table hits them.
+  A scene's start applies the saved ones (sim/createSimulation.js `applyStoredZones`). A person's
+  wounds (sim/wounds.js `wound`) take the user's × over the table's and a changed zone's effect when
+  its hit points run out (sim/itemZones.js `strikeZone`; `zoneEffect`: blood thrown and bleeding,
+  his clothes alight, slowed, an arm useless, dead; a `zoneEffect` event); a zone the user added to a
+  person or an animal is hit first (`extraZoneAt`, in its frame).
+- **View** (FEAT-173): five switches, any mix, for every kind: the object (its meshes hidden: only
+  the rest drawn), its skeleton (its bones; the dragon's spine; a kind without bones its parts'
+  tree), its hit zones (the kind's own drawing, on its bones and pivots, and the zones added, drawn
+  in its frame), its IK handles (the ends of its chains) and its physics parts (each part's box).
+- **Hit it** (FEAT-174): a weapon or force (fist, knife, rifle bullet, tank shell, fire, water),
+  then a click on the item (the zone nearest the ray: stage.js `benchPick`) or a zone's 💥: the
+  kind's own hit runs (the soldier's damage and fall, the dragon's wound and blood, a vehicle part's
+  damage, fire, flat tyre or sinking, the helicopter's parts) and the zone's effect plays where the
+  zone is (rig/rigBench.js: blood, oil or fuel running, fire with smoke, smoke, a linked part broken
+  off and falling, a stagger, death), the blow pushes it, and the readout says what was hit, the
+  damage, the hit points before and after and what followed. ↺ Reset to whole: the zones, the kind's
+  own reset (revive, repair), the broken parts back, the effects out.
+- **Physics & environment** (FEAT-179): where it is (land, sea, air, space, custom), gravity,
+  buoyancy (on the sea the water's density, in the air its lift × its weight), wind, drag, the
+  weather, and custom forces (a steady force, a push, a push down, a tow line; a hit pushes too).
+  rig/rigBench.js moves the item's root (in a group of its own: its animation goes on inside): on the
+  sea a hull of its size and mass floats by Archimedes (sim/buoyancy.js `makeBody`, `stepBody`, the
+  waves of the weather), on land it stands on the ground under gravity and friction, in the air its
+  lift holds it near where it flies and the wind and blows move it off, the wind of the weather with
+  its gusts (sim/wind.js `gustAt`). The motor boat floats by Archimedes on the stage's sea (rig/
+  vehicles.js `boat`, as the rowing boat does; it was a fixed bob), the workbench's wind on its side.
+  The readout gives its offset, speed, roll, pitch, the wind and, afloat, its draft.
 
 ### The editor's layout
 

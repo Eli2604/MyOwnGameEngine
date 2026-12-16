@@ -22,7 +22,7 @@ palm) is worked on the same way, in the same panes, from an object to a rigged i
 (FEAT-181):** the palm tree, the tank and the ship from the movie taken through the editor from an object to a rigged
 item and into a group.
 
-- **FEAT-170** · open · P0 · L — **One Rig UI for every kind**. Today a soldier, the dragon and a vehicle each have
+- **FEAT-170** · in progress ([GP](PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics): the dragon's, phoenix's, helicopter's, a vehicle's and the parts' own controls moved into the workbench's sections and put back when another kind comes; left: the human's own tabs (gear, skills, agent, looks, body) beside it, and the Animations section is FEAT-171's) · P0 · L — **One Rig UI for every kind**. Today a soldier, the dragon and a vehicle each have
   their own panes and controls for no reason (compare them side by side). Every rig item gets the same sections, in
   the same order and with the same controls: Animations (FEAT-171), Hit zones (FEAT-172), View (FEAT-173), Hit it
   (FEAT-174), Skeleton and IK (FEAT-175), Physics and environment (FEAT-179). A section only says that something does
@@ -30,14 +30,14 @@ item and into a group.
 - **FEAT-171** · open · P0 · M — **The animation pane, the same for all**: the list of the item's animations; create
   a new one, record one from motion capture (FEAT-3), update one (keys, IK, timeline), remove one; the transport
   (play, scrub, speed, loop) at the bottom. The dragon has no pane to set frames today; it gets this one.
-- **FEAT-172** · open · P0 · L — **Hit zones made by the user**: on any item, create, name, move, resize and remove
+- **FEAT-172** · done ([GP](PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics): the zones saved on the item's rig (its rig file, `hitZones`) and its 📦 library entry; the tables (sim/wounds.js ZONES, models/creatureZones.js, models/vehicleZones.js, the dragon's and phoenix's) are the defaults they are seeded from, src/sim/zoneTables.js; the simulation applies them, src/sim/itemZones.js. Left: a zone the user adds on the dragon, the phoenix or a vehicle is hit on the Rig but not yet in a scene's own ray tests) · P0 · L — **Hit zones made by the user**: on any item, create, name, move, resize and remove
   zones, each linked to the object (to its bones or its parts, so they follow it). Per zone its damage criteria: the
   multiplier, its hit points, and what it does, with amounts: bleeding (how much), leaking oil or fuel, catching
   fire, breaking a part off, slowing it, killing it. Saved with the item and used by the simulation (in place of the
   fixed tables: operator/rig.js ZONES, models/creatureZones.js, models/vehicleZones.js, the dragon's and phoenix's).
-- **FEAT-173** · open · P0 · S — **A View button**: show the object, or only its skeleton, and/or its hit zones (and
+- **FEAT-173** · done ([GP](PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics): src/rig/rigBench.js draws the skeleton, the zones, the IK ends and the physics boxes over any kind, the object hidden or shown) · P0 · S — **A View button**: show the object, or only its skeleton, and/or its hit zones (and
   its IK handles, its physics parts), in any combination; the same for every kind.
-- **FEAT-174** · open · P0 · M — **Hit it to see what happens**: for every kind, click it (choose the weapon or the
+- **FEAT-174** · done ([GP](PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics): a force (bullet, arrow, shell, blast, push…), a click on the item or a zone's Hit, its effect played (blood, oil or fuel, smoke, fire, a part broken off, a stagger, death), the readout and Reset to whole) · P0 · M — **Hit it to see what happens**: for every kind, click it (choose the weapon or the
   force) and the zone's damage plays: blood, oil, a fire, a part broken off, it staggers or dies, the readout of
   what was hit and its state. Reset to whole.
 - **FEAT-175** · open · P0 · L — **Make or adapt a skeleton, define its IK, then its animations**, for any object:
@@ -89,11 +89,11 @@ item and into a group.
   operator/figureGlb.js) and the scene-sized places (castle, great hall…: voxel scenes, not objects)) · P0 · M — **Every object an example file, not code**:
   check the codebase for every object still made only in code and list each as an example in 📦 Objects and the
   Rig, written to files that open and edit like any object.
-- **FEAT-178** · open · P0 · S — **Bugs in the Rig's navigation**: (a) zoom out is too limited: the dragon flying
+- **FEAT-178** · in progress ((a) done: the dragon, phoenix, helicopter and jets let the view out to 400–600 m and the dragon has Follow; (b) is the rig files' work) · P0 · S — **Bugs in the Rig's navigation**: (a) zoom out is too limited: the dragon flying
   leaves the view and cannot be followed (the orbit's max distance by the item's size and its motion; a follow
   camera); (b) opening the dog (File › Open…) does not open it but asks to import and rename it: opening an example
   must just open it.
-- **FEAT-179** · open · P0 · L — **Physics and environment on every rig, the user's to set**: the boats' animations
+- **FEAT-179** · in progress ([GP](PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics): land, sea or air, gravity, buoyancy (a box hull of its size and mass through sim/buoyancy.js; the motor boat floats by its own hull now, as the row boat did), wind and weather (sim/wind.js gusts), a push, push down and a tow, with a readout; left: the dragon, the phoenix and the helicopter fly by their own code and are not moved by it) · P0 · L — **Physics and environment on every rig, the user's to set**: the boats' animations
   look fixed, but a boat should float by physics. For every rig: where it is (on land, on the sea, in the air),
   gravity, buoyancy, wind and the weather, custom forces (a hit, a push, a tow), each adjustable, so its animation is
   seen under them (the Rig's weather panel, sim/buoyancy.js, sim/wind.js).

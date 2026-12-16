@@ -23,7 +23,7 @@ import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integri
 import { buildCarMesh, buildJet, buildBoatMesh, Sea, disposeTree } from './vehicleMeshes.js';
 import { buildRowBoatMesh } from '../render/rowBoatMesh.js';
 import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft, thwartsOf, ROWLOCK_X } from '../models/rowBoat.js';
-import { bodyFromSpec, placeAt, stepBody, framePose } from '../sim/buoyancy.js';
+import { bodyFromSpec, placeAt, stepBody, framePose, makeBody, boxHull } from '../sim/buoyancy.js';
 import { RigPointLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
 
@@ -192,6 +192,7 @@ export class VehicleRig {
     this.char = 0;
     this.sunk = 0;
     this.rb = null; // (the row boat's floating body: afloat again)
+    this.mb = null; // (the motor boat's: FEAT-179)
     this.act = this.kind === 'pilot' ? 'seated' : 'idle';
     this.t = 0;
     this.s = { a: 0, x: 0, z: 0, yaw: Math.PI * 0.12, y: 0, roll: 0, pitch: 0, steer: 0, speed: 0, gear: 1, flaps: 0, burner: 0, doors: 0 };
@@ -451,24 +452,35 @@ export class VehicleRig {
     const R = act === 'turn' ? 5 : 12;
     if (s.speed > 0.05) this.circle(R, s.speed, dt);
     s.steer = approach(s.steer, go ? (act === 'turn' ? 0.45 : 0.15) : 0, 2, dt);
-    // afloat: heave, pitch and roll from the sea under bow, stern and both sides
-    const c = Math.cos(s.yaw);
-    const sn = Math.sin(s.yaw);
-    const at = (lx, lz) => this.sea.heightAt(s.x + lx * c + lz * sn, s.z - lx * sn + lz * c);
-    const bow = at(2, 0);
-    const stern = at(-2, 0);
-    const port = at(0, -0.9);
-    const stbd = at(0, 0.9);
-    // holed: it settles lower and lists; destroyed, it goes down
+    // afloat by Archimedes (sim/buoyancy.js, FEAT-179; it was a fixed bob on the sea): a hull of its
+    // length, beam and depth, its weight (hull, outboard, two aboard), the stage's sea under it, the
+    // workbench's wind on its side (this.env, rig/rigBench.js); a hull shot through lets the water in
+    const D = v.dims ?? [4.8, 1.4, 1.84];
+    if (!this.mb) {
+      const L = D[0] * 0.92, B = D[2], H = 0.9;
+      const body = makeBody({ hull: boxHull({ length: L, beam: B, depth: H }), mass: 520, cg: [-0.25, 0.3, 0], loads: [{ m: 160, p: [0, 0.35, 0] }], windage: { area: L * 0.9, height: H + 0.4 } });
+      const eq = placeAt(body, s.x, 0, s.z, s.yaw);
+      // (its drawing's waterline, y = 0, where Archimedes puts the water at rest: its draft over the keel)
+      this.mb = { body, keel: eq.draft };
+    }
+    const b = this.mb.body;
+    b.yaw = s.yaw;
+    b.X = s.x;
+    b.Z = s.z;
     const hole = this.dmg.hull ?? 0;
-    if (hole >= 1) this.sunk = Math.min(1, this.sunk + dt * 0.08);
-    const draft = 0.3 * hole + 2.6 * this.sunk;
-    const trim = s.speed > 2 ? 0.06 * Math.min(1, s.speed / 5) : 0;
-    s.y = approach(s.y, (bow + stern + port + stbd) / 4 - draft, 4, dt);
-    s.pitch = approach(s.pitch, Math.atan2(bow - stern, 4) + trim - 0.35 * this.sunk, 4, dt);
-    s.roll = approach(s.roll, Math.atan2(port - stbd, 1.8) + (act === 'turn' ? 0.12 : 0) * Math.min(1, s.speed / 3) + 0.1 * hole, 4, dt);
-    v.group.position.set(s.x, s.y, s.z);
-    v.group.rotation.set(s.roll, s.yaw, s.pitch);
+    b.holes = hole >= 0.3 ? [{ p: [0.2, 0.05, 0.3], area: 0.004 + 0.03 * Math.min(1, hole) }] : [];
+    const t = this.sea.t;
+    const W = this.env?.wind;
+    stepBody(b, dt, { level: 0, t, surface: (x, z) => this.sea.heightAt(x, z, t), ampMax: 1.2, bottom: -6, ...(W ? { wind: W } : {}) });
+    const pose = framePose(b);
+    const PR = pose.R;
+    const K = this.mb.keel;
+    v.group.position.set(pose.p[0] + PR[1] * K, pose.p[1] + PR[4] * K, pose.p[2] + PR[7] * K);
+    v.group.rotation.set(b.roll, b.yaw, b.pitch, 'YXZ');
+    s.y = v.group.position.y;
+    s.roll = b.roll;
+    s.pitch = b.pitch;
+    this.sunk = b.sunk ? 1 : b.Vcap > 0 ? Math.min(0.99, b.water / b.Vcap) : 0;
     v.motor.rotation.y = -s.steer;
     v.prop.rotation.x += (engineOut ? 0 : 6 + s.speed * 8) * dt;
   }

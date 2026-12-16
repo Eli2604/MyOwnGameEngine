@@ -2,6 +2,7 @@ import { buildScene } from '../models/voxelizer.js';
 import { MODELS } from '../models/index.js';
 import { floorBand } from '../models/cityBuilding.js';
 import { Simulation } from './simulation.js';
+import { applyStoredZones } from './zoneTables.js';
 import { defaultWeather, exposureOf, INSIDE_AIR, liveWeather } from './weather.js';
 import { toggleDoor } from './doors.js';
 import { initVacuum } from './vacuum.js';
@@ -36,6 +37,12 @@ export const SIM_OPTIONS = { rigidBodies: false };
  * source (e.g. a gas pipe that will burst) for display.
  */
 export function createSimulation(scene, prebuilt = null) {
+  // the hit zones the user made in the Rig, saved with each rig item, in place of the fixed tables (FEAT-172: sim/zoneTables.js)
+  try {
+    applyStoredZones();
+  } catch (e) {
+    console.warn('sim: the saved hit zones not applied', e);
+  }
   const { scene: sc, zone, exposure, weather } = prepareScene(scene);
   scene = sc;
   // (a world built ahead, in the background: sim/prebuild.js, from the same description)
