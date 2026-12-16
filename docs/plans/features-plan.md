@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open.)
 
 ## Critical: first to fix (P0)
 
@@ -137,6 +137,23 @@ item and into a group.
   the roots and frizzing up as it dries; mud and blood matting locks together, sand caught in it, snow lying on top.
   By the LOD as above: strands and locks up close, the one value for the head beyond. The Splat tool and rain on the
   Rig work on a groom as on cloth.
+
+- **FEAT-198** · open · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
+  weapons, shields, armour layers, cloaks, headgear, face gear, footwear, tools, accessories) is drawn by
+  operator/kitGear.js from primitives in code, while the same things are library objects (example-hat, -boots,
+  -gloves, -gas-mask, -belt, -pouch, -shirt, -trousers, -cloak, -breastplate, -military-helmet, -rifle, -pistol…)
+  that the figure does not use: editing one in Objects changes nothing he wears. The soldier's sunglasses are
+  modelled into his sculpted head (operator/sculpt.js), and there are no glasses, watch or jewellery to wear. Wanted:
+  (a) attach points on the human's rig file (head, eyes/face, ears, neck, chest, back, belt, hips, each wrist and
+  hand, fingers, thighs, feet), each a bone and an offset, editable in Skeleton & IK (FEAT-175); (b) a kit item names a
+  library object and its attach point; kitGear.js places those objects (fitted to the body's size and the sculpted
+  head, garments draped as today), keeping its ladder (small kit up close only) and its rules (a helm hides a hat);
+  (c) glasses (clear, sun, reading), a watch, rings, a necklace, earrings as library objects and kit choices; the
+  sunglasses taken out of the sculpted head into an object; (d) an object from Objects (any, a user's own) can be
+  worn by dragging it onto a figure in the Rig and choosing the point; (e) the gear's weight, protection and effects
+  read from the object's parts where it has them (its material and mass), the tables the defaults. The FEAT-197
+  wine-in-the-face case then uses real glasses. The test: change example-hat in Objects and see the figure wear the
+  changed hat; put glasses and a watch on a figure, save, reload.
 
 ## Open requests
 
