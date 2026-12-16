@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0, open.)
 
 ## Critical: first to fix (P0)
 
@@ -154,6 +154,20 @@ item and into a group.
   read from the object's parts where it has them (its material and mass), the tables the defaults. The FEAT-197
   wine-in-the-face case then uses real glasses. The test: change example-hat in Objects and see the figure wear the
   changed hat; put glasses and a watch on a figure, save, reload.
+
+- **FEAT-199** · open · P0 · M — **Levels of detail defined up front, in the hierarchy and in the file**. Today LOD is a
+  section of Objects (objects/panel.js drawLod: Generate 2 levels at ~50 % and ~20 %, preview buttons, a screen size
+  each, Generate again, Remove); the entry keeps `lod: { thresholds, levels: [{ file, triangles, vertices }] }` with
+  lod1.glb, lod2.glb… beside object.glb (objects/lod.js). How a level was made is not kept, a level cannot be edited,
+  any edit of the full mesh drops them all, and no library object has levels yet. Wanted: (a) in the hierarchy, a
+  Levels node under the object with LOD 0 (full), LOD 1, LOD 2…, each with its faces, method, screen size, an eye
+  (preview) and a lock; selecting one makes it the mesh being edited (sculpt, fix, retopologise by hand); (b) a
+  method per level: decimate, quad remesh, voxel remesh (PLAN3 GQ), a hand-made mesh, an imported file, or a
+  billboard (impostor) for the farthest; per level small pieces dropped (buttons, straps) and materials simplified;
+  (c) in the file each level's `method` and its parameters, `locked`, `from` (the level it was made from), so it is
+  made again the same way; an edit of the full mesh remakes the unlocked levels and marks the locked ones stale
+  instead of dropping them; (d) the library's objects given their levels (scripts/codeObjects.mjs), checked by the
+  objects check; (e) the same levels used by FEAT-197's detail and FEAT-198's small gear.
 
 ## Open requests
 
