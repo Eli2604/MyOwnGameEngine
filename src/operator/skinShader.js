@@ -192,7 +192,7 @@ void wxSurf(vec3 p,int id,float up){
  // mud: caked earth, broken by its noise, its colour the ground's (uWxE[0]); drying paler and cracking
  // (where the coarse mud (uMud) is on, it draws it: not twice)
  if(W.y>0.&&uMud.x+uMud.y+uMud.z<=0.){float mn=fbm(p*18.)*.6+fbm(p*55.)*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));
-  vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?lin(uWxE[0].rgb):lin(vec3(.42,.34,.24));float dr=uWxE[0].w;
+  vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?lin(uWxE[0].rgb):lin(vec3(.42,.34,.24));float dr=max(uWxE[0].w,ta.y>.01?1.-smoothstep(.1,.5,ta.x):0.);
   mc=mix(mc*.72,mix(mc,vec3(dot(mc,vec3(.33))),.25)*1.45,dr);
   // (caked dry: hairline cracks, and flakes gone where it has broken off)
   float ck=dr*(1.-smoothstep(0.,.06,abs(vn(p*70.)-.5)));mf*=1.-.55*ck-dr*.35*step(.72,vn(p*24.));

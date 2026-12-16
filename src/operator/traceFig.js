@@ -36,15 +36,20 @@ export const TRACE_GLSL =
   arr('vec4', { name: 'TRT', v: TR_CHART.map((C) => `vec4(${C.tile.map((x) => x.toFixed(5)).join(',')})`) }) +
   arr('vec2', { name: 'TRL', v: TR_CHART.map((C) => `vec2(${C.L.toFixed(5)},${C.span.toFixed(2)})`) }) +
   `
+float trH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float trN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(trH(i),trH(i+vec2(1.,0.)),f.x),mix(trH(i+vec2(0.,1.)),trH(i+1.),f.x),f.y);}
 vec2 trUV(vec3 p,int r){vec3 q=p-TRA[r];vec2 n=TRT[r].zw*uTrOn.y;
- float v=clamp(dot(q,TRD[r])/TRL[r].x,.5/n.y,1.-.5/n.y);float u=clamp(.5+atan(dot(q,TRS[r]),dot(q,TRF[r]))/(6.2831853*TRL[r].y),.5/n.x,1.-.5/n.x);
+ float v=dot(q,TRD[r])/TRL[r].x;float u=.5+atan(dot(q,TRS[r]),dot(q,TRF[r]))/(6.2831853*TRL[r].y);
+ vec2 tx=vec2(u,v)*n*1.7;u+=(trN(tx)-.5)*1.3/n.x;v+=(trN(tx+17.3)-.5)*1.3/n.y;
+ u=clamp(u,.5/n.x,1.-.5/n.x);v=clamp(v,.5/n.y,1.-.5/n.y);
  return TRT[r].xy+vec2(u,v)*TRT[r].zw;}
 vec4 trA(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5,(uv.y+l)*.25));}
 vec4 trB(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5+.5,(uv.y+l)*.25));}
 void trBody(vec2 uv,out vec4 a,out vec4 c){vec4 a0=trA(uv,0.),a1=trA(uv,1.),b0=trB(uv,0.),b1=trB(uv,1.);a=max(a0,a1);
  float s=a0.w+a1.w+1e-4;c=(vec4(b0.rgb*b0.rgb,b0.w)*a0.w+vec4(b1.rgb*b1.rgb,b1.w)*a1.w)/s;c.rgb=pow(c.rgb,vec3(2.2));}
 vec3 trStain(vec3 col,vec4 c,float st){vec3 s=c.rgb*mix(1.,.5,c.w);return mix(col,mix(col*s*2.6,s,.35),clamp(st,0.,1.));}
-float trGrain(vec3 p,float sd){return step(1.-sd*.75,fract(sin(dot(floor(p*900.),vec3(12.9898,78.233,37.719)))*43758.5453));}
+float trGrain(vec3 p,float sd){float a=step(1.-sd*.7,fract(sin(dot(floor(p*900.),vec3(12.9898,78.233,37.719)))*43758.5453));
+ float b=step(1.-sd*.35,fract(sin(dot(floor(p*420.),vec3(39.3468,11.135,83.155)))*43758.5453));return max(a,b);}
 `;
 
 /** (no map: one clear texel, every figure's until it has its own) */
@@ -88,7 +93,7 @@ export function coverageOf(fig) {
   if (items?.length && fig.cloth.bare) cloth = [...new Set(items.flatMap((it) => it.wx ?? []))];
   else if (fig?.outfitBare || fig?.bareBody) cloth = [];
   else cloth = TR_REGIONS.map((_, i) => i).filter((r) => r !== 0 && r !== 10 && r !== 11);
-  return normalizeCoverage({ cloth, hair: !!fig?.hair, beard: !!fig?.looks?.beard && fig.looks.beard !== 'clean', glasses: fig?.glasses ?? hasLenses(fig) });
+  return normalizeCoverage({ cloth, hair: !!fig?.hair, beard: (!!fig?.looks?.beard && fig.looks.beard !== 'clean') || (fig?.hair?.G?.regions?.beard?.dens ?? 0) > 0.05, glasses: fig?.glasses ?? hasLenses(fig) });
 }
 /** Whether his face's mesh has the sunglasses' lenses (operator/sculpt.js id 7: the soldier's head; not the bare face's). */
 function hasLenses(fig) {
@@ -130,6 +135,8 @@ export function attachTraces(fig, o = {}) {
   tex.generateMipmaps = false;
   tex.colorSpace = THREE.NoColorSpace;
   map.encode(data);
+  map.rows.fill(0);
+  map.rowList.length = 0;
   tex.needsUpdate = true;
   fig.traces = { map, tex, data, version: map.version, uploads: 0, N };
   bind(fig, tex, N);
@@ -144,6 +151,13 @@ export function stepTraces(fig, dt) {
   if (T.map.version !== T.version) {
     T.version = T.map.version;
     T.map.encode(T.data);
+    // (only the rows that changed, once the whole has gone up: a run's few rows, not the map's 512 KB at 128)
+    const M = T.map, rows = M.rowList, H = T.N * 4;
+    T.tex.clearUpdateRanges?.();
+    if (T.uploads > 0 && rows.length < H * 0.5 && T.tex.addUpdateRange) for (const r of rows) T.tex.addUpdateRange(r * T.N * 2 * 4, T.N * 2 * 4);
+    T.rowsUp = (T.rowsUp ?? 0) + (T.uploads > 0 && rows.length < H * 0.5 ? rows.length : H);
+    for (const r of rows) M.rows[r] = 0;
+    rows.length = 0;
     T.tex.needsUpdate = true;
     T.uploads++;
   }
