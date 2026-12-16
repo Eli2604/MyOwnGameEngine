@@ -24,7 +24,7 @@
  *   GARMENT_*           the shader's pieces (vertex and fragment)
  */
 import { SC } from './sculpt.js';
-import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL, FID } from './faceRig.js';
+import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL, FID, FC } from './faceRig.js';
 import { FX_N } from '../sim/faceSculpt.js';
 
 const lin1 = (v) => Math.pow(Math.max(0, v), 2.2);
@@ -248,6 +248,11 @@ void skinSurf(vec3 p,bool face){
  sc=mix(sc,(uFX[5].w>.5?uFX[5].rgb:t*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);
  float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));
  sc*=1.-.65*ml;sr=mix(sr,.3,lip);
+ // (AAA-1) the lips' detail at a close-up: their colour deeper towards the line between them and paler at the border, the
+ // upper's white roll (the skin's pale ridge along its border), the lower's middle wetter (its highlight)
+ {float lr=length(lq);sc*=mix(1.,mix(.8,1.,smoothstep(.0,.65,abs(lq.y))),lip);
+  sc*=1.+.07*step(0.,lyy)*exp(-sq((lr-1.04)/.07))*step(.07,h.z)*(1.-lip);
+  sr=mix(sr,.2,lip*step(lyy,0.)*(1.-smoothstep(.15,.75,abs(lq.x)))*smoothstep(.15,.5,-lq.y));}
  float bm=smoothstep(-.016,-.03,h.y)*smoothstep(-.128,-.108,h.y)*step(-.015,h.z)*(1.-lip)*(1.-smoothstep(.074,.084,ax));
  float dots=smoothstep(.4,.56,vQ(h*2600.,2600.));
  sc=mix(sc,sc*vec3(.5,.5,.55),bm*uFace.y*(.4+.6*dots));sr=mix(sr,.68,bm*uFace.y);
@@ -259,7 +264,7 @@ void skinSurf(vec3 p,bool face){
  float ag=clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w,0.,1.);
  float crow=step(.045,ax)*(1.-smoothstep(.06,.07,ax))*(1.-smoothstep(.0,.014,abs(h.y-E.y)))*pow(.5+.5*cos(((h.y-E.y)*260.+ax*90.)*6.2832),6.)*aF(300.);
  float fore=smoothstep(.055,.065,h.y)*(1.-smoothstep(.085,.095,h.y))*pow(.5+.5*cos((h.y*130.+.3*sin(h.x*60.))*6.2832),10.)*step(.06,h.z);
- float naso=(1.-smoothstep(.0,.004,abs(ax-.018-(-.012-h.y)*.35)))*smoothstep(-.05,-.042,h.y)*smoothstep(-.012,-.02,h.y)*smoothstep(.07,.08,h.z)*.6;
+ float naso=exp(-sq((ax-.018-(-.012-h.y)*.35)/.0035))*smoothstep(-.05,-.042,h.y)*smoothstep(-.012,-.02,h.y)*smoothstep(.07,.08,h.z)*.45; // (AAA-1: a soft shade, not a drawn line)
  float lines=ag*(crow*.6+fore+naso*.8);
  sc*=1.-.18*lines;sh-=.0003*lines;
  // (PLAN3 ET) red eyes: the lids' rims and round the eyes reddened; tears: the lower lid's rim wet and a wet track
@@ -403,7 +408,16 @@ export const GARMENT_FRAG = `
   float er=length(vUV);if(uFL.w>0.)sc=mix(sc,sc*vec3(1.3,.5,.46),uFL.w*.7*smoothstep(.42,.9,er));
   float bs=hl.x>0.?uFM.x:uFM.y;if(bs>.5)sc=bs>1.5?mix(sc,lin(vec3(.62,.58,.57))*(.9+.15*vn(vec3(vUV*24.,2.))),.95):mix(sc,lin(vec3(.78,.8,.83))*(.9+.12*vn(vec3(vUV*30.,1.))),(1.-smoothstep(.4,.52,er))*.95);
   sr=mix(sr,.02,uFL.z);
-  sc*=1.-.5*smoothstep(.001,.0085,hl.y-.017);}
+  // (AAA-1) the lids' shade on the ball, as a close-up shows it: a soft band under the upper lid's edge (its lashes and
+  // its own shadow), less over the lower, the corners darker; the edges where this pose has them (faceRig.js lidPoint:
+  // the lid, the squint, the sculpt's arcs) and the ball's point turned by the gaze as the vertex shader turns it (it
+  // was a shade by height on the ball at rest, which turned with the eye and left the white bright round the iris)
+  {float fsx=hl.x<0.?-1.:1.;vec3 q=hl-vec3(fsx*${FC.E[0]},${FC.E[1]},${FC.E[2]});
+   float cp=cos(uFG.y),sp=sin(uFG.y),cy=cos(uFG.x),sy=sin(uFG.x);float y1=q.y*cp+q.z*sp,z1=-q.y*sp+q.z*cp;q=normalize(vec3(q.x*cy+z1*sy,y1,-q.x*sy+z1*cy));
+   float u=clamp(atan(fsx*q.x,q.z)/${FC.TH},-1.,1.),k=1.-u*u,c=${FC.TILT}*u,ph=asin(clamp(q.y,-1.,1.)),ld=fsx>0.?uFA.y:uFA.z;
+   float lo=c-${FC.AL}*(1.+.3*uFX[3].y)*k*(1.-.6*uFG.z),op=c+${FC.AU}*(1.+.35*uFX[3].x)*k;
+   float ed=ld>=0.?mix(op,lo-.03*k,min(ld,1.)):op-ld*${FC.WIDE}*k;
+   sc*=mix(.28,1.,smoothstep(0.,.22,ed-ph))*mix(.7,1.,smoothstep(0.,.12,ph-lo))*mix(.72,1.,smoothstep(0.,.45,k));}}
  else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.85;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  // (teeth as sculpted, sim/faceSculpt.js: their shade, the gaps between them, the missing ones the mouth's dark;
  // ten a row across vUV.y, the upper row vUV.x 0, the lower 1)

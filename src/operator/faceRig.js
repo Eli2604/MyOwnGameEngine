@@ -62,6 +62,12 @@ export const FC = {
   JAW: 0.24,
   NUDGE: 4e-5,
 };
+/**
+ * How much the eyes' size slider (sim/faceSculpt.js eyeSize, −1..1) scales the eye, its lids and pit: ±8 % (AAA-1: it was
+ * ±14 %, the eyeball 15.4 mm across at 1, a doll's; an adult's eyeball varies by a few per cent, the look of a large or a
+ * small eye is mostly the lids' opening: the arcs).
+ */
+export const EYE_SCALE = 0.08;
 /** The sculpt's spacing up to which a head gets the rig's parts (operator/rig.js LOD: full and game; far and low are painted). */
 export const FACE_REAL_H = 0.0035;
 /** Ids (shader.js): a lid, the mouth's inside, teeth, an eyeball. */
@@ -242,7 +248,7 @@ export function eyeMove(r, id, X, o = { c: [0, 0, 0], d: [0, 0, 0] }) {
   o.c[0] = ex + sx * 0.003 * X[9];
   o.c[1] = FC.E[1] + 0.003 * X[10];
   o.c[2] = FC.E[2];
-  o.s = 1 + 0.14 * X[8];
+  o.s = 1 + EYE_SCALE * X[8];
   const a = sx * 0.18 * X[11];
   o.ca = Math.cos(a);
   o.sa = Math.sin(a);
@@ -358,7 +364,7 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
   else{w=aUV.x;if(fid==${FID.teeth}){float y0=aUV.x>.5?${f(FC.MY - 0.012)}:${f(FC.MY + 0.009)};h.y=y0+(h.y-y0)*(1.+.15*uFX[6].z);h.x*=1.+.06*uFX[6].z;}}
   float a=uFA.x*${f(FC.JAW)}*w;float ca=cos(a),sa=sin(a);vec2 q=h.yz-FJ.yz;h.yz=FJ.yz+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
   fn.yz=vec2(fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);}
- if(uFX[2]!=vec4(0.)){vec3 E0=vec3(fsx*FE.x,FE.yz);vec3 E1=E0+vec3(fsx*.003*uFX[2].y,.003*uFX[2].z,0.);float es=1.+.14*uFX[2].x;float ea=fsx*.18*uFX[2].w;float ce=cos(ea),se=sin(ea);
+ if(uFX[2]!=vec4(0.)){vec3 E0=vec3(fsx*FE.x,FE.yz);vec3 E1=E0+vec3(fsx*.003*uFX[2].y,.003*uFX[2].z,0.);float es=1.+${f(EYE_SCALE)}*uFX[2].x;float ea=fsx*.18*uFX[2].w;float ce=cos(ea),se=sin(ea);
   if(fid==${FID.eye}||fid==${FID.lid}||fid==16){vec3 q=h-E0;h=E1+es*vec3(q.x*ce-q.y*se,q.x*se+q.y*ce,q.z);fn=vec3(fn.x*ce-fn.y*se,fn.x*se+fn.y*ce,fn.z);}
   else{vec3 q=fH-E0;float ew=(1.-smoothstep(.016,.034,length(q)))*smoothstep(.035,.045,fH.z);h+=ew*(E1+es*vec3(q.x*ce-q.y*se,q.x*se+q.y*ce,q.z)-fH);}}
  FACE_SHAPE
