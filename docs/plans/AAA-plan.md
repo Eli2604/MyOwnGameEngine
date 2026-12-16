@@ -715,12 +715,25 @@ the screenshots of [docs/showcase/rescue-team-script.md](../showcase/rescue-team
 - **AAA-1** · open · P1 · L · A5, A6 — **Faces**: the face sliders on the base head read as a caricature at a close-up
   (large eyes, a hard nasolabial line, a long woman's head); no scanned or high-frequency base, no detail normal map per
   region (1.1).
-- **AAA-2** · open · P1 · M · A6 — **Skin**: plastic-smooth at the close rung in the Rig's studio (the pores and the
+- **AAA-2** · partly done (PLAN3 [GJ](PLAN3.md#phase-gj--fabric-you-can-name-skin-that-takes-the-light-p1look)) · P1 · M · A6 — **Skin**: plastic-smooth at the close rung in the Rig's studio (the pores and the
   subsurface do not show); a soft line across the upper chest where the bare body's layers meet (1.2).
+  *Done (GJ):* the operator program's direct diffuse wrapped round the terminator per channel where it is skin (red
+  the furthest: pre-integrated scattering's shape without its table), its red lit by the normal before the relief, the
+  occlusion warmer on skin (every rung and tier, a few instructions a light); at the close rung pores as small pits
+  (larger on the nose and cheeks, rougher and darker in them), the skin's criss-cross of fine lines, the highlight
+  broader where they are too fine to see. *Left:* a dual specular lobe, a screen-space SSS blur on high/ultra, the ears'
+  and nostrils' transmission, the chest's seam.
 - **AAA-3** · open · P1 · L · A7 — **Hair**: short hair and the shells read as square tiles at a close-up (the 1.2 cm
   groom cells); body hair at a density of 0.08 reads as a pelt (1.3).
-- **AAA-4** · open · P1 · M · A3 — **Garments**: the patterns' cloth reads as smooth coloured plastic (no weave, no
+- **AAA-4** · partly done (PLAN3 [GJ](PLAN3.md#phase-gj--fabric-you-can-name-skin-that-takes-the-light-p1look)) · P1 · M · A3 — **Garments**: the patterns' cloth reads as smooth coloured plastic (no weave, no
   seams or stitching, few folds); the boots' shell did not show in the Rig (1.5).
+  *Done (GJ):* each garment's material is the material library's (render/materials.js `matUnique`, its new `sheen`
+  option: the fibres' Charlie sheen tinted by the albedo) with a procedural fabric by cloth (operator/clothFigure.js
+  FABRICS: plain cotton, denim twill with gold topstitching, wool twill or knit, canvas, nylon ripstop, silk satin,
+  leather grain): the weave's relief as a surface-gradient bump in the pattern's metres, the yarn's streaks, a soft
+  crumple, a fold and welt along every panel edge with a row of stitches (each vertex's nearness to its panel's edge,
+  `seamNearness`), each band-limited to the pixel and off on low/lowest (the library's detail); before, the cloth was a
+  smooth tint. *Left:* the strain-driven wrinkle normal, CC0 fabric scans, the boots' shell in the Rig, the clipping (AAA-9).
 - **AAA-5** · open · P2 · S · A0 (bench), A4 — **The Rig's stage**: a saturated blue gradient over a flat sand floor, no
   environment for a portrait (1.11).
 - **AAA-9** · open · P1 · M · A3 — **Cloth through the body** (CM, sculpting phase 4): an obese chest pokes through the

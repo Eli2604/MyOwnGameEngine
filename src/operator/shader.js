@@ -239,7 +239,7 @@ ${SKIN_GARMENT_FRAG}
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
-   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS);reflectedLight.indirectSpecular*=aoD;')
+   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=normal;normal=bumpN(-vViewPosition,normal,sh*1.4);');
 }

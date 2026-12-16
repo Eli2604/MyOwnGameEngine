@@ -218,12 +218,12 @@ const hexRGB = (h) => {
  */
 export const FABRIC_WEAVES = ['leather', 'plain', 'twill', 'knit', 'ripstop', 'canvas', 'satin'];
 export const FABRICS = {
-  cotton: { weave: 'plain', period: 0.0011, relief: 0.1, streak: 0.1, stitch: 0.0032, sheen: 0.45, sheenRough: 0.65 },
+  cotton: { weave: 'plain', period: 0.0011, relief: 0.07, streak: 0.1, stitch: 0.0032, sheen: 0.45, sheenRough: 0.65 },
   denim: { weave: 'twill', period: 0.0016, relief: 0.14, streak: 0.32, thread: '#c99a4a', stitch: 0.0034, sheen: 0.35, sheenRough: 0.6 },
   wool: { weave: 'twill', period: 0.002, relief: 0.12, streak: 0.3, stitch: 0.004, sheen: 0.8, sheenRough: 0.75 },
   woolKnit: { weave: 'knit', period: 0.0034, relief: 0.24, streak: 0.12, stitch: 0.004, sheen: 0.8, sheenRough: 0.75 },
   canvas: { weave: 'canvas', period: 0.0018, relief: 0.16, streak: 0.15, stitch: 0.0038, sheen: 0.3, sheenRough: 0.7 },
-  nylon: { weave: 'ripstop', period: 0.0006, relief: 0.1, streak: 0.04, stitch: 0.003, sheen: 0.55, sheenRough: 0.4 },
+  nylon: { weave: 'ripstop', period: 0.0006, relief: 0.06, streak: 0.04, stitch: 0.003, sheen: 0.55, sheenRough: 0.4 },
   silk: { weave: 'satin', period: 0.0005, relief: 0.05, streak: 0.06, stitch: 0.0026, sheen: 1, sheenRough: 0.3 },
   leather: { weave: 'leather', period: 0.0013, relief: 0.22, streak: 0, stitch: 0.0042, sheen: 0.12, sheenRough: 0.5 },
 };
@@ -262,7 +262,7 @@ float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
   fabG=.4*A*TP*a*g;al+=.3*A*a*h;fabR=.06*a*h;}
  // ripstop: the grid of heavier threads every 5.5 mm, raised
  if(k==4){float G=.0055;float ag=(1.-smoothstep(.3,.7,fw/(G*.18)))*det;
-  if(ag>0.){vec2 e=fract(q/G+.5)-.5;vec2 b=exp(-e*e/.0049);fabG+=ag*.045*vec2(-2.*e.x/.0049*b.x,-2.*e.y/.0049*b.y);al*=1.+.07*ag*(b.x+b.y);}}
+  if(ag>0.){vec2 e=fract(q/G+.5)-.5;vec2 b=exp(-e*e/.0016);fabG+=ag*.012*vec2(-2.*e.x/.0016*b.x,-2.*e.y/.0016*b.y);al*=1.+.06*ag*(b.x+b.y);}}
  // the yarn's slubs and heather: streaks along the warp, fine (a thread or two wide) and coarse (a finger's width)
  if(S>0.){float a1=(1.-smoothstep(.3,.7,fw/(p*1.6)))*det,a2=(1.-smoothstep(.3,.7,fw*140.))*det;
   float st=a1>0.?clN(vec2(q.x/(p*1.6),q.y*22.)):.5,st2=a2>0.?clN(vec2(q.x*140.,q.y*7.)+9.):.5;
