@@ -1,0 +1,589 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Gas cylinder",
+ "description": "A propane cylinder (models/gasCylinder.js) baked as an object: its steel shell, collar and valve.",
+ "objects": [
+  {
+   "id": "example-gas-cylinder",
+   "name": "Gas cylinder",
+   "tags": [
+    "gas",
+    "cylinder",
+    "propane",
+    "prop"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 8004,
+     "url": "library/objects/example-gas-cylinder/object.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.01
+   },
+   "parts": [
+    {
+     "name": "object / Shell",
+     "color": "#e58976",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Fittings",
+     "color": "#89898e",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Fittings 2",
+     "color": "#e1ce95",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 20,
+   "shape": {
+    "min": [
+     -0.15000000596046448,
+     0,
+     -0.15000000596046448
+    ],
+    "max": [
+     0.15000000596046448,
+     0.47904542088508606,
+     0.15000000596046448
+    ],
+    "size": [
+     0.30000001192092896,
+     0.4790454205498099,
+     0.30000001192092896
+    ],
+    "cell": 0.01,
+    "origin": [
+     -0.155,
+     -0.00047728955745696133,
+     -0.155
+    ],
+    "n": [
+     31,
+     48,
+     31
+    ],
+    "cells": "agAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUB1gEAAQIeAAECHgABAhgADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANAc0BAAsCFAALAhQACwIRABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQHJAQAPAhAADwIQAA8CDgATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBxwEAEQIOABECDgARAgsAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAcMBABUCCgAVAgoAFQIJABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwHDAQAVAgoAFQIKABUCCAAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBwQEAFwIIABcCCAAXAgYAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAb8BABkCBgAZAgYAGQIFABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwG/AQAZAgYAGQIGABkCBAAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BvQEAGwIEABsCBAAbAgMAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAb0BABsCBAAbAgQAGwIDAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQG9AQAbAgQAGwIEABsCAwAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BvQEAGwIEABsCBAAbAgIAuQkBDgADAxwAAwMcAAMDHAADAxwAAwMcAAMDEAAbAgQAGwIEABsCAgC5CQENAAUDGgAFAxoABQMaAAUDGgAFAxoABQMOAB0CAgAdAgIAHQIBALkJAQ0ABQMaAAUDGgAFAxoABQMaAAUDGgAFAw8AGwIEABsCBAAbAgIAuQkBDQAFAxoABQMaAAUDGgAFAxoABQMaAAUDDwAbAgQAGwIEABsCAgC5CQEOAAMDHAADAxwAAwMcAAMDHAADAxwAAwMQABsCBAAbAgQAGwIDAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQG9AQAbAgQAGwIEABsCAwAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BvQEAGwIEABsCBAAbAgMAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAb4BABkCBgAZAgYAGQIEAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQG+AQAZAgYAGQIGABkCBQAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBwAEAFwIIABcCCAAXAgYAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAQQAGwEEABsBBAAbAcEBABUCCgAVAgoAFQIIABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQHCAQAVAgoAFQIKABUCCQAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBxQEAEQIOABECDgARAgsAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAcYBAA8CEAAPAhAADwIOABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDAATAQwAEwHKAQALAhQACwIUAAsCEQARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEB0AEAAQIeAAECHgABAhgADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANAa0CAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQEaAAUBGgAFARoABQHHAQA=",
+    "count": 31032,
+    "hull": [
+     [
+      -0.19509,
+      0,
+      -0.98079,
+      0.14712
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0.83147,
+      0,
+      -0.55557,
+      0.14712
+     ],
+     [
+      0.98079,
+      0,
+      -0.19509,
+      0.14712
+     ],
+     [
+      0.98079,
+      0,
+      0.19509,
+      0.14712
+     ],
+     [
+      0.55557,
+      0,
+      0.83147,
+      0.14712
+     ],
+     [
+      0.55557,
+      0,
+      -0.83147,
+      0.14712
+     ],
+     [
+      0.19509,
+      0,
+      -0.98079,
+      0.14712
+     ],
+     [
+      -0.98079,
+      0,
+      -0.19509,
+      0.14712
+     ],
+     [
+      0.19509,
+      0,
+      0.98079,
+      0.14712
+     ],
+     [
+      0.08307,
+      0.90482,
+      0.41761,
+      0.4418
+     ],
+     [
+      0.74654,
+      -0.4403,
+      -0.49882,
+      0.11888
+     ],
+     [
+      0.8806,
+      -0.4403,
+      -0.17516,
+      0.11888
+     ],
+     [
+      0.49882,
+      -0.4403,
+      -0.74654,
+      0.11888
+     ],
+     [
+      0.17516,
+      -0.4403,
+      -0.8806,
+      0.11888
+     ],
+     [
+      0,
+      1,
+      0,
+      0.47905
+     ],
+     [
+      -0.41204,
+      0.91116,
+      0,
+      0.44363
+     ],
+     [
+      -0.4158,
+      0.90569,
+      -0.08271,
+      0.44189
+     ],
+     [
+      -0.83147,
+      0,
+      -0.55557,
+      0.14712
+     ],
+     [
+      -0.55557,
+      0,
+      -0.83147,
+      0.14712
+     ],
+     [
+      -0.8806,
+      -0.4403,
+      0.17516,
+      0.11888
+     ],
+     [
+      -0.55557,
+      0,
+      0.83147,
+      0.14712
+     ],
+     [
+      -0.08307,
+      0.90482,
+      0.41761,
+      0.4418
+     ],
+     [
+      -0.20769,
+      0.90965,
+      0.35973,
+      0.44296
+     ],
+     [
+      -0.23403,
+      0.90695,
+      0.35025,
+      0.44202
+     ],
+     [
+      -0.17516,
+      -0.4403,
+      -0.8806,
+      0.11888
+     ],
+     [
+      -0.49882,
+      -0.4403,
+      -0.74654,
+      0.11888
+     ],
+     [
+      0.83147,
+      0,
+      0.55557,
+      0.14712
+     ],
+     [
+      0.35481,
+      0.90438,
+      -0.23708,
+      0.44176
+     ],
+     [
+      0.23403,
+      0.90695,
+      -0.35025,
+      0.44202
+     ],
+     [
+      0.4158,
+      0.90569,
+      -0.08271,
+      0.44189
+     ],
+     [
+      -0.35481,
+      0.90438,
+      -0.23708,
+      0.44176
+     ],
+     [
+      -0.23403,
+      0.90695,
+      -0.35025,
+      0.44202
+     ],
+     [
+      -0.4158,
+      0.90569,
+      0.08271,
+      0.44189
+     ],
+     [
+      -0.98079,
+      0,
+      0.19509,
+      0.14712
+     ],
+     [
+      -0.83147,
+      0,
+      0.55557,
+      0.14712
+     ],
+     [
+      -0.35481,
+      0.90438,
+      0.23708,
+      0.44176
+     ],
+     [
+      -0.74654,
+      -0.4403,
+      0.49882,
+      0.11888
+     ],
+     [
+      -0.74654,
+      -0.4403,
+      -0.49882,
+      0.11888
+     ],
+     [
+      -0.8806,
+      -0.4403,
+      -0.17516,
+      0.11888
+     ],
+     [
+      -0.19509,
+      0,
+      0.98079,
+      0.14712
+     ],
+     [
+      0.8806,
+      -0.4403,
+      0.17516,
+      0.11888
+     ],
+     [
+      0.49882,
+      -0.4403,
+      0.74654,
+      0.11888
+     ],
+     [
+      0.74654,
+      -0.4403,
+      0.49882,
+      0.11888
+     ],
+     [
+      0.4158,
+      0.90569,
+      0.08271,
+      0.44189
+     ],
+     [
+      0.41204,
+      0.91116,
+      0,
+      0.44363
+     ],
+     [
+      0.20769,
+      0.90965,
+      0.35973,
+      0.44296
+     ],
+     [
+      0.23403,
+      0.90695,
+      0.35025,
+      0.44202
+     ],
+     [
+      0.35481,
+      0.90438,
+      0.23708,
+      0.44176
+     ],
+     [
+      -0.08307,
+      0.90482,
+      -0.41761,
+      0.4418
+     ],
+     [
+      -0.20769,
+      0.90965,
+      -0.35973,
+      0.44296
+     ],
+     [
+      0.20769,
+      0.90965,
+      -0.35973,
+      0.44296
+     ],
+     [
+      0.08307,
+      0.90482,
+      -0.41761,
+      0.4418
+     ],
+     [
+      0.17516,
+      -0.4403,
+      0.8806,
+      0.11888
+     ],
+     [
+      -0.17516,
+      -0.4403,
+      0.8806,
+      0.11888
+     ],
+     [
+      -0.49882,
+      -0.4403,
+      0.74654,
+      0.11888
+     ]
+    ],
+    "tris": 152
+   },
+   "thumb": null,
+   "category": "From the code: props",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "kind": "thing",
+   "motion": {
+    "parts": [
+     {
+      "name": "Shell",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Fittings",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Fittings 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-fittings",
+     "name": "Fittings",
+     "shape": "box",
+     "center": [
+      0,
+      0.24,
+      0
+     ],
+     "size": [
+      0.27,
+      0.479,
+      0.27
+     ],
+     "multiplier": 1,
+     "hp": 80,
+     "effect": "none",
+     "linkedPart": "Fittings"
+    }
+   ],
+   "pieces": [
+    {
+     "id": "piece-shell",
+     "name": "Shell",
+     "regions": [
+      0
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-fittings",
+     "name": "Fittings",
+     "regions": [
+      1,
+      2
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

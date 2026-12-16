@@ -54,11 +54,39 @@ item and into a group.
   the dolphin, the humpback (pectorals on pivots), the detailed helicopter (rotors on pivots) and jet, a train car,
   the shaped sedan, SUV, van and truck (wheels on pivots), the detailed rowing boat, the shipyard's launch and
   sheer legs, two village houses and 11 village props; the tank, helicopter, jet, boats, catapult, dragon, phoenix,
-  the hoofed animals and birds, buildings and props were already in src/objects/codeObjects.js. Left in code: the
-  monkeys and apes (sculpted at run time with fur), the submarine and the giant spider (no builder apart from
-  their drawing classes), the human (the Rig's sculpt), the city's buildings and the scene-sized places (castle,
-  church, great hall…: voxel scenes, not objects); public/examples/objects/ (scripts/scenes.mjs export) not
-  rewritten while scenes.mjs check crashes on `base.zones`) · P0 · M — **Every object an example file, not code**:
+  the hoofed animals and birds, buildings and props were already in src/objects/codeObjects.js. Second pass: 269
+  in all, 94 added by src/objects/bakedModels.js (a model's prims via objects/primsObject.js: exact shapes, or the
+  world's voxels meshed where it carves; or the model placed in a small World and drawn by its own renderer):
+  all 25 tree kinds (trunk, branches, foliage clumps), two hedges, log, stump, boulder, a climbing boulder's face,
+  mushrooms, grass tufts, a flower bed sample, two spider webs; alarm (siren, bell), burner, candle, tea cup, metal
+  bar, gas cylinder, spike strip, two range targets, gun rest, training dummy, flood light (pole, wall), film
+  camera (its figure out of editor/cinemaPanel.js into cinema/cameraGizmo.js; pan pivot), two security cameras,
+  side table, clothesline, curtains, garden fountain, window, two wall segments, wood pile, loose drum and crate,
+  wind turbine (nacelle and rotor pivots), solar row; motorcycle and bicycle (steering, wheels, cranks on pivots),
+  rocket truck (turntable, cradle, wheels), submarine (planes, rudder, screws, hatches), spaceship, quadcopter
+  drone (four rotors); garage (door pivot), tiled shed, greenhouse, veranda, deck, mill (wheel pivot), smithy,
+  temple, church, office block, three city buildings; the frigate's 18-pounder (barrel pivot), bower anchor and
+  capstan (pivot); the drone camp's desk, jammer and mast; 20 and 40 ft containers, the STS crane (boom pivot),
+  the straddle carrier. Third pass (2026-12-16): 285 in all. The examples name their .glb in the project library
+  instead of carrying it (public/examples/objects 61.0 MB → 6.0 MB; editor/libraryFiles.js referenceFiles,
+  resolveItemFiles), and the project library is loaded lazily (ENG-127: the editor up in 8 s instead of 40 s on a
+  fresh profile). 16 added: 10 CC0 Poly Haven scans vendored at 1k into public/library/objects/scan-*
+  (scripts/vendorScans.mjs, src/objects/scanObjects.js; 0.6–4.0 MB each: wooden chair, brass vase, painted bench,
+  barrel, jerrycan, wooden table, gothic statue, and the 9.5 MB candelabra set split into candelabrum,
+  three-candle holder and candlestick), which the world now also reads from the repo before polyhaven.com
+  (render/assets.js); the giant spider (its rest pose baked through its own renderer, 32 leg segments and 2 palps
+  chained on pivots, 4.2 MB); a gorilla, a chimpanzee and a macaque, capuchin and langur (baked from the sculpt,
+  coat colours in the mesh; neck, arm, leg and tail chains on pivots, 1.0–1.5 MB). The straddle carrier's hoist
+  is a slide joint (objects/rigFit.js joint 'slide', render/riggedObject.js; the spreader and container go up and
+  down, the ropes with them; it has no wheels, only bogie boxes). 98 MB in public/library/objects. public/examples/
+  reorganized: the 114 example projects and their index in scenes/ (moved with their history), beside agents/,
+  groups/, objects/, rigs/, stories/ and a README.md saying what each holds (?project= and ?scene= open them as
+  before; an old address or a copy at the old place is still read: editor/project.js exampleUrls, movedExampleUrl;
+  editor-and-tools.md, the examples' folder). Left in code:
+  the apes' and monkeys' fur (the world draws it as instanced shells in its own shader, render/apes.js; a .glb
+  does not carry it and 📦 Objects has no groom for library objects), the human base figure (operator/rig.js needs
+  the Rig's sculpt assets loaded in the browser: not built in node; the Rig already exports the man as .glb,
+  operator/figureGlb.js) and the scene-sized places (castle, great hall…: voxel scenes, not objects)) · P0 · M — **Every object an example file, not code**:
   check the codebase for every object still made only in code and list each as an example in 📦 Objects and the
   Rig, written to files that open and edit like any object.
 - **FEAT-178** · open · P0 · S — **Bugs in the Rig's navigation**: (a) zoom out is too limited: the dragon flying

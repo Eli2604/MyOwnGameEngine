@@ -48,11 +48,14 @@ for (const { id, entry } of made.filter((x) => want.has(x.id))) {
   const prevGlb = await readFile(base(id, entry.main)).catch(() => null);
   // (the entry saved by writeObject has its savedAt and files' sizes; compare what the code makes)
   const { savedAt, ...body } = prev ?? {};
-  if (body.id !== entry.id || body.rev !== entry.rev || body.rig?.kind !== entry.rig?.kind || body.physics?.environment !== entry.physics?.environment || body.hitZones?.length !== entry.hitZones?.length || body.pieces?.length !== entry.pieces?.length || !prevGlb || !Buffer.from(main).equals(prevGlb)) differ++;
+  const changed = body.id !== entry.id || body.rev !== entry.rev || body.rig?.kind !== entry.rig?.kind || body.physics?.environment !== entry.physics?.environment || body.hitZones?.length !== entry.hitZones?.length || body.pieces?.length !== entry.pieces?.length || !prevGlb || !Buffer.from(main).equals(prevGlb);
+  if (changed) differ++;
   if (checkOnly) {
     if (!index.items.some((x) => x.id === id)) differ++;
     continue;
   }
+  // (one the same as the code makes it, its entry the same too: left as written, its savedAt kept)
+  if (!changed && JSON.stringify(body) === JSON.stringify(JSON.parse(JSON.stringify(entry))) && index.items.some((x) => x.id === id)) continue;
   const dir = base(id);
   await mkdir(dir, { recursive: true });
   const written = [];

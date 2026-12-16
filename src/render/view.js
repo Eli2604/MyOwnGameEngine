@@ -569,9 +569,10 @@ export class View {
     const R = (this.renderers = new RendererSet());
     const plain = (...names) => names.forEach((k) => R.add(k, this[k]));
     const none = () => {};
-    plain('voxels', 'torches', 'ossuary', 'vehicles', 'flights', 'helis', 'shakeFx', 'natureFx', 'tankFx', 'zoneFx', 'spellAreas', 'passFluid');
+    plain('voxels', 'torches', 'ossuary', 'vehicles', 'flights', 'helis', 'shakeFx', 'natureFx', 'tankFx');
     // (your shield bubble: the player's mage, not a world enemy, follows where you stand: render/spellFx.js)
     R.add('spellFx', this.spellFx, { setWorld: (w) => this.spellFx.setWorld(w, this.playerMageFound?.() ?? null) });
+    plain('zoneFx', 'spellAreas', 'passFluid');
     R.add('props', this.props, {
       setWorld: (w) => {
         this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright

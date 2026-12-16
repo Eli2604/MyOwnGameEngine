@@ -1,0 +1,171 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Spider web (orb)",
+ "description": "An orb web (models/spiderWeb.js) as the world draws it (render/webs.js webGeometry): its radials and spiral.",
+ "objects": [
+  {
+   "id": "example-spider-web-orb",
+   "name": "Spider web (orb)",
+   "tags": [
+    "web",
+    "spider",
+    "nature",
+    "prop"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 100716,
+     "url": "library/objects/example-spider-web-orb/object.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.02
+   },
+   "parts": [
+    {
+     "name": "object / Silk",
+     "color": "#e8e8ec",
+     "material": "cotton",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 0.001,
+   "shape": {
+    "min": [
+     0,
+     0,
+     -0.2602161765098572
+    ],
+    "max": [
+     0,
+     0.5299820303916931,
+     0.2602161765098572
+    ],
+    "size": [
+     0,
+     0.5299820286272734,
+     0.5204323530197144
+    ],
+    "cell": 0.02,
+    "origin": [
+     -0.01,
+     -0.00500898480415346,
+     -0.27
+    ],
+    "n": [
+     1,
+     27,
+     27
+    ],
+    "cells": "DQAEARIABgECAAMBDAAQAQsAEQEJABQBBwAWAQQAGAEDABYBAQABAQMAGAECABkBAgA2AQEAGgEBABoBAQA0AQEAGgEBABgBAQABAQIAFwEBAAEBAgAZAQIAGAEEABYBBQAUAQgAEgEJAAMBAQAMAQ0ACQECAAIBFQAFAQkA",
+    "count": 557,
+    "hull": null,
+    "tris": 1688
+   },
+   "thumb": null,
+   "category": "From the code: nature",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Silk",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-silk",
+     "name": "Silk",
+     "shape": "box",
+     "center": [
+      0,
+      0.265,
+      0
+     ],
+     "size": [
+      0.05,
+      0.53,
+      0.52
+     ],
+     "multiplier": 1,
+     "hp": 2,
+     "effect": "break",
+     "linkedPart": "Silk"
+    }
+   ],
+   "pieces": [
+    {
+     "id": "piece-silk",
+     "name": "Silk",
+     "regions": [
+      0
+     ],
+     "material": "cotton",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

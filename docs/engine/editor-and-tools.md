@@ -281,7 +281,7 @@ left out of the frigate's place. The film has seven beats:
 | `morning` | the beach | 07:24 the next day, clear. Fade in on you lying on the dry sand 10 m up from the waterline. The wreck lies on the reef dismasted (three stumps), half full and over to port, among the crags of Wreck Point (sea stacks with ragged footprints and crowns, boulders in the wash: models/wreckCoast.js). The other places' box stand-ins are hidden; the isle shows as its green hill. You sit up, stand and look out at the wreck on the rocks. "Wreck Point. The game begins." You are handed the walk-through where you stand (in your own clothes: the place's `walkKit: 'civilian'`) |
 
 **How it is built.** `IntroDirector` (src/intro/introMovie.js) plays the script
-(the `film` of public/examples/intro/intro.scene.json, its code's hooks in src/intro/introScript.js: [the
+(the `film` of public/examples/scenes/intro/intro.scene.json, its code's hooks in src/intro/introScript.js: [the
 script as data](#films-scripted-in-the-editor-the-film-pane-and-the-script-track-plan3-do)) over a *stage*: the places' simulations, the one that runs, their
 origins, the weather, the captions, the lines and the hand-over. In node, src/intro/introStage.js
 `runIntro()` builds each place with createSimulation and steps it at 1×. In the browser,
@@ -355,7 +355,7 @@ glassware and screens broken, gas in through the ceiling vents: masks on or chok
   benches, a chemicals shelf). The office's finishes are drawn over its voxels (render/officeDress.js:
   precast facade panels, reveals, the roof's membrane and plant room, plaster, ceilings with light
   panels on the power, floors, door frames: tiles that go with their voxels).
-- **The director** (officeMovie.js; the beats and shots in public/examples/officeMovie/officeMovie.scene.json's
+- **The director** (officeMovie.js; the beats and shots in public/examples/scenes/officeMovie/officeMovie.scene.json's
   `film`, their code officeScript.js `OFFICE_HOOKS`; a security camera's shot is `{ cctv: 'Car park' }`): the cast are the world's
   own soldiers and guards taken into the film; the systems do what they do (the driver, the pilot and
   the fast-rope, the rappel, the C4, the masks, the gas in the air grid); the film orders the rounds,
@@ -406,7 +406,7 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
   the camera's own; at a cut the new look comes with the picture (a dissolve blends both).
 
 **The films are files now.** The intro's and the office raid's beats, cues and shots are in
-public/examples/intro/intro.scene.json and public/examples/officeMovie/officeMovie.scene.json (`scene.film`); what stays code
+public/examples/scenes/intro/intro.scene.json and public/examples/scenes/officeMovie/officeMovie.scene.json (`scene.film`); what stays code
 is named there (`{ hook: 'roof.step' }`, `{ act: 'hook', name: 'carPark.cue4' }`, the intro's
 `lightning` with `{ near, off }`) and lives in introScript.js `INTRO_HOOKS` and officeScript.js
 `OFFICE_HOOKS` (the films' setups, the rope work, the broadsides: the world's own systems driven
@@ -884,7 +884,7 @@ about a second, with the steps a frame. Off, each mark costs one test of a flag.
 
 A scene is a data file, `<name>.scene.json` (editor/sceneFile.js), in a **project**, a folder
 (editor/project.js), opened, edited, saved and played as in an engine's editor. The built-in scenes
-are **example projects** (`public/examples/<id>/`); no menu lists scenes. **🌍 Scene ▾ › File**:
+are **example projects** (`public/examples/scenes/<id>/`); no menu lists scenes. **🌍 Scene ▾ › File**:
 
 - **New scene** — an empty piece of ground (it opens in Edit world).
 - **Open…** (Ctrl+O; also 📂 Open… in the Play panel) — the **Open dialog** (editor/openDialog.js):
@@ -942,7 +942,16 @@ my-range/
   (a scene file alone still opens with it; library.json's entries win).
 - `showcase` (an example's): its card in showcase.html.
 
-**The examples** (`public/examples/`): one project per built-in scene and per old scenario key that is
+**The examples' folder** (`public/examples/`, its README.md says the same): `scenes/` (the example projects
+and their `index.json`), `agents/`, `groups/`, `objects/`, `stories/` (each kind's examples and its `index.json`),
+all written by `node scripts/scenes.mjs export`, and `rigs/` (rig event files, written by hand: rig/rigEvents.js);
+nothing else (`check` says of anything else that it is not an example). The objects' examples name their `.glb`
+in the project's object library, `public/library/objects/<id>/` (📦 Objects, below), instead of carrying it. The
+example projects were at `public/examples/<id>/` before (FEAT-177's third pass moved them): an index or a file not
+found under `scenes/` is read from there, and an old address (`?scene=examples/<id>/<id>.scene.json`) from `scenes/`
+(editor/project.js exampleUrls, movedExampleUrl; editor/fileMenu.js fetchFirst).
+
+**The examples** (`public/examples/scenes/`): one project per built-in scene and per old scenario key that is
 now a place of a world (91), each `project.json`, `<id>.scene.json` and `thumbnail.svg` (drawn from the
 scene by `sceneThumbnail`: its start place from above, the ground, the objects as marks coloured by
 kind; a few kB each), and `index.json` (`fireSim.examples`: the categories in the showcase's order, and
@@ -950,7 +959,7 @@ per project its title, category, summary, thumbnail, start, scene file, base and
 showcase card, size): what the Open dialog shows without reading every folder. A variant's project
 (`temple`, `crag`, …) holds only its variant file and uses its base's project (`fantasy`, `portCity`):
 the large worlds are not copied. `public/scenes/` is gone: its files moved (with their history) to
-`public/examples/<id>/<id>.scene.json`.
+`public/examples/scenes/<id>/<id>.scene.json`.
 
 **The scene file** (version 1):
 
@@ -1001,7 +1010,7 @@ is built as ever (re-bake to have it quick again). Not baked: the renderer's mes
 **Opening a project from a link:** `?project=suvTrack` (an example project: its start scene;
 `&scene=<id>` another of its scenes), `?scene=suvTrack` (an old link: the example project that holds that
 scene, a project's id or a place of a world's: `?scene=temple` opens the `temple` project, its base from
-`fantasy`'s), `?scene=examples/x/my.scene.json` (an address), each with `&as=environment|movie|edit` and
+`fantasy`'s), `?scene=examples/scenes/x/my.scene.json` (an address), each with `&as=environment|movie|edit` and
 `&walk=1`. `?scenario=<key>` still builds the scene from the code (src/scenarios.js) with the code's own
 parameters (`&cam=`, `&beat=`, `&wind=`…), and the films (`?scenario=intro`, `officeMovie`, `spellHall`)
 open that way as pages of their own. The showcase's cards link to the projects (`./?project=<id>`,
@@ -1068,11 +1077,11 @@ stable). Tests: test/libraryFiles.test.js, test/libraryFileMenu.test.js.
 
 **Adding an example:** write the scene in src/scenarios.js as before (and give it a card in
 showcase.html: its section is its category), then `node scripts/scenes.mjs export` writes its project
-(`public/examples/<id>/`: project.json, the scene file, the thumbnail) and the list (`index.json`);
+(`public/examples/scenes/<id>/`: project.json, the scene file, the thumbnail) and the list (`scenes/index.json`);
 `node scripts/scenes.mjs check` (and test/sceneFiles.test.js, test/projects.test.js) says when a scene in
 code and its project differ (a folder no longer an example included). A film's script (`scene.film`: the intro's, the office raid's)
 is its file's own: export keeps it as the file has it, never writes it from code (PLAN3 DO). `node scripts/scenes.mjs bake [id …] [--all-places]` bakes
-examples to `public/examples/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor
+examples to `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor
 uses a served bake when it still fits. `node scripts/scenes.mjs list` lists them.
 
 ### Scene version history

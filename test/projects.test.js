@@ -1,7 +1,7 @@
 /**
  * Projects (PLAN3 EP): a project is a folder (src/editor/project.js): its project file read and written
  * back the same, a folder read (a project.json, or scene files alone), what a project's folder holds when
- * saved; the examples as projects (public/examples/<id>/, scripts/scenes.mjs): each matching the code,
+ * saved; the examples as projects (public/examples/scenes/<id>/, scripts/scenes.mjs): each matching the code,
  * its start scene, thumbnail and category (the showcase's section), the old ?scene= ids resolving to them;
  * the showcase's cards and the help's links opening them; the editor's File menu without a list of
  * scenes, its Open dialog listing the examples, and a project saved into a folder and opened again.
@@ -10,15 +10,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene } from '../src/scenarios.js';
-import { PROJECT_FORMAT, toProjectFile, readProjectFile, projectFileText, findExample, exampleUrl, filterExamples, categoriesOf, readExamplesIndex, projectOfFolder, projectFolderFiles, readLibraryFile, modelsUsed, sceneThumbnail, projectSlug, sceneIdOf, OTHER } from '../src/editor/project.js';
+import { PROJECT_FORMAT, toProjectFile, readProjectFile, projectFileText, findExample, exampleUrl, exampleUrls, movedExampleUrl, filterExamples, categoriesOf, readExamplesIndex, projectOfFolder, projectFolderFiles, readLibraryFile, modelsUsed, sceneThumbnail, projectSlug, sceneIdOf, OTHER } from '../src/editor/project.js';
 import { readSceneFile, toSceneFile, sceneFileText } from '../src/editor/sceneFile.js';
 import { BakeStore } from '../src/sim/bake.js';
 import { examplesDiffer, showcaseCategories } from '../scripts/scenes.mjs';
 
 const ROOT = new URL('../', import.meta.url);
-const DIR = new URL('public/examples/', ROOT);
+const DIR = new URL('public/examples/scenes/', ROOT);
 const read = (p) => readFile(new URL(p, ROOT), 'utf8');
-const INDEX = readExamplesIndex(await read('public/examples/index.json'));
+const INDEX = readExamplesIndex(await read('public/examples/scenes/index.json'));
 /** A file as a folder gives it (a File's text() and arrayBuffer()). */
 const fileOf = (name, data) => ({ name, text: async () => (typeof data === 'string' ? data : new TextDecoder().decode(data)), arrayBuffer: async () => (typeof data === 'string' ? new TextEncoder().encode(data) : data).buffer });
 
@@ -136,7 +136,7 @@ test('an old ?scene= id (a project’s, or a place of a world’s) resolves to i
   assert.deepEqual(findExample(INDEX, 'windowEntry'), { project: INDEX.projects.find((e) => e.id === 'windowEntry'), scene: 'windowEntry.scene.json' });
   const temple = findExample(INDEX, 'temple');
   assert.equal(temple.project.base, 'fantasy');
-  assert.equal(exampleUrl(temple.project.id, temple.scene), 'examples/temple/temple.scene.json');
+  assert.equal(exampleUrl(temple.project.id, temple.scene), 'examples/scenes/temple/temple.scene.json');
   assert.equal(findExample(INDEX, 'nowhere'), null);
   assert.equal(findExample(INDEX, ''), null);
   // a project with several scene files: by a scene's id too
@@ -178,7 +178,39 @@ test('the showcase host opens a project link in its frame, and showcase.html?pro
 
 /* ------------------------------------------------------------------ the editor */
 
-/** The editor's files with a small editor, the examples served from public/examples/ (fetch from disk). */
+test('public/examples/ holds scenes/ and the kinds’ folders; the old layout (public/examples/<id>/) is still read', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const top = (await readdir(new URL('public/examples/', ROOT))).sort();
+  assert.deepEqual(top, ['README.md', 'agents', 'groups', 'objects', 'rigs', 'scenes', 'stories']);
+  assert.deepEqual(exampleUrls('crag', 'project.json'), ['examples/scenes/crag/project.json', 'examples/crag/project.json']);
+  assert.equal(movedExampleUrl('examples/temple/temple.scene.json'), 'examples/scenes/temple/temple.scene.json');
+  assert.equal(movedExampleUrl('http://localhost:5173/examples/index.json'), 'http://localhost:5173/examples/scenes/index.json');
+  for (const u of ['examples/scenes/temple/temple.scene.json', 'examples/objects/index.json', 'examples/rigs/door.rig.json', 'library/objects/x/entry.json']) assert.equal(movedExampleUrl(u), null, u);
+  // a server with the examples where they were: the index, a project, its scene found there
+  const { F, scene } = await editorFiles();
+  const disk = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (url) => {
+    asked.push(String(url));
+    const old = /^examples\/(?!scenes\/)/.test(String(url)) && !/^examples\/(agents|groups|objects|rigs|stories)\//.test(String(url));
+    return old ? disk(String(url).replace(/^examples\//, 'examples/scenes/')) : { ok: false, status: 404, headers: { get: () => 'text/plain' } };
+  };
+  try {
+    F.examples = null;
+    await F.openExample('windowEntry', { ask: false });
+    assert.equal(scene().startZone ?? 'windowEntry', 'windowEntry');
+    assert.equal(F.cur.project.id, 'windowEntry');
+    assert.ok(asked.includes('examples/scenes/index.json') && asked.includes('examples/index.json'), 'the index: the new place, then the old');
+    assert.ok(asked.includes('examples/windowEntry/windowEntry.scene.json'), 'its scene from the old place');
+  } finally {
+    globalThis.fetch = disk;
+  }
+  // an old ?scene=<address>: read from scenes/
+  const read = await F.openUrl('examples/windowEntry/windowEntry.scene.json', { ask: false });
+  assert.equal(read.id, 'windowEntry');
+});
+
+/** The editor's files with a small editor, the examples served from public/ (fetch from disk). */
 async function editorFiles() {
   const { installFakeDom } = await import('./fakeDom.js');
   installFakeDom();
@@ -241,7 +273,7 @@ test('the File menu lists no scenes: Open… is the Open dialog (the examples as
   assert.ok(dlg, 'the dialog is up');
   const cards = () => dlg.querySelectorAll('.exCard');
   assert.equal(cards().length, filterExamples(INDEX.projects).length);
-  assert.ok(cards()[0].querySelector('img').getAttribute('src').startsWith('examples/'), 'a thumbnail');
+  assert.ok(cards()[0].querySelector('img').getAttribute('src').startsWith('examples/scenes/'), 'a thumbnail');
   const chip = dlg.querySelector('.openChips').querySelectorAll('button').find((b) => b.getAttribute('data-category') === 'Animals');
   chip.click();
   assert.ok(cards().length > 3 && cards().every((c) => INDEX.projects.find((e) => e.id === c.getAttribute('data-id')).category === 'Animals'));
@@ -267,7 +299,7 @@ test('an example opened by an old id: its project, its scene (a place of a world
   const { F, ed, fetched, scene } = await editorFiles();
   await F.openExample('temple', { ask: false, as: 'edit' });
   assert.equal(scene().startZone, 'temple');
-  assert.ok(fetched.includes('examples/temple/temple.scene.json') && fetched.includes('examples/fantasy/fantasy.scene.json'), 'its base from its own project');
+  assert.ok(fetched.includes('examples/scenes/temple/temple.scene.json') && fetched.includes('examples/scenes/fantasy/fantasy.scene.json'), 'its base from its own project');
   assert.equal(F.cur.example, true);
   assert.equal(F.cur.project.id, 'temple');
   assert.deepEqual(F.cur.project.uses, ['fantasy']);

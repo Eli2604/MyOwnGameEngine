@@ -28,6 +28,13 @@
  * A sculpt (ai/archetypes.js SCULPTS) is a built-in key; a face, a groom, garments (looks.cloth),
  * marks and a body are the agent's own data: they travel inside him.
  *
+ * The repo's object examples (public/examples/objects/) do not carry their meshes: each file of theirs
+ * is a reference to the project's 📦 Objects library, where the same file is kept once:
+ *   { "name": "object.glb", "type": "model/gltf-binary", "size": 44364, "url": "library/objects/example-adder/object.glb" }
+ * (the url from the site's root). readItemFile keeps the url; resolveItemFiles fetches the files in
+ * (the Open dialog, the examples, the assistant's openExample do). A file exported from the editor
+ * carries its files inside (base64): it is whole wherever it goes. Files with the data inside read as before.
+ *
  * Older files still read (readItemFile): the Groups' Export JSON ({ kind: 'fireSim.groups' }, its
  * members' agentDef taken out as deps.agents), a story as the Story page exported it (bare), the
  * model library's file (fireSim.modelLibrary), the Rig's library export ({ kind: 'fireSim.library',
@@ -41,7 +48,7 @@
  */
 import { normalizeAgent, uniqueName as uniqueAgentName, KINDS as AGENT_KINDS } from '../ai/agents.js';
 import { normalizeGroup, uniqueGroupName, GROUP_KINDS, formationSlots } from '../ai/groups.js';
-import { normalizeEntry, libraryToJson, libraryFromJson, LIBRARY_FORMAT, newId as newObjectId } from '../models/modelLibrary.js';
+import { normalizeEntry, libraryToJson, libraryFromJson, LIBRARY_FORMAT, newId as newObjectId, toBase64 } from '../models/modelLibrary.js';
 import { normalizeNodes } from '../story/story.js';
 
 export const ITEM_FORMAT = 'fireSim.item';
@@ -121,9 +128,61 @@ function normalizeItem(kind, it) {
   if (kind === 'object') {
     if (!it || typeof it !== 'object') throw new Error('Not an object');
     const e = normalizeEntry(it);
-    return { ...e, files: e.files.map((f) => ({ ...f, data: (it.files ?? []).find((q) => q.name === f.name)?.data ?? null })) };
+    return {
+      ...e,
+      files: e.files.map((f) => {
+        const q = (it.files ?? []).find((x) => x.name === f.name);
+        // (a file kept elsewhere: its url; resolveItemFiles fetches it)
+        return !q?.data && typeof q?.url === 'string' && q.url ? { ...f, url: q.url } : { ...f, data: q?.data ?? null };
+      }),
+    };
   }
   throw new Error(`No kind "${kind}"`);
+}
+
+/* ------------------------------------------------------------------ files kept elsewhere (the repo's examples) */
+
+/** The URL (from the site's root) of a file of an object of the project's library (public/library/objects/<id>/<name>). */
+export const projectFileUrl = (id, name) => `library/objects/${encodeURIComponent(id)}/${encodeURIComponent(name)}`;
+
+/** An object's record with its files as references (url, no data): the repo's examples, their meshes kept once in the project library. */
+export function referenceFiles(rec, urlOf = projectFileUrl) {
+  return { ...rec, files: (rec.files ?? []).map(({ data, url, ...f }) => ({ ...f, url: urlOf(rec.id, f.name) })) };
+}
+
+/** Does a read file (readItemFile's) name files it does not carry? */
+export const hasFileRefs = (R) => [...(R?.kind === 'object' ? R.items : []), ...(R?.deps?.objects ?? [])].some((o) => (o.files ?? []).some((f) => !f.data && f.url));
+
+/** A URL fetched as bytes (the browser's fetch, from the page). */
+async function fetchBytes(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+/**
+ * The files a read file names by url fetched into it (its objects' and its deps' objects'), in place.
+ * load(url, { id, name }) → Uint8Array (default: fetch). → R. Throws when one cannot be read.
+ */
+export async function resolveItemFiles(R, { load = fetchBytes } = {}) {
+  const jobs = [];
+  for (const o of [...(R?.kind === 'object' ? R.items : []), ...(R?.deps?.objects ?? [])])
+    for (const f of o.files ?? [])
+      if (!f.data && f.url)
+        jobs.push(
+          (async () => {
+            let u8;
+            try {
+              u8 = await load(f.url, { id: o.id, name: f.name });
+            } catch (e) {
+              throw new Error(`${nameOf('object', o)}: its file ${f.name} could not be read (${e?.message ?? e})`);
+            }
+            f.data = toBase64(u8);
+            delete f.url;
+          })(),
+        );
+  await Promise.all(jobs);
+  return R;
 }
 
 /* ------------------------------------------------------------------ what an item needs (its deps) */

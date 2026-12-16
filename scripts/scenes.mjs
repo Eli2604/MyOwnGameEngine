@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
  * The built-in scenes as example projects (PLAN3 DH, EP): src/scenarios.js's scenes written to
- * public/examples/<id>/ as projects (src/editor/project.js): a project file, its scene file
+ * public/examples/scenes/<id>/ as projects (src/editor/project.js): a project file, its scene file
  * (src/editor/sceneFile.js) and its thumbnail; the editor's examples (File › Open › Examples) and the
  * showcase's (its cards open them).
  *
- *   node scripts/scenes.mjs export [id …]     write public/examples/<id>/ (project.json, <id>.scene.json,
+ *   node scripts/scenes.mjs export [id …]     write public/examples/scenes/<id>/ (project.json, <id>.scene.json,
  *                                             thumbnail.svg) for every scene and every old key that is
  *                                             now a place of a world (a variant file of its base: the
  *                                             base's project referenced, not copied), and
- *                                             public/examples/index.json
+ *                                             public/examples/scenes/index.json
  *                                             and the library files' examples (PLAN3 FW: editor/
  *                                             libraryExamples.js): public/examples/agents/, groups/,
  *                                             objects/, stories/ (each a .<kind>.json, its .svg, index.json)
@@ -17,7 +17,7 @@
  *                                             example the same as the code's (exit 1 if not: run export
  *                                             again after changing a scene, a preset, a story in code)
  *   node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]
- *                                             bake them (sim/bake.js): public/examples/<id>/<id>.bake
+ *                                             bake them (sim/bake.js): public/examples/scenes/<id>/<id>.bake
  *                                             beside the file (not kept in git: made for a build or a
  *                                             machine); the start place, or every place of a world
  *   node scripts/scenes.mjs list              the examples, their start, size
@@ -28,6 +28,9 @@
  * test/projects.test.js) says when they differ. A film's script (scene.film: the intro's, the office
  * raid's; PLAN3 DO) is the file's own: export keeps it as the file has it, and the code only plays it.
  * The category of each is the showcase's section its card is in (showcase.html), its order theirs.
+ *
+ * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, objects/, rigs/ — hand-written,
+ * rig/rigEvents.js —, stories/) and its README.md: `check` says of anything else that it is not an example.
  */
 import { mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -35,6 +38,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(ROOT, 'public', 'examples');
+/** The example projects (one folder each) and their index: public/examples/scenes/. */
+const SCENES = join(DIR, 'scenes');
 const imp = (p) => import(pathToFileURL(join(ROOT, p)).href);
 
 /** What tells a variant from another of the same place (its weather, its camera, what it was about). */
@@ -61,7 +66,7 @@ const sceneName = (id) => `${id}.scene.json`;
 
 /** A film's script as its file has it (scene.film: the intro's, the office raid's), or null. */
 async function filmOf(id) {
-  const text = await readFile(join(DIR, id, sceneName(id)), 'utf8').catch(() => null);
+  const text = await readFile(join(SCENES, id, sceneName(id)), 'utf8').catch(() => null);
   return text ? JSON.parse(text).scene?.film ?? null : null;
 }
 
@@ -176,12 +181,12 @@ async function exportAll(ids) {
   let n = 0;
   for (const p of projects) {
     if (ids.length && !ids.includes(p.id)) continue;
-    await mkdir(join(DIR, p.id), { recursive: true });
-    for (const [name, text] of p.files) await writeFile(join(DIR, p.id, name), text);
+    await mkdir(join(SCENES, p.id), { recursive: true });
+    for (const [name, text] of p.files) await writeFile(join(SCENES, p.id, name), text);
     n++;
   }
-  await writeFile(join(DIR, 'index.json'), index);
-  console.log(`${n} example projects written to public/examples/ (${projects.length} in the index)`);
+  await writeFile(join(SCENES, 'index.json'), index);
+  console.log(`${n} example projects written to public/examples/scenes/ (${projects.length} in the index)`);
   if (ids.length) return;
   for (const [kind, K] of Object.entries(await libraryExamples())) {
     await mkdir(join(DIR, K.dir), { recursive: true });
@@ -200,14 +205,18 @@ export async function examplesDiffer() {
   const out = [];
   for (const p of projects) {
     for (const [name, text] of p.files) {
-      const disk = await readFile(join(DIR, p.id, name), 'utf8').catch(() => null);
-      if (disk === null) out.push(`missing: ${p.id}/${name}`);
-      else if (!same(disk, text, name)) out.push(`differs from the code: ${p.id}/${name}`);
+      const disk = await readFile(join(SCENES, p.id, name), 'utf8').catch(() => null);
+      if (disk === null) out.push(`missing: scenes/${p.id}/${name}`);
+      else if (!same(disk, text, name)) out.push(`differs from the code: scenes/${p.id}/${name}`);
     }
   }
-  const disk = await readFile(join(DIR, 'index.json'), 'utf8').catch(() => null);
-  if (disk === null || !same(disk, index, 'index.json')) out.push('differs from the code: index.json');
-  for (const d of await readdir(DIR, { withFileTypes: true })) if (d.isDirectory() && !projects.some((p) => p.id === d.name) && !KIND_DIRS.includes(d.name)) out.push(`not an example any more: ${d.name}/ (remove it)`);
+  const disk = await readFile(join(SCENES, 'index.json'), 'utf8').catch(() => null);
+  if (disk === null || !same(disk, index, 'index.json')) out.push('differs from the code: scenes/index.json');
+  for (const d of await readdir(SCENES, { withFileTypes: true }).catch(() => [])) if (d.isDirectory() && !projects.some((p) => p.id === d.name)) out.push(`not an example any more: scenes/${d.name}/ (remove it)`);
+  // (the top level: the kinds' folders, scenes/ and the README only; a project left there from before scenes/ is said)
+  for (const d of await readdir(DIR, { withFileTypes: true })) {
+    if (d.isDirectory() ? !KIND_DIRS.includes(d.name) && d.name !== 'scenes' : d.name !== 'README.md') out.push(`not an example any more: ${d.name}${d.isDirectory() ? '/' : ''} (remove it${projects.some((p) => p.id === d.name) || d.name === 'index.json' ? ': it is in scenes/ now' : ''})`);
+  }
   // the library files' examples (PLAN3 FW)
   let items = 0;
   for (const K of Object.values(await libraryExamples())) {
@@ -230,14 +239,14 @@ async function check() {
   process.exitCode = out.length ? 1 : 0;
 }
 
-const readIndex = async () => JSON.parse(await readFile(join(DIR, 'index.json'), 'utf8')).projects;
+const readIndex = async () => JSON.parse(await readFile(join(SCENES, 'index.json'), 'utf8')).projects;
 
 async function bake(ids, { allPlaces, voxel }) {
   const SF = await imp('src/editor/sceneFile.js');
   const { bakeScene, bakeFile } = await imp('src/sim/bake.js');
   const index = await readIndex();
   const byId = new Map(index.map((e) => [e.id, e]));
-  const load = async (id) => SF.readSceneFile(await readFile(join(DIR, id, sceneName(id)), 'utf8'));
+  const load = async (id) => SF.readSceneFile(await readFile(join(SCENES, id, sceneName(id)), 'utf8'));
   for (const id of ids.length ? ids : index.filter((e) => !e.base && !e.page).map((e) => e.id)) {
     const e = byId.get(id);
     if (!e || e.page) continue;
@@ -246,15 +255,15 @@ async function bake(ids, { allPlaces, voxel }) {
     const t0 = performance.now();
     const raw = bakeScene(scene, { id, places: allPlaces ? 'all' : 'start', voxelScale: voxel, onPlace: (p, ms) => console.log(`  ${id}${p ? ` › ${p}` : ''}: built in ${ms} ms`) });
     const gz = await bakeFile(raw);
-    await writeFile(join(DIR, id, `${id}.bake`), gz);
+    await writeFile(join(SCENES, id, `${id}.bake`), gz);
     console.log(`${id}/${id}.bake: ${(gz.length / 1e6).toFixed(1)} MB (${(raw.length / 1e6).toFixed(1)} MB unpacked), ${Math.round(performance.now() - t0)} ms`);
   }
 }
 
 async function list() {
   for (const e of await readIndex()) {
-    const files = new Set(await readdir(join(DIR, e.id)).catch(() => []));
-    const b = files.has(`${e.id}.bake`) ? ` baked ${((await stat(join(DIR, e.id, `${e.id}.bake`))).size / 1e6).toFixed(1)} MB` : '';
+    const files = new Set(await readdir(join(SCENES, e.id)).catch(() => []));
+    const b = files.has(`${e.id}.bake`) ? ` baked ${((await stat(join(SCENES, e.id, `${e.id}.bake`))).size / 1e6).toFixed(1)} MB` : '';
     console.log(`${e.id.padEnd(18)} ${e.start.as.padEnd(11)} ${(e.base ? `→ ${e.base}/${e.zone}` : `${Math.round(e.bytes / 1024)} kB`).padEnd(22)} ${e.category.padEnd(28)} ${e.title}${b}`);
   }
 }

@@ -5,7 +5,7 @@
  *
  *   New scene              an empty piece of ground
  *   Open…  (Ctrl+O)        the Open dialog (editor/openDialog.js): the examples, each a project of
- *                          public/examples/ (their list: index.json), with their thumbnails, by the
+ *                          public/examples/scenes/ (their list: index.json), with their thumbnails, by the
  *                          showcase's categories, searched; or a project folder of one's own (the
  *                          browser's folder dialog: File System Access showDirectoryPicker, else a
  *                          folder input), or a .scene.json alone (and its .bake, chosen with it); or
@@ -34,7 +34,7 @@ import { ensureGroups, saveGroups } from '../ai/groups.js';
 import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { loadPartLibrary, savePartLibrary } from '../rig/rigParts.js';
-import { readProjectFile, findExample, exampleUrl, readExamplesIndex, projectOfFolder, projectFolderFiles, toProjectFile, readLibraryFile, modelsUsed, projectSlug, sceneIdOf, EXAMPLES_DIR, PROJECT_FILE } from './project.js';
+import { readProjectFile, findExample, readExamplesIndex, projectOfFolder, projectFolderFiles, toProjectFile, readLibraryFile, modelsUsed, projectSlug, sceneIdOf, EXAMPLES_DIR, SCENES_DIR, exampleUrls, movedExampleUrl, PROJECT_FILE } from './project.js';
 import { el } from '../ui/dom.js';
 import { openDb } from '../ui/store.js';
 import { fail, askConfirm, notify } from '../ui/dialogs.js';
@@ -112,7 +112,7 @@ export class SceneFiles {
     this.cur = { name: null, handle: null, dir: null, project: null, files: null, id: null, example: false, start: { as: 'environment', walk: false } };
     this.dirty = false;
     this.bakeBytes = null; // (the open scene's bake: its container, uncompressed)
-    this.examples = null; // (public/examples/index.json: { categories, projects }, once read)
+    this.examples = null; // (public/examples/scenes/index.json: { categories, projects }, once read)
     this.timings = []; // [{ what, ms, baked }] (a capture reads them: how long a scene took to open)
     this.installDrop();
   }
@@ -209,7 +209,7 @@ export class SceneFiles {
     m.append(el('h4', {}, `File${where ? ` · ${where}` : ''}${this.dirty ? ' •' : ''}`));
     m.append(
       item('New scene', () => this.newScene(), '', 'An empty piece of ground (asks to save this one first)'),
-      item('Open…  Ctrl+O', () => this.openDialog(), '', `A project: an example (public/examples/), or a folder or a ${SCENE_EXT} of your own; or drop a file on the page`),
+      item('Open…  Ctrl+O', () => this.openDialog(), '', `A project: an example (public/examples/scenes/), or a folder or a ${SCENE_EXT} of your own; or drop a file on the page`),
       item('Save  Ctrl+S', () => this.save(), '', this.cur.dir ? `Into its folder (${this.cur.dir.name})` : this.cur.handle ? `Into ${this.cur.name}` : 'Save as a project'),
       item('Save as…  Ctrl+Shift+S', () => this.saveAs(), '', canPickDir() ? 'A new project folder (the folder dialog: choose or make an empty folder)' : 'The scene file, downloaded (a project of one file)'),
       item('Export scene file…', () => this.saveSceneAs(), '', canPick() ? 'The scene file alone, its library inside (the save dialog)' : 'The scene file alone, its library inside (downloaded)'),
@@ -372,12 +372,25 @@ export class SceneFiles {
     }
   }
 
-  /* ------------------------------------------------------------ the examples (public/examples/) */
-  /** The examples' index (public/examples/index.json: { categories, projects }), read once. */
+  /* ------------------------------------------------------------ the examples (public/examples/scenes/) */
+  /** The first of these addresses that has the file (a server's page for a missing one is not it): its response, else the last's. */
+  async fetchFirst(urls, init = { cache: 'no-cache' }) {
+    let r = null;
+    for (const u of urls) {
+      r = await fetch(u, init);
+      if (r.ok && !/text\/html/.test(r.headers?.get?.('content-type') ?? '')) return r;
+    }
+    return r;
+  }
+  /** An example's file: in its folder under scenes/, else where it was before (public/examples/<id>/). */
+  fetchExampleFile(id, file) {
+    return this.fetchFirst(exampleUrls(id, file));
+  }
+  /** The examples' index (public/examples/scenes/index.json, else the old public/examples/index.json: { categories, projects }), read once. */
   async examplesIndex() {
     if (this.examples) return this.examples;
     try {
-      const r = await fetch(`${EXAMPLES_DIR}index.json`, { cache: 'no-cache' });
+      const r = await this.fetchFirst([`${SCENES_DIR}index.json`, `${EXAMPLES_DIR}index.json`]);
       if (!r.ok) throw new Error(r.status);
       this.examples = readExamplesIndex(await r.json());
     } catch {
@@ -396,21 +409,21 @@ export class SceneFiles {
   /** An example's scene file read (by a project's or a scene's id; a variant's base is another example). */
   async fetchExample(id) {
     const x = await this.resolveExample(id);
-    const r = await fetch(exampleUrl(x.project.id, x.scene), { cache: 'no-cache' });
+    const r = await this.fetchExampleFile(x.project.id, x.scene);
     if (!r.ok) throw new Error(`no example "${id}" (${r.status})`);
     return readSceneFile(await r.text());
   }
   /** An example's project file (its project.json), or one made from its index entry. */
   async fetchExampleProject(x) {
     try {
-      const r = await fetch(exampleUrl(x.project.id, PROJECT_FILE), { cache: 'no-cache' });
+      const r = await this.fetchExampleFile(x.project.id, PROJECT_FILE);
       if (r.ok) return readProjectFile(await r.text());
     } catch {}
     return toProjectFile({ id: x.project.id, title: x.project.title, description: x.project.summary, category: x.project.category, start: { scene: x.scene, ...(x.project.start ?? {}) }, scenes: [x.scene] });
   }
 
   /**
-   * An example opened: a project of public/examples/ (by its id, or a scene's in it: ?scene=, ?project=,
+   * An example opened: a project of public/examples/scenes/ (by its id, or a scene's in it: ?scene=, ?project=,
    * an old key), its start scene (a variant's base from its own project). as: how it starts (its own by default).
    */
   async openExample(id, { as = null, ask = true, walk = false } = {}) {
@@ -422,7 +435,7 @@ export class SceneFiles {
     let bake = null;
     try {
       const bid = read.base ?? x.project.id;
-      const r = await fetch(exampleUrl(bid, `${bid}.bake`), { cache: 'no-cache' });
+      const r = await this.fetchExampleFile(bid, `${bid}.bake`);
       if (r.ok && /octet|bake/.test(r.headers.get('content-type') ?? 'octet')) bake = await readBakeFile(new Uint8Array(await r.arrayBuffer()));
     } catch {
       bake = null;
@@ -435,11 +448,12 @@ export class SceneFiles {
     return this.openExample(scene ?? id, o);
   }
 
-  /** A scene file by its address (?scene=…/x.scene.json): opened as an example is (not saved back to it). */
+  /** A scene file by its address (?scene=…/x.scene.json; an old example's address, …examples/<id>/…, read from scenes/ when it is not there): opened as an example is (not saved back to it). */
   async openUrl(url, { as = null, ask = true, walk = false } = {}) {
     if (ask && !(await this.confirmLeave())) return null;
     const t0 = performance.now();
-    const r = await fetch(url, { cache: 'no-cache' });
+    const moved = movedExampleUrl(url);
+    const r = await this.fetchFirst(moved ? [url, moved] : [url]);
     if (!r.ok) throw new Error(`${r.status}`);
     const read = readSceneFile(await r.text());
     await this.openRead(read, { name: decodeURIComponent(url.split('/').pop()), example: true, id: read.id, as, walk, t0 });

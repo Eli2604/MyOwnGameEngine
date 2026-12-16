@@ -1,0 +1,364 @@
+{
+ "id": "example-clothesline",
+ "name": "Clothesline",
+ "tags": [
+  "clothesline",
+  "laundry",
+  "washing",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 179892
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.16
+ },
+ "parts": [
+  {
+   "name": "object / Posts",
+   "color": "#ad9981",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Line and wash",
+   "color": "#ffffff",
+   "material": "cotton",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 20,
+ "shape": {
+  "min": [
+   -2.5399999618530273,
+   0,
+   -0.30000001192092896
+  ],
+  "max": [
+   2.5399999618530273,
+   2.0199999809265137,
+   0.30000001192092896
+  ],
+  "size": [
+   5.079999923706055,
+   2.0199999713897707,
+   0.6000000238418579
+  ],
+  "cell": 0.16,
+  "origin": [
+   -2.56,
+   -0.0300000095367432,
+   -0.32
+  ],
+  "n": [
+   32,
+   13,
+   4
+  ],
+  "cells": "gAMAAQEeAAIBHgACAR4AAgEeAAIBHgACAR4AAgEBAAoCCgADAgYAAgEBAA4CBgADAgYAAgEBABICAgAHAgIAAgEBABICAgAHAgIAAgEBABMCAQAHAgIAAgEBABECAQABAgEABwICAAIBAQATAgEABwICAAIBHgACAR4AAgEeAAIBHgACAR4AAgEeAAIBAQAKAgoAAwIGAAIBAQAKAgEAAwIGAAMCBgACAQEACgIBAAMCAQADAgIABwICAAIBAQAKAgEAAwIBAAMCAgAHAgIAAgEBAAoCAQAHAgIABwICAAIBAQAKAgEABwICAAcCAgACAQEACgIBAAgCAQAHAgIAAgEeAAEBgAMAAQEeAAEB",
+  "count": 361,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0.3
+   ],
+   [
+    0,
+    -0.13302,
+    0.99111,
+    0.0446
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.54
+   ],
+   [
+    0,
+    0.98792,
+    0.15497,
+    2.00257
+   ],
+   [
+    0,
+    -0.13302,
+    -0.99111,
+    0.0446
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.3
+   ],
+   [
+    1,
+    0,
+    0,
+    2.54
+   ],
+   [
+    0.99967,
+    0.02571,
+    0,
+    2.59007
+   ],
+   [
+    -0.08192,
+    0.98649,
+    0.14189,
+    2.20389
+   ],
+   [
+    0,
+    1,
+    0,
+    2.02
+   ],
+   [
+    -0.99967,
+    0.02571,
+    0,
+    2.59007
+   ],
+   [
+    -0.49603,
+    -0.12575,
+    -0.85915,
+    1.27874
+   ],
+   [
+    -1,
+    -0.00054,
+    0,
+    2.53897
+   ],
+   [
+    -0.49603,
+    -0.12575,
+    0.85915,
+    1.27874
+   ],
+   [
+    0,
+    0.98792,
+    -0.15497,
+    2.00257
+   ],
+   [
+    0.49603,
+    -0.12575,
+    0.85915,
+    1.27874
+   ],
+   [
+    1,
+    -0.00054,
+    0,
+    2.53897
+   ],
+   [
+    0.49603,
+    -0.12575,
+    -0.85915,
+    1.27874
+   ],
+   [
+    0.08192,
+    0.98649,
+    0.14189,
+    2.20389
+   ],
+   [
+    0.08192,
+    0.98649,
+    -0.14189,
+    2.20389
+   ],
+   [
+    -0.08192,
+    0.98649,
+    -0.14189,
+    2.20389
+   ]
+  ],
+  "tris": 3982
+ },
+ "thumb": null,
+ "category": "From the code: props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Posts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Line and wash",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-posts",
+   "name": "Posts",
+   "shape": "box",
+   "center": [
+    0,
+    1.01,
+    0
+   ],
+   "size": [
+    5.08,
+    2.02,
+    0.6
+   ],
+   "multiplier": 1,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Posts"
+  },
+  {
+   "id": "zone-line-and-wash",
+   "name": "Line and wash",
+   "shape": "box",
+   "center": [
+    -0.085,
+    1.365,
+    0.001
+   ],
+   "size": [
+    4.23,
+    1.05,
+    0.128
+   ],
+   "multiplier": 1.2,
+   "hp": 20,
+   "effect": "none",
+   "linkedPart": "Line and wash"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-posts",
+   "name": "Posts",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-line-and-wash",
+   "name": "Line and wash",
+   "regions": [
+    1
+   ],
+   "material": "cotton",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T11:52:10.281Z"
+}

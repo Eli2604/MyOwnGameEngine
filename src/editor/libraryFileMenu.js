@@ -19,7 +19,7 @@
  *
  *   const LF = new LibraryFileMenu(ed);  LF.menu('agent', m, item);  LF.openDialog('group');
  */
-import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, readKindIndex, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from './libraryFiles.js';
+import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, readKindIndex, resolveItemFiles, hasFileRefs, projectFileUrl, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from './libraryFiles.js';
 import { EXAMPLES_DIR } from './project.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
 import { ensureGroups, saveGroups } from '../ai/groups.js';
@@ -36,10 +36,13 @@ const an = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
 
 export class LibraryFileMenu {
   /** ed: the editor (editor/editor.js): its stages, its selection in each module, its + New. */
-  constructor(ed, { storage = globalThis.localStorage, store = null } = {}) {
+  constructor(ed, { storage = globalThis.localStorage, store = null, loadFile = null } = {}) {
     this.ed = ed;
     this.storage = storage;
     this.store = store;
+    // (a file an example names by url, read: (url, { id, name }) → Uint8Array; default: the project
+    // library's through the object store (fetched once, kept), else fetched)
+    this.loadFile = loadFile ?? ((url, o) => this.exampleFile(url, o));
     this.indexes = {};
   }
   objects() {
@@ -142,6 +145,8 @@ export class LibraryFileMenu {
     let R;
     try {
       R = readItemFile(text, { want });
+      // (the repo's examples name their meshes in the project library: fetched in)
+      if (hasFileRefs(R)) await resolveItemFiles(R, this.loadFile ? { load: this.loadFile } : {});
     } catch (e) {
       if (quiet) throw e;
       fail(`Could not import it: ${e.message}`);
@@ -285,6 +290,17 @@ export class LibraryFileMenu {
     const r = await fetch(`${EXAMPLES_DIR}${e.file}`, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${e.file}: ${r.status}`);
     return r.text();
+  }
+  /** A file an example names: a project library object's through the store (editor/modelStore.js files: fetched once, kept), else fetched. */
+  async exampleFile(url, { id, name } = {}) {
+    const S = this.objects();
+    if (id && S.remote?.has?.(id) && url === projectFileUrl(id, name)) {
+      const f = (await S.files(id)).find((q) => q.name === name);
+      if (f) return f.data;
+    }
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
   }
   /** An example opened: into the library (clashes asked), selected in its module. */
   async openExample(kind, id, o = {}) {

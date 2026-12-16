@@ -7,7 +7,7 @@
  *  - while you read the cards, with ?warm=1: a small scene of what most scenes share (figures,
  *    terrain, water, sky, foliage: ui/showcaseWarm.js), its programs compiled in the background,
  *    then held still (main.js pausePage);
- *  - a card's link opens its example project in that page (./?project=<id>: public/examples/<id>/,
+ *  - a card's link opens its example project in that page (./?project=<id>: public/examples/scenes/<id>/,
  *    the editor's own project load, as File › Open does; main.js openPage): what was compiled for one
  *    scene is there for the next; the showcase and the editor open the same examples (PLAN3 EP);
  *  - the address follows (history.pushState: showcase.html?scenario=…), so Back returns to the

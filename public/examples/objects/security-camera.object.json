@@ -1,0 +1,434 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Security camera",
+ "description": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).",
+ "objects": [
+  {
+   "id": "example-cctv",
+   "name": "Security camera",
+   "tags": [
+    "cctv",
+    "camera",
+    "security",
+    "prop"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 9036,
+     "url": "library/objects/example-cctv/object.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.01
+   },
+   "parts": [
+    {
+     "name": "object / Camera",
+     "color": "#d8d8d4",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Camera 2",
+     "color": "#06080c",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Camera 3",
+     "color": "#ffb389",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 3,
+   "shape": {
+    "min": [
+     -0.05999999865889549,
+     0,
+     -0.16749998927116394
+    ],
+    "max": [
+     0.05999999865889549,
+     0.12800002098083496,
+     0.16749998927116394
+    ],
+    "size": [
+     0.11999999731779099,
+     0.12800001621246082,
+     0.3349999934434891
+    ],
+    "cell": 0.01,
+    "origin": [
+     -0.06,
+     -0.0009999895095825218,
+     -0.17
+    ],
+    "n": [
+     12,
+     13,
+     34
+    ],
+    "cells": "kAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAgAEBAwMNAQgABAOAAQEDAw0BCAAEA4EBAQIDDQEJAAIDAQCQAQEMABsBBgIFAQgCBAEIAgQBCAIEAQgCBAEIAgUBBgIIAQICHQEMAJABAScABgIFAAgCBAAIAgQACAIEAAgCBAAIAgUABgIIAAICKQA=",
+    "count": 4816,
+    "hull": [
+     [
+      0,
+      0,
+      -1,
+      0.1675
+     ],
+     [
+      1,
+      0,
+      0,
+      0.06
+     ],
+     [
+      -1,
+      0,
+      0,
+      0.06
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0,
+      0.99794,
+      -0.06415,
+      0.12052
+     ],
+     [
+      -0.17715,
+      0.98418,
+      0,
+      0.11889
+     ],
+     [
+      0,
+      0.6,
+      0.8,
+      0.188
+     ],
+     [
+      0,
+      -0.6,
+      0.8,
+      0.122
+     ],
+     [
+      -0.5145,
+      0,
+      0.85749,
+      0.16164
+     ],
+     [
+      0,
+      0,
+      1,
+      0.1675
+     ],
+     [
+      -0.07017,
+      0.96355,
+      0.25818,
+      0.14957
+     ],
+     [
+      0,
+      0.89965,
+      0.43662,
+      0.16555
+     ],
+     [
+      0.25857,
+      0.96501,
+      -0.04357,
+      0.12896
+     ],
+     [
+      0.5145,
+      0,
+      0.85749,
+      0.16164
+     ],
+     [
+      -0.10233,
+      -0.3819,
+      0.91852,
+      0.14621
+     ],
+     [
+      -0.35159,
+      0.09421,
+      0.9314,
+      0.1735
+     ],
+     [
+      0.70709,
+      0.70709,
+      -0.00697,
+      0.12137
+     ],
+     [
+      0.70627,
+      0.70627,
+      0.0487,
+      0.12749
+     ],
+     [
+      0.7961,
+      0.60516,
+      0,
+      0.11433
+     ],
+     [
+      0.14853,
+      0.9216,
+      0.35859,
+      0.16497
+     ],
+     [
+      0.46666,
+      0.86306,
+      0.1933,
+      0.15241
+     ],
+     [
+      0.25734,
+      0.96042,
+      0.10659,
+      0.14522
+     ],
+     [
+      0.10659,
+      0.96042,
+      0.25734,
+      0.15615
+     ],
+     [
+      0.35159,
+      0.09421,
+      0.9314,
+      0.1735
+     ],
+     [
+      0.10233,
+      -0.3819,
+      0.91852,
+      0.14621
+     ],
+     [
+      -0.21289,
+      -0.21289,
+      0.9536,
+      0.1582
+     ],
+     [
+      -0.35159,
+      -0.09421,
+      0.9314,
+      0.16313
+     ],
+     [
+      -0.21289,
+      0.21289,
+      0.9536,
+      0.18162
+     ],
+     [
+      -0.10233,
+      0.3819,
+      0.91852,
+      0.18822
+     ],
+     [
+      0.21289,
+      0.21289,
+      0.9536,
+      0.18162
+     ],
+     [
+      0.10233,
+      0.3819,
+      0.91852,
+      0.18822
+     ],
+     [
+      0.21289,
+      -0.21289,
+      0.9536,
+      0.1582
+     ],
+     [
+      0.35159,
+      -0.09421,
+      0.9314,
+      0.16313
+     ]
+    ],
+    "tris": 140
+   },
+   "thumb": null,
+   "category": "From the code: props",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Camera",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Camera 2",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Camera 3",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-camera",
+     "name": "Camera",
+     "shape": "box",
+     "center": [
+      0,
+      0.064,
+      0
+     ],
+     "size": [
+      0.12,
+      0.128,
+      0.335
+     ],
+     "multiplier": 1,
+     "hp": 20,
+     "effect": "break",
+     "linkedPart": "Camera"
+    }
+   ],
+   "pieces": [
+    {
+     "id": "piece-camera",
+     "name": "Camera",
+     "regions": [
+      0,
+      1,
+      2
+     ],
+     "material": "plastic",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

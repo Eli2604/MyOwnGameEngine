@@ -15,8 +15,9 @@ const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set
 globalThis.localStorage = storage;
 const ROOT = new URL('../', import.meta.url);
 globalThis.fetch = async (url) => {
-  const text = await readFile(new URL(`public/${decodeURIComponent(String(url))}`, ROOT), 'utf8').catch(() => null);
-  return { ok: text !== null, status: text === null ? 404 : 200, headers: { get: () => 'application/json' }, text: async () => text, json: async () => JSON.parse(text) };
+  const buf = await readFile(new URL(`public/${decodeURIComponent(String(url))}`, ROOT)).catch(() => null);
+  const text = buf && buf.toString('utf8');
+  return { ok: buf !== null, status: buf === null ? 404 : 200, headers: { get: () => 'application/json' }, text: async () => text, json: async () => JSON.parse(text), arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) };
 };
 globalThis.alert = (m) => {
   throw new Error(`alert: ${m}`);

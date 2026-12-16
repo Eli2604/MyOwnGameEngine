@@ -12,7 +12,7 @@ is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, do
 **priority** (P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two to three, L a week or more).
 **The priorities are first guesses** from the old list's wording and order, for the user to adjust.
 
-Counts: 25 items before 2026-12-16 — 21 open, 4 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-81 and ENG-90 partly done in GK; ENG-81 further and ENG-121, ENG-122 in progress in GL; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2; ENG-130 … ENG-137 added 2026-12-16 (the ship on the engine): P1 5, P2 2, P3 1; ENG-130 … ENG-133 done and ENG-134 partly done in GN.)
+Counts: 25 items before 2026-12-16 — 21 open, 4 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-81 and ENG-90 partly done in GK; ENG-81 further and ENG-121, ENG-122 in progress in GL; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2; ENG-130 … ENG-137 added 2026-12-16 (the ship on the engine): P1 5, P2 2, P3 1; ENG-130 … ENG-133 done and ENG-134 partly done in GN; ENG-127 added and done with FEAT-177's third pass.)
 
 ## One engine
 
@@ -233,6 +233,13 @@ comes with an engine test for the ship case.
   [editor: known limits](../engine/editor-and-tools.md#known-limits)).
 - **ENG-22** · open · P2 · S — **A library edit's last writes can be lost when Chrome is closed at once** (its storage
   written lazily: the MCP client waits a few seconds before it ends; FT).
+- **ENG-127** · done (FEAT-177's third pass, no phase) · P2 · S — **The project library loaded lazily**: at start only
+  public/library/objects/index.json and the entries newer than this browser's (8 at a time, made known to the world at
+  once: one rebuild of a scene waiting for its models, not one per entry); an object's .glb fetched when first needed
+  (placed, opened, edited, an example that names it), from one place (editor/modelStore.js files: the remote source,
+  the same request at the same time shared, then kept in IndexedDB); a newer entry drops the old files. On a fresh
+  profile, windowEntry&mode=edit: the editor up in 8 s (was 40–42 s), all 271 entries in at 21–25 s (was still loading
+  after 4 min, entry and .glb one by one: about 63 MB), 0.1–3 MB fetched at start.
 
 ## Tests and verification
 

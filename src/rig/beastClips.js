@@ -92,6 +92,8 @@ export function normalizeClip(c) {
       body: Array.isArray(k.body) && k.body.length === 3 && k.body.every(Number.isFinite) ? k.body.map(R4) : [0, 0, 0],
       lift: Number.isFinite(+k.lift) ? R4(+k.lift) : 0,
       roll: Number.isFinite(+k.roll) ? R4(+k.roll) : 0,
+      // (a sliding bone's way from its rest: a hoist, a spreader; objects/rigFit.js joint 'slide')
+      ...(k.p && typeof k.p === 'object' && Object.keys(k.p).length ? { p: Object.fromEntries(Object.entries(k.p).filter(([, v]) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)).map(([n, v]) => [n, v.map(R4)])) } : {}),
     }))
     .sort((a, b) => a.t - b.t);
   if (!keys.length) return null;
@@ -99,12 +101,16 @@ export function normalizeClip(c) {
   return { v: 1, id, label: String(c.label ?? id).slice(0, 48), len, loop: c.loop !== false, keys };
 }
 
-/** The pose on F now: each bone's turn, its body's offset from rest, the root's lift and roll. */
+/** The pose on F now: each bone's turn, its body's offset from rest, the root's lift and roll; p: the other bones moved from their rest (a slide's). */
 export function keyPose(F, root = F.root) {
-  const q = {}, Bn = bonesOf(F);
-  for (const [n, o] of Object.entries(Bn)) q[n] = [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w].map(R4);
+  const q = {}, p = {}, Bn = bonesOf(F);
+  for (const [n, o] of Object.entries(Bn)) {
+    q[n] = [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w].map(R4);
+    const r = o.userData.rest;
+    if (n !== 'body' && r && o.position.distanceToSquared(r) > 1e-10) p[n] = [o.position.x - r.x, o.position.y - r.y, o.position.z - r.z].map(R4);
+  }
   const b = Bn.body, r = b?.userData.rest;
-  return { q, body: b ? [b.position.x - r.x, b.position.y - r.y, b.position.z - r.z].map(R4) : [0, 0, 0], lift: R4(root?.position.y ?? 0), roll: R4(root?.rotation.z ?? 0) };
+  return { q, body: b ? [b.position.x - r.x, b.position.y - r.y, b.position.z - r.z].map(R4) : [0, 0, 0], lift: R4(root?.position.y ?? 0), roll: R4(root?.rotation.z ?? 0), ...(Object.keys(p).length ? { p } : {}) };
 }
 
 /** A pose put on F (bones not in it: at rest). */
@@ -117,6 +123,7 @@ export function applyPose(F, P, root = F.root) {
     o.position.copy(o.userData.rest);
   }
   Bn.body?.position.add(new THREE.Vector3(...P.body));
+  for (const [n, v] of Object.entries(P.p ?? {})) if (Bn[n] && n !== 'body') Bn[n].position.add(new THREE.Vector3(...v));
   if (root) {
     root.position.y = P.lift;
     root.rotation.z = P.roll;
@@ -158,7 +165,12 @@ export function sampleClip(c, t) {
     q[n] = [_qa.x, _qa.y, _qa.z, _qa.w];
   }
   const L = (x, y) => x + (y - x) * s;
-  return { q, body: A.body.map((v, k) => L(v, B.body[k])), lift: L(A.lift, B.lift), roll: L(A.roll, B.roll) };
+  const p = {};
+  for (const n of new Set([...Object.keys(A.p ?? {}), ...Object.keys(B.p ?? {})])) {
+    const a = A.p?.[n] ?? [0, 0, 0], b = B.p?.[n] ?? [0, 0, 0];
+    p[n] = a.map((v, k) => L(v, b[k]));
+  }
+  return { q, body: A.body.map((v, k) => L(v, B.body[k])), lift: L(A.lift, B.lift), roll: L(A.roll, B.roll), ...(Object.keys(p).length ? { p } : {}) };
 }
 
 /**

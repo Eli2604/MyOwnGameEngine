@@ -6,9 +6,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import {
-  toItemFile, itemFileText, readItemFile, applyImport, clashesOf, depsOf, detectKind, itemFileName, kindOfFileName, objectRecord, objectOfRecord, itemThumbnail, readKindIndex, ITEM_FORMAT, KIND_NAMES, KIND_DIRS, ITEM_KINDS,
+  toItemFile, itemFileText, readItemFile, applyImport, clashesOf, depsOf, detectKind, itemFileName, kindOfFileName, objectRecord, objectOfRecord, itemThumbnail, readKindIndex, referenceFiles, resolveItemFiles, hasFileRefs, projectFileUrl, ITEM_FORMAT, KIND_NAMES, KIND_DIRS, ITEM_KINDS,
 } from '../src/editor/libraryFiles.js';
 import { AGENT_PRESETS, normalizeAgent } from '../src/ai/agents.js';
 import { GROUP_PRESETS, normalizeGroup, exportGroups, importGroups } from '../src/ai/groups.js';
@@ -98,6 +98,29 @@ test('a story: the groups, agents and objects it names carried; ids kept unless 
   // again, a story of its id there (another): a new id
   const B = applyImport(R, { stories: [{ ...S, name: 'Mine', nodes: [], edges: [] }] });
   assert.notEqual(B.stories[1].id, S.id);
+});
+
+test('an object kept in the project library: its file a reference (the repo’s examples), fetched in when read; exported again, whole', async () => {
+  const { E, S, rec } = await anObject('Crate');
+  const ref = referenceFiles(rec);
+  assert.equal(ref.files[0].url, projectFileUrl(E.id, 'object.glb'));
+  assert.ok(!('data' in ref.files[0]));
+  const text = itemFileText(toItemFile('object', [ref]));
+  assert.ok(!text.includes(rec.files[0].data.slice(0, 40)), 'no mesh inside');
+  const R = readItemFile(text);
+  assert.ok(hasFileRefs(R));
+  const orig = await S.files(E.id);
+  const asked = [];
+  await resolveItemFiles(R, { load: async (url, o) => (asked.push([url, o.id, o.name]), orig[0].data) });
+  assert.deepEqual(asked, [[`library/objects/${E.id}/object.glb`, E.id, 'object.glb']]);
+  assert.ok(!hasFileRefs(R));
+  const back = objectOfRecord(R.items[0]);
+  assert.deepEqual([...back.files[0].data], [...orig[0].data]);
+  // (put in a library and exported: its file inside, as any export)
+  const again = itemFileText(toItemFile('object', [objectRecord(back.entry, back.files)]));
+  assert.ok(!readItemFile(again).items[0].files[0].url && readItemFile(again).items[0].files[0].data);
+  // (a file that cannot be read: said, by the object's name)
+  await assert.rejects(resolveItemFiles(readItemFile(text), { load: async () => { throw new Error('404'); } }), /Crate: its file object\.glb could not be read \(404\)/);
 });
 
 test('an object: its entry and its files, read back byte for byte', async () => {
@@ -192,6 +215,8 @@ test('the examples: each kind’s index and files, the code’s; each opens as i
     for (const e of I.projects) {
       const R = readItemFile(await readFile(new URL(`../public/examples/${e.file}`, import.meta.url), 'utf8'), { want: k });
       assert.equal(R.items[0].name, e.title);
+      // (an object's files: in the project library, as big as the file says)
+      if (k === 'object') for (const f of R.items[0].files) assert.equal((await stat(new URL(`../public/${f.url}`, import.meta.url))).size, f.size, `${e.id}: ${f.url}`);
     }
   }
   const agents = readKindIndex(await readFile(new URL('../public/examples/agents/index.json', import.meta.url), 'utf8'));

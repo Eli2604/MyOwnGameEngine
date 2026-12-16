@@ -18,6 +18,7 @@ import { saveDesign } from './library.js';
 import { KRAKEN } from '../sim/kraken.js';
 import { CODE_OBJECT_EXAMPLES } from './codeObjects.js';
 import { KIT_EXAMPLES, KIT_CATEGORY } from './kit/index.js';
+import { SCAN_OBJECT_EXAMPLES, SCANS, glbWithoutImages } from './scanObjects.js';
 
 const S = (x, y, z, tx = 0, ty = 0, tz = 0) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, tx, ty, tz, 1];
 const paint = (m, region) => ((m.regions = [region]), m);
@@ -181,6 +182,8 @@ export const OBJECT_EXAMPLES = [
   },
   // code-built models as objects with pieces, rigs and physics (objects/codeObjects.js, FEAT-177)
   ...CODE_OBJECT_EXAMPLES,
+  // the CC0 Poly Haven scans the world draws, their files in the repo (objects/scanObjects.js)
+  ...SCAN_OBJECT_EXAMPLES,
 ];
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -189,6 +192,21 @@ const T0 = Date.UTC(2026, 0, 1);
 export async function exampleObjects(store) {
   const out = [];
   for (const X of OBJECT_EXAMPLES) {
+    // (a recipe of files: an imported model's entry made of them, as 📦 Objects › Import makes one; its id, date fixed)
+    if (X.files) {
+      const files = await X.files();
+      const { parseModel, entryFromModel } = await import('../models/meshTools.js');
+      // (its shape and parts read without its images: none decoded where there is no browser)
+      const root = await parseModel(files.map((f) => (/\.glb$/i.test(f.name) ? { ...f, data: glbWithoutImages(f.data) } : f)));
+      const { id, name, tags, notes, files: _f, material, ...meta } = X;
+      const S = SCANS.find((q) => q.id === id);
+      const e = entryFromModel(root, files, { ...meta, id, name, tags, created: T0, rev: 0, source: 'imported', ...(S ? { design: { from: 'scan', polyhaven: S.polyhaven, ...(S.node ? { node: S.node } : {}), license: 'CC0', by: S.by, url: `https://polyhaven.com/a/${S.polyhaven}` } } : {}) });
+      // (its material, the candles' wax aside)
+      if (material) e.parts = e.parts.map((p) => ({ ...p, material: /candles/i.test(p.name) ? 'wax' : material }));
+      await store.putFiles(id, files);
+      out.push({ id, entry: await store.save(e), notes });
+      continue;
+    }
     // (a recipe that builds its mesh and its rig: the movie's, rigged; its heading, kind and weight kept)
     const B = X.build ? await X.build() : { mesh: X.mesh() };
     const { id, name, tags, notes, build, mesh, ...meta } = X;

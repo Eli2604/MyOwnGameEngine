@@ -30,6 +30,7 @@
 import * as THREE from 'three';
 import { MODELS } from '../models/index.js';
 import { LENSES } from '../cinema/lens.js';
+import { filmCameraMeshes } from '../cinema/cameraGizmo.js';
 import { EASE_NAMES, setKey, keysDuration, samplePath, sortKeys } from '../cinema/keyframes.js';
 import { moveDuration, subjectsOf } from '../cinema/rig.js';
 import { nextCameraName } from '../cinema/sequence.js';
@@ -232,19 +233,9 @@ export class CinemaEditing {
       rig.lookAt(new THREE.Vector3(...F.E.target));
       rig.rotateZ(-F.E.roll * (Math.PI / 180));
       const m = (geo, opts = {}) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthTest: false, ...opts }));
-      const body = m(new THREE.BoxGeometry(0.22, 0.28, 0.42));
-      body.position.z = -0.12;
-      const lens = m(new THREE.CylinderGeometry(0.07, 0.09, 0.16, 12));
-      lens.rotation.x = Math.PI / 2;
-      lens.position.z = 0.15;
-      // the film magazine (two reels): it reads as a film camera from any side
-      const reel = (z) => {
-        const r = m(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 16));
-        r.rotation.z = Math.PI / 2;
-        r.position.set(0, 0.23, z);
-        return r;
-      };
-      rig.add(body, lens, reel(-0.02), reel(-0.24));
+      // its body, lens and film magazine (two reels): it reads as a film camera from any side (cinema/cameraGizmo.js)
+      const [body, lens, ...reels] = filmCameraMeshes((geo) => m(geo));
+      rig.add(body, lens, ...reels);
       for (const p of [body, lens]) {
         p.userData.camNode = c.node;
         this.pickables.push(p);

@@ -16,7 +16,7 @@
  *               surface, plant vegetation, erase), roads, water; tilted to look at it in 3D.
  *
  * Scenes: files in projects (editor/fileMenu.js: new, open, save, save as, bake; editor/project.js: a
- * project is a folder; the built-in scenes are example projects, public/examples/, opened through
+ * project is a folder; the built-in scenes are example projects, public/examples/scenes/, opened through
  * File › Open's dialog: editor/openDialog.js), scenes saved in this browser (localStorage), their
  * version history. The
  * drone camp, a world of another scale (a swarm over kilometres of hills), opens as a stage of its
@@ -281,13 +281,14 @@ export class Editor {
       clearTimeout(again);
       again = setTimeout(() => this.rebuild(), 60);
     });
-    // (then the project's own objects, public/library/objects/: put in this browser's library when newer)
-    modelStore()
+    // (then the project's own objects, public/library/objects/: their entries put in this browser's library
+    // when newer; their files fetched when one is first needed: editor/modelStore.js files)
+    this.projectLibraryReady = modelStore()
       .loadIntoRegistry()
       .then(() => import('../objects/projectLibrary.js'))
       .then(({ loadProjectLibrary }) => loadProjectLibrary(modelStore()))
-      .then((r) => r.loaded.length && console.info(`📦 project objects: ${r.loaded.join(', ')}`))
-      .catch((e) => console.warn('model library', e));
+      .then((r) => (r.loaded.length && console.info(`📦 project objects: ${r.loaded.length} entries in (${r.kept.length} kept)`), r))
+      .catch((e) => (console.warn('model library', e), null));
   }
 
   /** The model library (editor/modelLibraryUi.js): pick one to place, import 3D files, set them up. */
@@ -702,7 +703,7 @@ export class Editor {
           ),
         );
     }
-    // (the built-in scenes are example projects, public/examples/: File › Open…, not listed here)
+    // (the built-in scenes are example projects, public/examples/scenes/: File › Open…, not listed here)
   }
 
   /**

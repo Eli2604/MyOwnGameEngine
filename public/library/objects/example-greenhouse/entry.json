@@ -1,0 +1,445 @@
+{
+ "id": "example-greenhouse",
+ "name": "Greenhouse",
+ "tags": [
+  "greenhouse",
+  "glass",
+  "building"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 14244
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.16
+ },
+ "parts": [
+  {
+   "name": "object / Brick",
+   "color": "#ce9986",
+   "material": "brick",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#eaf3f6",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Soil",
+   "color": "#95816c",
+   "material": "stone",
+   "tags": [
+    "physics:fluid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Grass",
+   "color": "#95c481",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Pine",
+   "color": "#edede7",
+   "material": "pine",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 4000,
+ "shape": {
+  "min": [
+   -2.5,
+   0,
+   -1.5
+  ],
+  "max": [
+   2.5,
+   3.0999999046325684,
+   1.5
+  ],
+  "size": [
+   5,
+   3.0999999076128004,
+   3
+  ],
+  "cell": 0.16,
+  "origin": [
+   -2.56,
+   -0.05000004768371591,
+   -1.52
+  ],
+  "n": [
+   32,
+   20,
+   19
+  ],
+  "cells": "YAGAAwKgAQABAQEAHAMBAAIBAQAcAwEAAgEBABwEAQABAQECAQAcBAEAAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAEECgAEAAQEBABwDAQACAQEAHAMBAAIBAQAcBAEAAQEBAgEAHAQBAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgBBAoABAAEBAQAcAwEAAgEBABwDAQACAQEAHAQBAAEBAQIBABwEAQACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AYQJgAAEBAQAcAwEAAgEBABwDAQACAQEAHAQBAAEBAQIBABwEAQACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AYQJgAAEBAQAcAwEAAgEBABwDAQACAQEAHAQBAAEBAQIBABwEAQACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AgQECQAABAQEAHAMBAAIBAQAcAwEAAgEBABwEAQABAQECAQAcBAEAAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAKEBAiAAAQEBABwDAQACAQEAHAMBAAIBAQAcBAEAAQEBAgEAHAQBAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgChAQIgAAEBHgACAR4AAgEeAAEBAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwDAAQIBAR4AAgEeAAIBHgABAQECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AwAECAQEeAAIBHgACAR4AAQEBAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAMABAgEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgChAQIgAAEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgChAQIgAAEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgCBAQJAAAEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgBhAmAAAQEeAAIBHgACAR4AAQEBAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAGECYAABAR4AAgEeAAIBHgABAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AQQKAAQABAR4AAgEeAAIBHgABAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AQQKAAQBgAYADAqABAA==",
+  "count": 4299,
+  "hull": [
+   [
+    -1,
+    0,
+    0,
+    2.5
+   ],
+   [
+    1,
+    0,
+    0,
+    2.5
+   ],
+   [
+    0,
+    0,
+    -1,
+    1.5
+   ],
+   [
+    0,
+    0,
+    1,
+    1.5
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0.85749,
+    0.5145,
+    2.65823
+   ],
+   [
+    0,
+    0.85749,
+    -0.5145,
+    2.65823
+   ]
+  ],
+  "tris": 188
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "kind": "building",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Brick",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Soil",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Grass",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Pine",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    0,
+    1.75,
+    0
+   ],
+   "size": [
+    5,
+    2.7,
+    3
+   ],
+   "multiplier": 1,
+   "hp": 1200,
+   "effect": "break",
+   "linkedPart": "Glass"
+  },
+  {
+   "id": "zone-pine",
+   "name": "Pine",
+   "shape": "box",
+   "center": [
+    0,
+    1.3,
+    0
+   ],
+   "size": [
+    5,
+    1.8,
+    3
+   ],
+   "multiplier": 1.2,
+   "hp": 600,
+   "effect": "none",
+   "linkedPart": "Pine"
+  },
+  {
+   "id": "zone-brick",
+   "name": "Brick",
+   "shape": "box",
+   "center": [
+    0,
+    0.2,
+    0
+   ],
+   "size": [
+    5,
+    0.4,
+    3
+   ],
+   "multiplier": 1.2,
+   "hp": 600,
+   "effect": "none",
+   "linkedPart": "Brick"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-brick",
+   "name": "Brick",
+   "regions": [
+    0
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-soil",
+   "name": "Soil",
+   "regions": [
+    2
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-grass",
+   "name": "Grass",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-pine",
+   "name": "Pine",
+   "regions": [
+    4
+   ],
+   "material": "pine",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T11:52:10.375Z"
+}

@@ -649,12 +649,15 @@ function octopusWeights(pos, rig) {
  *   { kind: 'pivots', like ('ship' …), height, length, width, body: [x, y, z] (the root bone),
  *     pivots: [{ name, label, role ('rudder' | 'wheel' | 'capstan' | 'yard' | 'gaff' | 'gun' | 'hinge' | …), parent
  *       (another pivot's name, or 'body'), at: [x, y, z] (where it turns), axis: [x, y, z] (about what: + by the right
- *       hand), min, max (rad), parts: [the regions it turns: a part's name] }] }
+ *       hand), min, max (rad), parts: [the regions it turns: a part's name], joint ('slide': it moves along its axis
+ *       instead, min and max in metres: a hoist, a spreader, a drawer; else it turns) }] }
  *
  * Each pivot is a bone (its parent the body or another pivot); a vertex goes wholly with the pivot of its part (of
  * several pivots of one part, the nearest: each gun's barrel its own trunnions), else with the body.
  */
-export const PIVOT_ROLES = ['rudder', 'wheel', 'capstan', 'yard', 'gaff', 'gun', 'hinge', 'boat', 'other'];
+export const PIVOT_ROLES = ['rudder', 'wheel', 'capstan', 'yard', 'gaff', 'gun', 'hinge', 'boat', 'hoist', 'other'];
+/** How a pivot moves: it turns about its axis, or slides along it (min, max: metres). */
+export const PIVOT_JOINTS = ['turn', 'slide'];
 
 const partKey = (s) => String(s ?? '').replace(/^object \/ /, '').trim().toLowerCase();
 function normalizePivots(r) {
@@ -667,7 +670,8 @@ function normalizePivots(r) {
     let axis = ok3(q.axis) ? q.axis.map(Number) : [0, 1, 0];
     const l = Math.hypot(...axis);
     axis = l > 1e-6 ? axis.map((v) => Math.round((v / l) * 1e5) / 1e5) : [0, 1, 0];
-    let min = Number.isFinite(+q.min) ? +q.min : -Math.PI, max = Number.isFinite(+q.max) ? +q.max : Math.PI;
+    const slide = q.joint === 'slide';
+    let min = Number.isFinite(+q.min) ? +q.min : slide ? 0 : -Math.PI, max = Number.isFinite(+q.max) ? +q.max : slide ? 1 : Math.PI;
     if (min > max) [min, max] = [max, min];
     pivots.push({
       name,
@@ -679,6 +683,7 @@ function normalizePivots(r) {
       min,
       max,
       parts: (Array.isArray(q.parts) ? q.parts : []).map((s) => String(s).slice(0, 60)),
+      ...(slide ? { joint: 'slide' } : {}),
     });
     seen.add(name);
   }
@@ -756,6 +761,7 @@ export const RIG_CLIPS = {
     brace: { label: 'Brace the yards round', len: 8 },
     guns: { label: 'Elevate the guns', len: 3 },
     capstan: { label: 'Heave at the capstan', len: 6 },
+    hoist: { label: 'Hoist: raise and lower (its sliding parts)', len: 8 },
     all: { label: 'Everything at once', len: 8 },
   },
 };
@@ -768,7 +774,8 @@ export function describeRig(rig) {
   if (rig.kind === 'pivots') {
     const roles = {};
     for (const q of rig.pivots) roles[q.role] = (roles[q.role] ?? 0) + 1;
-    return `Rigged by its moving parts (a ${rig.like}): ${rig.pivots.length} pivots (${Object.entries(roles).map(([r, k]) => (k > 1 ? `${k} ${r}s` : r)).join(', ')})`;
+    const slides = rig.pivots.filter((q) => q.joint === 'slide').length;
+    return `Rigged by its moving parts (a ${rig.like}): ${rig.pivots.length} pivots (${Object.entries(roles).map(([r, k]) => (k > 1 ? `${k} ${r}s` : r)).join(', ')})${slides ? `, ${slides} sliding` : ''}`;
   }
   return `Rigged as a four-legged animal (moves as a ${rig.like})`;
 }

@@ -2656,7 +2656,7 @@ installPageLife({
 
 // handy for debugging from the console
 /**
- * ...&project=suvTrack (an example project: public/examples/suvTrack/, its start scene; &scene=<a scene
+ * ...&project=suvTrack (an example project: public/examples/scenes/suvTrack/, its start scene; &scene=<a scene
  * of it>), &scene=suvTrack (the example project holding that scene: an old link) or &scene=<address of
  * a .scene.json>, &as=environment|movie|edit (how it starts: the file's own by default), &walk=1 (as a
  * place, walking): a project's scene file opened in the page (editor/fileMenu.js).

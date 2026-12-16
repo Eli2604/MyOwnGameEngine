@@ -305,7 +305,7 @@ test('example objects: the door, the rifle (gear) and the tunic (garment) save w
 test('rig events: vehicle and horse presets match their files; F / signals trigger their animations; car object builds with pieces', async () => {
   const presets = rigEventPresets();
   assert.deepEqual(Object.keys(presets), ['door', 'vehicle', 'horse', 'healthCrate', 'powerUp', 'ninja']);
-  for (const [id, fn] of [['vehicle', rigVehicleExample], ['horse', rigHorseExample], ['ninja', presets.ninja]]) {
+  for (const [id, fn] of [['vehicle', rigVehicleExample], ['horse', rigHorseExample], ['ninja', () => presets.ninja]]) {
     const file = JSON.parse(readFileSync(new URL(`../public/examples/rigs/${id}.rig.json`, import.meta.url), 'utf8'));
     assert.deepEqual(normalizeRigDef(file.rigs[id]), fn(), id);
   }
@@ -381,7 +381,7 @@ test('rig events panel: open an example, add / change / test / remove animations
   assert.match(P.status, /already there/);
   // vehicle preset from the panel
   P.openPreset('vehicle');
-  assert.equal(loadRigEvents(storage).vehicle.events.length, 3);
+  assert.equal(loadRigEvents(storage).vehicle.events.length, 6); // (enter, drive, leave; the trunk, put in, take out)
 });
 
 test('rig events library: kept per rig item in storage', () => {

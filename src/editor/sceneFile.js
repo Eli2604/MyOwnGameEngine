@@ -1,6 +1,6 @@
 /**
  * Scene files (PLAN3 DH): a scene as a data file, opened, edited, saved, played; the built-in
- * scenes are such files, each in an example project (public/examples/<id>/, editor/project.js; made
+ * scenes are such files, each in an example project (public/examples/scenes/<id>/, editor/project.js; made
  * from src/scenarios.js by scripts/scenes.mjs).
  *
  * A scene file is JSON (`<name>.scene.json`), one file: the scene and what it brings with it.

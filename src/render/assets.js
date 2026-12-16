@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { vendoredScan } from '../objects/scanObjects.js';
 
 /**
  * Ready-made assets loaded from where they are published, not kept in this repository
@@ -9,7 +10,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
  * from them here is kept: a reduced skull (render/models/skull.bin), the solid shape of
  * the statue as voxel cells (models/data/).
  *
- * A copy next to the page comes first: ph/index.json and the files it lists, made by
+ * The scans the world draws (the statue, the candelabra, the scanned props) are in the repo (FEAT-177:
+ * objects/scanObjects.js, public/library/objects/scan-…/: the 1k glTF packed as a .glb, CC0): loaded from
+ * there first. Then a copy next to the page: ph/index.json and the files it lists, made by
  * scripts/mirror-assets.mjs (a hosted page may not reach Poly Haven; the copy is
  * published with it). Without either the scenes still work: the surfaces keep their own
  * colours, the skulls their procedural shape, and a statue shows as its stone voxels.
@@ -61,18 +64,30 @@ function fromPolyHaven(id) {
     });
 }
 
-/** A Poly Haven model (glTF, 1k textures): its scene, loaded once, shared. */
+/** A scan's files in the repo (objects/scanObjects.js), its nodes put together in the scan's frame: { scene }. */
+function fromRepo(urls) {
+  return Promise.all(urls.map((u) => new GLTFLoader().loadAsync(new URL(u, location.href).href))).then((gs) => {
+    if (gs.length === 1) return gs[0];
+    const scene = new THREE.Group();
+    scene.name = 'Scene';
+    for (const g of gs) for (const c of [...g.scene.children]) scene.add(c);
+    return { scene };
+  });
+}
+
+/** A Poly Haven model (glTF, 1k textures): its scene, loaded once, shared (the repo's copy first, then a copy next to the page, then Poly Haven). */
 export function loadPolyHavenModel(id) {
+  const fromCopy = () =>
+    localCopy().then((m) =>
+      m?.models.includes(id)
+        ? new GLTFLoader().loadAsync(new URL(`${id}/${id}.gltf`, m.base).href).catch(() => fromPolyHaven(id))
+        : fromPolyHaven(id),
+    );
+  const repo = vendoredScan(id);
   if (!models.has(id))
     models.set(
       id,
-      localCopy()
-        .then((m) =>
-          m?.models.includes(id)
-            ? new GLTFLoader().loadAsync(new URL(`${id}/${id}.gltf`, m.base).href).catch(() => fromPolyHaven(id))
-            : fromPolyHaven(id),
-        )
-        .then((gltf) => gltf.scene),
+      (repo ? fromRepo(repo).catch((e) => (console.warn('scan', id, 'not in the repo', e), fromCopy())) : fromCopy()).then((gltf) => gltf.scene),
     );
   return models.get(id);
 }

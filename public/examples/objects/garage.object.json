@@ -1,0 +1,376 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Garage",
+ "description": "The garage of models/garage.js baked as an object: walls and roof, its up-and-over door on a pivot at its head.",
+ "objects": [
+  {
+   "id": "example-garage",
+   "name": "Garage",
+   "tags": [
+    "garage",
+    "building",
+    "rigged"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 5920,
+     "url": "library/objects/example-garage/object.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.19
+   },
+   "parts": [
+    {
+     "name": "object / Garage",
+     "color": "#dad8d4",
+     "material": "concrete",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Door",
+     "color": "#c4c7cb",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 30000,
+   "shape": {
+    "min": [
+     -3.0999999046325684,
+     0,
+     -1.7000000476837158
+    ],
+    "max": [
+     3.0999999046325684,
+     2.799999952316284,
+     1.7000000476837158
+    ],
+    "size": [
+     6.199999809265137,
+     2.799999928474426,
+     3.4000000953674316
+    ],
+    "cell": 0.19,
+    "origin": [
+     -3.1350000000000002,
+     -0.025000023841857955,
+     -1.71
+    ],
+    "n": [
+     33,
+     15,
+     18
+    ],
+    "cells": "4AcBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAEYBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQACAgIBHQAEAR0ABAEdAKIIAQ==",
+    "count": 3632,
+    "hull": [
+     [
+      0,
+      1,
+      0,
+      2.8
+     ],
+     [
+      0,
+      -0.03843,
+      0.99926,
+      1.59882
+     ],
+     [
+      0,
+      0,
+      1,
+      1.7
+     ],
+     [
+      -1,
+      0,
+      0,
+      3.1
+     ],
+     [
+      -0.99926,
+      -0.03843,
+      0,
+      2.99778
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0,
+      -0.03843,
+      -0.99926,
+      1.59882
+     ],
+     [
+      0,
+      0,
+      -1,
+      1.7
+     ],
+     [
+      1,
+      0,
+      0,
+      3.1
+     ],
+     [
+      0.99926,
+      -0.03843,
+      0,
+      2.99778
+     ]
+    ],
+    "tris": 72
+   },
+   "thumb": null,
+   "category": "From the code: buildings and props",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "rig": {
+    "kind": "pivots",
+    "like": "other",
+    "forward": "+z",
+    "yaw": 0,
+    "scale": 1,
+    "height": 2.8,
+    "length": 6.2,
+    "width": 3.4,
+    "body": [
+     0,
+     1.4,
+     0
+    ],
+    "pivots": [
+     {
+      "name": "door",
+      "label": "Door",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       2.9,
+       2.05,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": 0,
+      "max": 1.5,
+      "parts": [
+       "Door"
+      ]
+     }
+    ]
+   },
+   "kind": "building",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Garage",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Door",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "other",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 2.8,
+     "length": 6.2,
+     "width": 3.4,
+     "body": [
+      0,
+      1.4,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "door",
+       "label": "Door",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        2.9,
+        2.05,
+        0
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": 0,
+       "max": 1.5,
+       "parts": [
+        "Door"
+       ]
+      }
+     ]
+    }
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-garage",
+     "name": "Garage",
+     "shape": "box",
+     "center": [
+      0,
+      1.4,
+      0
+     ],
+     "size": [
+      6.2,
+      2.8,
+      3.4
+     ],
+     "multiplier": 1,
+     "hp": 3000,
+     "effect": "none",
+     "linkedPart": "Garage"
+    },
+    {
+     "id": "zone-door",
+     "name": "Door",
+     "shape": "box",
+     "center": [
+      2.9,
+      1.025,
+      0
+     ],
+     "size": [
+      0.2,
+      2.05,
+      2.8
+     ],
+     "multiplier": 1.2,
+     "hp": 1500,
+     "effect": "none",
+     "linkedPart": "Door"
+    }
+   ],
+   "pieces": [
+    {
+     "id": "piece-garage",
+     "name": "Garage",
+     "regions": [
+      0
+     ],
+     "material": "concrete",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-door",
+     "name": "Door",
+     "regions": [
+      1
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

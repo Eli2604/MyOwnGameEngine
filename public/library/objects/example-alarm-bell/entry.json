@@ -1,0 +1,928 @@
+{
+ "id": "example-alarm-bell",
+ "name": "Alarm (bell)",
+ "tags": [
+  "alarm",
+  "bell",
+  "prop",
+  "security"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 10548
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Bell",
+   "color": "#c9a24a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bell 2",
+   "color": "#b8221a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bell 3",
+   "color": "#661010",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 15,
+ "shape": {
+  "min": [
+   -0.15000000596046448,
+   0,
+   -0.17499999701976776
+  ],
+  "max": [
+   0.15000000596046448,
+   0.4200000762939453,
+   0.17499999701976776
+  ],
+  "size": [
+   0.30000001192092896,
+   0.4200000762939453,
+   0.3499999940395355
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.155,
+   -0.00499996185302734,
+   -0.17500000000000002
+  ],
+  "n": [
+   31,
+   43,
+   35
+  ],
+  "cells": "wQcC9AIAwQcC9AIAwQcC9AIAwQcCDAAHAxgABwMYAAcDGQAFAxoABQMaAAUDGwAEAxsAAwMcAAMDHAADAx0AAQMeAAEDDwDBBwIKAAsDFAALAxQACwMVAAkDFgAJAxYACQMWAAkDFgAJAxYACQMWAAkDFgAJAxYACQMLAMEHAgkADQMSAA0DEgANAxMACwMUAAsDFAALAxQACwMUAAsDFAALAxQACwMUAAsDFAALAwoAwQcCCAAPAxAADwMQAA8DEQANAxIADQMSAA0DEgANAxIADQMSAA0DEgANAxIADQMSAA0DCQDBBwIIAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DEAAPAxEADQMSAA0DEgANAxIADQMJAMEHAggADwMQAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DEQANAwkAwQcCBwARAw4AEQMPAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DCADBBwIHABEDDgARAw4AEQMOABEDDgARAw8AEAMPAA8DEAAPAxAADwMQAA8DEAAPAxAADwMIAMEHAgcAEQMOABEDDgARAw4AEQMOABEDDgARAw8ADwMQAA8DEAAPAxAADwMQAA8DEAAPAwgAwQcCBwARAw4AEQMPAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DCADBBwIIAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DEAAPAxEADQMJAMEHAggADwMQAA8DEAAPAxAADwMQAA8DEAAPAxAADwMQAA8DEQANAxIADQMSAA0DEgANAwkAwQcCCAAPAxAADwMQAA8DEQANAxIADQMSAA0DEgANAxIADQMSAA0DEgANAxIADQMSAA0DCQDBBwIJAA0DEgANAxIADQMTAAsDFAALAxQACwMUAAsDFAALAxQACwMUAAsDFAALAxQACwMKAMEHAgoACwMUAAsDFAALAxUACQMWAAkDFgAJAxYACQMWAAkDFgAJAxYACQMWAAkDFgAJAwsAwQcCDAAHAxgABwMYAAcDGQAFAxoABQMaAAUDGgAEAxwAAwMcAAMDHAADAx0AAQMeAAEDDwDBBwL0AgDBBwL0AgDBBwL0AgBLAgUBFgIFAQMCBQERAgIBCwICAQ8CAgENAgIBDQIBARECAQELAgEBEwIBAQkCAgETAgIBBwICARUCAgEGAgEBFwIBAQYCAQEXAgEBBgIBARcCAQEFAgIBFwICAQQCAQEZAgEBBAIBARkCAQEEAgEBGQIBAQQCAgEXAgIBBQIBARcCAQEGAgEBFwIBAQYCAQEXAgEBBgICARUCAgEHAgIBEwICAQkCAQETAgEBCwIBARECAQENAgIBDQICAQ8CAgELAgIBEQIFAQMCBQEWAgUBSwK/AwAFARcACwESAA8BDwARAQ0AEwELABUBCQAXAQgAFwEHABkBBgAZAQYAGQEFABsBBAAbAQQAGwEEABsBBAAbAQUAGQEGABkBBgAZAQcAFwEIABcBCQAVAQsAEwENABEBDwAPARIACwEXAAUBiwQAAwEYAAsBEgAPAQ8AEQENABMBCwAVAQkAFwEIABcBBwAZAQYAGQEGABkBBgAZAQUAGwEEABsBBAAbAQUAGQEGABkBBgAZAQYAGQEHABcBCAAXAQkAFQELABMBDQARAQ8ADwESAAsBGAADAY0EAAEBGQALARMADQEQABEBDQATAQsAFQEKABUBCQAXAQcAGQEGABkBBgAZAQYAGQEGABkBBQAbAQUAGQEGABkBBgAZAQYAGQEGABkBBwAXAQkAFQEKABUBCwATAQ0AEQEQAA0BEwALARkAAQGpBAAJARQADQERAA8BDgATAQwAEwELABUBCQAXAQgAFwEHABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEHABcBCAAXAQkAFQELABMBDAATAQ4ADwERAA0BFAAJAcYEAAUBFwALARIADwEPABEBDQATAQsAFQEKABUBCQAXAQgAFwEIABcBBwAZAQYAGQEGABkBBgAZAQYAGQEHABcBCAAXAQgAFwEJABUBCgAVAQsAEwENABEBDwAPARIACwEXAAUB5QQACQEUAA0BEQAPAQ8AEQENABMBCwAVAQoAFQEJABcBCAAXAQgAFwEIABcBCAAXAQgAFwEIABcBCAAXAQgAFwEJABUBCgAVAQsAEwENABEBDwAPAREADQEUAAkBhAUABQEXAAsBEwANARAAEQEOABEBDQATAQsAFQEKABUBCgAVAQkAFwEIABcBCAAXAQgAFwEIABcBCQAVAQoAFQEKABUBCwATAQ0AEQEOABEBEAANARMACwEXAAUBpAUABwEWAAsBEwAOAQ8AEAEPABEBDQATAQwAEwELABUBCgAVAQoAFQEKABUBCgAVAQoAFQEKABUBCwATAQwAEwENABEBDwAQAQ8ADgETAAsBFgAHAeEFAAcBFgALARMADQERAA8BDwARAQ4AEQENABMBDAATAQwAEwEMABMBDAATAQwAEwEMABMBDQARAQ4AEQEPAA8BEQANARMACwEWAAcBnwYABwEXAAkBFAANARIADQERAA8BDwARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ8ADwERAA0BEgANARQACQEXAAcB4AYAAQEbAAcBFgALARQACwETAA0BEgANARIADQERAA8BEQANARIADQESAA0BEwALARQACwEWAAcBGwABAb4HAAUBGAAJARYACQEVAAsBFAALARQACwEUAAsBFAALARUACQEWAAkBGAAFAbcFAA==",
+  "count": 29076,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.15
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.175
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.15
+   ],
+   [
+    0.83205,
+    0.5547,
+    0,
+    0.29122
+   ],
+   [
+    0,
+    1,
+    0,
+    0.42
+   ],
+   [
+    0,
+    0.31623,
+    -0.94868,
+    0.26089
+   ],
+   [
+    0.86493,
+    0,
+    0.50189,
+    0.15232
+   ],
+   [
+    0.08913,
+    -0.76993,
+    0.63187,
+    0.0418
+   ],
+   [
+    -0.08913,
+    -0.76993,
+    0.63187,
+    0.0418
+   ],
+   [
+    0,
+    -0.86493,
+    0.50189,
+    0.02258
+   ],
+   [
+    0.50791,
+    0.69574,
+    0.50791,
+    0.30776
+   ],
+   [
+    0.7247,
+    0.66114,
+    0.19418,
+    0.31578
+   ],
+   [
+    0.20816,
+    0.59427,
+    0.77686,
+    0.25348
+   ],
+   [
+    -0.83205,
+    0.5547,
+    0,
+    0.29122
+   ],
+   [
+    0.21745,
+    0.54233,
+    -0.81154,
+    0.33734
+   ],
+   [
+    0.29958,
+    -0.56125,
+    0.77152,
+    0.07966
+   ],
+   [
+    0.1252,
+    -0.6294,
+    0.76693,
+    0.06846
+   ],
+   [
+    0.14229,
+    -0.71534,
+    0.68413,
+    0.05213
+   ],
+   [
+    -0.12519,
+    -0.6294,
+    0.76693,
+    0.06846
+   ],
+   [
+    0.12519,
+    -0.6294,
+    0.76693,
+    0.06846
+   ],
+   [
+    -0.1252,
+    -0.6294,
+    0.76693,
+    0.06846
+   ],
+   [
+    -0.29958,
+    -0.56125,
+    0.77152,
+    0.07966
+   ],
+   [
+    -0.14229,
+    -0.71534,
+    0.68413,
+    0.05213
+   ],
+   [
+    0.23234,
+    0.59038,
+    0.77296,
+    0.25271
+   ],
+   [
+    0.29959,
+    0.56124,
+    0.77153,
+    0.24803
+   ],
+   [
+    0.28046,
+    0.58266,
+    0.76279,
+    0.25119
+   ],
+   [
+    -0.21745,
+    0.54233,
+    -0.81154,
+    0.33734
+   ],
+   [
+    0.50791,
+    0.69574,
+    -0.50791,
+    0.37379
+   ],
+   [
+    0.7247,
+    0.66114,
+    -0.19418,
+    0.34103
+   ],
+   [
+    0.56125,
+    0.29959,
+    0.77152,
+    0.20878
+   ],
+   [
+    0.51451,
+    0.34379,
+    0.78555,
+    0.21566
+   ],
+   [
+    0.34379,
+    0.51451,
+    0.78555,
+    0.24127
+   ],
+   [
+    0.76993,
+    0.08913,
+    0.63187,
+    0.17066
+   ],
+   [
+    0.71534,
+    0.14229,
+    0.68413,
+    0.18077
+   ],
+   [
+    0.71534,
+    -0.14229,
+    0.68413,
+    0.13809
+   ],
+   [
+    0.76993,
+    -0.08913,
+    0.63187,
+    0.14392
+   ],
+   [
+    0.11839,
+    0.59516,
+    0.79484,
+    0.25394
+   ],
+   [
+    0.09336,
+    0.46934,
+    0.87807,
+    0.23872
+   ],
+   [
+    -0.6294,
+    -0.1252,
+    0.76693,
+    0.14409
+   ],
+   [
+    -0.71534,
+    -0.14229,
+    0.68413,
+    0.13809
+   ],
+   [
+    -0.56125,
+    -0.29959,
+    0.77152,
+    0.11891
+   ],
+   [
+    -0.86493,
+    0,
+    0.50189,
+    0.15232
+   ],
+   [
+    -0.76993,
+    -0.08913,
+    0.63187,
+    0.14392
+   ],
+   [
+    -0.76993,
+    0.08913,
+    0.63187,
+    0.17066
+   ],
+   [
+    -0.50791,
+    0.69574,
+    0.50791,
+    0.30776
+   ],
+   [
+    -0.7247,
+    0.66114,
+    0.19418,
+    0.31578
+   ],
+   [
+    -0.50791,
+    0.69574,
+    -0.50791,
+    0.37379
+   ],
+   [
+    -0.7247,
+    0.66114,
+    -0.19418,
+    0.34103
+   ],
+   [
+    0.39789,
+    0.26586,
+    0.87807,
+    0.2082
+   ],
+   [
+    0.26586,
+    0.39789,
+    0.87807,
+    0.22801
+   ],
+   [
+    -0.34379,
+    0.51451,
+    0.78555,
+    0.24127
+   ],
+   [
+    -0.26586,
+    0.39789,
+    0.87807,
+    0.22801
+   ],
+   [
+    -0.11839,
+    0.59516,
+    0.79484,
+    0.25394
+   ],
+   [
+    -0.20816,
+    0.59427,
+    0.77686,
+    0.25348
+   ],
+   [
+    -0.51451,
+    0.34379,
+    0.78555,
+    0.21566
+   ],
+   [
+    -0.39789,
+    0.26586,
+    0.87807,
+    0.2082
+   ],
+   [
+    0.09336,
+    -0.46934,
+    0.87807,
+    0.09792
+   ],
+   [
+    0.26586,
+    -0.39789,
+    0.87807,
+    0.10864
+   ],
+   [
+    0.6294,
+    0.1252,
+    0.76693,
+    0.18165
+   ],
+   [
+    0.6294,
+    -0.1252,
+    0.76693,
+    0.14409
+   ],
+   [
+    0.56125,
+    -0.29959,
+    0.77152,
+    0.11891
+   ],
+   [
+    0.16416,
+    0.24568,
+    0.95535,
+    0.209
+   ],
+   [
+    0.09335,
+    0.46933,
+    0.87807,
+    0.23872
+   ],
+   [
+    -0.29959,
+    0.56124,
+    0.77153,
+    0.24803
+   ],
+   [
+    -0.23234,
+    0.59038,
+    0.77296,
+    0.25271
+   ],
+   [
+    -0.28046,
+    0.58266,
+    0.76279,
+    0.25119
+   ],
+   [
+    -0.6294,
+    0.1252,
+    0.76693,
+    0.18165
+   ],
+   [
+    -0.56125,
+    0.29959,
+    0.77152,
+    0.20878
+   ],
+   [
+    -0.71534,
+    0.14229,
+    0.68413,
+    0.18077
+   ],
+   [
+    0.16416,
+    -0.24568,
+    0.95535,
+    0.1353
+   ],
+   [
+    0.46934,
+    0.09336,
+    0.87807,
+    0.18233
+   ],
+   [
+    0.34379,
+    -0.51451,
+    0.78555,
+    0.08692
+   ],
+   [
+    0.51451,
+    -0.34379,
+    0.78555,
+    0.11253
+   ],
+   [
+    0.39789,
+    -0.26586,
+    0.87807,
+    0.12844
+   ],
+   [
+    -0.46934,
+    -0.09336,
+    0.87807,
+    0.15432
+   ],
+   [
+    -0.24568,
+    0.16416,
+    0.95535,
+    0.19677
+   ],
+   [
+    0.05764,
+    0.2898,
+    0.95535,
+    0.21562
+   ],
+   [
+    -0.16416,
+    0.24568,
+    0.95535,
+    0.209
+   ],
+   [
+    -0.05764,
+    0.2898,
+    0.95535,
+    0.21562
+   ],
+   [
+    -0.09335,
+    0.46933,
+    0.87807,
+    0.23872
+   ],
+   [
+    -0.09336,
+    0.46934,
+    0.87807,
+    0.23872
+   ],
+   [
+    0.08308,
+    -0.05551,
+    0.995,
+    0.1658
+   ],
+   [
+    0.05551,
+    0.08308,
+    0.995,
+    0.18659
+   ],
+   [
+    -0.05551,
+    0.08308,
+    0.995,
+    0.18659
+   ],
+   [
+    0.24568,
+    0.16416,
+    0.95535,
+    0.19677
+   ],
+   [
+    0.46934,
+    -0.09336,
+    0.87807,
+    0.15432
+   ],
+   [
+    0.24568,
+    -0.16416,
+    0.95535,
+    0.14753
+   ],
+   [
+    -0.51451,
+    -0.34379,
+    0.78555,
+    0.11253
+   ],
+   [
+    -0.34379,
+    -0.51451,
+    0.78555,
+    0.08692
+   ],
+   [
+    -0.2898,
+    -0.05764,
+    0.95535,
+    0.1635
+   ],
+   [
+    -0.2898,
+    0.05765,
+    0.95535,
+    0.1808
+   ],
+   [
+    -0.46934,
+    0.09336,
+    0.87807,
+    0.18233
+   ],
+   [
+    -0.098,
+    0.01949,
+    0.995,
+    0.17705
+   ],
+   [
+    -0.08308,
+    0.05551,
+    0.995,
+    0.18245
+   ],
+   [
+    -0.01949,
+    0.098,
+    0.995,
+    0.18882
+   ],
+   [
+    0.01949,
+    0.098,
+    0.995,
+    0.18882
+   ],
+   [
+    0.2898,
+    0.05765,
+    0.95535,
+    0.1808
+   ],
+   [
+    0.098,
+    -0.01949,
+    0.995,
+    0.1712
+   ],
+   [
+    0.2898,
+    -0.05764,
+    0.95535,
+    0.1635
+   ],
+   [
+    0.05551,
+    -0.08308,
+    0.995,
+    0.16166
+   ],
+   [
+    0.09335,
+    -0.46934,
+    0.87807,
+    0.09792
+   ],
+   [
+    0.05764,
+    -0.2898,
+    0.95535,
+    0.12868
+   ],
+   [
+    -0.05551,
+    -0.08308,
+    0.995,
+    0.16166
+   ],
+   [
+    0.08308,
+    0.05551,
+    0.995,
+    0.18245
+   ],
+   [
+    0.098,
+    0.01949,
+    0.995,
+    0.17705
+   ],
+   [
+    -0.05764,
+    -0.2898,
+    0.95535,
+    0.12868
+   ],
+   [
+    0.01949,
+    -0.098,
+    0.995,
+    0.15942
+   ],
+   [
+    -0.01949,
+    -0.098,
+    0.995,
+    0.15942
+   ],
+   [
+    -0.24568,
+    -0.16416,
+    0.95535,
+    0.14753
+   ],
+   [
+    -0.08308,
+    -0.05551,
+    0.995,
+    0.1658
+   ],
+   [
+    -0.098,
+    -0.01949,
+    0.995,
+    0.1712
+   ],
+   [
+    -0.26586,
+    -0.39789,
+    0.87807,
+    0.10864
+   ],
+   [
+    -0.39789,
+    -0.26586,
+    0.87807,
+    0.12844
+   ],
+   [
+    -0.16416,
+    -0.24568,
+    0.95535,
+    0.1353
+   ],
+   [
+    -0.09336,
+    -0.46934,
+    0.87807,
+    0.09792
+   ],
+   [
+    -0.09335,
+    -0.46934,
+    0.87807,
+    0.09792
+   ]
+  ],
+  "tris": 300
+ },
+ "thumb": null,
+ "category": "From the code: props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "kind": "thing",
+ "motion": {
+  "parts": [
+   {
+    "name": "Bell",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bell 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bell 3",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-bell",
+   "name": "Bell",
+   "shape": "box",
+   "center": [
+    0,
+    0.21,
+    0
+   ],
+   "size": [
+    0.3,
+    0.42,
+    0.35
+   ],
+   "multiplier": 1,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Bell"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-bell",
+   "name": "Bell",
+   "regions": [
+    0,
+    1,
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T11:52:10.199Z"
+}

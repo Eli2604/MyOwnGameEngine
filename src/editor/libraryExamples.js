@@ -7,7 +7,10 @@
  *             and the rescue team's people (scenes/rescueTeam.js: Lena, Tom, Ines, Ravi, Kaya, Jonas)
  *   groups    the presets (ai/groups.js GROUP_PRESETS), the rescue team and the ships' crews
  *             (src/ship/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
- *   objects   designed objects (objects/examples.js: a crate, a drum, a cone, a ball, a pot cut by a boolean)
+ *   objects   designed objects (objects/examples.js: a crate, a drum, a cone, a ball, a pot cut by a boolean,
+ *             the kit, the movie's, the code-built ones): each file's mesh a reference to the project's
+ *             library (public/library/objects/<id>/object.glb, scripts/codeObjects.mjs writes it), not
+ *             inside (editor/libraryFiles.js referenceFiles): the mesh is kept once
  *   stories   story/examples.js (the castle gate, the riots: their ids stable, as the Story seeds them)
  *
  * itemExamples() → { [kind]: { files: Map(name → text), index: text } }. Node only (no DOM; three.js
@@ -17,7 +20,7 @@ import { AGENT_PRESETS, normalizeAgent } from '../ai/agents.js';
 import { GROUP_PRESETS, normalizeGroup } from '../ai/groups.js';
 import { exampleStories, stableStory } from '../story/examples.js';
 export { stableStory };
-import { toItemFile, itemFileText, itemThumbnail, itemSummary, itemCategory, depsOf, objectRecord, ITEM_KINDS, KIND_DIRS, KIND_INDEX_FORMAT, KIND_NAMES } from './libraryFiles.js';
+import { toItemFile, itemFileText, itemThumbnail, itemSummary, itemCategory, depsOf, objectRecord, referenceFiles, ITEM_KINDS, KIND_DIRS, KIND_INDEX_FORMAT, KIND_NAMES } from './libraryFiles.js';
 
 const slug = (s) =>
   String(s)
@@ -63,7 +66,7 @@ export async function itemExampleList() {
   const { exampleObjects } = await import('../objects/examples.js');
   const store = new ModelStore();
   const objects = [];
-  for (const x of await exampleObjects(store)) objects.push({ item: objectRecord(x.entry, await store.files(x.id)), category: itemCategory('object', x.entry), notes: x.notes });
+  for (const x of await exampleObjects(store)) objects.push({ item: referenceFiles(objectRecord(x.entry, await store.files(x.id))), category: itemCategory('object', x.entry), notes: x.notes });
   const out = { agent: agents, group: groups, object: objects, story: stories };
   for (const k of KIND_NAMES)
     for (const e of out[k]) {

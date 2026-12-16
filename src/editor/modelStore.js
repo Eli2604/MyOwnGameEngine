@@ -7,6 +7,12 @@
  * Importing reads the files (models/meshTools.js), makes an entry of them (its parts' materials
  * guessed, its shape), keeps both and makes the entry known to the world (registerEntries).
  * The whole library goes out as one JSON file with its files inside (base64) and comes back in.
+ *
+ * Lazy files (ENG: the project's library): an entry can be kept before its files. A remote source
+ * (setRemote: objects/projectLibrary.js projectSource, the project's public/library/objects/) gives the
+ * files of its ids; files() is the one place they are fetched: when an entry's files are asked for
+ * and not kept here, they are fetched from it, kept (so asked once per browser), and requests for the
+ * same files at the same time share one fetch.
  */
 import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson } from '../models/modelLibrary.js';
 import { parseModel, entryFromModel, computeShape, meshParts } from '../models/meshTools.js';
@@ -52,6 +58,12 @@ const u8 = async (d) => (d instanceof Uint8Array ? d : d instanceof ArrayBuffer 
 export class ModelStore {
   constructor(backend = memoryBackend()) {
     this.db = backend;
+    this.remote = null;
+    this.fetching = new Map();
+  }
+  /** Where files not kept here come from: { has(id), files(id, names) → Promise<[{ name, data }]> } (null: nowhere). */
+  setRemote(source) {
+    this.remote = source ?? null;
   }
 
   /** Every entry kept (by name). */
@@ -68,13 +80,20 @@ export class ModelStore {
     const e = await this.db.get('entries', id);
     return e ? normalizeEntry(e) : null;
   }
-  /** Keep an entry (new, or changed in the object editor) and make it known to the world. */
-  async save(entry) {
+  /**
+   * Keep an entry (new, or changed in the object editor) and make it known to the world ({ register: false }:
+   * kept only, made known later with register: the project library's many at once, one rebuild of the scene).
+   */
+  async save(entry, { register = true } = {}) {
     const e = normalizeEntry(entry);
     // (what is kept: no decoded cells)
     await this.db.put('entries', e.id, JSON.parse(JSON.stringify(e)));
-    registerEntries([e]);
+    if (register) registerEntries([e]);
     return e;
+  }
+  /** Entries made known to the world at once (those saved with { register: false }). */
+  register(entries) {
+    if (entries?.length) registerEntries(entries);
   }
   async remove(id) {
     const e = await this.db.get('entries', id);
@@ -85,15 +104,46 @@ export class ModelStore {
   async putFiles(id, files) {
     for (const f of files) await this.db.put('files', `${id}/${f.name}`, await u8(f.data));
   }
-  /** An entry's original files: [{ name, data: Uint8Array }] (those kept). */
+  /** Its files dropped, its entry kept (a newer entry came: its files fetched again when needed). */
+  async dropFiles(id) {
+    const e = await this.db.get('entries', id);
+    for (const f of e?.files ?? []) await this.db.del('files', `${id}/${f.name}`);
+  }
+  /**
+   * An entry's original files: [{ name, data: Uint8Array }] (those kept; those not kept here fetched from
+   * the remote source when it has the entry, then kept).
+   */
   async files(id) {
     const e = await this.db.get('entries', id);
-    const out = [];
+    const got = new Map();
+    const missing = [];
     for (const f of e?.files ?? []) {
       const data = await this.db.get('files', `${id}/${f.name}`);
-      if (data) out.push({ name: f.name, data: await u8(data) });
+      if (data) got.set(f.name, await u8(data));
+      else missing.push(f.name);
     }
-    return out;
+    if (missing.length && this.remote?.has(id)) for (const f of await this.fetchFiles(id, missing)) got.set(f.name, f.data);
+    return (e?.files ?? []).filter((f) => got.has(f.name)).map((f) => ({ name: f.name, data: got.get(f.name) }));
+  }
+  /** Files of an entry fetched from the remote source and kept; the same request at the same time shared. → [{ name, data }] ([] when it fails: said). */
+  fetchFiles(id, names) {
+    const key = `${id}\n${names.join('\n')}`;
+    if (!this.fetching.has(key)) {
+      const p = (async () => {
+        let files;
+        try {
+          files = await this.remote.files(id, names);
+        } catch (err) {
+          console.warn(`the files of ${id} could not be fetched`, err);
+          return [];
+        }
+        // (kept for the next time; a full browser store still gives them this once)
+        await this.putFiles(id, files).catch((err) => console.warn(`the files of ${id} are not kept`, err));
+        return files.map((f) => ({ name: f.name, data: f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data) }));
+      })().finally(() => this.fetching.delete(key));
+      this.fetching.set(key, p);
+    }
+    return this.fetching.get(key);
   }
   /** Its model read from its files (an Object3D), or null without them. file: one of its files (a LOD level). */
   async model(id, file = null) {

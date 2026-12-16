@@ -7,7 +7,7 @@
  * (the agents, groups, stories, clips, the archetypes' adjustments, and the objects they bring:
  * assistantApi.js's 'items' library).
  */
-import { readItemFile, applyImport, ITEM_KINDS, nameOf, objectRecord } from './libraryFiles.js';
+import { readItemFile, applyImport, ITEM_KINDS, nameOf, objectRecord, resolveItemFiles, hasFileRefs } from './libraryFiles.js';
 import { LibraryFileMenu } from './libraryFileMenu.js';
 
 const words = (q) => String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -96,6 +96,11 @@ export const libraryFileMethods = {
 async function importPlan(api, a, T, label) {
   if (!T.text) throw new Error(a.id ? `No ${a.kind} example "${a.id}" (listExamples lists them).` : 'No file given (json).');
   const R = readItemFile(T.text, { want: a.kind ?? null });
+  // (an example's meshes kept in the project library: fetched in, as the File menu does)
+  if (hasFileRefs(R)) {
+    const LF = filesOf(api);
+    await resolveItemFiles(R, LF.loadFile ? { load: LF.loadFile } : {});
+  }
   const A = applyImport(R, { ...T.lib, objects: T.entries }, a.onClash ?? {});
   for (const k of ['agents', 'groups', 'stories', 'clips', 'animSets']) if (A[k]) T.lib[k] = A[k];
   for (const id of A.objects.remove) delete T.lib.objects[id];

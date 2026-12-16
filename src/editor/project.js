@@ -24,10 +24,12 @@
  *     "showcase": "crag"             its card in showcase.html (an example's)
  *   }
  *
- * The examples are such projects, in public/examples/<id>/ (one per built-in scene, made from the
- * code by scripts/scenes.mjs export), listed in public/examples/index.json (what the Open dialog shows
- * without reading every folder: titles, descriptions, categories as the showcase groups them,
- * thumbnails). ?scene=<id> and ?project=<id> open one (findExample).
+ * The examples are such projects, in public/examples/scenes/<id>/ (one per built-in scene, made from the
+ * code by scripts/scenes.mjs export), listed in public/examples/scenes/index.json (what the Open dialog
+ * shows without reading every folder: titles, descriptions, categories as the showcase groups them,
+ * thumbnails, each relative to scenes/). ?scene=<id> and ?project=<id> open one (findExample). They were
+ * at public/examples/<id>/ before: a link or a copy still there is read from the old place when the new
+ * one has nothing (exampleUrls, movedExampleUrl).
  *
  * No DOM, no three.js (the tests and scripts/scenes.mjs use it in node).
  */
@@ -37,7 +39,11 @@ export const PROJECT_FORMAT = 'fireSim.project';
 export const PROJECT_VERSION = 1;
 export const PROJECT_FILE = 'project.json';
 export const EXAMPLES_FORMAT = 'fireSim.examples';
+/** The examples' folder (served from public/): the kinds' folders in it (agents/, groups/, objects/, rigs/, stories/), and scenes/. */
 export const EXAMPLES_DIR = 'examples/';
+/** The example projects' folder (one folder each) and their index.json. */
+export const SCENES_DIR = `${EXAMPLES_DIR}scenes/`;
+const KIND_FOLDERS = ['agents', 'groups', 'objects', 'rigs', 'stories', 'scenes'];
 export const LIBRARY_FILE = 'library.json';
 export const MODELS_FILE = 'models.json';
 export const OTHER = 'Other examples';
@@ -109,7 +115,7 @@ export const sceneIdOf = (name) => String(name ?? '').split('/').pop().replace(/
 
 /* ------------------------------------------------------------------ the examples' list */
 
-/** The examples' index read (public/examples/index.json): → { categories, projects }. */
+/** The examples' index read (public/examples/scenes/index.json): → { categories, projects }. */
 export function readExamplesIndex(json) {
   const d = typeof json === 'string' ? JSON.parse(json) : json;
   if (d?.format !== EXAMPLES_FORMAT || !Array.isArray(d.projects)) throw new Error('Not the examples index');
@@ -129,8 +135,19 @@ export function findExample(index, id) {
   return { project: p, scene: scene ?? p.scene };
 }
 
-/** The address of an example's file (its folder under public/examples/). */
-export const exampleUrl = (projectId, file) => `${EXAMPLES_DIR}${encodeURIComponent(projectId)}/${file.split('/').map(encodeURIComponent).join('/')}`;
+/** The address of an example's file (its folder under public/examples/scenes/). */
+export const exampleUrl = (projectId, file, dir = SCENES_DIR) => `${dir}${encodeURIComponent(projectId)}/${file.split('/').map(encodeURIComponent).join('/')}`;
+/** Where an example's file is looked for: its folder under scenes/, then where the examples were before (public/examples/<id>/). */
+export const exampleUrls = (projectId, file) => [exampleUrl(projectId, file), exampleUrl(projectId, file, EXAMPLES_DIR)];
+/**
+ * An address of the old layout (…examples/<id>/<file>, …examples/index.json) as it is now (…examples/scenes/…);
+ * null when it is not one (already under scenes/, a kind's folder, or not an example's).
+ */
+export function movedExampleUrl(url) {
+  const m = /^(.*?(?:^|\/))examples\/([^/?#]+)(\/.*)?$/.exec(String(url ?? ''));
+  if (!m || KIND_FOLDERS.includes(m[2]) || (!m[3] && m[2] !== 'index.json')) return null;
+  return `${m[1]}examples/scenes/${m[2]}${m[3] ?? ''}`;
+}
 
 /** The examples the Open dialog shows: by category ('' or null: all) and search words (every word, anywhere in its title, description, category, id). */
 export function filterExamples(list, { query = '', category = null } = {}) {

@@ -20,7 +20,7 @@ const { rigTargetForEntry, rigListLabel } = await import('../src/rig/objects.js'
 const { standsIn, standInKey, clipMotion, skillRows } = await import('../src/rig/standIn.js');
 const { animationGroups } = await import('../src/editor/animations.js');
 const { sectionsFor } = await import('../src/rig/agentPanel.js');
-const { readItemFile, objectOfRecord } = await import('../src/editor/libraryFiles.js');
+const { readItemFile, objectOfRecord, resolveItemFiles } = await import('../src/editor/libraryFiles.js');
 const { frigateLayout } = await import('../src/ship/frigateLayout.js');
 
 const K = krakenMesh();
@@ -261,11 +261,14 @@ test('in the Rig: a rigged octopus or ship opens on its own stand-in, with its m
 test('the example files: the kraken, the frigate and the pirate under the movie’s heading, rigged, read back whole', async () => {
   const index = JSON.parse(await readFile(new URL('../public/examples/objects/index.json', import.meta.url), 'utf8'));
   const movie = index.items.filter((x) => x.category === 'From the intro movie (rigged)');
-  assert.deepEqual(movie.map((x) => x.id).sort(), ['frigate', 'kraken', 'pirate-frigate']);
+  for (const id of ['frigate', 'kraken', 'pirate-frigate']) assert.ok(movie.some((x) => x.id === id), id);
   assert.ok(index.categories.includes('Designed') && index.categories.includes('From the intro movie (rigged)'));
   for (const [id, kind, more] of [['kraken', 'octopus', 'creature'], ['frigate', 'pivots', 'vehicle'], ['pirate-frigate', 'pivots', 'vehicle']]) {
     const text = await readFile(new URL(`../public/examples/objects/${id}.object.json`, import.meta.url), 'utf8');
     const R = readItemFile(text);
+    // (its mesh a reference to the project library's file: read from public/)
+    assert.ok(R.items[0].files.every((f) => !f.data && f.url.startsWith(`library/objects/example-${id}/`)), `${id}: its files referenced, not inside`);
+    await resolveItemFiles(R, { load: async (u) => new Uint8Array(await readFile(new URL(`../public/${u}`, import.meta.url))) });
     assert.equal(R.kind, 'object');
     const { entry, files } = objectOfRecord(R.items[0]);
     assert.equal(entry.rig.kind, kind, id);

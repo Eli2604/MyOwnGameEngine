@@ -66,7 +66,9 @@ export async function rigObject(store, id, o = {}) {
       const role = typeof item === 'string' ? item : item.role;
       if (!role || role === 'body') continue;
       const matching = typeof item === 'string' ? null : item.parts;
-      const pivotRole = ['rudder', 'wheel', 'capstan', 'yard', 'gaff', 'gun', 'hinge'].includes(role) ? role : role.includes('wheel') ? 'wheel' : role.includes('door') || role.includes('hatch') ? 'hinge' : 'other';
+      // (a hoist, a spreader, a lift, a piston: it slides up and down, objects/rigFit.js joint 'slide')
+      const slides = /hoist|spreader|lift|piston|slide/i.test(role);
+      const pivotRole = ['rudder', 'wheel', 'capstan', 'yard', 'gaff', 'gun', 'hinge', 'hoist'].includes(role) ? role : slides ? 'hoist' : role.includes('wheel') ? 'wheel' : role.includes('door') || role.includes('hatch') ? 'hinge' : 'other';
       const mesh = matching?.[0] ? B.find((x) => x.name?.replace(/^object \/ /, '').toLowerCase().includes(String(matching[0]).replace(/^object \/ /, '').toLowerCase())) : null;
       let at = body;
       if (mesh?.wp?.length) {
@@ -74,7 +76,8 @@ export async function rigObject(store, id, o = {}) {
         for (let i = 0; i < mesh.wp.length; i += 3) { at[0] += mesh.wp[i]; at[1] += mesh.wp[i + 1]; at[2] += mesh.wp[i + 2]; }
         at = at.map((v) => v / (mesh.wp.length / 3));
       }
-      pivots.push({ name: `${pivotRole}${k + 1}`, label: role, role: pivotRole, parent: 'body', at, axis: pivotRole === 'hinge' ? [0, 1, 0] : [0, 0, 1], min: -Math.PI, max: Math.PI, parts: matching ?? [] });
+      if (pivotRole === 'hoist') pivots.push({ name: `${pivotRole}${k + 1}`, label: role, role: pivotRole, joint: 'slide', parent: 'body', at, axis: [0, 1, 0], min: -Math.max(0, at[1] - bounds.min[1]), max: Math.max(0, bounds.max[1] - at[1]), parts: matching ?? [] });
+      else pivots.push({ name: `${pivotRole}${k + 1}`, label: role, role: pivotRole, parent: 'body', at, axis: pivotRole === 'hinge' ? [0, 1, 0] : [0, 0, 1], min: -Math.PI, max: Math.PI, parts: matching ?? [] });
     }
     if (!pivots.length) throw new Error('No moving parts were found. Add named regions such as wheel, door, rudder or gun, or split those parts in the outliner.');
     const rig = { kind: 'pivots', like: o.like ?? 'vehicle', forward: '+z', yaw: 0, scale: 1, height: Math.max(0.1, bounds.max[1] - bounds.min[1]), length: Math.max(0.1, bounds.max[2] - bounds.min[2]), width: Math.max(0.1, bounds.max[0] - bounds.min[0]), body, pivots };

@@ -1,0 +1,210 @@
+{
+ "id": "example-burner",
+ "name": "Gas burner",
+ "tags": [
+  "burner",
+  "gas",
+  "fire",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 2348
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / Burner",
+   "color": "#898990",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 6,
+ "shape": {
+  "min": [
+   -0.03464101627469063,
+   0,
+   -0.03999999910593033
+  ],
+  "max": [
+   0.03464101627469063,
+   0.10000000149011612,
+   0.03999999910593033
+  ],
+  "size": [
+   0.06928203254938126,
+   0.10000000223517419,
+   0.07999999821186066
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.05,
+   -0.02499999925494195,
+   -0.05
+  ],
+  "n": [
+   2,
+   3,
+   2
+  ],
+  "cells": "DAE=",
+  "count": 12,
+  "hull": [
+   [
+    0.5,
+    0,
+    0.86603,
+    0.03464
+   ],
+   [
+    0,
+    1,
+    0,
+    0.1
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.5,
+    0,
+    0.86603,
+    0.03464
+   ],
+   [
+    1,
+    0,
+    0,
+    0.03464
+   ],
+   [
+    0.5,
+    0,
+    -0.86603,
+    0.03464
+   ],
+   [
+    -0.5,
+    0,
+    -0.86603,
+    0.03464
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.03464
+   ]
+  ],
+  "tris": 24
+ },
+ "thumb": null,
+ "category": "From the code: props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "kind": "thing",
+ "motion": {
+  "parts": [
+   {
+    "name": "Burner",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-burner",
+   "name": "Burner",
+   "shape": "box",
+   "center": [
+    0,
+    0.05,
+    0
+   ],
+   "size": [
+    0.069,
+    0.1,
+    0.08
+   ],
+   "multiplier": 1,
+   "hp": 30,
+   "effect": "none",
+   "linkedPart": "Burner"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-burner",
+   "name": "Burner",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T11:52:10.201Z"
+}

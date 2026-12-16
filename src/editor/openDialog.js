@@ -3,7 +3,7 @@
  * real engine's editor has it; and (PLAN3 FW) an agent, a group, an object or a story, the same
  * dialog filtered to that kind (editor/libraryFileMenu.js gives it its source).
  *
- *  - Examples: the example projects (public/examples/, editor/project.js), a card each with its
+ *  - Examples: the example projects (public/examples/scenes/, editor/project.js), a card each with its
  *    thumbnail, title and description, under the showcase's categories (a chip each, with how many),
  *    searched (every word, anywhere in its title, description, category); a card opens its project as
  *    it starts, or played as a place, walking in it, its movie, opened to edit. (A page cannot point
@@ -20,7 +20,7 @@
  */
 import { el } from '../ui/dom.js';
 import { foldHeadings } from '../ui/tree.js';
-import { filterExamples, categoriesOf, EXAMPLES_DIR } from './project.js';
+import { filterExamples, categoriesOf, EXAMPLES_DIR, SCENES_DIR } from './project.js';
 import { fail } from '../ui/dialogs.js';
 
 const START_TAG = { movie: '🎬 Film', edit: '✎ Edit', environment: '' };
@@ -30,6 +30,9 @@ function sceneDialog(files) {
   return {
     title: 'Open a project',
     noun: 'examples',
+    indexPath: 'public/examples/scenes/index.json',
+    // (its thumbnails relative to scenes/; a kind's, to examples/)
+    thumbBase: SCENES_DIR,
     examples: () => files.examplesIndex(),
     card(e, go) {
       const open = (o = {}) => go(() => files.openExample(e.id, o));
@@ -116,7 +119,7 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
       chips.append(chip(null, filterExamples(I.projects).length), ...categoriesOf(I).map((c) => chip(c.name, c.n)));
       const fill = () => {
         const list = filterExamples(I.projects, state);
-        const none = mine ? D.yoursEmpty ?? 'Nothing in your library yet.' : `No examples found (${D.indexPath ?? 'public/examples/index.json'}).`;
+        const none = mine ? D.yoursEmpty ?? 'Nothing in your library yet.' : `No examples found (${D.indexPath ?? 'public/examples/scenes/index.json'}).`;
         // (All, not searched: by category, each heading folding as it was, ui/tree.js; else the cards found)
         const grouped = !state.category && !state.query && list.length;
         grid.classList.toggle('grouped', !!grouped);
@@ -137,7 +140,7 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
 
     function card(e, mine) {
       const c = (mine ? D.yourCard ?? D.card : D.card)(e, go);
-      const img = el('img', { src: e.thumbnailUrl ?? `${EXAMPLES_DIR}${e.thumbnail}`, alt: '', loading: 'lazy', width: 160, height: 100 });
+      const img = el('img', { src: e.thumbnailUrl ?? `${D.thumbBase ?? EXAMPLES_DIR}${e.thumbnail}`, alt: '', loading: 'lazy', width: 160, height: 100 });
       return el(
         'div',
         { class: 'exCard', 'data-id': e.id, title: e.summary ?? e.title },

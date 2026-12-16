@@ -139,13 +139,13 @@ function skinMeshes(F, placed) {
   return F;
 }
 
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3();
 /** Bone ob turned by a about axis (in its parent's frame: its rest is unturned). */
 const turn = (ob, axis, a) => ob.quaternion.premultiply(_q.setFromAxisAngle(axis, a));
 
 /**
  * Its move anim at t (s) by code: an octopus's (stand, idle, swim, grab, strike) or a rig of pivots' (stand, steer,
- * brace, guns, capstan, all), looped over its len (RIG_CLIPS). F.phase: how far round one loop (a gait's stride, for
+ * brace, guns, capstan, hoist, all: a sliding pivot moves along its axis), looped over its len (RIG_CLIPS). F.phase: how far round one loop (a gait's stride, for
  * rig/beastClips.js bakeClip). Its root's lift (swimming) in its parent's units.
  */
 export function poseRigged(F, anim, t = 0) {
@@ -223,9 +223,12 @@ function posePivots(F, anim, t, len) {
     else if ((anim === 'brace' || all) && q.role === 'gaff') a = -0.7 * Math.sin(w);
     else if ((anim === 'guns' || all) && q.role === 'gun') a = 0.22 * (0.5 - 0.5 * Math.cos(all ? 3 * w : w));
     else if ((anim === 'capstan' || all) && q.role === 'capstan') a = w;
+    else if ((anim === 'hoist' || all) && (q.role === 'hoist' || q.joint === 'slide')) a = 0.5 * (q.min + q.max) + 0.5 * (q.max - q.min) * Math.sin(w);
     else if (anim !== 'stand' && (q.role === 'hinge' || q.role === 'boat' || q.role === 'other')) a = 0.5 * (q.min + q.max) + 0.5 * (q.max - q.min) * Math.sin(w);
     if (!a) continue;
     a = Math.min(q.max, Math.max(q.min, a));
-    ob.quaternion.copy(_q2.setFromAxisAngle(new THREE.Vector3(...q.axis), a));
+    // (a slide: along its axis, a metres from its rest; else turned a rad about it)
+    if (q.joint === 'slide') ob.position.copy(ob.userData.rest).addScaledVector(_v.set(...q.axis), a);
+    else ob.quaternion.copy(_q2.setFromAxisAngle(_v.set(...q.axis), a));
   }
 }

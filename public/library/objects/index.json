@@ -3,10 +3,55 @@
  "version": 1,
  "items": [
   {
+   "id": "example-ship-gun",
+   "name": "18-pounder on its carriage",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.462Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-adder",
    "name": "Adder",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.136Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-alarm-bell",
+   "name": "Alarm (bell)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.199Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-alarm-siren",
+   "name": "Alarm (siren)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.196Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-ancient-oak",
+   "name": "Ancient oak",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.130Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-apple",
+   "name": "Apple tree",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.089Z",
    "files": [
     "object.glb"
    ]
@@ -25,6 +70,24 @@
    "name": "Aspis",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.538Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-bamboo",
+   "name": "Bamboo (a clump of culms)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.148Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-banana",
+   "name": "Banana (large broad-leaved plant)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.141Z",
    "files": [
     "object.glb"
    ]
@@ -57,6 +120,15 @@
    ]
   },
   {
+   "id": "example-tree-beech",
+   "name": "Beech",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.133Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-village-hive",
    "name": "Beehive",
    "rev": 1,
@@ -70,6 +142,24 @@
    "name": "Belt with pouches",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.700Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-bicycle",
+   "name": "Bicycle",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.349Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-birch",
+   "name": "Birch",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.043Z",
    "files": [
     "object.glb"
    ]
@@ -93,12 +183,66 @@
    ]
   },
   {
+   "id": "example-boulder",
+   "name": "Boulder",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.178Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-bow",
    "name": "Bow",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.461Z",
    "files": [
     "object.glb"
+   ]
+  },
+  {
+   "id": "example-bower-anchor",
+   "name": "Bower anchor",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.469Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "scan-brass-candelabrum",
+   "name": "Brass candelabrum, seven arms (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.801Z",
+   "files": [
+    "brass_candleholder_03.glb"
+   ]
+  },
+  {
+   "id": "scan-brass-candleholder-three",
+   "name": "Brass candleholder, three candles (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.817Z",
+   "files": [
+    "brass_candleholder_02.glb"
+   ]
+  },
+  {
+   "id": "scan-brass-candlestick",
+   "name": "Brass candlestick (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.832Z",
+   "files": [
+    "brass_candleholder_01.glb"
+   ]
+  },
+  {
+   "id": "scan-brass-vase",
+   "name": "Brass vase (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.712Z",
+   "files": [
+    "brass_vase_02.glb"
    ]
   },
   {
@@ -157,6 +301,15 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "example-candle",
+   "name": "Candle",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.204Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-canoe",
    "name": "Canoe",
    "rev": 1,
@@ -170,6 +323,24 @@
    "name": "Cap",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.565Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-capstan",
+   "name": "Capstan",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.478Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-monkey-capuchin",
+   "name": "Capuchin",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.097Z",
    "files": [
     "object.glb"
    ]
@@ -256,10 +427,64 @@
    ]
   },
   {
+   "id": "example-chimpanzee",
+   "name": "Chimpanzee",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.086Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-church",
+   "name": "Church",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.407Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-city-apartments",
+   "name": "City building (apartments)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.456Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-city-shop",
+   "name": "City building (shop)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.438Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-city-house",
+   "name": "City building (town house)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.448Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-pot",
    "name": "Clay pot",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.368Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-climb-rock",
+   "name": "Climbing boulder",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.182Z",
    "files": [
     "object.glb"
    ]
@@ -292,6 +517,15 @@
    ]
   },
   {
+   "id": "example-clothesline",
+   "name": "Clothesline",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.281Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-coffee-table",
    "name": "Coffee table",
    "rev": 1,
@@ -314,6 +548,15 @@
    "name": "Cow",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.926Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-loose-crate",
+   "name": "Crate (loose)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.316Z",
    "files": [
     "object.glb"
    ]
@@ -355,10 +598,28 @@
    ]
   },
   {
+   "id": "example-curtain",
+   "name": "Curtains",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.284Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-dagger",
    "name": "Dagger",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.396Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-dead-log",
+   "name": "Dead log",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.169Z",
    "files": [
     "object.glb"
    ]
@@ -427,6 +688,24 @@
    ]
   },
   {
+   "id": "example-operator-desk",
+   "name": "Drone operator desk",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.487Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-dwarf-pine",
+   "name": "Dwarf pine",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.116Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-elephant",
    "name": "Elephant",
    "rev": 1,
@@ -440,6 +719,24 @@
    "name": "Felt hat",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.570Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-fern",
+   "name": "Fern (ground fern)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.144Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-fig",
+   "name": "Fig tree",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.102Z",
    "files": [
     "object.glb"
    ]
@@ -463,6 +760,24 @@
    ]
   },
   {
+   "id": "example-film-camera",
+   "name": "Film camera",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.264Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-fir",
+   "name": "Fir",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.081Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-mace",
    "name": "Flanged mace",
    "rev": 1,
@@ -472,10 +787,37 @@
    ]
   },
   {
+   "id": "example-flood-light-pole",
+   "name": "Flood light (pole)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.247Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-flood-light-wall",
+   "name": "Flood light (wall bracket)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.253Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-floor-lamp",
    "name": "Floor lamp",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.051Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-flower-bed",
+   "name": "Flower bed (sample)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.192Z",
    "files": [
     "object.glb"
    ]
@@ -508,6 +850,42 @@
    ]
   },
   {
+   "id": "example-garage",
+   "name": "Garage",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.367Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-garden-fountain",
+   "name": "Garden fountain",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.288Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-burner",
+   "name": "Gas burner",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.201Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-gas-cylinder",
+   "name": "Gas cylinder",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.216Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-gas-mask",
    "name": "Gas mask",
    "rev": 1,
@@ -521,6 +899,15 @@
    "name": "German shepherd",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.200Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-giant-spider",
+   "name": "Giant spider",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.057Z",
    "files": [
     "object.glb"
    ]
@@ -544,6 +931,24 @@
    ]
   },
   {
+   "id": "example-gorilla-silverback",
+   "name": "Gorilla (silverback)",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.079Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "scan-gothic-statue",
+   "name": "Gothic statue (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.783Z",
+   "files": [
+    "gothic_statue.glb"
+   ]
+  },
+  {
    "id": "example-grass-snake",
    "name": "Grass snake",
    "rev": 1,
@@ -553,10 +958,37 @@
    ]
   },
   {
+   "id": "example-grass-tufts",
+   "name": "Grass tufts",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.188Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-greenhouse",
+   "name": "Greenhouse",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.375Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-gull",
    "name": "Gull",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.956Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-gun-rest",
+   "name": "Gun rest",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.237Z",
    "files": [
     "object.glb"
    ]
@@ -611,6 +1043,24 @@
    "name": "Heater shield",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.499Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-hedge",
+   "name": "Hedge (conifer)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.156Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-hedge-privet",
+   "name": "Hedge (privet)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.163Z",
    "files": [
     "object.glb"
    ]
@@ -688,6 +1138,51 @@
    ]
   },
   {
+   "id": "example-jammer",
+   "name": "Jammer",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.491Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-sakura",
+   "name": "Japanese cherry (sakura)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.151Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-jungle-giant",
+   "name": "Jungle giant",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.137Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-juniper",
+   "name": "Juniper (shrub)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.119Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-kapok",
+   "name": "Kapok (rainforest giant)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.098Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-katana",
    "name": "Katana",
    "rev": 1,
@@ -742,6 +1237,15 @@
    ]
   },
   {
+   "id": "example-monkey-langur",
+   "name": "Langur",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.103Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-lantern",
    "name": "Lantern",
    "rev": 1,
@@ -755,6 +1259,15 @@
    "name": "Lantern post",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.453Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-larch",
+   "name": "Larch",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.113Z",
    "files": [
     "object.glb"
    ]
@@ -778,10 +1291,37 @@
    ]
   },
   {
+   "id": "example-tree-poplar",
+   "name": "Lombardy poplar",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.059Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-longsword",
    "name": "Longsword",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.390Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-deck",
+   "name": "Lookout deck",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.382Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-monkey-macaque",
+   "name": "Macaque",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.091Z",
    "files": [
     "object.glb"
    ]
@@ -823,12 +1363,39 @@
    ]
   },
   {
+   "id": "example-tree-maple",
+   "name": "Maple",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.048Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-village-stall",
    "name": "Market stall",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.459Z",
    "files": [
     "object.glb"
+   ]
+  },
+  {
+   "id": "example-metal-bar",
+   "name": "Metal bar on bricks",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.213Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "scan-jerrycan",
+   "name": "Metal jerrycan (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.753Z",
+   "files": [
+    "metal_jerrycan.glb"
    ]
   },
   {
@@ -859,10 +1426,28 @@
    ]
   },
   {
+   "id": "example-motorcycle",
+   "name": "Motorcycle",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.337Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-mouse",
    "name": "Mouse",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.130Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-mushrooms",
+   "name": "Mushrooms",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.185Z",
    "files": [
     "object.glb"
    ]
@@ -877,10 +1462,46 @@
    ]
   },
   {
+   "id": "example-tree-oak",
+   "name": "Oak",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.020Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-office-block",
+   "name": "Office block",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.425Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-owl",
    "name": "Owl",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.176Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "scan-painted-bench",
+   "name": "Painted wooden bench (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.728Z",
+   "files": [
+    "painted_wooden_bench.glb"
+   ]
+  },
+  {
+   "id": "example-tree-palm",
+   "name": "Palm",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.095Z",
    "files": [
     "object.glb"
    ]
@@ -923,6 +1544,15 @@
    ]
   },
   {
+   "id": "example-tree-pine",
+   "name": "Pine",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.032Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-pirate-frigate",
    "name": "Pirate frigate",
    "rev": 1,
@@ -936,6 +1566,15 @@
    "name": "Pistol",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.472Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-plane",
+   "name": "Plane tree",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.052Z",
    "files": [
     "object.glb"
    ]
@@ -977,6 +1616,15 @@
    ]
   },
   {
+   "id": "example-drone",
+   "name": "Quadcopter drone",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.484Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-rabbit",
    "name": "Rabbit",
    "rev": 1,
@@ -990,6 +1638,33 @@
    "name": "Radio",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.759Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-radio-mast",
+   "name": "Radio mast",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.495Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-range-target-wood",
+   "name": "Range target (pine)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.234Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-range-target",
+   "name": "Range target (steel)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.232Z",
    "files": [
     "object.glb"
    ]
@@ -1035,6 +1710,15 @@
    "name": "Ritual mask",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.587Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-rocket-truck",
+   "name": "Rocket launcher truck",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.352Z",
    "files": [
     "object.glb"
    ]
@@ -1139,6 +1823,24 @@
    ]
   },
   {
+   "id": "example-cctv",
+   "name": "Security camera",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.267Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-cctv-dome",
+   "name": "Security camera (dome)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.270Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-sedan",
    "name": "Sedan (shaped)",
    "rev": 1,
@@ -1170,6 +1872,33 @@
    "name": "Ship (generic frigate hull)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.833Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-sts-crane",
+   "name": "Ship-to-shore gantry crane",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.504Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-container-20",
+   "name": "Shipping container (20 ft)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.501Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-container-40",
+   "name": "Shipping container (40 ft)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.498Z",
    "files": [
     "object.glb"
    ]
@@ -1220,10 +1949,28 @@
    ]
   },
   {
+   "id": "example-tree-shrub",
+   "name": "Shrub (broadleaf bush)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.122Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-shuriken",
    "name": "Shuriken (throwing star)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.485Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-side-table",
+   "name": "Side table",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.277Z",
    "files": [
     "object.glb"
    ]
@@ -1238,10 +1985,28 @@
    ]
   },
   {
+   "id": "example-smithy",
+   "name": "Smithy",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.394Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-sofa",
    "name": "Sofa",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.020Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-solar-row",
+   "name": "Solar panel row",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.324Z",
    "files": [
     "object.glb"
    ]
@@ -1256,10 +2021,55 @@
    ]
   },
   {
+   "id": "example-spaceship",
+   "name": "Spaceship",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.364Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-spear",
    "name": "Spear",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.425Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-spider-web-orb",
+   "name": "Spider web (orb)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.225Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-spider-web-tangle",
+   "name": "Spider web (tangle)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.228Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-spike-strip",
+   "name": "Spike strip",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.220Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-spruce",
+   "name": "Spruce",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.069Z",
    "files": [
     "object.glb"
    ]
@@ -1292,6 +2102,15 @@
    ]
   },
   {
+   "id": "scan-barrel",
+   "name": "Steel barrel (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.738Z",
+   "files": [
+    "Barrel_01.glb"
+   ]
+  },
+  {
    "id": "example-barrel",
    "name": "Steel drum",
    "rev": 1,
@@ -1301,10 +2120,37 @@
    ]
   },
   {
+   "id": "example-loose-drum",
+   "name": "Steel drum (loose)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.313Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-straddle-carrier",
+   "name": "Straddle carrier",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.654Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-street-lamp",
    "name": "Street lamp",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.780Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-submarine",
+   "name": "Submarine",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.360Z",
    "files": [
     "object.glb"
    ]
@@ -1364,6 +2210,24 @@
    ]
   },
   {
+   "id": "example-tea-cup",
+   "name": "Tea cup",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.209Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-temple",
+   "name": "Temple",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.399Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-terminal",
    "name": "Terminal",
    "rev": 1,
@@ -1377,6 +2241,15 @@
    "name": "Tiger",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.103Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tiled-shed",
+   "name": "Tiled shed",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.369Z",
    "files": [
     "object.glb"
    ]
@@ -1454,6 +2327,33 @@
    ]
   },
   {
+   "id": "example-training-dummy",
+   "name": "Training dummy",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.242Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-treefern",
+   "name": "Tree fern",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.105Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-dead-stump",
+   "name": "Tree stump",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.175Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-trousers",
    "name": "Trousers",
    "rev": 1,
@@ -1490,6 +2390,15 @@
    ]
   },
   {
+   "id": "example-veranda",
+   "name": "Veranda",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.378Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-village-cottage",
    "name": "Village cottage (thatched)",
    "rev": 1,
@@ -1512,6 +2421,24 @@
    "name": "Village house (stone, two storeys)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.364Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-wall-segment",
+   "name": "Wall segment (brick)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.299Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-wall-razor",
+   "name": "Wall segment (concrete, razor wire)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.302Z",
    "files": [
     "object.glb"
    ]
@@ -1544,6 +2471,24 @@
    ]
   },
   {
+   "id": "example-mill",
+   "name": "Water mill",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.389Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-tree-willow",
+   "name": "Weeping willow",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.026Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-village-well",
    "name": "Well",
    "rev": 1,
@@ -1562,12 +2507,48 @@
    ]
   },
   {
+   "id": "example-wind-turbine",
+   "name": "Wind turbine",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.319Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-window",
+   "name": "Window",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.295Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "example-dog-wolf",
    "name": "Wolf",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.227Z",
    "files": [
     "object.glb"
+   ]
+  },
+  {
+   "id": "example-wood-pile",
+   "name": "Wood pile (fire)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.306Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "scan-wooden-chair",
+   "name": "Wooden chair (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.667Z",
+   "files": [
+    "WoodenChair_01.glb"
    ]
   },
   {
@@ -1586,6 +2567,15 @@
    "savedAt": "2026-12-16T10:47:01.002Z",
    "files": [
     "object.glb"
+   ]
+  },
+  {
+   "id": "scan-wooden-table",
+   "name": "Wooden table (scan)",
+   "rev": 0,
+   "savedAt": "2026-12-16T15:13:22.760Z",
+   "files": [
+    "WoodenTable_01.glb"
    ]
   },
   {

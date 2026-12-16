@@ -1,0 +1,846 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Garden fountain",
+ "description": "The garden fountain of models/waterJet.js baked as an object: its stone basin, the water in it and its brass nozzle (the jet is the water’s).",
+ "objects": [
+  {
+   "id": "example-garden-fountain",
+   "name": "Garden fountain",
+   "tags": [
+    "fountain",
+    "water",
+    "garden",
+    "prop"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 14512,
+     "url": "library/objects/example-garden-fountain/object.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.07
+   },
+   "parts": [
+    {
+     "name": "object / Basin",
+     "color": "#d4d1cb",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Water",
+     "color": "#6f95ad",
+     "material": "glass",
+     "tags": [
+      "physics:fluid"
+     ],
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     }
+    },
+    {
+     "name": "object / Nozzle",
+     "color": "#c4aa7c",
+     "material": "brass",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 900,
+   "shape": {
+    "min": [
+     -1.149999976158142,
+     0,
+     -1.149999976158142
+    ],
+    "max": [
+     1.149999976158142,
+     0.699999988079071,
+     1.149999976158142
+    ],
+    "size": [
+     2.299999952316284,
+     0.6999999910593033,
+     2.299999952316284
+    ],
+    "cell": 0.07,
+    "origin": [
+     -1.155,
+     -5.960464510845753e-9,
+     -1.155
+    ],
+    "n": [
+     33,
+     10,
+     33
+    ],
+    "cells": "CwALARcACQEXAAsBFgALARYACwEWAAsBFgALARYACwFWAA8BEgAPARIADwESAA8BEgAPARIADwESAA8BEgAPAVIAEwEOABMBDgATAQ4AEwEOABMBDgATAQ4AEwEOABMBTwAVAQwAFQEMABUBDAAGAQECBwEBAgMBAQICAQwABgEBAgcBAQIDAQECAgEMAAYBAQIHAQECAwEBAgIBDAAGAQkCBgEMAAYBCQAGAUwAGQEIABkBCAAZAQkABQENAgUBCgAFAQ0CBQEKAAUBDQIFAQoABQENAgUBCgAFAQ0ABQFLABkBCAAZAQgAGQEIAAQBEQIEAQgABAERAgQBCAAEARECBAEIAAQBEQIEAQgABAERAAQBSQAbAQYAGwEGABsBBgAYAQICAQEGABgBAgIBAQYAGAECAgEBBgAEARMCBAEGAAQBEgAFAUcAHQEEAB0BBAAdAQQABAEVAgQBBAAEARUCBAEEAAQBFQIEAQQABAEVAgQBBAAEARUABAFGAB0BBAAdAQQAHQEEAAMBFwIDAQQAAwEXAgMBBAADARcCAwEEAAMBFwIDAQQAAwEXAAMBRQAfAQIAHwECAB8BAgAEARcCBAECAAQBFwIEAQIABAEXAgQBAgAEARcCBAECAAQBFwAEAUQAHwECAB8BAgAfAQIAHQEBAgEBAgAdAQECAQECAB0BAQIBAQIAAwEZAgMBAgADARkAAwFDACEBAQAfAQEAPwEBAiABAQIgAQECBgEZAggBGQAEAUIAZgEbAgYBGwIGARsCBgEbAgYBGwADAUIAZgEbAgYBGwIGARsCBgEbAgYBGwADAUIAZgEbAgYBGwIGARsCBgEbAgYBGwADAUIAZgEMAg8DBgEMAg8DBgEMAg8DBgEbAgYBDAADAwwAAwEPAAMDHgADAw8AZgEMAgEDAQANAwYBDAIBAwEADQMGAQwCAQMBAA0DBgEbAgYBDAADAwwAAwEPAAMDHgADAw8AZgEMAg8DBgEMAg8DBgEMAg8DBgEbAgYBDAADAwwAAwEPAAMDHgADAw8AZgEbAgYBGwIGARsCBgEbAgYBGwADAUIAZgEbAgYBGwIGARsCBgEbAgYBGwADAUIAZgEbAgYBGwIGARsCBgEbAgYBGwADAUIAIQEBAB8BAQA/AQECIAEBAiABAQIGARkCCAEZAAQBQwAfAQIAHwECAB8BAgAdAQECAQECAB0BAQIBAQIAHQEBAgEBAgADARkCAwECAAMBGQADAUQAHwECAB8BAgAfAQIABAEXAgQBAgAEARcCBAECAAQBFwIEAQIABAEXAgQBAgAEARcABAFFAB0BBAAdAQQAHQEEAAMBFwIDAQQAAwEXAgMBBAADARcCAwEEAAMBFwIDAQQAAwEXAAMBRgAdAQQAHQEEAB0BBAAEARUCBAEEAAQBFQIEAQQABAEVAgQBBAAEARUCBAEEAAQBFQAEAUcAGwEGABsBBgAbAQYAGAECAgEBBgAYAQICAQEGABgBAgIBAQYABAETAgQBBgAFARIABAFJABkBCAAZAQgAGQEIAAQBEQIEAQgABAERAgQBCAAEARECBAEIAAQBEQIEAQgABAERAAQBSgAZAQgAGQEIABkBCQAFAQ0CBQEKAAUBDQIFAQoABQENAgUBCgAFAQ0CBQEKAAUBDQAFAU0AFQEMABUBDAAVAQwABgEBAgcBAQIDAQECAgEMAAYBAQIHAQECAwEBAgIBDAAGAQECBwEBAgMBAQICAQwABgEJAgYBDAAGAQkABgFPABMBDgATAQ4AEwEOABMBDgATAQ4AEwEOABMBDgATAVIADwESAA8BEgAPARIADwESAA8BEgAPARIADwESAA8BVgALARcACQEXAAsBFgALARYACwEWAAsBFgALARYACwFNAA==",
+    "count": 6517,
+    "hull": [
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0.98769,
+      0,
+      0.15643,
+      1.13584
+     ],
+     [
+      -0.98769,
+      0,
+      -0.15643,
+      1.13584
+     ],
+     [
+      -0.76041,
+      0,
+      0.64945,
+      1.14645
+     ],
+     [
+      0.76041,
+      0,
+      -0.64945,
+      1.14645
+     ],
+     [
+      -0.15643,
+      0,
+      0.98769,
+      1.13584
+     ],
+     [
+      -0.98769,
+      0,
+      0.15643,
+      1.13584
+     ],
+     [
+      -0.70666,
+      0.03537,
+      0.70666,
+      1.15459
+     ],
+     [
+      -0.64945,
+      0,
+      0.76041,
+      1.14645
+     ],
+     [
+      0.64945,
+      0,
+      0.76041,
+      1.14645
+     ],
+     [
+      0.1388,
+      0.99008,
+      0.02198,
+      0.70416
+     ],
+     [
+      -0.64945,
+      0,
+      -0.76041,
+      1.14645
+     ],
+     [
+      -0.15643,
+      0,
+      -0.98769,
+      1.13584
+     ],
+     [
+      0.15643,
+      0,
+      -0.98769,
+      1.13584
+     ],
+     [
+      0.98769,
+      0,
+      -0.15643,
+      1.13584
+     ],
+     [
+      0.70666,
+      0.03537,
+      -0.70666,
+      1.15459
+     ],
+     [
+      0.64945,
+      0,
+      -0.76041,
+      1.14645
+     ],
+     [
+      -0.48862,
+      0,
+      -0.8725,
+      1.14203
+     ],
+     [
+      -0.34612,
+      0,
+      -0.93819,
+      1.14911
+     ],
+     [
+      -0.19423,
+      -0.09376,
+      -0.97647,
+      1.12293
+     ],
+     [
+      -0.48862,
+      0,
+      0.8725,
+      1.14203
+     ],
+     [
+      -0.19423,
+      -0.09376,
+      0.97647,
+      1.12293
+     ],
+     [
+      -0.34612,
+      0,
+      0.93819,
+      1.14911
+     ],
+     [
+      0.48862,
+      0,
+      -0.8725,
+      1.14203
+     ],
+     [
+      0.19423,
+      -0.09376,
+      -0.97647,
+      1.12293
+     ],
+     [
+      0.34612,
+      0,
+      -0.93819,
+      1.14911
+     ],
+     [
+      -0.97647,
+      -0.09376,
+      0.19423,
+      1.12293
+     ],
+     [
+      -0.93819,
+      0,
+      0.34612,
+      1.14911
+     ],
+     [
+      -0.45383,
+      0.02652,
+      0.89069,
+      1.15003
+     ],
+     [
+      0.15643,
+      0,
+      0.98769,
+      1.13584
+     ],
+     [
+      0.12521,
+      0.99008,
+      0.0638,
+      0.70416
+     ],
+     [
+      0.70666,
+      0.03537,
+      0.70666,
+      1.15459
+     ],
+     [
+      0.76041,
+      0,
+      0.64945,
+      1.14645
+     ],
+     [
+      0.5501,
+      -0.14001,
+      0.82328,
+      1.11679
+     ],
+     [
+      0.48862,
+      0,
+      0.8725,
+      1.14203
+     ],
+     [
+      0,
+      1,
+      0,
+      0.7
+     ],
+     [
+      0.13833,
+      0.99039,
+      0,
+      0.7038
+     ],
+     [
+      -0.0638,
+      0.99008,
+      0.12521,
+      0.70416
+     ],
+     [
+      -0.09937,
+      0.99008,
+      0.09937,
+      0.70416
+     ],
+     [
+      -0.09937,
+      0.99008,
+      -0.09937,
+      0.70416
+     ],
+     [
+      -0.70666,
+      0.03537,
+      -0.70666,
+      1.15459
+     ],
+     [
+      -0.76041,
+      0,
+      -0.64945,
+      1.14645
+     ],
+     [
+      -0.0638,
+      0.99008,
+      -0.12521,
+      0.70416
+     ],
+     [
+      -0.45383,
+      0.02652,
+      -0.89069,
+      1.15003
+     ],
+     [
+      0.97647,
+      -0.09376,
+      -0.19423,
+      1.12293
+     ],
+     [
+      0.93819,
+      0,
+      -0.34612,
+      1.14911
+     ],
+     [
+      0.12521,
+      0.99008,
+      -0.0638,
+      0.70416
+     ],
+     [
+      0.1388,
+      0.99008,
+      -0.02198,
+      0.70416
+     ],
+     [
+      0.45383,
+      0.02652,
+      -0.89069,
+      1.15003
+     ],
+     [
+      -0.5501,
+      -0.14001,
+      -0.82328,
+      1.11679
+     ],
+     [
+      -0.93819,
+      0,
+      -0.34612,
+      1.14911
+     ],
+     [
+      -0.97647,
+      -0.09376,
+      -0.19423,
+      1.12293
+     ],
+     [
+      -0.5501,
+      -0.14001,
+      0.82328,
+      1.11679
+     ],
+     [
+      0.5501,
+      -0.14001,
+      -0.82328,
+      1.11679
+     ],
+     [
+      -0.8725,
+      0,
+      0.48862,
+      1.14203
+     ],
+     [
+      -0.82328,
+      -0.14001,
+      0.5501,
+      1.11679
+     ],
+     [
+      -0.89069,
+      0.02652,
+      0.45383,
+      1.15003
+     ],
+     [
+      0.34612,
+      0,
+      0.93819,
+      1.14911
+     ],
+     [
+      0.19423,
+      -0.09376,
+      0.97647,
+      1.12293
+     ],
+     [
+      0.45383,
+      0.02652,
+      0.89069,
+      1.15003
+     ],
+     [
+      0.8725,
+      0,
+      0.48862,
+      1.14203
+     ],
+     [
+      0.93819,
+      0,
+      0.34612,
+      1.14911
+     ],
+     [
+      0.89069,
+      0.02652,
+      0.45383,
+      1.15003
+     ],
+     [
+      0.82328,
+      -0.14001,
+      0.5501,
+      1.11679
+     ],
+     [
+      0.97647,
+      -0.09376,
+      0.19423,
+      1.12293
+     ],
+     [
+      -0.1388,
+      0.99008,
+      0.02198,
+      0.70416
+     ],
+     [
+      -0.12521,
+      0.99008,
+      0.0638,
+      0.70416
+     ],
+     [
+      -0.11191,
+      0.99039,
+      0.08131,
+      0.7038
+     ],
+     [
+      0.02198,
+      0.99008,
+      0.1388,
+      0.70416
+     ],
+     [
+      -0.04275,
+      0.99039,
+      0.13156,
+      0.7038
+     ],
+     [
+      -0.02198,
+      0.99008,
+      0.1388,
+      0.70416
+     ],
+     [
+      -0.8725,
+      0,
+      -0.48862,
+      1.14203
+     ],
+     [
+      -0.82328,
+      -0.14001,
+      -0.5501,
+      1.11679
+     ],
+     [
+      -0.89069,
+      0.02652,
+      -0.45383,
+      1.15003
+     ],
+     [
+      0.8725,
+      0,
+      -0.48862,
+      1.14203
+     ],
+     [
+      0.82328,
+      -0.14001,
+      -0.5501,
+      1.11679
+     ],
+     [
+      0.89069,
+      0.02652,
+      -0.45383,
+      1.15003
+     ],
+     [
+      0.02198,
+      0.99008,
+      -0.1388,
+      0.70416
+     ],
+     [
+      -0.02198,
+      0.99008,
+      -0.1388,
+      0.70416
+     ],
+     [
+      -0.04275,
+      0.99039,
+      -0.13156,
+      0.7038
+     ],
+     [
+      -0.1388,
+      0.99008,
+      -0.02198,
+      0.70416
+     ],
+     [
+      -0.13833,
+      0.99039,
+      0,
+      0.7038
+     ],
+     [
+      -0.11191,
+      0.99039,
+      -0.08131,
+      0.7038
+     ],
+     [
+      -0.12521,
+      0.99008,
+      -0.0638,
+      0.70416
+     ],
+     [
+      0.09937,
+      0.99008,
+      0.09937,
+      0.70416
+     ],
+     [
+      0.11191,
+      0.99039,
+      0.08131,
+      0.7038
+     ],
+     [
+      0.04275,
+      0.99039,
+      0.13156,
+      0.7038
+     ],
+     [
+      0.0638,
+      0.99008,
+      0.12521,
+      0.70416
+     ],
+     [
+      0.0638,
+      0.99008,
+      -0.12521,
+      0.70416
+     ],
+     [
+      0.04275,
+      0.99039,
+      -0.13156,
+      0.7038
+     ],
+     [
+      0.11191,
+      0.99039,
+      -0.08131,
+      0.7038
+     ],
+     [
+      0.09937,
+      0.99008,
+      -0.09937,
+      0.70416
+     ]
+    ],
+    "tris": 328
+   },
+   "thumb": null,
+   "category": "From the code: props",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Basin",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Water",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     },
+     {
+      "name": "Nozzle",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-basin",
+     "name": "Basin",
+     "shape": "box",
+     "center": [
+      0,
+      0.275,
+      0
+     ],
+     "size": [
+      2.3,
+      0.55,
+      2.3
+     ],
+     "multiplier": 1,
+     "hp": 2000,
+     "effect": "none",
+     "linkedPart": "Basin"
+    },
+    {
+     "id": "zone-water",
+     "name": "Water",
+     "shape": "box",
+     "center": [
+      0,
+      0.3,
+      0
+     ],
+     "size": [
+      2,
+      0.3,
+      2
+     ],
+     "multiplier": 1.2,
+     "hp": 1000,
+     "effect": "break",
+     "linkedPart": "Water"
+    }
+   ],
+   "pieces": [
+    {
+     "id": "piece-basin",
+     "name": "Basin",
+     "regions": [
+      0
+     ],
+     "material": "stone",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-water",
+     "name": "Water",
+     "regions": [
+      1
+     ],
+     "material": "glass",
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-nozzle",
+     "name": "Nozzle",
+     "regions": [
+      2
+     ],
+     "material": "brass",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,209 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Wall segment (concrete, razor wire)",
+ "description": "A concrete wall (models/wall.js) baked as an object.",
+ "objects": [
+  {
+   "id": "example-wall-razor",
+   "name": "Wall segment (concrete, razor wire)",
+   "tags": [
+    "wall",
+    "concrete",
+    "wire",
+    "building",
+    "prop"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 1876,
+     "url": "library/objects/example-wall-razor/object.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.09
+   },
+   "parts": [
+    {
+     "name": "object / Wall",
+     "color": "#d4d3ce",
+     "material": "concrete",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 2500,
+   "shape": {
+    "min": [
+     -1.5,
+     0,
+     -0.15000000596046448
+    ],
+    "max": [
+     1.5,
+     2.200000047683716,
+     0.15000000596046448
+    ],
+    "size": [
+     3,
+     2.200000071525574,
+     0.30000001192092896
+    ],
+    "cell": 0.09,
+    "origin": [
+     -1.53,
+     -0.02499997615814209,
+     -0.18
+    ],
+    "n": [
+     34,
+     25,
+     4
+    ],
+    "cells": "yBoB",
+    "count": 3400,
+    "hull": [
+     [
+      0,
+      0,
+      1,
+      0.15
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0,
+      1.5
+     ],
+     [
+      0,
+      0,
+      -1,
+      0.15
+     ],
+     [
+      0,
+      1,
+      0,
+      2.2
+     ],
+     [
+      -1,
+      0,
+      0,
+      1.5
+     ]
+    ],
+    "tris": 12
+   },
+   "thumb": null,
+   "category": "From the code: props",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Wall",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-wall",
+     "name": "Wall",
+     "shape": "box",
+     "center": [
+      0,
+      1.1,
+      0
+     ],
+     "size": [
+      3,
+      2.2,
+      0.3
+     ],
+     "multiplier": 1,
+     "hp": 4000,
+     "effect": "none",
+     "linkedPart": "Wall"
+    }
+   ],
+   "pieces": [
+    {
+     "id": "piece-wall",
+     "name": "Wall",
+     "regions": [
+      0
+     ],
+     "material": "concrete",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

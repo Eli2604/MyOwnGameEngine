@@ -74,6 +74,54 @@ test('loadProjectLibrary: the project’s objects put in the library when newer;
   assert.deepEqual(r.loaded, ['palm']);
   assert.deepEqual(r.kept, ['camel'], 'edited here after: kept');
   assert.equal(S.E.get('a').name, 'palm');
-  assert.equal(S.F.get('a/palm.glb')[0], 0x67);
+  assert.equal(S.F.get('a/palm.glb'), undefined, 'its file not fetched at start (lazy: when needed)');
   assert.deepEqual(await loadProjectLibrary(memStore(), { fetch: async () => new Response('', { status: 404 }) }), { loaded: [], kept: [], missing: [] }, 'no project objects: nothing');
+});
+
+test('lazy: at start the index and the entries only; an object’s files fetched when first needed, once, shared, kept; a newer entry drops the old files', async () => {
+  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const site = {
+    'library/objects/index.json': { format: 'fireSim.projectObjects', items: [{ id: 'a', name: 'palm', rev: 2, savedAt: '2026-12-12T10:00:00Z', files: ['palm.glb'] }] },
+    'library/objects/a/entry.json': { id: 'a', name: 'palm', rev: 2, savedAt: '2026-12-12T10:00:00Z', files: [{ name: 'palm.glb' }], thumbFile: 'thumb.webp' },
+    'library/objects/a/palm.glb': GLB,
+  };
+  const asked = [];
+  const fetch = async (u) => {
+    asked.push(u);
+    await new Promise((r) => setTimeout(r, 5));
+    const v = site[u];
+    if (!v) return new Response('', { status: 404 });
+    return v instanceof Uint8Array ? new Response(v) : new Response(JSON.stringify(v));
+  };
+  const S = new ModelStore();
+  const r = await loadProjectLibrary(S, { fetch });
+  assert.deepEqual(r.loaded, ['palm']);
+  assert.deepEqual(asked, ['library/objects/index.json', 'library/objects/a/entry.json'], 'no .glb, no picture fetched at start');
+  assert.equal((await S.get('a')).thumb, 'library/objects/a/thumb.webp', 'its picture: the file’s URL');
+  // (opened and placed at once: one request)
+  const [f1, f2] = await Promise.all([S.files('a'), S.files('a')]);
+  assert.equal(asked.filter((u) => u.endsWith('.glb')).length, 1, 'one fetch for both');
+  assert.equal(f1[0].data[0], 0x67);
+  assert.equal(f2[0].data[0], 0x67);
+  await S.files('a');
+  assert.equal(asked.filter((u) => u.endsWith('.glb')).length, 1, 'kept: not fetched again');
+  // (the next start: kept, nothing but the index fetched)
+  asked.length = 0;
+  const S2 = S;
+  const r2 = await loadProjectLibrary(S2, { fetch });
+  assert.deepEqual(r2.kept, ['palm']);
+  assert.deepEqual(asked, ['library/objects/index.json']);
+  // (the project's newer: its entry again, the old file dropped, fetched again when needed)
+  site['library/objects/index.json'].items[0].rev = 3;
+  site['library/objects/a/entry.json'].rev = 3;
+  asked.length = 0;
+  await loadProjectLibrary(S, { fetch });
+  assert.equal((await S.get('a')).rev, 3);
+  await S.files('a');
+  assert.deepEqual(asked.filter((u) => u.endsWith('.glb')), ['library/objects/a/palm.glb']);
+  // (an object not of the project, its files missing: nothing fetched)
+  await S.save({ id: 'mine', name: 'mine', files: [{ name: 'x.glb' }] });
+  asked.length = 0;
+  assert.deepEqual(await S.files('mine'), []);
+  assert.deepEqual(asked, []);
 });

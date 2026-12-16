@@ -1,0 +1,207 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Shipping container (20 ft)",
+ "description": "A 20 ft box of the container terminal (models/port.js containerBlock, one box) baked as an object.",
+ "objects": [
+  {
+   "id": "example-container-20",
+   "name": "Shipping container (20 ft)",
+   "tags": [
+    "container",
+    "shipping",
+    "port",
+    "steel"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 1896,
+     "url": "library/objects/example-container-20/object.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.19
+   },
+   "parts": [
+    {
+     "name": "object / Container",
+     "color": "#88a483",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 2200,
+   "shape": {
+    "min": [
+     -3.0299997329711914,
+     0,
+     -1.2200000286102295
+    ],
+    "max": [
+     3.0299997329711914,
+     2.5899999141693115,
+     1.2200000286102295
+    ],
+    "size": [
+     6.059999704360962,
+     2.5899998712539656,
+     2.440000057220459
+    ],
+    "cell": 0.19,
+    "origin": [
+     -3.04,
+     -0.03500004291534431,
+     -1.235
+    ],
+    "n": [
+     32,
+     14,
+     13
+    ],
+    "cells": "wC0B",
+    "count": 5824,
+    "hull": [
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0,
+      3.03
+     ],
+     [
+      0,
+      0,
+      1,
+      1.22
+     ],
+     [
+      0,
+      0,
+      -1,
+      1.22
+     ],
+     [
+      0,
+      1,
+      0,
+      2.59
+     ],
+     [
+      -1,
+      0,
+      0,
+      3.03
+     ]
+    ],
+    "tris": 12
+   },
+   "thumb": null,
+   "category": "From the code: ship and port",
+   "design": {
+    "from": "example"
+   },
+   "rev": 1,
+   "kind": "thing",
+   "motion": {
+    "parts": [
+     {
+      "name": "Container",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-container",
+     "name": "Container",
+     "shape": "box",
+     "center": [
+      0,
+      1.295,
+      0
+     ],
+     "size": [
+      6.06,
+      2.59,
+      2.44
+     ],
+     "multiplier": 1,
+     "hp": 3000,
+     "effect": "none",
+     "linkedPart": "Container"
+    }
+   ],
+   "pieces": [
+    {
+     "id": "piece-container",
+     "name": "Container",
+     "regions": [
+      0
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

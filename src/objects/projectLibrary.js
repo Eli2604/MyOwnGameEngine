@@ -4,8 +4,10 @@
  *
  *   saveToProject(store, id)    the object (its entry, rig and wind data, files) written by the dev server's
  *                               POST /__dev/objects → { written, item }
- *   loadProjectLibrary(store)   at start: each object of the project put in this browser's library (one it
- *                               doesn't have, or an older one: the project's rev is newer), made known to the world
+ *   loadProjectLibrary(store)   at start: the index read, each object's entry put in this browser's library (one it
+ *                               doesn't have, or an older one: the project's rev is newer), made known to the world;
+ *                               its files (the .glb, textures) fetched only when it is first needed (opened, placed,
+ *                               previewed, exported: editor/modelStore.js files, one place, cached, shared requests)
  *
  * A scene that places a project object (placeObject { object }, + Add › From 📦 Objects) finds it by id on any
  * machine, after any browser is cleared. git keeps the GLB as a file (no base64).
@@ -37,31 +39,47 @@ export async function saveToProject(store, id, { fetch: F = globalThis.fetch, en
   return j;
 }
 
+
+/* ------------------------------------------------------------------ loading: entries at start, files when needed */
+
+const enc = encodeURIComponent;
+
 /**
- * The project's objects into this browser's library. → { loaded: [names], kept: [names] (this browser's is as
- * new or newer), missing: [ids] (listed, not readable) }. No index (a project without objects): nothing.
+ * The project's files as the store's remote source (editor/modelStore.js setRemote): an object of the
+ * index, its files fetched when first asked for (opened, placed, previewed, exported), then kept in
+ * the browser. items: the index's.
  */
-/** One object of the project's folder into the library (its entry, files, picture). → its entry. */
-async function fetchItem(store, it, { F, base }) {
-  const dir = `${base}${encodeURIComponent(it.id)}/`;
+export function projectSource(items, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base } = {}) {
+  const ids = new Set((items ?? []).map((it) => it.id));
+  return {
+    has: (id) => ids.has(id),
+    files: (id, names) =>
+      Promise.all(
+        names.map(async (n) => {
+          const r = await F(`${base}${enc(id)}/${enc(n)}`);
+          if (!r.ok) throw new Error(`${id}/${n}: ${r.status}`);
+          return { name: n, data: new Uint8Array(await r.arrayBuffer()) };
+        }),
+      ),
+  };
+}
+
+/** One object's entry from the project's folder (its picture: the file's URL, not fetched). → the entry as kept. */
+async function fetchEntry(it, { F, base }) {
+  const dir = `${base}${enc(it.id)}/`;
   const r0 = await F(`${dir}entry.json`, { cache: 'no-cache' });
   if (!r0.ok) throw new Error(`${it.id}: not in the project (${r0.status})`);
   const E = await r0.json();
-  const files = [];
-  for (const n of it.files ?? E.files?.map((f) => f.name) ?? []) {
-    const r = await F(`${dir}${encodeURIComponent(n)}`, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(`${n}: ${r.status}`);
-    files.push({ name: n, data: new Uint8Array(await r.arrayBuffer()) });
-  }
-  if (E.thumbFile) {
-    const r = await F(`${dir}${encodeURIComponent(E.thumbFile)}`);
-    if (r.ok) {
-      const u8 = new Uint8Array(await r.arrayBuffer());
-      E.thumb = `data:${/\.png$/i.test(E.thumbFile) ? 'image/png' : /\.webp$/i.test(E.thumbFile) ? 'image/webp' : 'image/jpeg'};base64,${b64(u8)}`;
-    }
-  }
+  if (E.thumbFile) E.thumb = `${dir}${enc(E.thumbFile)}`;
   delete E.thumbFile;
-  await store.putFiles(E.id, files);
+  return E;
+}
+
+/** One object of the project's folder into the library now (its entry, its files). → its entry. */
+async function fetchItem(store, it, { F, base }) {
+  const E = await fetchEntry(it, { F, base });
+  const names = it.files ?? E.files?.map((f) => f.name) ?? [];
+  await store.putFiles(E.id, await projectSource([it], { fetch: F, base }).files(E.id, names));
   return store.save(E);
 }
 
@@ -81,7 +99,14 @@ export async function restoreFromProject(store, id, { fetch: F = globalThis.fetc
   return fetchItem(store, it, { F, base });
 }
 
-export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base } = {}) {
+/**
+ * The project's objects into this browser's library: its index read, the store told where their files
+ * are (fetched when one is first needed: opened, placed, previewed; editor/modelStore.js files), each
+ * entry this browser does not have (or has older: the project's rev or savedAt newer) fetched and made
+ * known to the world, a few at a time. No .glb is fetched here. → { loaded: [names], kept: [names]
+ * (this browser's is as new or newer), missing: [ids] (listed, not readable) }. No index: nothing.
+ */
+export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base, parallel = 8 } = {}) {
   const out = { loaded: [], kept: [], missing: [] };
   let I;
   try {
@@ -92,20 +117,35 @@ export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, b
     return out;
   }
   if (I?.format !== PROJECT_LIBRARY.format || !Array.isArray(I.items)) return out;
+  store.setRemote?.(projectSource(I.items, { fetch: F, base }));
+  const todo = [];
   for (const it of I.items) {
-    try {
-      const have = await store.get(it.id);
-      // (this browser's is as new: kept; edited here after it was saved, it stays as edited)
-      if (have && (have.rev ?? 0) >= (it.rev ?? 0) && (have.savedAt ?? '') >= (it.savedAt ?? '')) {
-        out.kept.push(have.name);
-        continue;
-      }
-      const E = await fetchItem(store, it, { F, base });
-      out.loaded.push(E.name);
-    } catch (e) {
-      console.warn('project library', it.id, e);
-      out.missing.push(it.id);
-    }
+    const have = await store.get(it.id);
+    // (this browser's is as new: kept; edited here after it was saved, it stays as edited)
+    if (have && (have.rev ?? 0) >= (it.rev ?? 0) && (have.savedAt ?? '') >= (it.savedAt ?? '')) out.kept.push(have.name);
+    else todo.push([it, have]);
   }
+  // (kept one by one, made known to the world at once: a scene waiting for its models is built again once, not per entry)
+  const batch = typeof store.register === 'function';
+  const saved = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length) {
+      const [it, have] = todo[next++];
+      try {
+        const E = await fetchEntry(it, { F, base });
+        // (an older copy's files dropped: the new ones are fetched when needed)
+        if (have) await store.dropFiles?.(it.id);
+        const e = await store.save(E, { register: !batch });
+        saved.push(e);
+        out.loaded.push(e.name);
+      } catch (e) {
+        console.warn('project library', it.id, e);
+        out.missing.push(it.id);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(parallel, todo.length) }, worker));
+  if (batch) store.register(saved);
   return out;
 }

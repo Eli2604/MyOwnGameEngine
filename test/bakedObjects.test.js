@@ -40,3 +40,81 @@ test('a village prop from its Parts and a creature from its figure', async () =>
   assert.equal(H.physics.environment, 'sea');
   assert.equal(H.rig.pivots.length, 2, 'its pectorals on pivots');
 });
+
+// the second pass (objects/bakedModels.js): every tree kind, props from their renderers, pivots on models' prims
+import { BAKED_MODEL_RECIPES, TREE_RECIPES } from '../src/objects/bakedModels.js';
+import { TREE_KINDS } from '../src/models/treeKinds.js';
+
+const model = (id) => [...TREE_RECIPES, ...BAKED_MODEL_RECIPES].find((r) => r.id === id);
+
+test('every tree kind is an object, and the second pass is listed with the code objects', () => {
+  assert.equal(TREE_RECIPES.length, Object.keys(TREE_KINDS).length);
+  const ids = new Set(CODE_OBJECT_EXAMPLES.map((r) => r.id));
+  for (const R of [...TREE_RECIPES, ...BAKED_MODEL_RECIPES]) assert.ok(ids.has(R.id), R.id);
+});
+
+test('a tree: trunk, branches and leaves as pieces, standing on its base', async () => {
+  const T = await model('example-tree-oak').build();
+  const names = T.pieces.map((p) => p.name);
+  for (const n of ['Trunk', 'Branches', 'Leaves']) assert.ok(names.includes(n), n);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 1; i < T.mesh.pos.length; i += 3) (lo = Math.min(lo, T.mesh.pos[i])), (hi = Math.max(hi, T.mesh.pos[i]));
+  assert.ok(Math.abs(lo) < 1e-4 && hi > 5, `0 to its crown: ${lo}..${hi}`);
+});
+
+test('a garage door, a mill wheel and a turbine on their pivots; a drawn prop (tea cup) and a voxel building', async () => {
+  const G = await model('example-garage').build();
+  assert.equal(G.rig.pivots[0].parts[0], 'Door');
+  const M = await model('example-mill').build();
+  assert.ok(M.pieces.some((p) => p.name === 'Water wheel') && M.rig.pivots.some((p) => p.name === 'wheel'));
+  const W = await model('example-wind-turbine').build();
+  assert.deepEqual(W.rig.pivots.map((p) => p.name), ['yaw', 'rotor']);
+  const C = await model('example-tea-cup').build();
+  assert.ok(C.mesh.idx.length / 3 > 200, 'its lathe, handle and saucer');
+  for (let i = 0; i < M.mesh.pos.length; i++) assert.ok(Number.isFinite(M.mesh.pos[i]));
+});
+
+// the third pass: the giant spider at rest, the apes and monkeys from their sculpts, the CC0 scans as files
+test('the giant spider at rest: its feet planted, each leg’s four segments pieces on pivots in a chain, its palps', async () => {
+  const B = await recipe('example-giant-spider').build();
+  const names = B.pieces.map((p) => p.name);
+  for (const n of ['Carapace', 'Abdomen', 'Fang L', 'Eyes', 'Leg L1 coxa', 'Leg R4 metatarsus', 'Palp L base']) assert.ok(names.includes(n), n);
+  assert.equal(B.rig.kind, 'pivots');
+  assert.equal(B.rig.pivots.length, 8 * 4 + 2);
+  const femur = B.rig.pivots.find((p) => p.name === 'LegL1femur');
+  assert.equal(femur.parent, 'LegL1coxa', 'each segment the child of the one before');
+  assert.equal(B.rig.pivots.find((p) => p.name === 'LegL1coxa').parent, undefined);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 1; i < B.mesh.pos.length; i += 3) (lo = Math.min(lo, B.mesh.pos[i])), (hi = Math.max(hi, B.mesh.pos[i]));
+  assert.ok(Math.abs(lo) < 1e-4 && hi > 0.6 && hi < 1.5, `on its feet: ${lo}..${hi}`);
+});
+
+test('the apes and monkeys from their sculpts: limbs as pieces on pivots, their coat’s colours in their vertices', async () => {
+  for (const [id, tall, tail] of [['example-gorilla-silverback', 1.5, false], ['example-monkey-langur', 0.6, true]]) {
+    const B = await recipe(id).build();
+    const names = B.pieces.map((p) => p.name);
+    for (const n of ['Body', 'Head', 'Upper arm L', 'Forearm R', 'Hand L', 'Thigh R', 'Shin L', 'Foot R']) assert.ok(names.includes(n), `${id}: ${n}`);
+    assert.equal(names.includes('Tail'), tail, id);
+    assert.equal(B.rig.pivots.find((p) => p.name === 'elbowL').parent, 'shoulderL');
+    assert.ok(B.mesh.col && B.mesh.col.length === B.mesh.pos.length, 'coloured');
+    let hi = -Infinity;
+    for (let i = 1; i < B.mesh.pos.length; i += 3) hi = Math.max(hi, B.mesh.pos[i]);
+    assert.ok(hi > tall && hi < tall * 1.3, `${id}: ${hi} m`);
+  }
+});
+
+test('the CC0 scans: their files in the repo, each under 5 MB, an imported object of the library with its credit', async () => {
+  const { stat } = await import('node:fs/promises');
+  const { SCANS, scanFileUrl, vendoredScan, SCAN_OBJECT_EXAMPLES } = await import('../src/objects/scanObjects.js');
+  for (const S of SCANS) assert.ok((await stat(new URL(`../public/${scanFileUrl(S)}`, import.meta.url))).size < 5e6, S.id);
+  assert.equal(vendoredScan('brass_candleholders').length, 3, 'the candelabra: its three nodes');
+  assert.equal(vendoredScan('gothic_statue').length, 1);
+  assert.equal(vendoredScan('nope'), null);
+  // (every scan the world loads is in the repo: models/scannedProp.js, statue.js, candelabra.js)
+  const { ASSETS } = await import('../src/models/scannedProp.js');
+  for (const A of Object.values(ASSETS)) assert.ok(vendoredScan(A.id), A.id);
+  const X = SCAN_OBJECT_EXAMPLES.find((x) => x.id === 'scan-gothic-statue');
+  assert.match(X.notes, /CC0.*Benny Weimer.*polyhaven\.com\/a\/gothic_statue/);
+  const [f] = await X.files();
+  assert.equal(new TextDecoder().decode(f.data.subarray(0, 4)), 'glTF');
+});

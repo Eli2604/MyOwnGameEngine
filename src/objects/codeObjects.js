@@ -12,6 +12,7 @@ import { rowBoatHull } from '../sim/buoyancy.js';
 import { SPECIES } from '../models/animal.js';
 import { piece as furniturePiece } from '../models/furniturePieces.js';
 import { BAKED_RECIPES } from './bakedObjects.js';
+import { BAKED_MODEL_RECIPES, TREE_RECIPES } from './bakedModels.js';
 
 const TAU = Math.PI * 2;
 
@@ -1313,6 +1314,9 @@ recipes.push(
 /** What the world draws with its own builders (render/*), baked as they are built (objects/bakedObjects.js): the rest of
  * the creatures and dog breeds, the detailed helicopter and jet, the train car, the shaped cars, the village and the docks. */
 recipes.push(...BAKED_RECIPES);
+/** The second pass (objects/bakedModels.js): every tree kind, nature, props, vehicles, buildings, the frigate's gun,
+ *  anchor and capstan, the drone camp's pieces and the port's boxes and cranes, from their models and drawings. */
+recipes.push(...TREE_RECIPES, ...BAKED_MODEL_RECIPES);
 
 /** The code-built object examples: recipes with their builders (objects/examples.js). */
 export const CODE_OBJECT_EXAMPLES = recipes;

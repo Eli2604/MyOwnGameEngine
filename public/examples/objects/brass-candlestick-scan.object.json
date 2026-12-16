@@ -1,0 +1,425 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Brass candlestick (scan)",
+ "description": "CC0 (public domain) scan by Tina, Poly Haven: https://polyhaven.com/a/brass_candleholders (its node brass_candleholder_01); the 1k glTF packed as one .glb, as is.",
+ "objects": [
+  {
+   "id": "scan-brass-candlestick",
+   "name": "Brass candlestick (scan)",
+   "tags": [
+    "scan",
+    "cc0",
+    "poly haven",
+    "candelabra",
+    "candle",
+    "brass"
+   ],
+   "source": "imported",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "brass_candleholder_01.glb",
+     "type": "model/gltf-binary",
+     "size": 2730120,
+     "url": "library/objects/scan-brass-candlestick/brass_candleholder_01.glb"
+    }
+   ],
+   "main": "brass_candleholder_01.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.01
+   },
+   "parts": [
+    {
+     "name": "Vert005 / brass_candleholders_01",
+     "color": "#ffffff",
+     "material": "brass",
+     "tris": 2364
+    },
+    {
+     "name": "Vert005_1 / brass_candleholders_flame",
+     "color": "#ffffff",
+     "material": "brass",
+     "tris": 8
+    }
+   ],
+   "kg": 0.5,
+   "shape": {
+    "min": [
+     -0.0487031415104866,
+     0,
+     -0.0487031415104866
+    ],
+    "max": [
+     0.0487031415104866,
+     0.3655443489551544,
+     0.0487031415104866
+    ],
+    "size": [
+     0.09740626811981201,
+     0.36554434429854155,
+     0.0974062830209732
+    ],
+    "cell": 0.01,
+    "origin": [
+     -0.05,
+     -0.0022278255224227883,
+     -0.05
+    ],
+    "n": [
+     10,
+     37,
+     10
+    ],
+    "cells": "AgAGAesCAAgBAwAGAeACAAoBAQAIAQQABAF+AAQB1QEACgEBAAgBAwAGAQYAAgEwAAIBCAACAQgAAgEHAAQBBwACARoABgEGAAIBCAACAQgAAgEHAAQBBgAEAaMBAAoBAQAIAQMABgEFAAQBBwACAQgAAgEIAAIBCAACAQcABAEGAAQBBgAEAQYABAEGAAQBBwACAQgAAgEGAAYBBQAEAQYABAEGAAQBBgAEAQYABAEHAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAQEBAggAAgIEAAoBAQAIAQMABgEFAAQBBwACAQgAAgEIAAIBCAACAQcABAEGAAQBBgAEAQYABAEGAAQBBwACAQgAAgEGAAYBBQAEAQYABAEGAAQBBgAEAQYABAEHAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgIIAAICBAAKAQEACAEDAAYBBgACATAAAgEIAAIBCAACAQcABAEHAAIBGgAGAQYAAgEIAAIBCAACAQcABAEGAAQBowEACgEBAAgBBAAEAX4ABAHWAQAIAQMABgHiAgAGAeoCAA==",
+    "count": 444,
+    "hull": [
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0,
+      0.36554
+     ],
+     [
+      -0.91756,
+      0.11676,
+      -0.38007,
+      0.04828
+     ],
+     [
+      -0.98476,
+      0.1159,
+      -0.12965,
+      0.04828
+     ],
+     [
+      -0.79328,
+      0.01359,
+      -0.60871,
+      0.04828
+     ],
+     [
+      -0.78804,
+      0.11549,
+      -0.60469,
+      0.04828
+     ],
+     [
+      -0.6047,
+      0.11534,
+      -0.78806,
+      0.04828
+     ],
+     [
+      -0.60871,
+      0.01359,
+      -0.79328,
+      0.04828
+     ],
+     [
+      -0.13051,
+      0.01359,
+      0.99135,
+      0.04828
+     ],
+     [
+      -0.60871,
+      0.01359,
+      0.79328,
+      0.04828
+     ],
+     [
+      -0.6046,
+      0.11673,
+      0.78793,
+      0.04828
+     ],
+     [
+      -0.78795,
+      0.11656,
+      0.60461,
+      0.04828
+     ],
+     [
+      -0.79328,
+      0.01359,
+      0.60871,
+      0.04828
+     ],
+     [
+      -0.38265,
+      0.01359,
+      0.92379,
+      0.04828
+     ],
+     [
+      -0.98474,
+      0.11613,
+      0.12964,
+      0.04828
+     ],
+     [
+      -0.99135,
+      0.01359,
+      0.13051,
+      0.04828
+     ],
+     [
+      -0.91749,
+      0.11744,
+      0.38004,
+      0.04828
+     ],
+     [
+      -0.91749,
+      0.11744,
+      0.38003,
+      0.04828
+     ],
+     [
+      -0.38001,
+      0.11795,
+      0.91743,
+      0.04828
+     ],
+     [
+      -0.12963,
+      0.11694,
+      0.98464,
+      0.04828
+     ],
+     [
+      0.91747,
+      0.11755,
+      0.38003,
+      0.04828
+     ],
+     [
+      0.78794,
+      0.11666,
+      0.6046,
+      0.04828
+     ],
+     [
+      0.79328,
+      0.01359,
+      0.60871,
+      0.04828
+     ],
+     [
+      -0.92379,
+      0.01359,
+      -0.38265,
+      0.04828
+     ],
+     [
+      -0.99135,
+      0.01359,
+      -0.13051,
+      0.04828
+     ],
+     [
+      0.78804,
+      0.11559,
+      -0.60468,
+      0.04828
+     ],
+     [
+      0.79328,
+      0.01359,
+      -0.60871,
+      0.04828
+     ],
+     [
+      0.60871,
+      0.01359,
+      -0.79328,
+      0.04828
+     ],
+     [
+      0.60469,
+      0.11541,
+      -0.78805,
+      0.04828
+     ],
+     [
+      0.99135,
+      0.01359,
+      -0.13051,
+      0.04828
+     ],
+     [
+      0.91755,
+      0.11688,
+      -0.38006,
+      0.04828
+     ],
+     [
+      -0.38009,
+      0.11632,
+      -0.91761,
+      0.04828
+     ],
+     [
+      -0.38008,
+      0.11632,
+      -0.91761,
+      0.04828
+     ],
+     [
+      -0.12966,
+      0.11519,
+      -0.98485,
+      0.04828
+     ],
+     [
+      -0.13051,
+      0.01359,
+      -0.99135,
+      0.04828
+     ],
+     [
+      -0.38265,
+      0.01359,
+      -0.92379,
+      0.04828
+     ],
+     [
+      0.38008,
+      0.11637,
+      -0.9176,
+      0.04828
+     ],
+     [
+      0.12966,
+      0.11521,
+      -0.98484,
+      0.04828
+     ],
+     [
+      0.92379,
+      0.01359,
+      -0.38265,
+      0.04828
+     ],
+     [
+      -0.92379,
+      0.01359,
+      0.38265,
+      0.04828
+     ],
+     [
+      0.38265,
+      0.01359,
+      0.92379,
+      0.04828
+     ],
+     [
+      0.12963,
+      0.11696,
+      0.98464,
+      0.04828
+     ],
+     [
+      0.13051,
+      0.01359,
+      0.99135,
+      0.04828
+     ],
+     [
+      0.98472,
+      0.11625,
+      0.12964,
+      0.04828
+     ],
+     [
+      0.98475,
+      0.11602,
+      -0.12964,
+      0.04828
+     ],
+     [
+      0.99135,
+      0.01359,
+      0.13051,
+      0.04828
+     ],
+     [
+      0.92379,
+      0.01359,
+      0.38265,
+      0.04828
+     ],
+     [
+      0.13051,
+      0.01359,
+      -0.99135,
+      0.04828
+     ],
+     [
+      0.38265,
+      0.01359,
+      -0.92379,
+      0.04828
+     ],
+     [
+      0.38001,
+      0.118,
+      0.91742,
+      0.04828
+     ],
+     [
+      0.38001,
+      0.118,
+      0.91743,
+      0.04828
+     ],
+     [
+      0.60871,
+      0.01359,
+      0.79328,
+      0.04828
+     ],
+     [
+      0.60459,
+      0.11681,
+      0.78792,
+      0.04828
+     ]
+    ],
+    "tris": 2372
+   },
+   "thumb": null,
+   "category": "Scans (CC0, Poly Haven)",
+   "design": {
+    "from": "scan",
+    "polyhaven": "brass_candleholders",
+    "node": "brass_candleholder_01",
+    "license": "CC0",
+    "by": "Tina",
+    "url": "https://polyhaven.com/a/brass_candleholders"
+   },
+   "rev": 0,
+   "hitZones": []
+  }
+ ]
+}
