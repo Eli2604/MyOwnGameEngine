@@ -55,6 +55,36 @@ function closedManifold(idx) {
   return E.size > 0;
 }
 
+/** Its connected parts of less area than minArea dropped (the largest always kept). */
+function dropSmallParts(M, minArea) {
+  const nv = M.pos.length / 3, I = M.idx;
+  const parent = new Int32Array(nv).map((_, i) => i);
+  const find = (x) => {
+    while (parent[x] !== x) x = parent[x] = parent[parent[x]];
+    return x;
+  };
+  for (let t = 0; t < I.length; t += 3) {
+    const a = find(I[t]);
+    for (let k = 1; k < 3; k++) {
+      const b = find(I[t + k]);
+      if (b !== a) parent[b] = a;
+    }
+  }
+  const area = new Map();
+  for (let t = 0; t < I.length; t += 3) {
+    const r = find(I[t]);
+    area.set(r, (area.get(r) ?? 0) + surfaceArea(M.pos, I.subarray(t, t + 3)));
+  }
+  const big = Math.max(...area.values());
+  if ([...area.values()].every((a) => a >= minArea)) return M;
+  const keep = [];
+  for (let t = 0; t < I.length; t += 3) {
+    const a = area.get(find(I[t]));
+    if (a >= minArea || a === big) keep.push(I[t], I[t + 1], I[t + 2]);
+  }
+  return { pos: M.pos, idx: Uint32Array.from(keep) };
+}
+
 /** The x ≥ 0 half of a mesh symmetric about x = 0 (triangles whose middle is on that side): { pos, idx }. */
 function halfOf(M) {
   const keep = [];
@@ -93,6 +123,10 @@ export function quadRemesh(mesh, { faces = 2000, symmetry = null, sharp = 40, it
     baseKind = 'voxel';
     if (sym) base = halfOf(base);
   }
+  // (bits too small for the lattice, under four of its squares: a scan's or a generated model's floating crumbs)
+  base = dropSmallParts(base, 4 * L * L);
+  // (the edge again from what is kept: the base's own area, half of it for a half)
+  L = Math.sqrt(surfaceArea(base.pos, base.idx) / (sym ? quadsWanted / 2 : quadsWanted));
   const target = new TriGrid(base.pos, base.idx);
   const baseN = faceNormals(base.pos, base.idx);
   // (a vertex goes onto the base where it faces as the vertex does: not through a thin part to its other side)
@@ -266,7 +300,7 @@ export function quadRemesh(mesh, { faces = 2000, symmetry = null, sharp = 40, it
       (a /= wsum), (b /= wsum), (c /= wsum);
       const ang = 0.5 * Math.atan2(2 * b, a - c);
       const aniso = Math.hypot(a - c, 2 * b) * L; // (|k1 − k2| · L: how much more one way)
-      const w = Math.min(1, aniso) ** 2 * 0.5;
+      const w = 0.5 * Math.min(1, aniso) ** 2;
       if (w < 0.02) continue;
       const ca = Math.cos(ang), sa = Math.sin(ang);
       prior.set([e1[0] * ca + e2[0] * sa, e1[1] * ca + e2[1] * sa, e1[2] * ca + e2[2] * sa, w], v * 4);
@@ -464,6 +498,32 @@ export function quadRemesh(mesh, { faces = 2000, symmetry = null, sharp = 40, it
     return n;
   }
 
+  /** 1d. a free vertex with only three faces round it taken out (its three made one): it blocks the collapses round it. */
+  function dropThrees() {
+    let n = 0;
+    const nv = X.length / 3;
+    for (let v = 0; v < nv; v++) {
+      if (flag[v] !== FREE || vt[v].length !== 3) continue;
+      const T = vt[v].slice();
+      // the outer edges, each in its face's order
+      const out = T.map((t) => {
+        const k = F[t * 3] === v ? 0 : F[t * 3 + 1] === v ? 1 : 2;
+        return [F[t * 3 + ((k + 1) % 3)], F[t * 3 + ((k + 2) % 3)]];
+      });
+      const [a, b] = out[0];
+      const c = out.find((e) => e[0] === b)?.[1];
+      if (c === undefined || c === a || !out.some((e) => e[0] === c && e[1] === a)) continue;
+      if (vt[a].some((t) => !T.includes(t) && [0, 1, 2].every((k) => [a, b, c].includes(F[t * 3 + k])))) continue;
+      for (const t of T.slice(1)) {
+        alive[t] = 0;
+        for (let k = 0; k < 3; k++) dropT(F[t * 3 + k], t);
+      }
+      setTri(T[0], a, b, c);
+      n++;
+    }
+    return n;
+  }
+
   /** 1c. flips towards six neighbours (four on a rim). */
   function flipPass() {
     const E = edgeMap();
@@ -574,7 +634,11 @@ export function quadRemesh(mesh, { faces = 2000, symmetry = null, sharp = 40, it
     onProgress(0.08 + (0.75 * it) / K, `remeshing (round ${it + 1} of ${K})`);
     const hi = 1.55 * L, lo = 0.75 * L;
     for (let s = 0; s < 6 && splitPass(hi); s++);
-    for (let s = 0; s < 6 && collapsePass(lo, hi); s++);
+    for (let s = 0; s < 6; s++) {
+      dropThrees();
+      if (!collapsePass(lo, hi)) break;
+    }
+    dropThrees();
     for (let s = 0; s < 4 && flipPass(); s++);
     smoothField(it === 0 ? 30 : 8);
     const lattice = it >= Math.floor(K / 3);
