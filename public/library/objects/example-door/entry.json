@@ -1,0 +1,261 @@
+{
+ "id": "example-door",
+ "name": "Door",
+ "tags": [
+  "door",
+  "gear",
+  "wood"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8752
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Leaf",
+   "color": "#8a5a34",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "door",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Handle",
+   "color": "#c9a24a",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.44999998807907104,
+   0,
+   -0.057500001043081284
+  ],
+  "max": [
+   0.44999998807907104,
+   2,
+   0.057500001043081284
+  ],
+  "size": [
+   0.8999999761581421,
+   2,
+   0.11500000022351742
+  ],
+  "cell": 0.06,
+  "origin": [
+   -0.44999999999999996,
+   -0.020000000000000018,
+   -0.06
+  ],
+  "n": [
+   15,
+   34,
+   2
+  ],
+  "cells": "/AcB",
+  "count": 1020,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.45
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.45
+   ],
+   [
+    -0.06775,
+    0,
+    0.9977,
+    0.03298
+   ],
+   [
+    0,
+    0.06309,
+    0.99801,
+    0.12868
+   ],
+   [
+    0,
+    1,
+    0,
+    2
+   ],
+   [
+    0.25867,
+    0.03427,
+    0.96536,
+    0.18735
+   ],
+   [
+    0.55458,
+    0,
+    0.83213,
+    0.25164
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.0575
+   ],
+   [
+    0,
+    -0.05661,
+    0.9984,
+    0.0025
+   ],
+   [
+    0.25882,
+    0,
+    0.96593,
+    0.14872
+   ],
+   [
+    0.2587,
+    -0.03074,
+    0.96547,
+    0.11883
+   ]
+  ],
+  "tris": 228
+ },
+ "thumb": null,
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "kind": "building",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Leaf",
+    "phys": {
+     "role": "door",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Handle",
+    "phys": {
+     "role": "handle",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Leaf",
+   "regions": [
+    0
+   ],
+   "material": "cotton",
+   "phys": {
+    "role": "door",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  },
+  {
+   "id": "piece-1",
+   "name": "Handle",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.376Z"
+}

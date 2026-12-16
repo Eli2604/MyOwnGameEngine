@@ -1,0 +1,129 @@
+{
+ "id": "example-crate",
+ "name": "Wooden crate",
+ "tags": [
+  "crate",
+  "box",
+  "wood"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7036
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Boards",
+   "color": "#a87b4f",
+   "material": "pine"
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.30000001192092896,
+   0,
+   -0.30000001192092896
+  ],
+  "max": [
+   0.30000001192092896,
+   0.6000000238418579,
+   0.30000001192092896
+  ],
+  "size": [
+   0.6000000238418579,
+   0.6000000238418579,
+   0.6000000238418579
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.31,
+   -0.009999988079071043,
+   -0.31
+  ],
+  "n": [
+   31,
+   31,
+   31
+  ],
+  "cells": "3+gBAQ==",
+  "count": 29791,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.3
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.3
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.3
+   ],
+   [
+    0,
+    1,
+    0,
+    0.6
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.3
+   ]
+  ],
+  "tris": 192
+ },
+ "thumb": null,
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Boards",
+   "regions": [
+    0
+   ],
+   "material": "pine",
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.314Z"
+}

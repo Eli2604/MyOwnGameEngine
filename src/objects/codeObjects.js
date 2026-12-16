@@ -11,6 +11,7 @@ import { fitQuadruped } from './rigFit.js';
 import { rowBoatHull } from '../sim/buoyancy.js';
 import { SPECIES } from '../models/animal.js';
 import { piece as furniturePiece } from '../models/furniturePieces.js';
+import { BAKED_RECIPES } from './bakedObjects.js';
 
 const TAU = Math.PI * 2;
 
@@ -1308,6 +1309,10 @@ recipes.push(
   { id: 'example-cenote', name: 'Cenote', tags: ['cenote', 'sinkhole', 'water', 'rock', 'nature'], category: B, kind: 'thing', kg: 220000, notes: 'The cenote of models/cenote.js baked as an object: a limestone rim and inner rock walls round a deep water hole, with hanging roots; rim, walls, water and roots as pieces.', build: cenote },
   { id: 'example-climb-gym', name: 'Climbing gym', tags: ['climbgym', 'climbing', 'gym', 'building', 'rigged'], category: B, kind: 'building', kg: 320000, notes: 'The climbing gym of models/climbGym.js baked as an object: the glazed hall, a bouldering wall and a 12.5 m rope wall with holds, crash mats, belay lines and benches, and a front door on a hinge pivot; hall, glazing, roof, walls, holds, mats, lines, benches and door as pieces.', build: climbGym },
 );
+
+/** What the world draws with its own builders (render/*), baked as they are built (objects/bakedObjects.js): the rest of
+ * the creatures and dog breeds, the detailed helicopter and jet, the train car, the shaped cars, the village and the docks. */
+recipes.push(...BAKED_RECIPES);
 
 /** The code-built object examples: recipes with their builders (objects/examples.js). */
 export const CODE_OBJECT_EXAMPLES = recipes;

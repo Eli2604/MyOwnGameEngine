@@ -1,0 +1,345 @@
+{
+ "id": "example-hammer",
+ "name": "Hammer",
+ "tags": [
+  "gear",
+  "tool",
+  "hammer"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 10288
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Hammer head",
+   "color": "#3a3d42",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Handle",
+   "color": "#7a4a28",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.9,
+ "shape": {
+  "min": [
+   -0.06499999761581421,
+   0,
+   -0.1599999964237213
+  ],
+  "max": [
+   0.06499999761581421,
+   0.21899999678134918,
+   0.1599999964237213
+  ],
+  "size": [
+   0.12999999895691872,
+   0.21899999864399433,
+   0.3199999928474426
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.065,
+   -0.0005000016093254095,
+   -0.16
+  ],
+  "n": [
+   13,
+   22,
+   32
+  ],
+  "cells": "AwABAgwAAQIMAAECggIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADArEBAE4BAgADAgoAAwIKAAMCsQEATgECAAMCCgADAgoAAwKxAQBOAQIAAwIKAAMCCgADArEBAE4BAgADAgoAAwIKAAMCsQEATgECAAMCCgADAgoAAwKxAQBOAQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCggIAAQIMAAECDAABAoACAA==",
+  "count": 744,
+  "hull": [
+   [
+    0,
+    0.57719,
+    -0.81661,
+    0.14682
+   ],
+   [
+    0,
+    1,
+    0,
+    0.219
+   ],
+   [
+    0,
+    0.57719,
+    0.81661,
+    0.14682
+   ],
+   [
+    0.81781,
+    0,
+    -0.57549,
+    0.06754
+   ],
+   [
+    1,
+    0,
+    0,
+    0.065
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.065
+   ],
+   [
+    0.90104,
+    -0.43373,
+    0,
+    -0.01473
+   ],
+   [
+    0.81781,
+    0,
+    0.57549,
+    0.06754
+   ],
+   [
+    -0.99211,
+    -0.12534,
+    0,
+    0.0433
+   ],
+   [
+    -0.99157,
+    -0.12265,
+    -0.04178,
+    0.04477
+   ],
+   [
+    -0.97178,
+    0,
+    -0.2359,
+    0.06906
+   ],
+   [
+    -0.93062,
+    0.08163,
+    -0.35676,
+    0.08729
+   ],
+   [
+    -0.97178,
+    0,
+    0.2359,
+    0.06906
+   ],
+   [
+    -0.93374,
+    0,
+    0.35796,
+    0.08529
+   ],
+   [
+    -0.93062,
+    0.08163,
+    0.35676,
+    0.08729
+   ],
+   [
+    -0.93374,
+    0,
+    -0.35796,
+    0.08529
+   ],
+   [
+    -0.98974,
+    -0.09284,
+    0.1086,
+    0.05136
+   ],
+   [
+    -0.99157,
+    -0.12265,
+    0.04178,
+    0.04477
+   ],
+   [
+    0.90132,
+    -0.43148,
+    0.03798,
+    -0.01339
+   ],
+   [
+    0.90778,
+    -0.40744,
+    0.0996,
+    -0.00736
+   ],
+   [
+    0.90778,
+    -0.40744,
+    -0.0996,
+    -0.00736
+   ],
+   [
+    0.90132,
+    -0.43148,
+    -0.03798,
+    -0.01339
+   ],
+   [
+    -0.98974,
+    -0.09284,
+    -0.1086,
+    0.05136
+   ],
+   [
+    0.90817,
+    -0.2324,
+    0.34816,
+    0.02846
+   ],
+   [
+    0.90817,
+    -0.2324,
+    -0.34816,
+    0.02846
+   ]
+  ],
+  "tris": 276
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "motion": {
+  "parts": [
+   {
+    "name": "Hammer head",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Handle",
+    "phys": {
+     "role": "handle",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Hammer head",
+   "regions": [
+    0
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear",
+    "creature part"
+   ]
+  },
+  {
+   "id": "piece-1",
+   "name": "Handle",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.712Z"
+}

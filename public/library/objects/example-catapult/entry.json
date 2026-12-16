@@ -37,55 +37,90 @@
    "name": "object / Frame",
    "color": "#7a5a36",
    "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Wheels",
    "color": "#6e5031",
    "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "wheel",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "weak"
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Arm",
    "color": "#8a663d",
    "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Bucket",
    "color": "#4f4f4f",
    "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "metal part",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour"
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Rope",
    "color": "#b79a6c",
    "material": "cotton",
+   "tags": [
+    "physics:spring"
+   ],
    "phys": {
     "role": "handle",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   }
  ],
@@ -605,6 +640,137 @@
   ]
  },
  "kind": "vehicle",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wheels",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Arm",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bucket",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rope",
+    "phys": {
+     "role": "handle",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "catapult",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 3.5,
+   "length": 4.2,
+   "width": 1.8,
+   "body": [
+    0.536,
+    1,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "wheels",
+     "label": "Wheels (roll)",
+     "role": "wheel",
+     "parent": "body",
+     "at": [
+      0.536,
+      0.46,
+      0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Wheels"
+     ]
+    },
+    {
+     "name": "arm",
+     "label": "Throwing arm",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0.536,
+      1,
+      0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "min": -2.6,
+     "max": 0.4,
+     "parts": [
+      "Arm",
+      "Bucket",
+      "Rope"
+     ]
+    }
+   ]
+  }
+ },
  "physics": {
   "environment": "land",
   "gravity": 1,
@@ -680,9 +846,13 @@
    "material": "oak",
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "vehicle body"
@@ -697,9 +867,13 @@
    "material": "oak",
    "phys": {
     "role": "wheel",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "weak"
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "gear"
@@ -714,9 +888,13 @@
    "material": "oak",
    "phys": {
     "role": "body",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "gear"
@@ -731,9 +909,13 @@
    "material": "steel",
    "phys": {
     "role": "metal part",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour"
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   },
@@ -746,12 +928,16 @@
    "material": "cotton",
    "phys": {
     "role": "handle",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal"
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   }
  ],
- "savedAt": "2026-12-15T15:35:58.369Z"
+ "savedAt": "2026-12-16T10:47:00.912Z"
 }

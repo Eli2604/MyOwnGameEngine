@@ -1,0 +1,594 @@
+{
+ "id": "example-buckler",
+ "name": "Buckler",
+ "tags": [
+  "gear",
+  "shield",
+  "steel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 36864
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Shield face",
+   "color": "#3a3d42",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rim",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Boss",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Grip",
+   "color": "#3a2418",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Plank",
+   "color": "#6b4a2b",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 2.2399999999999998,
+ "shape": {
+  "min": [
+   -0.1599999964237213,
+   0,
+   -0.04800000041723251
+  ],
+  "max": [
+   0.1599999964237213,
+   0.3199999928474426,
+   0.04800000041723251
+  ],
+  "size": [
+   0.3199999928474426,
+   0.3199999928474426,
+   0.09599999710917473
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.16,
+   -3.5762786898541066e-9,
+   -0.05
+  ],
+  "n": [
+   32,
+   32,
+   10
+  ],
+  "cells": "0AEAAQQeAAIEHgACBB4AAgQeAAIEHgACAxwABgMZAAgDFwAKAxYACgMWAAoDFgAKAxcACAMZAAYDHAACAx4AAgQeAAIEHgACBB4AAgQfAAEEzwEA0AEFAQQeBQIEHgUCBB4FAgQeBQICHAUHAhgFAQIGAwECFwUBAgIDAQUCBAEFAgMBAhYFAQIBAwIFAgQCBQEDAQIWBQECAwUCBAMFAgIVBQECAwUCBAMFAgIVBQECAQMCBQIEAgUBAwECFgUBAgIDAQUCBAEFAgMBAhcFAQIGAwECGQUHAhsFAgIeBQIEHgUCBB4FAgQfBQEEzwEFjAoBEwIMAQMCBAANAgsBAgIIAAsCCgECAgUAAQMEAAoCCQECAgMAAQMEAgEDAwAJAgkBAgICAAEDAgICAAICAQMCAAkCCQEBAgIAAQMCAgQAAgIBAwIACAIJAQECAgABAwECBgABAgEDAgAIAgkBAQICAAEDAQIGAAECAQMCAAgCCQEBAgIAAQMCAgQAAgIBAwIACAIJAQICAgABAwICAgACAgEDAgAJAgoBAQIDAAEDBAIBAwMACQIKAQICBQABAwQACgILAQICCAALAgwBAwIEAA0CDQETAoEKAY0CAAYCGAAKAhUADAITAA4CEgAKAgMDAQIRAAwCAgMCAhAAAwIBAwgCAgMCAhAADQICAwECEAANAgIDAQIQAAMCAQMIAgIDAgIQAAwCAgMCAhEACgIDAwECEgAOAhMADAIVAAoCGAAGApwEAAICGwAIAhcACgIVAAwCEwAFAgMDBgISAAQCBgMEAhIABAIHAwMCEgADAggDBAIRAAMCCAMEAhEABAIGAwQCEgAEAgYDBAISAAYCAwMFAhMADAIVAAoCFwAIAhsAAgL/BAABAxwABgMZAAgDFwAKAxYACgMWAAoDFgAKAxcACAMZAAYDHQABA98FAAEDHAAGAxkACAMXAAoDFgAKAxYACgMWAAoDFwAIAxkABgMdAAED3gUAAgMcAAYDGQAIAxcACgMWAAoDFgAKAxYACgMXAAgDGQAGAxwAAgPvAgA=",
+  "count": 4682,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.048
+   ],
+   [
+    1,
+    0,
+    0,
+    0.16
+   ],
+   [
+    0.43436,
+    0,
+    0.90074,
+    0.06229
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.97014,
+    0,
+    -0.24253,
+    0.16153
+   ],
+   [
+    -0.97014,
+    0,
+    -0.24253,
+    0.16153
+   ],
+   [
+    0,
+    0.848,
+    -0.53,
+    0.28514
+   ],
+   [
+    0,
+    0.21056,
+    -0.97758,
+    0.09956
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.16
+   ],
+   [
+    0,
+    0.42434,
+    0.9055,
+    0.12854
+   ],
+   [
+    0,
+    1,
+    0,
+    0.32
+   ],
+   [
+    0,
+    -0.848,
+    -0.53,
+    0.01378
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.048
+   ],
+   [
+    0.09163,
+    0,
+    -0.99579,
+    0.04833
+   ],
+   [
+    -0.09163,
+    0,
+    -0.99579,
+    0.04833
+   ],
+   [
+    0,
+    -0.21056,
+    -0.97758,
+    0.03219
+   ],
+   [
+    -0.43436,
+    0,
+    0.90074,
+    0.06229
+   ],
+   [
+    0.27065,
+    0.14482,
+    0.95172,
+    0.08203
+   ],
+   [
+    0.17126,
+    0.23862,
+    0.95589,
+    0.09611
+   ],
+   [
+    0.07069,
+    0.34411,
+    0.93627,
+    0.11393
+   ],
+   [
+    0,
+    -0.42434,
+    0.9055,
+    -0.00724
+   ],
+   [
+    0.07069,
+    -0.34411,
+    0.93627,
+    0.00382
+   ],
+   [
+    -0.08911,
+    -0.00286,
+    -0.99602,
+    0.04793
+   ],
+   [
+    -0.07069,
+    0.34411,
+    0.93627,
+    0.11393
+   ],
+   [
+    -0.17126,
+    -0.23862,
+    0.95589,
+    0.01975
+   ],
+   [
+    -0.07069,
+    -0.34411,
+    0.93627,
+    0.00382
+   ],
+   [
+    -0.27065,
+    -0.14482,
+    0.95172,
+    0.03569
+   ],
+   [
+    0.17126,
+    -0.23862,
+    0.95589,
+    0.01975
+   ],
+   [
+    0.27065,
+    -0.14482,
+    0.95172,
+    0.03569
+   ],
+   [
+    0.08911,
+    -0.00286,
+    -0.99602,
+    0.04793
+   ],
+   [
+    0.08632,
+    0.00722,
+    -0.99624,
+    0.04978
+   ],
+   [
+    0.07884,
+    0.02303,
+    -0.99662,
+    0.05359
+   ],
+   [
+    0.08911,
+    0.00286,
+    -0.99602,
+    0.04885
+   ],
+   [
+    -0.08911,
+    0.00286,
+    -0.99602,
+    0.04885
+   ],
+   [
+    -0.08632,
+    0.00722,
+    -0.99624,
+    0.04978
+   ],
+   [
+    -0.07884,
+    0.02303,
+    -0.99662,
+    0.05359
+   ],
+   [
+    -0.08632,
+    -0.00722,
+    -0.99624,
+    0.04747
+   ],
+   [
+    -0.07884,
+    -0.02303,
+    -0.99662,
+    0.04623
+   ],
+   [
+    -0.17126,
+    0.23862,
+    0.95589,
+    0.09611
+   ],
+   [
+    -0.27065,
+    0.14482,
+    0.95172,
+    0.08203
+   ],
+   [
+    0.08632,
+    -0.00722,
+    -0.99624,
+    0.04747
+   ],
+   [
+    0.07884,
+    -0.02303,
+    -0.99662,
+    0.04623
+   ]
+  ],
+  "tris": 1034
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Shield face",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rim",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Boss",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Grip",
+    "phys": {
+     "role": "handle",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Plank",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Shield face",
+   "regions": [
+    0
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear",
+    "creature part"
+   ]
+  },
+  {
+   "id": "piece-1",
+   "name": "Rim",
+   "regions": [
+    1
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  },
+  {
+   "id": "piece-2",
+   "name": "Boss",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-3",
+   "name": "Grip",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  },
+  {
+   "id": "piece-4",
+   "name": "Plank",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.511Z"
+}

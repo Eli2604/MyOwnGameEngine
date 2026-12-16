@@ -1,0 +1,1393 @@
+{
+ "id": "example-owl",
+ "name": "Owl",
+ "tags": [
+  "owl",
+  "bird",
+  "animal",
+  "creature",
+  "rigged"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 67280
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Body",
+   "color": "#ffffff",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Head",
+   "color": "#ffffff",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Head 2",
+   "color": "#c4bca2",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Details",
+   "color": "#191919",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Details 2",
+   "color": "#0a0807",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tail",
+   "color": "#ffffff",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Body 2",
+   "color": "#c4b399",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Details 3",
+   "color": "#c4b399",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.6,
+ "shape": {
+  "min": [
+   -0.06243731081485748,
+   0,
+   -0.192339688539505
+  ],
+  "max": [
+   0.06243731081485748,
+   0.252514511346817,
+   0.192339688539505
+  ],
+  "size": [
+   0.12487462162971497,
+   0.252514511346817,
+   0.38467937707901
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.065,
+   -0.003742744326591496,
+   -0.195
+  ],
+  "n": [
+   13,
+   26,
+   39
+  ],
+  "cells": "BAAFAQUACwG+AgADAQYACwEBAAQBBQAEAbECAAEBCgAFAQQADgELAAEBsAIAAwEHAAkBAgAEAQUABAGwAgADAQkABQEEAA4BCwABAbACAAMBBgALAQEABAEFAAQBsAIAAwEIAAcBAwAOAQsAAQGiAgACAQEAAgEIAAUBBQALAQEAAwEHAAMBrwIABQEHAAcBAwANAa4CAAIBAwACAQcABQEFAAsBAQADAQcAAwGuAgAHAQYABwEDAA0BrgIAAgEDAAIBBwAFAQUACwEBAAMBBwADAaECAAEBBQABAQYABwEGAAcBAwANAaACAAkGBAAJAQYABQEFAAsBAQADAQcAAwGTAgAJBgQAAgEDBgIAAgEEAAkBBQAHAQMADQGhAgAHBgUACQEGAAUBBAAQAQcAAwGUAgAHBgUAAgEFAAIBBAAJAQUABwEDAA0BlAIABwYFAAEBBwABAQQACQEGAAUBBAAQAQcAAwGKAgAEBgYABwYEAAsBAwAJAQUABwEDAA0BlQIABQYFAAIBBwACAQIACwEFAAUBBAAPAQkAAgGIAgAFBhIACwEDAAkBBQAHAQMADQH9AQABAQoAAgYBAQIGCAAFBgUAAgEHAAIBAgALAQUABQEEABABBwADAe8BAAMBCgADAQoAAwEKAAMBBgALAQMACQEFAAcBAwANAe8BAAMBCQAFAQgABQEIAAUBBQACAQEABQEBAAIBAgALAQQABwEDABABBwADAeIBAAMBCQAFAQcABwEGAAcBBAABAQEABwEBAAEBAgALAQMACQEFAAcBAwANAeIBAAMBCQAFAQcABwEGAAcBBgAHAQUACQEDAAQBAwAEAQQABwEEAAsBAgACAQcAAgHXAQABAQoABQEHAAcBBgAHAQYABwEGAAcBBAADAQUAAwEDAAQBAQAEAQUABwEEAAsBBgADAdkBAAUBBwAHAQYABwEGAAcBBQAJAQMACwECAAMBBQADAQMACQEDAAsBAgACAQEABQEBAAIBBgADAbMBAAEIAQABCAoAAQgBAAEICgADAQkABQEHAAcBBQAJAQQACQEEAAkBAgADAQcAAwEBAAQBAwAEAQMACQEDAAsBBQAFAbIBAAEIAQABCAoAAQgBAAEIFgAFAQcABwEGAAcBBQAJAQQACQECABEBBQAEAQIABAEBAAQBAwALAQIACwEFAAUBFwABAgsAAwIJAAUCCAAFAgkAAwJYAAEIAQABCAoAAQgBAAEIFwACAQoABQEHAAcBBQAJAQQACQEEAAkBAgANAQIACQEEAAkBBAAEAQEABAEFAAcBCAADAQkABQIIAAUCBwAHAgYABwIHAAUCCAAFAkkAAgcBAAIHCAACBwEAAgcIAAIHAQACBwgAAgcBAAIHCAAFAQcABwEFAAIBAgcBAQIHAgEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEFAAcBBwAFAQcABwIGAAcCBgAHAgYABwIGAAcCBwAFAgkAAwI9AAIHAQACBwgAAgcBAAIHCAACBwEAAgcIAAIHAQACBwgAAgcBAAIHCAAFAQcABwEFAAkBBAAJAQQACQEEAAkBBAAJAQQACQEFAAcBBgAHAQYAAgIDAQICBgAHAgYABwIGAAcCBgAHAgYABwIHAAQCPQAFCAgABQg8AAUBBwAHAQYABwEFAAkBBAAJAQQACQEEAAkBBQAHAQYAAgEDAgIBBgABAgUBAQIGAAcCBQAJAgQACQIFAAcCBgAHAgcABQI7AAcIBgAHCEgABQEHAAcBBgAHAQYABwEGAAcBBgAHAQYABwEGAAIBAwICAQYAAQIFAQECBgAHAgUACQIEAAEEAQIBBAMCAQQBAgEEBQABAgEEAwIBBAECBgAHAgcABQI7AAEIAQADCAEAAQgGAAEIAQADCAEAAQhWAAQBCAAGAQYABwEGAAcBBgAHAQYABwEHAAEBAwIBAQcAAQIFAQECBgAHAgYABwIFAAEEAQIFBAECAQQEAAEEAgIDBAICAQQFAAcCBwAFArMBAAIBCQAFAQgABQEIAAUBCAAFAQgAAgEBAgIBCAAFAQcABwIGAAICAwMCAgYAAgIDAwICBgABBAUCAQQHAAUCCgABAs8BAAIBCgAEAQgABQEJAAMBCgABAgEBAQIJAAUCCAAFAggABQIIAAUCCQACAqoCAAECDAABAi0A",
+  "count": 2190,
+  "hull": [
+   [
+    -0.27456,
+    -0.95585,
+    0.10473,
+    -0.01754
+   ],
+   [
+    -0.94429,
+    -0.3149,
+    0.09572,
+    0.02908
+   ],
+   [
+    0,
+    0.79929,
+    -0.60095,
+    0.12595
+   ],
+   [
+    0.94429,
+    -0.3149,
+    0.09572,
+    0.02908
+   ],
+   [
+    0.0713,
+    -0.41919,
+    -0.90509,
+    0.17255
+   ],
+   [
+    0,
+    -0.02333,
+    -0.99973,
+    0.19198
+   ],
+   [
+    0,
+    -0.99223,
+    0.12445,
+    -0.02364
+   ],
+   [
+    0.0713,
+    -0.4192,
+    -0.90509,
+    0.17255
+   ],
+   [
+    0.27456,
+    -0.95585,
+    0.10473,
+    -0.01754
+   ],
+   [
+    0,
+    -0.13156,
+    -0.99131,
+    0.18919
+   ],
+   [
+    -0.0713,
+    -0.4192,
+    -0.90509,
+    0.17255
+   ],
+   [
+    -0.67165,
+    -0.05071,
+    0.73913,
+    0.13395
+   ],
+   [
+    0,
+    -0.17945,
+    0.98377,
+    0.15094
+   ],
+   [
+    0.50116,
+    0.72674,
+    -0.46978,
+    0.12715
+   ],
+   [
+    0.16601,
+    0.80218,
+    -0.57354,
+    0.12978
+   ],
+   [
+    0.60098,
+    0.67806,
+    -0.42316,
+    0.12301
+   ],
+   [
+    0.71584,
+    0.66626,
+    -0.20896,
+    0.14942
+   ],
+   [
+    0,
+    -0.25284,
+    -0.96751,
+    0.18379
+   ],
+   [
+    0,
+    -0.21614,
+    -0.97636,
+    0.18564
+   ],
+   [
+    0.02836,
+    -0.99189,
+    0.1239,
+    -0.02329
+   ],
+   [
+    0.05901,
+    -0.99075,
+    0.12216,
+    -0.0227
+   ],
+   [
+    0.43236,
+    -0.10929,
+    0.89505,
+    0.14884
+   ],
+   [
+    0.22036,
+    -0.15633,
+    0.96281,
+    0.15184
+   ],
+   [
+    -0.0713,
+    -0.41919,
+    -0.90509,
+    0.17255
+   ],
+   [
+    -0.16601,
+    0.80218,
+    -0.57354,
+    0.12978
+   ],
+   [
+    -0.8644,
+    -0.04955,
+    0.50036,
+    0.10211
+   ],
+   [
+    -0.86274,
+    -0.04951,
+    0.50322,
+    0.10252
+   ],
+   [
+    -0.59324,
+    -0.06407,
+    0.80247,
+    0.14102
+   ],
+   [
+    -0.45949,
+    -0.10192,
+    0.88232,
+    0.14796
+   ],
+   [
+    -0.05901,
+    -0.99075,
+    0.12216,
+    -0.0227
+   ],
+   [
+    -0.02836,
+    -0.99189,
+    0.1239,
+    -0.02329
+   ],
+   [
+    -0.22036,
+    -0.15633,
+    0.96281,
+    0.15184
+   ],
+   [
+    -0.43236,
+    -0.10929,
+    0.89505,
+    0.14884
+   ],
+   [
+    0.99484,
+    0.09207,
+    -0.04273,
+    0.06924
+   ],
+   [
+    0.86275,
+    0.45256,
+    -0.22551,
+    0.10076
+   ],
+   [
+    0.875,
+    0.43602,
+    -0.21037,
+    0.09932
+   ],
+   [
+    0.47009,
+    0.8662,
+    -0.16943,
+    0.19876
+   ],
+   [
+    0.13027,
+    0.87384,
+    -0.46843,
+    0.15921
+   ],
+   [
+    0.13027,
+    0.87385,
+    -0.46843,
+    0.15921
+   ],
+   [
+    0.34987,
+    0.86694,
+    -0.35498,
+    0.17319
+   ],
+   [
+    -0.50116,
+    0.72674,
+    -0.46978,
+    0.12715
+   ],
+   [
+    -0.60098,
+    0.67806,
+    -0.42316,
+    0.12301
+   ],
+   [
+    -0.81517,
+    0.37197,
+    0.44401,
+    0.18658
+   ],
+   [
+    -0.96086,
+    0.26921,
+    -0.06531,
+    0.08733
+   ],
+   [
+    -0.73817,
+    0.58143,
+    -0.34212,
+    0.11366
+   ],
+   [
+    -0.95295,
+    -0.29061,
+    0.08622,
+    0.0317
+   ],
+   [
+    0.72473,
+    0.6886,
+    -0.02443,
+    0.18086
+   ],
+   [
+    0.88636,
+    0.42,
+    -0.19486,
+    0.09804
+   ],
+   [
+    0.67165,
+    -0.05071,
+    0.73913,
+    0.13395
+   ],
+   [
+    -0.52211,
+    0.2332,
+    0.82038,
+    0.2076
+   ],
+   [
+    -0.49969,
+    0.25964,
+    0.82637,
+    0.21433
+   ],
+   [
+    -0.57357,
+    0.22914,
+    0.78645,
+    0.20154
+   ],
+   [
+    -0.34987,
+    0.91025,
+    0.22144,
+    0.26434
+   ],
+   [
+    0.04421,
+    0.97668,
+    -0.21008,
+    0.21739
+   ],
+   [
+    0.64961,
+    0.75522,
+    0.08745,
+    0.21124
+   ],
+   [
+    0.47009,
+    0.8818,
+    0.03809,
+    0.23158
+   ],
+   [
+    0.12055,
+    0.97746,
+    -0.17331,
+    0.22271
+   ],
+   [
+    0.16434,
+    0.98024,
+    -0.11014,
+    0.2322
+   ],
+   [
+    0.47008,
+    0.86621,
+    -0.16944,
+    0.19876
+   ],
+   [
+    -0.64961,
+    0.75522,
+    0.08745,
+    0.21124
+   ],
+   [
+    -0.51329,
+    0.7491,
+    0.41878,
+    0.25823
+   ],
+   [
+    -0.52438,
+    0.76346,
+    0.37703,
+    0.25513
+   ],
+   [
+    -0.58152,
+    0.76409,
+    0.27927,
+    0.24143
+   ],
+   [
+    -0.81516,
+    0.37197,
+    0.44401,
+    0.18658
+   ],
+   [
+    -0.54958,
+    0.43526,
+    0.7131,
+    0.23535
+   ],
+   [
+    -0.51385,
+    0.53557,
+    0.67017,
+    0.25011
+   ],
+   [
+    -0.97564,
+    0.20934,
+    -0.06559,
+    0.08056
+   ],
+   [
+    -0.93044,
+    0.34239,
+    -0.13058,
+    0.09227
+   ],
+   [
+    -0.91663,
+    0.36924,
+    -0.15316,
+    0.0942
+   ],
+   [
+    -0.99618,
+    -0.08644,
+    0.0121,
+    0.05246
+   ],
+   [
+    -0.99972,
+    -0.02172,
+    -0.00921,
+    0.05864
+   ],
+   [
+    -0.83832,
+    0.48209,
+    -0.25459,
+    0.10353
+   ],
+   [
+    -0.8171,
+    0.50581,
+    -0.27659,
+    0.10588
+   ],
+   [
+    -0.85692,
+    0.4598,
+    -0.23297,
+    0.1014
+   ],
+   [
+    -0.99889,
+    0.03824,
+    -0.02764,
+    0.06425
+   ],
+   [
+    -0.99484,
+    0.09207,
+    -0.04273,
+    0.06924
+   ],
+   [
+    -0.79327,
+    0.53056,
+    -0.29871,
+    0.10839
+   ],
+   [
+    -0.76691,
+    0.55591,
+    -0.32064,
+    0.11101
+   ],
+   [
+    -0.97296,
+    -0.2229,
+    0.06062,
+    0.03883
+   ],
+   [
+    -0.9874,
+    -0.15416,
+    0.03563,
+    0.0458
+   ],
+   [
+    0.97564,
+    0.20934,
+    -0.06559,
+    0.08056
+   ],
+   [
+    0.96086,
+    0.26921,
+    -0.06531,
+    0.08733
+   ],
+   [
+    0.93044,
+    0.34239,
+    -0.13058,
+    0.09227
+   ],
+   [
+    0.91663,
+    0.36924,
+    -0.15316,
+    0.0942
+   ],
+   [
+    0.81517,
+    0.37197,
+    0.44401,
+    0.18658
+   ],
+   [
+    0.86274,
+    -0.04951,
+    0.50322,
+    0.10252
+   ],
+   [
+    0.8644,
+    -0.04955,
+    0.50036,
+    0.10211
+   ],
+   [
+    0.59324,
+    -0.06407,
+    0.80247,
+    0.14102
+   ],
+   [
+    0.45949,
+    -0.10192,
+    0.88232,
+    0.14796
+   ],
+   [
+    0.57357,
+    0.22914,
+    0.78645,
+    0.20154
+   ],
+   [
+    0.49969,
+    0.25964,
+    0.82637,
+    0.21433
+   ],
+   [
+    0.52211,
+    0.2332,
+    0.82038,
+    0.2076
+   ],
+   [
+    0.58152,
+    0.76409,
+    0.27927,
+    0.24143
+   ],
+   [
+    0.52438,
+    0.76346,
+    0.37703,
+    0.25513
+   ],
+   [
+    0.51329,
+    0.7491,
+    0.41878,
+    0.25823
+   ],
+   [
+    0.51385,
+    0.53557,
+    0.67017,
+    0.25011
+   ],
+   [
+    0.54958,
+    0.43526,
+    0.7131,
+    0.23535
+   ],
+   [
+    0.81516,
+    0.37197,
+    0.44401,
+    0.18658
+   ],
+   [
+    -0.2695,
+    0.54774,
+    0.79205,
+    0.27028
+   ],
+   [
+    0.2695,
+    0.54774,
+    0.79205,
+    0.27028
+   ],
+   [
+    0.20817,
+    0.78409,
+    0.5847,
+    0.29049
+   ],
+   [
+    -0.20817,
+    0.78409,
+    0.5847,
+    0.29049
+   ],
+   [
+    0.99889,
+    0.03824,
+    -0.02764,
+    0.06425
+   ],
+   [
+    0.85692,
+    0.4598,
+    -0.23297,
+    0.1014
+   ],
+   [
+    0.79327,
+    0.53056,
+    -0.29871,
+    0.10839
+   ],
+   [
+    0.9874,
+    -0.15416,
+    0.03563,
+    0.0458
+   ],
+   [
+    -0.34987,
+    0.86694,
+    -0.35498,
+    0.17319
+   ],
+   [
+    -0.12055,
+    0.97746,
+    -0.17331,
+    0.22271
+   ],
+   [
+    -0.04421,
+    0.97668,
+    -0.21008,
+    0.21739
+   ],
+   [
+    -0.13027,
+    0.87385,
+    -0.46843,
+    0.15921
+   ],
+   [
+    -0.13027,
+    0.87384,
+    -0.46843,
+    0.15921
+   ],
+   [
+    -0.86275,
+    0.45256,
+    -0.22551,
+    0.10076
+   ],
+   [
+    -0.875,
+    0.43602,
+    -0.21037,
+    0.09932
+   ],
+   [
+    -0.88636,
+    0.42,
+    -0.19486,
+    0.09804
+   ],
+   [
+    -0.72473,
+    0.6886,
+    -0.02443,
+    0.18086
+   ],
+   [
+    -0.71584,
+    0.66626,
+    -0.20896,
+    0.14942
+   ],
+   [
+    -0.16434,
+    0.98569,
+    -0.03759,
+    0.24367
+   ],
+   [
+    -0.16434,
+    0.98024,
+    -0.11014,
+    0.2322
+   ],
+   [
+    -0.47008,
+    0.86621,
+    -0.16944,
+    0.19876
+   ],
+   [
+    -0.47009,
+    0.8662,
+    -0.16943,
+    0.19876
+   ],
+   [
+    -0.47009,
+    0.8818,
+    0.03809,
+    0.23158
+   ],
+   [
+    -0.98883,
+    0.13885,
+    -0.05417,
+    0.07361
+   ],
+   [
+    -0.98208,
+    0.17802,
+    -0.06181,
+    0.07737
+   ],
+   [
+    -0.91371,
+    0.3745,
+    -0.15775,
+    0.09456
+   ],
+   [
+    -0.89375,
+    0.40834,
+    -0.18566,
+    0.09711
+   ],
+   [
+    0.91371,
+    0.3745,
+    -0.15775,
+    0.09456
+   ],
+   [
+    0.98208,
+    0.17802,
+    -0.06181,
+    0.07737
+   ],
+   [
+    0.98883,
+    0.13885,
+    -0.05417,
+    0.07361
+   ],
+   [
+    0.89375,
+    0.40834,
+    -0.18566,
+    0.09711
+   ],
+   [
+    0.27791,
+    0.49733,
+    0.82184,
+    0.26415
+   ],
+   [
+    -0.27791,
+    0.49733,
+    0.82184,
+    0.26415
+   ],
+   [
+    -0.20817,
+    0.78409,
+    0.58469,
+    0.29049
+   ],
+   [
+    0.20817,
+    0.78409,
+    0.58469,
+    0.29049
+   ],
+   [
+    0.13027,
+    0.93403,
+    0.33258,
+    0.28588
+   ],
+   [
+    -0.13027,
+    0.93403,
+    0.33258,
+    0.28588
+   ],
+   [
+    0.8171,
+    0.50581,
+    -0.27659,
+    0.10588
+   ],
+   [
+    0.83832,
+    0.48209,
+    -0.25459,
+    0.10353
+   ],
+   [
+    0.99972,
+    -0.02172,
+    -0.00921,
+    0.05864
+   ],
+   [
+    0.99618,
+    -0.08644,
+    0.0121,
+    0.05246
+   ],
+   [
+    0.73817,
+    0.58143,
+    -0.34212,
+    0.11366
+   ],
+   [
+    0.76691,
+    0.55591,
+    -0.32064,
+    0.11101
+   ],
+   [
+    0.97296,
+    -0.2229,
+    0.06062,
+    0.03883
+   ],
+   [
+    0.95295,
+    -0.29061,
+    0.08622,
+    0.0317
+   ],
+   [
+    0.16434,
+    0.98569,
+    -0.03759,
+    0.24367
+   ],
+   [
+    0.34987,
+    0.91025,
+    0.22144,
+    0.26434
+   ],
+   [
+    -0.04421,
+    0.99711,
+    0.06176,
+    0.26038
+   ],
+   [
+    -0.12054,
+    0.99239,
+    0.02529,
+    0.25411
+   ],
+   [
+    0.12054,
+    0.99239,
+    0.02529,
+    0.25411
+   ],
+   [
+    0.04421,
+    0.99711,
+    0.06176,
+    0.26038
+   ]
+  ],
+  "tris": 1268
+ },
+ "thumb": null,
+ "category": "From the code: creatures",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "kind": "creature",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Body",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Head",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Head 2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Details",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Details 2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tail",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Body 2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Details 3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-body",
+   "name": "Body",
+   "shape": "box",
+   "center": [
+    0,
+    0.098,
+    -0.006
+   ],
+   "size": [
+    0.125,
+    0.195,
+    0.373
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "blood",
+   "linkedPart": "Body"
+  },
+  {
+   "id": "zone-details",
+   "name": "Details",
+   "shape": "box",
+   "center": [
+    0,
+    0.139,
+    0.129
+   ],
+   "size": [
+    0.077,
+    0.189,
+    0.073
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "blood",
+   "linkedPart": "Details"
+  },
+  {
+   "id": "zone-head",
+   "name": "Head",
+   "shape": "box",
+   "center": [
+    0,
+    0.215,
+    0.145
+   ],
+   "size": [
+    0.072,
+    0.076,
+    0.094
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "blood",
+   "linkedPart": "Head"
+  },
+  {
+   "id": "zone-tail",
+   "name": "Tail",
+   "shape": "box",
+   "center": [
+    0,
+    0.057,
+    -0.012
+   ],
+   "size": [
+    0.076,
+    0.05,
+    0.087
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "blood",
+   "linkedPart": "Tail"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-body",
+   "name": "Body",
+   "regions": [
+    0,
+    6
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-head",
+   "name": "Head",
+   "regions": [
+    1,
+    2
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-details",
+   "name": "Details",
+   "regions": [
+    3,
+    4,
+    7
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tail",
+   "name": "Tail",
+   "regions": [
+    5
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:01.176Z"
+}

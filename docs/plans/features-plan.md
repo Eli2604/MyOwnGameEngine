@@ -48,11 +48,19 @@ item and into a group.
   traverses and its gun elevates, a rudder, the tracks; driven by its own clips and by physics so it actually moves.
   The car, the jeep, the tank, the jet, the helicopter, the boats and the frigates (whose pivots, PLAN3 kraken/ship
   rigs, are written by code today: make them editable).
-- **FEAT-177** · open · P0 · M — **Every object an example file, not code**: check the codebase for every object
-  still made only in code (the kraken and the frigates have example files now; the others: the tank, the
-  helicopter, the jet, the boats, the dragon, the phoenix, the animals' species, buildings and props…) and list
-  each as an example in 📦 Objects and the Rig, written to files (scripts/scenes.mjs export) that open and edit like
-  any object.
+- **FEAT-177** · in progress (2026-12-16: 175 example objects written as files to public/library/objects/<id>/
+  by `node scripts/codeObjects.mjs`, `--check` passes; 45 added by src/objects/bakedObjects.js, which bakes the
+  world's own builders as they are built: the other 15 animal species and the 5 dog breeds (rigged four-legged),
+  the dolphin, the humpback (pectorals on pivots), the detailed helicopter (rotors on pivots) and jet, a train car,
+  the shaped sedan, SUV, van and truck (wheels on pivots), the detailed rowing boat, the shipyard's launch and
+  sheer legs, two village houses and 11 village props; the tank, helicopter, jet, boats, catapult, dragon, phoenix,
+  the hoofed animals and birds, buildings and props were already in src/objects/codeObjects.js. Left in code: the
+  monkeys and apes (sculpted at run time with fur), the submarine and the giant spider (no builder apart from
+  their drawing classes), the human (the Rig's sculpt), the city's buildings and the scene-sized places (castle,
+  church, great hall…: voxel scenes, not objects); public/examples/objects/ (scripts/scenes.mjs export) not
+  rewritten while scenes.mjs check crashes on `base.zones`) · P0 · M — **Every object an example file, not code**:
+  check the codebase for every object still made only in code and list each as an example in 📦 Objects and the
+  Rig, written to files that open and edit like any object.
 - **FEAT-178** · open · P0 · S — **Bugs in the Rig's navigation**: (a) zoom out is too limited: the dragon flying
   leaves the view and cannot be followed (the orbit's max distance by the item's size and its motion; a follow
   camera); (b) opening the dog (File › Open…) does not open it but asks to import and rename it: opening an example

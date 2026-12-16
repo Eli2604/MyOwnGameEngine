@@ -37,44 +37,72 @@
    "name": "object / Armour",
    "color": "#5b6142",
    "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "armour",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour"
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Tracks",
    "color": "#242522",
    "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "wheel",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "weak"
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Turret",
    "color": "#666d4b",
    "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "armour",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour"
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
    "name": "object / Gun",
    "color": "#3e4237",
    "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
    "phys": {
     "role": "metal part",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour"
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   }
  ],
@@ -610,6 +638,122 @@
   ]
  },
  "kind": "vehicle",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Armour",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tracks",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Turret",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Gun",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "tank",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 2.7,
+   "length": 7.5,
+   "width": 3.8,
+   "body": [
+    -1.337,
+    0.93,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "turret",
+     "label": "Turret (traverse)",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      -1.537,
+      1.65,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -3.141592653589793,
+     "max": 3.141592653589793,
+     "parts": [
+      "Turret"
+     ]
+    },
+    {
+     "name": "gun",
+     "label": "Gun (elevation)",
+     "role": "gun",
+     "parent": "turret",
+     "at": [
+      -0.337,
+      2.08,
+      0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "min": -0.14,
+     "max": 0.35,
+     "parts": [
+      "Gun"
+     ]
+    }
+   ]
+  }
+ },
  "physics": {
   "environment": "land",
   "gravity": 1,
@@ -704,9 +848,13 @@
    "material": "steel",
    "phys": {
     "role": "armour",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour"
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "vehicle body"
@@ -721,9 +869,13 @@
    "material": "rubber",
    "phys": {
     "role": "wheel",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "weak"
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "gear"
@@ -738,9 +890,13 @@
    "material": "steel",
    "phys": {
     "role": "armour",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour"
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   },
@@ -753,14 +909,18 @@
    "material": "steel",
    "phys": {
     "role": "metal part",
+    "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour"
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": [
     "gear"
    ]
   }
  ],
- "savedAt": "2026-12-15T15:35:58.353Z"
+ "savedAt": "2026-12-16T10:47:00.877Z"
 }

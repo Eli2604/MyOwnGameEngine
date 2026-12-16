@@ -1,0 +1,560 @@
+{
+ "id": "example-nasal-helm",
+ "name": "Nasal helm",
+ "tags": [
+  "garment",
+  "helmet",
+  "steel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 15784
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Dome",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Skirt",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Nasal",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1.8,
+ "shape": {
+  "min": [
+   -0.14623919129371643,
+   0,
+   -0.13300000131130219
+  ],
+  "max": [
+   0.14623919129371643,
+   0.4099999964237213,
+   0.13300000131130219
+  ],
+  "size": [
+   0.29247838258743286,
+   0.4099999964237213,
+   0.26600000262260437
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.15,
+   -1.788139358804841e-9,
+   -0.135
+  ],
+  "n": [
+   30,
+   41,
+   27
+  ],
+  "cells": "1AIACgEWAAYBGgACAYkJABABDwAOARAADgESAAoBFwAEAcoIABQBCwASAQ0AEAEOAA8BEAAOAREADAEUAAgBGAAEAe8HABcBBwAVAQoAFAELABIBDQAQAQ4ADwEQAA4BEQAMARMACgEWAAYBGwABAZQHABoBBQAYAQcAFgEIABYBCQAUAQsAEgEMABIBDQAPARAADgERAAwBEwAKARUACQEWAAYB1gYAGgEEABoBBQAYAQYAGAEHABYBCAAVAQoAFAELABIBDAASAQ0AEAEPAA4BEQAMARIADAETAAoBFQAIARgABAH8BQAcAQMAGgEEABoBBQAYAQYAGAEHABYBCAAWAQkAFAELABMBCwASAQ0AEQENABABDwAOAREADAESAAwBEwAKARUACAEXAAYBGQAEAd0CABICDAASAgwAEgIMABICDAASAgwAEgIMABICDAASAgwAEgIMABICDAASAgYAHgEBAAUBFQICAQIABQEVAgEBBAAEARQCAgEFAAMBEwICAQYAAwETAgIBBwACARICAgEIAAIBEgICAQkAAgEQAgIBCgACARACAgELAAIBDgICAQwAAQIBAQ4CAgEMAAECAgEMAgIBAQIMAAICAgEKAgIBAgIMAAICAwEIAgMBAgIMAAMCAgEHAgMBAwIMAAMCAwEGAgMBAwIMAAQCAwEEAgMBBAIMAAUCCAEFAgwABgIGAQYCEgAGARoAAgGAAgAaAgQAGgIEABoCBAAaAgQAGgIEABoCBAAaAgQAGgIEABoCBAAaAgQAGgICACABBQIQAAUCAgEBAAIBBAIQAAQCAgECAAIBBAIQAAQCAgEDAAIBAwIQAAMCAgEEAAIBAwIQAAMCAQEBAgQAAQICAQICEAACAgIBAQIEAAICAgEBAhAAAgIBAQICBAACAgIBAQIQAAECAgECAgQAAwICARAAAQIBAQMCBAADAgIBEAACAQMCBAAEAgIBDgACAQQCBAAEAgIBDgACAQQCBAAFAgIBDAACAQUCBAAFAgIBDAACAQUCBAAGAgIBCgADAQUCBAAGAgMBCAAEAQUCBAAHAgIBCAAEAQUCBAAHAgMBBgAFAQUCBAAIAgMBBAIDAQgCDQAIARYACAEXAAYBGQAEARwAAQGkAQDKAgIgAQECGAABAgIBAQIBAQECGAABAgEBAgICARgAAgEDAgEBGAABAQQCAgEWAAIBBQIBARYAAQEGAgIBFAACAQcCAQEUAAIBBwICARIAAwEIAgIBEQADAQgCAgEQAAQBCQICAQ4ABQEJAgIBDgAFAQoCAgENAAUBCgICAQwABgELAgIBCgAHAQsCAgEKAAcBDAICAQgACAENAgEBCAIBAQoCCgAKARQACgEVAAgBFwAGARgABgEZAAQBGwACAWgAygICIAEaAAIBAQIBARoAAQECAgIBGAACAQMCAQEYAAIBAwICARYAAwEEAgEBFgADAQQCAgEUAAQBBQIBARQABAEFAgIBEgAFAQYCAQESAAUBBgICARAABgEHAgEBEAAGAQcCAgEOAAcBCAIBAQ4ABwEIAgEBDQAIAQkCAQEMAAgBCQICAQsACAEKAgEBCgAJAQoCAgEIAgIBCQIKAAoBFAAKARUACAEWAAgBFwAGARgABgEZAAQBGgAEARsAAgEcAAIBDgDKAgIgARoAAgEBAgEBGgABAQICAgEYAAIBAwIBARgAAgEDAgIBFgADAQQCAQEWAAMBBAICARQABAEFAgEBFAAEAQUCAgESAAUBBgIBARIABQEGAgIBEAAGAQcCAQEQAAYBBwICAQ4ABwEIAgEBDgAHAQgCAQEOAAcBCQIBAQwACAEJAgEBDAAIAQoCAQEKAAkBCgIBAQoCAQEJAgoACgEUAAoBFQAIARYACAEXAAYBGAAGARkABAEaAAQBGwACARwAAgEOAMoCAiABGgACAQECAQEaAAEBAgICARgAAgEDAgEBGAABAQQCAgEWAAIBBQIBARYAAgEFAgIBFAADAQYCAQEUAAMBBgICARIABAEHAgEBEgAEAQcCAgEQAAUBCAIBARAABQEIAgIBDgAGAQkCAQEOAAYBCQICAQwABwEKAgEBCwAIAQoCAgEKAAgBCwICAQgACQELAgIBCAICAQkCCgAKARQACgEVAAgBFgAIARcABgEYAAYBGQAEARsAAgFMABoCBAAaAgQAGgIEABoCBAAaAgQAGgIEABoCBAAaAgQAGgIEABoCBAAaAgIAIAEDAhQAAwICAQEAAgECAhQAAwIBAQIAAgECAhQAAgICAQMAAgEBAhQAAQICAQQAAgEBAhQAAQICAQQAAQICARQAAgEBAgQAAQICARQAAgEBAgQAAgICARIAAgECAgQAAwIBARIAAgECAgQAAwICARAAAgEDAgQABAIBARAAAgEDAgQABAICAQ4AAwEDAgQABQIBAQ4AAwEDAgQABQICAQwABAEDAgQABgICAQoABQEDAgQABgICAQoABQEDAgQABwICAQgABgEDAgQABwICAQgABgEDAgQACAICAQYCAgEIAgwACgEVAAgBFwAGARgABgEZAAQBpwEAFgIIABYCCAAWAggAFgIIABYCCAAWAggAFgIIABYCCAAWAggAFgIIABYCBAAeAQEAAwEIAgYACQICAQIAAwEIAgYACQICAQMAAgEIAgYACAICAQQAAgEIAgYACAICAQUAAgEHAgYABwICAQYAAgEHAgYABwICAQcAAgEGAgYABgICAQgAAQICAQUCBgAGAgEBAQIIAAECAgEFAgYABQICAQECCAACAgIBBAIGAAQCAgECAggAAgICAQQCBgAEAgIBAgIIAAMCAgEDAgYAAwICAQMCCAADAgIBAwIGAAMCAgEDAggABAICAQICBgACAgIBBAIIAAQCAwEBAgYAAQIDAQQCCAAFAgMBBgADAQUCCAAFAgMBBgADAQUCCAAGAgQBAgAEAQYCCAAHAggBBwIQAAYBGAAGARoAAgHrAQAIAhYACAIWAAgCFgAIAhYACAIWAAgCFgAIAhYACAIWAAgCFgAIAhYACAIMABwBAwAJAQgCCgEDAAkBCAIJAQQACQEIAgkBBQAIAQgCCAEHAAcBCAIIAQcABwEIAgcBCQAGAQgCBgEKAAYBCAIGAQsABQEIAgUBDAAFAQgCBQENAAQBCAIEAQ4ABAEIAgQBDwADAQgCAwERAAMBBgIDARIAAwEFAgMBFAAKARUACAEWAAECBgEBAhYAAwICAQMCggUAHAEDABoBBQAYAQYAGAEHABYBCAAWAQkAFAEKABQBCwASAQ0AEQENABABDwAOAREADAETAAoBFAAKARUACAEYAAQB3wUAGgEFABgBBgAYAQcAFgEIABYBCQAUAQsAEgENABABDgAPARAADgERAAwBEwAKARQACgEWAAYBGgACAZ0GABgBBwAWAQkAFQEJABQBCwASAQ0AEAEOABABDwAOAREADAETAAoBFgAGARoAAgH4BgAVAQoAFAELABIBDQAQAQ8ADgERAA0BEQAMARQACAEZAAMB0wcAEgENABABDwAOAREADAETAAoBFgAFAa8IAA4BEgAKARYABgEaAAIB8QgABAHuGwAEAxoABAMaAAQDGgAEAxoABAMaAAQDGgAEAxoABAMaAAQDGgAEAxoABAMaAAQDGgAEAxoABAMaAAQDGgAEAxoABAPqBQAEAxoABAMaAAQDGgAEAxoABAMaAAQDGgAEAxoABAMaAAQDGgAEAxoABAMaAAQDGgAEAxoABAMaAAQDGgAEAxoABAOLBAA=",
+  "count": 7765,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.47424,
+    0.20404,
+    -0.85643,
+    0.15788
+   ],
+   [
+    0.3941,
+    0.58152,
+    -0.7117,
+    0.25479
+   ],
+   [
+    1,
+    0,
+    0,
+    0.14624
+   ],
+   [
+    0.83336,
+    -0.07749,
+    -0.54726,
+    0.13933
+   ],
+   [
+    0.47862,
+    -0.31802,
+    -0.81841,
+    0.0961
+   ],
+   [
+    0.49557,
+    0.19064,
+    -0.84739,
+    0.15669
+   ],
+   [
+    0.83503,
+    0.04496,
+    -0.54836,
+    0.15309
+   ],
+   [
+    -0.60112,
+    0.79916,
+    0,
+    0.32765
+   ],
+   [
+    -0.3941,
+    0.58152,
+    -0.7117,
+    0.25479
+   ],
+   [
+    -0.47424,
+    0.20404,
+    -0.85643,
+    0.15788
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.14624
+   ],
+   [
+    -0.1437,
+    -0.49223,
+    -0.85852,
+    0.06004
+   ],
+   [
+    0.19784,
+    0.30881,
+    -0.93032,
+    0.16044
+   ],
+   [
+    0.15689,
+    0.31113,
+    -0.93733,
+    0.15889
+   ],
+   [
+    0.06183,
+    0.3436,
+    -0.93708,
+    0.16243
+   ],
+   [
+    0.19014,
+    0.40544,
+    -0.89413,
+    0.1868
+   ],
+   [
+    0.7085,
+    0.11091,
+    0.69694,
+    0.12706
+   ],
+   [
+    0.83503,
+    0.04496,
+    0.54836,
+    0.12787
+   ],
+   [
+    0.60112,
+    0.79916,
+    0,
+    0.32765
+   ],
+   [
+    0.41883,
+    0.61116,
+    0.67162,
+    0.23513
+   ],
+   [
+    -0.49557,
+    0.19064,
+    -0.84739,
+    0.15669
+   ],
+   [
+    0,
+    0,
+    1,
+    0.133
+   ],
+   [
+    0,
+    0.65493,
+    0.75569,
+    0.25114
+   ],
+   [
+    -0.41883,
+    0.61116,
+    0.67162,
+    0.23513
+   ],
+   [
+    0.64063,
+    0,
+    0.76785,
+    0.11013
+   ],
+   [
+    -0.35778,
+    -0.67419,
+    0.64611,
+    0.04321
+   ],
+   [
+    0.1437,
+    -0.49223,
+    -0.85852,
+    0.06004
+   ],
+   [
+    -0.18143,
+    -0.48914,
+    -0.85313,
+    0.06218
+   ],
+   [
+    -0.19014,
+    0.40544,
+    -0.89413,
+    0.1868
+   ],
+   [
+    -0.06183,
+    0.3436,
+    -0.93708,
+    0.16243
+   ],
+   [
+    -0.15689,
+    0.31113,
+    -0.93733,
+    0.15889
+   ],
+   [
+    -0.19784,
+    0.30881,
+    -0.93032,
+    0.16044
+   ],
+   [
+    0.83336,
+    -0.07749,
+    0.54726,
+    0.11415
+   ],
+   [
+    -0.83503,
+    0.04496,
+    -0.54836,
+    0.15309
+   ],
+   [
+    -0.64063,
+    0,
+    0.76785,
+    0.11013
+   ],
+   [
+    -0.7085,
+    0.11091,
+    0.69694,
+    0.12706
+   ],
+   [
+    -0.83503,
+    0.04496,
+    0.54836,
+    0.12787
+   ],
+   [
+    -0.83336,
+    -0.07749,
+    0.54726,
+    0.11415
+   ],
+   [
+    -0.67225,
+    -0.20842,
+    0.71038,
+    0.08829
+   ],
+   [
+    -0.11432,
+    -0.83542,
+    0.5376,
+    0.01445
+   ],
+   [
+    -0.03128,
+    -0.85726,
+    0.51394,
+    0.00874
+   ],
+   [
+    0.18143,
+    -0.48914,
+    -0.85313,
+    0.06218
+   ],
+   [
+    0.45579,
+    -0.33872,
+    -0.82312,
+    0.09291
+   ],
+   [
+    0.05128,
+    -0.53617,
+    -0.84255,
+    0.05308
+   ],
+   [
+    -0.05128,
+    -0.53617,
+    -0.84255,
+    0.05308
+   ],
+   [
+    0,
+    -0.85619,
+    0.51666,
+    0.00878
+   ],
+   [
+    0.03128,
+    -0.85726,
+    0.51394,
+    0.00874
+   ],
+   [
+    0.11432,
+    -0.83542,
+    0.5376,
+    0.01445
+   ],
+   [
+    0.35778,
+    -0.67419,
+    0.64611,
+    0.04321
+   ],
+   [
+    0.67225,
+    -0.20842,
+    0.71038,
+    0.08829
+   ],
+   [
+    -0.83336,
+    -0.07749,
+    -0.54726,
+    0.13933
+   ],
+   [
+    -0.47862,
+    -0.31802,
+    -0.81841,
+    0.0961
+   ],
+   [
+    -0.45579,
+    -0.33872,
+    -0.82312,
+    0.09291
+   ]
+  ],
+  "tris": 444
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "motion": {
+  "parts": [
+   {
+    "name": "Dome",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Skirt",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Nasal",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Dome",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Skirt",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "garment"
+   ]
+  },
+  {
+   "id": "piece-2",
+   "name": "Nasal",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.557Z"
+}

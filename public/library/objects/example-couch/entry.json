@@ -1,0 +1,507 @@
+{
+ "id": "example-couch",
+ "name": "Couch",
+ "tags": [
+  "couch",
+  "sofa",
+  "furniture",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 13980
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Frame",
+   "color": "#6b4a34",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Upholstery",
+   "color": "#6b4a3a",
+   "material": "fabric",
+   "tags": [
+    "physics:soft"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "soft",
+    "wind": "none",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0.2,
+    "friction": 0.8,
+    "damping": 0.3
+   }
+  },
+  {
+   "name": "object / Seat cushions",
+   "color": "#8a6a52",
+   "material": "fabric",
+   "tags": [
+    "physics:soft"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "soft",
+    "wind": "none",
+    "stiffness": 0.4,
+    "hit": "normal",
+    "bounce": 0.2,
+    "friction": 0.8,
+    "damping": 0.3
+   }
+  },
+  {
+   "name": "object / Back cushions",
+   "color": "#8a6a52",
+   "material": "fabric",
+   "tags": [
+    "physics:soft"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "soft",
+    "wind": "none",
+    "stiffness": 0.4,
+    "hit": "normal",
+    "bounce": 0.2,
+    "friction": 0.8,
+    "damping": 0.3
+   }
+  },
+  {
+   "name": "object / Plaid",
+   "color": "#9c2f2a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "sail",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.2,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 45,
+ "shape": {
+  "min": [
+   -1.0149999856948853,
+   0,
+   -0.44999998807907104
+  ],
+  "max": [
+   1.0149999856948853,
+   0.8199999928474426,
+   0.44999998807907104
+  ],
+  "size": [
+   2.0299999713897705,
+   0.8199999935925006,
+   0.8999999761581421
+  ],
+  "cell": 0.06,
+  "origin": [
+   -1.02,
+   -0.010000003576278671,
+   -0.44999999999999996
+  ],
+  "n": [
+   34,
+   14,
+   15
+  ],
+  "cells": "AQACAR0AaAFqAhoACAIaAAgCGgAIAhoABAJnAAIBHQBoAQECAgAcAgIAAgICABwCAgAnAhoACAIaAAgCGgAIAhoABAKIAQBmAQECAgAcAgIAAgICABwCAgAnAhoACAIaAAgCGgAIAhoABAKIAQBmAQECAgAcAgIAAgICABwCAgAnAhoDCAIaAwgCGgAIAhoABAKIAQBmAQECAgAcAgIAAgICABwCAgAnAhoDCAIaAwgCGgAIAhoABAKIAQBmAQECAgAcAgIAAgICABwCAgAnAhoDCAIaAwgCGgAIAhoABAKIAQBmAQECAgAcAgIAAgICABwCAgAkAgIFAQIaAwUCAgUBAhoDBQICBQECGgAIAgEFGQAEAogBAGYBAQICABwCAgACAgIAHAICACQCAgUBAhoDBQICBQECGgMFAgIFAQIaAAgCAQUZAAQCiAEAZgEBAgIAHAICAAICAgAcAgIAJAICBQECGgAFAgIFAQIaBAUCAgUBAhoECAIaBAQCAwAcBAYAHAQGABwEJQBmAQECAgAcAgIAAgICABwCAgAnAhoACAIaBAgCGgQIAgEFGQQEAgMAHAQGABwEBgAcBCUAZgEBAgIAHAICAAICAgAcAgIAJwIaAAgCGgQIAhoECAIaBAQCAwAcBAYAHAQGABwEJQBmAdQCAiIAZgEEAhoACAIaACcCAgAcAgIAAgICABwCAgACAgIAHAICAIkBAgEAAgEdAGgBBAIaAAgCGgAnAgIAHAICAAICAgAcAgIAAgICABwCAgCJAQIBAAIBHQBoAdQCAg==",
+  "count": 4920,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    1.015
+   ],
+   [
+    -0.99673,
+    0,
+    -0.08082,
+    1.01815
+   ],
+   [
+    -0.95783,
+    -0.28735,
+    0,
+    0.91472
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.45
+   ],
+   [
+    0,
+    -0.28735,
+    -0.95783,
+    0.40229
+   ],
+   [
+    0,
+    0,
+    1,
+    0.45
+   ],
+   [
+    0,
+    1,
+    0,
+    0.82
+   ],
+   [
+    -0.98058,
+    -0.19612,
+    0,
+    0.94626
+   ],
+   [
+    0,
+    -0.28735,
+    0.95783,
+    0.40229
+   ],
+   [
+    0.95783,
+    -0.28735,
+    0,
+    0.94346
+   ],
+   [
+    -0.99589,
+    0,
+    0.09054,
+    1.0217
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.015
+   ],
+   [
+    -0.95346,
+    0.28688,
+    -0.09281,
+    1.15305
+   ],
+   [
+    -0.98894,
+    0.14834,
+    0,
+    1.09574
+   ],
+   [
+    0,
+    0.96152,
+    -0.27472,
+    0.72526
+   ],
+   [
+    0.02518,
+    0.95114,
+    -0.30772,
+    0.73472
+   ],
+   [
+    0,
+    0.94868,
+    -0.31623,
+    0.71151
+   ],
+   [
+    -0.02518,
+    0.95114,
+    -0.30772,
+    0.73396
+   ]
+  ],
+  "tris": 180
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Upholstery",
+    "phys": {
+     "role": "body",
+     "body": "soft",
+     "wind": "none",
+     "stiffness": 0.4,
+     "hit": "weak",
+     "bounce": 0.2,
+     "friction": 0.8,
+     "damping": 0.3
+    }
+   },
+   {
+    "name": "Seat cushions",
+    "phys": {
+     "role": "body",
+     "body": "soft",
+     "wind": "none",
+     "stiffness": 0.4,
+     "hit": "normal",
+     "bounce": 0.2,
+     "friction": 0.8,
+     "damping": 0.3
+    }
+   },
+   {
+    "name": "Back cushions",
+    "phys": {
+     "role": "body",
+     "body": "soft",
+     "wind": "none",
+     "stiffness": 0.4,
+     "hit": "normal",
+     "bounce": 0.2,
+     "friction": 0.8,
+     "damping": 0.3
+    }
+   },
+   {
+    "name": "Plaid",
+    "phys": {
+     "role": "sail",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.2,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-seat",
+   "name": "Seat",
+   "shape": "box",
+   "center": [
+    0.015,
+    0.42,
+    -0.1
+   ],
+   "size": [
+    1.7,
+    0.3,
+    0.7
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Seat cushions"
+  },
+  {
+   "id": "zone-frame",
+   "name": "Frame",
+   "shape": "box",
+   "center": [
+    0.015,
+    0.3,
+    0
+   ],
+   "size": [
+    2,
+    0.6,
+    0.9
+   ],
+   "multiplier": 1.2,
+   "hp": 90,
+   "effect": "break",
+   "linkedPart": "Frame"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-upholstery",
+   "name": "Upholstery",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "soft",
+    "wind": "none",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0.2,
+    "friction": 0.8,
+    "damping": 0.3
+   },
+   "tags": [
+    "furniture",
+    "couch"
+   ]
+  },
+  {
+   "id": "piece-seat-cushions",
+   "name": "Seat cushions",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "soft",
+    "wind": "none",
+    "stiffness": 0.4,
+    "hit": "normal",
+    "bounce": 0.2,
+    "friction": 0.8,
+    "damping": 0.3
+   },
+   "tags": [
+    "furniture",
+    "couch"
+   ]
+  },
+  {
+   "id": "piece-back-cushions",
+   "name": "Back cushions",
+   "regions": [
+    3
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "soft",
+    "wind": "none",
+    "stiffness": 0.4,
+    "hit": "normal",
+    "bounce": 0.2,
+    "friction": 0.8,
+    "damping": 0.3
+   },
+   "tags": [
+    "furniture",
+    "couch"
+   ]
+  },
+  {
+   "id": "piece-plaid",
+   "name": "Plaid",
+   "regions": [
+    4
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "sail",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.2,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": [
+    "cloth"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:01.073Z"
+}

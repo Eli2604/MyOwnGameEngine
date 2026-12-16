@@ -1,0 +1,502 @@
+{
+ "id": "example-hat",
+ "name": "Felt hat",
+ "tags": [
+  "garment",
+  "helmet",
+  "cloth"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 18240
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Crown",
+   "color": "#4a3a28",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Brim",
+   "color": "#4a3a28",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Band",
+   "color": "#2b2118",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 0.3,
+ "shape": {
+  "min": [
+   -0.18523630499839783,
+   0,
+   -0.07000000029802322
+  ],
+  "max": [
+   0.18523630499839783,
+   0.3799999952316284,
+   0.07000000029802322
+  ],
+  "size": [
+   0.37047260999679565,
+   0.3799999952316284,
+   0.14000000059604645
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.19,
+   -2.384185793236071e-9,
+   -0.075
+  ],
+  "n": [
+   38,
+   38,
+   15
+  ],
+  "cells": "/QMACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAGJBAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOAYMEABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQB/wMAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgH+AwAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWAcQCAA4DGAAOAxgADgMYAA4DGAAOAxMAGAEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4AGAEOABgBDgAYAQ4AGAEOABgBDAAcAgoAHAIKABwCCgAcAgoAHAIKABwCCgAcAgoAHAIKABwCCgAcAgoAHAIKABwCCgAcAgoAAgIYAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAhgBAgIFALYCAhoDDAICAxYAAgMMAgIDFgACAwwCAgMWAAIDDAICAxYAAgMMAgEDGAEBAwwCAQMYAQEDDAIBAxgBAQMMAgEDGAEBAwwCAQMYAQEDDAIBAxgBAQMMAgEDGAEBAwwCAQMYAQEDDAIBAxgBAQMMAgEDGAEBAwwCAQMYAQEDDAIBAxgBAQMMAgEDGAEBAwwCAQMYAQEDDAIBAxgBAQMMAgEDGAEBAwwCAQMYAQEDDAIBAxgBAQMMAgEDGAEBAwwCAQMBARYDAQEBAw0CAQEWAAIBDQIBARYAAgENAgEBFgACAQ0CAQEWAAIBDQIYAQcCBQAcAgoAHAIKABwCCgAcAgoAHAIKABwCCgAcAgoAHAIKABwCCgAcAgoAHAIKABwCCgAcAgoAAgIYAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAgEBFgIBAQICCgACAhgBAgLBAgAOAxgADgMYAA4DGAAOAxgADgMTABgBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOAAUBDgMFAQ4ABQEOAwUBDgAFAQ4DBQEOABgBDgAYAQ4AGAEOABgBDgAYAf0DABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYB/gMAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgEQABYBEAAWARAAFgH/AwAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUARIAFAESABQBEgAUAYMEAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BGAAOARgADgEYAA4BiQQACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEeAAgBHgAIAR4ACAEPAA==",
+  "count": 9036,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0.38
+   ],
+   [
+    0.13198,
+    0,
+    0.99125,
+    0.06939
+   ],
+   [
+    0.4187,
+    0,
+    -0.90813,
+    0.07907
+   ],
+   [
+    0.01514,
+    0.99339,
+    -0.11374,
+    0.38049
+   ],
+   [
+    0.13198,
+    0,
+    -0.99125,
+    0.06939
+   ],
+   [
+    -0.07605,
+    -0.36526,
+    0.92779,
+    0.01564
+   ],
+   [
+    0.00768,
+    0.99557,
+    -0.09366,
+    0.3799
+   ],
+   [
+    -0.13198,
+    0,
+    0.99125,
+    0.06939
+   ],
+   [
+    1,
+    0,
+    0,
+    0.18524
+   ],
+   [
+    0.4187,
+    0,
+    0.90813,
+    0.07907
+   ],
+   [
+    0.0287,
+    -0.40962,
+    0.9118,
+    0.00853
+   ],
+   [
+    0.00818,
+    -0.42011,
+    0.90744,
+    0.00681
+   ],
+   [
+    0.12568,
+    -0.30533,
+    0.94392,
+    0.02485
+   ],
+   [
+    0.07605,
+    -0.36526,
+    0.92779,
+    0.01564
+   ],
+   [
+    0.12568,
+    -0.30533,
+    -0.94392,
+    0.02485
+   ],
+   [
+    -0.0287,
+    -0.40962,
+    0.9118,
+    0.00853
+   ],
+   [
+    -0.00818,
+    -0.42011,
+    0.90744,
+    0.00681
+   ],
+   [
+    0.00259,
+    0.99662,
+    -0.08216,
+    0.37948
+   ],
+   [
+    0.00072,
+    0.99682,
+    -0.07975,
+    0.37939
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.18524
+   ],
+   [
+    -0.00768,
+    0.99557,
+    -0.09366,
+    0.3799
+   ],
+   [
+    -0.4187,
+    0,
+    -0.90813,
+    0.07907
+   ],
+   [
+    -0.13198,
+    0,
+    -0.99125,
+    0.06939
+   ],
+   [
+    0.00259,
+    0.99662,
+    0.08216,
+    0.37948
+   ],
+   [
+    0.00072,
+    0.99682,
+    0.07975,
+    0.37939
+   ],
+   [
+    -0.4187,
+    0,
+    0.90813,
+    0.07907
+   ],
+   [
+    -0.12568,
+    -0.30533,
+    0.94392,
+    0.02485
+   ],
+   [
+    0.00768,
+    0.99557,
+    0.09366,
+    0.3799
+   ],
+   [
+    0.01514,
+    0.99339,
+    0.11374,
+    0.38049
+   ],
+   [
+    -0.07605,
+    -0.36526,
+    -0.92779,
+    0.01564
+   ],
+   [
+    -0.0287,
+    -0.40962,
+    -0.9118,
+    0.00853
+   ],
+   [
+    -0.00259,
+    0.99662,
+    0.08216,
+    0.37948
+   ],
+   [
+    -0.00072,
+    0.99682,
+    0.07975,
+    0.37939
+   ],
+   [
+    -0.00259,
+    0.99662,
+    -0.08216,
+    0.37948
+   ],
+   [
+    -0.00072,
+    0.99682,
+    -0.07975,
+    0.37939
+   ],
+   [
+    -0.12568,
+    -0.30533,
+    -0.94392,
+    0.02485
+   ],
+   [
+    -0.01514,
+    0.99339,
+    -0.11374,
+    0.38049
+   ],
+   [
+    -0.01514,
+    0.99339,
+    0.11374,
+    0.38049
+   ],
+   [
+    -0.00768,
+    0.99557,
+    0.09366,
+    0.3799
+   ],
+   [
+    0.00818,
+    -0.42011,
+    -0.90744,
+    0.00681
+   ],
+   [
+    -0.00818,
+    -0.42011,
+    -0.90744,
+    0.00681
+   ],
+   [
+    0.0287,
+    -0.40962,
+    -0.9118,
+    0.00853
+   ],
+   [
+    0.07605,
+    -0.36526,
+    -0.92779,
+    0.01564
+   ]
+  ],
+  "tris": 504
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Crown",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Brim",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Band",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Crown",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Brim",
+   "regions": [
+    1
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": [
+    "garment",
+    "gear"
+   ]
+  },
+  {
+   "id": "piece-2",
+   "name": "Band",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.570Z"
+}

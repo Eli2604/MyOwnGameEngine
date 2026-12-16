@@ -1,0 +1,661 @@
+{
+ "id": "example-lantern",
+ "name": "Lantern",
+ "tags": [
+  "gear",
+  "tool",
+  "lantern"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 28476
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Frame top",
+   "color": "#3a3d42",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame base",
+   "color": "#3a3d42",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#ffd39a",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Light",
+   "color": "#ffca7a",
+   "material": "wax",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Handle",
+   "color": "#3a3d42",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1.2,
+ "shape": {
+  "min": [
+   -0.07999999821186066,
+   0,
+   -0.1599999964237213
+  ],
+  "max": [
+   0.07999999821186066,
+   0.5298804640769958,
+   0.1599999964237213
+  ],
+  "size": [
+   0.1599999964237213,
+   0.5298804640769958,
+   0.3199999928474426
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.08,
+   -0.005059767961502093,
+   -0.16
+  ],
+  "n": [
+   8,
+   27,
+   16
+  ],
+  "cells": "OgAEAwQABAMEAAQDBAAEAwQABAMEAAQDBAAEAwQABAObAQAGAwMABAMEAAQDBAAEAwQABAMEAAQDBAAEAwMABgOaAQAGAwIABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgOaAQAGAwIABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgNhABACKQAGAwIABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgMpABABKAAQAigAQAMoABABKAAQAigACgMEBAQDBQQDAwUEAwMFBAMDBQQDAwQECgMoABABCwACBQYAAgUGAAIFBgACBQMAEAIoAAoDBAQEAwEEAgACBAMDAQQCAAIEAwMBBAIAAgQDAwEEAgACBAMDBAQKAygAEAELAAIFBgACBQYAAgUGAAIFAwAQAigACgMEBAQDAQQCAAIEAwMBBAIAAgQDAwEEAgACBAMDAQQCAAIEAwMEBAoDKAAQAQsAAgUGAAIFBgACBQYAAgUDABACKAAKAwQEBAMFBAMDBQQDAwUEAwMFBAMDBAQKAygAEAELAAIFBgACBQYAAgUGAAIFAwAQAigAQAMoABABKAAQAikABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgMCAAYDKQAQAWEABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgMCAAYDmgEABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgMCAAYDmgEABgMDAAQDBAAEAwQABAMEAAQDBAAEAwQABAMDAAYDmwEABAMEAAQDBAAEAwQABAMEAAQDBAAEAwQABAMEAAQDYgA=",
+  "count": 1080,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.08
+   ],
+   [
+    0,
+    -0.47059,
+    0.88235,
+    0.07059
+   ],
+   [
+    1,
+    0,
+    0,
+    0.08
+   ],
+   [
+    0,
+    0.51799,
+    -0.85538,
+    0.29117
+   ],
+   [
+    0,
+    0.47059,
+    0.88235,
+    0.27294
+   ],
+   [
+    0,
+    0.47059,
+    -0.88235,
+    0.27294
+   ],
+   [
+    0,
+    -0.47059,
+    -0.88235,
+    0.07059
+   ],
+   [
+    -0.47996,
+    -0.19964,
+    -0.85428,
+    0.10674
+   ],
+   [
+    -0.77806,
+    0,
+    -0.62819,
+    0.1125
+   ],
+   [
+    -0.48982,
+    0,
+    -0.87182,
+    0.13949
+   ],
+   [
+    0.48982,
+    0,
+    0.87182,
+    0.13949
+   ],
+   [
+    0.47996,
+    -0.19964,
+    0.85428,
+    0.10674
+   ],
+   [
+    0.77806,
+    0,
+    0.62819,
+    0.1125
+   ],
+   [
+    -0.47996,
+    -0.19964,
+    0.85428,
+    0.10674
+   ],
+   [
+    -0.48982,
+    0,
+    0.87182,
+    0.13949
+   ],
+   [
+    -0.77806,
+    0,
+    0.62819,
+    0.1125
+   ],
+   [
+    0.80066,
+    0.59912,
+    0,
+    0.32167
+   ],
+   [
+    0,
+    0.51622,
+    0.85646,
+    0.29049
+   ],
+   [
+    0.77806,
+    0,
+    -0.62819,
+    0.1125
+   ],
+   [
+    0.48982,
+    0,
+    -0.87182,
+    0.13949
+   ],
+   [
+    0.47996,
+    0.19964,
+    -0.85428,
+    0.19258
+   ],
+   [
+    -0.47996,
+    0.19964,
+    -0.85428,
+    0.19258
+   ],
+   [
+    0.47996,
+    0.19964,
+    0.85428,
+    0.19258
+   ],
+   [
+    -0.47996,
+    0.19964,
+    0.85428,
+    0.19258
+   ],
+   [
+    -0.33205,
+    0.69398,
+    -0.63885,
+    0.37608
+   ],
+   [
+    -0.43303,
+    0.71856,
+    -0.5442,
+    0.38716
+   ],
+   [
+    0.43303,
+    0.71856,
+    -0.5442,
+    0.38716
+   ],
+   [
+    0.33205,
+    0.69398,
+    -0.63885,
+    0.37608
+   ],
+   [
+    0.42906,
+    0.87563,
+    0.22174,
+    0.46462
+   ],
+   [
+    0.4985,
+    0.72573,
+    0.47414,
+    0.38988
+   ],
+   [
+    0.71772,
+    0.67503,
+    0.17094,
+    0.36135
+   ],
+   [
+    0.14005,
+    0.60816,
+    0.78136,
+    0.33522
+   ],
+   [
+    0.43227,
+    0.71881,
+    0.54447,
+    0.38723
+   ],
+   [
+    -0.14005,
+    0.60816,
+    0.78136,
+    0.33522
+   ],
+   [
+    -0.80066,
+    0.59912,
+    0,
+    0.32167
+   ],
+   [
+    -0.71772,
+    0.67503,
+    0.17094,
+    0.36135
+   ],
+   [
+    -0.42906,
+    0.87563,
+    0.22174,
+    0.46462
+   ],
+   [
+    0.47996,
+    -0.19964,
+    -0.85428,
+    0.10674
+   ],
+   [
+    0.42906,
+    0.75619,
+    0.49404,
+    0.4055
+   ],
+   [
+    -0.43227,
+    0.71881,
+    0.54447,
+    0.38723
+   ],
+   [
+    -0.42906,
+    0.75619,
+    0.49404,
+    0.4055
+   ],
+   [
+    -0.4985,
+    0.72573,
+    0.47414,
+    0.38988
+   ],
+   [
+    -0.62852,
+    0.71228,
+    -0.31244,
+    0.38156
+   ],
+   [
+    -0.77763,
+    0.62657,
+    -0.05192,
+    0.33579
+   ],
+   [
+    -0.42906,
+    0.90019,
+    -0.07459,
+    0.47678
+   ],
+   [
+    -0.42906,
+    0.8272,
+    -0.36284,
+    0.44065
+   ],
+   [
+    -0.42906,
+    0.82719,
+    -0.36284,
+    0.44064
+   ],
+   [
+    0.77763,
+    0.62657,
+    -0.05192,
+    0.33579
+   ],
+   [
+    0.62852,
+    0.71228,
+    -0.31244,
+    0.38156
+   ],
+   [
+    0.42906,
+    0.82719,
+    -0.36284,
+    0.44064
+   ],
+   [
+    0.42906,
+    0.8272,
+    -0.36284,
+    0.44065
+   ],
+   [
+    0.42906,
+    0.90019,
+    -0.07459,
+    0.47678
+   ]
+  ],
+  "tris": 758
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 1,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Frame top",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame base",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Light",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Handle",
+    "phys": {
+     "role": "handle",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Frame top",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Frame base",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-2",
+   "name": "Glass",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-3",
+   "name": "Light",
+   "regions": [
+    3
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear",
+    "light"
+   ]
+  },
+  {
+   "id": "piece-4",
+   "name": "Handle",
+   "regions": [
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-16T10:47:00.734Z"
+}
