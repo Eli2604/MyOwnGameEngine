@@ -1,9 +1,6 @@
-import { PhysicsWorld, Box } from '../physics/index.js';
-import { createRagdoll } from '../physics/ragdoll.js';
-import { BallJoint } from '../physics/joints.js';
-import { BODY_SPEC, REST } from '../sim/bodyRagdoll.js';
+import { REST, FRAME_RAG, makeFrameWorld, standingRagdoll, frameBones, settleFrameBody, stepFrameWorld, snatchMan, releaseMan, stepSnatched, snatchedOf } from '../sim/bodyRagdoll.js';
 import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from './frigateLayout.js';
-import { fling, flungHit, holdBody, restoreBody, FLUNG } from '../sim/flung.js';
+import { fling, flungHit, holdBody, restoreBody, FLUNG, frameFalls } from '../sim/flung.js';
 import { PART_MASS } from '../sim/injury.js';
 
 /**
@@ -40,10 +37,9 @@ import { PART_MASS } from '../sim/injury.js';
  *   releaseMan(sim, m, v)                    let go (v: his velocity, world)
  *   stepSnatched(sim, dt)                    the bodies in the world's frame (sim/kraken.js)
  */
-export const DECK_RAG = { max: 4, fixedDt: 1 / 30, restSpeed: 0.15, restTime: 0.5, maxAge: 5, push: 2.5, near: 150 };
+export const DECK_RAG = { ...FRAME_RAG, max: 4, push: 2.5, near: 150 };
 
 const SHIPS = new WeakMap(); // F → { pw, list, acc }
-const WORLDS = new WeakMap(); // world → { pw, list, acc } (the snatched)
 
 const qYaw = (y) => [0, Math.sin(y / 2), 0, Math.cos(y / 2)];
 const rotY = (y, v) => [Math.cos(y) * v[0] + Math.sin(y) * v[2], v[1], -Math.sin(y) * v[0] + Math.cos(y) * v[2]];
@@ -52,8 +48,9 @@ const rotY = (y, v) => [Math.cos(y) * v[0] + Math.sin(y) * v[2], v[1], -Math.sin
 function shipWorld(F) {
   let S = SHIPS.get(F);
   if (S) return S;
-  const pw = new PhysicsWorld({ substeps: 1, iterations: 6, fixedDt: DECK_RAG.fixedDt, minImpactSpeed: 1, seed: 5, timing: false, sleep: { linear: 0.1, angular: 0.18, time: 0.5 } });
-  const box = (x0, x1, y, z0, z1, h = 0.1) => pw.createBody({ type: 'static', shape: new Box((x1 - x0) / 2, h / 2, (z1 - z0) / 2), position: [(x0 + x1) / 2, y - h / 2, (z0 + z1) / 2], material: 'oak' });
+  // (her decks and bulwarks as boxes in her frame: the engine's frame world, sim/bodyRagdoll.js)
+  const boxes = [];
+  const box = (x0, x1, y, z0, z1, h = 0.1) => boxes.push({ half: [(x1 - x0) / 2, h / 2, (z1 - z0) / 2], at: [(x0 + x1) / 2, y - h / 2, (z0 + z1) / 2], material: 'oak' });
   const xs = sternX(DECK_Y.upper) + 0.6, xf = stemX(DECK_Y.upper) - 0.6;
   // the gun deck and the upper deck, the whole length of her (narrowed to her sides by the bulwarks)
   box(sternX(DECK_Y.gun) + 0.8, stemX(DECK_Y.gun) - 0.8, DECK_Y.gun, -5.6, 5.6);
@@ -67,44 +64,18 @@ function shipWorld(F) {
   for (let x = xs; x < xf; x += 6) {
     const xm = x + 3, y0 = DECK_Y.gun, y1 = railY(xm) + 0.1;
     const zi = innerHalf(xm, DECK_Y.upper);
-    for (const sg of [1, -1]) pw.createBody({ type: 'static', shape: new Box(3.05, (y1 - y0) / 2, 0.15), position: [xm, (y0 + y1) / 2, sg * (zi + 0.15)], material: 'oak' });
+    for (const sg of [1, -1]) boxes.push({ half: [3.05, (y1 - y0) / 2, 0.15], at: [xm, (y0 + y1) / 2, sg * (zi + 0.15)], material: 'oak' });
   }
-  S = { pw, list: [], acc: 0, F, hits: [] };
-  pw.onImpact((ev) => S.hits.push(ev));
+  S = makeFrameWorld({ boxes, seed: 5 });
+  S.F = F;
   SHIPS.set(F, S);
   return S;
 }
 
-function worldWorld(w) {
-  let S = WORLDS.get(w);
-  if (S) return S;
-  const pw = new PhysicsWorld({ substeps: 2, iterations: 8, fixedDt: DECK_RAG.fixedDt, minImpactSpeed: 1, seed: 7, timing: false, sleep: { linear: 0.05, angular: 0.1, time: 2 } });
-  S = { pw, list: [], acc: 0 };
-  WORLDS.set(w, S);
-  return S;
-}
 
-/** His bones (plain arrays) from the ragdoll now. */
-function bonesOf(rd) {
-  const out = {};
-  for (const [bone, f] of rd.bones(1)) out[bone] = { p: [f.position[0], f.position[1], f.position[2]], q: [f.quaternion[0], f.quaternion[1], f.quaternion[2], f.quaternion[3]] };
-  return out;
-}
+const bonesOf = frameBones;
 
-/** A ragdoll standing where he stood (at, facing yaw: the rest pose turned), moving at v (each part; the chest more). */
-function standing(pw, at, yaw, v, spin = 0) {
-  const q = qYaw(yaw);
-  const pose = (bone) => {
-    const r = rotY(yaw, REST[bone] ?? [0, 1, 0]);
-    return { position: [at[0] + r[0], at[1] + r[1], at[2] + r[2]], quaternion: q };
-  };
-  // (the push on his upper body: he goes over backwards from it, his feet stay)
-  const vel = (bone) => {
-    const h = (REST[bone]?.[1] ?? 1) / 1.5;
-    return [v[0] * h + spin * 0.3 * h, v[1] * h, v[2] * h];
-  };
-  return createRagdoll(pw, BODY_SPEC, { pose, velocity: vel, mass: 75 });
-}
+const standing = standingRagdoll;
 
 /**
  * A man down on a deck: his body made in the physics of the ship he is on (o.on, else F), from his
@@ -181,15 +152,7 @@ const qmul = (a, b) => [
   a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
 ];
 
-/** A body at rest (or too old, or made room for): out of the physics, his bones kept. */
-function settle(S, E, force = false) {
-  if (!force && E.quiet < DECK_RAG.restTime && E.t < DECK_RAG.maxAge) return false;
-  E.m.body.bones = bonesOf(E.rd);
-  E.m.body.still = true;
-  E.rd.remove();
-  S.list.splice(S.list.indexOf(E), 1);
-  return true;
-}
+const settle = settleFrameBody;
 
 /** Her men who went down this step: their bodies made; the bodies stepped (gravity in her frame as she lies now); up again: gone. */
 export function stepDeckBodies(sim, F, dt) {
@@ -220,32 +183,9 @@ function stepShip(sim, F, dt) {
   const tw = sim.world.time ?? 0;
   if (stepped.get(F) === tw) return;
   stepped.set(F, tw);
-  // gravity in her frame (she rolls, heels and pitches: what lies on her deck slides)
-  const R = F.ship.body.R;
-  S.pw.gravity[0] = -9.81 * R[3];
-  S.pw.gravity[1] = -9.81 * R[4];
-  S.pw.gravity[2] = -9.81 * R[5];
-  // (she rolled more than a little since they settled: they wake and slide)
-  const gs = S.g0 ? Math.hypot(S.pw.gravity[0] - S.g0[0], S.pw.gravity[2] - S.g0[2]) : 9;
-  if (gs > 0.6) {
-    S.g0 = S.pw.gravity.slice();
-    for (const E of S.list) for (const b of Object.values(E.rd.bodies)) b.wake?.();
-  }
-  S.acc += dt;
-  let n = 0;
-  while (S.acc >= DECK_RAG.fixedDt - 1e-9 && n++ < 6) {
-    S.acc -= DECK_RAG.fixedDt;
-    S.pw.stepFixed();
-  }
-  if (S.acc > DECK_RAG.fixedDt) S.acc = 0;
-  deckHits(sim, S);
-  for (const E of S.list.slice()) {
-    E.t += dt;
-    E.m.body.t = E.t;
-    E.m.body.bones = bonesOf(E.rd);
-    E.quiet = E.rd.maxSpeed() < DECK_RAG.restSpeed ? E.quiet + dt : 0;
-    settle(S, E);
-  }
+  // (the engine's step of a frame's bodies: gravity in her frame as she rolls, heels and pitches;
+  // her decks' and bulwarks' hits once it has stepped: each an impact on the part, sim/flung.js flungHit)
+  stepFrameWorld(S, dt, F.ship.body.R, () => deckHits(sim, S));
 }
 
 /** Her bodies' contacts with her decks and bulwarks this step: each an impact on the part (sim/flung.js flungHit), heard where it is in the world. */
@@ -288,71 +228,8 @@ export const deckBodiesOf = (F) => SHIPS.get(F)?.list ?? [];
 
 // ------------------------------------------------------------------ snatched
 
-/**
- * Held by the kraken: his body in the world's physics, his chest held to tip() (the arm's tip, world,
- * read each step) by a ball joint to a kinematic point; from his place now (p world, yaw).
- */
-export function snatchMan(sim, m, p, yaw, tip) {
-  const S = worldWorld(sim.world);
-  const rd = standing(S.pw, [p[0], p[1], p[2]], yaw, [0, 3, 0]);
-  const t0 = tip();
-  const anchor = S.pw.createBody({ type: 'kinematic', shape: new Box(0.05, 0.05, 0.05), position: t0.slice(), material: 'flesh', group: 0, mask: 0 });
-  const chest = rd.bodies.torso;
-  const joint = new BallJoint(anchor, chest, chest.pos.slice(), {});
-  S.pw.addJoint(joint);
-  const E = { m, rd, anchor, joint, tip, t: 0, held: true };
-  S.list.push(E);
-  m.body = { bones: bonesOf(rd), on: null, still: false, t: 0, frame: 'world' };
-  m.snatched = E;
-  return m.body;
-}
+// (held to the kraken's arm and let go: the engine's, sim/bodyRagdoll.js; here as they were)
+export { snatchMan, releaseMan, stepSnatched, snatchedOf };
 
-/** Let go (v: a fling, world m/s): he falls free. */
-export function releaseMan(sim, m, v = null) {
-  const S = WORLDS.get(sim.world);
-  const E = S?.list.find((q) => q.m === m);
-  if (!E || !E.held) return false;
-  E.held = false;
-  S.pw.removeJoint(E.joint);
-  S.pw.removeBody(E.anchor);
-  if (v) for (const b of Object.values(E.rd.bodies)) b.vel = [b.vel[0] + v[0], b.vel[1] + v[1], b.vel[2] + v[2]];
-  return true;
-}
-
-/**
- * The bodies in the world's frame: held ones' anchors moved to their tips, the physics stepped;
- * one let go that reaches the sea (level) is in the water: out of the physics, his body gone, onWater(m, p) told.
- */
-export function stepSnatched(sim, dt, level = 0, onWater = null) {
-  const S = WORLDS.get(sim.world);
-  if (!S || !S.list.length || !(dt > 0)) return;
-  for (const E of S.list) if (E.held) {
-    const p = E.tip();
-    E.anchor.setKinematicTarget(p, [0, 0, 0, 1], Math.max(dt, DECK_RAG.fixedDt));
-    for (const b of Object.values(E.rd.bodies)) b.wake?.();
-  }
-  S.acc += dt;
-  let n = 0;
-  while (S.acc >= DECK_RAG.fixedDt - 1e-9 && n++ < 6) {
-    S.acc -= DECK_RAG.fixedDt;
-    S.pw.stepFixed();
-  }
-  if (S.acc > DECK_RAG.fixedDt) S.acc = 0;
-  for (const E of S.list.slice()) {
-    E.t += dt;
-    E.m.body.t = E.t;
-    E.m.body.bones = bonesOf(E.rd);
-    const pel = E.rd.bodies.pelvis.pos;
-    E.m.body.p = pel.slice();
-    if (!E.held && pel[1] < level - 0.5) {
-      E.rd.remove();
-      S.list.splice(S.list.indexOf(E), 1);
-      E.m.body = null;
-      E.m.snatched = null;
-      onWater?.(E.m, pel.slice());
-    }
-  }
-}
-
-/** For the tests: the snatched bodies. */
-export const snatchedOf = (w) => WORLDS.get(w)?.list ?? [];
+// (her men's falls on her decks, for sim/flung.js: it knows no ship)
+frameFalls(fallOnDeck, stepDeckBodies);

@@ -1,4 +1,5 @@
 import { NATION_IDS } from '../ship/nations.js';
+import '../ship/worldSteps.js'; // (her world steps registered with the simulation: sim/worldSteps.js)
 import { frigateLayout, halfBreadth, innerHalf, railY, sternX, stemX, DECK_Y, BREAKS, DECK_THICK, KEEL_Y, KEEL_DEPTH, HULL } from '../ship/frigateLayout.js';
 
 /**

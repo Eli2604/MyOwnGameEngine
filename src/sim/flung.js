@@ -4,7 +4,7 @@ import { blow, outcome, healthOf, injuryList, PART_MASS } from './injury.js';
 import { REACT } from '../ai/melee.js';
 import { stepPointBodies, stepPlunges } from './thrown.js';
 import { throwBody, jointsAt, jointsOf, toPointFrom, dropJoints, stepThrownBodies } from './bodyRagdoll.js';
-import { fallOnDeck, stepDeckBodies } from '../ship/deckRagdoll.js';
+
 import { waterBody, PLUNGE } from './waterBody.js';
 import { emit } from './events.js';
 import { shieldAbsorb } from '../ai/bookMagic.js';
@@ -77,8 +77,8 @@ export function fling(sim, m, o = {}) {
   if (o.car) {
     rec = throwBody(sim, m, { car: o.car, seat: o.seat, dv: o.dv ?? 0, onGlass: o.onGlass ?? null });
     tier = 'cabin';
-  } else if (o.on) {
-    rec = fallOnDeck(sim, o.ship ?? o.on, m, { push: o.v ?? null, on: o.on, at: o.at ?? null });
+  } else if (o.on && FRAMES.fall) {
+    rec = FRAMES.fall(sim, o.ship ?? o.on, m, { push: o.v ?? null, on: o.on, at: o.at ?? null });
     tier = rec.laid ? 'laid' : 'deck';
   } else {
     rec = startFlung(m, { v: o.v ?? [0, 0, 0], at: o.at, from: o.from, kind: o.kind, cause, stun: o.stun ?? 2, phase: o.phase ?? 'air', spin: o.spin, tilt: o.tilt ?? 0 }, now);
@@ -112,9 +112,20 @@ export function stepFlung(sim, dt) {
   for (const m of men) if (m.body?.flung && !m.thrown && m.body.still && !m.dead && !m.body.inPhysics && (m.knockedUntil ?? -Infinity) <= (w.time ?? 0) && !m.down) restoreBody(m);
 }
 
-/** A ship's men who went down on her decks (ship/deckRagdoll.js: their bodies made and stepped in her frame). */
+/**
+ * Falls in a moving frame (a ship's decks): the frame's own module gives how a man falls on it and
+ * how its fallen are stepped (src/ship/deckRagdoll.js registers fallOnDeck, stepDeckBodies: the
+ * engine imports no ship, ENG-134; their bodies the engine's, sim/bodyRagdoll.js stepFrameWorld).
+ */
+const FRAMES = { fall: null, step: null };
+export function frameFalls(fall, step) {
+  FRAMES.fall = fall;
+  FRAMES.step = step;
+}
+
+/** A ship's men who went down on her decks (their bodies made and stepped in her frame: frameFalls). */
 export function stepFlungOn(sim, F, dt) {
-  stepDeckBodies(sim, F, dt);
+  FRAMES.step?.(sim, F, dt);
 }
 
 /** Is he near enough the camera for the jointed body (far: the farther mark, for one that has it)? */

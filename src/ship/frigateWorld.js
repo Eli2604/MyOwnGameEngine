@@ -14,6 +14,8 @@ import { shipToWorld, worldToShip, pointVelocity, makeHullBody } from './hullDyn
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
 import { stepFlungOn } from '../sim/flung.js';
+import './deckRagdoll.js'; // (her men's falls on her decks registered with sim/flung.js)
+import './worldSteps.js'; // (her world step, the shipyards' and the kraken's prey registered with the engine)
 import { swellFn } from '../sim/swells.js';
 import { wadFire, stepShipFire } from './shipFire.js';
 import { stepShipParts, arrowAboard, blastAboard } from './shipParts.js';

@@ -268,3 +268,123 @@ test('ENG-133: a sail’s damage is its cloth’s, near or far: far off a holed 
   }
   assert.ok(burnt && q.lost, `burnt away (${partsState(R.F).sails.foreTopsail?.burn})`);
 });
+
+/* ------------------------------------------------------------------ ENG-134 */
+
+test('ENG-134: the engine’s laws of a hull’s ram and keel: the blow by the reduced mass, most of it to the struck side, a breach under his waterline; rock stops her and holes her, sand only drags', async () => {
+  const { ramContact, bedContact, HULL_CONTACT } = await import('../src/physics/hullContact.js');
+  assert.equal(ramContact({ mA: 1e6, mB: 1e6, vrel: 0.1 }), null, 'a brush: nothing');
+  const R = ramContact({ mA: 2e6, mB: 2e6, vrel: 3, e: 0.1, qB: [0, 0.5, 6] });
+  assert.ok(Math.abs(R.J - 1.1 * 1e6 * 3) < 1, 'J = (1 + e)·μ·v');
+  assert.ok(Math.abs(R.E - 0.5 * 1e6 * 9) < 1 && R.EB > R.EA && Math.abs(R.EA + R.EB - R.E) < 1);
+  assert.equal(R.holeB, HULL_CONTACT.breach, 'under his waterline: a breach');
+  assert.equal(ramContact({ mA: 2e6, mB: 2e6, vrel: 3, qB: [0, 3, 6] }).holeB, HULL_CONTACT.started, 'over it: a started plank');
+  const rock = bedContact({ M: 1.5e6, vp: [2, 0, 0], rock: true });
+  const sand = bedContact({ M: 1.5e6, vp: [2, 0, 0], rock: false });
+  assert.ok(rock.stop && rock.hole > 0 && rock.E > 1e6 && rock.J[0] < -1e6);
+  assert.ok(!sand.stop && sand.hole === 0 && sand.E === 0 && sand.J[0] < 0 && sand.J[0] > rock.J[0] / 10);
+});
+
+/** A frigate afloat at level 0 with no world, her way on her (m/s, ahead). */
+function afloat(v = 0, yaw = 0, X = 0, Z = 0) {
+  const s = new Frigate({ sails: 'furled' });
+  s.body.yaw = yaw;
+  s.body.R = rot(yaw, 0, 0);
+  s.body.X = X;
+  s.body.Z = Z;
+  const o = s.toWorld([0, 0, 0]), f = s.toWorld([1, 0, 0]);
+  s.body.vx = (f[0] - o[0]) * v;
+  s.body.vz = (f[2] - o[2]) * v;
+  return { ship: s, level: 0, pr: { params: { seed: 2 } }, mode: 'underWay', crew: { men: [] } };
+}
+
+test('ENG-134: a ram holes the struck ship: her stem driven into his side at 3 m/s stoves him in under his waterline, her bow only started; they foul', async () => {
+  const { stepCollisions } = await import('../src/ship/tactics.js');
+  const { stemX, halfBreadth } = await import('../src/ship/frigateLayout.js');
+  const B = afloat(0);
+  const A = afloat(3, Math.PI / 2);
+  // her stem 0.6 m into his starboard side abreast his mainmast
+  const y = 0.3;
+  const target = B.ship.toWorld([0, y, halfBreadth(0, y) - 0.6]);
+  const stem = A.ship.toWorld([stemX(y) - 0.2, y, 0]);
+  A.ship.body.X += target[0] - stem[0];
+  A.ship.body.Z += target[2] - stem[2];
+  const sim = { world: { time: 0, events: [], frigates: [A, B], shipLinks: [] } };
+  const vB0 = Math.hypot(B.ship.body.vx, B.ship.body.vz);
+  stepCollisions(sim);
+  const DA = damageOf(A), DB = damageOf(B);
+  assert.ok(A.rammed && B.rammedBy, 'they met');
+  assert.ok(DB.leaks.length === 1 && DB.leaks[0].A >= 0.3, `his side stove in under his waterline (${DB.leaks.map((l) => l.A)})`);
+  assert.ok(DB.hull < DA.hull, `he has the worse of it (${DB.hull.toFixed(2)} vs her ${DA.hull.toFixed(2)})`);
+  assert.ok(!DA.leaks.length || DA.leaks[0].A < DB.leaks[0].A, 'her bow only started');
+  assert.ok(Math.hypot(B.ship.body.vx, B.ship.body.vz) > vB0 + 0.2, 'he is shoved');
+  assert.ok(sim.world.shipLinks.some((k) => k.kind === 'fouled'), 'fouled');
+  // his hold takes the sea through it (the engine's flood; a sea running 0.5 m up his side over the breach at his waterline)
+  B.level = 0.5;
+  for (let k = 0; k < 60; k++) stepDamage(sim, B, 1);
+  assert.ok(damageOf(B).water > 5, `water in his hold (${damageOf(B).water.toFixed(1)} m³)`);
+});
+
+test('ENG-134: on rock her keel is holed and she is stopped; on sand the bottom only drags at her and opens nothing', async () => {
+  const { stepGrounding } = await import('../src/ship/tactics.js');
+  const { KEEL_Y } = await import('../src/ship/frigateLayout.js');
+  for (const rock of [true, false]) {
+    const F = afloat(2.5);
+    const keel = F.ship.toWorld([10, KEEL_Y + 0.2, 0])[1];
+    F.bedAt = () => keel + 1;
+    F.rockAt = () => rock;
+    const sim = { world: { time: 0, events: [] } };
+    const v0 = Math.hypot(F.ship.body.vx, F.ship.body.vz);
+    const A = stepGrounding(sim, F);
+    const v1 = Math.hypot(F.ship.body.vx, F.ship.body.vz);
+    const D = damageOf(F);
+    if (rock) {
+      assert.ok(A && F.aground, 'aground');
+      assert.ok(D.leaks.length >= 1 && D.leaks[0].q[1] < KEEL_Y + 1, `holed low (${D.leaks.length})`);
+      assert.ok(v1 < v0 * 0.5, `her way off her (${v0.toFixed(2)} → ${v1.toFixed(2)})`);
+    } else {
+      assert.ok(!A && !F.aground && F.touched, 'only touched');
+      assert.equal(D.leaks.length, 0, 'nothing opened');
+      assert.ok(v1 < v0 && v1 > v0 * 0.7, `dragged (${v0.toFixed(2)} → ${v1.toFixed(2)})`);
+    }
+  }
+});
+
+test('ENG-134: a man thrown down in a moving frame (a deck) is the engine’s ragdoll: he falls, lies and is settled into a pose; held by an arm he is carried with it', async () => {
+  const { makeFrameWorld, standingRagdoll, stepFrameWorld, snatchMan, releaseMan, stepSnatched, snatchedOf } = await import('../src/sim/bodyRagdoll.js');
+  const S = makeFrameWorld({ boxes: [{ half: [8, 0.1, 8], at: [0, -0.1, 0] }] });
+  const m = { body: {} };
+  const rd = standingRagdoll(S.pw, [0, 0, 0], 0, [2.5, 0, 0]);
+  const E = { m, rd, t: 0, quiet: 0 };
+  S.list.push(E);
+  for (let k = 0; k < 300 && S.list.length; k++) stepFrameWorld(S, 1 / 30);
+  assert.equal(S.list.length, 0, 'settled');
+  assert.ok(m.body.still && m.body.bones?.neck, 'his pose kept');
+  assert.ok(m.body.bones.neck.p[1] < 0.6, `lying (neck at ${m.body.bones.neck.p[1].toFixed(2)} m)`);
+  // held to a point that moves: carried along with it
+  const sim = { world: { time: 0, events: [] } };
+  const man = { body: {} };
+  let x = 0;
+  snatchMan(sim, man, [0, 0, 0], 0, () => [x, 2, 0]);
+  for (let k = 0; k < 90; k++) {
+    x += 3 / 30;
+    stepSnatched(sim, 1 / 30, -50);
+  }
+  assert.equal(snatchedOf(sim.world).length, 1);
+  const chest = snatchedOf(sim.world)[0].rd.bodies.torso.pos;
+  assert.ok(Math.abs(chest[0] - x) < 1.5, `carried (${chest[0].toFixed(1)} vs ${x.toFixed(1)})`);
+  assert.ok(releaseMan(sim, man) && !snatchedOf(sim.world)[0].held, 'let go: he falls free');
+});
+
+test('ENG-134: the engine (src/sim, src/physics) no longer reaches into the ship: no import of src/ship from them', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const bad = [];
+  for (const dir of ['src/sim', 'src/physics']) {
+    for (const f of readdirSync(new URL(`../${dir}/`, import.meta.url))) {
+      if (!f.endsWith('.js')) continue;
+      const t = readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8');
+      if (/from\s+['"]\.\.\/ship\//.test(t) || /import\(\s*['"]\.\.\/ship\//.test(t)) bad.push(`${dir}/${f}`);
+    }
+  }
+  assert.deepEqual(bad, [], `engine files importing the ship: ${bad}`);
+});
