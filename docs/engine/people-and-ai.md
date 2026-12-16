@@ -3202,6 +3202,32 @@ crowd's figures carry a shield but no pike; a man's shield is the stance's, not 
 the stance's normal; nothing knocks a shield aside); horses do not mill and push against the square (they refuse, bolt
 and come again); the horse archers' loop meets the world's edge as a wall.
 
+## Crews at stations on a moving object, orders as data, working a machine (PLAN3 GO)
+
+A group can man a vehicle: its members stand at **stations** in the object's own frame, are set to work by **orders**
+that are data, and work it through its **machine** (its pivots and controls by name) by their clips' acts. The ship's
+crew is the first (docs/engine/vehicles.md, *The frigate's crew*); the submarine's men have home stations too.
+
+- **Stations** (ai/stations.js): a provider names an object's stations in its frame (`registerStations(test, list)`;
+  `stationsOf(obj)`, cached; `stationAt(obj, id)`; `matchStations(obj, pattern)`: `*` within a dot, `**` across). A
+  formation slot `station:<id or pattern>` (the `stations` formation of ai/groups.js; its `slots` kept only when given)
+  puts a member there (`slotStations`, `m.stationSlot`); where it is in the world is `obj.toWorld` of it
+  (`stationWorld`, `memberWorld`), so the man goes round and heels with her; `holdStation` walks him back to it.
+- **Orders** (ai/orders.js): `{ id, order, priority, when, arg, o, claim { role, strict, n, min, near }, do, drives {
+  control, by: 'share' | 'man', rate, ratePerMan, max }, preempt [{ after, below }] }`. `normalizeOrder` fills it;
+  `mergeOrders(defaults, group's)` field by field; `pickMembers(men, spec, { busy, at, t })` takes the free (by the
+  claim's roles in order, then nearest), then men off tasks of a lower priority (none counts 0) as its `preempt` rules
+  allow with time; `driveRate(drives, have, need)` the rate the control is driven at; `whenHolds(when, ctx)` for a
+  standing order. A group's `behaviour.orders` (kept only when given) is merged over its vessel's.
+- **A machine** (ai/machineOps.js): `machineOf(obj)` its `{ pivots, controls }`; `operate(machine, binding, ctx)` for
+  a binding `{ act, control, args, with }` (a control called) or `{ act, pivot, set | by }` (a pivot set or moved,
+  clamped); `actHandlers(bindings, ctx)` makes the plan step's `on` table so a clip's act strikes it; `drivePivot`.
+- **Short-handed** (ai/crewSkills.js `shortHandedK(have, need)` = (need / have)^0.7 in [1, 2.6]; `crewTimeK` = `timeK`
+  × it): a crew short of men takes longer.
+- **Group files**: a group's `behaviour.vessel` (`frigate`, `submarine`) makes it a vessel's crew: placed
+  (models/agentGroup.js) it is the vessel carrying it (groups.js `groupVehicles`). In the library: *Ships’ crews*,
+  frigate-crew and gun-crew (src/ship/crewGroups.js).
+
 ## Known limits
 
 What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on

@@ -1527,6 +1527,25 @@ orders; `cancel`, with no key, drops every task and sends the men back to their 
 | `demo` | - (on or off) | the scene's routine (on in the Fantasy world unless the prop's `crewDemo` is false): topsails and courses set, furled, the anchor let go, a salute broadside to seaward, secured, weighed; and round again |
 | (the sailing master) | = | his turn round the bay (`sailDemo`), his orders through the crew as above; again: home to her berth |
 
+**As a group** (PLAN3 GO; docs/engine/people-and-ai.md, *Crews at stations*). Her stations, in her frame
+(src/ship/shipStations.js `frigateStations`): `gun.<gun>.<role>` (captain, sponger, loader, tackle, boy),
+`brace.<line>.<k>`, `line.<line>.<k>`, `yard.<yard>.<k>` (aloft), `capstan.<bar>.<0|1>`, `helm.<k>`, `pump.<k>`,
+`anchor.<id>.<task>`; a man with a station stands by at it when idle. The orders above are data (crew.js
+`CREW_ORDERS`, ai/orders.js) with priorities: a task claims its men through `crew.pick` (a sail's topmen by role, its
+gang tailing on), and a higher order takes men off a lower one as its `preempt` rules allow: the fire party (priority
+80, src/ship/shipFire.js) after 3 s off anything below 60, after 10 s below 80; the task gives them up (`onPreempt`: a
+sail's gang refilled when they come back, a gun's crew doubling up, the boy reassigned) and the set rises only as fast
+as those left haul. Standing orders (`when`: start, underWay, atAnchor, fire, leaks, quarters) are posted each second;
+`carpenter`: her carpenters to the lowest leak (`ship.repairHands`). Her machine (src/ship/shipMachine.js
+`shipMachine`): the guns' controls, `brace`, `letGo`, `weigh`; the pivots `capstan.pawls`, `capstan.bars`,
+`capstan.angle`, `<gun>.lid`, `<gun>.run`, `<gun>.elevation`, `<yard>.brace`, struck by the clips' acts
+(crewClips.js `GUN_DRILL_ACTS`, `CAPSTAN_ACTS`; each act logged on the gun's crew: by, role, clip, u). A man down, the
+gun's others double his post and the drill is slower (`shortHandedK`); no boy, the cartridge takes twice as long.
+**From a group file** (src/ship/crewGroups.js `crewFromGroup`; the frigate's `crewGroup` param, or a group with
+`behaviour.vessel: 'frigate'` placed): the agents Gunner, Topman, Able seaman, Helmsman, Ship's carpenter, Ship's boy;
+public/examples/groups/frigate-crew.group.json (50 at their stations, her orders) and gun-crew.group.json (one gun's
+five, to quarters from the start); a group crew has no demo routine.
+
 **The gun drill** (each gun's `GunCrew`, its steps as clips with their tools in hand, the guns.js
 call at the clip's act): the port lid hauled up (`openPort`); run in on the train tackle
 (`runIn`); the sponge on its staff down the bore and out (`sponge`); the powder boy's cartridge
