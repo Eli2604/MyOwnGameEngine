@@ -811,10 +811,12 @@ export function stepSail(s, rig, dt, wind, g, t, lod = 'sim', sub = 3) {
     // stepped, as the record of what is gone of it: tearSail, its fire: ENG-133)
     if (s.net && !((s.torn ?? 0) > 0 || s.net.tornTo > 0 || s.net.flame)) dropNet(s);
     else if (s.net) {
+      // (come from near: what its net had lost of its drive is the sail's torn from now, as dropNet keeps it)
+      if (s.net.lod !== 'still') {
+        if ((s.rent ?? 0) > (s.torn ?? 0)) s.torn = Math.min(0.9, s.rent);
+        s.rent = 0;
+      }
       s.lod = s.net.lod = 'still';
-      // (what its net had lost of its drive is the sail's torn from now, as dropNet keeps it)
-      if ((s.rent ?? 0) > (s.torn ?? 0)) s.torn = Math.min(0.9, s.rent);
-      s.rent = 0;
       if (tearTo(s, s.net)) {
         s.rent = 0;
         s.blownOut = false;
