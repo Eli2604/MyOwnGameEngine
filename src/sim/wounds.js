@@ -17,6 +17,9 @@ import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
 import { SPECIES } from '../models/animal.js';
 import { creatureZoneAt } from '../models/creatureZones.js';
+import { zoneScale, userZone, extraZoneAt, itemZoneSet, toItemFrame, strikeZone } from './itemZones.js';
+import { HUMAN_SEG_ZONE, humanSimZone } from '../models/humanZones.js';
+import { setOnFire } from './bodyHarm.js';
 import { timeRateAt } from './timeZones.js';
 import { markDamaged } from './collapse.js';
 import { PASS, roundThrough, passRipple } from './passThrough.js';
@@ -211,6 +214,9 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
     w.events.push({ type: 'armourHit', pos: p.slice(), time: w.time, name: zone === 'head' ? 'helmet' : e.gearArmour?.[zone] ? e.gearArmour[zone].layers.at(-1) : 'plate' });
     return { stopped: true };
   }
+  // the user's zone there (the Rig's, FEAT-172): its × over the table's, its hit points and effect
+  const uz = opts.userZone ?? (itemZoneSet('human') ? userZone('human', HUMAN_SEG_ZONE[hitAt(e, p)?.seg.id] ?? null) : null);
+  dmgK *= opts.userZone ? opts.userZone.multiplier : uz ? zoneScale('human', uz.id) : 1;
   e.wounds ??= {};
   e.wounds[zone] = (e.wounds[zone] ?? 0) + 1;
   // what it went through (sim/anatomy.js): the segment, the bone, the vessels cut, the organs, at
@@ -230,7 +236,36 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   // the spray behind the wound, onto whatever is there
   splatter(sim, p, dir, (zone === 'head' ? 2.2 : zone === 'torso' ? 1.6 : 1) * (kind === 'knife' ? 0.6 : 1));
   w.events.push({ type: 'enemyHit', pos: p.slice(), time: w.time, name: zone, ...(e.isPlayer ? {} : { voice: voiceOf(e), vs: vocalState(e) }) });
+  if (uz?.custom) zoneEffect(sim, e, 'human', strikeZone(e, uz, Z.bullet * W.dmg * dmgK), p, dir);
   return Z;
+}
+
+/**
+ * A user's zone broken in the simulation (FEAT-172, sim/itemZones.js strikeZone): its effect on
+ * the one hit, with its amount, and a 'zoneEffect' event (the renderer and the Rig's readout):
+ * bleed (health per second, blood thrown), leak (oil or fuel), fire (his clothes catch), smoke,
+ * break (the part off: an arm useless), slow (its speed down by amount %), kill.
+ */
+export function zoneEffect(sim, e, item, r, p, dir = [0, 0, 1]) {
+  if (!r || r.effect === 'none') return r;
+  const w = sim.world;
+  const a = r.amount || 1;
+  if (r.effect === 'bleed') {
+    e.bleed = (e.bleed ?? 0) + a;
+    splatter(sim, p, dir, Math.min(3, 0.5 + a * 0.3));
+  } else if (r.effect === 'fire') {
+    if (item === 'human') setOnFire(e, undefined, w.time);
+    else e.onFire = Math.max(e.onFire ?? 0, 1);
+  } else if (r.effect === 'slow') e.speedFactor = Math.max(0.05, (e.speedFactor ?? 1) * (1 - Math.min(95, a <= 1 ? a * 100 : a) / 100));
+  else if (r.effect === 'break') {
+    (e.broken ??= []).push(r.zone.linkedPart || r.zone.id);
+    if (/arm/i.test(r.zone.linkedPart + r.zone.id)) e.canFire = false;
+  } else if (r.effect === 'kill') {
+    if (item === 'animal') hurtAnimal(w, e, 1e6);
+    else sim.ai?.damage(e, 1e6);
+  }
+  w.events.push({ type: 'zoneEffect', pos: p.slice(), time: w.time, item, zone: r.zone.id, name: r.zone.name, effect: r.effect, amount: r.amount, ...(r.fluid ? { fluid: r.fluid } : {}) });
+  return r;
 }
 
 /** Blood thrown from p along dir: onto the first surfaces it meets, and drops falling to the floor. */
@@ -376,9 +411,11 @@ export function shoot(sim, from, dir, opts = {}) {
     for (const e of w.enemies) {
       if (e === shooter || e.dead || ignore?.(e)) continue;
       if (Math.abs(p[0] - e.p[0]) > 0.4 || Math.abs(p[2] - e.p[2]) > 0.4) continue;
-      const z = hitZone(e, p);
+      // (a zone the user added to a person in the Rig, FEAT-172: it takes the round first)
+      const ez = itemZoneSet('human')?.extras.length ? extraZoneAt('human', toItemFrame(p, e.p, e.yaw ?? 0, 'z')) : null;
+      const z = ez ? humanSimZone(ez.linkedPart) : hitZone(e, p);
       if (z) {
-        best = { enemy: e, zone: z, p };
+        best = { enemy: e, zone: z, p, ...(ez ? { userZone: ez } : {}) };
         break;
       }
     }
@@ -445,8 +482,13 @@ export function shoot(sim, from, dir, opts = {}) {
     } else if (hit) {
       // (a land animal: where it was hit, its zone's ×: models/creatureZones.js; the head drops it, a leg makes it limp)
       const sh = hit === an ? (SPECIES[hit.a.species]?.shoulder ?? 0) * (hit.a.size ?? 1) : 0;
-      const Z = sh ? creatureZoneAt(hit.p, hit.a.p, hit.a.yaw, sh) : null;
-      hurtAnimal(w, hit.a, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E) * (Z?.mult ?? 1), from);
+      // (the user's zones of an animal, FEAT-172: the table is theirs, sim/zoneTables.js; one added is tried first)
+      const ez = sh && itemZoneSet('animal')?.extras.length ? extraZoneAt('animal', toItemFrame(hit.p, hit.a.p, hit.a.yaw ?? 0, 'z').map((v) => v / sh)) : null;
+      const Z = ez ? { k: ez.id, mult: ez.multiplier } : sh ? creatureZoneAt(hit.p, hit.a.p, hit.a.yaw, sh) : null;
+      const dmgA = (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E) * (Z?.mult ?? 1);
+      hurtAnimal(w, hit.a, dmgA, from);
+      const uzA = Z ? ez ?? userZone('animal', Z.k) : null;
+      if (uzA?.custom) zoneEffect(sim, hit.a, 'animal', strikeZone(hit.a, uzA, dmgA), hit.p, d);
       if (Z?.k === 'legs') hit.a.limp = Math.max(hit.a.limp ?? 0, 0.5);
       best = { animal: hit.a, p: hit.p, zone: Z?.k ?? 'body' };
       skip = null;
@@ -486,7 +528,7 @@ export function shoot(sim, from, dir, opts = {}) {
   // (a round with what it has left: its wound is that much less, a tumbling one tears more)
   const dmgK = seg ? Math.min(1.25, (E / B0.E) * (tumble ? 1.3 : 1)) : 1;
   if (best?.enemy) {
-    best.wound = wound(sim, best.enemy, best.zone, weapon, best.p, d, seg ? { dmgK } : {});
+    best.wound = wound(sim, best.enemy, best.zone, weapon, best.p, d, { ...(seg ? { dmgK } : {}), ...(best.userZone ? { userZone: best.userZone } : {}) });
     if (seg) best.enemy.ricochetHit = w.time;
     return best;
   }

@@ -173,7 +173,8 @@ export function hitPart(dmg, kind, k, amount) {
   const before = dmg[k] ?? 0;
   const value = Math.min(1, before + (amount * zone.mult) / zone.hp);
   dmg[k] = value;
-  return { k, zone, amount: amount * zone.mult, value, destroyed: before < 1 && value >= 1 };
+  // (a part the user made or changed in the Rig, FEAT-172: its own effect, sim/zoneTables.js)
+  return { k, zone, amount: amount * zone.mult, value, destroyed: before < 1 && value >= 1, ...(zone.userEffect && before < 1 && value >= 1 ? { effect: zone.userEffect } : {}) };
 }
 
 /** How whole the vehicle is (1 … 0): its parts' damage weighted by their hit points. */
