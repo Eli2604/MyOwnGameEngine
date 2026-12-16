@@ -12,7 +12,8 @@
  * The sections:
  *   Shape          start again from a primitive or a voxel block; booleans (add, subtract, intersect a
  *                  primitive, placed, turned and sized; shown first as a ghost on the object that follows
- *                  the mouse, its result live: objects/stageTools.js); subdivide; its size
+ *                  the mouse, its result live: objects/stageTools.js); subdivide; its size; remesh (voxel,
+ *                  quads, decimate: objects/remesh.js, shown first in the object's place, then applied)
  *   Edit           its vertices, edges, faces picked (click, shift, a box, a loop) and moved, turned,
  *                  scaled by the gizmo; extrude, inset, bevel, loop cut, merge, delete, fill holes,
  *                  mirror; the whole object moved, turned, scaled; its origin (objects/meshEdit.js)
@@ -48,6 +49,8 @@ import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
 import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf, splitObject, promotePiece, absorbObject, saveLod, clearLod } from './library.js';
 import { normalizeLod } from './lod.js';
+import { remeshAsync, remapPieces, REMESH_METHODS } from './remesh.js';
+import { voxelFaces, voxelForFaces } from './voxelRemesh.js';
 import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
@@ -171,6 +174,8 @@ export function mountObjectsPanel(root, o = {}) {
   const forceTest = { direction: [1, 0, 0], strength: 100 };
   const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', busy: null };
   const cloudO = { res: 96 };
+  // the remesh (Model › Shape): its method and settings; preview: the result shown before Apply
+  const remeshT = { method: 'quad', faces: 2000, target: 1000, voxel: 0.02, symmetry: false, sharp: 40, pure: false, normalMap: true, voxelNormal: false, preview: null, busy: false, of: null };
   // (how far its pieces are exploded apart in the view; 0: together)
   let explodeK = 0;
   // (the LOD level shown on the stage; 0: the full mesh)
@@ -209,6 +214,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.dirty) await save();
     const E = id ? await store.get(id) : null;
     D = { entry: E, mesh: null, sculpt: null, loading: !!E, dirty: false };
+    remeshT.preview = null;
+    remeshT.of = null;
     lodPreview = 0;
     o.onLod?.(0);
     draw();
@@ -675,7 +682,100 @@ export function mountObjectsPanel(root, o = {}) {
   function drawShape(to) {
     if (!D.entry) return;
     if (!need(to)) return;
+    drawRemesh(to);
   }
+  /* ---------------- remesh (FEAT-144, PLAN3 GQ: objects/remesh.js) ---------------- */
+  /** The defaults for the object open: about its faces (a voxel for as many; a quarter as many quads, up to 4 000). */
+  function remeshDefaults() {
+    if (!D.mesh) return;
+    const n = triangleCount(D.mesh);
+    remeshT.faces = Math.max(100, Math.min(4000, Math.round(n / 4 / 100) * 100 || 100));
+    remeshT.target = Math.max(100, Math.round(n / 2));
+    remeshT.voxel = +voxelForFaces(D.mesh, Math.min(n, 120000)).toPrecision(2);
+    remeshT.of = D.mesh;
+  }
+  const remeshOpts = () => ({
+    method: remeshT.method,
+    ...(remeshT.method === 'voxel' ? { voxel: remeshT.voxel } : { faces: remeshT.method === 'quad' ? remeshT.faces : remeshT.target }),
+    symmetry: remeshT.symmetry ? 'x' : null,
+    sharp: remeshT.sharp,
+    pure: remeshT.pure,
+    normalMap: remeshT.method === 'quad' ? remeshT.normalMap : remeshT.method === 'voxel' ? remeshT.normalMap && remeshT.voxelNormal : false,
+    crease: creaseOf(D.entry),
+  });
+  const remeshKey = () => JSON.stringify([remeshOpts(), D.mesh?.pos.length, D.sculpt?.undoStack.length]);
+  /** The remesh made (in the worker) and shown on the stage in its place, wire over it; the object unchanged until Apply. */
+  async function previewRemesh() {
+    if (!D.mesh || remeshT.busy) return remeshT.preview;
+    const doc = D, src = D.mesh, key = remeshKey();
+    remeshT.busy = true;
+    const label = REMESH_METHODS[remeshT.method].split(' (')[0];
+    say(`${label}: starting…`);
+    draw();
+    try {
+      const R = await remeshAsync(src, { ...remeshOpts(), onProgress: (f, what) => say(`${label}: ${what} (${Math.round(f * 100)} %)`) });
+      if (D !== doc || D.mesh !== src) return say(`${label}: the object changed meanwhile; not shown.`);
+      remeshT.preview = { key, ...R };
+      const s = R.stats;
+      say(`${label}: ${s.before.toLocaleString()} → ${s.faces.toLocaleString()} faces${s.quads ? ` (${Math.round((100 * s.quads) / Math.max(1, s.faces))} % quads)` : ''}, ${s.closed ? 'closed' : 'open'}, in ${(s.ms / 1000).toFixed(1)} s. Apply keeps it; undo takes it back.`);
+      o.onMesh?.(D, 'preview');
+    } catch (e) {
+      say(`${label}: it failed (${e.message}).`);
+    } finally {
+      remeshT.busy = false;
+      draw();
+    }
+    return remeshT.preview;
+  }
+  function cancelRemesh() {
+    if (!remeshT.preview) return;
+    remeshT.preview = null;
+    o.onMesh?.(D, 'preview');
+    draw();
+  }
+  /** The remesh put in as one step of the undo (its preview's when it is for the object as it is). */
+  async function applyRemesh() {
+    if (!D.mesh) return;
+    if (!remeshT.preview || remeshT.preview.key !== remeshKey()) await previewRemesh();
+    const R = remeshT.preview;
+    if (!R) return;
+    remeshT.preview = null;
+    // (its pieces' faces carried to the new faces: objects/remesh.js remapPieces)
+    if (D.entry?.pieces?.some((p) => p.faces?.length) && R.srcFace?.length && R.stats.method !== 'decimate') D.entry = { ...D.entry, pieces: remapPieces(D.entry.pieces, R.srcFace) };
+    setMesh(R.mesh, { what: 'remesh' });
+    invalidateLod();
+    edit.sel = emptySel(edit.sel.mode);
+    say(`✓ Remeshed: ${R.stats.faces.toLocaleString()} faces (undo takes it back).`);
+    touch();
+    draw();
+    o.onTool?.('applied');
+  }
+  function drawRemesh(to) {
+    if (remeshT.of !== D.mesh && !remeshT.preview && !remeshT.busy) remeshDefaults();
+    to.append(mk('div', 'lab', 'Remesh'));
+    to.append(mk('p', 'hint', 'A new surface for a sculpted, scanned or generated mesh: closed voxels, clean quads along its shape (its detail kept in a normal map), or fewer faces. Shown first; Apply keeps it.'));
+    const ch = (f) => (v) => (f(v), remeshT.preview && cancelRemesh(), draw());
+    to.append(field('Method', select(Object.entries(REMESH_METHODS), remeshT.method, ch((v) => (remeshT.method = v)), 'objRemeshMethod')));
+    if (remeshT.method === 'voxel') {
+      to.append(field('Voxel size (m)', num(remeshT.voxel, 0.001, 1, 0.001, ch((v) => (remeshT.voxel = v)), 'objRemeshVoxel')));
+      to.append(mk('p', 'hint', `About ${voxelFaces(D.mesh, remeshT.voxel).toLocaleString()} faces.`));
+      to.append(check('Bake a normal map from the original too', remeshT.voxelNormal, ch((v) => (remeshT.voxelNormal = v)), 'objRemeshVoxelNormal'));
+    } else if (remeshT.method === 'quad') {
+      to.append(field('Faces', num(remeshT.faces, 50, 50000, 50, ch((v) => (remeshT.faces = v)), 'objRemeshFaces')));
+      to.append(field('Sharp edges kept over (°)', num(remeshT.sharp, 5, 180, 1, ch((v) => (remeshT.sharp = v)), 'objRemeshSharp')));
+      to.append(check('All quads (each face split once more)', remeshT.pure, ch((v) => (remeshT.pure = v)), 'objRemeshPure'));
+      to.append(check('Normal map baked from the original', remeshT.normalMap, ch((v) => (remeshT.normalMap = v)), 'objRemeshNormal'));
+    } else to.append(field('Faces', num(remeshT.target, 4, 1e6, 10, ch((v) => (remeshT.target = v)), 'objRemeshTarget')));
+    if (remeshT.method !== 'decimate') to.append(check('Symmetric (mirrored across x = 0)', remeshT.symmetry, ch((v) => (remeshT.symmetry = v)), 'objRemeshSym'));
+    const r = mk('div', 'row');
+    r.append(
+      btn(remeshT.busy ? 'Working…' : 'Preview', () => previewRemesh(), 'Make it and show it in the object’s place (the wire over it)', remeshT.preview ? 'on' : '', 'objRemeshPreview'),
+      btn('Apply', () => applyRemesh(), 'Keep it (one step of the undo)', 'big', 'objRemeshApply'),
+    );
+    if (remeshT.preview) r.append(btn('Cancel', cancelRemesh, 'Back to the object as it is', '', 'objRemeshCancel'));
+    to.append(r);
+  }
+
   /** Its crease angle (degrees), kept in its entry (design.crease): drawn again, saved. */
   function setCrease(v) {
     if (!D.entry) return;
@@ -2031,6 +2131,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (active !== 'sculpt' && active !== 'materials' && MAT_BRUSHES.includes(brush.kind)) brush.kind = 'pull';
     if (active === 'materials' && !MAT_BRUSHES.includes(brush.kind)) brush.kind = 'paint';
     if (active === 'sculpt' && MAT_BRUSHES.includes(brush.kind)) brush.kind = 'pull';
+    // (a remesh preview is the Shape step's: gone when another is shown)
+    if (active !== 'shape' && remeshT.preview) (remeshT.preview = null), o.onMesh?.(D, 'preview');
     draw();
     o.onSection?.(active);
   }
@@ -2053,6 +2155,11 @@ export function mountObjectsPanel(root, o = {}) {
     ready,
     brush,
     boolean: boolT,
+    remesh: remeshT,
+    remeshPreview: () => remeshT.preview,
+    previewRemesh,
+    applyRemesh,
+    cancelRemesh,
     edit,
     uv: uvState,
     browse,

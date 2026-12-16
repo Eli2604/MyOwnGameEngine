@@ -410,6 +410,18 @@ export function mountObjects(root, opts = {}) {
     clearTimeout(testForce.t);
     testForce.t = setTimeout(() => redraw(D, 'mesh'), 650);
   }
+  /** The remesh preview's wire (its quads' edges, the diagonals left out; else every edge) over the view, or none. */
+  let remeshWire = null;
+  function showRemeshWire(pv) {
+    if (remeshWire && remeshWire.userData.of === pv) return;
+    if (remeshWire) (holder.remove(remeshWire), remeshWire.geometry.dispose(), remeshWire.material.dispose(), (remeshWire = null));
+    if (!pv) return;
+    const g = pv.wire ? new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pv.wire, 3)) : new THREE.WireframeGeometry(toGeometry(pv.mesh));
+    remeshWire = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x18c8ff, transparent: true, opacity: 0.85 }));
+    remeshWire.userData.of = pv;
+    remeshWire.renderOrder = 5;
+    holder.add(remeshWire);
+  }
   /** The mesh drawn again: its faces (and regions) anew, or only its points moved (a dab). */
   async function redraw(D, what = 'mesh') {
     const full = D?.mesh;
@@ -419,11 +431,14 @@ export function mountObjects(root, opts = {}) {
       return;
     }
     const useLod = (panel?.previewLevel?.() ?? 0) > 0 && lodMesh;
-    const m = useLod ? lodMesh : full;
+    // (a remesh's preview in the object's place, its quad wire over it: objects/remesh.js, PLAN3 GQ)
+    const pv = panel?.remeshPreview?.() ?? null;
+    const m = pv ? pv.mesh : useLod ? lodMesh : full;
+    showRemeshWire(pv);
     const G = view?.geometry;
     const src = G?.userData.src;
     const explodeK = panel?.explodeValue?.() ?? 0;
-    if (!useLod && what === 'dab' && !(explodeK > 0) && view && (src ? G.userData.of === m.pos : G.getAttribute('position').array === m.pos)) {
+    if (!pv && !useLod && what === 'dab' && !(explodeK > 0) && view && (src ? G.userData.of === m.pos : G.getAttribute('position').array === m.pos)) {
       // (its sharp edges split for drawing: each drawn vertex from its own in the mesh; the faces
       // round each drawn vertex are its smoothing group, so the normals stay creased as it moves)
       const A = G.getAttribute('position');
@@ -436,9 +451,9 @@ export function mountObjects(root, opts = {}) {
     }
     await loadTexture(m);
     await loadRegionMaps(m);
-    if (D.mesh !== full || m !== (useLod ? lodMesh : full)) return;
+    if (D.mesh !== full || m !== (pv ? pv.mesh : useLod ? lodMesh : full)) return;
     const rm = await regionMats(m);
-    if (D.mesh !== full || m !== (useLod ? lodMesh : full)) return;
+    if (D.mesh !== full || m !== (pv ? pv.mesh : useLod ? lodMesh : full)) return;
     // (exploded: each piece moved out from the middle; the mesh itself unchanged)
     const dm = explodeK > 0 && !useLod ? explodedMesh(m, piecesOf(D.entry ?? panel.doc?.().entry, m), explodeK) : m;
     const g = toGeometry(dm, { crease: panel.crease() });
