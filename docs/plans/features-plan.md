@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0, open.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0, open.)
 
 ## Critical: first to fix (P0)
 
@@ -107,7 +107,7 @@ item and into a group.
   project library), the tank and the ship from the movie, and take each through the editor from an object to a
   rigged item to a group.
 
-- **FEAT-197** · open · P0 · L — **Skin and cloth that get wet, muddy, stained and sandy, and keep the traces**.
+- **FEAT-197** · in progress (PLAN3 GT, `wetTraces`) · P0 · L — **Skin and cloth that get wet, muddy, stained and sandy, and keep the traces**.
   Today sim/bodyWeather.js steps wet, mud, snow and sweat per body region (about 20 regions, one value each) and
   operator/bodyWeatherFig.js puts them on the skin, hair and clothes as masks: a region is wet or muddy as a whole,
   and a fluid leaves nothing of its own. Wanted, on skin and on cloth alike: (a) **wet** where the water touched
@@ -137,6 +137,21 @@ item and into a group.
   the roots and frizzing up as it dries; mud and blood matting locks together, sand caught in it, snow lying on top.
   By the LOD as above: strands and locks up close, the one value for the head beyond. The Splat tool and rain on the
   Rig work on a groom as on cloth.
+  **The acceptance case (the user's, 2026-12-16): a man wearing glasses gets a glass of wine thrown in the face.**
+  His hair wet at the fringe and front, clumped, darker and glossy; the wine dripping from the glasses, some of it
+  staying on the lenses and frames as droplets and a film (glass and metal are hard and non-porous: it beads and
+  runs, nothing soaks in); his face wet, with red runs down the chin and neck; his clothes going red where it lands
+  and runs (the collar, the shirt front), soaking into the weave, spreading, drying darker. Checked by a node test
+  (test/wineInFace.test.js: the hair, skin, glasses and shirt maps and the drips), an example scene that replays the
+  throw (public/examples/scenes/wineInFace; the same throw is the Splat tool's `wineInFace` preset) and a browser
+  check with close-ups before, just after and some seconds later.
+  **Done in GT** (PLAN3): the trace maps (sim/traceMap.js: skin, cloth, hair and a hard layer for glasses; splat,
+  throw, run, soak, spread, drip, dry, wash, rain, wading, mud and sand that stick), on the skin, painted clothes,
+  garments (their colour, cling and weight) and hair (wet locks, drying from the roots), by the LOD and the quality;
+  the middle distance's stain tint; clear glasses as face gear; the Splat tool in the Rig workbench beside Hit it and
+  the `splat` assistant tool; the wine case. **Left**: animals' fur and feathers' own maps (the fur chunk takes the
+  wet only), objects' cloth (sails, tents, flags), the hair frizzing as it dries, snow lying on hair, a Splat tool on
+  the Objects editor's library objects (it works on the Rig's figure), drips coloured by their fluid.
 
 - **FEAT-198** · open · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
   weapons, shields, armour layers, cloaks, headgear, face gear, footwear, tools, accessories) is drawn by

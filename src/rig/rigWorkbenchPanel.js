@@ -12,6 +12,11 @@
  * FEAT-171, one animation pane for every kind). Skeleton & IK edits the bones and IK chains (FEAT-175,
  * rig/rigSkeleton.js), saved on the rig and, with the file, as its joints (FEAT-176).
  *
+ * Hit it has the Splat beside it (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
+ * a puddle stepped in, or a preset throw: wine in the face, a fall in the mud…), how much and how wide, thrown at
+ * once or by a click on the figure; time sped up or paused, what is on him read out, Reset to clean (the stage's
+ * onSplat, onSplatReset, onSplatSpeed, splatReadout: rig/stage.js, his trace map sim/traceMap.js).
+ *
  * mountRigWorkbenchPanel({ host, storage, onView, onAct, onPlay }) → panel API
  */
 import { el } from '../ui/dom.js';
@@ -26,6 +31,7 @@ import {
   addRigEvent, removeRigEvent, updateRigEvent, dueRigEvents,
 } from './rigEvents.js';
 import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
+import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 
 const CSS = `
@@ -375,6 +381,29 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       this.render();
     },
+    // the Splat (FEAT-197): a throw at the figure on the stage (q: { x, y } a click on the canvas), or its preset
+    splat(q = {}) {
+      try {
+        if (!o.onSplat) throw new Error('No stage to throw at.');
+        const P = this.splatPreset ? { preset: this.splatPreset } : { fluid: this.splatFluid ?? 'wine' };
+        const r = o.onSplat({ ...P, amount: this.splatAmount ?? 0.4, spread: this.splatSpread ?? 0.15, ...(this.splatColour && (P.fluid ?? '') === 'paint' ? { colour: this.splatColour } : {}), ...q });
+        this.splatOut = r?.readout ?? '';
+        this.status = r?.hits ? `💦 ${r.hits} drops landed.` : r?.readout ?? 'Nothing landed.';
+      } catch (e) {
+        this.status = `Error: ${e?.message ?? e}`;
+      }
+      this.render();
+    },
+    splatReset() {
+      this.splatOut = o.onSplatReset?.() ?? '';
+      this.status = 'Clean and dry again.';
+      this.render();
+    },
+    splatSpeed(v) {
+      this.splatSpeedV = +v;
+      o.onSplatSpeed?.(+v);
+      this.render();
+    },
     resetZones() {
       const it = this.curItem();
       it.entry = resetZonesTo(it.entry);
@@ -570,6 +599,25 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('span', { style: 'flex:1 1 160px' }, `${z.name} — ×${z.multiplier}, ${Math.round(z.hp)}/${z.hpMax} hp, ${z.effect}${z.effect !== 'none' ? ` (${z.amount})` : ''}${z.linkedPart ? ` on ${z.linkedPart}` : ''}`),
             el('span', { class: 'wbSmall', style: `width:60px;height:5px;background:linear-gradient(90deg,${pct > 50 ? '#8fb36a' : pct > 0 ? '#d9a441' : '#d4553b'} ${pct}%,#333 ${pct}%)` }),
             el('button', { title: 'Hit this zone with the force chosen', onclick: () => this.hit(z.id, this.force) }, '💥 Hit')));
+        }
+        // the Splat beside it (FEAT-197): what, how much, how wide; thrown, or by a click on him; time; what is on him
+        {
+          const fl = el('select', { title: 'What is thrown', 'data-id': 'wbSplatFluid', onchange: (e) => { this.splatFluid = e.target.value; this.splatPreset = ''; this.render(); } }, ...FLUID_KEYS.map((k) => el('option', { value: k, selected: k === (this.splatFluid ?? 'wine') }, FLUIDS[k].label)));
+          const pr = el('select', { title: 'A throw as it is done (its own what, how much, from where)', 'data-id': 'wbSplatPreset', onchange: (e) => { this.splatPreset = e.target.value; this.render(); } }, el('option', { value: '', selected: !this.splatPreset }, 'at the chest / the click'), ...Object.entries(THROWS).map(([k, t]) => el('option', { value: k, selected: k === this.splatPreset }, t.label)));
+          const num = (k, d, title, step, max) => el('input', { type: 'number', step, min: 0, max, value: this[k] ?? d, title, onchange: (e) => (this[k] = +e.target.value) });
+          const sp = el('select', { title: 'How fast time runs for it (0: paused)', 'data-id': 'wbSplatSpeed', onchange: (e) => this.splatSpeed(e.target.value) }, ...[[0, '⏸ paused'], [1, '1×'], [10, '10×'], [60, '60×']].map(([v, t]) => el('option', { value: v, selected: v === (this.splatSpeedV ?? 1) }, t)));
+          B.append(el('div', { class: 'wbRow', 'data-id': 'wbSplat' }, el('strong', {}, 'Splat'), fl, pr,
+            el('span', { class: 'wbSmall' }, 'how much'), num('splatAmount', 0.4, 'How much (0..1: a glass ~0.4, a bucket 1)', 0.05, 1),
+            el('span', { class: 'wbSmall' }, 'how wide'), num('splatSpread', 0.15, 'The cone of drops (rad)', 0.05, 1.2),
+            ...((this.splatFluid ?? '') === 'paint' && !this.splatPreset ? [el('input', { type: 'color', value: this.splatColour ? '#' + this.splatColour.map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#d9d9d9', title: 'The paint’s colour', onchange: (e) => { const h = e.target.value; this.splatColour = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); } })] : []),
+            el('button', { title: 'Throw it now (the preset, or at his chest from the front)', 'data-id': 'wbSplatThrow', onclick: () => this.splat(this.splatPreset ? {} : { from: [0.1, 1.35, 1], at: [0, 1.32, 0.1] }) }, '💦 Throw'),
+            el('label', { class: 'wbField', title: 'A click on the figure throws it there (instead of a hit)' }, el('input', { type: 'checkbox', checked: !!this.splatClick, 'data-id': 'wbSplatClick', onchange: (e) => (this.splatClick = e.target.checked) }), 'by a click on him'),
+            sp, el('button', { title: 'Washed clean and dry', 'data-id': 'wbSplatReset', onclick: () => this.splatReset() }, '↺ Reset to clean')));
+          const out = this.splatOut ?? o.splatReadout?.() ?? '';
+          B.append(el('p', { class: 'wbOut', 'data-id': 'wbSplatOut' }, out || 'Throw something at him: it soaks, runs, spreads, sticks, dries and washes off; the readout says what is where.'));
+          // (the readout kept up while it runs and dries)
+          clearInterval(this.splatTimer);
+          if (o.splatReadout && typeof setInterval === 'function') this.splatTimer = setInterval(() => { const p = panel.querySelector('[data-id="wbSplatOut"]'); if (!p || this.section !== 'hit' || panel.hidden) return clearInterval(this.splatTimer); p.textContent = o.splatReadout() || p.textContent; }, 1000);
         }
         const L = this.last;
         if (L) B.append(el('p', { class: 'wbOut', 'data-id': 'wbReadout' }, `Last: ${L.zone.name} hit by ${FORCES[L.force]?.label ?? L.force} — ${L.damage} damage, ${L.hpBefore} → ${L.hpAfter} hp; ${L.effect === 'none' ? 'it holds' : `${L.effect}${L.amount ? ` (${L.amount})` : ''}${L.killed ? ': it dies' : ''}`}.${L.own ? ` ${L.own}` : ''}`));

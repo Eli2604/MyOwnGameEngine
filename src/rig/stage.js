@@ -78,6 +78,11 @@ import { ADJ_BONES, setKey } from '../operator/animAdjust.js';
 import { forgetCustom, REST } from '../operator/rig.js';
 import { retarget, restLocalOf } from './videoMocap.js';
 import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
+import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/traceFig.js';
+import { splatReadout, regionAt } from '../sim/traceMap.js';
+import { BodyDrips } from '../render/bodyDrips.js';
+import { bindToWorld } from '../render/traceFx.js';
+import { LIVE } from '../render/quality.js';
 import { openNewClip, openClipEditor } from './overlays.js';
 import { GROUP_NAMES } from '../editor/animations.js';
 import { loadLibrary, saveLibrary, putAgent, outfitFor, loadKindClips, saveKindClips, mergedNodeClips, nodeClipsOf, addNodeClip, removeNodeClip } from '../ai/agents.js';
@@ -642,6 +647,10 @@ export function mountRig(root, opts = {}) {
           onZones: (id, zones) => zonesInForce(id, zones),
           onView: (v) => bench?.setView(v),
           onHit: (r, it, force) => bench?.hit(r, force) ?? null,
+          onSplat: (q) => globalThis.__rigSplat.throw(q),
+          onSplatReset: () => globalThis.__rigSplat.reset(),
+          onSplatSpeed: (v) => (globalThis.__rigSplat.speed = v),
+          splatReadout: () => globalThis.__rigSplat.readout(),
           onReset: () => bench?.reset(),
           onEnvironment: (env) => bench?.setEnvironment(env),
           onPush: (dv) => bench?.impulse(dv),
@@ -3959,9 +3968,75 @@ export function mountRig(root, opts = {}) {
       const P = globalThis.__rigWorkbenchPanel;
       if (!P?.open || P.section !== 'hit' || !bench?.T || !wbDown || Math.hypot(ev.clientX - wbDown[0], ev.clientY - wbDown[1]) > 6) return;
       const z = benchPick(ev.clientX, ev.clientY);
+      // (FEAT-197: with Splat on the click, a throw at the figure where it was clicked instead)
+      if (P.splatClick && globalThis.__rigSplat?.fig) {
+        P.splat({ x: ev.clientX, y: ev.clientY });
+        return;
+      }
       if (z) P.hit(z.id, P.force ?? 'bullet');
     });
   }
+  /**
+   * FEAT-197: the workbench's Splat (beside Hit it) on the figure on the stage: a throw (a preset of
+   * sim/traceMap.js THROWS, or what and how much at where the canvas was clicked), his trace map stepped
+   * at the chosen speed (0: paused), drips off him, a readout, Reset to clean. Also the assistant's splat.
+   */
+  const SPLAT = { speed: 1, drips: null };
+  const splatMeshes = (f) => (f?.lod ?? []).map(([m]) => m).filter((m) => m?.isSkinnedMesh && m.visible !== false && m.parent);
+  globalThis.__rigSplat = {
+    get fig() {
+      return people() ? selected?.fig ?? null : null;
+    },
+    get speed() {
+      return SPLAT.speed;
+    },
+    set speed(v) {
+      SPLAT.speed = Math.max(0, +v || 0);
+    },
+    /** o: { preset, fluid, amount, spread, colour, from/at (bind pose), x/y (the canvas, px), fresh } → { hits, readout } */
+    throw(o = {}) {
+      const f = this.fig;
+      if (!f) throw new Error('No figure on the stage (the Splat tool works on the Rig’s people).');
+      let at = o.at, from = o.from;
+      if (o.x != null && o.y != null) {
+        const r = renderer.domElement.getBoundingClientRect();
+        const rc = new THREE.Raycaster();
+        rc.setFromCamera(new THREE.Vector2(((o.x - r.left) / r.width) * 2 - 1, -((o.y - r.top) / r.height) * 2 + 1), camera);
+        const hit = rc.intersectObjects(splatMeshes(f), false)[0];
+        if (!hit) return { hits: 0, readout: 'Missed him: click on the figure.' };
+        const B = bindOfHit(hit.object, hit, rc.ray.direction);
+        at = B.p;
+        from = B.from;
+      }
+      if (!f.traces) attachTraces(f, { N: Math.max(64, LIVE.traceN || 64) });
+      const hits = splatFigure(f, { ...o, ...(at ? { at, from } : {}) });
+      return { hits: hits.length, readout: this.readout() };
+    },
+    reset() {
+      selected?.fig?.traces?.map.clear();
+      SPLAT.drips?.clear();
+      return this.readout();
+    },
+    readout() {
+      const m = selected?.fig?.traces?.map;
+      return m ? splatReadout(m) : 'Clean and dry.';
+    },
+    step(dt) {
+      const f = selected?.fig;
+      if (!f?.traces) return;
+      const m = stepTraces(f, dt * SPLAT.speed);
+      if (m?.drips.length) {
+        SPLAT.drips ??= new BodyDrips(scene);
+        const v = new THREE.Vector3();
+        for (const d of m.drips) {
+          bindToWorld(f, d.p, Math.max(0, regionAt(d.p)), v);
+          SPLAT.drips.spawn([v.x, v.y, v.z], [0, -0.2, 0], 0, 0.006 + Math.min(0.01, d.a * 0.05), 1.2);
+        }
+        m.drips.length = 0;
+      }
+      if (SPLAT.drips) SPLAT.drips.update(dt * SPLAT.speed, 800);
+    },
+  };
   /** The workbench zone under a point of the canvas (px): the nearest to the ray within its size. */
   function benchPick(x, y) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -4579,6 +4654,8 @@ export function mountRig(root, opts = {}) {
       if (!frozen && globalThis.__rigWorkbenchPanel?.transport?.playing) globalThis.__rigWorkbenchPanel.tickTransport(dt);
     }
     if (A) trSkeleton();
+    // (FEAT-197: the figure's traces on the stage: the Splat tool's, the assistant's)
+    if (selected?.fig?.traces) globalThis.__rigSplat.step(frozen ? 0 : dt);
     controls.update();
     renderer.render(scene, camera);
     frames++;

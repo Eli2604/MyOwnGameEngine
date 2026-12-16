@@ -19,6 +19,8 @@ export function applyBodyWeather(fig, st, force = false) {
   fig.bwOwner = st;
   fig.bwVersion = st.version;
   U.uWx.value.set(st.m);
+  // (the stains' tint per region: what his trace map left, FEAT-197)
+  if (U.uWxS && st.stain) U.uWxS.value.set(st.stain);
   const E = U.uWxE?.value;
   if (E) {
     E[0] = st.mudCol[0];
@@ -32,6 +34,8 @@ export function applyBodyWeather(fig, st, force = false) {
   }
   if (U.uMud) U.uMud.value = [0, 0, 0, 1];
   let any = st.lineWet > 0 || st.frost > 0;
+  if (!any && st.stain) for (let i = 3; i < st.stain.length; i += 4) if (st.stain[i] > 0) any = true;
+  if (fig.traces) any = true;
   if (!any) for (let i = 0; i < st.m.length; i++) if (st.m[i] > 0) {
     any = true;
     break;
@@ -60,6 +64,7 @@ export function clearBodyWeather(fig) {
   const U = fig?.mat?.userData;
   if (U?.uWx) U.uWx.value.fill(0);
   if (U?.uWxE) U.uWxE.value.fill(0);
+  if (U?.uWxS) U.uWxS.value.fill(0);
   if (U?.uSkM) U.uSkM.value[1] = 0;
   fig.bwOwner = null;
   fig.windLocal = null;

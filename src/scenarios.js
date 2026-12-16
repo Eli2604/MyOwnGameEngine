@@ -1868,6 +1868,20 @@ export const SCENARIOS = {
       { type: 'portrait', params: { dress: 'home', seed: 36, body: 'strongman', moves: 'idle', moveEvery: 4 }, x: 10.0, z: 36 },
     ],
   },
+  // FEAT-197 (PLAN3 GT): the trace maps' acceptance case, replayed: a glass of wine in the face (sim/traceMap.js THROWS)
+  wineInFace: {
+    name: 'Wine in the face: a man in glasses, his hair, his face and his shirt (wet, stained, drying)',
+    description: 'A man in clear glasses and a shirt stands still on a terrace on a mild evening while a glass of red wine is thrown in his face (the throw replayed every forty seconds, washed clean first: models/portrait.js splat). What it does is his trace map (sim/traceMap.js; FEAT-197): a small map of his own surface, four layers (skin, cloth, hair, glasses), written where the drops land and stepped while anything on it runs, soaks, spreads or dries. On the glasses (glass and metal: nothing soaks in) the wine beads and runs, drips off the lenses\u2019 lower rims and leaves a thin red film where the beads dried; his fringe and the front of his hair get wet and clump into locks, darker and glossy, and dry from the roots; on his skin it runs red down his chin and neck; on his collar and shirt front it soaks in and spreads along the weave, a stain that dries darker and stays until washed. Close up only (Graphics \u203a Quality sets the maps\u2019 size and how near): further off the same traces are his body regions\u2019 masks and a stain\u2019s tint, far off nothing new. Try the same throw, and mud, blood, sand, oil, paint or a bucket of water, in the Rig\u2019s workbench (Hit it \u203a Splat).',
+    world: { size: [12, 5, 12], h: 0.2, ground: 'stone' },
+    weather: w({ ambient: 18, humidity: 0.55, windSpeed: 0.8, windDir: 200, time: 18.6, season: 'summer', day: 200, sunshine: 0.7 }),
+    timeScale: 1,
+    view: { camera: [6.35, 1.68, 6.05], target: [6, 1.55, 5] },
+    walkStart: { p: [6, null, 7.5], yaw: Math.PI },
+    objects: [
+      { type: 'portrait', params: { dress: 'home', seed: 5, hair: 'short', glasses: true, facing: 0, expressions: 'calm,surprise,anger,calm', every: 3, splat: 'wineInFace', splatAt: 3, splatEvery: 40 }, x: 6, z: 5 },
+      { type: 'wall', params: { length: 10, height: 1, thickness: 0.3, material: 'stone' }, x: 6, z: 1.5 },
+    ],
+  },
   // PLAN3 EV: the Agent tab's kit (ai/agentKit.js, operator/kitGear.js) on agents kitted differently, and two sides of them
   // fighting with it (shields blocking, armour turning blades, a crossbow, thrown axes)
   armoury: {

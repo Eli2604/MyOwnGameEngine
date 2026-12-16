@@ -214,7 +214,7 @@ test('pickToolGroups: every group, by phrasings that must pick it and near misse
 test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, GH), look + objects fits a small window', () => {
   const size = (g) => mcpToolTokens(toolsOfGroups(g));
   // GH's sizes with a little room: a description grown back past these is a regression to look at
-  const ceiling = { look: 1100, scene: 1400, world: 1750, files: 1360, notes: 1100, agents: 2200, body: 3900, animation: 980, groups: 1100, materials: 1270, objects: 2550, generate: 2400, movie: 2100, scripts: 6500 };
+  const ceiling = { look: 1100, scene: 1400, world: 1750, files: 1360, notes: 1100, agents: 2200, body: 4200 /* GT: + splat */, animation: 980, groups: 1100, materials: 1270, objects: 2550, generate: 2400, movie: 2100, scripts: 6500 };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);

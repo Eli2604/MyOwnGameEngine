@@ -11,6 +11,11 @@
  *  - uWxE[2]: the weather's extras (sim/bodyWeather.js, phase 5): [0] the mud's colour (sRGB; 0: the
  *    old brown) and how dry it is (0 fresh and wet, 1 caked pale and cracking); [1] the water line's
  *    mark (its height in the bind pose, m), how wet it still is, the rime on his beard and brows.
+ *  - uWxS[18]: per region the stains' tint (sRGB, amount: sim/bodyWeather.js stain; what a trace map left
+ *    when it was freed, FEAT-197): the middle distance's stain.
+ *  - uTr, uTrOn: his trace map close up (operator/traceFig.js, sim/traceMap.js; FEAT-197): wet, mud, sand
+ *    and the stains where they touched, on his skin and painted clothes; beads and a film on his glasses'
+ *    lenses and frames (ids 7, 5: nothing soaks into glass).
  *
  * Veins: the superficial veins where anatomy runs them, raised over the skin (a rounded rise a few mm
  * wide, bluish under thin skin), as strong as his leanness and muscle show them (sim/bodyLayers.js
@@ -23,8 +28,9 @@
  * wrist's front, the neck's cords. Age: blotches, a fine crepe, a drier skin.
  */
 import { SC } from './sculpt.js';
+import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 
-export const SKIN_UNIFORMS = ['uSkL', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE'];
+export const SKIN_UNIFORMS = ['uSkL', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uTr', 'uTrOn'];
 
 /* ---------- the frames the veins run in (bind space, shared by every figure: constants of the one program) ---------- */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -62,9 +68,9 @@ export const HAND_FRAMES = SC.HANDS.map((H) => {
 const VEIN_CONST = VEIN_FRAMES.map((F, i) => `const vec3 VS${i}=${v3(F.S)},VE${i}=${v3(F.E)},VC${i}=${v3(F.C)},VU${i}=${v3(F.u)},VB${i}=${v3(F.b)},VO${i}=${v3(F.out)},VF${i}=${v3(F.f)},VFB${i}=${v3(F.fb)},VFO${i}=${v3(F.fo)};`).join('') +
   HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('');
 /** Its uniforms' starting values (each material its own). */
-export const skinUniformValues = () => ({ uSkL: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) } });
+export const skinUniformValues = () => ({ uSkL: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues() });
 
-export const SKIN_FRAG_DECL = 'uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];' + VEIN_CONST;
+export const SKIN_FRAG_DECL = 'uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];' + VEIN_CONST + TRACE_GLSL;
 
 /** After the garment's functions (vn, vQ, fbm, lin, sc, sr, sh, vG in scope). */
 export const SKIN_FRAG_FN = `
@@ -162,13 +168,25 @@ int wxRegion(vec3 p){
 }
 // (up: how far the surface faces up in the world, 0..1: worked out where the normal's varying is declared)
 void wxSurf(vec3 p,int id,float up){
- vec4 W=uWx[wxRegion(p)];
+ int rg=wxRegion(p);vec4 W=uWx[rg];vec4 WS=uWxS[rg];
  // the water line's mark (wading: wet up to it, a soft, slightly ragged edge)
  if(uWxE[1].y>0.)W.x=max(W.x,uWxE[1].y*(1.-smoothstep(uWxE[1].x-.025,uWxE[1].x+.012,p.y+.01*vn(p*30.))));
  // rime on the beard and brows (the face's lower half and brow ridge)
  float rime=0.;if(uWxE[1].z>0.&&vG.x>2.5&&vG.x<3.5&&p.z>.03){vec3 h=headL(p);rime=uWxE[1].z*max(smoothstep(-.03,-.08,h.y)*(1.-smoothstep(-.16,-.2,h.y)),smoothstep(.03,.05,h.y)*(1.-smoothstep(.07,.09,h.y)))*(.5+.5*vn(p*260.));}
- if(W.x+W.y+W.z+W.w+rime<=0.)return;
+ // the traces close up (FEAT-197: his map, skin and clothes folded; the glasses' own layer): wet and mud by the texel
+ vec4 ta=vec4(0.),tc=vec4(0.);bool hard=id==7||id==5;
+ if(uTrOn.x>.5){vec2 tuv=trUV(p,rg);if(hard){ta=trA(tuv,3.);tc=trB(tuv,3.);tc.rgb=pow(tc.rgb*tc.rgb,vec3(2.2));}else trBody(tuv,ta,tc);
+  float tn=.6+.8*vn(p*90.);ta.w=clamp(ta.w*tn,0.,1.);ta.y=clamp(ta.y*tn,0.,1.);
+  if(!hard){W.x=max(W.x,smoothstep(.05,.6,ta.x*tn));W.y=max(W.y,ta.y);}}
+ if(W.x+W.y+W.z+W.w+rime+ta.x+ta.z+ta.w+WS.w<=0.)return;
  bool skin=id==1||id==16||id==20;
+ // (glass and metal: the liquid in beads, running; a film where they dried; nothing soaked in)
+ if(hard&&ta.x+ta.w>0.){vec2 q=headL(p).xy*420.;vec2 ci=floor(q);float hb=fract(sin(dot(ci,vec2(127.1,311.7)))*43758.5453);
+  vec2 bo=(vec2(fract(hb*13.7),fract(hb*7.3))-.5)*.3;float rb=.16+.28*fract(hb*31.1);vec2 fq=fract(q)-.5-bo;
+  float bead=step(hb,ta.x*1.1)*(1.-smoothstep(rb*.7,rb,length(fq)));vec3 lc=ta.w>.01?tc.rgb:vec3(.8);
+  sc=mix(sc,sc*(.5+lc*1.6)+lc*.02,ta.w*.75);sr=mix(sr,.45,ta.w*.6);
+  sc=mix(sc,lc*.3+sc*.25,bead*.75);sr=mix(sr,.03,bead);sEm+=vec3(.7)*bead*(1.-smoothstep(0.,rb*.35,length(fq+vec2(.3,-.3)*rb)));
+  W.x=0.;}
  // wet: darker and glossier
  sc*=mix(1.,skin?.85:.6,W.x);sr=mix(sr,skin?.2:.3,W.x);
  // mud: caked earth, broken by its noise, its colour the ground's (uWxE[0]); drying paler and cracking
@@ -184,6 +202,11 @@ void wxSurf(vec3 p,int id,float up){
  if(W.z>0.){float s=W.z*smoothstep(.15,.7,up)*(.55+.45*vn(p*40.));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
  // sweat: a sheen on the skin, dark patches in cloth
  if(W.w>0.){if(skin){sr=mix(sr,.22,W.w);}else{float pt=smoothstep(.4,.7,fbm(p*9.))*W.w;sc*=1.-.35*pt;}}
+ // stains (blood, wine, oil, paint…): dyed into it, glossy while fresh, darker dry; far off the region's tint (uWxS)
+ if(!hard){float st=ta.w;vec4 scl=tc;if(WS.w*.7>st){st=WS.w*.7*smoothstep(.3,.6,vn(p*22.));scl=vec4(lin(WS.rgb),1.);}
+  if(st>.005){sc=trStain(sc,scl,st*(skin?.85:1.));sr=mix(sr,mix(.18,sr,scl.w),st);}}
+ // sand: grains where it stuck
+ if(ta.z>.01){float g=trGrain(p,ta.z);sc=mix(sc,lin(vec3(.74,.64,.46))*(.75+.5*fract(sin(dot(floor(p*900.),vec3(3.1,7.7,1.3)))*91.7)),g);sr=mix(sr,.95,g);}
 }
 `;
 /** In GARMENT_FRAG, before the skin is drawn: the sculpt view (his clothes as skin); after: its detail. */

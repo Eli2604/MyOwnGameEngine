@@ -12,6 +12,7 @@ import { workers } from '../ui/workers.js';
 import { rigLayout, REST } from './rig.js';
 import { I3 } from '../sim/body.js';
 import { matUnique } from '../render/materials.js';
+import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -39,7 +40,10 @@ import { matUnique } from '../render/materials.js';
  *    (the drape's kit cap).
  *  - **The weather** (phase 5's hooks): each garment reads his weather masks (sculptLayers.js
  *    skinMasks) over the regions it covers: wet darkens, glosses, makes it heavier and clinging to
- *    him (pulled in towards his skin); snow lies white on what faces up.
+ *    him (pulled in towards his skin); snow lies white on what faces up. Close up his trace map
+ *    (operator/traceFig.js, FEAT-197): the wet, mud, sand and stains where they touched (a stain soaked in
+ *    and spread along the weave, darker dry), the cling and the live cloth's weight by its wet; at middle
+ *    distance a stain as its region's tint (uWxS).
  *  - **Gloves**: his gloved hands (the soldier's), not a mesh of their own.
  *  - **Pulled at** (the Rig's ✋ Pull the cloth: setPull, grab, drag, letGo): every garment live close
  *    up (all but its pinned edges and the shoes), a vertex held by the mouse and the cloth round it
@@ -432,18 +436,19 @@ export function clothMaterial(g) {
   // (no wandering, rain or settled dust of the library's: the garment's own weather draws them, by his masks)
   const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough });
   const thread = F.thread ? hexRGB(F.thread) : hexRGB(g.col).multiplyScalar(g.mat === 'leather' ? 1.25 : 0.72);
-  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) } };
+  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) } };
   mat.userData.cloth = U;
   patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL)
       // (wet: clinging, pulled in towards his skin by what stood off it)
-      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position) - normal * (uWx.x * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;')
+      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;')
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];vec4 clW;
+varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;
+${TRACE_GLSL}
 float clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}
 ${FABRIC_GLSL}`)
@@ -485,6 +490,13 @@ ${FABRIC_GLSL}`)
   if(clW.y>0.){float mn=clN(bq*20.)*.6+clN(bq*55.+5.)*.4;float mf=smoothstep(.35,.75,clW.y*(.55+.9*mn));
    vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?pow(uWxE[0].rgb,vec3(2.2)):vec3(.15,.1,.06);float dr=uWxE[0].w;
    mc=mix(mc*.72,mc*1.4,dr);diffuseColor.rgb=mix(diffuseColor.rgb,mc*(.85+.3*mn),mf);clW.x=max(clW.x,mf*(1.-dr)*.7);}
+  // the traces close up (FEAT-197: his map): wet, mud, the stains soaked in, sand; far off a stain as its region's tint
+  if(uTrOn.x>.5){vec4 ta,tc;trBody(trUV(vBP,int(vWxR+.5)),ta,tc);float tn=.6+.8*clN(bq*90.);
+   float tw=smoothstep(.05,.6,ta.x*tn);if(tw>clW.x){diffuseColor.rgb*=1.-.45*(tw-clW.x);clW.x=tw;}
+   float tm=smoothstep(.2,.6,ta.y*tn);if(tm>0.)diffuseColor.rgb=mix(diffuseColor.rgb,(uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?pow(uWxE[0].rgb,vec3(2.2)):vec3(.15,.1,.06))*(.85+.3*tn),tm);
+   diffuseColor.rgb=trStain(diffuseColor.rgb,tc,clamp(ta.w*tn,0.,1.));
+   if(ta.z>.01)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.42,.28)*(.8+.4*clH(floor(vBP.xy*900.))),trGrain(vBP,ta.z));}
+  else if(uWx.z>.5){vec4 ws=uWxS[int(vWxR+.5)];if(ws.w>.01)diffuseColor.rgb=trStain(diffuseColor.rgb,vec4(pow(ws.rgb,vec3(2.2)),1.),ws.w*.7*smoothstep(.3,.6,clN(bq*22.)));}
   // snow on what faces up
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),clW.z*smoothstep(.25,.75,vUp));}`,
       )
@@ -825,7 +837,9 @@ export class ClothRig {
         C.uWx.value.set(wet, snow, 1);
         C.uWxR.value = W;
         if (WE) C.uWxE.value = WE;
-        it.wet = wet;
+        if (fig.mat.userData.uWxS) C.uWxS.value = fig.mat.userData.uWxS.value;
+        // (close up, his trace map's wet over what it covers: operator/traceFig.js stepTraces)
+        it.wet = Math.max(wet, it.traceWet ?? 0);
       }
       if (mode === 'live' && it.sim !== false && dt > 0) this.stepLive(it, dt, L);
     }

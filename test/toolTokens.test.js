@@ -85,7 +85,7 @@ test('mcp-server.mjs --sizes --ollama <model> --base <url> prints the model’s 
     p.stdout.on('data', (d) => (out += d));
     const code = await new Promise((res) => p.on('close', res));
     assert.equal(code, 0, out);
-    assert.match(out, /body\s+8 tools\s+\d+ chars\/4\s+\d+ qwen-test tokens/);
+    assert.match(out, new RegExp('body\\s+' + toolsOfGroups(['body']).length + ' tools\\s+\\d+ chars/4\\s+\\d+ qwen-test tokens'));
     assert.match(out, /^all\s+\d+ tools/m);
   } finally {
     S.server.close();
