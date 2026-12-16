@@ -933,7 +933,8 @@ export class TerrainMode {
       if (T) this.drawRing(T);
       return;
     }
-    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route') { = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : (this.routePts ??= []);
+    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route') {
+      const pts = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : (this.routePts ??= []);
       if (e.code === 'Enter') return void (e.preventDefault(), this.layPolyline());
       if (e.code === 'Escape') return void ((pts.length = 0), this.drawRoad(this.cur()), this.hint(''));
       if (e.code === 'Backspace') return void (e.preventDefault(), pts.pop(), this.drawRoad(this.cur()));

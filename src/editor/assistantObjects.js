@@ -540,6 +540,7 @@ export const objectMethods = {
     const regions = (D.mesh.regions ?? []).map((r, k) => ({ index: k, name: r.name ?? null, material: r.material ?? null, center: regionCenter(D.mesh, k) }));
     return { image: url, width, height: h, object: D.entry.name, regions, merged: D.mesh.regions.length === 1 };
   },
+  async setObjectView(args = {}) {
     const { st, P, D } = await docOf(this, args);
     if (args.section) P.section(args.section);
     if (args.view) {
