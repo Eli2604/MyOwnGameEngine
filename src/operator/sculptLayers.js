@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { REST } from './rig.js';
 import { armFrames, surfaceValues, skinDetail, layersKey, MAX_SCARS } from '../sim/bodyLayers.js';
 import { surfaceBasis, meshNormals, bakeSurface, decodeField, sculptKey, SculptDoc, SculptSession, makePart, anchorsOf, smoothDirs } from '../sim/bodySculpt.js';
+import { workers } from '../ui/workers.js';
 
 /** How many designs' bakes are kept at once (near: the full meshes; coarse: the 'low' ones). */
 export const FLESH_BUDGET = { near: 12, coarse: 64 };
@@ -63,6 +64,43 @@ export function basisOf(geo, kind = 'person') {
   M = { base, nrm, index, aG, at, dn: smoothDirs(nrm, index), W: surfaceBasis(at, nrm, aG, bindFrames(), index), meshN: meshNormals(base, index) };
   BASIS.set(geo, M);
   return M;
+}
+
+/**
+ * The basis worked out in a worker (operator/fleshBasis.worker.js; PLAN3 GI, ENG-81): the first figure with a
+ * build of his own on a base mesh took 0.7–1.9 s of one frame for it. Meanwhile he wears the average body's
+ * mesh; when it is in, every figure waiting on it takes his bake. On this thread where there are no workers.
+ */
+export const BASIS_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./fleshBasis.worker.js', import.meta.url), { type: 'module' }) };
+workers.kind('fleshBasis', { make: () => BASIS_WORKER.make(), on: () => BASIS_WORKER.on, max: 1, perWorker: 1, scene: false });
+const BASIS_WAIT = new Map(); // base geometry → the figures waiting on its basis
+/** Whether bases are being worked out in the worker now (how many). */
+export const basisPending = () => BASIS_WAIT.size;
+/** (the figures waiting on a base mesh's basis: their meshes taken again) */
+function basisIn(geo) {
+  const W = BASIS_WAIT.get(geo);
+  BASIS_WAIT.delete(geo);
+  for (const fig of W ?? []) if (fig.flesh && fig.lod && !fig.fleshLive) fleshDetail(fig, fig.detail);
+}
+/** A base mesh's basis asked of the worker for this figure: true (he waits for it), false (no worker: make it here). */
+function basisLater(geo, kind, fig) {
+  const W = BASIS_WAIT.get(geo);
+  if (W) return W.add(fig), true;
+  const A = geo.attributes;
+  const depth = geo.userData?.skinDepth ?? null;
+  // (copies: a mesh's arrays may be views of a whole model's buffer)
+  const base = A.position.array, nrm = A.normal.array, index = geo.index.array, aG = A.aG?.array ?? null;
+  const msg = { base: base.slice(), nrm: nrm.slice(), index: index.slice(), aG: aG ? aG.slice() : null, depth: depth ? Float32Array.from(depth) : null, inward: depth ? 0 : (INWARD[kind] ?? 0), F: bindFrames() };
+  const id = workers.send('fleshBasis', msg, [msg.base.buffer, msg.nrm.buffer, msg.index.buffer, ...(msg.aG ? [msg.aG.buffer] : []), ...(msg.depth ? [msg.depth.buffer] : [])], {
+    done: (r) => {
+      if (!BASIS.has(geo)) BASIS.set(geo, { base, nrm, index, aG, at: r.at ?? base, dn: r.dn, W: r.W, meshN: r.meshN });
+      basisIn(geo);
+    },
+    fail: () => setTimeout(() => (basisOf(geo, kind), basisIn(geo)), 0),
+  });
+  if (!id) return false;
+  BASIS_WAIT.set(geo, new Set([fig]));
+  return true;
 }
 
 /* ---------- decoded sculpt layers (a few kept) ---------- */
@@ -157,6 +195,7 @@ export function fleshGeometry(fig, base, kind) {
   let m = BAKES.get(base);
   let e = m?.get(F.key);
   if (!e) {
+    if (!BASIS.has(base) && basisLater(base, kind, fig)) return base;
     const near = base.attributes.position.count > 12000;
     if (!evict(near)) return base; // (past the budget: the average body)
     if (!m) BAKES.set(base, (m = new Map()));
