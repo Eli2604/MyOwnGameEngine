@@ -3,6 +3,7 @@ import { lod, updateEvery } from './lod.js';
 import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
 import { RigPointLight } from './lightRig.js';
 import { mat, matUnique } from './materials.js';
+import { mergeByMaterial } from './mergeStatic.js';
 
 /**
  * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
@@ -51,6 +52,8 @@ function cable(parent, pts, mat) {
     strut(g, [a[0], 0.06, a[2]], [b[0], 0.06, b[2]], 0.03, mat, 5);
   }
   parent.add(g);
+  // (its struts one mesh: PLAN3 GK, ENG-90)
+  mergeByMaterial(g);
   return g;
 }
 
@@ -234,6 +237,8 @@ export class ParkDrawing extends Drawing {
       }
     }
     this.group.add(rails);
+    // (the rails and posts one mesh, not one a strut: PLAN3 GK, ENG-90)
+    mergeByMaterial(rails);
     this.detail.push(rails);
     // the inverter's status light on the container, the cable to the camp
     const c = pr.container;
@@ -356,6 +361,8 @@ export class CampDrawing extends Drawing {
     this.leds = [];
     const body = std(0x3b3f3a, 0.55, 0.3, {}, 'plasticMatte');
     const prop = mat('plastic', { color: 0x111111, opacity: 0.55, depthWrite: true, rough: 0.5 });
+    // (all the drones under one node, so their parts merge into a mesh a material: they stand still on their pads)
+    const drones = new THREE.Group();
     pr.pads.slice(0, pr.drones).forEach(([x, y, z], k) => {
       const d = new THREE.Group();
       d.position.set(x, y + 0.12, z);
@@ -369,9 +376,10 @@ export class CampDrawing extends Drawing {
       for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.02, 0.06, 0.3), body, d, s * 0.12, -0.02, 0); // skids
       const led = mesh(new THREE.SphereGeometry(0.02, 6, 4), std(0x30ff60, 0.4, 0, { emissive: 0x30ff60, emissiveIntensity: 2 }), d, 0.18, 0.08, 0);
       this.leds.push(led);
-      this.group.add(d);
-      this.detail.push(d);
+      drones.add(d);
     });
+    this.group.add(drones);
+    this.detail.push(drones);
     // the radio mast: a lattice to 9 m, whips, a red light at the top
     const mast = new THREE.Group();
     mast.position.set(pr.mast[0], 0.5, pr.mast[2]);
@@ -390,15 +398,22 @@ export class CampDrawing extends Drawing {
     this.fine.push(mast);
     // the jammers: a case with an array of whip antennas, a light (cyan GNSS, violet radio link)
     this.jamLeds = [];
+    const jams = new THREE.Group();
     for (const j of pr.jammers) {
       const g = new THREE.Group();
       g.position.set(j.p[0], 0.55, j.p[2]);
       for (let k = 0; k < 4; k++) strut(g, [-0.24 + k * 0.16, 0, 0], [-0.24 + k * 0.16, 1.1 + (k % 2) * 0.3, 0], 0.01, dark, 4);
       const c = j.kind === 'gnss' ? 0x32d6ff : 0xb36bff;
       this.jamLeds.push(mesh(new THREE.SphereGeometry(0.035, 6, 4), std(c, 0.4, 0, { emissive: c, emissiveIntensity: 2 }), g, 0.3, 0.02, 0.26));
-      this.group.add(g);
-      this.detail.push(g);
+      jams.add(g);
     }
+    this.group.add(jams);
+    this.detail.push(jams);
+    // (what stands still merged, a mesh a material in each node shown and hidden by the level of detail; the lit
+    // and switched parts (screens, lamps, lights) kept: PLAN3 GK, ENG-90: the camp was ~60 draws, twice with the shadow)
+    const lit = new Set([...this.screens, ...this.lamps, ...this.leds, ...this.jamLeds, this.beacon]);
+    mergeByMaterial(this.group, new Set([...lit, ...this.detail, ...this.fine]));
+    for (const n of [chair, drones, mast, jams]) mergeByMaterial(n, lit);
     this.update(0);
   }
 

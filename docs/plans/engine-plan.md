@@ -12,7 +12,7 @@ is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, do
 **priority** (P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two to three, L a week or more).
 **The priorities are first guesses** from the old list's wording and order, for the user to adjust.
 
-Counts: 25 items — 23 open, 2 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2.)
+Counts: 25 items — 23 open, 2 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-81 and ENG-90 partly done in GK; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2.)
 
 ## One engine
 
@@ -67,24 +67,33 @@ but the first item here.
   not measured (headless CDP never caches the page).
 - **ENG-11** · open · P2 · S — **The crater's re-meshing costs a ~3 s frame** after a meteor strike (the meshing falls
   back to the main thread; DC).
-- **ENG-12** · open · P3 · S — **Work still on the main thread**: a garment's drape the first time (0.3–0.6 s a
-  garment); the sculpt's near bake (CM).
+- **ENG-12** · open · P3 · S — **Work still on the main thread**: the sculpt's near bake (CM). (A garment's drape the
+  first time and a body mesh's flesh basis are made in workers since [GK](PLAN3.md#phase-gk--the-frames-after-a-group-is-placed-and-campnights-draws-p1frames).)
 - **ENG-80** · open · P2 · L — **An edit builds the whole place's voxels again** (main.js `load(scene, false)`:
   createSimulation, 0.2–1.2 s in one frame on windowEntry, portCity, dunes, rescueTeam; GB): the surface is kept since GB,
   but placing a group or an object that adds no voxels need not rebuild them at all (the group's members added to the
   world as it is; an object voxelized into the world in place, as models/terrainRebuild.js does for a terrain's brush).
-- **ENG-81** · open · P1 · M — **Frames of 3–9 s after a group is placed**: the figures' garments draped on the main thread
-  (a CPU profile of a group placed in windowEntry: 16.6 s of 20 in sim/clothDrape.js, drapeGarment, bodyDistance; GB):
-  the view stands still meanwhile. Drape in a worker, or keep the drapes by design and body across rebuilds (ENG-12).
+- **ENG-81** · partly done ([GK](PLAN3.md#phase-gk--the-frames-after-a-group-is-placed-and-campnights-draws-p1frames)) · P1 · M — **Frames of 3–9 s after a group is placed**: the figures' garments
+  draped on the main thread (a CPU profile of a group placed in windowEntry: 16.6 s of 20 in sim/clothDrape.js,
+  drapeGarment, bodyDistance; GB). Done: the drape in a worker (sim/clothDrape.worker.js), the flesh basis in a worker
+  (operator/fleshBasis.worker.js). windowEntry, a squad placed (the laptop, shared, medium): the longest frames
+  16.4 / 15.8 / 11.8 s → 2.7 / 0.9 / 0.8 / 0.5 s, the drape's 40 s of main thread → none. Left (the frames of 0.5–0.9 s
+  and the placing frame itself): the first build of a groom (hairGroom.js `cached` rebuild ~0.6 s), the weapon kind's
+  clips baked (rig.js weaponClips → makeClip ~0.45 s), program switches and compiles (~0.55 s), the editor's
+  annotations refreshed on the rebuild (~0.47 s), the rebuild itself (ENG-80, ~0.46 s).
 - **ENG-82** · open · P3 · S — **An object deleted re-rolls the objects after it**: each own object is still seeded by its
   index in the scene (models/voxelizer.js placeObject; the generated vegetation is by its place among it since GB), so
   deleting one gives the rocks, crowns and walls after it another shape and the surface meshes them again.
 
 ## Seamless areas and streaming
 
-- **ENG-90** · open · P1 · M — **campNight's draw submission**: 1 391 draws a frame, 45 ms in the view at medium
-  (median 65.6 ms) ([GC](PLAN3.md#phase-gc--the-load-time-and-the-frame-at-medium-perfload)): batch or instance what
-  repeats (tents, crates, the camp's props, the boats' parts), merge static meshes by material.
+- **ENG-90** · partly done ([GK](PLAN3.md#phase-gk--the-frames-after-a-group-is-placed-and-campnights-draws-p1frames)) · P1 · M — **campNight's draw submission**: 1 391 draws a frame, 45 ms in the view
+  at medium (median 65.6 ms) ([GC](PLAN3.md#phase-gc--the-load-time-and-the-frame-at-medium-perfload)). Done: the
+  carrier deck's jets drawn beside you, the drone camp, the solar park's rails, the cables and the deck's fittings merged
+  by material: 1 415 → 959 draws a frame (−32 %), the view's lap 88.6 → 80.7 ms, the median frame 143 → 123 ms on the
+  shared, loaded laptop. Left: the deck's jets still ~13 draws each (200), the surface's chunks (52 and 83 into the
+  shadow), the camp's small props on the root (~90: boxes and cylinders of gunmetal, aluminium, fabric), the cars' and
+  boats' parts into the shadow (~45), sea life (42), the figures (~150).
 - **ENG-91** · open · P2 · M — **portCity's frame**: GPU ~41 ms a frame and the view ~38 ms on the CPU (three's draw 18,
   wave spray's per-particle step 5.5); the surface still meshing ~10 ms a frame 40 s after the load (chunks marked
   changed again: water or the city's changes; ~6 ms gathering, ~4 ms re-shading) ([GC](PLAN3.md)).

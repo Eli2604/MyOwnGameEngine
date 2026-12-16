@@ -8,6 +8,7 @@ import { FUR_WIND } from '../render/furShade.js';
 import { fleshFigure } from './sculptLayers.js';
 import { REGION_GEO } from '../sim/bodyWeather.js';
 import { patchShader } from '../render/shaderPatch.js';
+import { workers } from '../ui/workers.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -22,6 +23,9 @@ import { patchShader } from '../render/shaderPatch.js';
  *  - **The baked drape** (most of the time): each garment draped once per design (his clothes and his
  *    build: cached, shared by every figure of the same) and skinned to his skeleton as his body is
  *    (bound with his body's inverses, so phase 1's bone maps carry it). Nothing runs per frame for it.
+ *    Draped in a worker (sim/clothDrape.worker.js; PLAN3 GK, ENG-81: 0.3–16 s a design on the main thread
+ *    stood the view still after a group was placed): till it is in, he wears his old painted clothes; on
+ *    this thread where there are no workers (node, the tests) or the worker fails.
  *  - **Live close up** (quality.js `cloth`, `clothNear`; sim/clothDrape.js clothLod): the panels marked
  *    live (a skirt, a cape, a coat's tails, a scarf's end) simulated on the CPU against capsules of his
  *    posed limbs, with the wind (render/furShade.js FUR_WIND) and his motion; drawn by a plain mesh
@@ -49,8 +53,19 @@ import { patchShader } from '../render/shaderPatch.js';
 /** (the drapes shared by every figure of the same clothes and build: a few designs kept) */
 const DRAPES = new Map();
 const DRAPES_MAX = 12;
-export const CLOTH_STATS = { drapes: 0, drapeMs: 0 };
-function drapesFor(cloth, L, kit) {
+export const CLOTH_STATS = { drapes: 0, drapeMs: 0, inWorker: 0, workerMs: 0 };
+/** The drape worker (sim/clothDrape.worker.js), where there are workers; off: on this thread (the tests set it). */
+export const DRAPE_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('../sim/clothDrape.worker.js', import.meta.url), { type: 'module' }) };
+// (one of the page's workers, ui/workers.js; two at most, each keeps the body's field it sampled; not the scene's: a drape is kept by design)
+workers.kind('drape', { make: () => DRAPE_WORKER.make(), on: () => DRAPE_WORKER.on, max: 2, perWorker: 1, scene: false });
+/** (the drapes being made in a worker: key → the callbacks waiting for it) */
+const PENDING = new Map();
+/**
+ * The drapes of these clothes on this build: taken from the cache, or made. With ready (a function), where
+ * there are workers, made in one and null returned: ready() is called when they are in (or made here, if the
+ * worker fails). Without it, or with no worker, made on this thread.
+ */
+function drapesFor(cloth, L, kit, ready = null) {
   const key = clothKey(cloth) + '|' + (L ? layersKey(L) : 'avg') + (kit ? '|kit' : '');
   if (DRAPES.has(key)) {
     const v = DRAPES.get(key);
@@ -58,10 +73,40 @@ function drapesFor(cloth, L, kit) {
     DRAPES.set(key, v);
     return v;
   }
+  if (ready) {
+    const P = PENDING.get(key);
+    if (P) {
+      P.push(ready);
+      return null;
+    }
+    const waiting = [ready];
+    const call = () => {
+      PENDING.delete(key);
+      for (const f of waiting) f();
+    };
+    const id = workers.send('drape', { cloth, L, kit: !!kit }, [], {
+      done: (r) => {
+        CLOTH_STATS.inWorker++;
+        CLOTH_STATS.workerMs += r.ms ?? 0;
+        keep(key, r.D);
+        call();
+      },
+      // (the worker failed or could not take it: made here, a moment later; cancelled (the page hidden): asked again)
+      fail: (err) => (err?.cancelled ? call() : setTimeout(() => (drapesFor(cloth, L, kit), call()), 0)),
+    });
+    if (id) {
+      PENDING.set(key, waiting);
+      return null;
+    }
+  }
   const t0 = performance.now();
   const D = drapeCloth(cloth, { L, kit });
   CLOTH_STATS.drapes++;
   CLOTH_STATS.drapeMs += performance.now() - t0;
+  return keep(key, D);
+}
+/** A design's drapes into the cache (the oldest let go past DRAPES_MAX). */
+function keep(key, D) {
   const v = { key, D, geo: new Map() };
   DRAPES.set(key, v);
   if (DRAPES.size > DRAPES_MAX) {
@@ -76,6 +121,8 @@ export function clearDrapes() {
   for (const v of DRAPES.values()) for (const g of v.geo.values()) g.dispose();
   DRAPES.clear();
 }
+/** Whether drapes are being made in a worker now (how many designs). */
+export const drapesPending = () => PENDING.size;
 
 /** A drape's geometry, skinned for a skeleton of these bones (its indices mapped by name). */
 function drapeGeometry(D, skel) {
@@ -327,7 +374,16 @@ export class ClothRig {
     }
     const gs = layered(C);
     this.gloves = gs.some((g) => g.shell === 'hands');
-    const V = drapesFor(C, L, armour);
+    // (made in a worker: his old painted clothes till then, then set again if he still wants these)
+    const V = drapesFor(C, L, armour, () => {
+      if (this.key !== key || this.items.length) return;
+      this.key = '';
+      this.set(C, B);
+    });
+    if (!V) {
+      this.bareOff();
+      return this;
+    }
     this.kit = armour ? Math.max(0, kitCap(gs) - 0.008) : 0;
     gs.forEach((g, i) => {
       const D = V.D[i];

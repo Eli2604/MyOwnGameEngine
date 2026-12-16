@@ -435,6 +435,7 @@ export class PlaceScenery {
         yield;
         if (!alive()) return;
         ob.vehicles = new VehicleRenderer(ob.group);
+        ob.vehicles.mergeParts = true;
         ob.vehicles.setWorld(w);
         ob.volcanoes = new VolcanoRenderer(ob.group);
         ob.volcanoes.setWorld(w);
