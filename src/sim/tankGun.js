@@ -426,69 +426,112 @@ function breakOut(sim, p, d, n, E) {
   return list.length;
 }
 
+/** penetrator's cellAt: nothing there (open), and the end of its way (out of the world, the ground it digs into). */
+export const PEN_OPEN = -1;
+export const PEN_STOP = -2;
+
+/**
+ * An energy-budget penetrator (public: the tank's long rod here, round shot in src/ship): from p
+ * along the unit d in steps of `step` up to maxLen, each cell met (cellAt(q, t): its id ≥ 0, PEN_OPEN,
+ * PEN_STOP) paid for out of the budget:
+ *  - by the cell (default): cost(i) once on entering it (a voxel's breaking energy, J); not enough
+ *    left: stopped in it; else it is broken (onBreak(i, left, q)) and the rest goes on;
+ *  - perMetre: cost(i) per metre of the way through it (the rod's metres of steel); the cells it
+ *    went all the way through listed as it leaves them; run dry: stopped in the cell it is in.
+ * Open after what it broke (or as exit(q, t, broken) says): out the back. Returns { left (budget),
+ * broken (cells, in order), out (through), stopped (the cell it stopped in, or -1), at (where it is) }.
+ */
+export function penetrator({ p, d, budget, step, maxLen = 40, t0 = 0, cellAt, cost, perMetre = false, onBreak = null, exit = null }) {
+  let left = budget, cur = PEN_OPEN, inCur = 0;
+  const broken = [];
+  let q = along(p, d, t0);
+  for (let t = t0; t < maxLen; t += step) {
+    q = along(p, d, t);
+    const i = cellAt(q, t);
+    if (i === PEN_STOP) return { left, broken, out: false, stopped: -1, at: q };
+    if (perMetre) {
+      if (i !== cur) {
+        if (cur >= 0 && inCur > 0) {
+          broken.push(cur);
+          onBreak?.(cur, left, q);
+        }
+        cur = i;
+        inCur = 0;
+      }
+    } else if (i >= 0 && i === cur) continue;
+    else cur = i;
+    if (i < 0) {
+      if (exit ? exit(q, t, broken) : broken.length) return { left, broken, out: true, stopped: -1, at: q };
+      continue;
+    }
+    const c = cost(i);
+    if (perMetre) {
+      left -= c * step;
+      inCur += step;
+      if (left <= 0) return { left: 0, broken, out: false, stopped: i, at: q };
+    } else {
+      if (left < c) return { left, broken, out: false, stopped: i, at: q };
+      left -= c;
+      broken.push(i);
+      onBreak?.(i, left, q);
+    }
+  }
+  return { left, broken, out: false, stopped: -1, at: q };
+}
+
 /**
  * The rod through the solid from p along d: its budget spent voxel by voxel (its thickness on the
- * way times 7850/ρ for what is lighter than steel armour); the voxels it goes through thrown on
- * ahead of it; through: the back face spalled off behind, { p (where it came out), keep (the share
- * of its speed it keeps) }; stopped in it: null (that voxel cracked).
+ * way times 7850/ρ for what is lighter than steel armour: penetrator, per metre); the voxels it
+ * goes through thrown on ahead of it; through: the back face spalled off behind, { p (where it
+ * came out), keep (the share of its speed it keeps) }; stopped in it: null (that voxel cracked).
  */
 function penetrate(sim, g, p, d) {
   const w = sim.world;
   const h = w.h;
-  const step = h * 0.2;
   const b0 = g.budget;
-  let budget = b0;
-  let q = along(p, d, 0.01);
-  let cur = -1, inCur = 0;
-  const through = [];
-  for (let t = 0; t < 40; t += step) {
-    q = along(p, d, t + 0.01);
-    if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= w.size[0] || q[1] >= w.size[1] || q[2] >= w.size[2]) break;
-    const i = w.voxelAt(q[0], q[1], q[2]);
-    if (i !== cur) {
-      if (cur >= 0 && inCur > 0) through.push(cur);
-      cur = i;
-      inCur = 0;
-    }
-    if (i < 0 || !w.mat[i]) {
-      if (through.length) {
-        // out the back: what it went through, and the back face spalled off round where it came out
-        g.budget = budget;
-        const keep = Math.sqrt(Math.max(0, budget / b0));
-        const sp = len(g.v);
-        through.slice(0, 6).forEach((j, k) => {
-          if (!w.mat[j]) return;
-          const jit = () => (sim.rand() - 0.5) * 0.5;
-          const s = Math.min(60, 12 + 0.02 * sp * keep) * (0.6 + 0.4 * sim.rand());
-          // (coarse voxels: the hole's edge shattered, chips on ahead; the last one, the back face, thrown off whole)
-          if (h > 0.3 && k < through.length - 1) {
-            chips(sim, w.center(...w.coords(j)), d, w.mat[j], 10, s);
-            w.clearVoxel(j);
-          } else launchVoxel(w, j, [(d[0] + jit()) * s * 0.4, (d[1] + jit() + 0.3) * s * 0.4, (d[2] + jit()) * s * 0.4]);
-        });
-        chips(sim, q, d, w.mat[through[0]] || MAT.concrete, 36, 22);
-        w.structureDirty = true;
-        w.listDirty = true;
-        const owner = w.owner[through[0]];
-        if (owner >= 0 && !carOwner(w, owner)) undermine(sim, structureOf(w, owner));
-        return { p: q, keep };
-      }
-      continue;
-    }
-    const M = MATERIALS[w.mat[i]];
+  const R = penetrator({
+    p, d, budget: b0, step: h * 0.2, t0: 0.01, maxLen: 40.01, perMetre: true,
+    cellAt: (q) => {
+      if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= w.size[0] || q[1] >= w.size[1] || q[2] >= w.size[2]) return PEN_STOP;
+      const i = w.voxelAt(q[0], q[1], q[2]);
+      return i < 0 || !w.mat[i] ? PEN_OPEN : i;
+    },
     // (a long rod goes ~its own length into steel armour, ~5 into concrete at 1.7 km/s: (7850/ρ)^1.3)
-    const k = Math.max(1, (7850 / Math.max(50, M.density * (w.dens[i] || 1))) ** 1.3);
-    budget -= step / k;
-    inCur += step;
-    if (budget <= 0) {
-      // stopped in it: the voxel it stopped in cracked through; what it went through before, gone
-      for (const j of through.slice(0, 6)) if (w.mat[j]) launchVoxel(w, j, [d[0] * 4, 1, d[2] * 4]);
-      if (M.brittle) w.crack[i] = Math.max(w.crack[i], 0.8);
-      g.budget = 0;
-      w.structureDirty = true;
-      w.listDirty = true;
-      return null;
-    }
+    cost: (i) => 1 / Math.max(1, (7850 / Math.max(50, MATERIALS[w.mat[i]].density * (w.dens[i] || 1))) ** 1.3),
+  });
+  const budget = R.left, through = R.broken, q = R.at;
+  if (R.out) {
+    // out the back: what it went through, and the back face spalled off round where it came out
+    g.budget = budget;
+    const keep = Math.sqrt(Math.max(0, budget / b0));
+    const sp = len(g.v);
+    through.slice(0, 6).forEach((j, k) => {
+      if (!w.mat[j]) return;
+      const jit = () => (sim.rand() - 0.5) * 0.5;
+      const s = Math.min(60, 12 + 0.02 * sp * keep) * (0.6 + 0.4 * sim.rand());
+      // (coarse voxels: the hole's edge shattered, chips on ahead; the last one, the back face, thrown off whole)
+      if (h > 0.3 && k < through.length - 1) {
+        chips(sim, w.center(...w.coords(j)), d, w.mat[j], 10, s);
+        w.clearVoxel(j);
+      } else launchVoxel(w, j, [(d[0] + jit()) * s * 0.4, (d[1] + jit() + 0.3) * s * 0.4, (d[2] + jit()) * s * 0.4]);
+    });
+    chips(sim, q, d, w.mat[through[0]] || MAT.concrete, 36, 22);
+    w.structureDirty = true;
+    w.listDirty = true;
+    const owner = w.owner[through[0]];
+    if (owner >= 0 && !carOwner(w, owner)) undermine(sim, structureOf(w, owner));
+    return { p: q, keep };
+  }
+  const i = R.stopped;
+  if (i >= 0) {
+    const M = MATERIALS[w.mat[i]];
+    // stopped in it: the voxel it stopped in cracked through; what it went through before, gone
+    for (const j of through.slice(0, 6)) if (w.mat[j]) launchVoxel(w, j, [d[0] * 4, 1, d[2] * 4]);
+    if (M.brittle) w.crack[i] = Math.max(w.crack[i], 0.8);
+    g.budget = 0;
+    w.structureDirty = true;
+    w.listDirty = true;
+    return null;
   }
   g.budget = budget;
   return null;

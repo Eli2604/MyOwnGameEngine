@@ -1,3 +1,4 @@
+import { ramContact, bedContact } from '../physics/hullContact.js';
 import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, innerHalf, stemX, DECK_Y, BREAKS } from './frigateLayout.js';
 import { pointVelocity } from './hullDynamics.js';
 import { damageOf, hullRammed, DAMAGE } from './shipDamage.js';
@@ -323,16 +324,15 @@ function collide(sim, A, B, stemA, p, qB) {
   const u = [-nB[0] / nl, 0, -nB[2] / nl]; // into him
   const va = pointVelocity(sA.H, sA.body, stemA), vb = pointVelocity(sB.H, sB.body, qB);
   const vrel = (va[0] - vb[0]) * u[0] + (va[2] - vb[2]) * u[2];
-  if (vrel < 0.2) return;
-  const mA = sA.H.mass.surge, mB = sB.H.mass.sway;
-  const mu = (mA * mB) / (mA + mB);
-  const J = (1 + TACTICS.restitution) * mu * vrel;
+  // (the engine's law of a ram, physics/hullContact.js: the impulse by their masses that way, the blow's energy, the breach)
+  const R = ramContact({ mA: sA.H.mass.surge, mB: sB.H.mass.sway, vrel, e: TACTICS.restitution, qB });
+  if (!R) return;
+  const { J, E } = R;
   sA.impulse(p, [-u[0] * J, 0, -u[2] * J]);
   sB.impulse(p, [u[0] * J, 0, u[2] * J]);
-  const E = 0.5 * mu * vrel * vrel;
   // his side stove in (a breach under the waterline), her bow and stem started
-  hullRammed(sim, B, qB, E * 0.7, qB[1] < 1.2 ? 0.3 : 0.05);
-  hullRammed(sim, A, stemA, E * 0.3, 0.04);
+  hullRammed(sim, B, qB, R.EB, R.holeB);
+  hullRammed(sim, A, stemA, R.EA, R.holeA);
   // the men thrown off their feet on both decks
   for (const F of [A, B])
     for (const m of F.crew?.men ?? []) {
@@ -982,22 +982,20 @@ export function stepGrounding(sim, F) {
     const bed = (F.bedAt ?? F.floor)(p[0], p[2]);
     if (bed < p[1] + 0.3 || bed < level - 25) continue;
     // (a soft bottom, sand or mud, she only touches: it drags at her keel, she can be got off; rock wrecks her)
-    if (!rockAt(F, p[0], bed - 0.1, p[2])) {
-      const vp0 = pointVelocity(s.H, s.body, q);
-      s.impulse(p, [-vp0[0] * s.H.M * 0.02, 0, -vp0[2] * s.H.M * 0.02]);
+    // (the engine's law of a keel on the bed, physics/hullContact.js)
+    const C = bedContact({ M: s.H.M, vp: pointVelocity(s.H, s.body, q), rock: rockAt(F, p[0], bed - 0.1, p[2]) });
+    if (!C.stop) {
+      s.impulse(p, C.J);
       if (!F.touched) {
         F.touched = true;
         sim.world.events?.push({ type: 'seaBattle', time: sim.world.time ?? 0, name: 'she touches the ground (a soft bottom)' });
       }
       continue;
     }
-    const vp = pointVelocity(s.H, s.body, q);
-    const v = Math.hypot(vp[0], vp[2]);
-    const M = s.H.M;
+    const v = C.v, E = C.E;
     // her way off her (no bounce), the blow low in her: she heels
-    s.impulse(p, [-vp[0] * M * 0.9, 0, -vp[2] * M * 0.9]);
-    const E = 0.5 * M * v * v;
-    hullRammed(sim, F, q, E * 0.6, v > 0.8 ? 0.4 : 0.06);
+    s.impulse(p, C.J);
+    hullRammed(sim, F, q, E * 0.6, C.hole);
     for (const m of F.crew?.men ?? []) if (!m.dead && !m.aloft && !m.hurt && rnd(F) < Math.min(0.9, v / 2)) m.hurt = { t: 0, by: 'aground' };
     F.aground = { q, X: s.body.X, Z: s.body.Z, t: sim.world.time ?? 0, v, E };
     // (held where she struck: the rocks under her, a stiff spring on her place and heading)

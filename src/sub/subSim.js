@@ -1,4 +1,4 @@
-import { G as GRAV, RHO_SEA } from '../sim/buoyancy.js';
+import { G as GRAV, RHO_SEA, makeHold, holdWater, stepFlood } from '../sim/buoyancy.js';
 import { SUB, subLayout, insideHull } from './subLayout.js';
 import { makeSubModel, makeSubBody, stepSub, subToWorld, worldToSub, mulv, mulvT } from './subDynamics.js';
 
@@ -624,21 +624,41 @@ export class Submarine {
       this.say(`the hull gives way at ${Math.round(d)} m`);
       this.emit({ kind: 'implosion', p: this.toWorld([0, SUB.AXIS, 0]), depth: d });
     }
-    // the sea through the holes
-    let inflow = 0, xs = 0;
-    for (const Lk of D.leaks) {
-      const p = this.toWorld(Lk.q);
-      const h = this.level - p[1];
-      if (h > 0) {
-        const q = S.leakCd * Lk.A * Math.sqrt(2 * GRAV * h);
-        inflow += q;
-        xs += q * Lk.q[0];
-      }
-    }
-    if (inflow > 0) D.floodX = (D.floodX * D.flood + xs * dt) / Math.max(1e-6, D.flood + inflow * dt);
+    // the sea through the holes: the engine's flooding (sim/buoyancy.js stepFlood: her leaks as
+    // holes, Torricelli by the sea's head over each, the water lying in her pressure hull as she
+    // lies, her pumps against it)
+    if (!D.leaks.length && !(D.flood > 0)) return void (D.inflow = 0);
+    const h = this.floodHold();
+    holdWater(h, D.flood);
     const pump = D.flood > 0 && !D.crushed && D.hull > 0.15 ? S.drain : 0;
-    D.flood = Math.max(0, Math.min(1350, D.flood + (inflow - pump) * dt));
-    D.inflow = inflow;
+    stepFlood(h, dt, {
+      toWorld: (q) => this.toWorld(q),
+      R: this.body.R,
+      surface: () => this.level,
+      holes: D.leaks.map((Lk) => ({ p: Lk.q, area: (Lk.A * S.leakCd) / 0.62 })),
+      pump,
+    });
+    D.flood = h.total;
+    if (D.flood > 0) D.floodX = h.at[0];
+    D.inflow = h.inflow;
+  }
+
+  /** Her pressure hull as the engine's hold (sim/buoyancy.js makeHold): her cells inside it, ~1 350 m³ open. */
+  floodHold() {
+    if (this._hold) return this._hold;
+    const c = this.H.cells;
+    const q = [0, 0, 0];
+    let inV = 0;
+    for (let i = 0; i < c.n; i++) {
+      q[0] = c.x[i];
+      q[1] = c.y[i];
+      q[2] = c.z[i];
+      if (insideHull(q, 0)) inV += c.v[i];
+    }
+    // (what is open of it: her machinery, tanks, stores and the men's spaces take the rest)
+    const share = Math.min(1, 1350 / Math.max(1, inV));
+    this._hold = makeHold(c, { open: (x, y, z) => ((q[0] = x), (q[1] = y), (q[2] = z), insideHull(q, 0) ? share : 0), dx: this.H.D.dx ?? 1, dy: this.H.D.dy ?? 0.5, dz: 1 });
+    return this._hold;
   }
 
   /** The water she carries as weights: [{ at (her frame), m (kg) }]. */
@@ -647,7 +667,8 @@ export class Submarine {
     const out = [];
     for (const [k, v] of Object.entries(this.tank)) if (v > 1e-4) out.push({ at: T[k].at, m: v * RHO_SEA });
     const D = this.damage;
-    if (D.flood > 0) out.push({ at: [clamp(D.floodX * 0.6, -24, 24), SUB.AXIS - 2.0 + Math.min(2, D.flood / 600), 0], m: D.flood * RHO_SEA });
+    // (where it lies in her: the engine's hold, stepFlood)
+    if (D.flood > 0) out.push({ at: this._hold?.total > 0 ? this._hold.at.slice() : [clamp(D.floodX * 0.6, -24, 24), SUB.AXIS - 2.0 + Math.min(2, D.flood / 600), 0], m: D.flood * RHO_SEA });
     return out;
   }
 

@@ -569,6 +569,57 @@ function tearTo(s, net) {
 }
 
 /**
+ * Tear a sail by `share` more of its cloth (ENG-133: a shot through it, a blast, a breeze splitting
+ * it, flogging, its fire): the threads of its net parted in its tear order (why: 'load', 'fire',
+ * 'cut'), the net made if it has none (far off: coarse, not stepped, kept as the record), and its
+ * torn read back from the net (tornOf): no torn of its own beside the cloth's. → s.torn.
+ */
+export function tearSail(s, share, why = 'load', rig = null) {
+  if (!(share > 0)) return s.torn ?? 0;
+  const net = sailNet(s, rig);
+  if (!net) return s.torn ?? 0;
+  // (what is owed of it in threads: a breeze splits it a little a step, a thread at a time)
+  const L = net.tearOrder.length * SAIL.rags;
+  s._owe = (s._owe ?? 0) + share * L;
+  let k = Math.floor(s._owe);
+  if (k <= 0) return s.torn ?? 0;
+  s._owe -= k;
+  tornOf(s, net);
+  k = Math.min(k, Math.max(0, Math.round(0.9 * L) - (net.gone ?? 0)));
+  for (const c of net.tearOrder) {
+    if (k <= 0) break;
+    if (net.broken[c]) continue;
+    part(net, c, why);
+    k--;
+  }
+  net.events.length = 0;
+  net._tv = -1;
+  tornOf(s, net);
+  net.tornTo = s.torn ?? 0;
+  return s.torn ?? 0;
+}
+
+/** The sail's net, made if it has none (far off: coarse, not stepped, the record of its damage), as torn as the sail is; null if it is gone (rig: its ship's, for a sail not stepped yet). */
+export function sailNet(s, rig = null) {
+  const A = s.anchors ?? (rig ? (s.anchors = sailAnchors(s, rig)) : null);
+  if (!A || s.lost) return s.net ?? null;
+  if (!s.net) {
+    s.net = makeSailNet(s, A);
+    s.cloth = { P: s.net.x };
+    s.clothAcc = SAIL.sub;
+    s.lod = s.net.lod = 'still';
+    tearTo(s, s.net);
+  }
+  return s.net;
+}
+
+/** The sail's torn read from its net now (its fire burning threads away): → s.torn. */
+export function readTorn(s) {
+  if (s.net) tornOf(s, s.net);
+  return s.torn ?? 0;
+}
+
+/**
  * A round or a ball from a → b (the ship's frame) through her sails' nets: a hole where it goes
  * through the cloth (kept in the net's grid: drawn there), the threads round it weakened (it
  * splits from there in a breeze). r: the hole's radius (m). → the sails holed (ids).
@@ -756,7 +807,22 @@ export function stepSail(s, rig, dt, wind, g, t, lod = 'sim', sub = 3) {
   }
   flatSail(s, A, wind);
   if (lod === 'still') {
-    if (s.net) dropNet(s);
+    // (far off: a sail that is whole has no net; a torn or burning one keeps its net, coarse and not
+    // stepped, as the record of what is gone of it: tearSail, its fire: ENG-133)
+    if (s.net && !((s.torn ?? 0) > 0 || s.net.tornTo > 0 || s.net.flame)) dropNet(s);
+    else if (s.net) {
+      // (come from near: what its net had lost of its drive is the sail's torn from now, as dropNet keeps it)
+      if (s.net.lod !== 'still') {
+        if ((s.rent ?? 0) > (s.torn ?? 0)) s.torn = Math.min(0.9, s.rent);
+        s.rent = 0;
+      }
+      s.lod = s.net.lod = 'still';
+      if (tearTo(s, s.net)) {
+        s.rent = 0;
+        s.blownOut = false;
+        dropNet(s);
+      }
+    }
     return s;
   }
   if (!s.net) {

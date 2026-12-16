@@ -5,7 +5,9 @@ import { KEEL_Y, KEEL_DEPTH, stemX, sternX, railY, halfBreadth } from './frigate
 import { seaWaves } from '../sim/waveSpray.js';
 import { hullSprayBoat, pushSpray } from '../sim/hullSpray.js';
 import { launchVoxel } from '../sim/vessels.js';
+import { penetrator, PEN_OPEN, PEN_STOP } from '../sim/tankGun.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
+import { stepChunkFire } from '../physics/chunkFire.js';
 import { emitSound } from '../ai/perception.js';
 import { deckBoxes } from './frigateDecks.js';
 import { Pilot } from './frigatePilot.js';
@@ -13,6 +15,8 @@ import { shipToWorld, worldToShip, pointVelocity, makeHullBody } from './hullDyn
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
 import { stepFlungOn } from '../sim/flung.js';
+import './deckRagdoll.js'; // (her men's falls on her decks registered with sim/flung.js)
+import './worldSteps.js'; // (her world step, the shipyards' and the kraken's prey registered with the engine)
 import { swellFn } from '../sim/swells.js';
 import { wadFire, stepShipFire } from './shipFire.js';
 import { stepShipParts, arrowAboard, blastAboard } from './shipParts.js';
@@ -365,49 +369,42 @@ export function worldHooks(sim, F) {
     if (H.ship) return strikeUnderWay(sim, H.ship, ball, H);
     const sp = Math.hypot(ball.v[0], ball.v[1], ball.v[2]);
     const d = ball.v.map((x) => x / (sp || 1));
-    let E = 0.5 * ball.m * sp * sp;
-    const E0 = E;
+    const E0 = 0.5 * ball.m * sp * sp;
     const ownerHit = w.owner[H.i];
     const h = w.h;
-    const step = h / 3;
-    let broke = 0;
     let mat = w.mat[H.i];
-    let cur = -1;
-    for (let t = 0; t < 12; t += step) {
-      const q = [H.p[0] + d[0] * t, H.p[1] + d[1] * t, H.p[2] + d[2] * t];
-      if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= w.size[0] || q[1] >= w.size[1] || q[2] >= w.size[2]) break;
-      const i = w.voxelAt(q[0], q[1], q[2]);
-      if (i === cur) continue;
-      cur = i;
-      if (i < 0 || !w.mat[i] || w.owner[i] === own) {
-        if (broke > 0) {
-          // through: on with what it has left
-          const keep = Math.sqrt(Math.max(0, E / E0));
-          ball.p = q;
-          ball.v = ball.v.map((x) => x * keep);
-          w.structureDirty = true;
-          w.listDirty = true;
-          impactRec(w, { p: q, n: d, kind: 'exit', mat, id: ball.from });
-          return { through: keep > 0.15, broke, mat };
-        }
-        continue;
-      }
-      const m = w.mat[i];
-      mat = m;
-      // (the ground: it digs in)
-      if (GROUND.has(m)) break;
-      const cost = breakEnergy(MATERIALS[m]) * h * (w.dens?.[i] || 1);
-      if (E < cost) {
-        if (MATERIALS[m]?.brittle && w.crack) w.crack[i] = Math.max(w.crack[i], 0.7);
-        break;
-      }
-      E -= cost;
-      const s = Math.min(40, 0.02 * Math.sqrt(2 * E / ball.m) + 6);
-      const jit = () => (sim.rand ? sim.rand() : simRandom()) - 0.5;
-      if (h <= 0.3) launchVoxel(w, i, [(d[0] + jit() * 0.4) * s, (d[1] + 0.25 + jit() * 0.4) * s, (d[2] + jit() * 0.4) * s]);
-      else w.clearVoxel(i);
-      broke++;
+    // (the engine's energy-budget penetrator, sim/tankGun.js: each voxel's breaking energy paid as
+    // it is met, what it breaks thrown on ahead of it)
+    const R = penetrator({
+      p: H.p, d, budget: E0, step: h / 3, maxLen: 12,
+      cellAt: (q) => {
+        if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= w.size[0] || q[1] >= w.size[1] || q[2] >= w.size[2]) return PEN_STOP;
+        const i = w.voxelAt(q[0], q[1], q[2]);
+        if (i < 0 || !w.mat[i] || w.owner[i] === own) return PEN_OPEN;
+        mat = w.mat[i];
+        // (the ground: it digs in)
+        return GROUND.has(mat) ? PEN_STOP : i;
+      },
+      cost: (i) => breakEnergy(MATERIALS[w.mat[i]]) * h * (w.dens?.[i] || 1),
+      onBreak: (i, E) => {
+        const s = Math.min(40, 0.02 * Math.sqrt((2 * E) / ball.m) + 6);
+        const jit = () => (sim.rand ? sim.rand() : simRandom()) - 0.5;
+        if (h <= 0.3) launchVoxel(w, i, [(d[0] + jit() * 0.4) * s, (d[1] + 0.25 + jit() * 0.4) * s, (d[2] + jit() * 0.4) * s]);
+        else w.clearVoxel(i);
+      },
+    });
+    const E = R.left, broke = R.broken.length;
+    if (R.out) {
+      // through: on with what it has left
+      const keep = Math.sqrt(Math.max(0, E / E0));
+      ball.p = R.at;
+      ball.v = ball.v.map((x) => x * keep);
+      w.structureDirty = true;
+      w.listDirty = true;
+      impactRec(w, { p: R.at, n: d, kind: 'exit', mat, id: ball.from });
+      return { through: keep > 0.15, broke, mat };
     }
+    if (R.stopped >= 0 && MATERIALS[w.mat[R.stopped]]?.brittle && w.crack) w.crack[R.stopped] = Math.max(w.crack[R.stopped], 0.7);
     if (broke) {
       w.structureDirty = true;
       w.listDirty = true;
@@ -820,30 +817,27 @@ export function strikeUnderWay(sim, F, ball, H) {
   const dq = [a[0] - H.q[0], a[1] - H.q[1], a[2] - H.q[2]];
   const h = F.home.world.h;
   const S = F.stash;
-  let broke = 0, out = false, last = -1;
-  const q = [0, 0, 0];
-  for (let t = 0; t < 14; t += h / 3) {
-    q[0] = H.q[0] + dq[0] * t;
-    q[1] = H.q[1] + dq[1] * t;
-    q[2] = H.q[2] + dq[2] * t;
-    const j = stashCell(F, q);
-    if (j < 0 || j === last) {
-      // (out through her other side)
-      if (t > 1 && j < 0 && !insideHull(F, s.toWorld(q), [0, 0, 0], 0)) {
-        out = true;
-        break;
-      }
-      continue;
-    }
-    last = j;
-    const cost = breakEnergy(MATERIALS[S.data.mat[j]]) * h * (S.data.dens?.[j] || 1);
-    if (E < cost) break;
-    E -= cost;
+  // (the engine's energy-budget penetrator, sim/tankGun.js, through her stashed voxels in her frame)
+  let broke = 0;
+  const R = penetrator({
+    p: H.q, d: dq, budget: E, step: h / 3, maxLen: 14,
+    cellAt: (q) => {
+      const j = stashCell(F, q);
+      return j < 0 ? PEN_OPEN : j;
+    },
+    cost: (j) => breakEnergy(MATERIALS[S.data.mat[j]]) * h * (S.data.dens?.[j] || 1),
     // (thrown on ahead of it, splinters and planking: the world's debris, sim/vessels.js stepDebris)
-    if (broke < 14) throwStashed(sim, F, j, dW, Math.min(40, 0.02 * Math.sqrt((2 * E) / ball.m) + 6));
-    S.gone[j] = 1;
-    broke++;
-  }
+    onBreak: (j, left) => {
+      if (broke < 14) throwStashed(sim, F, j, dW, Math.min(40, 0.02 * Math.sqrt((2 * left) / ball.m) + 6));
+      S.gone[j] = 1;
+      broke++;
+    },
+    // (out through her other side)
+    exit: (q, t) => t > 1 && !insideHull(F, s.toWorld(q), [0, 0, 0], 0),
+  });
+  E = R.left;
+  let out = R.out;
+  const q = R.at;
   // (a ship with no voxels of her own, at sea from the start: her sides as ~0.45 m of oak each,
   // the way in and, if it gets across her, the way out)
   if (!S?.idx?.length) {
@@ -1032,90 +1026,60 @@ export function throwStashed(sim, F, j, d, s) {
   return piece;
 }
 
-/** What a fire aboard under way is like (stepStashFire). */
-export const STASH_FIRE = {
-  flame: 850, // °C a burning voxel comes up to (its flames on it)
-  rise: 15, // s: how fast it gets there
-  face: 12e3, // W from each face of it open to the air
-  spread: 60, // s: a neighbour's warming towards it (alight in ~20–40 s: some 0.4 m a minute along her timbers)
-  cool: 300, // s: a hot voxel's cooling time with one face to the air (shorter with more, and with her way through the air)
-  heater: 6, // the burning voxels whose middle the world's heater stands over
-};
-
 /**
- * A fire aboard her under way, on her stashed voxels (where they lie in her; neighbours as at her
- * berth): a voxel at its ignition temperature with fuel, dry enough and a face to the air burns
- * (its heat release, ~12 kW a face; up to the flames' heat; its fuel and char), warming its
- * neighbours till they catch; what does not burn cools to the air (faster with her way on), and
- * anything under her waterline is quenched. Her burning is listed (F.fireAboard: voxels, F.fireHRR
- * W) and put into the world she is in as a heater over it, moved with her (its hot air, its smoke).
- * Her berth gets the state as it is: a fire still burning goes on in her voxels there.
+ * Her stashed voxels as an engine chunk (physics/chunkFire.js): her voxels off the grid, their
+ * neighbours as at her berth, where each is now through her frame; only the hot ones stepped, a
+ * shot-away one an open face, under her waterline the sea.
  */
-export function stepStashFire(sim, F, dt) {
-  const S = F.stash, D = S.data, W = F.home.world;
-  if (!D.temp || !S.hot?.size) return;
-  if (!S.at) stashCell(F, [0, 0, 0]);
-  const amb = W.ambient ?? 15;
+function stashChunk(F) {
+  const S = F.stash;
+  if (S.chunk) return S.chunk;
+  const W = F.home.world;
+  if (!S.at) {
+    S.at = new Map();
+    for (let j = 0; j < S.idx.length; j++) S.at.set(S.idx[j], j);
+  }
+  S.gone ??= new Uint8Array(S.idx.length);
+  const n = S.idx.length;
   const nx = W.nx, nxy = W.nx * W.ny;
   const N6 = [1, -1, nx, -nx, nxy, -nxy];
-  const C = STASH_FIRE;
-  const h = W.h;
-  const air = 1 + Math.min(3, (F.ship.state?.speed ?? 0) / 3);
-  let burning = 0, hrr = 0;
-  const mid = [0, 0, 0];
-  const add = [];
-  for (const j of S.hot) {
-    if (S.gone?.[j]) {
-      S.hot.delete(j);
-      continue;
+  const nbr = new Int32Array(6 * n).fill(-1);
+  for (let j = 0; j < n; j++)
+    for (let f = 0; f < 6; f++) {
+      const k = S.at.get(S.idx[j] + N6[f]);
+      if (k != null) nbr[6 * j + f] = k;
     }
-    const i = S.idx[j];
-    let expo = 0;
-    const nb = [];
-    for (const o of N6) {
-      const k = S.at.get(i + o);
-      if (k == null || S.gone[k]) expo++;
-      else nb.push(k);
-    }
-    const M = MATERIALS[D.mat[j]] ?? {};
-    let T = D.temp[j];
-    const q = stashedQ(F, j);
+  S.chunk = {
+    B: { n, s: S.data },
+    h: W.h,
+    nbr,
+    active: S.hot,
+    gone: S.gone,
+    toAir: false,
+    // (her timbers' faces as the grid's, the flames running along her planking)
+    skin: 'grid',
+    flameFlux: 25e3,
+    place: (j, out) => F.ship.toWorld(stashedQ(F, j), out),
     // (under her waterline: the sea)
-    if (q[1] < 0.2) {
-      D.temp[j] = amb;
-      if (D.skin) D.skin[j] = amb;
-      if (D.hrr) D.hrr[j] = 0;
-      S.hot.delete(j);
-      continue;
-    }
-    const dry = !D.moist || D.moist[j] < (M.extinctionMoisture ?? 0.35);
-    const fuel = D.fuel ? D.fuel[j] : 0;
-    if (M.combustible && T >= (M.ignitionTemp ?? 300) && fuel > 0.02 && dry && expo > 0) {
-      const q0 = expo * C.face;
-      T += (C.flame - T) * Math.min(1, dt / C.rise);
-      const mass = (M.density ?? 700) * (D.dens?.[j] || 1) * h ** 3;
-      D.fuel[j] = Math.max(0, fuel - (q0 * dt) / ((M.heatOfCombustion ?? 17e6) * mass));
-      if (D.char) D.char[j] = Math.min(1, D.char[j] + dt / 400);
-      if (D.hrr) D.hrr[j] = q0;
-      for (const k of nb) {
-        if (D.temp[k] < T) D.temp[k] += (T - D.temp[k]) * Math.min(1, dt / C.spread);
-        if (!S.hot.has(k)) add.push(k);
-      }
-      burning++;
-      hrr += q0;
-      if (burning <= C.heater) for (let c = 0; c < 3; c++) mid[c] += q[c];
-    } else {
-      if (D.hrr) D.hrr[j] = 0;
-      T += (amb - T) * Math.min(1, (dt * (1 + expo) * air) / (2 * C.cool));
-      if (Math.abs(T - amb) < 1) {
-        T = amb;
-        S.hot.delete(j);
-      }
-    }
-    D.temp[j] = T;
-    if (D.skin) D.skin[j] = T;
-  }
-  for (const k of add) S.hot.add(k);
+    wet: (j) => stashedQ(F, j)[1] < 0.2,
+  };
+  return S.chunk;
+}
+
+/**
+ * A fire aboard her under way, on her stashed voxels: the engine's fire on voxels off the grid
+ * (physics/chunkFire.js stepChunkFire, as a chunk in flight burns), her way through the air its
+ * draught. Her burning is listed (F.fireAboard: voxels, F.fireHRR W) and put into the world she
+ * is in as a heater over it, moved with her (its hot air, its smoke). Her berth gets the state as
+ * it is: a fire still burning goes on in her voxels there.
+ */
+export function stepStashFire(sim, F, dt) {
+  const S = F.stash, D = S.data;
+  if (!D.temp || !D.skin || !D.flags || !S.hot?.size) return;
+  const c = stashChunk(F);
+  c.speed = F.ship.state?.speed ?? 0;
+  const r = stepChunkFire(sim, c, dt);
+  const burning = r.burning, hrr = r.q;
   const was = F.fireAboard ?? 0;
   F.fireAboard = burning;
   F.fireHRR = hrr;
@@ -1123,9 +1087,8 @@ export function stepStashFire(sim, F, dt) {
   if (burning && !was) w.events?.push({ type: 'frigateFire', time: w.time ?? 0, name: `fire aboard the frigate under way (${burning} burning)` });
   if (!burning && was) w.events?.push({ type: 'frigateFire', time: w.time ?? 0, name: 'the fire aboard the frigate is out' });
   // (its heat and smoke in the world she is in: a heater over the middle of it, moved with her)
-  const n = Math.min(burning, C.heater);
-  if (n && w.heaters) {
-    const p = F.ship.toWorld(mid.map((v) => v / n));
+  if (burning && w.heaters) {
+    const p = r.mid;
     const inside = p[0] > 0 && p[2] > 0 && p[0] < w.size[0] && p[2] < w.size[2] && p[1] < w.size[1];
     let H = F.fireHeater;
     if (!inside) {

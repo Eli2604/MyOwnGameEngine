@@ -1,4 +1,5 @@
 import { stepProjectile, sphereCd } from '../sim/projectiles.js';
+import { resolveImpact } from '../sim/ballistics.js';
 /**
  * The frigate's guns (src/ship/frigateLayout.js guns): 26 eighteen-pounders on the gun deck, ten
  * eight-pounders on the quarterdeck and forecastle, each on its truck carriage, held to the side
@@ -304,15 +305,17 @@ export function stepBall(b, dt, { water, hit = null, strike = null, seg = 8 }, e
       const graze = Math.atan2(-b.v[1], vh);
       const speed = Math.hypot(vh, b.v[1]);
       b.path.push(at.slice());
-      if (graze < (7 * Math.PI) / 180 && speed > 90) {
-        // it skips: off the water at much its angle, slower
+      // (the engine's impact on water, sim/ballistics.js resolveImpact class waterShot: a heavy ball
+      // grazing the sea under its critical angle skips off it, slower, a little flatter; steeper it
+      // goes in; a spent one (under ~90 m/s) goes in. Its own draws, not the world's: ballRand)
+      const E = 0.5 * b.m * speed * speed;
+      const R = speed > 90 ? resolveImpact({ cls: 'waterShot', d: [b.v[0] / speed, b.v[1] / speed, b.v[2] / speed], n: [0, 1, 0], v: speed, E, rand: (b.rand ??= ballRand(b)) }) : null;
+      if (R?.outcome === 'ricochet') {
         b.p = at;
         b.p[1] = wy + 0.05;
-        b.v[1] = -b.v[1] * 0.5;
-        b.v[0] *= 0.7;
-        b.v[2] *= 0.7;
+        for (let k = 0; k < 3; k++) b.v[k] = R.dir[k] * R.v;
         b.bounces++;
-        ev.push({ kind: 'ricochet', p: at, v: speed, graze, E: 0.5 * b.m * speed * speed });
+        ev.push({ kind: 'ricochet', p: at, v: speed, graze, E });
       } else {
         b.p = at;
         b.done = true;
@@ -328,6 +331,18 @@ export function stepBall(b, dt, { water, hit = null, strike = null, seg = 8 }, e
   b.path.push(b.p.slice());
   if (b.path.length > 64) b.path.splice(1, b.path.length - 64);
   return b;
+}
+
+/** A ball's own random draws (its skips' scatter): seeded from where it was fired, the world's untouched. */
+function ballRand(b) {
+  let a = (Math.floor((b.path?.[0]?.[0] ?? b.p[0]) * 997) ^ Math.floor((b.path?.[0]?.[2] ?? b.p[2]) * 613) ^ 0x9e3779b9) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /** The range of a ball fired level-ish (no sea in the way: to height y0 − drop), for the test of its drag. */

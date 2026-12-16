@@ -1310,11 +1310,12 @@ those round it (320 °C). The broken ones are left out when her voxels are put b
 there at her berth.
 
 **A fire aboard under way** (`stepStashFire`, each step while any stashed voxel is warmer than the
-air): on her stashed voxels where they lie in her (each one's neighbours as at her berth), a voxel
-at its ignition temperature with fuel left, dry enough (under its extinction moisture) and a face
-to the air burns: ~12 kW from each open face (`STASH_FIRE.face`), its heat coming up to the
-flames' 850 °C (in ~15 s), its fuel and char going as the heat release burns them; its neighbours
-warm towards it (alight in some 20–40 s: the fire creeps ~0.4 m a minute along her timbers). What
+air): her stashed voxels where they lie in her (each one's neighbours as at her berth) burn by the
+engine's fire on voxels off the grid (physics/chunkFire.js `stepChunkFire`, the solid pass's laws,
+the grid's thin skin, 25 kW/m² from the flames onto the neighbours' open faces: [the ship on the
+engine](physics-and-sound.md#the-ship-on-the-engine-plan3-gn), ENG-130): a voxel at its ignition
+temperature with fuel left, dry enough and a face to the air burns, its fuel and char going as the
+heat release burns them; its neighbours warm towards it and catch (the fire creeps along her timbers). What
 does not burn cools to the air (a hot voxel with one face open in ~5 min; faster with more faces
 and with her way through the air), and anything under her waterline is quenched. Her burning is
 `F.fireAboard` (voxels) and `F.fireHRR` (W), an event when it starts and when it is out, and
@@ -1800,17 +1801,21 @@ berth at her voxels (the strike finds whose voxel it was):
 - the hull: each strike takes the energy the shot spent in her from her soundness (5 MJ batters
   her to nothing: an 18-pounder at 300 m spends ~0.2–0.4 MJ); a ship with no voxels has sides of
   ~0.45 m of oak (`breakEnergy`), the shot through one, maybe both; a strike within 0.6 m of her
-  waterline (or under it) a hole (0.014 m²): the sea comes in through each at 0.6·A·√(2gh) (h its
-  depth now: heeled, the low side's deeper), her chain pumps take out 0.03 m³/s while she has over
-  eight men standing, the water's weight a load low in her hold towards the holes
-  (`ship.loads`): she settles and lists; over 520 m³ she founders. Each strike is kept for the
+  waterline (or under it) a hole (0.014 m²): the sea comes in through each at 0.62·A·√(2gh) (h its
+  depth now: heeled, the low side's deeper) into her hold's side it is in, the two sides joined low by
+  her well and high by the gun deck (the engine's flooding: sim/buoyancy.js `makeHold`, `stepFlood`,
+  ENG-131), her chain pumps take out 0.03 m³/s while she has over eight men standing, each side's
+  water lying level in the world, its weight a load where it lies (`ship.loads`): she settles and
+  lists to the flooded side; over 520 m³ she founders, and on the bottom she lies on the bed (`restOnBed`). Each strike is kept for the
   drawing (`D.marks`: its place in her frame, the shot's way, its kind and size, the last 180): a
   ball's hole ('shot', ~0.15 m), a ram's breach ('ram', `hullRammed`) and the kraken's stove-in
   planks ('crush', `hullStruck(..., { hole, kind })`) a metre and more; mending her side takes them
   off (`repair` 'hull', 'holes');
 - the rig: each ball's way through a ship's rig (its segment since the last step in her frame,
   `shotThroughRigs` → `rigStruck`: over her rail, within her masts' span) tears the set sail
-  nearest it (`s.torn`, 0.1–0.25 a strike, to 0.9: it draws that much less, src/ship/frigateSim.js)
+  nearest it (0.1–0.25 a strike, to 0.9, opened in its cloth: src/ship/sails.js `tearSail`, its threads
+  in their tear order, far off on a coarse net; `s.torn` is read from the net: it draws that much less,
+  src/ship/frigateSim.js; ENG-133)
   and parts lines; a sail already in rags (torn 0.75 or more) struck again is, six times in ten,
   shot away (`s.shotAway`: lost, torn 1: it draws nothing and cannot be set; a new suit,
   `repair('sails', 1)`, bends a new one); within 0.5 m of a mast, a strike on it: three and it goes over the side with
@@ -1894,7 +1899,8 @@ bow, way on her (2 m/s), and him disabled (his rig under 0.35, or no way on him)
 strong (hull + rig + men): she bears down for where he will be (`F.battle.state` 'ram'), given up
 after 150 s or out of reach. `stepCollisions` (once a world step): her stem (at the waterline and a
 metre over it) in his hull is a collision: the closing speed at the point (each hull's point
-velocity) along his side's normal, an impulse (1 + 0.2)·μ·v between them there (μ the two masses'
+velocity) along his side's normal, the engine's law of a ram (physics/hullContact.js `ramContact`,
+  ENG-134): an impulse (1 + 0.2)·μ·v between them there (μ the two masses'
 reduced mass; she is checked, he is pushed and heeled), the energy ½·μ·v² into both hulls (70 % his,
 a breach of 0.3 m² if under 1.2 m: `hullRammed`; 30 % her bow, a leak of 0.04 m²), the men on both
 decks thrown down (each with a chance of v / 2.5 m/s), and the two fouled: her stem held in his
@@ -1943,7 +1949,8 @@ All these clips are the crew's (src/ship/crewClips.js, installed as custom clips
 
 A man who goes down aboard (struck by splinters or the ball, cut down or shot in a boarding, thrown
 down by a ram) falls as a ragdoll (physics/ragdoll.js, the operator rig's body: sim/bodyRagdoll.js
-`BODY_SPEC`, as a crash victim's), not into the wounded pose: in a physics world of the ship he
+`BODY_SPEC`, as a crash victim's), not into the wounded pose: in the engine's physics world of a
+moving frame (sim/bodyRagdoll.js `makeFrameWorld`, `stepFrameWorld`; ENG-134) of the ship he
 falls on, in her frame: her decks (the gun deck, the upper deck, the quarterdeck and forecastle, the
 gangways along the waist) and her bulwarks as static boxes, gravity turned into her frame as she
 rolls and heels (a body slides to her low side, stopped by her bulwark). He falls from where he
@@ -1971,7 +1978,8 @@ it (the forefoot, 10 m forward, 6 and 18 m aft) against the sea bed under it (`F
 place's voxels only, not the grid's floor; a rock standing out of the sea, a shore); shoaler than she
 draws. On a soft bottom (sand, mud, soil) she only touches: it drags at her keel (2 % of her way
 there a step) and she can be got off. On rock (basalt, stone, bedrock, hill rock, sandstone, ashlar,
-concrete, brick; `F.rockAt` overrides) she strikes. Her way taken
+concrete, brick; `F.rockAt` overrides) she strikes (the engine's law of a keel on the bed:
+physics/hullContact.js `bedContact`, ENG-134). Her way taken
 off her at the point (an impulse, no bounce: low in her, it heels her), its energy (60 % of ½ M v²)
 into her hull, a breach of 0.4 m² in her bottom if she struck at over 0.8 m/s, the men thrown down,
 her sails let fly; then she is held there (her hold: a stiff spring on her place and heading) and
@@ -2479,8 +2487,11 @@ step (the first ~1 ms, building her index of lines by mast and side).
   of one (`rigStruck` → `shotThroughLines`: the ball's step against each line's rest polyline,
   boxes first), cut by a blade (`cutLine(sim, F, id, 'blade')`), by an arrow (a 25 % chance within
   0.1 m), burnt through by a sail burning on them, or snapped by overload (its tension from
-  src/ship/rigging.js when near, or its sail's pull: over its kind's breaking strength `PARTS.breakN`
-  — a shroud 250 kN, a stay 300 kN, a sheet 70 kN, a brace 50 kN — for `PARTS.overT` 1.5 s). A sheet
+  src/ship/rigging.js when near, or its sail's pull: over its kind's breaking strength `PARTS.breakN`,
+  the engine's hemp kinds — sim/lines.js `RIG_HEMP`: a shroud 250 kN, a stay 300 kN, a sheet 70 kN, a
+  brace 50 kN. Near the eye a line so loaded is an engine line hauled by the load, `haulLine`,
+  `pullLine`: it parts where the solver's tension passes its breaking load, ENG-132; far off over it
+  for `PARTS.overT` 1.5 s). A sheet
   or a tack gone: the sail flogs (it draws `PARTS.flog` 15 %, and in a breeze it tears itself to rags);
   a brace: it draws 60 %; the halyard or the jeers: the yard comes down, it cannot be set; a shroud,
   backstay or stay: its mast held the less.

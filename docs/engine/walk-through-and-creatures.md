@@ -1152,7 +1152,7 @@ of its own still drifts as before.
 forecastle, the gangways: not below, not aloft, not one already hurt) or in her boats in the water
 by her, within 0.8 of an arm's length of its socket: the arm's goal a curve up out of the sea and
 over to him, raised as much as the arm is longer than the way to him, its tip on him. Within 2.2 m
-it has him (`snatched`): he is a body in the world's physics (src/ship/deckRagdoll.js
+it has him (`snatched`): he is a body in the world's physics (sim/bodyRagdoll.js
 `snatchMan`: a ragdoll, his chest held to the arm's tip by a ball joint to a point moved with
 it), lifted high over the sea for 4 s, swinging, then the arm goes down into the sea with him and
 lets him go there (`m.dead`, `m.taken` 'kraken'). Three at most an attack (`KRAKEN.snatchMax`);
@@ -1207,7 +1207,8 @@ after it sets out, seized ~8 s later (seven arms holding within ~2 s), her masts
 the kraken gone down ~3 s after that. At night in the gale (`krakenStorm`, the ship making 4–5 m/s)
 the same within a second.
 
-**The ship's part is her own.** The kraken only calls src/ship/shipDamage.js (`hullStruck` for the
+**The ship's part is her own.** The kraken imports no ship (ENG-134): her shape and what it may do
+to her are its `PREY` (sim/kraken.js), filled by src/ship/worldSteps.js. It only calls src/ship/shipDamage.js (`hullStruck` for the
 stove-in planks, the holes half a square metre and drawn as her planking stove in: kind 'crush',
 render/frigateDamage.js; `rigStruck` for the masts, drawn gone: render/frigate.js `setMastLost`) and pushes her hull's body: the
 flooding, the foundering, the going down and the wreck on the bottom are stepDamage's; foundering

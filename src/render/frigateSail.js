@@ -87,7 +87,8 @@ export function driveFrigate(d, dt) {
   for (const s of Object.values(ship.sails)) {
     const g = d.sails?.[s.id];
     // (a sail drawn as its net shows its own cuts and holes: the far mesh's shader tears are for the rest)
-    if (g && !(s.net && !s.shotAway) && ((s.torn ?? 0) > 0.02 || s.shotAway || g.tornKey)) setTorn(d, s.id, s.torn ?? 0, !!s.shotAway);
+    // (a far sail's net is only the record of its damage, not drawn: sails.js tearSail)
+    if (g && !(s.net && s.net.lod !== 'still' && !s.shotAway) && ((s.torn ?? 0) > 0.02 || s.shotAway || g.tornKey)) setTorn(d, s.id, s.torn ?? 0, !!s.shotAway);
   }
   {
     // (the wind across her, in her frame: the tatters stream with it)
@@ -228,7 +229,7 @@ function drawNets(d, ship, w, S) {
   for (const s of Object.values(ship.sails)) {
     const g = d.sails?.[s.id];
     if (!g) continue;
-    const net = s.net && !s.shotAway && !d.sailGone(s.id) ? s.net : null;
+    const net = s.net && s.net.lod !== 'still' && !s.shotAway && !d.sailGone(s.id) ? s.net : null;
     if (!net) {
       if (g.asNet) {
         // (back in the far mesh: drawn there again at once)

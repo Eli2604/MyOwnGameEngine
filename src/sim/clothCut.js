@@ -1,5 +1,5 @@
-import { strokeThroughLines, boxOf, setPin, unpin } from './lines.js';
-import { bladeThroughSails } from '../ship/sails.js';
+import { strokeThroughLines, boxOf, setPin, unpin, sweepCut } from './lines.js';
+
 import { PRIMARY } from '../ai/loadout.js';
 
 /**
@@ -106,7 +106,9 @@ export function bladeStroke(sim, m, move = 'cut', o = {}) {
     // (her rig is 46 m long and 45 m up: nowhere near it, nothing to ask)
     const X = s.body?.X ?? 0, Z = s.body?.Z ?? 0;
     if (Math.hypot(a0[0] - X, a0[2] - Z) > 40) continue;
-    out.sails += bladeThroughSails(s.sails, s.toShip(a0), s.toShip(b0), s.toShip(a1), s.toShip(b1), tool);
+    // (each sail's net, in her frame: the engine's sweep; her sail reads its torn from its net when it is next stepped)
+    const q0 = s.toShip(a0), q1 = s.toShip(b0), q2 = s.toShip(a1), q3 = s.toShip(b1);
+    for (const sl of Object.values(s.sails)) if (sl.net) out.sails += sweepCut(sl.net, q0, q1, q2, q3, tool);
   }
   out.cut += out.sails;
   out.wear = 0;

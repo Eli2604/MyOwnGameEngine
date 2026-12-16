@@ -172,7 +172,7 @@ test('outside her place’s grid her bed is the land of the world of places roun
 });
 
 test('under way a fire aboard burns and spreads along her (stashed) timbers, cools when it is out of reach of the flames, its heat and smoke a heater moving with her; a shot’s broken voxels are thrown as debris', async () => {
-  const { stepStashFire, STASH_FIRE } = await import('../src/ship/frigateWorld.js');
+  const { stepStashFire } = await import('../src/ship/frigateWorld.js');
   const sim = place();
   const w = sim.world;
   const F = w.frigates[0];
@@ -207,7 +207,6 @@ test('under way a fire aboard burns and spreads along her (stashed) timbers, coo
   S.hot.add(j0);
   for (let k = 0; k < 480; k++) stepStashFire(sim, F, 1);
   assert.ok(S.data.temp[j0] < 90, `cooled to ${S.data.temp[j0].toFixed(0)} °C in 8 min`);
-  assert.equal(STASH_FIRE.flame > 600, true);
   // a round shot through her: what it breaks flies off as debris
   const n0 = w.debris.length;
   const at = s.toWorld([2, 2.5, 0]);

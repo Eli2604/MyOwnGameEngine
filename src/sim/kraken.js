@@ -3,14 +3,17 @@ import { seaWaves } from './waveSpray.js';
 import { pushSpray } from './hullSpray.js';
 import { splashAt } from './cetaceans.js';
 import { emitSound } from '../ai/perception.js';
-import { halfBreadth, railY, stemX, sternX, KEEL_Y, KEEL_DEPTH } from '../ship/frigateLayout.js';
-import { hullStruck, rigStruck, damageOf } from '../ship/shipDamage.js';
-import { getUnderWay, floorAt } from '../ship/frigateWorld.js';
-import { snatchMan, releaseMan, stepSnatched } from '../ship/deckRagdoll.js';
-import { DECK_Y } from '../ship/frigateLayout.js';
-import { abandonShip } from '../ship/tactics.js';
+import { snatchMan, releaseMan, stepSnatched } from './bodyRagdoll.js';
 import { cursor } from './events.js';
 import { simRandom } from './rng.js';
+/**
+ * What the kraken knows of its prey, a ship (ENG-134: the engine imports no ship): her shape (her
+ * half-breadth, rail, stem, stern, keel, decks), what its blows do to her (her hull struck, her rig
+ * struck, her damage), getting her under way, the sea's floor under her, her crew abandoning her.
+ * Given by the ship's module when it is loaded (src/ship/worldSteps.js).
+ */
+export const PREY = {};
+
 
 /**
  * The kraken: a gigantic octopus that lurks deep, comes up beside a ship, takes her in its arms,
@@ -76,7 +79,7 @@ import { simRandom } from './rng.js';
  * In her rig and in each other's way: an arm's free points are kept out of her masts, yards and
  * shrouds (capsules in her frame: `rigCapsules`, the yards as they are braced, a lost mast's stump)
  * and out of each other (`armsApart`: the points of different arms, by their thickness, a grid of
- * cells). The sea's bottom (src/ship/frigateWorld.js floorAt: the voxels, else the open sea's 30 m)
+ * cells). The sea's bottom (src/ship/frigateWorld.js floorAt, given in PREY: the voxels, else the open sea's 30 m)
  * is under it: it lurks no deeper than its belly on it, it lies on it, its arms on it.
  *
  * Its prey (`snatching`, while it crushes and drags her): now and then one of its free arms reaches
@@ -90,7 +93,7 @@ import { simRandom } from './rng.js';
  * Her sinking is the ship's own (src/ship/shipDamage.js stepDamage: holed past foundering she
  * fills through her ports and hatches and goes down, drawn going down, lying on the bottom: F.wreck);
  * the kraken only holes her and pulls. Foundering in its arms, her crew abandon her
- * (src/ship/tactics.js abandonShip: the boats, the swimmers). A lookout sights it through
+ * (src/ship/tactics.js abandonShip, given in PREY: the boats, the swimmers). A lookout sights it through
  * world.seaMonsters (its contact K.contact { kind: 'monster', p, kraken, gone }: there while
  * anything of it shows over the sea; src/ship/battle.js lookout, tactics.js flee).
  *
@@ -203,10 +206,10 @@ class Target {
       this.v[0] = b.vx;
       this.v[1] = b.vy;
       this.v[2] = b.vz;
-      this.x0 = sternX(0);
-      this.x1 = stemX(0);
+      this.x0 = PREY.sternX(0);
+      this.x1 = PREY.stemX(0);
       this.wl = 0;
-      this.keel = KEEL_Y - KEEL_DEPTH;
+      this.keel = PREY.KEEL_Y - PREY.KEEL_DEPTH;
       this.beam = s.H.Bm;
       this.mass = s.H.M;
       this.level = this.ref.level ?? s.level;
@@ -231,12 +234,12 @@ class Target {
     }
   }
   half(x, y) {
-    if (this.frigate) return halfBreadth(x, clamp(y, KEEL_Y + 0.01, railY(x)));
+    if (this.frigate) return PREY.halfBreadth(x, clamp(y, PREY.KEEL_Y + 0.01, PREY.railY(x)));
     const h = this.ref.body.hull;
     return Math.max(0, h.half(clamp(x, h.x0, h.x1), clamp(y, h.keel(x) + 0.01, h.sheer(x))));
   }
   rail(x) {
-    return this.frigate ? railY(x) : this.ref.body.hull.sheer(clamp(x, this.x0, this.x1));
+    return this.frigate ? PREY.railY(x) : this.ref.body.hull.sheer(clamp(x, this.x0, this.x1));
   }
   toWorld(q, o = [0, 0, 0]) {
     const R = this.R, g = this.G;
@@ -328,10 +331,10 @@ class Target {
     const lost = s.mastLost ?? {};
     for (const m of L.masts) {
       if (lost[m.id]) {
-        out.push([m.x, railY(m.x) - 1, 0, m.x, railY(m.x) + 3.5, 0, m.radius ?? 0.38, m.id, 'mast']);
+        out.push([m.x, PREY.railY(m.x) - 1, 0, m.x, PREY.railY(m.x) + 3.5, 0, m.radius ?? 0.38, m.id, 'mast']);
         continue;
       }
-      for (const pt of m.parts) if (pt.b[1] > railY(m.x) - 1) out.push([pt.a[0], Math.max(pt.a[1], railY(m.x) - 1), pt.a[2], pt.b[0], pt.b[1], pt.b[2], pt.r0, m.id, 'mast']);
+      for (const pt of m.parts) if (pt.b[1] > PREY.railY(m.x) - 1) out.push([pt.a[0], Math.max(pt.a[1], PREY.railY(m.x) - 1), pt.a[2], pt.b[0], pt.b[1], pt.b[2], pt.r0, m.id, 'mast']);
     }
     for (const Y of Object.values(L.yards)) {
       if (lost[Y.mast]) continue;
@@ -671,7 +674,7 @@ export class Kraken {
       B.x = this.p[0];
       B.z = this.p[2];
       B.t = this.t;
-      B.y = floorAt(this.world, this.p[0], this.p[2], this.level);
+      B.y = PREY.floorAt(this.world, this.p[0], this.p[2], this.level);
     }
     return B.y;
   }
@@ -947,7 +950,7 @@ export class Kraken {
             if (T.frigate) {
               F.seizedBy = this;
               // (at her berth her voxels are her decks: she is taken off them as she is, src/ship/frigateWorld.js)
-              if (F.mode === 'berth' && F.ship.hold) getUnderWay(sim, F);
+              if (F.mode === 'berth' && F.ship.hold) PREY.getUnderWay(sim, F);
             }
             this.emit('seized', { arms: holding, name: `the kraken has her: ${holding} arms round her` });
             this.go('crush');
@@ -1041,7 +1044,7 @@ export class Kraken {
           if (a && a.grips >= 3 && !T.ref.ship.mastLost?.[id]) this.snap(sim, a, id);
         }
       }
-      if (u >= 1 || (T.frigate && damageOf(T.ref).sunk && this.tState > 6) || (!T.frigate && this.tState > 6)) {
+      if (u >= 1 || (T.frigate && PREY.damageOf(T.ref).sunk && this.tState > 6) || (!T.frigate && this.tState > 6)) {
         this.go('drag');
         return;
       }
@@ -1056,7 +1059,7 @@ export class Kraken {
       T.ref.ship.impulse(at, [0, -KRAKEN.lean * k * dt, 0]);
     }
     // foundering in its arms: her people leave her (the boats, the swimmers: src/ship/tactics.js)
-    if (T.frigate && T.ref.damage?.sunk && T.ref.crew && !T.ref.abandoned && !this.noAbandon) abandonShip(sim, T.ref);
+    if (T.frigate && T.ref.damage?.sunk && T.ref.crew && !T.ref.abandoned && !this.noAbandon) PREY.abandonShip(sim, T.ref);
     // her timbers giving way under the hull arms
     this.crackT -= dt;
     if (this.crackT > 0) return;
@@ -1072,7 +1075,7 @@ export class Kraken {
       const x = a.path.x + (this.rand() - 0.5) * 3;
       const q = [x, y, sd * T.half(x, y)];
       // (not a ball's hole: planks stove in between her frames; drawn so: render/frigateDamage.js)
-      hullStruck(sim, F, q, [0, 0, -sd], KRAKEN.crushE, { hole: KRAKEN.crushHole, kind: 'crush' });
+      PREY.hullStruck(sim, F, q, [0, 0, -sd], KRAKEN.crushE, { hole: KRAKEN.crushHole, kind: 'crush' });
       const p = T.toWorld(q);
       emitSound(w, { pos: p, loudness_dB: 118, kind: 'impact' });
       w.events?.push({ type: 'kraken', kind: 'crack', time: w.time ?? 0, pos: p, name: 'her timbers give way under an arm' });
@@ -1090,7 +1093,7 @@ export class Kraken {
     const F = T.ref;
     const x = MASTS[id];
     const y = T.rail(x) + 5;
-    for (let k = 0; k < 4 && !F.ship.mastLost?.[id]; k++) rigStruck(sim, F, [x, y, 2], [x, y, -2]);
+    for (let k = 0; k < 4 && !F.ship.mastLost?.[id]; k++) PREY.rigStruck(sim, F, [x, y, 2], [x, y, -2]);
     const p = T.toWorld([x, y, 0]);
     emitSound(this.world, { pos: p, loudness_dB: 125, kind: 'impact' });
     this.emit('mastSnapped', { mast: id, pos: p, name: `the kraken snaps her ${id} mast` });
@@ -1796,7 +1799,7 @@ export class Kraken {
     const cands = [];
     for (const m of F.crew?.men ?? []) {
       if (m.dead || m.hurt || m.aloft || m.board || m.overboard || m.inBoat || m.snatched || m.prisoner) continue;
-      if (m.p[1] < DECK_Y.upper - 0.3) continue; // (below: under her deck)
+      if (m.p[1] < PREY.DECK_Y.upper - 0.3) continue; // (below: under her deck)
       // (the waist under the gangways and the open decks: the upper deck in the waist, the quarterdeck, the forecastle, the gangways)
       cands.push({ m, p: F.ship.toWorld([m.p[0], m.p[1] + 1, m.p[2]]), F });
     }
