@@ -10,14 +10,18 @@
  *                 nearest triangle (each triangle visits the points of its box grown by r) and a side: + where
  *                 the point is on the side the surface's normal (angle-weighted, interpolated at the nearest
  *                 point) faces, − behind it
- *   2. outside    a flood from the grid's border through the points further than r from the surface: what it
- *                 reaches is outside (+), what it cannot is enclosed (−); so a hole smaller than 2r closes, a
- *                 crossing or a flipped patch inside does not matter, only the outer skin is kept
- *   3. the field  reached: +d; enclosed beyond r: −d; within r: ±d by its side. A closed surface comes out
+ *   2. outside    a flood from the grid's border through the points further than r from the surface, and on
+ *                 through the points within r on a surface's front, from one to the next only where their ways
+ *                 to their nearest surface agree (not opposite: the two sides of a wall thinner than a voxel,
+ *                 a generated model's hollow skin, never meet; the two halves of a groove are each reached from
+ *                 its mouth): what it reaches is outside (+), what it cannot is enclosed (−); so a hole smaller
+ *                 than 2r closes, and a crossing, a flipped patch, a buried part or a hollow inside does not
+ *                 matter: only the outer skin is kept, filled
+ *   3. the field  reached: +d; not reached: −d. A closed surface comes out
  *                 where it was; a single sheet (a leaf, a plane) comes out as a slab r thick behind it (r = √3·h:
  *                 a slab that thick holds a 6-connected layer of points, so it has no holes)
  *   4. surface    marching cubes (objects/mcTables.js, Lorensen and Cline's tables); shared edge vertices, so
- *                 the result is welded and closed; specks of fewer than 8 triangles dropped
+ *                 the result is welded and closed; specks of fewer than 32 triangles (a voxel or two: noise at that size) dropped
  * symmetry ('x'): the grid made symmetric about x = 0 and the +x half's field mirrored onto the −x half.
  * The grid is capped at maxCells points (8 M): a voxel too small for it is made larger (the size used returned).
  */
@@ -95,6 +99,8 @@ export function voxelRemesh(mesh, { voxel = null, symmetry = null, maxCells = 8e
   // 1. the distance (squared) and side of the points near the surface
   const D = new Float32Array(N).fill(r * r * 1.0001);
   const S = new Int8Array(N);
+  // (the way from the nearest surface point to the point, in 127ths)
+  const W = new Int8Array(N * 3);
   const VN = vertexNormals(P, I);
   const tmp = new Float64Array(6);
   const r2 = r * r;
@@ -119,6 +125,10 @@ export function voxelRemesh(mesh, { voxel = null, symmetry = null, maxCells = 8e
           const uy = VN[a + 1] * tmp[3] + VN[b + 1] * tmp[4] + VN[c + 1] * tmp[5];
           const uz = VN[a + 2] * tmp[3] + VN[b + 2] * tmp[4] + VN[c + 2] * tmp[5];
           S[o] = dx * ux + dy * uy + dz * uz >= 0 ? 1 : -1;
+          const k = d2 > 0 ? 127 / Math.sqrt(d2) : 0;
+          W[o * 3] = Math.round(dx * k);
+          W[o * 3 + 1] = Math.round(dy * k);
+          W[o * 3 + 2] = Math.round(dz * k);
         }
       }
     }
@@ -131,16 +141,33 @@ export function voxelRemesh(mesh, { voxel = null, symmetry = null, maxCells = 8e
           const o = x + nx * (y + ny * z), q = nx - 1 - x + nx * (y + ny * z);
           D[o] = D[q];
           S[o] = S[q];
+          W[o * 3] = -W[q * 3];
+          W[o * 3 + 1] = W[q * 3 + 1];
+          W[o * 3 + 2] = W[q * 3 + 2];
         }
   }
-  // 2. outside: flooded from the border through the points further than r
+  // 2. outside: flooded from the border through the points further than r, and the near ones in front whose way agrees
   onProgress(0.62, 'outside');
   const out = new Uint8Array(N);
   const Q = new Int32Array(N);
   let qh = 0, qt = 0;
   const far = r2;
-  const push = (o) => {
-    if (!out[o] && D[o] >= far) (out[o] = 1), (Q[qt++] = o);
+  const agree = -0.3 * 127 * 127;
+  const onIt = (h * 0.25) ** 2;
+  // (and only a few steps from a point further than r: a hole smaller than 2r still closes)
+  const steps = new Uint8Array(N);
+  const K = Math.ceil(r / h) + 2;
+  const push = (o, from = -1) => {
+    if (out[o]) return;
+    if (D[o] < far) {
+      if (S[o] <= 0 || D[o] < onIt) return;
+      const k = from >= 0 ? steps[from] + 1 : 1;
+      if (k > K) return;
+      if (from >= 0 && D[from] < far && W[o * 3] * W[from * 3] + W[o * 3 + 1] * W[from * 3 + 1] + W[o * 3 + 2] * W[from * 3 + 2] < agree) return;
+      steps[o] = k;
+    }
+    out[o] = 1;
+    Q[qt++] = o;
   };
   for (let z = 0; z < nz; z++)
     for (let y = 0; y < ny; y++)
@@ -150,25 +177,25 @@ export function voxelRemesh(mesh, { voxel = null, symmetry = null, maxCells = 8e
   while (qh < qt) {
     const o = Q[qh++];
     const x = o % nx, y = ((o / nx) | 0) % ny, z = (o / sxy) | 0;
-    if (x > 0) push(o - 1);
-    if (x < nx - 1) push(o + 1);
-    if (y > 0) push(o - nx);
-    if (y < ny - 1) push(o + nx);
-    if (z > 0) push(o - sxy);
-    if (z < nz - 1) push(o + sxy);
+    if (x > 0) push(o - 1, o);
+    if (x < nx - 1) push(o + 1, o);
+    if (y > 0) push(o - nx, o);
+    if (y < ny - 1) push(o + nx, o);
+    if (z > 0) push(o - sxy, o);
+    if (z < nz - 1) push(o + sxy, o);
   }
   // 3. the field (negative inside, as the tables' "below the iso level"; never exactly 0)
   const F = new Float32Array(N);
   const eps = h * 1e-4;
   for (let o = 0; o < N; o++) {
     const d = Math.sqrt(D[o]);
-    let f = out[o] ? d : D[o] >= far ? -d : S[o] * d;
+    let f = out[o] ? d : -d;
     if (Math.abs(f) < eps) f = f < 0 ? -eps : eps;
     F[o] = f;
   }
   onProgress(0.7, 'marching cubes');
   let M = marchingCubesGrid(F, dims, mn, h);
-  M = dropSpecks(M, 8);
+  M = dropSpecks(M, 32);
   onProgress(1, 'done');
   return { pos: M.pos, idx: M.idx, voxel: h, grid: dims };
 }

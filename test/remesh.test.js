@@ -45,6 +45,14 @@ function readGlb(path) {
   const idx = acc(p.indices, Uint32Array);
   return { pos: acc(p.attributes.POSITION, Float32Array), idx, uv: acc(p.attributes.TEXCOORD_0, Float32Array), reg: new Uint8Array(idx.length / 3), regions: [{ name: 'Body', color: '#ffffff', material: 'plaster' }], col: null, texture: null };
 }
+/** The connected parts of a mesh (by shared vertices). */
+function parts({ pos, idx }) {
+  const p = Int32Array.from({ length: pos.length / 3 }, (_, i) => i);
+  const f = (x) => { while (p[x] !== x) x = p[x] = p[p[x]]; return x; };
+  for (let t = 0; t < idx.length; t += 3) { const a = f(idx[t]); p[f(idx[t + 1])] = a; p[f(idx[t + 2])] = a; }
+  return new Set(Array.from(idx, (v) => f(v))).size;
+}
+
 const CAMEL = new URL('../public/library/objects/camel-mn0xsf/object.glb', import.meta.url);
 
 test('voxel remesh: closed from overlapping parts, an open sheet and a non-manifold generated model; regions by the nearest face', async () => {
@@ -61,6 +69,13 @@ test('voxel remesh: closed from overlapping parts, an open sheet and a non-manif
   // a single sheet: a slab behind it, closed
   const P = voxelRemesh(primitive('plane'), { voxel: 0.04 });
   assert.ok(edgeStats(P).closed, 'a plane made a closed slab');
+  // a hollow skin thinner than a voxel (a generated model's): one solid, filled, not two films
+  const outer = primitive('sphere', { size: 1, detail: 3 }), inner = primitive('sphere', { size: 0.98, detail: 3 });
+  for (let t = 0; t < inner.idx.length; t += 3) [inner.idx[t + 1], inner.idx[t + 2]] = [inner.idx[t + 2], inner.idx[t + 1]];
+  const H = voxelRemesh(mergeMeshes(outer, inner), { voxel: 0.04 });
+  assert.equal(parts(H), 1, 'the hollow ball one part');
+  const hv = meshVolume(H);
+  assert.ok(Math.abs(hv - meshVolume(outer)) < 0.03, `filled (${hv} against ${meshVolume(outer)})`);
   // the symmetric grid: mirrored exactly
   const S = voxelRemesh(m, { voxel: 0.04, symmetry: 'x' });
   let maxX = -Infinity, minX = Infinity;
@@ -72,6 +87,7 @@ test('voxel remesh: closed from overlapping parts, an open sheet and a non-manif
   const t0 = Date.now();
   const V = voxelRemesh(C, { voxel: 0.03 });
   assert.ok(edgeStats(V).closed, 'the camel closed');
+  assert.equal(parts(V), 1, 'the camel one part (its hollow, double-walled skin and its legs whole)');
   assert.ok(Date.now() - t0 < 20000, 'in seconds');
 });
 
