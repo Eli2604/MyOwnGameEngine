@@ -3,6 +3,14 @@ import { cullDynamic } from './culling.js';
 import { stsCrane, straddleCarrier, FT40, CH, CW } from '../models/port.js';
 import { TERMINAL, swayOf } from '../harbour/terminal.js';
 import { mat } from './materials.js';
+import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
+
+/** A machine's pose: its joints' nodes (plain: a position and a rotation each), set from its state by its rig file's joints. */
+const node = () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 } });
+function machinePose(rig) {
+  const nodes = Object.fromEntries(Object.keys(rig.joints).map((id) => [id, node()]));
+  return { nodes, joints: compileJoints(rig.joints, nodes) };
+}
 
 /**
  * The container terminal at work drawn (src/harbour/terminal.js, world.terminal), batched: a few
@@ -16,9 +24,13 @@ import { mat } from './materials.js';
  *  - the boxes: one instanced box, its ribbed steel (a texture of the corrugation) in each line's
  *    colour, on the ship's deck, in the working blocks, on the apron, on a spreader.
  *
+ * Each machine is posed by its rig file's joints (public/examples/rigs/cranes.rig.json: a crane's gantry, trolley
+ * and hoist, a carrier's travel, heading and hoist) from its state in the scheduler (src/harbour/terminal.js).
+ *
  * Seven draw calls for three cranes, six carriers and a few hundred boxes.
  */
 const MAXBOX = 600;
+const CRANE = rigOf('cranes', 'stsCrane'), CARRIER = rigOf('cranes', 'straddleCarrier');
 
 /** A geometry of a model's prims (boxes and cylinders), its colours per vertex. */
 export function primsGeometry(prims) {
@@ -169,20 +181,30 @@ export class TerminalRenderer {
     const C = TERMINAL.crane, K = TERMINAL.carrier;
     const G = T.L.G, cz = T.L.craneZ, H = C.height;
     let ro = 0, sp = 0;
+    const CP = (this.cranePoses ??= []), KP = (this.carrierPoses ??= []);
+    while (CP.length < T.cranes.length) CP.push(machinePose(CRANE));
+    while (KP.length < T.carriers.length) KP.push(machinePose(CARRIER));
     T.cranes.forEach((cr, k) => {
-      this.put(this.cranes, k, cr.x, G, cz, 0);
-      this.put(this.trolleys, k, cr.x, G, cr.tz, 0);
-      const zs = cr.tz + swayOf(T, cr);
-      this.put(this.spreaders, sp++, cr.x, cr.ys + 0.3, zs, 0, FT40, 0.6, CW);
-      for (const dx of [-1.6, 1.6]) for (const dz of [-0.6, 0.6]) this.rope(ro++, [cr.x + dx, cr.ys + 0.6, zs + dz], [cr.x + dx, G + H - 1, cr.tz + dz], 0.04);
+      // (its rig's joints from its state: the gantry along its rails, the trolley along the boom, the hoist)
+      const P = CP[k];
+      jointsPose(P.joints, cr);
+      const x = P.nodes.gantry.position.x, tz = P.nodes.trolley.position.z, ys = P.nodes.hoist.position.y;
+      this.put(this.cranes, k, x, G, cz, 0);
+      this.put(this.trolleys, k, x, G, tz, 0);
+      const zs = tz + swayOf(T, cr);
+      this.put(this.spreaders, sp++, x, ys + 0.3, zs, 0, FT40, 0.6, CW);
+      for (const dx of [-1.6, 1.6]) for (const dz of [-0.6, 0.6]) this.rope(ro++, [x + dx, ys + 0.6, zs + dz], [x + dx, G + H - 1, tz + dz], 0.04);
     });
     this.cranes.count = this.trolleys.count = T.cranes.length;
     T.carriers.forEach((c, k) => {
-      this.put(this.carriers, k, c.x, G, c.z, c.yaw);
-      const y = G + c.b + CH;
-      this.put(this.spreaders, sp++, c.x, y + 0.25, c.z, c.yaw, FT40 - 0.6, 0.5, CW);
-      const fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw);
-      for (const s of [-3, 3]) this.rope(ro++, [c.x + fx * s, y + 0.5, c.z + fz * s], [c.x + fx * s, G + K.height - 1.4, c.z + fz * s], 0.035);
+      const P = KP[k];
+      jointsPose(P.joints, c);
+      const x = P.nodes.travelX.position.x, z = P.nodes.travelZ.position.z, yaw = P.nodes.heading.rotation.y;
+      this.put(this.carriers, k, x, G, z, yaw);
+      const y = G + P.nodes.hoist.position.y + CH;
+      this.put(this.spreaders, sp++, x, y + 0.25, z, yaw, FT40 - 0.6, 0.5, CW);
+      const fx = Math.cos(yaw), fz = -Math.sin(yaw);
+      for (const s of [-3, 3]) this.rope(ro++, [x + fx * s, y + 0.5, z + fz * s], [x + fx * s, G + K.height - 1.4, z + fz * s], 0.035);
     });
     this.carriers.count = T.carriers.length;
     this.spreaders.count = sp;

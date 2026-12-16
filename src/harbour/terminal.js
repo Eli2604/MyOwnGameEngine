@@ -1,5 +1,6 @@
 import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../models/port.js';
 import { mulberry32 } from '../sim/rng.js';
+import { rigOf } from '../rig/rigFiles.js';
 
 /**
  * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, src/portCity.js;
@@ -35,9 +36,19 @@ import { mulberry32 } from '../sim/rng.js';
  *    the yard's front (z 66.5), the rows westwards; the gaps between the blocks two-way, taken by
  *    one direction at a time (a lock on each).
  */
+/**
+ * The machines are their rig files' (public/examples/rigs/cranes.rig.json: the 📦 objects example-sts-crane and
+ * example-straddle-carrier): a crane's joints (the gantry x, the trolley tz, the hoist ys, each with its motion) and
+ * its machine values; the carrier's. The scheduler moves a crane by its joints (doOp: an op names the joint's drive),
+ * render/terminal.js poses each by the same joints.
+ */
+const CRANE_RIG = rigOf('cranes', 'stsCrane');
+const CARRIER_RIG = rigOf('cranes', 'straddleCarrier');
+/** A crane's joints by the value of its state they drive (x, tz, ys): their motion. */
+export const CRANE_JOINTS = Object.fromEntries(Object.entries(CRANE_RIG.joints).filter(([, J]) => J.motion).map(([id, J]) => [J.drive, { id, ...J }]));
 export const TERMINAL = {
-  crane: { gauge: 26, span: 16, height: 30, outreach: 36, backreach: 12, clear: 22, travel: 19, gantry: { v: 0.75, a: 0.15 }, trolley: { v: 3, a: 0.5 }, hoist: { vLoad: 1.2, vEmpty: 2.2, a: 0.6 }, lock: 4, unlock: 3, maxTiers: 4 },
-  carrier: { n: 6, vLoad: 6, vEmpty: 7.5, a: 0.5, b: 1.1, bMax: 2.5, aLat: 1.2, rMax: 5, hoist: 0.45, lock: 3, unlock: 2.5, half: 5.2, halfW: 2.55, gap: 1.4, height: 14, bTop: 10 },
+  crane: { ...CRANE_RIG.machine, gantry: CRANE_RIG.joints.gantry.motion, trolley: CRANE_RIG.joints.trolley.motion, hoist: CRANE_RIG.joints.hoist.motion },
+  carrier: { ...CARRIER_RIG.machine },
   lanes: { T: 82, B: 66.5, Q: 90, xW: 36, xE: 184, xFar: 230, xFar2: 236, park: [224, 212, 200], entry: 186 },
   call: { pause: 90, perBay: 3 },
 };
@@ -316,18 +327,24 @@ function stepCrane(T, cr, dt) {
 
 function doOp(T, cr, op, dt) {
   switch (op.k) {
-    case 'ys':
-      return axis(cr, 'ys', op.to, cr.box ? C.hoist.vLoad : C.hoist.vEmpty, C.hoist.a, dt);
+    // (a joint of the crane's rig moved by its own motion: the hoist, loaded or empty; the trolley, whose
+    // acceleration swings the spreader; the gantry, kept clear of the next crane)
+    case 'ys': {
+      const M = CRANE_JOINTS.ys.motion;
+      return axis(cr, 'ys', op.to, cr.box ? M.vLoad : M.vEmpty, M.a, dt);
+    }
     case 'tz': {
-      const v0 = cr.v.tz;
-      const done = axis(cr, 'tz', op.to, C.trolley.v, C.trolley.a, dt);
+      const v0 = cr.v.tz, M = CRANE_JOINTS.tz.motion;
+      const done = axis(cr, 'tz', op.to, M.v, M.a, dt);
       cr.aT = (cr.v.tz - v0) / dt;
       return done;
     }
-    case 'x':
+    case 'x': {
       if (!gantryOk(T, cr, op.to) && Math.abs(cr.x - op.to) > 0.01 && cr.xGoal !== op.to) return false;
       cr.xGoal = op.to;
-      return axis(cr, 'x', op.to, C.gantry.v, C.gantry.a, dt);
+      const M = CRANE_JOINTS.x.motion;
+      return axis(cr, 'x', op.to, M.v, M.a, dt);
+    }
     case 'settle':
       return (Math.abs(cr.th) < 0.006 && Math.abs(cr.om) < 0.01) || cr.opT > 8;
     case 'until':
