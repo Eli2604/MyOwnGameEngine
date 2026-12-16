@@ -31,7 +31,7 @@ import { regionLook, lookMaterial, lookKey } from './looks.js';
 import { stagePatterns, fillStagePatterns } from './layerTextures.js';
 import { seamKey } from './uv.js';
 
-export const VIEW_MODES = { shaded: 'Shaded', wire: 'Wireframe', shadedWire: 'Shaded + wireframe', xray: 'X-ray', flat: 'Flat colours per region', normals: 'Normals', clay: 'Clay (matcap)', checker: 'UV checker' };
+export const VIEW_MODES = { shaded: 'Shaded', wire: 'Wireframe', shadedWire: 'Shaded + wireframe', xray: 'X-ray', flat: 'Flat colours per region', normals: 'Normals', clay: 'Clay (matcap)', checker: 'UV checker', blueprint: 'Blueprint' };
 const VIEW_KEY = 'fireSim.objects.view';
 const OP_COLOR = { add: 0x4cd964, subtract: 0xff4d4d, intersect: 0xffd23f };
 const remembered = () => {
@@ -102,10 +102,10 @@ export function stageTools(ctx) {
     view.userData.regionMats = regionMats;
     const k = S.view;
     const n = regionMats?.length ?? 1;
-    if (k === 'shaded' || k === 'shadedWire') view.material = regionMats;
+    if (k === 'shaded' || k === 'shadedWire' || k === 'blueprint') view.material = regionMats;
     else if (k === 'flat') view.material = Array.from({ length: n }, (_, i) => flatMat(i));
     else view.material = Array.from({ length: n }, () => modeMat(k));
-    view.castShadow = k === 'shaded' || k === 'shadedWire' || k === 'clay';
+    view.castShadow = k === 'shaded' || k === 'shadedWire' || k === 'blueprint' || k === 'clay';
     // the wireframe over it
     const want = k === 'shadedWire' || k === 'xray';
     if (want && (wireOf !== view.geometry || !wire)) {
@@ -119,6 +119,8 @@ export function stageTools(ctx) {
       if (want && wire.parent !== view) view.add(wire);
       if (!want && wire.parent) wire.parent.remove(wire);
     }
+    // the blueprint style over this stage's picture (the shared stage's per-view pass: render/stage.js)
+    ctx.sv?.setBlueprint?.(k === 'blueprint');
     viewOptionsChanged('objects');
   }
   function setView(k) {
@@ -282,7 +284,7 @@ export function stageTools(ctx) {
     holder.add(G.live);
     const v = ctx.view();
     if (v) v.visible = false;
-    if (S.view !== 'shaded') {
+    if (S.view !== 'shaded' && S.view !== 'blueprint') {
       // (its view mode on the preview too)
       G.live.material = S.view === 'flat' ? R.regions.map((_, i) => flatMat(i)) : S.view === 'shadedWire' ? mats : R.regions.map(() => modeMat(S.view));
     }

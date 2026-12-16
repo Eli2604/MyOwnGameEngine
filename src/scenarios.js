@@ -9,6 +9,7 @@ import { routeFilm } from './cinema/routeFilm.js';
 import { portCityWorld } from './portCity.js';
 import { introScene } from './intro/introScene.js';
 import { surveilScene } from './surveilScene.js';
+import { smithyScene } from './smithyPlace.js';
 import { officeScene } from './office/officeScene.js';
 import { spellHallScene } from './spellHall/spellHallScene.js';
 import { squadFromAgents } from './ai/agents.js';
@@ -16,6 +17,7 @@ import { KIT_EXAMPLES } from './ai/agentKit.js';
 import { presetTree } from './ai/skills.js';
 import { sculptedLooks, sculptBody } from './ai/archetypes.js';
 import { RESCUE_TEAM } from './scenes/rescueTeam.js';
+import { HELI_TREE_FALL_SCENE } from './scenes/heliTreeFall.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -67,6 +69,9 @@ export const SCENARIO_ALIASES = {
   // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
   riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [63, 8, 58], target: [75, 4, 44] }, walkStart: { p: [64, null, 33], yaw: -2.29 } }, // (facing the camp's fire, 16 m off: yaw 2.4 faced away from it; the camera clear of the crown at (61, 10, 61), whose leaves filled the view)
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
+  // the smithy on its own (src/smithyPlace.js: the workshop in the Fantasy world's harbour village, as its
+  // own importable scene file)
+  smithyplace: smithyScene(),
   // camera spots of the Fantasy world's places (their frames; not walking): the castle's cherry avenue
   // up the spur, the drawbridge under the blossom, the courtyard (the pond, the ancient oak, the
   // fountain wall); the harbour tavern, The Anchor, from the landing stage and inside
@@ -878,6 +883,7 @@ export const SCENARIOS = {
   },
   // (built by an AI client through the editor's MCP tools alone: PLAN3 FR, scripts/mcp-showcase.mjs)
   rescueTeam: RESCUE_TEAM,
+  heliTreeFall: HELI_TREE_FALL_SCENE,
   gravityLab: {
     name: 'Gravity zones: weightless, the moon, sideways (PLAN2 F)',
     description: 'Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon\'s 1.6 m/s² (they sink slowly, bounce high) and a field pulling sideways (everything lands on one side). The windows break by themselves one after another; throw a grenade (3) at the crates. A guard walks his rounds into the weightless bay and floats off, tumbling slowly, treading the air, grabbing at what he drifts past. A fountain in each bay (its jet as high as the pull there lets it: weightless it slows and hangs as a cloud of drops, and the basin’s water lifts out as globes drifting about the bay; on the moon it rises slowly and falls back slowly; sideways it arcs off to the side). A brazier burns in each bay: weightless its flame is a ball round the coals, its smoke hanging round it; on the moon a short slow flame; sideways the flame and its smoke lean away from the pull. Edit world › Gravity zone: a box or a sphere, its strength and direction. sim/gravity.js.',

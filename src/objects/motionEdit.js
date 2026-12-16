@@ -9,6 +9,7 @@ import { loadImportedModel } from '../render/importedModels.js';
 import { fitQuadruped, fitOctopus, rigWeights, rigSummary, turnY, describeRig } from './rigFit.js';
 import { meshesWind, normalizeWind, WIND_MODES } from './wind.js';
 import { normalizePhys, normalizeKind, partWindOf, movesByParts } from './partPhysics.js';
+import { motionFields } from './motionMap.js';
 
 /** Its meshes as the world places them: [{ wp (xyz, one frame), uv, map, colors, tint, name }]. */
 async function placedMeshes(id) {
@@ -48,7 +49,7 @@ export async function rigObject(store, id, o = {}) {
   if (o.kind === 'octopus') {
     const rig = fitOctopus(pos, o);
     const share = rigSummary(rigWeights(turnY(pos, rig.yaw).map((v) => v * rig.scale), rig), rig);
-    const entry = await store.save(normalizeEntry({ ...E, rig, kind: 'creature' }));
+    const entry = await store.save(normalizeEntry({ ...motionFields(E, { rig, model: 'creature', kind: 'creature' }), rig }));
     return { entry, rig, share, summary: `${E.name}: ${describeRig(rig)}; looking towards ${rig.forward}; its vertices go with its arms ${pct(share.arms)}, head ${pct(share.head)}, mantle ${pct(share.mantle)}. In the Rig: its moves and its 🦴 Keys (each arm dragged by its tip).` };
   }
   if (o.kind === 'pivots') {
@@ -77,12 +78,13 @@ export async function rigObject(store, id, o = {}) {
     }
     if (!pivots.length) throw new Error('No moving parts were found. Add named regions such as wheel, door, rudder or gun, or split those parts in the outliner.');
     const rig = { kind: 'pivots', like: o.like ?? 'vehicle', forward: '+z', yaw: 0, scale: 1, height: Math.max(0.1, bounds.max[1] - bounds.min[1]), length: Math.max(0.1, bounds.max[2] - bounds.min[2]), width: Math.max(0.1, bounds.max[0] - bounds.min[0]), body, pivots };
-    const entry = await store.save(normalizeEntry({ ...E, rig, kind: 'vehicle' }));
+    const F = motionFields(E, { rig, model: 'creature' });
+    const entry = await store.save(normalizeEntry({ ...F, parts: E.parts, rig }));
     return { entry, rig, share: { body: 1, moving: pivots.length }, summary: `${E.name}: rigged by ${pivots.length} moving part${pivots.length === 1 ? '' : 's'} (${pivots.map((q) => q.label).join(', ')}). Its skeleton and pivots are ready in the Rig.` };
   }
   const rig = fitQuadruped(pos, o);
   const share = rigSummary(rigWeights(turnY(pos, rig.yaw).map((v) => v * rig.scale), rig));
-  const entry = await store.save(normalizeEntry({ ...E, rig }));
+  const entry = await store.save(normalizeEntry({ ...motionFields(E, { rig, model: 'quadruped' }), rig }));
   return {
     entry,
     rig,
@@ -95,7 +97,7 @@ export async function rigObject(store, id, o = {}) {
 export async function unrigObject(store, id) {
   const E = await store.get(id);
   if (!E) throw new Error(`No object ${id} in the library.`);
-  const { rig: _r, ...rest } = E;
+  const { rig: _r, motion: _m, ...rest } = E;
   return store.save(normalizeEntry(rest));
 }
 
@@ -124,8 +126,9 @@ export async function setObjectWind(store, id, wind, parts = null, kind = null) 
   }
   // (wind undefined: as it was; null or 'none': still as a whole, its parts as they are)
   const W = wind === undefined ? normalizeWind(E.wind) : wind === null || wind?.leaves === 'none' ? null : normalizeWind({ ...(E.wind ?? {}), ...wind });
-  const { wind: _old, ...rest } = E;
-  const entry = await store.save(normalizeEntry({ ...rest, parts: P, ...(W ? { wind: W } : {}), ...(normalizeKind(kind) ? { kind } : {}) }));
+  const { wind: _old, motion: _m, ...rest } = E;
+  const base = { ...rest, parts: P, ...(W ? { wind: W } : {}), ...(normalizeKind(kind) ? { kind } : {}), ...(E.rig ? { rig: E.rig } : {}) };
+  const entry = await store.save(normalizeEntry({ ...base, ...motionFields(base, {}) }));
   if (!W && movesByParts(entry)) {
     const moving = entry.parts.filter((p) => partWindOf(p)).map((p) => `${p.name.replace(/^object \/ /, '')} (${p.phys?.role ?? p.wind})`);
     return { entry, summary: `${E.name}: its parts in the wind: ${moving.join(', ')}.` };

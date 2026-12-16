@@ -77,11 +77,11 @@ item and into a group.
   [docs/showcase/rescue-team-script.md](../showcase/rescue-team-script.md) "The teaser, to be made"; the first teaser was
   taken out): the whole build-up at a quick pace like a LEGO or construction time-lapse — one agent from a single shape
   to a person, then the team, the terrain and the house step by step in the editor — and then highlights of the
-  engine's best showcases (chosen by the user later). Needed first: a blueprint view of an agent and of an object;
-  starting an agent from one shape; an object's construction played in order (a building's plan → walls by courses →
-  roof → fittings, for any building); recording the editor's UI with the view (`record` takes the canvas only); the
+    engine's best showcases (chosen by the user later). Needed first: starting an agent
+  from a single shape; recording the editor's UI with the view (`record` takes the canvas only); the
   showcase highlights picked. A time-lapse speed per shot is in (2026-12-15): the recording's clock goes `speed`
-  times as fast (`record { speed }` at a shot's start, `record { action: 'speed' }` for the next: cinema/recorder.js). Its look is judged against photoreal in
+  times as fast (`record { speed }` at a shot's start, `record { action: 'speed' }` for the next: cinema/recorder.js). A blueprint view of an agent and of an
+  object is in (2026-12-15): `showAgent { view: blueprint }` (the film's blueprint style over the Rig's stage picture) and `setObjectView { view: blueprint }` (the Objects stage's Display mode; render/stage.js's per-view pass). Its look is judged against photoreal in
   [AAA-1 … AAA-8](AAA-plan.md#8-backlog-absorbed-from-the-todo).
 - **FEAT-2** (was TODO 51) · open · P2 · M — **Parachutes on the one cloth, cable and air physics** (requested
   2026-12-10): the parachutes today are their own logic — a pilot's canopy after ejection (sim/ejection.js `chuteInput`
@@ -229,7 +229,9 @@ Note: integrating needs Blender installed by the user (the agents still install 
   the Blender LiveSync route documented. One way (no public D5 API found, 2026-12): nothing comes back.
 
 **An object's physics: mapped to what moves it (2026-12-12)**
-- **FEAT-165** · open · P1 · L — **The motion map**. An object's Physics says what it physically is, in one
+- **FEAT-165** · in progress · P1 · L — **The motion map** (2026-12-15: the `motion` field, part rules, faces,
+  projects, painted vertex groups and weights, joint handles, and the soft/cloth model specs are in;
+  the test scene `heliTreeFall` is in, with its example files). **An object's Physics says what it physically is, in one
   model per object, as a list of parts with forces on them. It replaces the separate `rig` and `wind`; both read
   into it. The models:
   - *rigid*: as now;
@@ -238,6 +240,33 @@ Note: integrating needs Blender installed by the user (the agents still install 
   - *quadruped* and *humanoid*: a skeleton fitted, its bones editable;
   - *soft*: a jelly, a sack, a balloon, through sim/softBodies.js;
   - *cloth*: hanging, through sim/hangingCloth.js.
+
+  The first step is in (objects/motionMap.js): one `motion` field on the entry reads its `rig`, its `wind`
+  and its parts' physics into it (`motion.model` rigid|plant|quadruped|humanoid|creature|soft|cloth,
+  `motion.parts`, with `motion.rig`/`motion.wind` copied; the old fields are kept in step by
+  `motionFields`, and `normalizeEntry` makes the field whole).   The parts are mapped by name with
+  `suggestParts`/`fillPartsPhys` (its name, its physics, or the fitted rig's weights), and written by
+  one place, `setPartPhys`. Mapping by a rule is in (`applyMotionRules`, `plantRules`):
+  `by: 'colour'` (green is leaves, `objects/wind.js leafColour`), `by: 'height'` (a band of its
+  height, `from`/`to` as shares; the part's `y`/`y0`/`y1` or a caller's `stats`), and
+  `by: 'material'` (its material part); a mapped part keeps its phys unless the rule says `force`.
+  `fillPartsPhys` takes the same rules as its fourth argument.
+ `rigObject` and `setObjectWind` (objects/motionEdit.js) write the field,
+  and the world reads the wind from it (models/imported.js `motionWindOf`, render/statue.js).
+  Painted vertex groups and weights are in (`paintVertexGroup`, `paintWeight`, `paintedWeights` in
+  motionMap.js: `motion.vertices` runs, `motion.weights` sparse overrides); picked faces are in
+  (`assignFacesToPart`/`facesOfMotionPart` give faces to a part's piece, or to its part when it has no piece,
+  and `normalizeMotion` reads a piece's phys); the soft and cloth models are in as part specs
+  (`softSpecOf`/`clothSpecOf`, `setPartNetSpec`), read as `built.softs`/`built.cloths`; the skeleton's joints
+  are in as handles (`jointHandles`, `setBonePos`, `moveJoint` write a dragged joint back to the rig and to
+  `motion.rig`). The test scene `heliTreeFall` is in (scenes/heliTreeFall.js, examples/heliTreeFall/;
+  test/heliTreeFall.test.js): a helicopter hovers over a big oak, its rotor wash moves the leaves and
+  branches; a rocket takes its tail rotor, the machine spins, a man trips over the door edge into the
+  crown — he sheds leaves, snaps branches (sim/trees.js `stepFallingThroughTrees`) and reaches the
+  ground slower than a free fall; the steering pilot jumps out with a parachute (sim/ejection.js) and
+  the wreck comes down by the helicopter's crash physics (blades shed, roll-over, tail rotor gone). Saved in the
+  project is in: `scripts/devObjects.mjs writeObject` normalizes the entry, so `motion` is written
+  to `entry.json` whole.
 
   Each part is mapped by the user: faces picked in Edit and assigned, a painted vertex group, or a rule (its
   colour, a band of its height, a material part). Auto-suggest fills it first: green as leaves, the fitted rig's

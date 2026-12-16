@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /**
- * Write the code-built objects (src/objects/codeObjects.js, FEAT-177) into the project's 📦 Objects
- * library: public/library/objects/<id>/ (entry.json and object.glb) and its index.json. The editor
- * loads them at start (objects/projectLibrary.js), so scenes can place them by id and they can be
- * edited in the Objects module.
+ * Write the example objects (src/objects/examples.js: the kit, the kraken and the frigates, and the
+ * code-built objects of src/objects/codeObjects.js, FEAT-177) into the project's 📦 Objects library:
+ * public/library/objects/<id>/ (entry.json and object.glb) and its index.json. The editor loads them
+ * at start (objects/projectLibrary.js), so scenes can place them by id and they can be edited in the
+ * Objects module. Every example is a file, not a script: armour, garments, headgear, shields and
+ * weapons (objects/kit/), the kraken and the ship objects, the shipyard, torpedo, terminal, couch,
+ * cenote, climb gym and animals, the dragon and the rest.
  *
  *   node scripts/codeObjects.mjs          write them and update the index
  *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it
@@ -24,7 +27,9 @@ const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
 
 const store = new ModelStore();
 const made = await exampleObjects(store);
-const want = new Set(CODE_OBJECT_EXAMPLES.map((x) => x.id));
+// (every example object belongs in the project library as a file: the code-built ones, the kit
+// (armour, garments, headgear, shields, weapons, tools) and the movie's kraken and frigates)
+const want = new Set(made.map((x) => x.id));
 const list = [];
 let differ = 0;
 

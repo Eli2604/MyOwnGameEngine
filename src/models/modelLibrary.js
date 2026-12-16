@@ -42,6 +42,7 @@ import { normalizeWind } from '../objects/wind.js';
 import { normalizeRig } from '../objects/rigFit.js';
 import { normalizePhys, normalizeKind, normalizeHitZone } from '../objects/partPhysics.js';
 import { normalizePieces } from '../objects/pieces.js';
+import { normalizeMotion } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
@@ -135,7 +136,7 @@ export function normalizeEntry(e = {}) {
       pivot: t.pivot === 'origin' ? 'origin' : 'base',
     },
     collision: { mode: COLLISION_MODES[c.mode] ? c.mode : 'voxels', cell: Number.isFinite(c.cell) && c.cell > 0 ? c.cell : 0.05 },
-    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(Array.isArray(p.tags) && p.tags.length ? { tags: [...new Set(p.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))] } : {}), ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}), ...(Array.isArray(p.layers) && p.layers.length ? { layers: p.layers } : {}), ...(p.anim && typeof p.anim === 'object' && p.anim.file ? { anim: { file: String(p.anim.file).slice(0, 160), name: String(p.anim.name ?? 'anim.mp4').slice(0, 120), mime: String(p.anim.mime ?? 'video/mp4'), loop: p.anim.loop !== false, speed: Number.isFinite(+p.anim.speed) ? Math.max(0.05, Math.min(4, +p.anim.speed)) : 1 } } : {}), ...(p.tex && typeof p.tex === 'object' ? { tex: p.tex } : {}), ...(WIND_KINDS.includes(p.wind) ? { wind: p.wind } : {}), ...(normalizePhys(p.phys) ? { phys: normalizePhys(p.phys) } : {}) })) : [],
+    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(Array.isArray(p.tags) && p.tags.length ? { tags: [...new Set(p.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))] } : {}), ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}), ...(Array.isArray(p.layers) && p.layers.length ? { layers: p.layers } : {}), ...(Array.isArray(p.faces) && p.faces.length ? { faces: [...new Set(p.faces.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0))].sort((a, b) => a - b) } : {}), ...(p.anim && typeof p.anim === 'object' && p.anim.file ? { anim: { file: String(p.anim.file).slice(0, 160), name: String(p.anim.name ?? 'anim.mp4').slice(0, 120), mime: String(p.anim.mime ?? 'video/mp4'), loop: p.anim.loop !== false, speed: Number.isFinite(+p.anim.speed) ? Math.max(0.05, Math.min(4, +p.anim.speed)) : 1 } } : {}), ...(p.tex && typeof p.tex === 'object' ? { tex: p.tex } : {}), ...(WIND_KINDS.includes(p.wind) ? { wind: p.wind } : {}), ...(normalizePhys(p.phys) ? { phys: normalizePhys(p.phys) } : {}) })) : [],
     kg: Number.isFinite(e.kg) && e.kg > 0 ? e.kg : null,
     shape: e.shape ?? null,
     thumb: e.thumb ?? null,
@@ -152,6 +153,8 @@ export function normalizeEntry(e = {}) {
     ...(normalizeKind(e.kind) ? { kind: e.kind } : {}),
     // (it sways in the wind: objects/wind.js)
     ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
+    // (its one motion map: what it physically is, parts and forces; rig and wind read into it; objects/motionMap.js)
+    ...(normalizeMotion(e) ? { motion: normalizeMotion(e) } : {}),
     ...(e.physics && typeof e.physics === 'object' ? { physics: {
       environment: ['land', 'sea', 'air', 'space'].includes(e.physics.environment) ? e.physics.environment : 'land',
       gravity: Number.isFinite(e.physics.gravity) ? Math.max(0, e.physics.gravity) : 1,

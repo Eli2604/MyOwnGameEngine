@@ -5,6 +5,8 @@ import { SkyRenderer, skyColors, sunColor } from './sky.js';
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { Owned } from './rendererSet.js';
 import { installAsyncCompile } from './asyncCompile.js';
+import { StylePass } from './filmStylePass.js';
+import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
 import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
 
 /**
@@ -166,6 +168,56 @@ class EditorStage {
     this.rig.retarget(scene, camera);
   }
 
+  /** The blueprint pass's kit (made the first time a view asks for it: the style, the copied frame, the depth target). */
+  ensureBlueprint(w, h) {
+    const B = (this.bp ??= {});
+    B.style ??= this.life.own(new StylePass());
+    B.style.renderToScreen = true;
+    if (!B.depthRT) {
+      B.depthRT = this.life.own(new THREE.WebGLRenderTarget(w, h, { depthTexture: new THREE.DepthTexture(w, h), depthBuffer: true }));
+      B.depthMat = this.life.own(new THREE.MeshBasicMaterial({ colorWrite: false }));
+    } else if (B.depthRT.width !== w || B.depthRT.height !== h) B.depthRT.setSize(w, h);
+    if (!B.frame || B.fw !== w || B.fh !== h) {
+      B.frame?.dispose();
+      B.frame = this.life.own(new THREE.FramebufferTexture(w, h));
+      B.fw = w;
+      B.fh = h;
+    }
+    return B;
+  }
+  /** The scene's depth for the blueprint's ink (render/cinePost.js renderDepth's pattern: depth only, no points, lines, sprites or glows). */
+  renderBlueprintDepth(scene, camera, B) {
+    const r = this.renderer;
+    const hidden = [];
+    scene.traverse((o) => {
+      if (o.visible && (o.isPoints || o.isLine || o.isSprite || o.userData.noAO)) hidden.push(o), (o.visible = false);
+    });
+    const auto = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;
+    const om = scene.overrideMaterial;
+    scene.overrideMaterial = B.depthMat;
+    r.setRenderTarget(B.depthRT);
+    r.clear();
+    r.render(scene, camera);
+    r.setRenderTarget(null);
+    scene.overrideMaterial = om;
+    r.shadowMap.autoUpdate = auto;
+    for (const o of hidden) o.visible = true;
+  }
+  /** The frame just drawn (in the stage's canvas, w×h at its foot) through the film's blueprint style, back onto the canvas. */
+  blueprintPass(scene, camera, w, h) {
+    const r = this.renderer;
+    const B = this.ensureBlueprint(w, h);
+    r.setRenderTarget(null);
+    r.copyFramebufferToTexture(B.frame, 0, 0, w, h);
+    this.renderBlueprintDepth(scene, camera, B);
+    const s = styleSettings({ style: 'blueprint' }, FILM_LOOK_TIERS.high);
+    B.style.set(s, { depth: B.depthRT.depthTexture, camera, size: new THREE.Vector2(w, h), time: performance.now() / 1000, bars: [0, 0] });
+    r.setViewport(0, 0, w, h);
+    B.style.render(r, null, { texture: B.frame });
+    r.setRenderTarget(null);
+  }
+
   /** Draws scene by camera into the stage's canvas for view v and copies it into v's canvas (its drawing-buffer size). */
   draw(v, scene, camera) {
     const r = this.renderer;
@@ -187,10 +239,12 @@ class EditorStage {
     // (a scene compiled in the background: what it queued started after the frame)
     if (this.acScenes?.has(scene)) this.ac.flush();
     r.setScissorTest(false);
+    // (a blueprint view (v.blueprint): the picture just drawn through the blueprint style before it is copied out)
+    if (v.blueprint) this.blueprintPass(scene, camera, w, h);
     const g = v.ctx;
     g.save();
     g.globalCompositeOperation = 'copy';
-    g.filter = v.grade === false ? 'none' : STUDIO.grade;
+    g.filter = v.blueprint || v.grade === false ? 'none' : STUDIO.grade;
     g.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h);
     g.restore();
     this.drawn++;
@@ -286,7 +340,7 @@ class EditorStage {
 
 /** One editor view's part of the stage (EditorStage.view). */
 class StageView {
-  constructor(stage, { canvas = null, scene = null, camera = null, shadow = null, pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 1.5), grade = true, env = true, keyDir = null } = {}) {
+  constructor(stage, { canvas = null, scene = null, camera = null, shadow = null, pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 1.5), grade = true, env = true, keyDir = null, blueprint = false } = {}) {
     this.stage = stage;
     this.canvas = canvas ?? document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d', { alpha: false });
@@ -297,6 +351,7 @@ class StageView {
     this.grade = grade;
     this.env = env;
     this.keyDir = keyDir;
+    this.blueprint = !!blueprint;
     this.css = [this.canvas.width, this.canvas.height];
     this.raf = 0;
     const R = stage.renderer;
@@ -315,6 +370,11 @@ class StageView {
       dispose: { value: () => v.dispose() },
       forceContextLoss: { value: () => {} },
     });
+  }
+  /** The blueprint view (the film's blueprint style over this view's picture) on or off. */
+  setBlueprint(on = true) {
+    this.blueprint = !!on;
+    return this.blueprint;
   }
   pixelRatio() {
     return typeof this.ratio === 'function' ? this.ratio() : this.ratio;

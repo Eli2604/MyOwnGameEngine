@@ -165,6 +165,11 @@ export const OBJECT_EXAMPLES = [
     build: async () => (await import('./krakenObject.js')).krakenExample(),
   },
   {
+    id: 'example-shipobject', name: 'Ship (generic frigate hull)', tags: ['shipobject', 'ship', 'frigate hull', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
+    notes: 'The ship object (objects/shipObject.js shipMesh) baked as one ship made from the frigate layout: hull banded copper, wales, ochre strake and bulwarks; masts, yards and sails (a mast’s square sails one piece), ensign and pennant, 36 guns on pivots, rudder, wheel and capstan on pivots. The generic ship object, separate from the named frigates below.',
+    build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'britain' }),
+  },
+  {
     id: 'example-frigate', name: 'Frigate', tags: ['frigate', 'ship', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
     notes: 'The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards and sails, the gaff, each gun’s barrel.',
     build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'spain' }),

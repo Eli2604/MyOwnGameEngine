@@ -4419,5 +4419,10 @@ export function mountRig(root, opts = {}) {
     },
     /** The sculpt mode opened on the selected man (as the Body section's 🗿 Sculpt…): rig/sculptPanel.js's handle. */
     openSculpt: () => agentOpts?.openSculpt?.() ?? null,
+    /** The blueprint view (FEAT-1: the film's blueprint style over this stage's picture) on or off. */
+    setBlueprint(on = true) {
+      sv.blueprint = !!on;
+      return sv.blueprint;
+    },
   };
 }

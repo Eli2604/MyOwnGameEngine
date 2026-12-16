@@ -115,14 +115,14 @@ export const studioMethods = {
     }
     this.creature = null;
     const S0 = globalThis.window?.rigSculpt;
-    if (S0 && (ed.rigAgent !== name || !a.view || a.view === 'figure')) S0.close();
+    if (S0 && (ed.rigAgent !== name || !a.view || a.view === 'figure' || a.view === 'blueprint')) S0.close();
     if (ed.mode !== 'rig' || ed.rigAgent !== name) await ed.selectAgent(name);
     const st = await this.rigStage(true);
     for (let k = 0; k < 40 && st.selected?.name !== name; k++) await nextFrame();
     const man = st.selected;
     if (!man?.fig) throw new Error('The Rig has no figure yet.');
     // (the close rung back before the sculpt mode bakes his meshes: it draws on them)
-    if (a.view && a.view !== 'figure' && man.fig.detail === false && !globalThis.window?.rigSculpt) man.fig.setDetail(true);
+    if (a.view && a.view !== 'figure' && a.view !== 'blueprint' && man.fig.detail === false && !globalThis.window?.rigSculpt) man.fig.setDetail(true);
     let view = 'figure';
     // (the simple shapes: a capsule on each bone, his hit zones (operator/rig.js ZONES), drawn solid over his bones)
     const { ZONES, showZones } = await import('../operator/rig.js');
@@ -133,7 +133,7 @@ export const studioMethods = {
       showZones(false);
     }
     this.zonesShown = a.view === 'shapes';
-    if (a.view && a.view !== 'figure') {
+    if (a.view && a.view !== 'figure' && a.view !== 'blueprint') {
       const S = globalThis.window?.rigSculpt ?? st.openSculpt();
       if (!S) throw new Error('The sculpt mode did not open.');
       await S.ready;
@@ -141,9 +141,12 @@ export const studioMethods = {
       S.setLayerView(a.view === 'shapes' ? 'skeleton' : a.view);
       view = a.view;
     }
+    // (the blueprint view: the figure drawn as a blueprint, not a layer: the stage's own style, FEAT-1)
+    st.setBlueprint?.(a.view === 'blueprint');
+    if (a.view === 'blueprint') view = 'blueprint';
     const fig = st.selected.fig;
     // (the far rung's meshes only on the figure as he is drawn in the world: the sculpt mode's views are its close rung)
-    if (a.detail && view === 'figure') {
+    if (a.detail && (view === 'figure' || view === 'blueprint')) {
       await fig.A.loReady;
       fig.setDetail(a.detail !== 'low');
     }

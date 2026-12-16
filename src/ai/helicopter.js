@@ -1220,6 +1220,8 @@ export class Helicopter {
     this.crashEnergy = r.energy;
     this.setMode('wreck');
     this.event('heliCrash', { severity: sev, cause: this.failure ?? (this.fire > 0 ? 'fire' : 'hard landing'), speed: vy, energy: r.energy, omega: this.omega, blades: this.blades });
+    // the glass goes at a real crash (the frame twists: the cockpit glass shatters)
+    if (sev !== 'hard') this.glass = true;
     // the men in it: by how hard (the seats take some of a hard landing; a spin flings them about)
     const base = sev === 'hard' ? 6 + vy * 3 : sev === 'crash' ? 25 + vy * 5 : 260;
     for (const e of this.aboard()) this.hurt(e, base * (0.7 + 0.6 * this.rand()) + (this.failure === 'tail' ? 8 : 0));

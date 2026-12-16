@@ -96,7 +96,7 @@ best of what the engine can already do, from showcases chosen later.
 **Act 1 — one agent, from a shape to a person** (about 25 s; on the Rig's stage, a turntable)
 | Step | s | What is seen | MCP calls |
 |---|---|---|---|
-| 0 | 2 | The blueprint of a human: front and side outlines, the proportions marked | `showAgent` { view: blueprint } *(to build)* |
+| 0 | 2 | The blueprint of a human: front and side outlines, the proportions marked | `showAgent` { view: blueprint } |
 | 1 | 2 | A single simple shape (a capsule) | `designBody` { reset } · `showAgent` { shapes, one } *(to build: from one shape)* |
 | 2 | 2 | The shapes multiplying onto the bones: a mannequin | `showAgent` { shapes } |
 | 3 | 2 | The skeleton: the bones lengthen and settle to her proportions | `designBody` { bones } · `showAgent` { skeleton } |
@@ -126,7 +126,7 @@ Highlights from existing showcases, chosen later by the user: the best photoreal
 the sea and the storm, fire, the city, the dragon, water works, the cenote's light, the battle formations), each
 2–3 s, ending on the title.
 
-**To build before it can be made** (filed as [FEAT-1](../plans/features-plan.md#open-requests)): a blueprint view of an agent and of an object; starting
+**To build before it can be made** (filed as [FEAT-1](../plans/features-plan.md#open-requests)): starting
 an agent from one shape; an object's construction played in order (a house's plan → walls by courses → roof →
 fittings; usable for any building); recording the editor's UI with the view (today `record` takes the canvas only);
 and the showcase highlights picked by the user. (The time-lapse speed per shot is in: `record { speed }` sets how

@@ -1,0 +1,76 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "heliTreeFall",
+ "name": "Helicopter over a tree: a rocket, a spin, a fall (FEAT-165)",
+ "description": "A helicopter hovers over a big oak; its rotor wash blows the leaves and branches about. A rocket takes its tail rotor; the machine spins, a man trips out of the door into the crown, shedding leaves and snapping branches, the pilot jumps with a parachute, and the wreck comes down hard (sim/trees.js, ai/helicopter.js, sim/ejection.js).",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "id": "heliTreeFall",
+  "name": "Helicopter over a tree: a rocket, a spin, a fall (FEAT-165)",
+  "description": "A helicopter hovers over a big oak; its rotor wash blows the leaves and branches about. A rocket takes its tail rotor; the machine spins, a man trips out of the door into the crown, shedding leaves and snapping branches, the pilot jumps with a parachute, and the wreck comes down hard (sim/trees.js, ai/helicopter.js, sim/ejection.js).",
+  "world": {
+   "size": [
+    60,
+    30,
+    60
+   ],
+   "h": 0.25,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 15,
+   "windSpeed": 1,
+   "season": "summer"
+  },
+  "objects": [
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 11,
+     "crownRadius": 4.6,
+     "trunkRadius": 0.4,
+     "seed": 3,
+     "branches": 8
+    },
+    "x": 30,
+    "z": 30,
+    "y": "auto"
+   },
+   {
+    "type": "helicopter",
+    "params": {
+     "mission": "hover",
+     "start": "air",
+     "side": "enemy",
+     "soldiers": 1,
+     "doorGuns": "none",
+     "armament": "none",
+     "fromX": 10,
+     "fromZ": 30,
+     "altitude": 25,
+     "cruise": 30,
+     "hoverAlt": 20,
+     "ropeLength": 30,
+     "orbitRadius": 30
+    },
+    "x": 30,
+    "z": 30
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "patrol": "wander",
+     "spread": 0.5
+    },
+    "x": 22,
+    "z": 30
+   }
+  ]
+ }
+}
+

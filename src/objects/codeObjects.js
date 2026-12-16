@@ -979,6 +979,288 @@ function trafficSignal() {
   };
 }
 
+/* ------------------------------------------------------------------ the named places and kit, as objects */
+
+/** The torpedo (models/navalLauncher.js in the sim, WEAPONS) as an object: warhead, body, fins and propeller, the prop on a pivot. */
+function torpedo() {
+  const M = new MeshBuild();
+  const war = M.region('Warhead', '#8a8d92', 'steel', { phys: { role: 'armour', hit: 'normal' } });
+  const body = M.region('Body', '#5a5d62', 'steel', { phys: { role: 'body', hit: 'normal' } });
+  const fins = M.region('Fins', '#3a3d40', 'steel', { phys: { role: 'metal part', hit: 'weak' } });
+  const prop = M.region('Propeller', '#c9a24a', 'brass', { phys: { role: 'metal part', hit: 'weak' } });
+  const motor = M.region('Motor', '#2b2d2f', 'steel', { phys: { role: 'engine', hit: 'normal' } });
+  ell(M, war, [1.1, 0.53, 0.53], [2.2, 0.35, 0]);
+  M.geometry(bar([-1.9, 0.35, 0], [1.9, 0.35, 0], 0.27, 0.27, 12), body);
+  for (const s of [1, -1]) {
+    M.geometry(block([0.55, 0.5, 0.05], [-2.05, 0.35 + s * 0.3, 0]), fins);
+    M.geometry(block([0.55, 0.05, 0.5], [-2.05, 0.35, s * 0.3]), fins);
+  }
+  M.geometry(bar([-2.1, 0.35, 0], [-2.45, 0.35, 0], 0.16, 0.12, 10), motor);
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * TAU;
+    M.geometry(block([0.05, 0.42, 0.16], [-2.55, 0.35 + Math.cos(a) * 0.18, Math.sin(a) * 0.18]), prop);
+  }
+  const m = M.mesh(), d = centreOnBase(m);
+  return {
+    mesh: m,
+    rig: shifted({ kind: 'pivots', like: 'torpedo', height: 0.9, length: 5.4, width: 0.9, body: [0, 0.35, 0], pivots: [
+      { name: 'propeller', label: 'Propeller', role: 'other', at: [-2.55, 0.35, 0], axis: [1, 0, 0], min: 0, max: TAU, parts: ['Propeller'] },
+    ] }, d),
+    pieces: piecesOf(m, [
+      ['Warhead', ['Warhead'], 'steel', { role: 'armour', hit: 'normal' }, ['weapon', 'explosive']],
+      ['Body', ['Body'], 'steel', { role: 'body', hit: 'normal' }],
+      ['Fins', ['Fins'], 'steel', { role: 'metal part', hit: 'weak' }, ['gear']],
+      ['Motor', ['Motor'], 'steel', { role: 'engine', hit: 'normal' }, ['gear']],
+      ['Propeller', ['Propeller'], 'brass', { role: 'metal part', hit: 'weak' }, ['gear']],
+    ]),
+    hitZones: [
+      { id: 'zone-warhead', name: 'Warhead', shape: 'sphere', center: [2.2, 0.35, 0], size: [1.1, 0.6, 0.6], multiplier: 2.0, hp: 60, effect: 'fire', linkedPart: 'Warhead' },
+      { id: 'zone-body', name: 'Body', shape: 'box', center: [0, 0.35, 0], size: [4.4, 0.6, 0.6], multiplier: 1.2, hp: 140, effect: 'break', linkedPart: 'Body' },
+      { id: 'zone-motor', name: 'Motor', shape: 'sphere', center: [-2.3, 0.35, 0], size: [0.7, 0.5, 0.5], multiplier: 1.5, hp: 80, effect: 'slow', linkedPart: 'Motor' },
+    ].map((z) => Z(z, d)),
+    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0 },
+  };
+}
+
+/** The couch (models/couch.js) as an object: wooden frame and legs, foam base, back and arms, cushions and a plaid, all pieces. */
+function couch() {
+  const M = new MeshBuild();
+  const wood = M.region('Frame', '#6b4a34', 'wood', { phys: { role: 'body', hit: 'normal' } });
+  const up = M.region('Upholstery', '#6b4a3a', 'fabric', { phys: { role: 'body', body: 'soft', friction: 0.8, bounce: 0.2, hit: 'weak' } });
+  const seatR = M.region('Seat cushions', '#8a6a52', 'fabric', { phys: { role: 'body', body: 'soft', friction: 0.8, bounce: 0.2 } });
+  const backR = M.region('Back cushions', '#8a6a52', 'fabric', { phys: { role: 'body', body: 'soft', friction: 0.8, bounce: 0.2 } });
+  const plaid = M.region('Plaid', '#9c2f2a', 'fabric', { phys: { role: 'sail', hit: 'weak' } });
+  const W = 1.0, D = 0.45;
+  for (const x of [-W + 0.06, W - 0.06]) for (const z of [-D + 0.06, D - 0.06]) M.geometry(block([0.06, 0.1, 0.06], [x, 0.05, z]), wood);
+  M.geometry(block([2 * W, 0.12, 2 * D], [0, 0.16, 0]), wood);
+  M.geometry(block([2 * W, 0.14, 2 * D], [0, 0.29, 0]), up);
+  M.geometry(block([2 * W, 0.6, 0.22], [0, 0.52, D - 0.11]), up);
+  for (const s of [-1, 1]) M.geometry(block([0.18, 0.38, 2 * D], [s * (W - 0.09), 0.41, 0]), up);
+  for (const s of [-1, 1]) {
+    const x = s * (W - 0.18) / 2;
+    M.geometry(block([W - 0.22, 0.11, D - 0.24], [x, 0.415, -0.12]), seatR);
+    M.geometry(block([W - 0.22, 0.31, 0.14], [x, 0.625, D - 0.29]), backR);
+  }
+  M.geometry(block([0.22, 0.04, D - 0.25], [-W + 0.11, 0.62, 0.02]), plaid);
+  M.geometry(block([0.03, 0.37, D - 0.25], [-W - 0.015, 0.435, 0.02]), plaid);
+  const m = M.mesh(), d = centreOnBase(m);
+  return {
+    mesh: m,
+    pieces: piecesOf(m, [
+      ['Frame', ['Frame'], 'wood', { role: 'body', hit: 'normal' }],
+      ['Upholstery', ['Upholstery'], 'fabric', { role: 'body', body: 'soft', friction: 0.8, bounce: 0.2, hit: 'weak' }, ['furniture', 'couch']],
+      ['Seat cushions', ['Seat cushions'], 'fabric', { role: 'body', body: 'soft', friction: 0.8, bounce: 0.2 }, ['furniture', 'couch']],
+      ['Back cushions', ['Back cushions'], 'fabric', { role: 'body', body: 'soft', friction: 0.8, bounce: 0.2 }, ['furniture', 'couch']],
+      ['Plaid', ['Plaid'], 'fabric', { role: 'sail', hit: 'weak' }, ['cloth']],
+    ]),
+    hitZones: [
+      { id: 'zone-seat', name: 'Seat', shape: 'box', center: [0, 0.42, -0.1], size: [1.7, 0.3, 0.7], multiplier: 1.0, hp: 60, effect: 'break', linkedPart: 'Seat cushions' },
+      { id: 'zone-frame', name: 'Frame', shape: 'box', center: [0, 0.3, 0], size: [2.0, 0.6, 0.9], multiplier: 1.2, hp: 90, effect: 'break', linkedPart: 'Frame' },
+    ].map((z) => Z(z, d)),
+    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
+  };
+}
+
+/** The shipyard (models/docks.js, models/port.js) as an object: quay, slipway, shed, crane with a slew pivot, stacked timber and barrels. */
+function shipyard() {
+  const M = new MeshBuild();
+  const quay = M.region('Quay', '#9a958c', 'concrete', { phys: { role: 'body' } });
+  const slip = M.region('Slipway', '#6e675e', 'concrete', { phys: { role: 'body' } });
+  const shed = M.region('Shed', '#8a5a34', 'oak', { phys: { role: 'wall' } });
+  const shedRoof = M.region('Shed roof', '#5a4632', 'concrete', { phys: { role: 'roof' } });
+  const crane = M.region('Crane', '#b3542e', 'steel', { phys: { role: 'metal part', hit: 'normal' } });
+  const cable = M.region('Crane cable', '#2b2d2f', 'steel', { phys: { role: 'handle', hit: 'weak' } });
+  const timber = M.region('Timber stacks', '#a87b4f', 'pine', { phys: { role: 'body' } });
+  const barrelsR = M.region('Barrels', '#3a5a7a', 'steel', { phys: { role: 'body', hit: 'weak' } });
+  const water = M.region('Water', '#2e6b8c', 'water', { phys: { role: 'body', body: 'soft' } });
+  M.geometry(block([26, 0.5, 10], [0, 0.25, 4]), quay);
+  M.geometry(block([22, 0.3, 6], [0, 0.32, -2]), water);
+  for (const s of [-1, 1]) {
+    const sl = block([2.2, 0.35, 11], [s * 2.2, 0.45, -1]);
+    M.geometry(sl, slip);
+  }
+  M.geometry(block([10, 3.4, 6], [-8, 2.2, 6]), shed);
+  for (const s of [-1, 1]) sheet(M, shedRoof, [[[-13.4, 3.9, 6 + s * 3.4], [-2.6, 3.9, 6 + s * 3.4], [-2.6, 5.6, 6]], [[-13.4, 3.9, 6 + s * 3.4], [-2.6, 5.6, 6], [-13.4, 5.6, 6]]]);
+  M.geometry(bar([3, 0.5, 4], [3, 7.2, 4], 0.32, 0.22, 10), crane);
+  M.geometry(bar([3, 7.2, 4], [8.5, 7.6, 4], 0.18, 0.12, 8), crane);
+  M.geometry(bar([3, 7.2, 4], [1, 8.2, 4], 0.14, 0.1, 8), crane);
+  M.geometry(bar([3, 7.4, 4], [0.5, 1.2, 4], 0.05, 0.05, 6), cable);
+  M.geometry(block([3.4, 0.5, 1.6], [8, 0.75, 6]), timber);
+  M.geometry(block([3.4, 0.5, 1.6], [8, 1.25, 6]), timber);
+  M.geometry(block([2.6, 0.5, 1.4], [9.8, 0.75, 7.8]), timber);
+  for (const [x, z] of [[-2, 7.5], [-1.2, 8.1], [-1.6, 6.8]]) M.geometry(bar([x, 0.5, z], [x, 1.4, z], 0.32, 0.32, 10), barrelsR);
+  const m = M.mesh(), d = centreOnBase(m);
+  return {
+    mesh: m,
+    rig: shifted({ kind: 'pivots', like: 'crane', height: 8.4, length: 26, width: 14, body: [0, 1, 4], pivots: [
+      { name: 'craneSlew', label: 'Crane (slew)', role: 'other', at: [3, 7.2, 4], axis: [0, 1, 0], min: -TAU, max: TAU, parts: ['Crane', 'Crane cable'] },
+    ] }, d),
+    pieces: piecesOf(m, [
+      ['Quay', ['Quay'], 'concrete', { role: 'body' }],
+      ['Water', ['Water'], 'water', { role: 'body', body: 'soft' }],
+      ['Slipway', ['Slipway'], 'concrete', { role: 'body' }],
+      ['Shed', ['Shed'], 'oak', { role: 'wall' }],
+      ['Shed roof', ['Shed roof'], 'concrete', { role: 'roof' }],
+      ['Crane', ['Crane'], 'steel', { role: 'metal part', hit: 'normal' }, ['gear', 'crane']],
+      ['Crane cable', ['Crane cable'], 'steel', { role: 'handle', hit: 'weak' }, ['gear']],
+      ['Timber stacks', ['Timber stacks'], 'pine', { role: 'body' }],
+      ['Barrels', ['Barrels'], 'steel', { role: 'body', hit: 'weak' }],
+    ]),
+    hitZones: [
+      { id: 'zone-crane', name: 'Crane', shape: 'box', center: [3, 4.2, 4], size: [6, 7.4, 1], multiplier: 1.3, hp: 260, effect: 'break', linkedPart: 'Crane' },
+      { id: 'zone-shed', name: 'Shed', shape: 'box', center: [-8, 2.2, 6], size: [10, 4.4, 6], multiplier: 1.0, hp: 600, effect: 'break', linkedPart: 'Shed' },
+    ].map((z) => Z(z, d)),
+    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
+  };
+}
+
+/** The terminal (the airfield/port terminal of models/port.js and the surveil scene's office) as an object: hall, glazing, roof, tower, desk and screens. */
+function terminal() {
+  const M = new MeshBuild();
+  const walls = M.region('Hall', '#d7d2c4', 'concrete', { phys: { role: 'wall' } });
+  const glass = M.region('Glazing', '#7fa9bd', 'glass', { phys: { role: 'glass', hit: 'weak' } });
+  const roof = M.region('Roof', '#5a5d62', 'steel', { phys: { role: 'roof' } });
+  const tower = M.region('Tower', '#cfc8b8', 'concrete', { phys: { role: 'wall' } });
+  const towerGlass = M.region('Tower cab', '#8fb6c9', 'glass', { phys: { role: 'glass', hit: 'weak' } });
+  const desk = M.region('Desks', '#5a4a38', 'oak', { phys: { role: 'body' } });
+  const screen = M.region('Screens', '#1c2a30', 'glass', { phys: { role: 'light', hit: 'weak' } });
+  const door = M.region('Door', '#4a4d52', 'steel', { phys: { role: 'door', stiffness: 1, hit: 'normal' } });
+  M.geometry(block([24, 5, 12], [0, 2.5, 0]), walls);
+  M.geometry(block([20, 2.6, 0.15], [0, 2.2, 6.05]), glass);
+  M.geometry(block([24.6, 0.4, 12.6], [0, 5.2, 0]), roof);
+  M.geometry(block([3.4, 11, 3.4], [-9, 5.5, -2]), tower);
+  M.geometry(block([4.2, 1.8, 4.2], [-9, 11.6, -2]), towerGlass);
+  M.geometry(block([8, 0.5, 9], [-9, 12.6, -2]), roof);
+  for (const s of [-1, 1]) M.geometry(block([5, 1.1, 1], [s * 5, 0.55, 3]), desk);
+  for (const x of [-6, -4, 4, 6]) M.geometry(block([1.4, 1, 0.08], [x, 1.5, 3]), screen);
+  M.geometry(block([2.2, 3.2, 0.12], [0, 1.6, 6.08]), door);
+  const m = M.mesh(), d = centreOnBase(m);
+  return {
+    mesh: m,
+    rig: shifted({ kind: 'pivots', like: 'building', height: 13.5, length: 24, width: 12, body: [0, 2.5, 0], pivots: [
+      { name: 'door', label: 'Front door', role: 'door', at: [-1.1, 1.6, 6.08], axis: [0, 1, 0], min: 0, max: 1.6, parts: ['Door'] },
+    ] }, d),
+    pieces: piecesOf(m, [
+      ['Hall', ['Hall'], 'concrete', { role: 'wall' }],
+      ['Glazing', ['Glazing'], 'glass', { role: 'glass', hit: 'weak' }, ['glass']],
+      ['Roof', ['Roof'], 'steel', { role: 'roof' }],
+      ['Tower', ['Tower'], 'concrete', { role: 'wall' }],
+      ['Tower cab', ['Tower cab'], 'glass', { role: 'glass', hit: 'weak' }, ['glass']],
+      ['Desks', ['Desks'], 'oak', { role: 'body' }],
+      ['Screens', ['Screens'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
+      ['Door', ['Door'], 'steel', { role: 'door', stiffness: 1, hit: 'normal' }, ['gear']],
+    ]),
+    hitZones: [
+      { id: 'zone-hall', name: 'Hall', shape: 'box', center: [0, 2.5, 0], size: [24, 5, 12], multiplier: 1.0, hp: 1400, effect: 'break', linkedPart: 'Hall' },
+      { id: 'zone-tower', name: 'Tower cab', shape: 'box', center: [-9, 11.6, -2], size: [4.4, 2, 4.4], multiplier: 1.6, hp: 300, effect: 'break', linkedPart: 'Tower cab' },
+      { id: 'zone-glazing', name: 'Glazing', shape: 'box', center: [0, 2.2, 6], size: [20, 2.6, 0.6], multiplier: 1.8, hp: 220, effect: 'break', linkedPart: 'Glazing' },
+    ].map((z) => Z(z, d)),
+    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
+  };
+}
+
+/** The cenote (models/cenote.js) as an object: a limestone rim round a deep water hole, with hanging roots and a rock lip. */
+function cenote() {
+  const M = new MeshBuild();
+  const rock = M.region('Rock rim', '#b5a98e', 'stone', { phys: { role: 'body', body: 'rigid' } });
+  const inner = M.region('Rock walls', '#8f8268', 'stone', { phys: { role: 'body', body: 'rigid' } });
+  const water = M.region('Water', '#1e7a8c', 'water', { phys: { role: 'body', body: 'soft' } });
+  const roots = M.region('Roots', '#5a4632', 'cotton', { phys: { role: 'tail', hit: 'weak' } });
+  const R = 9, r = 4.2;
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * TAU, a2 = ((k + 1) / 14) * TAU;
+    // (an outward ring slab, its top at y 2.4 falling a little each step)
+    const p = (rad, y, ang) => [Math.cos(ang) * rad, y, Math.sin(ang) * rad];
+    sheet(M, rock, [[p(R, 2.0, a), p(R, 2.0, a2), p(r, 2.4, a2)], [p(R, 2.0, a), p(r, 2.4, a2), p(r, 2.4, a)]]);
+    sheet(M, rock, [[p(R + 1.2, 0.4, a), p(R + 1.2, 0.4, a2), p(R, 2.0, a2)], [p(R + 1.2, 0.4, a), p(R, 2.0, a2), p(R, 2.0, a)]]);
+    sheet(M, inner, [[p(r, 2.4, a), p(r, 2.4, a2), p(r * 0.85, -3.4, a2)], [p(r, 2.4, a), p(r * 0.85, -3.4, a2), p(r * 0.85, -3.4, a)]]);
+  }
+  ell(M, water, [r * 2 * 0.92, 0.3, r * 2 * 0.92], [0, 0.1, 0]);
+  ell(M, water, [r * 2 * 0.8, 6.4, r * 2 * 0.8], [0, -3, 0]);
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU + 0.3;
+    M.geometry(bar([Math.cos(a) * r, 2.4, Math.sin(a) * r], [Math.cos(a) * (r - 0.7), -0.4, Math.sin(a) * (r - 0.7)], 0.05, 0.02, 5), roots);
+  }
+  const m = M.mesh(), d = centreOnBase(m);
+  return {
+    mesh: m,
+    pieces: piecesOf(m, [
+      ['Rock rim', ['Rock rim'], 'stone', { role: 'body', body: 'rigid' }],
+      ['Rock walls', ['Rock walls'], 'stone', { role: 'body', body: 'rigid' }],
+      ['Water', ['Water'], 'water', { role: 'body', body: 'soft' }],
+      ['Roots', ['Roots'], 'cotton', { role: 'tail', hit: 'weak' }, ['cloth']],
+    ]),
+    hitZones: [
+      { id: 'zone-rim', name: 'Rock rim', shape: 'box', center: [0, 2.2, 0], size: [2 * (R + 1.2), 1.2, 2 * (R + 1.2)], multiplier: 1.0, hp: 1200, effect: 'none', linkedPart: 'Rock rim' },
+      { id: 'zone-hole', name: 'Water hole', shape: 'sphere', center: [0, 0, 0], size: [r * 2, 1, r * 2], multiplier: 1.0, hp: 400, effect: 'none', linkedPart: 'Water' },
+    ].map((z) => Z(z, d)),
+    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0 },
+  };
+}
+
+/** The climbing gym (models/climbGym.js) as an object: the hall, its glazed front, a bouldering wall, a rope wall with belay lines, crash mats and benches. */
+function climbGym() {
+  const M = new MeshBuild();
+  const walls = M.region('Hall walls', '#9a958c', 'concrete', { phys: { role: 'wall' } });
+  const glass = M.region('Glazing', '#8db6c6', 'glass', { phys: { role: 'glass', hit: 'weak' } });
+  const roof = M.region('Roof', '#4a4d52', 'steel', { phys: { role: 'roof' } });
+  const boulder = M.region('Bouldering wall', '#c9b896', 'wood', { phys: { role: 'wall' } });
+  const ropeWall = M.region('Rope wall', '#b5a98e', 'wood', { phys: { role: 'wall' } });
+  const holds = M.region('Holds', '#e6c23d', 'plastic', { phys: { role: 'body', hit: 'weak' } });
+  const mats = M.region('Crash mats', '#2f5fa8', 'fabric', { phys: { role: 'body', body: 'soft', friction: 0.9, bounce: 0.3 } });
+  const lines = M.region('Belay lines', '#d7d1c2', 'cotton', { phys: { role: 'handle', hit: 'weak' } });
+  const benches = M.region('Benches', '#7a5a36', 'oak', { phys: { role: 'body' } });
+  const door = M.region('Door', '#4a4d52', 'steel', { phys: { role: 'door', stiffness: 1, hit: 'normal' } });
+  const W = 22, H = 13, D = 15;
+  M.geometry(block([W, 0.3, D], [0, 0.15, 0]), walls);
+  M.geometry(block([W, H, 0.3], [0, H / 2, -D / 2 + 0.15]), walls);
+  M.geometry(block([0.3, H, D], [-W / 2 + 0.15, H / 2, 0]), walls);
+  M.geometry(block([0.3, H, D], [W / 2 - 0.15, H / 2, 0]), walls);
+  M.geometry(block([W, 3.5, 0.2], [0, 8, D / 2 - 0.1]), glass);
+  M.geometry(block([W + 0.6, 0.4, D + 0.6], [0, H + 0.2, 0]), roof);
+  M.geometry(block([7, 4.4, 0.5], [-6, 2.2, -D / 2 + 0.8]), boulder);
+  M.geometry(block([6, 12.5, 0.5], [3.5, 6.25, -D / 2 + 0.8]), ropeWall);
+  for (let i = 0; i < 22; i++) {
+    const x = -8.5 + (i % 8) * 0.7, y = 0.8 + Math.floor(i / 8) * 1.3;
+    M.geometry(block([0.28, 0.28, 0.3], [x, y, -D / 2 + 1.15]), holds);
+  }
+  for (let i = 0; i < 18; i++) {
+    const x = 1.2 + (i % 6) * 0.85, y = 0.9 + Math.floor(i / 6) * 2.9;
+    M.geometry(block([0.28, 0.28, 0.3], [x, y, -D / 2 + 1.15]), holds);
+  }
+  for (const x of [-6, 3.5]) M.geometry(block([7.5, 0.35, 2.6], [x, 0.18, -D / 2 + 2.4]), mats);
+  for (const x of [1.6, 3.5, 5.4]) M.geometry(bar([x, 12.4, -D / 2 + 1], [x, 0.4, -D / 2 + 3.2], 0.02, 0.02, 5), lines);
+  for (const x of [-3, 5]) M.geometry(block([3, 0.45, 0.6], [x, 0.23, 2]), benches);
+  M.geometry(block([2.2, 3.2, 0.12], [0, 1.6, D / 2 - 0.06]), door);
+  M.geometry(block([6, 2.6, 0.15], [-6, 2.2, D / 2 - 0.1]), glass);
+  const m = M.mesh(), d = centreOnBase(m);
+  return {
+    mesh: m,
+    rig: shifted({ kind: 'pivots', like: 'building', height: H + 0.4, length: W, width: D, body: [0, H / 2, 0], pivots: [
+      { name: 'door', label: 'Front door', role: 'door', at: [-1.1, 1.6, D / 2 - 0.06], axis: [0, 1, 0], min: 0, max: 1.6, parts: ['Door'] },
+    ] }, d),
+    pieces: piecesOf(m, [
+      ['Hall walls', ['Hall walls'], 'concrete', { role: 'wall' }],
+      ['Glazing', ['Glazing'], 'glass', { role: 'glass', hit: 'weak' }, ['glass']],
+      ['Roof', ['Roof'], 'steel', { role: 'roof' }],
+      ['Bouldering wall', ['Bouldering wall'], 'wood', { role: 'wall' }],
+      ['Rope wall', ['Rope wall'], 'wood', { role: 'wall' }],
+      ['Holds', ['Holds'], 'plastic', { role: 'body', hit: 'weak' }],
+      ['Crash mats', ['Crash mats'], 'fabric', { role: 'body', body: 'soft', friction: 0.9, bounce: 0.3 }],
+      ['Belay lines', ['Belay lines'], 'cotton', { role: 'handle', hit: 'weak' }, ['gear']],
+      ['Benches', ['Benches'], 'oak', { role: 'body' }],
+      ['Door', ['Door'], 'steel', { role: 'door', stiffness: 1, hit: 'normal' }, ['gear']],
+    ]),
+    hitZones: [
+      { id: 'zone-hall', name: 'Hall', shape: 'box', center: [0, H / 2, 0], size: [W, H, D], multiplier: 1.0, hp: 2200, effect: 'break', linkedPart: 'Hall walls' },
+      { id: 'zone-glazing', name: 'Glazing', shape: 'box', center: [0, 8, D / 2], size: [W, 3.5, 0.6], multiplier: 1.8, hp: 400, effect: 'break', linkedPart: 'Glazing' },
+      { id: 'zone-boulder', name: 'Bouldering wall', shape: 'box', center: [-6, 2.2, -D / 2 + 1], size: [7, 4.4, 1], multiplier: 1.2, hp: 500, effect: 'break', linkedPart: 'Bouldering wall' },
+      { id: 'zone-ropewall', name: 'Rope wall', shape: 'box', center: [3.5, 6.25, -D / 2 + 1], size: [6, 12.5, 1], multiplier: 1.2, hp: 700, effect: 'break', linkedPart: 'Rope wall' },
+    ].map((z) => Z(z, d)),
+    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 },
+  };
+}
+
 const V = 'From the code: vehicles';
 const C = 'From the code: creatures';
 const B = 'From the code: buildings and props';
@@ -1015,6 +1297,17 @@ const recipes = [
   { id: 'example-station', name: 'Train station', tags: ['station', 'train', 'railway', 'building', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'The train station in code (render/rail.js, rail/plan.js) baked as an object, 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.', build: station },
   { id: 'example-traffic-signal', name: 'Traffic signal', tags: ['traffic', 'signal', 'light', 'street', 'rigged'], category: B, kind: 'thing', kg: 18, notes: 'The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.', build: trafficSignal },
 ];
+
+/** The shipyard, terminal, couch, torpedo, cenote and climbing gym: named things the engine builds,
+ * baked as objects with pieces, pivots and hit zones, so they are files, not scripts, in the editor. */
+recipes.push(
+  { id: 'example-torpedo', name: 'Torpedo', tags: ['torpedo', 'weapon', 'sea', 'rigged'], category: V, kind: 'vehicle', kg: 1600, notes: 'A torpedo as an object: warhead, body, fins, motor and propeller as pieces, its propeller on a pivot that turns; it floats (buoyancy 1). Warhead, body and motor hit zones.', build: torpedo },
+  { id: 'example-couch', name: 'Couch', tags: ['couch', 'sofa', 'furniture', 'prop'], category: B, kind: 'thing', kg: 45, notes: 'The couch of models/couch.js baked as an object: wooden frame and legs, foam upholstery (soft, burns), seat and back cushions, and a wool plaid over one arm; each a piece.', build: couch },
+  { id: 'example-shipyard', name: 'Shipyard', tags: ['shipyard', 'docks', 'port', 'crane', 'rigged'], category: B, kind: 'building', kg: 180000, notes: 'The shipyard of models/docks.js and models/port.js baked as an object: quay and water, twin slipways, a timber shed, a crane whose jib slews on a pivot, stacked timber and barrels; quay, slipway, shed, crane, cable, timber and barrels as pieces.', build: shipyard },
+  { id: 'example-terminal', name: 'Terminal', tags: ['terminal', 'building', 'airport', 'port', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'A terminal hall baked as an object: the glazed hall and its roof, a control tower with its cab, desks, lit screens and a front door on a hinge pivot; hall, glazing, roof, tower, desks, screens and door as pieces.', build: terminal },
+  { id: 'example-cenote', name: 'Cenote', tags: ['cenote', 'sinkhole', 'water', 'rock', 'nature'], category: B, kind: 'thing', kg: 220000, notes: 'The cenote of models/cenote.js baked as an object: a limestone rim and inner rock walls round a deep water hole, with hanging roots; rim, walls, water and roots as pieces.', build: cenote },
+  { id: 'example-climb-gym', name: 'Climbing gym', tags: ['climbgym', 'climbing', 'gym', 'building', 'rigged'], category: B, kind: 'building', kg: 320000, notes: 'The climbing gym of models/climbGym.js baked as an object: the glazed hall, a bouldering wall and a 12.5 m rope wall with holds, crash mats, belay lines and benches, and a front door on a hinge pivot; hall, glazing, roof, walls, holds, mats, lines, benches and door as pieces.', build: climbGym },
+);
 
 /** The code-built object examples: recipes with their builders (objects/examples.js). */
 export const CODE_OBJECT_EXAMPLES = recipes;

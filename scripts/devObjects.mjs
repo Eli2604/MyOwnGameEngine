@@ -13,6 +13,7 @@
  */
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
+import { normalizeEntry } from '../src/models/modelLibrary.js';
 
 export const LIBRARY_DIR = ['public', 'library', 'objects'];
 export const INDEX_FORMAT = 'fireSim.projectObjects';
@@ -53,7 +54,8 @@ export async function writeObject(root, { entry, files = [] }) {
     names.push(name);
   }
   const savedAt = new Date().toISOString();
-  const { thumb, ...rest } = entry;
+  const whole = normalizeEntry({ ...entry, savedAt });
+  const { thumb, ...rest } = whole;
   const E = { ...rest, savedAt };
   // (its picture beside it, not inside: a small file of its own)
   if (typeof thumb === 'string' && thumb.startsWith('data:image/')) {

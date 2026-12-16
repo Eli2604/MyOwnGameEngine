@@ -647,7 +647,7 @@ export function mountObjects(root, opts = {}) {
     if (D?.sculpt && (sec === 'sculpt' || sec === 'materials') && hitAt(e)) return true;
     return !!tools?.wantsLeft?.(e);
   });
-  const tools = stageTools({ scene, camera, renderer, canvas, holder, root, panel: () => panel, view: () => view, hitAt, redraw: (D, what) => redraw(D, what) });
+  const tools = stageTools({ scene, camera, renderer, canvas, holder, root, panel: () => panel, view: () => view, sv, hitAt, redraw: (D, what) => redraw(D, what) });
   panel = mountObjectsPanel(root, {
     ...opts,
     thumb: opts.thumb ?? thumbOf,
@@ -720,6 +720,11 @@ export function mountObjects(root, opts = {}) {
       return h;
     },
     tools,
+    /** The blueprint view (FEAT-1: the film's blueprint style over this stage's picture) on or off. */
+    setBlueprint(on = true) {
+      sv.blueprint = !!on;
+      return sv.blueprint;
+    },
     camera,
     canvas,
     controls,

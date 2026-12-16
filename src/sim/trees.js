@@ -5,8 +5,18 @@
  * once (they settle from there); the drawn tree (render/trees.js) topples over a couple of
  * seconds, as a falling tree does, to where they are. `t.fall` tells it how:
  * { pivot, axis, angle, t0, cutY, map: old voxel index -> new }.
+ *
+ * Also here: a body that falls through a tree (stepFallingThroughTrees, called after a flung step,
+ * sim/simulation.js): it pushes the leaves aside and sheds some, and a branch it comes down on
+ * with enough of its fall behind it snaps: the voxels of that limb beyond the snap let go
+ * (F_FALLING, like a blast's snapped branch: sim/explosions.js) and fall. A trunk does not snap
+ * that way (a trunk cut through fells it, fellTree above): it only slows him.
  */
-const FIELDS = ['mat', 'temp', 'skin', 'wetSkin', 'dens', 'skinMelt', 'coat', 'vesselTag', 'group', 'paint', 'crack', 'pickupTag', 'doorTag', 'fuel', 'moist', 'melt', 'char', 'tmax', 'flags', 'hrr', 'owner'];
+import { F_FALLING, F_BROKEN } from './world.js';
+import { litterOf, crownOf, leavesOf } from './foliage.js';
+
+// every per-voxel field of the world (world.js), so a felled tree's voxels carry their state with them
+const FIELDS = ['mat', 'temp', 'skin', 'fuel', 'moist', 'melt', 'char', 'flags', 'dens', 'owner', 'paint', 'coat', 'crack', 'dE', 'tmax', 'wetSkin', 'skinMelt'];
 
 export function fellTree(sim, t, cutRow, from) {
   const w = sim.world;
@@ -117,3 +127,138 @@ export function fellTree(sim, t, cutRow, from) {
 }
 
 const dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+
+/* ---------------- a body falling through a tree ----------------
+ *
+ * `stepFallingThroughTrees(sim, men?)` runs after the flung step (sim/simulation.js): each man
+ * in the air (m.thrown, point tier) whose body — a ball round his middle `c` — is inside a
+ * tree's crown and moving down (or any way fast) pushes through it:
+ *   - his leaves part and some are shaken loose (t.foliage.leaf down, litter flying from the
+ *     crown point he passes), a burst each step he is among them;
+ *   - where he lands on a branch hard enough (his mass × the speed down into it past the
+ *     branch's hold: a thin branch holds ~300 N·s of a fall, a thick limb more by its radius),
+ *     the limb snaps at that place: its voxels from the snap outwards let go (F_FALLING), its
+ *     leaves go with it, and he loses the speed that went into the break (and a little more to
+ *     the foliage he tears through) — so he slows branch by branch on the way down, and reaches
+ *     the ground slower than a free fall, as a man falling through a tree does;
+ *   - a trunk he lands on does not snap (fellTree is for a cut trunk): he is slowed by it.
+ * A man already on the ground (phase 'ground'/'lying': rolling through the undergrowth is
+ * sim/undergrowth.js) is left alone. Returns how many branches snapped.
+ */
+const segDist2 = (p, a, b) => {
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1)));
+  return [dist2(p, [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t]), t];
+};
+
+/** What a branch of radius r breaks at (N·s of a fall into it): a thin twig little, a limb much. */
+export const branchHold = (r = 0.05) => 120 + 9000 * Math.max(0.02, r) * Math.max(0.02, r);
+
+/**
+ * Loose leaves from a tree at a place (as its wind sheds them: sim/foliage.js shed, not exported):
+ * particles in the crown round `at`, counted in the litter's shed. `n` leaves.
+ */
+function shakeLoose(w, t, at, n) {
+  if (!(n > 0)) return;
+  const L = litterOf(w);
+  const C = crownOf(t);
+  L.shed = (L.shed ?? 0) + n;
+  const F = t.foliage;
+  if (F) F.leaf = Math.max(0, (F.leaf ?? 1) - n / Math.max(1, leavesOf(t)));
+  const k = Math.min(n, 30);
+  for (let i = 0; i < k; i++) {
+    const a = (L.seed = (L.seed * 16807) % 2147483647) / 2147483647, rr = Math.sqrt((L.seed = (L.seed * 16807) % 2147483647) / 2147483647);
+    L.flying.push({
+      p: [at[0] + Math.cos(a * 6.28) * rr * 0.6, at[1] + rr * 0.4, at[2] + Math.sin(a * 6.28) * rr * 0.6],
+      v: [0, 0, 0], kind: 'leaf', colour: F?.colour ?? [0.3, 0.45, 0.15], size: 0.1,
+      spin: [rr * 6, a * 6, rr * 6], ph: rr * 6.28, age: 0, wet: 0,
+    });
+  }
+}
+
+/**
+ * Snap limb `seg` of tree `t` at the point `q` on it: its voxels from `q` outwards (further along
+ * the limb from its trunk than `q`) let go and fall (F_FALLING), keeping their broken flag (they
+ * do not break again). The trunk's side and the rest of the tree stay. → voxels let go.
+ */
+function snapLimb(w, t, seg, q) {
+  if (!seg?.a || !seg?.b || seg.trunk) return 0;
+  if (w.listDirty) w.rebuildLists();
+  const ab = [seg.b[0] - seg.a[0], seg.b[1] - seg.a[1], seg.b[2] - seg.a[2]];
+  const out = [];
+  for (let kk = 0; kk < w.solidCount; kk++) {
+    const i = w.solids[kk];
+    if (w.owner[i] !== t.owner || !w.mat[i] || (w.flags[i] & (F_FALLING | F_BROKEN)) === (F_FALLING | F_BROKEN)) continue;
+    const c = w.center(...w.coords(i));
+    const [d2, u] = segDist2(c, seg.a, seg.b);
+    if (d2 > ((seg.r ?? 0.1) + w.h * 0.9) ** 2) continue;
+    const u0 = segDist2(q, seg.a, seg.b)[1];
+    if (u < u0 - 1e-6) continue; // (the trunk's side of the snap stays)
+    out.push(i);
+  }
+  for (const i of out) w.flags[i] |= F_FALLING | F_BROKEN;
+  if (out.length) {
+    w.structureDirty = true;
+    w.listDirty = true;
+  }
+  return out.length;
+}
+
+/**
+ * Every step (after sim/flung.js stepFlung): a man in the air falling through a tree pushes its
+ * leaves aside, sheds some, and snaps the branches he lands on. `men`: the men to watch (default:
+ * every flung man in the world). → branches snapped this step.
+ */
+export function stepFallingThroughTrees(sim, men = null) {
+  const w = sim.world;
+  const trees = w.trees ?? [];
+  if (!trees.length) return 0;
+  const list = men ?? (w.enemies ?? []).filter((m) => m.thrown);
+  let snapped = 0;
+  for (const m of list) {
+    const T = m.thrown;
+    const c = T?.c ?? (m.plunge ? m.p : null);
+    if (!c || !T?.v || T.v[1] > 0.5) continue; // (only falling, not rising: a jump up through a crown is undergrowth's)
+    const speed = Math.hypot(T.v[0], T.v[1], T.v[2]);
+    if (speed < 1.5) continue;
+    for (const t of trees) {
+      if (t.fall || t.burnt || !t.segs?.length) continue;
+      const C = crownOf(t);
+      const dh = Math.hypot(c[0] - C.c[0], c[2] - C.c[2]);
+      if (dh > C.r + 1 || c[1] < C.base - 1 || c[1] > C.c[1] + C.r + 1) continue;
+      // (among its leaves: shaken loose, every step he is in the crown)
+      shakeLoose(w, t, c, Math.round(20 + speed * 12));
+      // (the branch under him: the nearest limb segment within his body's reach, below his middle)
+      let best = null, bd = Infinity, bq = null;
+      for (const s of t.segs) {
+        const [d2, u] = segDist2(c, s.a, s.b);
+        const d = Math.sqrt(d2);
+        if (d < bd) (bd = d), (best = s), (bq = [s.a[0] + (s.b[0] - s.a[0]) * u, s.a[1] + (s.b[1] - s.a[1]) * u, s.a[2] + (s.b[2] - s.a[2]) * u]);
+      }
+      if (!best || bd > 0.65) continue; // (not on a branch: only the leaves, above)
+      const mass = m.mass ?? 75;
+      const into = -T.v[1]; // (m/s down into it; a branch met side-on counts less)
+      const J = mass * Math.max(0, into);
+      if (best.trunk || J <= branchHold(best.r ?? 0.05)) {
+        // (it holds: the foliage and the bark take his speed off, a branch bends and throws him on)
+        T.v[1] *= 1 - Math.min(0.25, 0.03 + speed * 0.004);
+        continue;
+      }
+      const n = snapLimb(w, t, best, bq);
+      if (n === 0) { // (already snapped: its grips are with the falling wood, he just slows a little)
+        T.v[1] *= 0.95;
+        continue;
+      }
+      snapped++;
+      shakeLoose(w, t, bq, 220 + n * 30);
+      // (the break takes the speed that snapped it, and the leaves he tears through a little more)
+      const took = Math.min(0.85, branchHold(best.r ?? 0.05) / Math.max(1, J));
+      T.v[1] *= 1 - took * 0.8;
+      T.v[0] *= 0.85;
+      T.v[2] *= 0.85;
+      w.events?.push({ type: 'branchSnap', pos: bq.slice(), time: w.time ?? 0, name: 'a branch breaks under a falling man', man: m.name ?? 'a man', voxels: n });
+      w.noises?.push({ p: bq.slice(), loud: 35, time: w.time ?? 0, kind: 'snap' });
+    }
+  }
+  return snapped;
+}

@@ -17,7 +17,7 @@
 import { getEntry, shapeCells, dominantMaterial, solidMass } from './modelLibrary.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { normalizeWind } from '../objects/wind.js';
-import { partWindOf, movesByParts } from '../objects/partPhysics.js';
+import { normalizeMotion, motionWindOf, motionPartWind } from '../objects/motionMap.js';
 
 export const MISSING_SIZE = 0.6;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
@@ -57,11 +57,12 @@ export function entryFor(p) {
 
 /** How it moves in the wind (objects/wind.js), for its drawing: its wind and its parts' (by material name). */
 function windOf(E) {
-  // (its own wind, else its parts' as their physics says: objects/partPhysics.js)
-  const wind = normalizeWind(E.wind) ?? (movesByParts(E) ? normalizeWind({ leaves: 'parts' }) : null);
+  // (its motion map's wind, else its own wind, else its parts' as their physics says: objects/motionMap.js)
+  const M = normalizeMotion(E);
+  const wind = motionWindOf(E);
   if (!wind) return {};
-  const partWind = Object.fromEntries((E.parts ?? []).filter((p) => partWindOf(p)).map((p) => [String(p.name).replace(/^object \/ /, ''), partWindOf(p)]));
-  return { wind, partWind };
+  const partWind = motionPartWind(E);
+  return { wind, partWind, ...(M ? { motion: M } : {}) };
 }
 
 /** The missing-model sign: a checkered cube (magenta and black), drawn as voxels. */

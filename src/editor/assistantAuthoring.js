@@ -185,6 +185,8 @@ export const authoringMethods = {
       /* (gone already) */
     }
     globalThis.window?.rigSculpt?.close?.();
+    // (the blueprint view of a creature too: the stage's style, as showAgent's humans)
+    st.setBlueprint?.(a.view === 'blueprint');
     this.creature = await st.showCreature(clone(A));
     if (!this.creature) throw new Error(`The Rig could not show ${A.name}.`);
     for (let k = 0; k < 3; k++) await nextFrame();
@@ -205,7 +207,7 @@ export const authoringMethods = {
       }
     }
     void ed;
-    return { agent: A.name, kind: A.kind, ...(A.dog ? { breed: A.dog.breed } : {}), ...(A.animal ? { species: A.animal.species } : {}), view: 'figure', triangles: Math.round(tris), meshes, note: 'Its stand-in on the Rig’s stage, groomed as kept (screenshot to see it; showAgent another closes it).' };
+    return { agent: A.name, kind: A.kind, ...(A.dog ? { breed: A.dog.breed } : {}), ...(A.animal ? { species: A.animal.species } : {}), view: a.view === 'blueprint' ? 'blueprint' : 'figure', triangles: Math.round(tris), meshes, note: 'Its stand-in on the Rig’s stage, groomed as kept (screenshot to see it; showAgent another closes it).' };
   },
 };
 

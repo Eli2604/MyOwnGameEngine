@@ -29,6 +29,9 @@ test('an object written to the project: its files as they are, its entry, the in
   assert.equal(E.thumb, undefined, 'its picture beside it');
   assert.equal(E.thumbFile, 'thumb.png');
   assert.equal(E.parts[0].wind, 'leaves');
+  assert.ok(E.motion, 'its motion map is written with it (FEAT-165)');
+  assert.equal(E.motion.parts[0].name, 'leaves');
+  assert.equal(E.motion.parts[0].phys.role, 'leaves');
   assert.ok(r.written.includes('public/library/objects/index.json'));
   const I = await readIndex(root);
   assert.deepEqual(I.items.map((i) => [i.id, i.rev, i.files]), [['m-palm1', 3, ['palm.glb']]]);
