@@ -7,6 +7,7 @@ import { parkMiller } from '../sim/rng.js';
 import { DRILLS, drillSlots, ORDERS } from './formations.js';
 import { normalizeMorale } from './groupMorale.js';
 import { isStationSlot } from './stations.js';
+import { normalizeOrders } from './orders.js';
 import { ARCHETYPE_KEYS, SCULPT_KEYS } from './archetypes.js';
 import { CUE_SOUNDS } from '../audio/cues.js';
 import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
@@ -283,6 +284,8 @@ export function normalizeGroup(g = {}) {
       cues: (Array.isArray(b.cues) ? b.cues : []).map(normalizeCueRule).filter(Boolean).slice(0, 32),
       // (a ship's crew: the vessel it works, its members at her stations; only kept where given)
       ...(VESSELS[b.vessel] ? { vessel: b.vessel } : {}),
+      // (its orders as data, ai/orders.js: whom each takes, what it drives, its priority, when it is given; only kept where given)
+      ...(Array.isArray(b.orders) && normalizeOrders(b.orders).length ? { orders: normalizeOrders(b.orders) } : {}),
   };
   // (a saved stack, where one was written, is the authority: its parameters land on the legacy
   // fields, its switches on follow/flee/morale.on, its first locomotion layer on mode)

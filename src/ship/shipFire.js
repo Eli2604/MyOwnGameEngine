@@ -98,18 +98,30 @@ export function stepShipFire(sim, F, dt) {
     f.t += dt;
     // her men to it: a party of the nearest able, not at a gun (their buckets come after a few seconds)
     f.party = f.party.filter((m) => !m.dead && !m.hurt && !m.board && !m.overboard && !m.inBoat);
-    if (f.party.length < SHIPFIRE.party && (f.look = (f.look ?? 0) - dt) <= 0) {
+    // (its order: the crew's fireParty, src/ship/crew.js CREW_ORDERS, ai/orders.js: how many, its
+    // priority over the others and when it may take men off them; a crew without orders: as before)
+    const P = F.crew?.orders?.fireParty;
+    const want = P?.claim?.n ?? SHIPFIRE.party;
+    if (f.party.length < want && (f.look = (f.look ?? 0) - dt) <= 0) {
       f.look = 1;
       const able = (m) => !m.dead && !m.hurt && !m.aloft && !m.board && !m.overboard && !m.inBoat && !m.fire;
-      let free = men.filter((m) => able(m) && !m.task);
-      // (nobody idle, every hand at the guns and the sails: the sail trimmers are called off to it, then the guns' crews)
-      if (!free.length && f.t > 3) free = men.filter((m) => able(m) && m.task?.kind !== 'beatToQuarters');
-      if (!free.length && f.t > 10) free = men.filter((m) => able(m));
-      free.sort((a, b) => dist(a.p, f.q) - dist(b.p, f.q));
-      f.task ??= { kind: 'fire', done: false, men: [] };
-      for (const m of free.slice(0, SHIPFIRE.party - f.party.length)) {
+      f.task ??= F.crew?.post ? F.crew.post('fireParty', { fire: f }) : { kind: 'fire', done: false, men: [] };
+      f.task.t = f.t;
+      let take;
+      if (F.crew?.pick) {
+        // (the free first; nobody idle, the sail trimmers called off to it after 3 s, then the guns' crews after 10: its preempt rules)
+        take = F.crew.pick(f.task, { n: want - f.party.length, near: f.q, able, role: 'any' });
+        F.crew.claim(f.task, take);
+      } else {
+        let free = men.filter((m) => able(m) && !m.task);
+        if (!free.length && f.t > 3) free = men.filter((m) => able(m) && m.task?.kind !== 'beatToQuarters');
+        if (!free.length && f.t > 10) free = men.filter((m) => able(m));
+        free.sort((a, b) => dist(a.p, f.q) - dist(b.p, f.q));
+        take = free.slice(0, want - f.party.length);
+        for (const m of take) m.task = f.task;
+      }
+      for (const m of take) {
         m.fire = f;
-        m.task = f.task;
         m.plan = [];
         m.cur = null;
         f.party.push(m);
@@ -125,7 +137,7 @@ export function stepShipFire(sim, F, dt) {
         m.pose = { kind: 'walk', clip: 'run', speed: 2.4, yaw, standIn: { speed: 2.4 } };
       } else {
         // (as well as her fire party knows the work: ai/crewSkills.js shipPosts, 1 unrated)
-        if (f.t > 4) douse += SHIPFIRE.douse * (F.crewK?.fire ?? 1);
+        if (f.t > 4) douse += (P?.drives?.ratePerMan ?? SHIPFIRE.douse) * (F.crewK?.fire ?? 1);
         m.pose = { kind: 'work', clip: 'c_shipSwab', u: (f.t * 0.55 + (m.id ?? 0) * 0.3) % 1, yaw, standIn: { lean: 0.35 } };
       }
     }
@@ -159,7 +171,9 @@ export function stepShipFire(sim, F, dt) {
       w.events?.push({ type: 'explosion', time: w.time ?? 0, pos: p, energy, name: 'the fire reaches her magazine: she blows up' });
     }
     if (f.size <= 0.02) {
-      for (const m of f.party) (m.fire = null), (m.task = null);
+      for (const m of f.party) m.fire = null;
+      if (F.crew?.release && f.task.men) F.crew.release(f.task);
+      for (const m of f.party) if (m.task === f.task) m.task = null;
       f.task.done = true;
       L.splice(L.indexOf(f), 1);
       w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the fire aboard is put out' });

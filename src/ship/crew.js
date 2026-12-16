@@ -6,6 +6,7 @@ import { gunPosts, postSkill, timeK } from '../ai/crewSkills.js';
 import { mulberry32 } from '../sim/rng.js';
 import { idCounter } from '../sim/ids.js';
 import { stationAt, memberWorld } from '../ai/stations.js';
+import { mergeOrders, pickMembers, driveRate, whenHolds } from '../ai/orders.js';
 import './shipStations.js';
 
 /**
@@ -55,6 +56,32 @@ export const CREW = {
   hurtFor: 12, // s a man knocked down lies
   near: 0.6, // m: close enough to a station
 };
+
+/**
+ * Her orders as data (PLAN3 GO, FEAT-191: ai/orders.js): whom each takes (claim: the roles it
+ * wants first, how many, where), what it drives, how much it matters (priority: the fire party takes
+ * men off the sheets after 3 s, off the guns after 10), the steps its task goes through. The task
+ * classes below are its doers; a group's orders (behaviour.orders: src/ship/crewGroups.js) are laid
+ * over these field by field (crew.orders), and those with a `when` are given by themselves
+ * (crew.standing: a carpenter's party when she leaks; a gun's crew to quarters at the start).
+ */
+export const CREW_ORDERS = mergeOrders({}, [
+  { id: 'setSail', label: 'Make sail: the topmen aloft to loose it, the gang hauls the sheets home and the halyard up', priority: 40, claim: { role: ['topman', 'seaman'], n: 13, min: 3, near: 'mast' }, do: ['start', 'aloft', 'haul', 'belay'], drives: { control: 'sail.set', by: 'share', rate: 1 } },
+  { id: 'furl', label: 'Furl a sail: the gang hauls it up to its yard, the topmen lay out and pass the gaskets', priority: 40, claim: { role: ['topman', 'seaman'], n: 13, min: 3, near: 'mast' }, do: ['start', 'haulUp', 'furlAloft', 'belay'], drives: { control: 'sail.set', by: 'share', rate: 1 } },
+  { id: 'setAll', label: 'All plain sail, a few at a time', priority: 40, do: ['working'] },
+  { id: 'furlAll', label: 'All sail in, a few at a time', priority: 40, do: ['working'] },
+  { id: 'brace', label: 'Brace the yards round, mast by mast', priority: 45, claim: { role: ['seaman', 'topman'], n: 8, min: 2, near: 'braces' }, do: ['start', 'haul', 'belay', 'next'], drives: { control: 'yard.brace', by: 'share', rate: 1 } },
+  { id: 'tack', label: 'Tack: the helm over, the yards braced round as she comes through the wind', priority: 45, do: ['turning', 'bracing'] },
+  { id: 'wear', label: 'Wear: her stern through the wind, the yards braced round', priority: 45, do: ['turning', 'bracing'] },
+  { id: 'letGo', label: 'Let go the anchor: the pawls out, the stopper knocked off', priority: 35, claim: { role: ['seaman'], n: 2, min: 2, near: 'stopper' }, do: ['start', 'pawls', 'running', 'stopper'] },
+  { id: 'weigh', label: 'Weigh: the bars shipped, the capstan hove round, the anchor catted', priority: 35, claim: { role: ['seaman', 'topman'], n: 12, min: 4, near: 'capstan' }, do: ['start', 'ship', 'heave', 'unship'], drives: { control: 'capstan', by: 'man', ratePerMan: 650 } },
+  { id: 'beatToQuarters', label: 'Beat to quarters: four to a gun, a powder boy to every four', priority: 60, claim: { role: ['gunner', 'seaman', 'topman'], n: 4, min: 3, near: 'guns' }, do: ['start', 'manned', 'securing'] },
+  { id: 'fireParty', label: 'The fire party: buckets and wet swabs to a fire aboard', priority: 80, when: 'fire', claim: { role: ['seaman', 'topman', 'carpenter'], n: 4, near: 'fire' }, do: ['run', 'douse'], drives: { control: 'fire.douse', by: 'man', ratePerMan: 0.07 }, preempt: [{ after: 3, below: 60 }, { after: 10, below: 80 }] },
+  { id: 'carpenter', label: "The carpenter's party: to the leak with plugs and mauls", priority: 70, when: 'leaks', claim: { role: ['carpenter', 'seaman'], n: 3, min: 1, near: 'leak' }, do: ['start', 'plug'], drives: { control: 'repair', by: 'man', ratePerMan: 1 } },
+  { id: 'demo', label: "The scene's routine", priority: 0, do: ['running'] },
+]);
+/** Orders run elsewhere (their task made there, by crew.post): the fire party (src/ship/shipFire.js). */
+const POSTED = new Set(['fireParty']);
 
 // ------------------------------------------------------------------ vectors (plain arrays)
 
@@ -430,6 +457,9 @@ export class Crew {
     this.guns = {}; // gun id → its crew at quarters (GunCrew)
     this.quarters = null;
     this.fiddler = null;
+    // her orders as data (CREW_ORDERS, a group's over them) and the standing ones (given by themselves when their `when` holds)
+    this.orders = { ...CREW_ORDERS };
+    this.standing = [];
     // the bars stowed until the men ship them
     ship.capstan.bars = false;
     for (let k = 0; k < size; k++) this.men.push(this.makeMan(k));
@@ -489,6 +519,7 @@ export class Crew {
         case 'secure': return this.secure();
         case 'cancel': return this.cancel();
         case 'demo': return new DemoTask(this, o);
+        case 'carpenter': return new CarpenterTask(this, arg, o);
         default: return refused(this, kind, `no such order: ${kind}`);
       }
     })();
@@ -544,13 +575,47 @@ export class Crew {
 
   /** Men free for work: not hurt, in no task; the nearest to `near` first. */
   free(n, near = null, filter = null) {
-    const list = this.men.filter((m) => !m.task && !m.hurt && !m.aloft && (!filter || filter(m)));
+    const list = this.men.filter((m) => !m.task && !m.hurt && !m.aloft && !m.dead && (!filter || filter(m)));
     if (near) list.sort((a, b) => dist(a.p, near) - dist(b.p, near));
     return list.slice(0, n);
   }
 
+  /**
+   * Men for a task by its order's claim (ai/orders.js pickMembers; spec over it: n, near, role,
+   * filter): the free first (by the roles it wants, then the nearest), then, as its preempt rules
+   * allow by now, men at lower orders. Not claimed yet: crew.claim(task, men) takes them off theirs.
+   */
+  pick(task, spec = {}) {
+    const C = task?.order?.claim ?? {};
+    return pickMembers(
+      this.men,
+      // (the roles it wants only in a crew that has them, a group's: an unrated crew's hands come as they are, the nearest)
+      { n: spec.n ?? C.n ?? 1, role: spec.role ?? (this.group ? C.role : null), strict: spec.strict ?? C.strict, near: spec.near ?? null, filter: spec.filter },
+      { able: spec.able ?? ((m) => !m.hurt && !m.aloft && !m.dead), taskOf: (m) => m.task ?? null, distance: (m, q) => dist(m.p, q), order: spec.preempt === false ? null : task?.order, t: task?.t ?? 0, self: task },
+    );
+  }
+
+  /** A man taken off his task for a higher order: its onPreempt (the line let go, his place on the bar left), out of its men. */
+  preempt(m, by = null) {
+    const T = m.task;
+    if (!T || T === by) return;
+    T.onPreempt?.(m, by);
+    if (Array.isArray(T.men)) T.men = T.men.filter((x) => x !== m);
+    m.task = null;
+    m.hauling = false;
+    m.pushing = false;
+    this.say(`${m.name} called off ${T.kind}${T.what != null ? ` ${T.what}` : ''}${by ? ` to ${by.kind}` : ''}`);
+  }
+
+  /** A task made elsewhere for one of her orders (the fire party, src/ship/shipFire.js): { kind, order, priority, men, t, done }. */
+  post(kind, extra = {}) {
+    const order = this.orders[kind] ?? null;
+    return { id: kind, kind, order, priority: order?.priority ?? 50, men: [], t: 0, done: false, ...extra };
+  }
+
   claim(task, men) {
     for (const m of men) {
+      if (m.task && m.task !== task) this.preempt(m, task);
       m.task = task;
       m.plan = [];
       m.cur = null;
@@ -580,6 +645,10 @@ export class Crew {
     if (!(dt > 0)) return this;
     const t0 = now();
     this.t += dt;
+    if (this.standing.length && (this._standT = (this._standT ?? 0) - dt) <= 0) {
+      this._standT = 1;
+      this.standingOrders();
+    }
     for (const T of this.tasks) if (!T.done) T.tick(dt);
     this.tasks = this.tasks.filter((T) => !T.done);
     for (const m of this.men) {
@@ -622,6 +691,31 @@ export class Crew {
       { k: 'act', clip, loop: true, idle: true, face: spot.facing, until: () => m.dutyT <= 0 || !!m.task, pose: IDLE_POSE[spot.kind](spot) },
     ];
     m.cur = null;
+  }
+
+  /**
+   * The standing orders (a group's with a `when`: ai/orders.js whenHolds): each given when its
+   * condition holds and none of its kind is at work ('start': once).
+   */
+  standingOrders() {
+    const ship = this.ship;
+    const ctx = (this._when ??= {
+      start: () => true,
+      underWay: () => (ship.state.speed ?? 0) > 0.5 && !this.anchorDown(),
+      atAnchor: () => !!this.anchorDown(),
+      fire: () => !!this.owner?.fires?.length,
+      leaks: () => !!ship.damage?.leaks?.length,
+      quarters: () => !!this.quarters && !this.quarters.done,
+    });
+    for (const o of this.standing) {
+      if (POSTED.has(o.id) || (o.when === 'start' && o.given)) continue;
+      if (!whenHolds(o, ctx)) continue;
+      const kind = o.order ?? o.id;
+      if (this.tasks.some((T) => !T.done && (T.kind === kind || T.standing === o))) continue;
+      o.given = true;
+      const T = this.order(kind, o.arg ?? null, { ...(o.o ?? {}) });
+      if (T && !T.done) T.standing = o;
+    }
   }
 
   /** A station as an idle spot (made once a station). */
@@ -1067,6 +1161,9 @@ class Task {
     this.done = false;
     this.ok = true;
     this.history = [];
+    // (its order's data: whom it takes, what it drives, its priority: CREW_ORDERS, a group's over them)
+    this.order = crew.orders?.[kind] ?? null;
+    this.priority = this.order?.priority ?? 50;
   }
   go(state) {
     if (this.state === state) return;
@@ -1161,12 +1258,18 @@ class SailTask extends Task {
         const per = Math.ceil(k / 2);
         for (let i = 0; i < per; i++) for (const sd of [1, -1]) spots.push(sd * (1.1 + ((half - 1.1) * (i + 0.5)) / per));
       }
-      const avail = crew.free(need + spots.length, this.leadPoint(deck));
+      // (a crew with topmen, a group's: they go aloft, the seamen tail on the lines; else the nearest hands, as they come)
+      let avail, topmen = null;
+      if (Y && spots.length && crew.men.some((m) => m.role === 'topman')) {
+        const mast = crew.L.masts.find((q) => q.id === Y.def.mast);
+        topmen = crew.pick(this, { n: spots.length, near: [mast.x, 6, 4], role: ['topman', 'seaman'] });
+        avail = topmen.concat(crew.pick(this, { n: need, near: this.leadPoint(deck), role: ['seaman', 'gunner', 'topman'], filter: (m) => !topmen.includes(m) }));
+      } else avail = crew.pick(this, { n: need + spots.length, near: this.leadPoint(deck), role: 'any' });
       if (avail.length < Math.min(need + spots.length, 3 + spots.length)) {
         if (this.st > 120) this.finish(false, 'not enough hands');
         return; // (wait for hands)
       }
-      this.claim(avail, deck, spots, Y);
+      this.claim(avail, deck, spots, Y, topmen);
       this.go(this.mode === 'set' && this.square ? 'aloft' : this.mode === 'set' ? 'haul' : 'haulUp');
       return;
     }
@@ -1181,12 +1284,15 @@ class SailTask extends Task {
     }
     if (this.state === 'haul' || this.state === 'haulUp') {
       // the gang at its lines: the set (and the yard on its halyard) moving at the rate they haul
+      // (a place left by a man called away, the fire party's: filled again from the free hands)
+      if (this.vacant?.length) this.refill();
       const at = this.gang.filter((m) => m.hauling);
       const k = this.gang.length ? at.length / this.gang.length : 0;
       this.hauling = at.length > 0;
       if (this.hauling) {
         // (as quick as her topmen and gangs are: ship.sailK, ai/crewSkills.js shipPosts; 1 unrated)
-        const q = k * (ship.sailK ?? 1);
+        // (what the gang drives: its order's drives, the share of it hauling: ai/orders.js driveRate)
+        const q = driveRate(this.order?.drives ?? { by: 'share', rate: 1 }, at.length, this.gang.length) * (ship.sailK ?? 1);
         ship.setFraction(this.sailId, want, CREW.setRate * q);
         if (s.hoists) ship.hoist(this.sailId, want, CREW.hoistRate * q);
       } else this.freeze();
@@ -1228,17 +1334,17 @@ class SailTask extends Task {
     if (s.hoists) this.ship.hoist(this.sailId, s.hoist, 0);
   }
 
-  claim(avail, deck, spots, Y) {
+  claim(avail, deck, spots, Y, topmen = null) {
     const crew = this.crew;
     const L = crew.L;
-    const lineById = this.lines ??= Object.fromEntries(L.rigging.map((r) => [r.id, r]));
     this.topmen = [];
     this.gang = [];
-    const pool = avail.slice();
-    // the topmen: the nearest to the mast's shrouds
+    let pool = avail.slice();
+    // the topmen: the nearest to the mast's shrouds (a group's topmen, picked for it)
     if (Y && spots.length) {
       const mast = L.masts.find((q) => q.id === Y.def.mast);
-      const men = pool.sort((a, b) => dist(a.p, [mast.x, 6, 4]) - dist(b.p, [mast.x, 6, 4])).splice(0, spots.length);
+      const men = topmen ? topmen.slice(0, spots.length) : pool.sort((a, b) => dist(a.p, [mast.x, 6, 4]) - dist(b.p, [mast.x, 6, 4])).splice(0, spots.length);
+      if (topmen) pool = pool.filter((m) => !men.includes(m));
       crew.claim(this, men);
       men.forEach((m, k) => {
         const z = spots[k];
@@ -1275,30 +1381,60 @@ class SailTask extends Task {
     for (const d of deck) {
       const men = pool.splice(0, d.n);
       crew.claim(this, men);
-      const R = lineById[d.q.line];
-      const pin = L.pins.find((p) => p.id === d.q.pin)?.at ?? d.q.at[0];
-      // (the line comes down to the deck at the pin's lead block: from aloft, or along the deck)
-      const lead = R?.via?.length ? R.via[R.via.length - 1] : pin;
-      const leadDeck = [pin[0], pin[1] + 0.2, pin[2]];
-      men.forEach((m, k) => {
-        const at = d.q.at[Math.min(k, d.q.at.length - 1)];
-        m.hauling = false;
-        m.hauled = false;
-        m.belayed = false;
-        this.gang.push(m);
-        const face = flat(sub(leadDeck, at));
-        const stop = () => m.hauled || this.done;
-        m.plan = [
-          { k: 'go', to: at, run: true },
-          { k: 'wait', face, until: () => (this.state === 'haul' || this.state === 'haulUp'), pose: (mm) => ({ yaw: yawOf(face), hands: { R: local(mm.p, face, -0.05, 1.05, 0.4), L: local(mm.p, face, 0.05, 1.08, 0.6) } }) },
-          { k: 'do', fn: (mm) => (mm.hauling = true) },
-          { k: 'act', clip: CLIP.haul, loop: true, until: stop, pose: haulPose(leadDeck, face, { lead }) },
-          { k: 'do', fn: (mm) => (mm.hauling = false) },
-        ];
-        // the first of each line belays it at its pin
-        if (k === 0) m.plan.push({ k: 'go', to: [pin[0] - Math.sign(pin[2] || 1) * 0, pin[1] - 0.85, pin[2] - Math.sign(pin[2] || 1) * 0.55] }, { k: 'act', clip: CLIP.belay, pose: belayPose(pin) });
-        m.plan.push({ k: 'do', fn: (mm) => ((mm.belayed = true), crew.release(this, [mm])) });
-      });
+      men.forEach((m, k) => this.gangPlan(m, d, k));
+    }
+  }
+
+  /** A hand on line d at its k-th place: to it, waiting for the word, hauling while the sail comes; the first of the line belays it. */
+  gangPlan(m, d, k) {
+    const crew = this.crew;
+    const L = crew.L;
+    const lineById = (this.lines ??= Object.fromEntries(L.rigging.map((r) => [r.id, r])));
+    const R = lineById[d.q.line];
+    const pin = L.pins.find((p) => p.id === d.q.pin)?.at ?? d.q.at[0];
+    // (the line comes down to the deck at the pin's lead block: from aloft, or along the deck)
+    const lead = R?.via?.length ? R.via[R.via.length - 1] : pin;
+    const leadDeck = [pin[0], pin[1] + 0.2, pin[2]];
+    const at = d.q.at[Math.min(k, d.q.at.length - 1)];
+    m.hauling = false;
+    m.hauled = false;
+    m.belayed = false;
+    m.gangAt = { d, k };
+    this.gang.push(m);
+    const face = flat(sub(leadDeck, at));
+    const stop = () => m.hauled || this.done;
+    m.plan = [
+      { k: 'go', to: at, run: true },
+      { k: 'wait', face, until: () => (this.state === 'haul' || this.state === 'haulUp'), pose: (mm) => ({ yaw: yawOf(face), hands: { R: local(mm.p, face, -0.05, 1.05, 0.4), L: local(mm.p, face, 0.05, 1.08, 0.6) } }) },
+      { k: 'do', fn: (mm) => (mm.hauling = true) },
+      { k: 'act', clip: CLIP.haul, loop: true, until: stop, pose: haulPose(leadDeck, face, { lead }) },
+      { k: 'do', fn: (mm) => (mm.hauling = false) },
+    ];
+    // the first of each line belays it at its pin
+    if (k === 0) m.plan.push({ k: 'go', to: [pin[0] - Math.sign(pin[2] || 1) * 0, pin[1] - 0.85, pin[2] - Math.sign(pin[2] || 1) * 0.55] }, { k: 'act', clip: CLIP.belay, pose: belayPose(pin) });
+    m.plan.push({ k: 'do', fn: (mm) => ((mm.belayed = true), crew.release(this, [mm])) });
+  }
+
+  /** A man called off (a higher order: the fire party): his line let go of, his place left for another. */
+  onPreempt(m) {
+    if (this.gang?.includes(m)) {
+      this.gang = this.gang.filter((x) => x !== m);
+      if (m.gangAt) (this.vacant ??= []).push(m.gangAt);
+    }
+    if (this.topmen?.includes(m)) this.topmen = this.topmen.filter((x) => x !== m);
+    m.hauling = false;
+    m.gangAt = null;
+  }
+
+  /** The places on the lines left by men called away, filled again from the free hands (nobody taken off other work for it). */
+  refill() {
+    for (const v of this.vacant.slice()) {
+      const at = v.d.q.at[Math.min(v.k, v.d.q.at.length - 1)];
+      const [m] = this.crew.pick(this, { n: 1, near: at, role: 'any', preempt: false });
+      if (!m) return;
+      this.crew.claim(this, [m]);
+      this.vacant.splice(this.vacant.indexOf(v), 1);
+      this.gangPlan(m, v.d, v.k);
     }
   }
 }
@@ -1388,9 +1524,9 @@ class BraceTask extends Task {
       // the braces to haul: the side the yardarms come aft on (+ angle: the starboard arms aft)
       const side = this.angle > (this.yards[0]?.brace ?? 0) ? 'starboard' : 'port';
       const st = crew.L.crewStations.sails.filter((q) => q.kind === 'brace' && this.yards.some((Y) => q.line.startsWith(`${Y.id}.brace.${side}`)));
-      const want = Math.min(8, st.length * 2);
-      const men = crew.free(want, st[0]?.at[0]);
-      if (men.length < Math.min(2, want)) {
+      const want = Math.min(this.order?.claim?.n ?? 8, st.length * 2);
+      const men = crew.pick(this, { n: want, near: st[0]?.at[0] });
+      if (men.length < Math.min(this.order?.claim?.min ?? 2, want)) {
         if (this.st > 120) this.finish(false, 'not enough hands');
         return;
       }
@@ -1414,7 +1550,8 @@ class BraceTask extends Task {
       return;
     }
     if (this.state === 'haul') {
-      const k = this.gang.filter((m) => m.hauling && m.cur?.k === 'act').length / Math.max(1, this.gang.length);
+      // (what the men on the braces drive: the share of them hauling, ai/orders.js driveRate)
+      const k = driveRate(this.order?.drives ?? { by: 'share', rate: 1 }, this.gang.filter((m) => m.hauling && m.cur?.k === 'act').length, Math.max(1, this.gang.length));
       for (const Y of this.yards) ship.brace(Y.id, k > 0 ? this.angle : Y.brace, CREW.braceRate * k);
       if (k > 0 && this.yards.every((Y) => Math.abs(Y.brace - Y.braceTarget) < 0.005)) {
         this.go('belay');
@@ -1424,6 +1561,10 @@ class BraceTask extends Task {
     if (this.state === 'belay') {
       if (!this.men.length) this.go('next');
     }
+  }
+  /** A man called off: the others haul on. */
+  onPreempt(m) {
+    if (this.gang) this.gang = this.gang.filter((x) => x !== m);
   }
 }
 
@@ -1476,7 +1617,7 @@ class LetGoTask extends Task {
     if (this.state === 'start') {
       const A = this.a.def;
       const stopAt = L.crewStations.anchors.find((q) => q.anchor === A.id && q.task === 'stopper');
-      const men = crew.free(2, stopAt.at);
+      const men = crew.pick(this, { n: 2, near: stopAt.at });
       if (men.length < 2) return;
       crew.claim(this, men);
       const [pawlMan, stopMan] = men;
@@ -1510,6 +1651,12 @@ class LetGoTask extends Task {
       const a = this.a;
       if (a.state === 'bottom' && a.payRate === 0 && a.out > 0 && this.st > 3) this.go('stopper');
     }
+  }
+  /** A hand called off: let go and veering, the anchor is down (done); before, it is belayed. */
+  onPreempt() {
+    if (this.done) return;
+    if (this.state === 'running' || this.state === 'stopper') this.finish(true);
+    else this.finish(false, 'the hands called away');
   }
   letGo() {
     const r = this.ship.letGo(this.a.id, this.scope != null ? { scope: this.scope } : {});
@@ -1551,8 +1698,8 @@ class WeighTask extends Task {
     const C = L.capstan;
     const cap = ship.capstan;
     if (this.state === 'start') {
-      const men = crew.free(this.n, C.at);
-      if (men.length < Math.min(this.n, 4)) return;
+      const men = crew.pick(this, { n: this.n, near: C.at });
+      if (men.length < Math.min(this.n, this.order?.claim?.min ?? 4)) return;
       crew.claim(this, men);
       this.bars = men.map((m, k) => {
         // the outer place on each bar first, then the inner
@@ -1599,10 +1746,12 @@ class WeighTask extends Task {
       this.pushing = at.length;
       const a = this.a;
       const need = a.tension * (C.drum.radius + 0.085) + 300;
+      // (each man's push at the bar: its order's drives, ratePerMan N; ai/orders.js)
+      const F = this.order?.drives?.ratePerMan ?? CREW.pushF;
       let T0 = 0, Tk = 0;
       for (const B of at) {
-        T0 += CREW.pushF * B.r;
-        Tk += (CREW.pushF * B.r * B.r) / CREW.pushV;
+        T0 += F * B.r;
+        Tk += (F * B.r * B.r) / CREW.pushV;
       }
       this.rate = at.length && T0 > need ? (T0 - need) / Tk : 0;
       this.torque = T0;
@@ -1637,6 +1786,12 @@ class WeighTask extends Task {
       if (this.st > 2.5) ship.capstan.bars = false;
       if (!this.men.length) this.finish(true);
     }
+  }
+  /** A man called off his bar: the bar one man short (the rest heave on). */
+  onPreempt(m) {
+    if (this.bars) this.bars = this.bars.filter((B) => B.m !== m);
+    if (this.catters) this.catters = this.catters.filter((x) => x !== m);
+    if (this.fiddler === m) this.fiddler = null;
   }
   /** Bar B's angle now (the capstan's turn, his place on it: a stride behind the bar he pushes). */
   phi(B, back = 0.55) {
@@ -1696,6 +1851,62 @@ class WeighTask extends Task {
   }
 }
 
+// ---------------------------------------------------------------- the carpenter
+
+/**
+ * The carpenter's party (its order: CREW_ORDERS.carpenter, given by itself in a group's crew when
+ * she leaks): its men to the deck over the hole (the lowest first, as src/ship/shipParts.js plugs
+ * them), plugging it with mauls; what they drive (repair: the men at it) kept on the ship
+ * (ship.repairHands) for her repairs to read. Done when that hole is plugged (the next, a new order).
+ */
+class CarpenterTask extends Task {
+  constructor(crew, what = null, o = {}) {
+    super(crew, 'carpenter', what);
+    this.o = o;
+    this.state = 'start';
+  }
+  leak() {
+    const L = this.ship.damage?.leaks;
+    return L?.length ? L.reduce((a, b) => (b.q[1] < a.q[1] ? b : a)) : null;
+  }
+  update() {
+    const crew = this.crew;
+    const lk = this.leak();
+    if (!lk || (this.lk && lk !== this.lk)) return this.finish(true);
+    if (this.state === 'start') {
+      // (the deck over it: the gun deck, inboard of her side)
+      const at = [clamp(lk.q[0], -17, 17), DECK_Y.gun, clamp(lk.q[2], -3.2, 3.2)];
+      const men = crew.pick(this, { n: this.order?.claim?.n ?? 3, near: at });
+      if (men.length < (this.order?.claim?.min ?? 1)) {
+        if (this.st > 120) this.finish(false, 'no hands for it');
+        return;
+      }
+      crew.claim(this, men);
+      this.lk = lk;
+      this.at = at;
+      men.forEach((m, k) => {
+        const spot = [at[0] + (k - (men.length - 1) / 2) * 0.8, at[1], at[2] - Math.sign(at[2] || 1) * 0.6];
+        m.plan = [
+          { k: 'go', to: spot, run: true },
+          { k: 'act', clip: CLIP.maul, loop: true, face: flat(sub(at, spot)), until: () => this.done || this.leak() !== lk, pose: maulPose([at[0], at[1] + 0.1, at[2]]) },
+          { k: 'do', fn: (mm) => crew.release(this, [mm]) },
+        ];
+      });
+      this.go('plug');
+      return;
+    }
+    if (this.state === 'plug') {
+      const working = this.men.filter((m) => m.cur?.k === 'act').length;
+      this.working = working;
+      this.ship.repairHands = driveRate(this.order?.drives ?? { by: 'man', ratePerMan: 1 }, working, this.men.length);
+    }
+  }
+  finish(ok = true, reason = null) {
+    if (this.ship.repairHands != null) this.ship.repairHands = 0;
+    super.finish(ok, reason);
+  }
+}
+
 // ---------------------------------------------------------------- the guns
 
 /**
@@ -1722,11 +1933,17 @@ class QuartersTask extends Task {
   update() {
     const crew = this.crew, L = crew.L;
     if (this.state === 'start') {
-      const guns = L.guns.filter((g) => g.side === this.side).sort((a, b) => (a.deck === b.deck ? Math.abs(a.at[0] + 2) - Math.abs(b.at[0] + 2) : a.deck === 'gun' ? -1 : 1));
-      const free = crew.free(crew.men.length);
+      const guns = L.guns.filter((g) => g.side === this.side && (!this.o.only || this.o.only.includes(g.id))).sort((a, b) => (a.deck === b.deck ? Math.abs(a.at[0] + 2) - Math.abs(b.at[0] + 2) : a.deck === 'gun' ? -1 : 1));
+      const free = crew.pick(this, { n: crew.men.length, role: 'any' });
       const maxGuns = this.o.guns ?? guns.length;
+      // (four to a gun; too few for one, as few as its order's claim.min: a man down, the others doubling)
+      let per = this.order?.claim?.n ?? 4;
       let n = Math.min(maxGuns, guns.length);
-      while (n > 0 && n * 4 + Math.ceil(n / 4) > free.length) n--;
+      while (n > 0 && n * per + Math.ceil(n / 4) > free.length) n--;
+      if (n === 0 && guns.length && maxGuns > 0) {
+        per = Math.max(1, Math.min(per, this.order?.claim?.min ?? 3, free.length - 1));
+        if (free.length >= per + 1) n = 1;
+      }
       if (n === 0) return this.finish(false, 'not enough hands to man a gun');
       const chosen = guns.slice(0, n);
       const nb = Math.ceil(n / 4);
@@ -1738,7 +1955,7 @@ class QuartersTask extends Task {
       for (const G of chosen) {
         const near = G.crewSpots[0].at;
         rest.sort((a, b) => dist(a.p, near) - dist(b.p, near));
-        const men = rest.splice(0, 4);
+        const men = rest.splice(0, per);
         crew.claim(this, men);
         const gc = new GunCrew(this, G, men);
         crew.guns[G.id] = gc;
@@ -1759,6 +1976,16 @@ class QuartersTask extends Task {
         if (this.crew.quarters === this) this.crew.quarters = null;
         this.finish(true);
       }
+    }
+  }
+  /** A man called off (the fire party, after a while): his gun's crew doubles up without him; a powder boy's guns go to another boy. */
+  onPreempt(m) {
+    for (const gc of this.crews) if (gc.has(m)) gc.manDown(m);
+    const b = this.boys.find((x) => x.m === m);
+    if (b) {
+      this.boys = this.boys.filter((x) => x !== b);
+      if (this.boys.length) this.boys[0].crews.push(...b.crews);
+      else for (const gc of b.crews) gc.noBoy = true;
     }
   }
   /** Stand down: each crew finishes what is in its hands, the guns left as they are. */
@@ -1804,13 +2031,7 @@ class GunCrew {
     this.side = G.side;
     this.index = G.index + (G.deck === 'gun' ? 0 : 100);
     this.g = this.ship.guns[G.id];
-    // (by their skills, if they have any: the best gunlayer the captain, the best loader the loader: ai/crewSkills.js)
-    const [captain, sponger, loader, tackle] = gunPosts(men);
-    this.m = { captain, sponger, loader, tackle };
-    // (how quick they are at the drill: the loader's and the captain's skill; unrated men 1×)
-    const sk = [postSkill(loader, 'loader'), postSkill(captain, 'gunner')].filter((x) => x != null);
-    this.k = sk.length ? timeK(sk.reduce((x, y) => x + y, 0) / sk.length) : 1;
-    for (const [role, m] of Object.entries(this.m)) m.gunRole = role;
+    this.setPosts(men);
     this.state = 'muster';
     this.orders = 0;
     this.fired = 0;
@@ -1826,6 +2047,47 @@ class GunCrew {
   say(text) {
     this.log.push({ t: this.crew.t, state: this.state, text });
   }
+  /**
+   * Its men at their posts: by their skills, if they have any (the best gunlayer the captain, the best
+   * loader the loader: ai/crewSkills.js gunPosts); fewer than four, the posts doubled (the sponger
+   * works the tackle, then the loader sponges too; one man alone does it all).
+   */
+  setPosts(men) {
+    const P = gunPosts(men);
+    let [captain, sponger, loader, tackle] = P;
+    captain ??= men.find((x) => x !== sponger && x !== loader && x !== tackle) ?? men[0];
+    loader ??= sponger ?? captain;
+    sponger ??= loader ?? captain;
+    tackle ??= sponger ?? loader ?? captain;
+    this.m = { captain, sponger, loader, tackle };
+    this.hands = [...new Set([captain, sponger, loader, tackle])];
+    // (how quick they are at the drill: the loader's and the captain's skill; unrated men 1×)
+    const sk = [postSkill(loader, 'loader'), postSkill(captain, 'gunner')].filter((x) => x != null);
+    this.k = sk.length ? timeK(sk.reduce((x, y) => x + y, 0) / sk.length) : 1;
+    for (const [role, m] of Object.entries(this.m)) m.gunRole = role;
+  }
+  has(m) {
+    return this.hands.includes(m);
+  }
+  /** A man of hers down or called away: the others take his post as well; the step in hand begun again by them (nobody left: the gun stands). */
+  manDown(m) {
+    const left = this.hands.filter((x) => x !== m);
+    if (m.gunRole) m.gunRole = null;
+    if (!left.length) {
+      this.hands = [];
+      this.go('secured');
+      return;
+    }
+    this.setPosts(left);
+    this.say(`a man down: ${left.length} at the gun`);
+    if (this.state === 'secured' || this.state === 'recoil') return;
+    for (const x of left) {
+      x.plan = [];
+      x.cur = null;
+    }
+    if (this.state === 'muster') this.muster();
+    else this.begin();
+  }
   get s() {
     return this.G.axis[2];
   }
@@ -1835,20 +2097,25 @@ class GunCrew {
     return [G.at[0] + dx, G.at[1], G.carriage.front[2] - this.s * inboard];
   }
   T(step) {
-    return (DRILL_T[step] / this.crew.pace) * (this.k ?? 1);
+    return (DRILL_T[step] / this.crew.pace) * (this.k ?? 1) * (this.noBoy && step === 'cartridge' ? 2 : 1);
   }
   muster() {
-    const { captain, sponger, loader, tackle } = this.m;
+    const { captain } = this.m;
     const G = this.G;
     const tub = G.tub;
     // the captain lights his linstock's match at the tub's slow match, then to the breech
+    // (a man at two posts: to the first of them)
     captain.plan = [
       { k: 'go', to: [tub.at[0] + 0.5, tub.at[1], tub.at[2]], run: true },
       { k: 'act', clip: CLIP.pick, dur: 1.5, pose: pickPose(tub.linstock), on: { take: (m) => ((this.linstockLit = true), (m.carry = [{ kind: 'linstock', hand: 'R', lit: true }])) } },
       { k: 'go', to: this.spot.captain.at, run: true },
       { k: 'do', fn: () => (captain.mustered = true) },
     ];
-    for (const [m, r] of [[sponger, 'sponger'], [loader, 'loader'], [tackle, 'tackle']]) {
+    const done = new Set([captain]);
+    for (const r of ['sponger', 'loader', 'tackle']) {
+      const m = this.m[r];
+      if (done.has(m)) continue;
+      done.add(m);
       m.plan = [{ k: 'go', to: this.spot[r].at, run: true }, { k: 'do', fn: () => (m.mustered = true) }];
     }
   }
@@ -1934,8 +2201,12 @@ class GunCrew {
     }
     const nx = order[this.state];
     if (nx === 'cartridge' && !this.cartridge) {
-      this.wantCart = true;
-      return; // (waiting for the powder boy)
+      // (no powder boy left: the loader takes a cartridge from the gun's own, slower)
+      if (this.noBoy) this.cartridge = true;
+      else {
+        this.wantCart = true;
+        return; // (waiting for the powder boy)
+      }
     }
     this.go(nx);
     this.begin();
@@ -1951,7 +2222,18 @@ class GunCrew {
     this.hurt = (this.hurt ?? 0) + hurt.length;
   }
   begin() {
-    const { captain, sponger, loader, tackle } = this.m;
+    // (each post's plan: a man at two posts does the one, then the other; ai/orders.js FEAT-191)
+    const plans = new Map();
+    const post = (role) => {
+      const m = this.m[role];
+      return {
+        get p() { return m.p; },
+        get carry() { return m.carry; },
+        set carry(v) { m.carry = v; },
+        set plan(v) { if (plans.has(m)) plans.get(m).push(...v); else plans.set(m, v.slice()); },
+      };
+    };
+    const captain = post('captain'), sponger = post('sponger'), loader = post('loader'), tackle = post('tackle');
     const G = this.G, g = this.g, ship = this.ship, id = this.gun, s = this.s;
     const crew = this.crew;
     const muzzle = () => muzzleOf(g).p;
@@ -2051,6 +2333,7 @@ class GunCrew {
       case 'recoil':
         break;
     }
+    for (const [m, steps] of plans) m.plan = steps;
   }
   /** The quoin: level with the sea (her heel taken out), a touch up. */
   elevation() {
