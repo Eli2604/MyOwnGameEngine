@@ -1,0 +1,312 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The project library’s palm (palm-tree-kjkfv9: a photo made 3D by TRELLIS, one merged mesh) prepared for rigging in the 📦 Objects editor (FEAT-181, objects/rigPrep.js): Separate plant found its trunk up its axis to the crown and cut the crown in six fronds; Prepare rig gave the trunk a chain of four bones with an IK chain and each frond a bone fluttering from the trunk’s top. Each bone is driven by the item’s pose (pose.<bone>). Its pieces are in the object’s entry when it is saved from the editor; here, by its triangles’ shape.",
+  "rigs": {
+    "palmTree": {
+      "id": "palmTree",
+      "label": "Palm tree",
+      "object": "palm-tree-kjkfv9",
+      "driver": "objects/rigPrep.js",
+      "skeleton": {
+        "bones": [
+          {
+            "name": "body",
+            "label": "Palm tree",
+            "parent": null,
+            "pivot": [0.003,0,-0.007],
+            "axis": "y",
+            "type": "hinge"
+          },
+          {
+            "name": "trunk_0",
+            "label": "Trunk 1",
+            "parent": "body",
+            "pivot": [0.082,-0.007,0.045],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.35,
+            "max": 0.35,
+            "drive": "pose.trunk_0",
+            "parts": ["Trunk"]
+          },
+          {
+            "name": "trunk_1",
+            "label": "Trunk 2",
+            "parent": "trunk_0",
+            "pivot": [0.06,0.123,0.032],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.35,
+            "max": 0.35,
+            "drive": "pose.trunk_1"
+          },
+          {
+            "name": "trunk_2",
+            "label": "Trunk 3",
+            "parent": "trunk_1",
+            "pivot": [0.038,0.253,0.018],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.35,
+            "max": 0.35,
+            "drive": "pose.trunk_2"
+          },
+          {
+            "name": "trunk_3",
+            "label": "Trunk 4",
+            "parent": "trunk_2",
+            "pivot": [0.017,0.382,0.005],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.35,
+            "max": 0.35,
+            "drive": "pose.trunk_3"
+          },
+          {
+            "name": "frond1",
+            "label": "Frond 1",
+            "parent": "trunk_3",
+            "pivot": [0.038,0.853,-0.018],
+            "axis": "x",
+            "type": "hinge",
+            "min": -0.3,
+            "max": 0.3,
+            "drive": "pose.frond1",
+            "parts": ["Frond 1"]
+          },
+          {
+            "name": "frond2",
+            "label": "Frond 2",
+            "parent": "trunk_3",
+            "pivot": [-0.166,0.139,0.202],
+            "axis": "x",
+            "type": "hinge",
+            "min": -0.3,
+            "max": 0.3,
+            "drive": "pose.frond2",
+            "parts": ["Frond 2"]
+          },
+          {
+            "name": "frond3",
+            "label": "Frond 3",
+            "parent": "trunk_3",
+            "pivot": [-0.292,0.304,-0.026],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.3,
+            "max": 0.3,
+            "drive": "pose.frond3",
+            "parts": ["Frond 3"]
+          },
+          {
+            "name": "frond4",
+            "label": "Frond 4",
+            "parent": "trunk_3",
+            "pivot": [-0.148,0.208,-0.36],
+            "axis": "x",
+            "type": "hinge",
+            "min": -0.3,
+            "max": 0.3,
+            "drive": "pose.frond4",
+            "parts": ["Frond 4"]
+          },
+          {
+            "name": "frond5",
+            "label": "Frond 5",
+            "parent": "trunk_3",
+            "pivot": [0.007,0.824,-0.033],
+            "axis": "x",
+            "type": "hinge",
+            "min": -0.3,
+            "max": 0.3,
+            "drive": "pose.frond5",
+            "parts": ["Frond 5"]
+          },
+          {
+            "name": "frond6",
+            "label": "Frond 6",
+            "parent": "trunk_3",
+            "pivot": [-0.041,0.667,-0.058],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.3,
+            "max": 0.3,
+            "drive": "pose.frond6",
+            "parts": ["Frond 6"]
+          }
+        ],
+        "ik": [
+          {
+            "id": "ik-trunk",
+            "label": "Trunk (tip)",
+            "chain": ["trunk_0","trunk_1","trunk_2"],
+            "end": "trunk_3",
+            "target": [-0.005,0.512,-0.009]
+          }
+        ]
+      },
+      "joints": {
+        "body": {
+          "label": "Palm tree",
+          "axis": "y",
+          "pivot": [0.003,0,-0.007]
+        },
+        "trunk_0": {
+          "label": "Trunk 1",
+          "axis": "z",
+          "parent": "body",
+          "pivot": [0.082,-0.007,0.045],
+          "min": -0.35,
+          "max": 0.35,
+          "drive": "pose.trunk_0",
+          "parts": ["Trunk"]
+        },
+        "trunk_1": {
+          "label": "Trunk 2",
+          "axis": "z",
+          "parent": "trunk_0",
+          "pivot": [0.06,0.123,0.032],
+          "min": -0.35,
+          "max": 0.35,
+          "drive": "pose.trunk_1"
+        },
+        "trunk_2": {
+          "label": "Trunk 3",
+          "axis": "z",
+          "parent": "trunk_1",
+          "pivot": [0.038,0.253,0.018],
+          "min": -0.35,
+          "max": 0.35,
+          "drive": "pose.trunk_2"
+        },
+        "trunk_3": {
+          "label": "Trunk 4",
+          "axis": "z",
+          "parent": "trunk_2",
+          "pivot": [0.017,0.382,0.005],
+          "min": -0.35,
+          "max": 0.35,
+          "drive": "pose.trunk_3"
+        },
+        "frond1": {
+          "label": "Frond 1",
+          "axis": "x",
+          "parent": "trunk_3",
+          "pivot": [0.038,0.853,-0.018],
+          "min": -0.3,
+          "max": 0.3,
+          "drive": "pose.frond1",
+          "parts": ["Frond 1"]
+        },
+        "frond2": {
+          "label": "Frond 2",
+          "axis": "x",
+          "parent": "trunk_3",
+          "pivot": [-0.166,0.139,0.202],
+          "min": -0.3,
+          "max": 0.3,
+          "drive": "pose.frond2",
+          "parts": ["Frond 2"]
+        },
+        "frond3": {
+          "label": "Frond 3",
+          "axis": "z",
+          "parent": "trunk_3",
+          "pivot": [-0.292,0.304,-0.026],
+          "min": -0.3,
+          "max": 0.3,
+          "drive": "pose.frond3",
+          "parts": ["Frond 3"]
+        },
+        "frond4": {
+          "label": "Frond 4",
+          "axis": "x",
+          "parent": "trunk_3",
+          "pivot": [-0.148,0.208,-0.36],
+          "min": -0.3,
+          "max": 0.3,
+          "drive": "pose.frond4",
+          "parts": ["Frond 4"]
+        },
+        "frond5": {
+          "label": "Frond 5",
+          "axis": "x",
+          "parent": "trunk_3",
+          "pivot": [0.007,0.824,-0.033],
+          "min": -0.3,
+          "max": 0.3,
+          "drive": "pose.frond5",
+          "parts": ["Frond 5"]
+        },
+        "frond6": {
+          "label": "Frond 6",
+          "axis": "z",
+          "parent": "trunk_3",
+          "pivot": [-0.041,0.667,-0.058],
+          "min": -0.3,
+          "max": 0.3,
+          "drive": "pose.frond6",
+          "parts": ["Frond 6"]
+        }
+      },
+      "parts": [
+        {
+          "piece": "piece-trunk",
+          "name": "Trunk",
+          "use": "bend",
+          "bone": "trunk_0",
+          "bones": ["trunk_0","trunk_1","trunk_2","trunk_3"]
+        },
+        {
+          "piece": "piece-frond-1",
+          "name": "Frond 1",
+          "use": "flutter",
+          "bone": "frond1"
+        },
+        {
+          "piece": "piece-frond-2",
+          "name": "Frond 2",
+          "use": "flutter",
+          "bone": "frond2"
+        },
+        {
+          "piece": "piece-frond-3",
+          "name": "Frond 3",
+          "use": "flutter",
+          "bone": "frond3"
+        },
+        {
+          "piece": "piece-frond-4",
+          "name": "Frond 4",
+          "use": "flutter",
+          "bone": "frond4"
+        },
+        {
+          "piece": "piece-frond-5",
+          "name": "Frond 5",
+          "use": "flutter",
+          "bone": "frond5"
+        },
+        {
+          "piece": "piece-frond-6",
+          "name": "Frond 6",
+          "use": "flutter",
+          "bone": "frond6"
+        }
+      ],
+      "animations": [
+        {
+          "id": "anim-sway",
+          "name": "Sway in the wind",
+          "target": "object",
+          "clip": "sway",
+          "length": 4,
+          "loop": true,
+          "speed": 1
+        }
+      ],
+      "events": []
+    }
+  }
+}

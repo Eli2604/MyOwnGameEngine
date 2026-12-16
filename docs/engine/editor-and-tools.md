@@ -2280,7 +2280,9 @@ file, a scan or a photo: src/objects/panel.js `openNewObject`), **Duplicate**, *
 (the module) and a **📦** on each of your models (it opens there); its *Place* and *Edit* work as
 before.
 
-**LOD (levels of detail)** (objects/lod.js, Objects › **LOD**): an object can keep simpler mesh files (`lod1.glb`, `lod2.glb`, …) with `entry.lod = { thresholds, levels }`. **Generate** makes two levels by quadric decimation (objects/decimate.js, PLAN3 GQ: about 50% and 20% of the faces, each from the one before, regions and uv kept; vertex clustering where it cannot reach the count); **Preview** buttons show each level on the stage; each threshold is the screen size in pixels of the object's radius where that level takes over. The world renderer (render/statue.js `applyLod`) loads a level when needed and switches by that screen size, using `render/lod.js` (`pickLevel`). Collision, shape, hit zones, pieces, rig and physics stay those of the full model. Editing the mesh drops old LOD levels; make them again in LOD. Library files carry the entry's LOD data and files.
+**LOD (levels of detail)** (objects/lod.js, Objects › **LOD**): an object can keep simpler mesh files (`lod1.glb`, `lod2.glb`, …) with `entry.lod = { thresholds, levels }`. **Generate** makes two levels by quadric decimation (objects/decimate.js, PLAN3 GQ: about 50% and 20% of the faces, each from the one before, regions and uv kept; vertex clustering where it cannot reach the count); **Preview** buttons show each level on the stage; each threshold is the screen size in pixels of the object's radius where that level takes over. The world renderer (render/statue.js `applyLod`) loads a level when needed and switches by that screen size, using `render/lod.js` (`pickLevel`). Collision, shape, hit zones, pieces, rig and physics stay those of the full model. Library files carry the entry's LOD data and files.
+
+**Levels defined up front** (FEAT-199, PLAN3 GS): each level keeps its recipe in the entry — `method` (`LOD_METHODS`: decimate { ratio of the level it is made from }, quad remesh { faces }, voxel remesh { voxel m }, billboard { planes: crossed cards }, hand-made, an imported file), `params`, `from` (the level it is made from, 0 the full mesh), `drop` (connected bits smaller than this share of its size dropped: buttons, straps), `materials` (at most this many, the rest merged into the nearest in colour), `locked` and `stale`; an older entry reads as decimate at its old ratios (`normalizeLodSpec`). objects/lodMake.js makes a level (`makeLevelMesh`); objects/library.js `saveLod(store, id, { levels | count, thresholds, remake })` makes them, `remakeLod` after an edit of the full mesh (the unlocked made again, the locked kept and marked stale), `saveLevelMesh` a level given by hand, `importLevelFile` one from a file, `setLevelRecipe` one recipe changed. In the Objects outliner a **Levels** node lists LOD 0 (full), LOD 1, …: faces, method, screen size, an eye (shown on the stage) and a lock; picking a level makes it the mesh being edited (its own undo; saved to its file as hand-made, locked); the LOD tab sets each level's method, parameters, source, dropped bits, materials, lock, screen size, **Edit it**, **Import a file…**, **+ Level** and **Make again**. An edit of the full mesh no longer drops the levels: once saved, they are made again a moment later (not while it is being changed). The library objects' levels are code (objects/exampleLevels.js `EXAMPLE_LEVELS`), made and checked by `node scripts/codeObjects.mjs [--check]`.
 
 **Creatures as objects** (src/objects/creatures.js). File › **Open…** › *yours* (and the picker's **🐾
 Creatures: dogs, animals, a human…**) lists, after your objects and read-only, every dog breed, every animal
@@ -2345,6 +2347,36 @@ drawn mesh is read again).
   **Preview** shows it in the object's place with its wire (light blue: the quads' edges), the counts and time in
   the status, nothing changed; **Apply** makes it the object's mesh, one undo step (the pieces' faces remapped);
   **Cancel**, another object or another section drops it.
+- **Parts for rigging** (PLAN3 GS, FEAT-181; objects/rigPrep.js, the outliner's **Pieces** and **Rig from its
+  parts**): every rigged thing — a palm, a tank, a ship, a car, a pirate — goes the same way from an object to a
+  rigged item to a group. Its parts are separated: **⋔** by a piece splits it into its connected parts
+  (`separatePiece`: the frigate's Guns into 36 guns, her Masts into each section, her Fore sails into each sail),
+  numbered the way they spread; **Separate plant** splits a plant of one merged mesh (the TRELLIS palm) by its
+  shape (`separatePlant`: its trunk followed up from the ground, each height's points near the axis of the one
+  below, until the slice widens into the crown; the crown in six fronds by their direction, the sectors turned to
+  cut where the fewest triangles are). Each piece is then said what it is for its rig (its select; a piece's
+  `rig.use`, objects/partPhysics.js `PART_USES`, else `useOfPart` from its name, role and tags): **rigid**
+  (goes with what it is on: a hull, a gun's carriage, a tank's tracks), **pivot** (a wheel, a cannon, a turret, a
+  rudder, a yard, a door), **cloth** (a sail, a flag, a garment's cape), **line** (a cord, a shroud, a stay),
+  **bend** (a trunk, a mast), **flutter** (leaves, fronds), **hang** (fruit), **garment** (worn), **gear**
+  (carried). The roles gained chassis, turret, gun, rudder, yard, line, garment and gear, and a **character**
+  kind (body, garment, gear, hair). **Prepare rig** (`prepareRig`): a root `body` at its base; for what bends a
+  chain of 2–4 bones up its long way with an IK chain to its tip (a mast's sections stacked: a topmast on its
+  lower mast); for each pivot a bone at its pivot by what it is — a wheel at its middle about its thinnest way,
+  a turret at its ring about y (±π), a gun at its trunnions a quarter from the breech (the end nearer the
+  middle) elevating about the level line across it (−0.15..0.35), a rudder at its fore edge, a yard braced
+  about y — on the part it stands on (a gun on its turret: its pivot in the turret's box, or its box overlapping
+  a bigger one); for what flutters a bone where it hangs from the tip of what bends (each frond from the trunk's
+  top); cloth pinned to the bone nearest its head; a line's two ends tied to the nearest bones; a garment
+  skinned, gear held. Each bone is driven by the item's pose (`pose.<bone>`: rig/rigFiles.js `jointsPose`).
+  On a ship (masts among the parts) `standingRigging` adds two shrouds and a stay a mast as lines. **Save rig
+  file** writes it in the Rig's format (GR: `fireSim.rigEvents` v1, `rigFileOfObject`: its skeleton, its
+  joints as the drivers read them, its parts' rig, animations by what it has — sway, wheels, traverse,
+  elevate, steer, brace, cloth, drop), keeps it in this browser (🎬 Rig events opens it, its Skeleton & IK edits
+  it; `rigsOfObject` finds kept files too) and downloads `<name>.rig.json`. **Make group** puts a group of three
+  of it in 👥 Groups (`groupOfRig`: the new kind **Rigged objects**, its members `{ object, rig: 'file#rig',
+  count }`, each placed in its formation's slot as an `imported` object: ai/groups.js `groupVehicles`). The
+  example: public/examples/rigs/palm-tree.rig.json (the palm's: 11 bones) and the **Palm grove** group.
 - **Edit** (objects/meshEdit.js, the operations as plain data): vertices, edges, faces (1 / 2 / 3),
   picked by a click (Shift adds), a box, a loop (Alt+click, a double click); the gizmo (G / R / S,
   X / Y / Z) on what is picked, live, one undo step on release; extrude (E), inset (I), bevel (B: a

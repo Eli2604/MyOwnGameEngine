@@ -576,6 +576,15 @@ a dog's and an animal's coat, groomed with brushes and drawn by tier and distanc
   DogRenderer and AnimalRenderer apply `d.groom` / `a.groom` when it changes (a groom of nothing
   draws the coat as before). The hoofed beasts and the fox (render/beasts.js, skinned, shared per
   species), the apes and monkeys (render/apes.js) keep their coats (the weather only, below).
+- **Species presets** (FEAT-180, PLAN3 GS; sim/groomPresets.js): each species and coat a groom as data,
+  public/examples/grooms/species.groom.json (`fireSim.groomPresets`: 41 presets, the coat's colours at
+  each region's root and tip, its markings as pattern and patCol). The Groom tab on an animal: **Use the
+  preset** (its regions into the groom, to brush over), **Save as species preset** (`keepGroomPreset`, kept
+  in this browser) and **Forget**. AnimalRenderer draws a kept preset on every animal of that species and
+  coat without a groom of its own (`groomPresetOf`: two map lookups an animal a frame, ~30 ns); with none
+  kept the coat shaders draw it as before (the groom's six patterns only come near their markings).
+  `groomPresetsFile` writes the project's presets with the kept ones over them. The Rig workbench's
+  **Apply coat preset** (`speciesGroomPreset`) reads the same data.
 - **The shading** (render/furShade.js, shared): an anisotropic highlight along the strand in two
   lobes (Kajiya-Kay, the second shifted to the root and tinted, as Marschner has it) for each
   directional light, and backlight scatter (the sun through the strands, at their tips).

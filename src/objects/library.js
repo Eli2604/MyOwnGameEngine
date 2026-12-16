@@ -19,7 +19,8 @@ import * as THREE from 'three';
 import { normalizeEntry, newId } from '../models/modelLibrary.js';
 import { computeShape, meshParts, entryMatrix, parseModel } from '../models/meshTools.js';
 import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, triangleCount, vertexCount, PRIMITIVES, CREASE_DEFAULT, defaultRegion, mergeMeshes, cloneMesh } from './design.js';
-import { normalizeLod, simplifyMesh, LOD_RATIOS, LOD_MAX_LEVELS, DEFAULT_LOD_THRESHOLDS } from './lod.js';
+import { normalizeLod, normalizeLodSpec, LOD_METHODS, LOD_MAX_LEVELS, DEFAULT_LOD_THRESHOLDS } from './lod.js';
+import { makeLevelMesh } from './lodMake.js';
 import { normalizePieces, defaultPieces, piecesOf, findPiece, meshOfPiece, normalizePiece, proposePieces, hintForName } from './pieces.js';
 import { physicsTags } from './partPhysics.js';
 import { normalizeLayers, hasLayers, bakedMaps } from './materialLayers.js';
@@ -148,56 +149,129 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
   return store.save(E);
 }
 
+/** An object's mesh moved between the editor's frame and its own file's (an imported mesh's transform; a designed one's is the same). */
+async function fileFrame(store, E, m, { back = false } = {}) {
+  if (isDesigned(E)) return m;
+  const root = await store.model(E.id);
+  if (!root) return m;
+  const M = new THREE.Matrix4().copy(entryMatrix(root, meshParts(root), E.transform).matrix);
+  if (!back) M.invert();
+  const p = new THREE.Vector3();
+  for (let i = 0; i < m.pos.length; i += 3) (p.set(m.pos[i], m.pos[i + 1], m.pos[i + 2]).applyMatrix4(M), (m.pos[i] = p.x), (m.pos[i + 1] = p.y), (m.pos[i + 2] = p.z));
+  return m;
+}
 /**
  * Its mesh in its own file frame (for making LOD files): designed raw; an imported mesh put back before its transform.
  */
 async function rawLodMesh(store, E) {
   const L = await loadDesign(store, E.id);
   if (!L) throw new Error(`${E.name}: its mesh could not be read`);
-  const m = cloneMesh(L.mesh);
-  if (!isDesigned(E)) {
-    const root = await store.model(E.id);
-    if (root) {
-      const inv = new THREE.Matrix4().copy(entryMatrix(root, meshParts(root), E.transform).matrix).invert();
-      const p = new THREE.Vector3();
-      for (let i = 0; i < m.pos.length; i += 3) (p.set(m.pos[i], m.pos[i + 1], m.pos[i + 2]).applyMatrix4(inv), (m.pos[i] = p.x), (m.pos[i + 1] = p.y), (m.pos[i + 2] = p.z));
-    }
-  }
-  return m;
+  return fileFrame(store, E, cloneMesh(L.mesh));
 }
 
 /**
- * Make and keep simpler mesh levels for an object (objects/lod.js): writes lod1.glb, lod2.glb, … into
- * its files, keeps the screen-size thresholds and the levels' data in its entry. Collision, shape,
- * hit zones, pieces, rig and physics are kept as they are. → the saved entry.
+ * Make and keep simpler mesh levels for an object (objects/lod.js, FEAT-199): each level by its recipe (its
+ * method and parameters, the level it is made from, its small pieces dropped, its materials merged:
+ * objects/lodMake.js) written as lod1.glb, lod2.glb, … into its files; the thresholds and the levels' recipes
+ * kept in its entry. A level that is not made by code (hand-made, imported) keeps its file; a locked one too.
+ * levels: the recipes (normalizeLodSpec's; none: the entry's when count is theirs, else count decimated ones);
+ * remake: the full mesh changed (its locked levels kept and marked stale). Collision, shape, hit zones, pieces,
+ * rig and physics are kept as they are. → the saved entry.
  */
-export async function saveLod(store, id, { count = 2, thresholds = null } = {}) {
+export async function saveLod(store, id, { count = null, thresholds = null, levels: specs = null, remake = false } = {}) {
   const E = await store.get(id);
   if (!E) throw new Error('No such object');
-  const mesh = await rawLodMesh(store, E);
-  const n = Math.max(1, Math.min(LOD_MAX_LEVELS, Math.round(count) || 2));
-  const old = normalizeLod(E.lod)?.levels?.map((l) => l.file) ?? [];
+  const was = normalizeLod(E.lod);
+  const n = Math.max(1, Math.min(LOD_MAX_LEVELS, Math.round(specs ? specs.length : count ?? was?.levels.length ?? 2) || 2));
+  const ownRecipes = !specs && was && (count == null || count === was.levels.length);
+  const recipes = Array.from({ length: n }, (_, k) => normalizeLodSpec(specs?.[k] ?? (ownRecipes ? was.levels[k] : {}), k));
+  const have = new Set((await store.files(id)).map((f) => f.name));
+  const meshes = [await rawLodMesh(store, E)];
+  const levelMesh = async (k) => meshes[k] ?? (meshes[k] = await loadLodMesh(store, E, k));
   const put = [];
   const levels = [];
-  // (each level from the one before: the collapses cost what is left to collapse)
-  let prev = mesh;
   for (let i = 0; i < n; i++) {
-    const m = (prev = simplifyMesh(prev, LOD_RATIOS[i] / (i ? LOD_RATIOS[i - 1] : 1)));
+    const R = recipes[i];
     const file = `lod${i + 1}.glb`;
+    const old = was?.levels[i];
+    // (kept: not made by code, or locked, and its file there)
+    if ((R.locked || !LOD_METHODS[R.method].made) && old?.file === file && have.has(file)) {
+      levels.push({ ...old, ...R, ...(remake || old.stale ? { stale: true } : {}) });
+      continue;
+    }
+    if (!LOD_METHODS[R.method].made) throw new Error(`LOD ${i + 1} is ${R.method}: give it its mesh (edit it, or import a file)`);
+    const m = (meshes[i + 1] = await makeLevelMesh(await levelMesh(Math.min(R.from, i)), R));
     const data = writeGlb(m, { name: `${E.name} LOD ${i + 1}`, crease: creaseOf(E) });
     put.push({ name: file, data });
-    levels.push({ file, triangles: triangleCount(m), vertices: vertexCount(m) });
+    levels.push({ file, triangles: triangleCount(m), vertices: vertexCount(m), ...R });
   }
   const lod = normalizeLod({ thresholds: thresholds ?? E.lod?.thresholds ?? DEFAULT_LOD_THRESHOLDS, levels });
   const lodNames = new Set(levels.map((l) => l.file));
+  const kept = new Set(levels.filter((l) => !put.some((f) => f.name === l.file)).map((l) => l.file));
   const files = [
-    ...E.files.filter((f) => !old.includes(f.name) && !/^lod\d+\.glb$/i.test(f.name) && !lodNames.has(f.name)),
+    ...E.files.filter((f) => (!/^lod\d+\.glb$/i.test(f.name) && !lodNames.has(f.name)) || kept.has(f.name)),
     ...put.map((f) => ({ name: f.name, type: 'model/gltf-binary', size: f.data.length })),
   ];
-  for (const name of old) if (!lodNames.has(name)) await store.db.del('files', `${id}/${name}`);
+  for (const f of E.files) if (/^lod\d+\.glb$/i.test(f.name) && !lodNames.has(f.name)) await store.db.del('files', `${id}/${f.name}`);
   // (old files kept as they are: only the LOD files are written)
   await store.putFiles(id, put);
   return store.save({ ...E, files, lod, rev: (E.rev ?? 0) + 1 });
+}
+/** The full mesh changed: its unlocked levels made again by their recipes, the locked ones marked stale. → the entry (none: as it was). */
+export async function remakeLod(store, id) {
+  const E = await store.get(id);
+  if (!normalizeLod(E?.lod)) return E ?? null;
+  return saveLod(store, id, { remake: true });
+}
+/**
+ * A level's mesh given by hand (edited in the Objects editor: the editor's frame) or an imported file's:
+ * written as its file, its method 'hand' (or 'import'), locked, not stale. level: 1, 2, … (one more than it has:
+ * added). → the saved entry.
+ */
+export async function saveLevelMesh(store, id, level, mesh, { method = 'hand', entry = null, frame = 'editor' } = {}) {
+  const E = entry ?? (await store.get(id));
+  if (!E) throw new Error('No such object');
+  const L = normalizeLod(E.lod) ?? { thresholds: [], levels: [] };
+  const k = Math.max(1, Math.min(L.levels.length + 1, LOD_MAX_LEVELS, Math.round(level)));
+  const m = frame === 'file' ? cloneMesh(mesh) : await fileFrame(store, E, cloneMesh(mesh));
+  const file = `lod${k}.glb`;
+  const data = writeGlb(m, { name: `${E.name} LOD ${k}`, crease: creaseOf(E) });
+  await store.putFiles(id, [{ name: file, data }]);
+  const levels = L.levels.slice();
+  levels[k - 1] = { ...(levels[k - 1] ?? {}), file, triangles: triangleCount(m), vertices: vertexCount(m), method: method === 'import' ? 'import' : 'hand', locked: true, stale: false, from: k - 1 };
+  const lod = normalizeLod({ thresholds: L.thresholds, levels });
+  const files = [...E.files.filter((f) => f.name !== file), { name: file, type: 'model/gltf-binary', size: data.length }];
+  return store.save({ ...E, files, lod, rev: (E.rev ?? 0) + 1 });
+}
+/**
+ * A level from 3D files (a .glb, or a .gltf with its .bin, an .obj, …: models/meshTools.js parseModel), in the
+ * object's own file frame (as its main file is): written as the level's file, its method 'import', locked. → the entry.
+ */
+export async function importLevelFile(store, id, level, files) {
+  const root = await parseModel(files);
+  const m = weldExact(fromObject3D(root));
+  if (!m?.idx?.length) throw new Error('No mesh in the file');
+  // (its texture coordinates as a level's file reads: loadLodMesh)
+  if (m.uv) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
+  return saveLevelMesh(store, id, level, m, { method: 'import', frame: 'file' });
+}
+/** A level's recipe changed (its method, parameters, lock, what it drops): made again when it is made by code. → the entry. */
+export async function setLevelRecipe(store, id, level, patch = {}) {
+  const E = await store.get(id);
+  const L = normalizeLod(E?.lod);
+  if (!L?.levels[level - 1]) throw new Error(`No LOD ${level}`);
+  const specs = L.levels.map((l, k) => (k === level - 1 ? { ...l, ...patch, ...(patch.method && patch.method !== l.method ? { params: patch.params ?? {} } : {}) } : l));
+  const R = normalizeLodSpec(specs[level - 1], level - 1);
+  // (only the lock changed: the file stays as it is)
+  if (Object.keys(patch).every((k) => k === 'locked') || !LOD_METHODS[R.method].made) {
+    const lod = normalizeLod({ thresholds: L.thresholds, levels: specs.map((s, k) => (k === level - 1 ? { ...s, ...R, stale: R.locked ? s.stale : false } : s)) });
+    return store.save({ ...E, lod, rev: (E.rev ?? 0) + 1 });
+  }
+  // (made again: this one unlocked for the making, then its lock as asked; the others as they are)
+  const made = await saveLod(store, id, { levels: specs.map((s, k) => (k === level - 1 ? { ...s, locked: false } : { ...s, locked: true })) });
+  const back = normalizeLod(made.lod);
+  back.levels = back.levels.map((l, k) => ({ ...l, locked: k === level - 1 ? R.locked : L.levels[k].locked, ...(k !== level - 1 && L.levels[k].stale ? { stale: true } : {}), ...(k === level - 1 ? { stale: false } : {}) }));
+  return store.save({ ...made, lod: normalizeLod(back) });
 }
 
 /** Remove an object's simpler mesh levels and their files. → the saved entry. */

@@ -10,6 +10,8 @@
  *
  *   node scripts/codeObjects.mjs          write them and update the index
  *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it
+ *
+ * Their levels of detail (FEAT-199): objects/exampleLevels.js, made by their recipes (lod1.glb, … beside object.glb).
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -27,6 +29,13 @@ const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
 
 const store = new ModelStore();
 const made = await exampleObjects(store);
+// (their levels of detail, defined up front: objects/exampleLevels.js, made by their recipes, FEAT-199)
+const { saveLod } = await import('../src/objects/library.js');
+const { exampleLevelsOf } = await import('../src/objects/exampleLevels.js');
+for (const x of made) {
+  const L = exampleLevelsOf(x.id);
+  if (L) x.entry = await saveLod(store, x.id, { levels: L.levels, thresholds: L.thresholds });
+}
 // (every example object belongs in the project library as a file: the code-built ones, the kit
 // (armour, garments, headgear, shields, weapons, tools) and the movie's kraken and frigates)
 const want = new Set(made.map((x) => x.id));
@@ -49,13 +58,20 @@ for (const { id, entry } of made.filter((x) => want.has(x.id))) {
   // (the entry saved by writeObject has its savedAt and files' sizes; compare what the code makes)
   const { savedAt, ...body } = prev ?? {};
   const changed = body.id !== entry.id || body.rev !== entry.rev || body.rig?.kind !== entry.rig?.kind || body.physics?.environment !== entry.physics?.environment || body.hitZones?.length !== entry.hitZones?.length || body.pieces?.length !== entry.pieces?.length || !prevGlb || !Buffer.from(main).equals(prevGlb);
+  // (its levels' files the same as their recipes make them)
+  let lodSame = JSON.stringify(body.lod ?? null) === JSON.stringify(entry.lod ?? null);
+  for (const f of files.filter((q) => /^lod\d+\.glb$/i.test(q.name))) {
+    const had = await readFile(base(id, f.name)).catch(() => null);
+    if (!had || !Buffer.from(f.data).equals(had)) lodSame = false;
+  }
+  if (!changed && !lodSame) differ++;
   if (changed) differ++;
   if (checkOnly) {
     if (!index.items.some((x) => x.id === id)) differ++;
     continue;
   }
   // (one the same as the code makes it, its entry the same too: left as written, its savedAt kept)
-  if (!changed && JSON.stringify(body) === JSON.stringify(JSON.parse(JSON.stringify(entry))) && index.items.some((x) => x.id === id)) continue;
+  if (!changed && lodSame && JSON.stringify(body) === JSON.stringify(JSON.parse(JSON.stringify(entry))) && index.items.some((x) => x.id === id)) continue;
   const dir = base(id);
   await mkdir(dir, { recursive: true });
   const written = [];

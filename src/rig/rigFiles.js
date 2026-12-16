@@ -44,6 +44,7 @@ import HORSE from '../../public/examples/rigs/horse.rig.json' with { type: 'json
 import NINJA from '../../public/examples/rigs/ninja.rig.json' with { type: 'json' };
 import HEALTH from '../../public/examples/rigs/health-crate.rig.json' with { type: 'json' };
 import POWER from '../../public/examples/rigs/power-up.rig.json' with { type: 'json' };
+import PALM from '../../public/examples/rigs/palm-tree.rig.json' with { type: 'json' };
 
 export const RIG_FILE_KIND = 'fireSim.rigEvents';
 export const RIG_FILE_VERSION = 1;
@@ -72,6 +73,8 @@ export const BUILTIN_RIG_FILES = {
   ninja: NINJA,
   'health-crate': HEALTH,
   'power-up': POWER,
+  // (FEAT-181: an object prepared for rigging from its parts in the 📦 Objects editor, objects/rigPrep.js)
+  'palm-tree': PALM,
 };
 export const RIG_FILE_NAMES = Object.keys(BUILTIN_RIG_FILES);
 
@@ -197,7 +200,8 @@ export const actField = (acts = [], field) => Object.fromEntries(acts.filter((a)
 /** Every rig of every file (built-in or kept) attached to library object id: [{ file, id, rig }]. */
 export function rigsOfObject(objectId) {
   const out = [];
-  for (const name of RIG_FILE_NAMES) {
+  // (the built-in files, and those made and kept in this browser: an object rigged in the Objects editor)
+  for (const name of new Set([...RIG_FILE_NAMES, ...keptRigFileNames()])) {
     const f = rigFile(name);
     for (const [id, r] of Object.entries(f?.rigs ?? {})) if (r.object === objectId) out.push({ file: name, id, rig: r });
   }

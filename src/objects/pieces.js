@@ -14,7 +14,7 @@
  * generated model can be proposed a split from its regions' names, materials and shape
  * (proposePieces: cloth, beard, eyes, knife, …). Pure functions: no three.js, no DOM.
  */
-import { roleOfName, normalizePhys, ROLE_DEFAULTS } from './partPhysics.js';
+import { roleOfName, normalizePhys, ROLE_DEFAULTS, PART_USE_KEYS } from './partPhysics.js';
 import { normalizeLight } from '../rig/pieceLights.js';
 // (local copies: this module stays free of three.js and of the design module's imports)
 const defaultRegion = (k = 0) => ({ name: k ? `Region ${k + 1}` : 'Body', color: ['#b8a58a', '#8a9db8', '#a8b88a', '#b88a8a', '#8ab8b0', '#b8b08a'][k % 6], material: 'wood' });
@@ -70,8 +70,19 @@ export function normalizePiece(p = {}, k = 0) {
     ...(p.material ? { material: String(p.material) } : {}),
     ...(phys ? { phys } : {}),
     ...(p.light && typeof p.light === 'object' ? { light: normalizeLight(p.light) } : {}),
+    ...(normalizePieceRig(p.rig) ? { rig: normalizePieceRig(p.rig) } : {}),
     tags: tagList(p.tags),
   };
+}
+
+/**
+ * What a piece is for its rig (FEAT-181, objects/rigPrep.js): { use (partPhysics.js PART_USES), axis
+ * ('x' | 'y' | 'z': a pivot's own, else from its shape), pin ('top' | 'bottom' | 'front' | 'back': where a
+ * cloth is held) } or null (from its role and name).
+ */
+export function normalizePieceRig(r) {
+  if (!r || typeof r !== 'object' || !PART_USE_KEYS.includes(r.use)) return null;
+  return { use: r.use, ...(['x', 'y', 'z'].includes(r.axis) ? { axis: r.axis } : {}), ...(['top', 'bottom', 'front', 'back'].includes(r.pin) ? { pin: r.pin } : {}) };
 }
 
 /** Pieces as the entry keeps them (region/face numbers checked by the caller where known). */

@@ -29,7 +29,7 @@
  * raid's; PLAN3 DO) is the file's own: export keeps it as the file has it, and the code only plays it.
  * The category of each is the showcase's section its card is in (showcase.html), its order theirs.
  *
- * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, objects/, rigs/ — hand-written,
+ * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, objects/, grooms/ and rigs/ — hand-written: sim/groomPresets.js,
  * rig/rigEvents.js —, stories/) and its README.md: `check` says of anything else that it is not an example.
  */
 import { mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises';
@@ -174,7 +174,7 @@ export async function libraryExamples() {
   const { itemExamples } = await imp('src/editor/libraryExamples.js');
   return itemExamples();
 }
-const KIND_DIRS = ['agents', 'groups', 'objects', 'rigs', 'stories'];
+const KIND_DIRS = ['agents', 'groups', 'grooms', 'objects', 'rigs', 'stories'];
 
 async function exportAll(ids) {
   const { projects, index } = await exampleProjects();

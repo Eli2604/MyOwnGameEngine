@@ -661,7 +661,7 @@ export function itemSummary(kind, it) {
 /** Its category in the Open dialog: an agent's kind, a group's heading, an object's source, a story's place. */
 export function itemCategory(kind, it) {
   if (kind === 'agent') return { human: 'Humans', dog: 'Dogs', animal: 'Animals', vehicle: 'Vehicles' }[it.kind] ?? 'Agents';
-  if (kind === 'group') return { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops' }[GROUP_KINDS[it.kind]?.cat] ?? 'Groups';
+  if (kind === 'group') return { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops', things: 'Rigged objects' }[GROUP_KINDS[it.kind]?.cat] ?? 'Groups';
   if (kind === 'object') return it.category ?? ({ designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos' }[it.source] ?? 'Imported files');
   if (kind === 'story') return 'Storylines';
   return 'Other';

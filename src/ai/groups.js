@@ -53,9 +53,11 @@ export const GROUP_KINDS = {
   // the historic formations (ai/formations.js, sim/formations.js: PLAN3 EM): a body of foot, a troop of horse
   cohort: { label: 'Cohort (foot in close order)', icon: '🛡', cat: 'units', formation: 'testudo', behaviour: 'drill', members: 'agents' },
   horse: { label: 'Horse (a troop of riders)', icon: '🐎', cat: 'units', formation: 'cantabrian', behaviour: 'drill', members: 'agents' },
+  // rigged objects of the 📦 library (FEAT-181: a grove of palms, a platoon of tanks, a squadron of ships), each with its rig file
+  objects: { label: 'Rigged objects (a grove, a platoon, a squadron)', icon: '📦', cat: 'things', formation: 'line', behaviour: 'hold', members: 'objects' },
 };
 /** The picker's headings, in its order. */
-export const GROUP_CATS = { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops' };
+export const GROUP_CATS = { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops', things: 'Rigged objects' };
 export const SIDES = { friend: { label: 'Friend (on your side)', side: 'blue' }, enemy: { label: 'Enemy', side: 'red' }, neutral: { label: 'Neutral (nobody’s)', side: 'neutral' } };
 export const UNITS = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'];
 
@@ -239,6 +241,8 @@ function normalizeMember(m) {
   if (!m || typeof m !== 'object') return null;
   if (typeof m.agent === 'string' && m.agent) return { agent: m.agent.slice(0, 40), count: Math.round(clamp(m.count, 1, 24, 1)), ...(m.agentDef ? { agentDef: normalizeAgent(m.agentDef) } : {}) };
   if (GROUP_SPECIES[m.species]) return { species: m.species, count: Math.round(clamp(m.count, 1, 200, 1)) };
+  // (a 📦 library object, rigged: its id, its rig file 'file' or 'file#rig' (rig/rigFiles.js), its name to show)
+  if (typeof m.object === 'string' && m.object) return { object: m.object.slice(0, 80), count: Math.round(clamp(m.count, 1, 200, 1)), ...(typeof m.rig === 'string' && m.rig ? { rig: m.rig.slice(0, 80) } : {}), ...(m.label ? { label: String(m.label).slice(0, 60) } : {}) };
   return null;
 }
 function normalizeRoute(R) {
@@ -323,7 +327,7 @@ export function normalizeGroup(g = {}) {
     side: SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
     unit: UNITS.includes(g?.unit) ? g.unit : 'Alpha',
     members: (Array.isArray(g?.members) ? g.members : []).map(normalizeMember).filter(Boolean),
-    formation: { shape, spacing: clamp(F.spacing, 0.3, 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0), ...(slots.length ? { slots } : {}) },
+    formation: { shape, spacing: clamp(F.spacing, 0.3, kind === 'objects' ? 200 : 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0), ...(slots.length ? { slots } : {}) },
     behaviour: beh,
     home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}) },
   };
@@ -339,6 +343,8 @@ export function memberList(g, lib = []) {
       const a = normalizeAgent(A);
       const as = a.kind === 'human' ? 'man' : a.kind;
       for (let k = 0; k < m.count; k++) out.push({ as, agent: a, ...(a.kind === 'animal' ? { ref: a.animal.species } : a.kind === 'dog' ? { ref: a.dog.breed } : {}) });
+    } else if (m.object) {
+      for (let k = 0; k < m.count; k++) out.push({ as: 'object', object: m.object, ...(m.rig ? { rig: m.rig } : {}), label: m.label ?? m.object });
     } else {
       const S = GROUP_SPECIES[m.species];
       for (let k = 0; k < m.count; k++) out.push({ as: S.as, species: m.species, ref: S.ref, ...(S.flies ? { flies: true } : {}) });
@@ -490,7 +496,10 @@ export function groupVehicles(g, lib = []) {
   const vs = memberList(G, lib).filter((m) => m.as === 'vehicle').map((m) => ({ type: m.agent.vehicle.type, params: VEHICLE_TYPES[m.agent.vehicle.type]?.paint ? { bodyColor: m.agent.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[G.behaviour.vehicle];
   if (V) vs.unshift(V);
-  return vs.map((v, k) => ({ type: v.type, params: { ...v.params, side, ...(v.type === 'motorcycle' ? {} : { crewBoard: 'walk in' }) }, x: 5 + k * 5, z: -4, y: 'auto' }));
+  const out = vs.map((v, k) => ({ type: v.type, params: { ...v.params, side, ...(v.type === 'motorcycle' ? {} : { crewBoard: 'walk in' }) }, x: 5 + k * 5, z: -4, y: 'auto' }));
+  // (its rigged objects of the 📦 library: each placed in its formation's slot, as + Add › From 📦 Objects places one)
+  for (const m of placeMembers(G, lib)) if (m.as === 'object') out.push({ type: 'imported', params: { id: m.object, ...(m.rig ? { rig: m.rig } : {}) }, x: m.slot[0], z: m.slot[2], y: 'auto' });
+  return out;
 }
 export function groupObject(g, lib = [], o = {}) {
   const kids = groupVehicles(g, lib);
@@ -518,6 +527,8 @@ export const GROUP_PRESETS = [
   { id: 'preset-pikes', name: 'Pike square', kind: 'cohort', side: 'enemy', unit: 'Echo', notes: 'Pikemen in a square, the outer ranks’ points levelled on every side: horses refuse them.', members: [{ agent: 'Pikeman', count: 24 }], formation: { shape: 'pikeSquare', spacing: 1 }, behaviour: { mode: 'drill', drill: { order: 'halt', then: 'halt', after: 0 }, threat: [0, -40] }, home: { r: 30 } },
   { id: 'preset-horsearchers', name: 'Horse archers', kind: 'horse', side: 'enemy', unit: 'Delta', notes: 'Eight horse archers of the steppe riding their loop round the threat, each shooting as he passes.', members: [{ agent: 'Horse archer', count: 8 }], formation: { shape: 'cantabrian', spacing: 7 }, behaviour: { mode: 'drill', drill: { order: 'form', then: 'advance', after: 1 }, threat: [0, -50] }, home: { r: 80 } },
   { id: 'preset-apes', name: 'Gorilla troop', kind: 'troop', side: 'neutral', notes: 'A silverback, his females and the young, feeding and following him.', members: [{ species: 'gorilla', count: 7 }], formation: { shape: 'herd', spacing: 2.5 }, behaviour: { mode: 'follow', follow: true, graze: { moveOn: 40, speed: 0.3 } }, home: { r: 20 } },
+  // rigged objects (FEAT-181: an object, a rigged item, a group): the project's TRELLIS palm with its rig file
+  { id: 'preset-palm-grove', name: 'Palm grove', kind: 'objects', side: 'neutral', notes: 'Five palms: the project library’s palm (a photo made 3D by TRELLIS), split in the Objects editor into its trunk and fronds and rigged (palm-tree.rig.json: its trunk a chain that sways, its fronds fluttering from its top).', members: [{ object: 'palm-tree-kjkfv9', rig: 'palm-tree#palmTree', label: 'Palm tree', count: 5 }], formation: { shape: 'herd', spacing: 1.6 }, behaviour: { mode: 'hold' }, home: { r: 8 } },
 ];
 
 /* ================= the library (as the agents': ai/agents.js) ================= */
