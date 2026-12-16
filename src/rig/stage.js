@@ -649,6 +649,13 @@ export function mountRig(root, opts = {}) {
           envState: () => bench?.envState(),
           rigOf: (id) => getEntry(id)?.rig ?? getEntry(`example-${id}`)?.rig ?? null,
           ownPane: (sec) => ownPaneFor(sec),
+          // (an act of the item's rig file played on the stage: the dragon's, the phoenix's, the helicopter's)
+          onAct: (id) => {
+            const R = [dragonRig, phoenixRig, heliRig].find((r) => r?.active);
+            if (!R) return false;
+            R.stage.play(id);
+            return true;
+          },
         });
         benchKey = null;
         if (qs.get('rigDebug')) globalThis.__rigBench = () => bench;
@@ -4568,6 +4575,8 @@ export function mountRig(root, opts = {}) {
         syncBench();
       }
       bench?.update(frozen ? 0 : dt);
+      // (the workbench's animation transport on with the stage: FEAT-171)
+      if (!frozen && globalThis.__rigWorkbenchPanel?.transport?.playing) globalThis.__rigWorkbenchPanel.tickTransport(dt);
     }
     if (A) trSkeleton();
     controls.update();

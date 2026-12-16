@@ -6,7 +6,13 @@
  * zones, view, environment and the species groom are saved per item in this browser
  * (fireSim.rigWorkbench); the assistant edits the same stores.
  *
- * mountRigWorkbenchPanel({ host, storage, onView }) → panel API
+ * The item's rig file (rig/rigFiles.js: public/examples/rigs/<name>.rig.json, attached to its 📦 object) is
+ * opened and saved from the Animations section (Load from the rig file, Save the rig file: kept in this browser and
+ * downloaded); its acts are played from there, and an animation has its transport (play, scrub, speed, loop:
+ * FEAT-171, one animation pane for every kind). Skeleton & IK edits the bones and IK chains (FEAT-175,
+ * rig/rigSkeleton.js), saved on the rig and, with the file, as its joints (FEAT-176).
+ *
+ * mountRigWorkbenchPanel({ host, storage, onView, onAct, onPlay }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
@@ -19,6 +25,8 @@ import {
   RIG_TRIGGERS, loadRigEvents, saveRigEvents, normalizeRigDef, addRigAnimation, removeRigAnimation,
   addRigEvent, removeRigEvent, updateRigEvent, dueRigEvents,
 } from './rigEvents.js';
+import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
+import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -134,6 +142,131 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (!RIG_SECTIONS.some((x) => x.id === s)) return;
       this.section = s;
       this.render();
+    },
+    /* ---------- the item's rig file (rig/rigFiles.js) ---------- */
+    /** { file, id, rig } of the item on the bench, or null (an item without a rig file: saved in this browser only). */
+    fileOf() {
+      return rigFileOfItem(this.id);
+    },
+    /** The rig file's animations, events, zones and joints into the item (what it plays from the file). */
+    loadFromFile() {
+      const F = this.fileOf();
+      if (!F) return this.fail(`“${this.id}” has no rig file.`);
+      const r = F.rig;
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}) });
+      this.saveRig();
+      this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
+      this.render();
+      return this.rigs[this.id];
+    },
+    /**
+     * The item's changes saved into its rig file: kept in this browser (its driver reads it from the next load)
+     * and handed over as <file>.rig.json. → the file.
+     */
+    async saveToFile({ download = true } = {}) {
+      const F = this.fileOf();
+      if (!F) return this.fail(`“${this.id}” has no rig file.`);
+      const D = this.curRig();
+      const file = withRigEdits(rigFile(F.file), { [F.id]: D });
+      const kept = keepRigFile(F.file, file, storage);
+      if (download) {
+        try {
+          const { saveFile } = await import('../ui/saveFile.js');
+          await saveFile(new Blob([rigFileText(file)], { type: 'application/json' }), `${F.file}${RIG_FILE_EXT}`);
+        } catch (e) {
+          console.warn('[rig] the rig file not downloaded', e);
+        }
+      }
+      this.status = `Saved ${F.file}${RIG_FILE_EXT}${kept ? ' (kept in this browser: played from the next load)' : ''}.`;
+      this.render();
+      return file;
+    },
+    /** Its acts (the rig file's: the dragon's, the phoenix's, the helicopter's), played on the stage. */
+    acts() {
+      return this.fileOf()?.rig?.acts ?? [];
+    },
+    playAct(id) {
+      const name = actLabels(this.acts())[id];
+      if (!name) return this.fail(`No act “${id}”.`);
+      const r = o.onAct?.(id, this.id);
+      this.status = `▶ ${name}${r === false ? ' (not on the stage)' : ''}.`;
+      this.render();
+      return name;
+    },
+    /* ---------- the transport of an animation (FEAT-171): play, stop, scrub, speed, loop ---------- */
+    transport: { anim: null, t: 0, playing: false, speed: 1, loop: false },
+    setTransport(patch = {}) {
+      const T = (this.transport = { ...this.transport, ...patch });
+      const a = this.curRig().animations.find((x) => x.id === T.anim) ?? null;
+      if (a) T.t = Math.max(0, Math.min(a.length, +T.t || 0));
+      o.onPlay?.(a, T, this.id);
+      this.render();
+      return T;
+    },
+    playAnimation(id) {
+      const a = this.curRig().animations.find((x) => x.id === id || x.name === id);
+      if (!a) return this.fail(`No animation “${id}”.`);
+      return this.setTransport({ anim: a.id, t: 0, playing: true, speed: a.speed ?? 1, loop: !!a.loop });
+    },
+    stopAnimation() {
+      return this.setTransport({ playing: false });
+    },
+    /** On by dt (the stage's frame): the playing animation's time, looped or stopped at its end. */
+    tickTransport(dt) {
+      const T = this.transport;
+      if (!T.playing) return T;
+      const a = this.curRig().animations.find((x) => x.id === T.anim);
+      if (!a) return T;
+      T.t += dt * T.speed;
+      if (T.t >= a.length) {
+        if (T.loop) T.t %= a.length;
+        else (T.t = a.length), (T.playing = false);
+      }
+      o.onPlay?.(a, T, this.id);
+      return T;
+    },
+    /* ---------- skeleton & IK (FEAT-175; FEAT-176: a rig file's joints) ---------- */
+    /** The item's skeleton: the one edited here, else its rig file's joints, else its 📦 entry's pivots. */
+    skeleton() {
+      const D = this.curRig();
+      if (D.skeleton) return normalizeSkeleton(D.skeleton);
+      const J = D.joints ?? this.fileOf()?.rig?.joints;
+      if (J) return skeletonFromJoints(J);
+      return skeletonFromPivots(o.rigOf?.(this.id));
+    },
+    editSkeleton(fn, what = 'Skeleton changed') {
+      try {
+        const S = fn(this.skeleton());
+        const J = this.curRig().joints ?? this.fileOf()?.rig?.joints;
+        this.rigs[this.id] = { ...this.curRig(), skeleton: S, ...(J ? { joints: jointsFromSkeleton(S, J) } : {}) };
+        this.saveRig();
+        o.onSkeleton?.(S, this.id);
+        this.status = `${what}: ${S.bones.length} bones, ${S.ik.length} IK chains.`;
+      } catch (e) {
+        this.status = `Error: ${e?.message ?? e}`;
+      }
+      this.render();
+      return this.skeleton();
+    },
+    addBone(b = {}) {
+      return this.editSkeleton((S) => addBone(S, b), 'Bone added');
+    },
+    updateBone(name, patch) {
+      return this.editSkeleton((S) => updateBone(S, name, patch), `Bone “${name}” changed`);
+    },
+    removeBone(name) {
+      return this.editSkeleton((S) => removeBone(S, name), `Bone “${name}” deleted`);
+    },
+    setIK(c) {
+      return this.editSkeleton((S) => setIK(S, c), `IK chain to “${c?.end}” set`);
+    },
+    removeIK(id) {
+      return this.editSkeleton((S) => removeIK(S, id), `IK chain “${id}” removed`);
+    },
+    fail(e) {
+      this.status = `Error: ${e?.message ?? e}`;
+      this.render();
+      return null;
     },
     // animations
     addAnimation(def = {}) {
@@ -339,12 +472,38 @@ export function mountRigWorkbenchPanel(o = {}) {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Animations'), el('button', { onclick: () => this.addAnimation({}) }, '＋ Animation')));
         if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No animations yet.'));
         for (const a of D.animations) {
-          B.append(el('div', { class: 'wbRow' },
+          B.append(el('div', { class: 'wbRow', 'data-anim': a.id },
+            el('button', { title: 'Play it (the transport below)', onclick: () => this.playAnimation(a.id) }, '▶'),
             el('span', { class: 'wbSmall' }, 'name'), el('input', { type: 'text', value: a.name, onchange: (e) => { const next = { ...a, name: e.target.value }; const D2 = { ...D, animations: D.animations.map((x) => (x.id === a.id ? { ...x, name: next.name } : x)) }; this.rigs[this.id] = normalizeRigDef(D2); this.saveRig(); this.render(); } }),
             el('span', { class: 'wbSmall' }, 'target'), el('input', { type: 'text', value: a.target, onchange: (e) => { this.rigs[this.id] = normalizeRigDef({ ...D, animations: D.animations.map((x) => (x.id === a.id ? { ...x, target: e.target.value } : x)) }); this.saveRig(); this.render(); } }),
             el('span', { class: 'wbSmall' }, 'clip'), el('input', { type: 'text', value: a.clip, onchange: (e) => { this.rigs[this.id] = normalizeRigDef({ ...D, animations: D.animations.map((x) => (x.id === a.id ? { ...x, clip: e.target.value } : x)) }); this.saveRig(); this.render(); } }),
             el('button', { title: 'Remove', onclick: () => this.removeAnimation(a.id) }, '✕')));
         }
+        // (the transport: play, stop, scrub, speed, loop of the animation chosen)
+        const T = this.transport, ta = D.animations.find((x) => x.id === T.anim);
+        if (ta) {
+          B.append(el('div', { class: 'wbRow', 'data-id': 'wbTransport' },
+            el('strong', {}, ta.name),
+            el('button', { onclick: () => (T.playing ? this.stopAnimation() : this.setTransport({ playing: true })) }, T.playing ? '■ Stop' : '▶ Play'),
+            el('input', { type: 'range', min: 0, max: ta.length, step: 0.01, value: T.t, title: 'Scrub (s)', oninput: (e) => this.setTransport({ t: +e.target.value, playing: false }) }),
+            el('span', { class: 'wbSmall' }, `${(+T.t).toFixed(2)} / ${ta.length} s`),
+            el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: T.speed, onchange: (e) => this.setTransport({ speed: +e.target.value || 1 }) }),
+            el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: T.loop, onchange: (e) => this.setTransport({ loop: e.target.checked }) }), ' loop')));
+        }
+        // (its acts, the rig file's: played on the stage)
+        const acts = this.acts();
+        if (acts.length) {
+          const row = el('div', { class: 'wbRow', 'data-id': 'wbActs' }, el('span', { class: 'wbSmall' }, 'Acts'));
+          for (const a of acts) row.append(el('button', { 'data-act': a.id, onclick: () => this.playAct(a.id) }, a.name));
+          B.append(row);
+        }
+        // (the rig file it is in)
+        const F = this.fileOf();
+        B.append(el('div', { class: 'wbRow', 'data-id': 'wbRigFile' },
+          el('span', { class: 'wbSmall' }, 'Rig file'),
+          el('span', {}, F ? `${F.file}${RIG_FILE_EXT} · ${F.id}${F.rig.object ? ` · 📦 ${F.rig.object}` : ''}` : 'none (kept in this browser)'),
+          F ? el('button', { title: 'Its animations, events, zones and joints from the rig file', onclick: () => this.loadFromFile() }, '📂 Load from the file') : '',
+          F ? el('button', { title: 'Save the changes into the rig file: kept in this browser (played from the next load) and downloaded', onclick: () => this.saveToFile() }, '💾 Save the rig file') : ''));
       } else if (sec === 'events') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Events'), el('button', { onclick: () => this.addEvent({}) }, '＋ Event')));
         if (!D.events.length) B.append(el('p', { class: 'wbSmall' }, 'No events yet.'));
@@ -417,14 +576,33 @@ export function mountRigWorkbenchPanel(o = {}) {
       } else if (sec === 'skeleton') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Skeleton & IK')));
         const rig = o.rigOf?.(this.id);
-        if (rig?.kind === 'pivots') {
-          const sk = pivotSkeleton(rig);
-          B.append(el('p', { class: 'wbSmall' }, `${sk.bones.length} bones, ${sk.ik.length} IK targets.`));
-          for (const b of sk.bones) B.append(el('div', { class: 'wbRow' }, el('span', {}, b.name), el('span', { class: 'wbSmall' }, b.parent ? `parent ${b.parent}` : 'root'), b.role ? el('span', { class: 'wbSmall' }, b.role) : ''));
-          for (const c of pivotClips(rig)) B.append(el('div', { class: 'wbRow' }, el('span', {}, c.label), el('span', { class: 'wbSmall' }, `${c.keys.map((k) => k.pivot).join(', ')} · ${c.loop ? 'loop' : 'once'}`)));
-        } else {
-          B.append(el('p', { class: 'wbSmall' }, 'Bones and IK: a parts rig (a car, a tank, a ship, a door) gets one bone per pivot with its IK target, limits and clips (wheel spin and steer, turret traverse, gun elevation, rudder, hinge). Other kinds show their skeleton in View › Skeleton.'));
+        // (FEAT-175: its bones and IK chains, made or adapted here: the edited skeleton, else the rig file's joints, else the entry's pivots)
+        const S = this.skeleton();
+        const names = S.bones.map((b) => b.name);
+        B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, `${S.bones.length} bones, ${S.ik.length} IK chains`),
+          el('button', { title: 'Add a bone (under the first one)', onclick: () => this.addBone({ parent: names[0] ?? null }) }, '＋ Bone')));
+        for (const b of S.bones) {
+          B.append(el('div', { class: 'wbRow', 'data-bone': b.name },
+            el('input', { type: 'text', value: b.name, title: 'Its name', style: 'width:90px', onchange: (e) => this.updateBone(b.name, { name: e.target.value }) }),
+            el('select', { title: 'Its parent', onchange: (e) => this.updateBone(b.name, { parent: e.target.value || null }) },
+              el('option', { value: '', selected: !b.parent }, '(root)'), ...names.filter((n) => n !== b.name).map((n) => el('option', { value: n, selected: n === b.parent }, n))),
+            el('select', { title: 'It turns (hinge) or runs (slide)', onchange: (e) => this.updateBone(b.name, { type: e.target.value }) }, ...['hinge', 'slide'].map((t) => el('option', { value: t, selected: t === b.type }, t))),
+            el('select', { title: 'About / along which axis', onchange: (e) => this.updateBone(b.name, { axis: e.target.value }) }, ...['x', 'y', 'z'].map((t) => el('option', { value: t, selected: t === b.axis }, t))),
+            ...[0, 1, 2].map((k) => el('input', { type: 'number', step: 0.01, value: b.pivot[k], title: `Pivot ${'xyz'[k]} (m, in its parent's frame)`, onchange: (e) => this.updateBone(b.name, { pivot: b.pivot.map((v, i) => (i === k ? +e.target.value : v)) }) })),
+            el('input', { type: 'number', step: 0.01, value: b.min ?? '', title: 'Its lower limit (rad or m)', onchange: (e) => this.updateBone(b.name, { min: e.target.value === '' ? undefined : +e.target.value }) }),
+            el('input', { type: 'number', step: 0.01, value: b.max ?? '', title: 'Its upper limit', onchange: (e) => this.updateBone(b.name, { max: e.target.value === '' ? undefined : +e.target.value }) }),
+            b.drive ? el('span', { class: 'wbSmall', title: 'What drives it: a value of the simulation (physics, its AI)' }, `by ${[].concat(b.drive).join(' | ')}`) : '',
+            el('button', { title: 'IK chain to this bone (up its parents)', onclick: () => this.setIK({ end: b.name, chain: chainTo(S, b.name) }) }, 'IK'),
+            el('button', { title: 'Delete it (its children to its parent)', onclick: () => this.removeBone(b.name) }, '✕')));
         }
+        for (const c of S.ik) B.append(el('div', { class: 'wbRow', 'data-ik': c.id }, el('span', {}, `IK ${c.label}`), el('span', { class: 'wbSmall' }, `${c.chain.join(' → ')} → ${c.end}`), el('button', { onclick: () => this.removeIK(c.id) }, '✕')));
+        if (rig?.kind === 'pivots') {
+          for (const c of pivotClips(rig)) B.append(el('div', { class: 'wbRow' }, el('span', {}, c.label), el('span', { class: 'wbSmall' }, `${c.keys.map((k) => k.pivot).join(', ')} · ${c.loop ? 'loop' : 'once'}`)));
+        }
+        if (!S.bones.length) {
+          B.append(el('p', { class: 'wbSmall' }, 'Bones and IK: a parts rig (a car, a tank, a ship, a door) gets one bone per pivot with its IK target, limits and clips (wheel spin and steer, turret traverse, gun elevation, rudder, hinge). Other kinds show their skeleton in View › Skeleton; ＋ Bone makes one here.'));
+        }
+        void pivotSkeleton;
       } else if (sec === 'physics') {
         const E = it.environment;
         const envSel = el('select', { onchange: (e) => { const d = ENVIRONMENTS[e.target.value]; this.setEnvironment({ environment: e.target.value, gravity: d.gravity, buoyancy: d.buoyancy, wind: d.wind, drag: d.drag, weather: d.weather }); } },

@@ -217,3 +217,21 @@ test('the assistant’s tools: listExamples, openExample and importItem previewe
   const W = await api.call('importItem', { kind: 'group', json: X.file });
   assert.match(W.error, /object file/);
 });
+
+test('FEAT-178 b: opening an example already in the library just opens it (no clash asked, no rename)', async () => {
+  const ed = editor();
+  const LF = ed.libraryFiles;
+  await LF.openExample('group', 'rescue-team');
+  // (one of its agents changed here since: opening the example again does not ask, nor rename, nor replace)
+  const lib = loadLibrary(storage);
+  lib.find((a) => a.name === 'Lena').notes = 'mine now';
+  saveLibrary(lib, storage);
+  const before = loadLibrary(storage).length;
+  const r = await LF.openExample('group', 'rescue-team');
+  assert.ok(r, 'opened');
+  assert.equal(document.querySelector('.clashDialog'), null, 'no clash dialog');
+  assert.ok(!r.added.some((a) => a.how === 'renamed'), 'nothing renamed');
+  assert.equal(loadLibrary(storage).length, before, 'no copy made');
+  assert.equal(loadLibrary(storage).find((a) => a.name === 'Lena').notes, 'mine now', 'yours kept');
+  assert.equal(ed.did.at(-1)[0], 'group', 'the group opened in its module');
+});
