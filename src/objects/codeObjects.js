@@ -795,49 +795,6 @@ function station() {
   };
 }
 
-/** The traffic lights in code (render/cityLife.js trafficLights) baked as an object: a pole, its housing
- *  and back board, visor hoods, and the three lamps as light pieces (rig/pieceLights.js), each keeping
- *  its colour by its name (red, amber, green): switch, pulse, cycle, beacon. */
-function trafficSignal() {
-  const M = new MeshBuild();
-  const pole = M.region('Pole', '#2f3338', 'steel', { phys: { role: 'metal part' } });
-  const housing = M.region('Housing', '#1c1e21', 'plastic', { phys: { role: 'body', hit: 'normal' } });
-  const board = M.region('Back board', '#22242a', 'plastic', { phys: { role: 'body' } });
-  const visors = M.region('Visors', '#1c1e21', 'plastic', { phys: { role: 'body' } });
-  const colours = [['Red', '#ff2a1a', 2.68], ['Amber', '#ffb020', 2.35], ['Green', '#20e060', 2.02]];
-  const red = M.region('Red Light', '#ff2a1a', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const amber = M.region('Amber Light', '#ffb020', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const green = M.region('Green Light', '#20e060', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const lamp = { Red: red, Amber: amber, Green: green };
-  M.geometry(bar([0, 0, 0], [0, 3.0, 0], 0.06, 0.05, 8), pole);
-  M.geometry(block([0.45, 1.15, 0.1], [0, 2.35, -0.14]), board);
-  M.geometry(block([0.38, 0.95, 0.3], [0, 2.35, 0]), housing);
-  for (const [name, , y] of colours) {
-    M.geometry(block([0.3, 0.28, 0.06], [0, y, 0.16]), lamp[name]);
-    M.geometry(block([0.34, 0.08, 0.3], [0, y + 0.17, 0.28]), visors);
-    M.geometry(block([0.34, 0.3, 0.08], [-0.19, y, 0.16]), visors);
-    M.geometry(block([0.34, 0.3, 0.08], [0.19, y, 0.16]), visors);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    pieces: piecesOf(m, [
-      ['Pole', ['Pole'], 'steel', { role: 'metal part' }, ['street']],
-      ['Housing', ['Housing'], 'plastic', { role: 'body', hit: 'normal' }],
-      ['Back board', ['Back board'], 'plastic', { role: 'body' }],
-      ['Visors', ['Visors'], 'plastic', { role: 'body' }],
-      ['Red Light', ['Red Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-      ['Amber Light', ['Amber Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-      ['Green Light', ['Green Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-    ]),
-    hitZones: [
-      { id: 'zone-housing', name: 'Housing', shape: 'box', center: [0, 2.35, 0], size: [0.45, 1.15, 0.35], multiplier: 1.4, hp: 45, effect: 'break', linkedPart: 'Housing' },
-      { id: 'zone-pole', name: 'Pole', shape: 'box', center: [0, 1.5, 0], size: [0.16, 3.0, 0.16], multiplier: 1.2, hp: 80, effect: 'break', linkedPart: 'Pole' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
 /* ------------------------------------------------------------------ the named places and kit, as objects */
 
 /** The torpedo (models/navalLauncher.js in the sim, WEAPONS) as an object: warhead, body, fins and propeller, the prop on a pivot. */
@@ -1150,7 +1107,6 @@ const recipes = [
   { id: 'example-brick-house', name: 'Brick house', tags: ['house', 'building', 'brick', 'rigged', 'furnished'], category: B, kind: 'building', kg: 85000, notes: 'A brick house in the manner of models/furnishedHouse.js baked as an object: brick walls, plaster skin, flat concrete roof, chimney, framed windows, hinged front door and kitchen units inside; every part a piece.', build: brickHouse },
   ...[['chair','Chair',12],['armchair','Armchair',14],['sofa','Sofa',35],['coffeeTable','Coffee table',14],['diningTable','Dining table',28],['desk','Desk',22],['wardrobe','Wardrobe',45],['bookshelf','Bookshelf',30],['bed','Bed',40],['floorLamp','Floor lamp',6],['tableLamp','Table lamp',3]].map(([fk, name, kg]) => ({ id: `example-${fk.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}`, name, tags: ['furniture', fk, 'prop'], category: B, kind: 'thing', kg, notes: `The ${name.toLowerCase()} of models/furniturePieces.js baked as an object: its parts grouped by material into pieces${fk.includes('Lamp') ? ', its bulb a light piece' : ''}.`, build: () => furnitureObject(fk) })),
   { id: 'example-station', name: 'Train station', tags: ['station', 'train', 'railway', 'building', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'The train station in code (render/rail.js, rail/plan.js) baked as an object, 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.', build: station },
-  { id: 'example-traffic-signal', name: 'Traffic signal', tags: ['traffic', 'signal', 'light', 'street', 'rigged'], category: B, kind: 'thing', kg: 18, notes: 'The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.', build: trafficSignal },
 ];
 
 /** The shipyard, terminal, couch, torpedo, cenote and climbing gym: named things the engine builds,
