@@ -42,7 +42,8 @@ export const RIG_FILES_DIR = 'examples/rigs/';
 export const RIG_INDEX_FILE = 'index.json';
 export const RIG_INDEX_KIND = 'fireSim.rigIndex';
 
-const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
+// (node, a fake DOM installed or not: tests install one; the page has no process)
+const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 /**
  * Where the page is served from: the document's base; in a module worker (sim/prebuild.worker.js) its own
  * address less /src/… (the dev server) or /assets/… (the build), the page's folder either way.

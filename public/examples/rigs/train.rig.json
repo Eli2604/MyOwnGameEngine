@@ -1,0 +1,57 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The Port city railway's electric multiple unit (render/railTrain.js draws it): a car put together from its parts by its layout (PLAN3 HH, FEAT-206 R3): the body, a cab at either end where the car has one (turned round at the back), the pantograph, and the door leaves (one per doorway, both sides, two leaves each: mirrored across the car's middle, flipped for the other leaf). The context a car gives: cabFront, cabBack, pantograph, motors (rail/trainData.js carOf). Its door positions and floor are rail/trainData.js TRAIN's (doors, floor, width/2 less 0.03), until the train's numbers move to its tuning (WP-3).",
+  "rigs": {
+    "emu": {
+      "id": "emu",
+      "label": "Train car (EMU)",
+      "object": "vehicles/rail/train-car",
+      "driver": "render/railTrain.js",
+      "layout": {
+        "parts": [
+          {
+            "id": "body",
+            "object": "vehicles/rail/train-car-body",
+            "show": {
+              "Gangway A": "!cabFront",
+              "Gangway A inside": "!cabFront",
+              "Gangway B": "!cabBack",
+              "Gangway B inside": "!cabBack",
+              "Roof units": "!pantograph",
+              "Motors": "motors"
+            }
+          },
+          {
+            "id": "cabFront",
+            "object": "vehicles/rail/train-cab",
+            "when": "cabFront"
+          },
+          {
+            "id": "cabBack",
+            "object": "vehicles/rail/train-cab",
+            "turn": 180,
+            "when": "cabBack"
+          },
+          {
+            "id": "pantograph",
+            "object": "vehicles/rail/train-pantograph",
+            "when": "pantograph"
+          },
+          {
+            "id": "doorLeaf",
+            "object": "vehicles/rail/train-door",
+            "at": [0,0.8,1.39],
+            "repeat": {
+              "axis": "x",
+              "at": [-5.2,5.2]
+            },
+            "mirror": ["z"],
+            "flip": ["x"],
+            "note": "Drawn while a door of the car is open (its leaves slide: render/railTrain.js setDoors); mirror z −1 is the left side, flip x the leaf that opens to −x"
+          }
+        ]
+      }
+    }
+  }
+}

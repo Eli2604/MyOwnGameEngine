@@ -10578,3 +10578,22 @@ offset, first-shot delay and range → gun-rest.rig.json (models/gunRest.js name
 Golden tests (test/rigTuning.test.js, seeded): the cup in a room, a frost and by a fire, and the losses, and the
 range's first rounds (the strikes' stuff, outcome and point) the same to 1e-9 as with the numbers in code (recorded
 at e258a3bc).
+
+**R3, layout (done).** A rig's `layout` (src/rig/rigLayout.js; the format in
+[editor-and-tools.md](../engine/editor-and-tools.md#layout-where-things-are-on-it-plan3-hh-r3)): named `frames`
+(nested), typed `points` (station, mount, hatch, ladder, door, portal, seat, spawn, ignite, heater, lookout, axle …:
+any word, the entry's other fields carried as data, e.g. a heater's power, an axle's physics), `boxes` (walk boxes),
+`spaces` (compartments, tanks, a floor plan's rooms), offset `tables` (a hull's half-breadths by station and
+waterline, sampled bilinearly) and `parts`: parts placed by a table, `{ id, object, into, frame, at, rot, scale,
+turn, mirror, flip, repeat, when, show }`, repeat by count and spacing, a list of offsets, from..to, or a grid (bays ×
+storeys, a count "$storeys" from the context); conditions are 'flag', '!flag' or the film script's (`holdsCond`).
+One mechanism for the buildings too (decided 2026-12-17: a building is its parts placed by this table; the
+parametric house an editor generator that writes such a file): the building files' own table (`[{ id, at, rot,
+scale, part }]`, models/buildingFile.js) reads as parts (`readParts`: object id, into part), and what the
+builders return beyond their shapes (a mill's axle and its physics, a deck's lookouts, the smithy's spawn, a
+temple's heaters, ignite points, a city building's seats, portals, spawn, furniture spots and floor plan) are typed
+points and spaces. Each placed thing comes out with its matrix (three.js order), position, rotation, scale and which
+copy it is (`i`, `mirror`, `flip`). The proof: the train (render/railTrain.js) is put together from
+public/examples/rigs/train.rig.json's table (the body with its pieces shown by what the car is, a cab at either end,
+turned at the back, the pantograph, the door leaves: two doorways, mirrored across the car, flipped for the other
+leaf); golden: all 290 meshes, lights and leaves (shut and open) where the code put them (test/rigLayout.test.js).
