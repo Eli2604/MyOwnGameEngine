@@ -10001,11 +10001,20 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   the cart's). Paint, glass, seats and doors as before, the gun now drawn as a gun. A crash's fold divides a file
   region's triangles where the blows reach (render/crashDamage.js `splitLong`): fewer triangles than the boxes' cells.
   Draws: 31 meshes a car (the builder's 47).
+- **The luxury SUV** (rig/suvMesh.js, suv.rig.json): example-suv-luxury baked once from its builder with its pieces and
+  pivots (the four doors, the bonnet and the tailgate on their hinges, each wheel a spin in a steer with its calliper),
+  then the loft and the builder deleted (387 → 130 lines); its paint, glass, mirrors and debris the rig's. Against the
+  builder: every look's bounds the same (0 mm), the same 24,634 triangles, 47 meshes instead of 120. What comes off it,
+  and off a plain car (its bumpers, its headlights), is drawn from the file's pieces (render/objectFiles.js
+  `pieceDebris`), no longer a slab of its size. Side by side with the builders' (a page of their own: the four plain cars,
+  the jeep with its gun, the SUV with a door and the bonnet open) the same look, but for the jeep's gun (drawn now, not
+  a painted box over the roof). Tests: suvParts 6, crashDamage 7, mirrors 7, carSeat 6, bodyRagdoll 8, cars 16, rigParts 6,
+  rigStandIn 9, rigFiles 9, oneVehicles 7, inspectVehicles 6.
 - **Tests**: officeJump 8 (the helicopter from its file), objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
   oneVehicles 7, rigStandIn 9, bakedObjects 9, partPhysicsBodies 6, sceneryPolish 8, rigobjects 7.
 
 **Left**: the shaped cars (render/carShape.js, their paint,
-winter and crash looks), the SUV (rig/suvMesh.js and its parts torn off), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
+winter and crash looks), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
 and the catapult the world draws.
 
 ## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)

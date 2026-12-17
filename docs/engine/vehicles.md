@@ -2780,7 +2780,7 @@ wheel's slip on its own).
 
 ## Drawn from their files (PLAN3 GX, FEAT-200)
 
-The jet, the rocket truck, the tank, the helicopter and the plain car (and the jeep, the truck, the cart) are drawn from their 📦 library objects, not built in code: the file
+The jet, the rocket truck, the tank, the helicopter, the plain car (and the jeep, the truck, the cart) and the luxury SUV are drawn from their 📦 library objects, not built in code: the file
 (public/library/objects/<id>/: object.glb, its levels lod1.glb and lod2.glb, entry.json) is the source the
 user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
 
@@ -2830,6 +2830,17 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   later blows reach further; the glass whole, its holes cut from it), as it divided the builder's boxes: 17.7k
   triangles after a 40 km/h wall and a rear knock (the boxes': 25.6k). Its files are read before a scene opens
   (`drawsFrom`); render/cars.js and render/cityLife.js wait for them, rig/standIn.js reads them.
+- **The luxury SUV** (rig/suvMesh.js buildSuvMesh, suv.rig.json `suv`): example-suv-luxury, baked once from the builder
+  that lofted it (the same 24.6k triangles, in 47 meshes instead of 120), then that builder deleted. Its four doors, the
+  bonnet and the tailgate are the file's pivots (`parts[id]`, turned by `poseSuvParts` from the rig's joints), the
+  bumpers its pieces; its wheels a spin in a steer, the calliper on the steer. The rig gives its paint (another colour
+  tinted from the one it was made in), its glass (its own per car, on the glass of every piece: the cabin, the doors'
+  windows, the tailgate's), the mirrors render/carMirrors.js replaces (`suv:mirror`), and `debris`: what comes off it
+  (a door, the bonnet, the tailgate, a bumper, a headlight, a wheel and its calliper) is drawn from those pieces
+  (render/objectFiles.js `pieceDebris`: the file's geometries centred on their middle) instead of a slab of its size;
+  the plain car's bumpers and headlights too (car.rig.json `debris`, at the car's size). Its pieces are as finely
+  divided as the loft was, so its dents (render/suvParts.js) are as before. Its profile (`BODY`: the seats and the
+  ragdoll's car fit by it) stays in code.
 - **Textures in a baked file**: objects/bakedObjects.js `o.looks` keeps each mesh's uv and the builder's own map
   (its DataTexture), `bakedTextures(B)` makes them PNGs (rows turned over: glTF's v runs down the image); the shared
   reader (render/fileModels.js) gives a region its `image` and the level its `uv`; render/objectFiles.js decodes the
