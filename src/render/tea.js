@@ -7,11 +7,11 @@ import { cullDynamic } from './culling.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
 
 /**
- * The cup from its file (public/library/objects/example-tea-cup, FEAT-200, PLAN3 GZ): its porcelain (the cup, its
+ * The cup from its file (public/library/objects/props/tea-cup, FEAT-200, PLAN3 GZ): its porcelain (the cup, its
  * handle and saucer) and its tea's surface (the file's tea-coloured region, moved to the tea's level each frame).
  * Read once, shared by every cup; till it is in, the cups are not drawn.
  */
-const CUP_FILE = 'example-tea-cup';
+const CUP_FILE = 'props/tea-cup';
 let CUP = null;
 function cupGeometry() {
   return (CUP ??= fileModel(CUP_FILE).then((m) => {

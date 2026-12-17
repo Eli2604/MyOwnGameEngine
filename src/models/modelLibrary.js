@@ -45,6 +45,8 @@ import { normalizePieces } from '../objects/pieces.js';
 import { normalizeMotion } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
 import { PART_MATERIAL_NAMES } from '../objects/partMaterials.js';
+import { normalizeGarment } from '../objects/garmentTag.js';
+import { resolveObjectId } from '../objects/libraryIds.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -186,6 +188,8 @@ export function normalizeEntry(e = {}) {
     ...(normalizeLod(e.lod) ? { lod: normalizeLod(e.lod) } : {}),
     // (its pieces: named parts of the object, not objects of the library; objects/pieces.js)
     ...(Array.isArray(e.pieces) && e.pieces.length ? { pieces: normalizePieces(e.pieces) } : {}),
+    // (a garment taken off a figure, for another to wear: its kind, what it covers, its source's frame; objects/garmentTag.js)
+    ...(normalizeGarment(e.garment) ? { garment: normalizeGarment(e.garment) } : {}),
   };
 }
 
@@ -203,8 +207,9 @@ export function registerEntries(list) {
 export function unregisterEntry(id) {
   REG.delete(id);
 }
+/** An entry by its id (an old id of the 📦 library, PLAN3 HC: the one it names now, objects/libraryIds.js). */
 export function getEntry(id) {
-  return REG.get(id) ?? null;
+  return REG.get(id) ?? REG.get(resolveObjectId(id)) ?? null;
 }
 export function libraryEntries() {
   return [...REG.values()];

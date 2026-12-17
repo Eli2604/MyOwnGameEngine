@@ -1,0 +1,411 @@
+{
+ "id": "kit/garments/trousers",
+ "name": "Trousers",
+ "tags": [
+  "garment",
+  "cloth",
+  "trousers"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 15420
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 8236
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4560
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Waistband",
+   "color": "#4a3a28",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Trouser leg",
+   "color": "#4a3a28",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 0.5,
+ "shape": {
+  "min": [
+   -0.20999999344348907,
+   0,
+   -0.2750000059604645
+  ],
+  "max": [
+   0.20999999344348907,
+   0.42500001192092896,
+   0.2750000059604645
+  ],
+  "size": [
+   0.41999998688697815,
+   0.42500001192092896,
+   0.550000011920929
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.21,
+   -0.007499994039535524,
+   -0.28
+  ],
+  "n": [
+   21,
+   22,
+   28
+  ],
+  "cells": "BAACAgkAAgIIAAICCQACAggAAgIJAAICCAACAgkAAgIIAAICCQACAggAAgIJAAIC1wIABAIHAAQCBgAEAgcABAIGAAQCBwAEAgYABAIHAAQCBgAEAgcABAIGAAQCBwAEAtYCAAQCBwAEAgYABAIHAAQCBgAEAgcABAIGAAQCBwAEAgYABAIHAAQCBgAEAgcABALWAgAEAgcABAIGAAQCBwAEAgYABAIHAAQCBgAEAgcABAIGAAQCBwAEAgYABAIHAAQC1QIABgIFAAYCBQAEAgcABAIGAAQCBwAEAgYABAIHAAQCBgAEAgcABAIFAAYCBQAGAtQCAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgLUAgAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYC1AIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAr8BAJMBAQIABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAtQCAAYCBQAGAgQABgIFAAYCBAAGAgUABgIEAAYCBQAGAgQABgIFAAYCBAAGAgUABgLUAgAGAgUABgIFAAQCBwAEAgYABAIHAAQCBgAEAgcABAIGAAQCBwAEAgUABgIFAAYC1QIABAIHAAQCBgAEAgcABAIGAAQCBwAEAgYABAIHAAQCBgAEAgcABAIGAAQCBwAEAtYCAAQCBwAEAgYABAIHAAQCBgAEAgcABAIGAAQCBwAEAgYABAIHAAQCBgAEAgcABALWAgAEAgcABAIGAAQCBwAEAgYABAIHAAQCBgAEAgcABAIGAAQCBwAEAgYABAIHAAQC1wIAAgIJAAICCAACAgkAAgIIAAICCQACAggAAgIJAAICCAACAgkAAgIIAAICCQACAtQCAA==",
+  "count": 3802,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.425
+   ],
+   [
+    0,
+    0.41814,
+    -0.90838,
+    0.2958
+   ],
+   [
+    0,
+    0.41814,
+    0.90838,
+    0.2958
+   ],
+   [
+    1,
+    0,
+    0,
+    0.21
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.75211,
+    0,
+    -0.65904,
+    0.26397
+   ],
+   [
+    0.98864,
+    -0.15033,
+    0,
+    0.16176
+   ],
+   [
+    0.83978,
+    0,
+    0.54292,
+    0.24693
+   ],
+   [
+    0.75211,
+    0,
+    0.65904,
+    0.26397
+   ],
+   [
+    0.75054,
+    0.06447,
+    0.65767,
+    0.27051
+   ],
+   [
+    0,
+    0,
+    1,
+    0.275
+   ],
+   [
+    0.83978,
+    0,
+    -0.54292,
+    0.24693
+   ],
+   [
+    0.75054,
+    0.06447,
+    -0.65767,
+    0.27051
+   ],
+   [
+    0.95948,
+    -0.1466,
+    -0.24063,
+    0.18806
+   ],
+   [
+    0.98083,
+    -0.17046,
+    -0.09447,
+    0.16626
+   ],
+   [
+    0.98083,
+    -0.17046,
+    0.09447,
+    0.16626
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.21
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.275
+   ],
+   [
+    -0.98864,
+    -0.15033,
+    0,
+    0.16176
+   ],
+   [
+    -0.83978,
+    0,
+    0.54292,
+    0.24693
+   ],
+   [
+    -0.75211,
+    0,
+    0.65904,
+    0.26397
+   ],
+   [
+    -0.75054,
+    0.06447,
+    0.65767,
+    0.27051
+   ],
+   [
+    0.95948,
+    -0.1466,
+    0.24063,
+    0.18806
+   ],
+   [
+    -0.95948,
+    -0.1466,
+    0.24063,
+    0.18806
+   ],
+   [
+    -0.98083,
+    -0.17046,
+    0.09447,
+    0.16626
+   ],
+   [
+    -0.83978,
+    0,
+    -0.54292,
+    0.24693
+   ],
+   [
+    -0.75054,
+    0.06447,
+    -0.65767,
+    0.27051
+   ],
+   [
+    -0.75211,
+    0,
+    -0.65904,
+    0.26397
+   ],
+   [
+    -0.95948,
+    -0.1466,
+    -0.24063,
+    0.18806
+   ],
+   [
+    -0.98083,
+    -0.17046,
+    -0.09447,
+    0.16626
+   ]
+  ],
+  "tris": 444
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Waistband",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Trouser leg",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.4,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 178,
+    "vertices": 95,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 52,
+    "vertices": 32,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Waistband",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Trouser leg",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": [
+    "garment"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.119Z"
+}

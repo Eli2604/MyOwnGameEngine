@@ -3,7 +3,7 @@ import { objectModel, drawsFrom } from './objectFiles.js';
 import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
 
 /**
- * The fighter jet as the world draws it: its 📦 object (public/library/objects/example-jet-detailed: its pieces, its
+ * The fighter jet as the world draws it: its 📦 object (public/library/objects/vehicles/air/jet-detailed: its pieces, its
  * levels, the canopy's and the flaps' hinges) moved by its rig file (public/examples/rigs/jet.rig.json), not built
  * here (FEAT-200, PLAN3 GX; the code that built it was baked into the file and deleted). A twin-engine fighter in the
  * manner of the MiG-29: nose +x, wings along ±z, up +y, wheels on y = 0 (the frame the simulation flies it in).
@@ -16,7 +16,7 @@ import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
  *
  * The flames are an effect, not the object: drawn here where the rig file puts them.
  */
-export const JET_OBJECT = 'example-jet-detailed';
+export const JET_OBJECT = 'vehicles/air/jet-detailed';
 drawsFrom(JET_OBJECT);
 
 export function buildJetMesh(color = '#7a8590', rockets = 8) {

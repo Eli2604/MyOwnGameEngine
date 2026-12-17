@@ -1,0 +1,441 @@
+{
+ "id": "machines/comms/jammer",
+ "name": "Jammer",
+ "tags": [
+  "jammer",
+  "radio",
+  "drone",
+  "camp",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8224
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 5212
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3380
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Case",
+   "color": "#959b8e",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Antennas",
+   "color": "#2dc5eb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Antennas 2",
+   "color": "#26292c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 25,
+ "shape": {
+  "min": [
+   -0.3499999940395355,
+   0,
+   -0.2701554298400879
+  ],
+  "max": [
+   0.3499999940395355,
+   1.9500000476837158,
+   0.2701554298400879
+  ],
+  "size": [
+   0.699999988079071,
+   1.9500000536441804,
+   0.5403108894824982
+  ],
+  "cell": 0.06,
+  "origin": [
+   -0.36,
+   -0.014999976158142081,
+   -0.3
+  ],
+  "n": [
+   12,
+   33,
+   10
+  ],
+  "cells": "eAGUAgB4AZQCAHgBlAIAeAGUAgB4AQEAAgMBAAEDAgABAwEAAgMCAAIDAQABAwIAAQMBAAIDAgACAwEAAQMCAAEDAQACAwIAAgMBAAEDAgABAwEAAgMCAAIDAQABAwIAAQMBAAIDAgACAwEAAQMCAAEDAQACAwIAAgMBAAEDAgABAwEAAgMCAAIDAQABAwIAAQMBAAIDAgACAwEAAQMCAAEDAQACAwIAAgMBAAEDAgABAwEAAgMCAAIDAQABAwIAAQMBAAIDAgACAwEAAQMCAAEDAQACAwIAAgMBAAEDAgABAwEAAgMCAAIDAQABAwIAAQMBAAIDAgACAwEAAQMCAAEDAQACAwIAAgMBAAEDAgABAwEAAgMCAAIDAQABAwIAAQMBAAIDAgACAwEAAQMCAAEDAQACAwUAAQMEAAIDBQABAwQAAgMFAAEDBAACAwUAAQMEAAIDBQABAwQAAgMBAHgBlAIAeAGUAgB4AZQCAHgBCgACAv4CAAICCgACAogCAA==",
+  "count": 1209,
+  "hull": [
+   [
+    0,
+    0,
+    -1,
+    0.27016
+   ],
+   [
+    1,
+    0,
+    0,
+    0.35
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.35
+   ],
+   [
+    0,
+    -0.07054,
+    0.99751,
+    0.22927
+   ],
+   [
+    0.99746,
+    0.07125,
+    0,
+    0.3883
+   ],
+   [
+    0,
+    0.16896,
+    -0.98562,
+    0.3592
+   ],
+   [
+    0,
+    1,
+    0,
+    1.95
+   ],
+   [
+    0,
+    0.19906,
+    0.97999,
+    0.37821
+   ],
+   [
+    -0.0636,
+    0,
+    0.99798,
+    0.25164
+   ],
+   [
+    -0.06826,
+    0.18134,
+    0.98105,
+    0.34912
+   ],
+   [
+    -0.99589,
+    0.09054,
+    0,
+    0.39836
+   ],
+   [
+    0.69631,
+    0.17408,
+    -0.69631,
+    0.52756
+   ],
+   [
+    -0.68986,
+    0.2195,
+    -0.68986,
+    0.54855
+   ],
+   [
+    -0.66162,
+    0.35286,
+    -0.66162,
+    0.76097
+   ],
+   [
+    -0.43731,
+    0.23323,
+    -0.86854,
+    0.51598
+   ],
+   [
+    -0.66162,
+    0.35286,
+    0.66162,
+    0.7343
+   ],
+   [
+    0.80569,
+    0.15942,
+    0.57048,
+    0.50079
+   ],
+   [
+    0.69551,
+    0.18034,
+    0.69551,
+    0.51151
+   ],
+   [
+    0.7785,
+    0,
+    0.62765,
+    0.41674
+   ],
+   [
+    -0.68986,
+    0.2195,
+    0.68986,
+    0.52074
+   ],
+   [
+    -0.43731,
+    0.23323,
+    0.86854,
+    0.48096
+   ]
+  ],
+  "tris": 112
+ },
+ "thumb": null,
+ "category": "From the code: props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Case",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Antennas",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Antennas 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-antennas",
+   "name": "Antennas",
+   "shape": "box",
+   "center": [
+    0.043,
+    1.243,
+    0.12
+   ],
+   "size": [
+    0.585,
+    1.415,
+    0.3
+   ],
+   "multiplier": 1,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Antennas"
+  },
+  {
+   "id": "zone-case",
+   "name": "Case",
+   "shape": "box",
+   "center": [
+    0,
+    0.275,
+    -0.02
+   ],
+   "size": [
+    0.7,
+    0.55,
+    0.5
+   ],
+   "multiplier": 1.2,
+   "hp": 20,
+   "effect": "none",
+   "linkedPart": "Case"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 44,
+    "vertices": 34,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 12,
+    "vertices": 18,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-case",
+   "name": "Case",
+   "regions": [
+    0
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-antennas",
+   "name": "Antennas",
+   "regions": [
+    1,
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:54.336Z"
+}

@@ -1,0 +1,677 @@
+{
+ "id": "kit/garments/shirt",
+ "name": "Shirt",
+ "tags": [
+  "garment",
+  "cloth",
+  "shirt"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 17116
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 9308
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4672
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Cloth body",
+   "color": "#d8cfb8",
+   "material": "cotton",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Sleeve",
+   "color": "#d8cfb8",
+   "material": "cotton",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 0.3,
+ "shape": {
+  "min": [
+   -0.3141224682331085,
+   0,
+   -0.15000000596046448
+  ],
+  "max": [
+   0.3141224682331085,
+   0.6000000238418579,
+   0.15000000596046448
+  ],
+  "size": [
+   0.628244936466217,
+   0.6000000238418579,
+   0.30000001192092896
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.32,
+   -0.009999988079071043,
+   -0.16
+  ],
+  "n": [
+   32,
+   31,
+   16
+  ],
+  "cells": "EAABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABARAAAgINAAEBDAACAgIAAgINAAEBDAACAgIAAgINAAEBDAACAgIAAgINAAEBDAACAgIAAgINAAEBDAACAhEAAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEZAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBCwACAgcADAEHAAICAgACAgcADAEHAAICAgACAgcADAEHAAICAgACAgcADAEHAAICAgACAgcADAEHAAICCwAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARIAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEIAAQCBAAQAQQACAIEABABBAAIAgQAEAEEAAgCBAAQAQQACAIEABABBAAEAggAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEOABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBBgAEAgIAFAECAAgCAgAUAQIACAICABQBAgAIAgIAFAECAAgCAgAUAQIABAIGABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBCwAWAQsAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQYABAICABQBAgAIAgIAFAECAAgCAgAUAQIACAICABQBAgAIAgIAFAECAAQCBgAUAQwAFAEMABQBDAAUAQwAFAEMABQBCwAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEFAAQCAQAWAQEACAIBABYBAQAIAgEAFgEBAAgCAQAWAQEACAIBABYBAQAEAgUAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEJABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBBAAEAhgBCAIYAQgCGAEIAhgBCAIYAQQCBAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEEAAQCGAEIAhgBCAIYAQgCGAEIAhgBBAIEABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQQABAIYAQgCGAEIAhgBCAIYAQgCGAEEAgQAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQgAGAEIABgBBAAEAhgBCAIYAQgCGAEIAhgBCAIYAQQCBAAYAQgAGAEIABgBCAAYAQgAGAEIABgBCAAYAQkAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEFAAQCAQAWAQEACAIBABYBAQAIAgEAFgEBAAgCAQAWAQEACAIBABYBAQAEAgUAFgEKABYBCgAWAQoAFgEKABYBCgAWAQoAFgEKABYBCwAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBBgAEAgIAFAECAAgCAgAUAQIACAICABQBAgAIAgIAFAECAAgCAgAUAQIABAIGABQBDAAUAQwAFAEMABQBDAAUAQwAFAELABYBCwAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQYABAICABQBAgAIAgIAFAECAAgCAgAUAQIACAICABQBAgAIAgIAFAECAAQCBgAUAQwAFAEMABQBDAAUAQwAFAEMABQBDAAUAQ4AEAEQABABEAAQARAAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEQABABEAAQARAAEAEIAAQCBAAQAQQACAIEABABBAAIAgQAEAEEAAgCBAAQAQQACAIEABABBAAEAggAEAEQABABEAAQARAAEAEQABABEAAQARAAEAESAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARQADAEUAAwBCwACAgcADAEHAAICAgACAgcADAEHAAICAgACAgcADAEHAAICAgACAgcADAEHAAICAgACAgcADAEHAAICCwAMARQADAEUAAwBFAAMARQADAEUAAwBFAAMARoAAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBHwABAR8AAQEQAAICDQABAQwAAgICAAICDQABAQwAAgICAAICDQABAQwAAgICAAICDQABAQwAAgICAAICDQABAQwAAgIRAAEBHwABAR8AAQEfAAEBHwABAR8AAQEfAAEBDwA=",
+  "count": 9186,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0.0688,
+    -0.99763,
+    0.18095
+   ],
+   [
+    0,
+    1,
+    0,
+    0.6
+   ],
+   [
+    -0.99375,
+    0,
+    -0.11166,
+    0.31589
+   ],
+   [
+    0.84543,
+    0.52556,
+    0.095,
+    0.50787
+   ],
+   [
+    0.99375,
+    0,
+    0.11166,
+    0.31589
+   ],
+   [
+    0,
+    0,
+    1,
+    0.15
+   ],
+   [
+    0,
+    0.0688,
+    0.99763,
+    0.18095
+   ],
+   [
+    0.95976,
+    0,
+    0.28082,
+    0.32126
+   ],
+   [
+    -0.95976,
+    0,
+    -0.28082,
+    0.32126
+   ],
+   [
+    0.95976,
+    0,
+    -0.28082,
+    0.32126
+   ],
+   [
+    -0.3593,
+    0.56836,
+    -0.74018,
+    0.47023
+   ],
+   [
+    -0.13052,
+    0.31683,
+    -0.93946,
+    0.32162
+   ],
+   [
+    -0.54809,
+    0.621,
+    -0.56031,
+    0.52007
+   ],
+   [
+    -0.69927,
+    0,
+    -0.71486,
+    0.30302
+   ],
+   [
+    -0.60383,
+    0.63809,
+    -0.47773,
+    0.53314
+   ],
+   [
+    -0.79696,
+    0.55721,
+    -0.23318,
+    0.5203
+   ],
+   [
+    -0.84543,
+    0.52556,
+    -0.095,
+    0.50787
+   ],
+   [
+    -0.84993,
+    0.52689,
+    0,
+    0.50672
+   ],
+   [
+    0.3593,
+    0.56836,
+    0.74018,
+    0.47023
+   ],
+   [
+    0.13052,
+    0.31683,
+    0.93946,
+    0.32162
+   ],
+   [
+    1,
+    0,
+    0,
+    0.31412
+   ],
+   [
+    0.99375,
+    0,
+    -0.11166,
+    0.31589
+   ],
+   [
+    0.84993,
+    0.52689,
+    0,
+    0.50672
+   ],
+   [
+    0.3593,
+    0.56836,
+    -0.74018,
+    0.47023
+   ],
+   [
+    0.13052,
+    0.31683,
+    -0.93946,
+    0.32162
+   ],
+   [
+    0.84543,
+    0.52556,
+    -0.095,
+    0.50787
+   ],
+   [
+    0.69927,
+    0,
+    0.71486,
+    0.30302
+   ],
+   [
+    0.79696,
+    0.55721,
+    0.23318,
+    0.5203
+   ],
+   [
+    0.60383,
+    0.63809,
+    0.47773,
+    0.53314
+   ],
+   [
+    0.54809,
+    0.621,
+    0.56031,
+    0.52007
+   ],
+   [
+    -0.69927,
+    0,
+    0.71486,
+    0.30302
+   ],
+   [
+    -0.54809,
+    0.621,
+    0.56031,
+    0.52007
+   ],
+   [
+    -0.60383,
+    0.63809,
+    0.47773,
+    0.53314
+   ],
+   [
+    -0.42262,
+    -0.25178,
+    0.87063,
+    0.15199
+   ],
+   [
+    -0.13653,
+    -0.12482,
+    0.98274,
+    0.13758
+   ],
+   [
+    0.42262,
+    -0.25178,
+    0.87063,
+    0.15199
+   ],
+   [
+    0.67007,
+    -0.28594,
+    0.68501,
+    0.18029
+   ],
+   [
+    0,
+    -0.02597,
+    0.99966,
+    0.13995
+   ],
+   [
+    0.13653,
+    -0.12482,
+    0.98274,
+    0.13758
+   ],
+   [
+    0.97381,
+    -0.22736,
+    0,
+    0.21836
+   ],
+   [
+    0.96789,
+    -0.22661,
+    0.10876,
+    0.22042
+   ],
+   [
+    0.9305,
+    -0.24502,
+    0.27226,
+    0.21713
+   ],
+   [
+    0.74862,
+    -0.29795,
+    0.59228,
+    0.18632
+   ],
+   [
+    -0.42262,
+    -0.25178,
+    -0.87063,
+    0.15199
+   ],
+   [
+    -0.67007,
+    -0.28594,
+    -0.68501,
+    0.18029
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.15
+   ],
+   [
+    -0.13653,
+    -0.12482,
+    -0.98274,
+    0.13758
+   ],
+   [
+    -0.97381,
+    -0.22736,
+    0,
+    0.21836
+   ],
+   [
+    -0.9305,
+    -0.24502,
+    -0.27226,
+    0.21713
+   ],
+   [
+    -0.74862,
+    -0.29795,
+    -0.59228,
+    0.18632
+   ],
+   [
+    0.96789,
+    -0.22661,
+    -0.10876,
+    0.22042
+   ],
+   [
+    0.69927,
+    0,
+    -0.71486,
+    0.30302
+   ],
+   [
+    0.13653,
+    -0.12482,
+    -0.98274,
+    0.13758
+   ],
+   [
+    0,
+    -0.02597,
+    -0.99966,
+    0.13995
+   ],
+   [
+    0.42262,
+    -0.25178,
+    -0.87063,
+    0.15199
+   ],
+   [
+    0.54809,
+    0.621,
+    -0.56031,
+    0.52007
+   ],
+   [
+    0.60383,
+    0.63809,
+    -0.47773,
+    0.53314
+   ],
+   [
+    0.79696,
+    0.55721,
+    -0.23318,
+    0.5203
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.31412
+   ],
+   [
+    -0.99375,
+    0,
+    0.11166,
+    0.31589
+   ],
+   [
+    -0.95976,
+    0,
+    0.28082,
+    0.32126
+   ],
+   [
+    -0.96789,
+    -0.22661,
+    0.10876,
+    0.22042
+   ],
+   [
+    -0.3593,
+    0.56836,
+    0.74018,
+    0.47023
+   ],
+   [
+    -0.13052,
+    0.31683,
+    0.93946,
+    0.32162
+   ],
+   [
+    -0.96789,
+    -0.22661,
+    -0.10876,
+    0.22042
+   ],
+   [
+    0.9305,
+    -0.24502,
+    -0.27226,
+    0.21713
+   ],
+   [
+    0.74862,
+    -0.29795,
+    -0.59228,
+    0.18632
+   ],
+   [
+    0.67007,
+    -0.28594,
+    -0.68501,
+    0.18029
+   ],
+   [
+    -0.79696,
+    0.55721,
+    0.23318,
+    0.5203
+   ],
+   [
+    -0.84543,
+    0.52556,
+    0.095,
+    0.50787
+   ],
+   [
+    -0.9305,
+    -0.24502,
+    0.27226,
+    0.21713
+   ],
+   [
+    -0.74862,
+    -0.29795,
+    0.59228,
+    0.18632
+   ],
+   [
+    -0.67007,
+    -0.28594,
+    0.68501,
+    0.18029
+   ]
+  ],
+  "tris": 504
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Cloth body",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.4,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Sleeve",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.4,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 202,
+    "vertices": 107,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 60,
+    "vertices": 36,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Cloth body",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": [
+    "garment"
+   ]
+  },
+  {
+   "id": "piece-1",
+   "name": "Sleeve",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": [
+    "garment"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.115Z"
+}

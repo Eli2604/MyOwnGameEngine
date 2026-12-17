@@ -13,6 +13,8 @@
  * machine, after any browser is cleared. git keeps the GLB as a file (no base64).
  */
 
+import { resolveObjectId, objectPath, isOldObjectId } from './libraryIds.js';
+
 export const PROJECT_LIBRARY = { base: 'library/objects/', endpoint: '/__dev/objects', format: 'fireSim.projectObjects' };
 
 const b64 = (u8) => {
@@ -56,7 +58,7 @@ export function projectSource(items, { fetch: F = globalThis.fetch, base = PROJE
     files: (id, names) =>
       Promise.all(
         names.map(async (n) => {
-          const r = await F(`${base}${enc(id)}/${enc(n)}`);
+          const r = await F(`${base}${objectPath(id)}/${enc(n)}`);
           if (!r.ok) throw new Error(`${id}/${n}: ${r.status}`);
           return { name: n, data: new Uint8Array(await r.arrayBuffer()) };
         }),
@@ -66,7 +68,7 @@ export function projectSource(items, { fetch: F = globalThis.fetch, base = PROJE
 
 /** One object's entry from the project's folder (its picture: the file's URL, not fetched). → the entry as kept. */
 async function fetchEntry(it, { F, base }) {
-  const dir = `${base}${enc(it.id)}/`;
+  const dir = `${base}${objectPath(it.id)}/`;
   const r0 = await F(`${dir}entry.json`, { cache: 'no-cache' });
   if (!r0.ok) throw new Error(`${it.id}: not in the project (${r0.status})`);
   const E = await r0.json();
@@ -87,7 +89,8 @@ async function fetchItem(store, it, { F, base }) {
  * An object put back as the project's folder has it (its copy in this browser changed: a shape put in
  * its place, an edit gone wrong). → its entry; throws when the project has none of that id.
  */
-export async function restoreFromProject(store, id, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base } = {}) {
+export async function restoreFromProject(store, id0, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base } = {}) {
+  const id = resolveObjectId(id0);
   let I = null;
   try {
     const r = await F(`${base}index.json`, { cache: 'no-cache' });
@@ -97,6 +100,21 @@ export async function restoreFromProject(store, id, { fetch: F = globalThis.fetc
   }
   const it = I?.items?.find((x) => x.id === id) ?? { id };
   return fetchItem(store, it, { F, base });
+}
+
+/**
+ * This browser's objects kept under an old id (the flat example-<thing> ones, before the library was in folders:
+ * objects/libraryIds.js) moved to their ids now, their files and edits with them. → [[old, id]].
+ */
+export async function migrateOldIds(store) {
+  const out = [];
+  if (typeof store.ids !== 'function' || typeof store.renameId !== 'function') return out;
+  for (const old of await store.ids()) {
+    if (!isOldObjectId(old)) continue;
+    await store.renameId(old, resolveObjectId(old));
+    out.push([old, resolveObjectId(old)]);
+  }
+  return out;
 }
 
 /**
@@ -117,6 +135,8 @@ export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, b
     return out;
   }
   if (I?.format !== PROJECT_LIBRARY.format || !Array.isArray(I.items)) return out;
+  // (kept here under an old id, before the library was in folders: moved to its id now, as edited, PLAN3 HC)
+  out.renamed = await migrateOldIds(store);
   store.setRemote?.(projectSource(I.items, { fetch: F, base }));
   const todo = [];
   for (const it of I.items) {

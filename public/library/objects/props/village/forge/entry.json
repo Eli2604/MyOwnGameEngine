@@ -1,0 +1,1939 @@
+{
+ "id": "props/village/forge",
+ "name": "Forge",
+ "tags": [
+  "forge",
+  "village",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 502472
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 211776
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 31468
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.14
+ },
+ "parts": [
+  {
+   "name": "object / Wall",
+   "color": "#86817d",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Side Wall",
+   "color": "#88847f",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Coping",
+   "color": "#aba394",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Post",
+   "color": "#68472a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Beam",
+   "color": "#68472a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rafter",
+   "color": "#68472a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Shingle",
+   "color": "#67513d",
+   "material": "shingles",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Hearth",
+   "color": "#7f7a75",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Hearth Top",
+   "color": "#928b7e",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Coal",
+   "color": "#202020",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Hood",
+   "color": "#994938",
+   "material": "brick",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Chimney Cap",
+   "color": "#8c8479",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bellows",
+   "color": "#644329",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Board",
+   "color": "#87613c",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Iron",
+   "color": "#302b25",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Oak",
+   "color": "#68472a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stump",
+   "color": "#583f2b",
+   "material": "bark",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Endgrain",
+   "color": "#b58f5a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Anvil",
+   "color": "#2a2928",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Trough",
+   "color": "#755333",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Water",
+   "color": "#33473f",
+   "material": "glass",
+   "tags": [
+    "physics:fluid"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Tool Rail",
+   "color": "#68472a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tools",
+   "color": "#282626",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Coal Sack",
+   "color": "#796c54",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 2000,
+ "shape": {
+  "min": [
+   -2.1615257263183594,
+   0,
+   -1.7968411445617676
+  ],
+  "max": [
+   2.1615257263183594,
+   4.0082597732543945,
+   1.7968411445617676
+  ],
+  "size": [
+   4.323051452636719,
+   4.008259730322607,
+   3.5936821699142456
+  ],
+  "cell": 0.14,
+  "origin": [
+   -2.1700000000000004,
+   -0.025870113372802983,
+   -1.8200000000000003
+  ],
+  "n": [
+   31,
+   29,
+   26
+  ],
+  "cells": "sAQAAQYDAAIGAgACBgMAAQYDAAEGAwACBgMAAQYCAAIHAQYDBwIGAgcCBgMHAQYDBwEGAwcCBgMHAQYhB/kBAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAQACBwEGAwcCBgIHAgYDBwEGAwcBBgMHAgYDBwEGAgeYAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQEAAgcBBgMHAgYCBwIGAwcBBgMHAQYDBwIGAwcBBgIHmAIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgABAQEGAwECBgMBAQYDAQEGBwECBgMBAQYBAQIAHQEBAB8HmAIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQIAHQECAB0BAgAdAQEAAQcdASAHmAIABAIJCAgABBQEAgIABAIJCAgABBQEAgIABAIJCAgABBQEAgIABAIJCAgABBQEAgIABAIJCAgABBQEAgIABAIJCAYOBgAEAgIABAIJCQwABAICAAQCCQAGDgYABAICAAQCCwACFwMAAhcDAAQCDwABEAMXAQABEAMXAQABEAEXEwABEAEAAhcBAAEQAQACFwEAARAMAAELBQABCwEAARABAAIXAQABEAEAAhcBAAEQAxcJAAcLARYBEAQWARAEFgEQAhYBFwkABwsOFgsABQsaAAULGgAFCxUAAQYDAAIGAgsCBgMAAQYDAAEGAwACBgMAAQYCAAIHAQYDBwIGAgsCBgMHAQYDBwEGAwcCBgMHAQYIBwEABQsBABIHBwAFCxoABQsaAAULGgAFCxoABQsaAAULGgAFCxoABQsaAAULFAAEAgkICAAEFAQCAgAEAgkICAAEFAQCAgAEAgkICAABFAIAARQEAgIABAIJCAgAARQCFQEUBAICAAQCCQgIAAEUAgABFAQCAgAEAgkIBQ0BDgYABAICAAQCCQkFDQcABAICAAQCBAABCgQABQ0BDgYABAICAAQCFQAEAkUAAQsFAAELGAAHCxgABwsZAAULGgAFCxoABQsVAAEGAwACBgILAgYDAAEGAwABBgMAAgYDAAEGAgACBwEGAwcCBgILAgYBAAIHAQYDBwEGAwcCBgMHAQYCBwcABQsaAAULGgAFCxoABQsaAAULGgAFCxoABQsaAAULGgAFCxoABQsUAAQCCQgEAAIQAgAEFAQCAgAEAgkIBAACEAIABBQEAgIABAIJCAQAAhACAAEUAgABFAQCAgAEAgkIBAACEAIAARQCFQEUBAICAAQCCQgEAAIQAgABFAIAARQEAgIABAIJCAYNBgAEAgIABAIJCQYNBgAEAgIABAIJAAYNBgAEAgIABAIMAAEQCAAEAhIAARAyAAELBQABCxgABwsYAAcLGQAFCxoABQsaAAULFQABBgMAAgYCCwIGAwABBgMAAQYDAAIGAwABBgIAAgcBBgMHAgYCCwIGAQACBwEGAwcBBgMHAgYDBwEGAgcHAAULGgAFCxoABQsaAAULGgAFCxoABQsaAAULGgAFCxoABQsaAAULFAAEAgkICAAEFAQCAgAEAgkICAAEFAQCAgAEAgkICAABFAIAARQEAgIABAIJCAgAARQCFQEUBAICAAQCCQgIAAEUAgABFAQCAgAEAgkIBQ0BDgYABAICAAQCCQkFDQcABAICAAQCCQAFDQEOBgAEAgIABAIMAAEQCAAEAhIAARAeAAEQEwABCwUAAQsEAAIQEgAHCwQAAhASAAcLGQAFCxoABQsaAAULFQABBgMAAgYCCwIGAwABBgMAAQYDAAIGAwABBgIAHwcHAAULGgAFCxoABQsaAAULGgAFCxoABQsaAAULGgAFCxoABQsaAAULFAAEAgkICAAEFAQCAgAEAgkICAAEFAQCAgAEAgkICAABFAIAARQEAgIABAIJCAgAARQCFQEUBAICAAQCCQgIAAEUAgABFAQCAgAEAgkIBg4GAAQCAgAEAgkJDAAEAgIABAIJAAYOBgAEAgIABAIVAAQCRQAHCxgABwsEAAIQEgAHC1IAAQYDAAIGAgACBgMAAQYDAAEGAwACBgMAAQYCAAIHAQYDBwIGAgcCBgMHAQYDBwEGAwcCBgMHAQYhB7cCAAQCCQgIAAQUBAICAAQCCQgIAAQUBAICAAQCCQgIAAEUAgABFAQCAgAEAgkICAABFAIVARQEAgIABAIJCAgAARQCAAEUBAICAAQCCQgMAAQCAgAEAgkJDAAEAgIABAIVAAQCAgAEAhUABALcAQABBgMAAgYCAAIGAwABBgMAAQYDAAIGAwABBgIAAgcBBgMHAgYCBwIGAwcBBgMHAQYDBwIGAwcBBiEHtwIABAIMAAQRAQAEFAQCAgAEAgkAARgCAAQRAQAEFAQCAgAEAgkAARgCAAQRAQABFAIAARQEAgIABAIMAAQRAQABFAIVARQEAgIABAIMAAQRAQABFAIAARQEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQC3AEAAQYDAAIGAgACBgMAAQYDAAEGAwACBgMAAQYCAAIHAQYDBwIGAgcCBgMHAQYDBwEGAwcCBgMHAQYCB9YCAAQCCAADGAEABREEFAQCAgAEAggAAxgBAAURBBQEAgIABAIIAAMYAQAFEQQUBAICAAQCCAADGAEABREEFAQCAgAEAgwABREEFAQCAgAEAgwABhMDAAQCAgAEAgwABRMEAAQCAgAEAhUABAICAAQCFQAEAtwBAAEGAwACBgIAAgYDAAEGAwABBgMAAgYDAAEGAgACBwEGAwcCBgIHAgYDBwEGAwcBBgMHAgYDBwEGAgfWAgAEAggAAxgBAAURBAAEAgIABAIIAAMYAQAFEQQABAICAAQCCAADGAEABREEAAQCAgAEAggAAxgBAAURBAAEAgIABAIMAAURBAAEAgIABAIMAAUTBAAEAgIABAIMAAUTBAAEAgIABAIVAAQCAgAEAhUABALcAQABBgMAAgYCAAIGAwABBgMAAQYDAAIGAwABBgIAHwfWAgAEAgkAARgDAAMRBQAEAgIABAIIAAMYAgADEQUABAICAAQCCAADGAIAAxEFAAQCAgAEAgkAARgDAAMRBQAEAgIABAINAAMRBQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCvQEAAQYDAAIGAgACBgMAAQYDAAEGAwACBgMAAQYCAAIHAQYDBwIGAgcCBgMHAQYDBwEGAwcCBgMHAQYhB9YCAAQCFQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCAgAEAhUABAK9AQABBgMAAgYCAAIGAwABBgMAAQYDAAIGAwABBgIAAgcBBgMHAgYCBwIGAwcBBgMHAQYDBwIGAwcBBiEH1gIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAr0BAAEGAwACBgIAAgYDAAEGAwABBgMAAgYDAAEGAgACBwEGAwcCBgIHAgYDBwEGAwcBBgMHAgYDBwEGAgf1AgAEAhUABAICAAQCFQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCvQEAAQYDAAIGAgACBgMAAQYDAAEGAwACBgMAAQYCAAIHAQYDBwIGAgcCBgMHAQYDBwEGAwcCBgMHAQYCB/UCAAQCFQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCAgAEAhUABAICAAQCFQAEAgIABAIVAAQCAgAEAhUABAKeAQABBgMAAgYCAAIGAwABBgMAAQYDAAIGAwABBgQAAQYDAAIGAgACBgMAAQYDAAEGAwACBgMAAQYCAB8HqAYAAQYDAAIGAgACBgMAAQYDAAEGAwACBgMAAQYCAAIHAQYDBwIGAgcCBgMHAQYDBwEGAwcCBgMHAQYhB/YCAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEAgACBQIEFwUCBEAF9gIAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQCAAIFAgQXBQIEQAX2AgACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAQAAgQXAAIEBAACBBcAAgQEAAIEFwACBAIAAgUCBBcFAgQhBagGAAEGAwACBgIAAgYDAAEGAwABBgMAAgYDAAEGBAABBgMAAgYCAAIGAwABBgMAAQYDAAIGAwABBgIAAgcBBgMHAgYCBwIGAwcBBgMHAQYDBwIGAwcBBgIHqAYAAQYDAAIGAgACBgMAAQYDAAEGAwACBgMAAQYCAAIHAQYDBwIGAgcCBgMHAQYDBwEGAwcCBgMHAQYhB6gGAAEGAwACBgIAAgYDAAEGAwABBgMAAgYDAAEGAgACBwEGAwcCBgIHAgYDBwEGAwcBBgMHAgYDBwEGAgcGAAEHBAABBxEAAQeUAwA=",
+  "count": 5960,
+  "hull": [
+   [
+    -0.78388,
+    0.62092,
+    0,
+    3.3976
+   ],
+   [
+    0,
+    1,
+    0,
+    4.00826
+   ],
+   [
+    -0.94451,
+    -0.30416,
+    -0.12407,
+    1.60262
+   ],
+   [
+    -0.98111,
+    -0.16418,
+    -0.10232,
+    1.82021
+   ],
+   [
+    0.04359,
+    0.57577,
+    -0.81645,
+    3.15088
+   ],
+   [
+    0.13053,
+    0.97899,
+    -0.15664,
+    3.94416
+   ],
+   [
+    0.35743,
+    0.92221,
+    -0.14755,
+    3.58423
+   ],
+   [
+    0.08736,
+    0.65521,
+    -0.75038,
+    3.34624
+   ],
+   [
+    0.46977,
+    0.86765,
+    0.16278,
+    3.11822
+   ],
+   [
+    0.42625,
+    0.87436,
+    0.23195,
+    3.12835
+   ],
+   [
+    0.12673,
+    -0.2838,
+    0.95047,
+    1.39675
+   ],
+   [
+    0.97203,
+    -0.19875,
+    0.12511,
+    1.92019
+   ],
+   [
+    -0.37066,
+    -0.3756,
+    -0.84943,
+    1.54901
+   ],
+   [
+    -0.17363,
+    -0.17595,
+    -0.96897,
+    1.61903
+   ],
+   [
+    0.58848,
+    0.79408,
+    0.1521,
+    3.18915
+   ],
+   [
+    0.69783,
+    0.7024,
+    0.14025,
+    3.19872
+   ],
+   [
+    0.99998,
+    -0.00595,
+    -0.0017,
+    2.14624
+   ],
+   [
+    0.99476,
+    -0.10008,
+    -0.02101,
+    1.90876
+   ],
+   [
+    0.99476,
+    -0.09765,
+    -0.03045,
+    1.92365
+   ],
+   [
+    0.02254,
+    -0.99974,
+    0.0029,
+    -0.00349
+   ],
+   [
+    0.00438,
+    -0.99945,
+    0.03282,
+    0.00047
+   ],
+   [
+    0,
+    -0.99922,
+    0.03937,
+    0.0014
+   ],
+   [
+    -0.01162,
+    -0.99958,
+    -0.02664,
+    0.00091
+   ],
+   [
+    0,
+    -0.99955,
+    -0.03015,
+    -0.00107
+   ],
+   [
+    -0.94516,
+    -0.30438,
+    -0.11841,
+    1.59704
+   ],
+   [
+    -0.03111,
+    -0.99951,
+    -0.0039,
+    0.00482
+   ],
+   [
+    -0.02639,
+    -0.99965,
+    0.00352,
+    0.00433
+   ],
+   [
+    -0.9728,
+    -0.19193,
+    0.12971,
+    1.92897
+   ],
+   [
+    -0.98889,
+    -0.14583,
+    -0.02895,
+    1.78467
+   ],
+   [
+    -0.98818,
+    -0.14899,
+    -0.03601,
+    1.77538
+   ],
+   [
+    0,
+    -0.25914,
+    0.96584,
+    1.20496
+   ],
+   [
+    -0.9396,
+    0.32949,
+    0.09263,
+    2.85931
+   ],
+   [
+    -0.79622,
+    0.58584,
+    0.15107,
+    3.18149
+   ],
+   [
+    -0.80518,
+    0.57668,
+    0.13829,
+    3.16278
+   ],
+   [
+    0.99085,
+    -0.13499,
+    0,
+    1.86682
+   ],
+   [
+    0.02353,
+    -0.99972,
+    0,
+    -0.00375
+   ],
+   [
+    -0.99945,
+    -0.03238,
+    -0.00765,
+    2.08054
+   ],
+   [
+    -0.82155,
+    0.55928,
+    0.11077,
+    3.12835
+   ],
+   [
+    -0.99048,
+    0.13663,
+    0.01674,
+    2.46774
+   ],
+   [
+    -0.82437,
+    0.55668,
+    0.10256,
+    3.12611
+   ],
+   [
+    -0.82111,
+    0.56381,
+    0.08883,
+    3.15907
+   ],
+   [
+    -0.98759,
+    -0.14647,
+    -0.05663,
+    1.80134
+   ],
+   [
+    -0.00516,
+    -0.08639,
+    -0.99625,
+    1.55776
+   ],
+   [
+    -0.00762,
+    -0.08759,
+    -0.99613,
+    1.55909
+   ],
+   [
+    -0.00517,
+    -0.05945,
+    -0.99822,
+    1.63584
+   ],
+   [
+    -0.00023,
+    0.49422,
+    -0.86934,
+    2.93268
+   ],
+   [
+    0.00063,
+    0.49503,
+    -0.86888,
+    2.93444
+   ],
+   [
+    0.00071,
+    0.22512,
+    -0.97433,
+    2.37361
+   ],
+   [
+    0.00275,
+    -0.08432,
+    -0.99643,
+    1.56003
+   ],
+   [
+    0.00274,
+    0.11747,
+    -0.99307,
+    2.11216
+   ],
+   [
+    -0.98913,
+    -0.14611,
+    -0.01665,
+    1.79877
+   ],
+   [
+    -0.98892,
+    -0.14836,
+    -0.00462,
+    1.81164
+   ],
+   [
+    -0.97911,
+    0.19316,
+    0.06348,
+    2.61252
+   ],
+   [
+    0.00003,
+    -0.25911,
+    0.96585,
+    1.20501
+   ],
+   [
+    -0.00012,
+    -0.25907,
+    0.96586,
+    1.20519
+   ],
+   [
+    -0.00159,
+    -0.25869,
+    0.96596,
+    1.20802
+   ],
+   [
+    -0.99041,
+    -0.13242,
+    -0.03946,
+    1.81988
+   ],
+   [
+    -0.98858,
+    -0.14395,
+    -0.04469,
+    1.79244
+   ],
+   [
+    -0.98879,
+    -0.1434,
+    -0.04164,
+    1.78998
+   ],
+   [
+    -0.00028,
+    0.19947,
+    -0.9799,
+    2.31202
+   ],
+   [
+    -0.00026,
+    0.20316,
+    -0.97914,
+    2.32088
+   ],
+   [
+    0.00028,
+    0.20205,
+    -0.97938,
+    2.3184
+   ],
+   [
+    0.00028,
+    -0.08489,
+    -0.99639,
+    1.55526
+   ],
+   [
+    0,
+    -0.08505,
+    -0.99638,
+    1.55471
+   ],
+   [
+    -0.00028,
+    -0.08495,
+    -0.99639,
+    1.55491
+   ],
+   [
+    0.00207,
+    0.13047,
+    -0.99145,
+    2.14403
+   ],
+   [
+    0.00214,
+    0.12744,
+    -0.99184,
+    2.13644
+   ],
+   [
+    0.00215,
+    -0.08434,
+    -0.99643,
+    1.55889
+   ],
+   [
+    0.00208,
+    -0.08436,
+    -0.99643,
+    1.55876
+   ],
+   [
+    0.00003,
+    -0.23023,
+    0.97314,
+    1.2769
+   ],
+   [
+    0.01672,
+    0.78203,
+    0.62301,
+    2.75486
+   ],
+   [
+    0.00246,
+    0.77473,
+    0.63228,
+    2.72807
+   ],
+   [
+    0.00379,
+    -0.2302,
+    0.97314,
+    1.28434
+   ],
+   [
+    0.01622,
+    -0.26127,
+    0.96513,
+    1.23113
+   ],
+   [
+    0.02327,
+    -0.2623,
+    0.96471,
+    1.24236
+   ],
+   [
+    0.02611,
+    -0.23032,
+    0.97276,
+    1.32803
+   ],
+   [
+    -0.00143,
+    -0.24803,
+    0.96875,
+    1.23453
+   ],
+   [
+    -0.00073,
+    -0.23023,
+    0.97314,
+    1.27775
+   ],
+   [
+    -0.00047,
+    0.77347,
+    0.63383,
+    2.72402
+   ],
+   [
+    -0.00093,
+    0.77351,
+    0.63378,
+    2.72476
+   ],
+   [
+    0.00002,
+    0.77347,
+    0.63383,
+    2.72347
+   ],
+   [
+    0,
+    0.77347,
+    0.63383,
+    2.72348
+   ],
+   [
+    -0.00008,
+    0.77346,
+    0.63384,
+    2.72352
+   ],
+   [
+    -0.00012,
+    -0.23023,
+    0.97314,
+    1.27698
+   ]
+  ],
+  "tris": 8360
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "plant",
+  "parts": [
+   {
+    "name": "Wall",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Side Wall",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Coping",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Post",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Beam",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rafter",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Shingle",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Hearth",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Hearth Top",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Coal",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Hood",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Chimney Cap",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bellows",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Board",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Iron",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Oak",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stump",
+    "phys": {
+     "role": "trunk",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Endgrain",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Anvil",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Trough",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Water",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Tool Rail",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tools",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Coal Sack",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-shingle",
+   "name": "Shingle",
+   "shape": "box",
+   "center": [
+    0,
+    2.407,
+    0
+   ],
+   "size": [
+    4.323,
+    0.743,
+    3.594
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Shingle"
+  },
+  {
+   "id": "zone-rafter",
+   "name": "Rafter",
+   "shape": "box",
+   "center": [
+    -0.009,
+    2.298,
+    -0.015
+   ],
+   "size": [
+    3.67,
+    0.818,
+    3.524
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Rafter"
+  },
+  {
+   "id": "zone-side-wall",
+   "name": "Side Wall",
+   "shape": "box",
+   "center": [
+    -0.009,
+    0.598,
+    -0.215
+   ],
+   "size": [
+    3.8,
+    1.1,
+    1.9
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Side Wall"
+  },
+  {
+   "id": "zone-wall",
+   "name": "Wall",
+   "shape": "box",
+   "center": [
+    -0.009,
+    1.298,
+    -1.365
+   ],
+   "size": [
+    3.8,
+    2.5,
+    0.4
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Wall"
+  },
+  {
+   "id": "zone-post",
+   "name": "Post",
+   "shape": "box",
+   "center": [
+    -0.009,
+    1.048,
+    1.175
+   ],
+   "size": [
+    3.67,
+    2,
+    0.17
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Post"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 3344,
+    "vertices": 2866,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 999,
+    "vertices": 240,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-wall",
+   "name": "Wall",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-side-wall",
+   "name": "Side Wall",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-coping",
+   "name": "Coping",
+   "regions": [
+    2
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-post",
+   "name": "Post",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-beam",
+   "name": "Beam",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rafter",
+   "name": "Rafter",
+   "regions": [
+    5
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-shingle",
+   "name": "Shingle",
+   "regions": [
+    6
+   ],
+   "material": "shingles",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-hearth",
+   "name": "Hearth",
+   "regions": [
+    7
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-hearth-top",
+   "name": "Hearth Top",
+   "regions": [
+    8
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-coal",
+   "name": "Coal",
+   "regions": [
+    9
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-hood",
+   "name": "Hood",
+   "regions": [
+    10
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-chimney-cap",
+   "name": "Chimney Cap",
+   "regions": [
+    11
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bellows",
+   "name": "Bellows",
+   "regions": [
+    12
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-board",
+   "name": "Board",
+   "regions": [
+    13
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-iron",
+   "name": "Iron",
+   "regions": [
+    14
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak",
+   "name": "Oak",
+   "regions": [
+    15
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stump",
+   "name": "Stump",
+   "regions": [
+    16
+   ],
+   "material": "bark",
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-endgrain",
+   "name": "Endgrain",
+   "regions": [
+    17
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-anvil",
+   "name": "Anvil",
+   "regions": [
+    18
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-trough",
+   "name": "Trough",
+   "regions": [
+    19
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-water",
+   "name": "Water",
+   "regions": [
+    20
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tool-rail",
+   "name": "Tool Rail",
+   "regions": [
+    21
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tools",
+   "name": "Tools",
+   "regions": [
+    22
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-coal-sack",
+   "name": "Coal Sack",
+   "regions": [
+    23
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T19:11:40.133Z"
+}

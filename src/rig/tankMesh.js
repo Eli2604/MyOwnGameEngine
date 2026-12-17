@@ -13,7 +13,7 @@ drawsFrom(TANK_OBJECT);
 /**
  * A main battle tank's mesh (PLAN2 I, sim/tankDynamics.js; after the Leopard 2's class and
  * proportions, an original model, no markings), drawn from its library object (FEAT-200: public/library/
- * objects/example-tank): the hull with its sloped glacis and rear deck, the armoured side skirts, seven
+ * objects/vehicles/military/tank): the hull with its sloped glacis and rear deck, the armoured side skirts, seven
  * road wheels a side between the rear sprocket and the front idler, return rollers, the turret with its
  * wedge-shaped front armour, the bustle, the sights and smoke dischargers, the 120 mm gun with its
  * thermal sleeve and fume extractor, the mantlet; the file's pivots turn the turret, the gun and the wheels.

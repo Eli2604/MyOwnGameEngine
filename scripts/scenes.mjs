@@ -28,7 +28,7 @@
  *                                             public/examples/scenes/index.json
  *                                             and the library files' examples (PLAN3 FW: editor/
  *                                             libraryExamples.js): public/examples/agents/, groups/,
- *                                             objects/, stories/ (each a .<kind>.json, its .svg, index.json)
+ *                                             stories/ (each a .<kind>.json, its .svg, index.json)
  *   node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]
  *                                             bake them (sim/bake.js): public/examples/scenes/<id>/<id>.bake
  *                                             beside the file (not kept in git: made for a build or a
@@ -42,7 +42,7 @@
  * raid's; PLAN3 DO) is the file's own: export keeps it as the file has it, and the code only plays it.
  * The category of each is the showcase's section its card is in (showcase.html), its order theirs.
  *
- * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, objects/, grooms/ and rigs/ — hand-written: sim/groomPresets.js,
+ * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, grooms/ and rigs/ — hand-written: sim/groomPresets.js,
  * rig/rigEvents.js —, stories/) and its README.md: `check` says of anything else that it is not an example.
  */
 import { mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises';
@@ -187,7 +187,8 @@ export async function libraryExamples() {
   const { itemExamples } = await imp('src/editor/libraryExamples.js');
   return itemExamples();
 }
-const KIND_DIRS = ['agents', 'groups', 'grooms', 'objects', 'rigs', 'stories'];
+// (no objects/: the objects' examples are the 📦 library itself, public/library/objects/, PLAN3 HC)
+const KIND_DIRS = ['agents', 'groups', 'grooms', 'rigs', 'stories'];
 
 async function exportAll(ids) {
   const { projects, index } = await exampleProjects();
@@ -344,6 +345,8 @@ export async function validateExamples({ root = DIR } = {}) {
   // the library files' examples (PLAN3 FW): each read as its kind
   let items = 0;
   for (const [kind, dir] of Object.entries(LF.KIND_DIRS)) {
+    // (the objects' examples are the 📦 library itself: public/library/objects/, PLAN3 HC)
+    if (kind === 'object') continue;
     let K;
     try {
       K = LF.readKindIndex(await text(root, dir, 'index.json'), kind);

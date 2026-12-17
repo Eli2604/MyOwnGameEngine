@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
 
 /**
- * The cameras are their files (FEAT-200, PLAN3 GZ): example-cctv (Body, Lens, LED and the Hood a hardened one
- * wears) and example-cctv-dome (Dome, Base, LED), each region's shape put at the file's head pivot (the point it
+ * The cameras are their files (FEAT-200, PLAN3 GZ): props/city/cctv (Body, Lens, LED and the Hood a hardened one
+ * wears) and props/city/cctv-dome (Dome, Base, LED), each region's shape put at the file's head pivot (the point it
  * turns about: the camera's place). Drawn in the code's looks (the housing plastic or armour, the glass, the LED lit).
  */
-export const CCTV_FILES = { box: 'example-cctv', dome: 'example-cctv-dome' };
+export const CCTV_FILES = { box: 'props/city/cctv', dome: 'props/city/cctv-dome' };
 const _cctv = {};
 /** A camera's regions' shapes by name, at its head pivot (shared, never disposed). */
 function cctvShapes(kind) {

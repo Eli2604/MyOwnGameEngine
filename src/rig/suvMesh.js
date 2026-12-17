@@ -46,7 +46,7 @@ export const BODY = {
 };
 
 /**
- * The luxury SUV's mesh from its library object (FEAT-200: public/library/objects/example-suv-luxury, baked once from the
+ * The luxury SUV's mesh from its library object (FEAT-200: public/library/objects/vehicles/road/luxury-suv, baked once from the
  * builder that lofted it, then that builder deleted). Its rig file (suv.rig.json) names its object, its hinges (the doors,
  * the bonnet, the tailgate: the file's pivots, turned by poseSuvParts), its paint (another colour tinted from the one it
  * was made in), its glass (its own per car, the rain on it, on the glass of every piece), the mirrors render/carMirrors.js

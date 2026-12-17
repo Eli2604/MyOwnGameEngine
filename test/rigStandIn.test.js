@@ -50,9 +50,9 @@ test('the world’s dogs, animals and other vehicles open the Rig on their stand
   assert.equal(d.kind, 'human');
   assert.deepEqual(d.standIn.dog.breed, 'malinois');
   assert.equal(d.standIn.kind, 'dog');
-  const an = rigTargetFor({ type: 'animal', params: { species: 'camel', body: 'camel-mn0xsf' } });
+  const an = rigTargetFor({ type: 'animal', params: { species: 'camel', body: 'imported/camel' } });
   assert.equal(an.standIn.animal.species, 'camel');
-  assert.equal(an.standIn.animal.body, 'camel-mn0xsf');
+  assert.equal(an.standIn.animal.body, 'imported/camel');
   assert.equal(rigTargetFor({ type: 'tank', params: { bodyColor: '#556b2f' } }).standIn.vehicle.type, 'tank');
   for (const t of ['dog', 'animal', 'suv', 'tank', 'motorcycle']) assert.ok(RIG_BUTTON[RIG_TYPES[t]], t);
   assert.equal(rigKind(d), 'human');
@@ -67,11 +67,11 @@ test('an overlay’s place is kept per kind of overlay', () => {
 });
 
 test('a rigged object of the library (the camel) opens in the Rig on its own body, with a hoofed beast’s clips', () => {
-  const E = { id: 'camel-mn0xsf', name: 'Camel', rig: { kind: 'quadruped', like: 'horse' } };
+  const E = { id: 'imported/camel', name: 'Camel', rig: { kind: 'quadruped', like: 'horse' } };
   const T = rigTargetForEntry(E);
   assert.equal(T.kind, 'human');
-  assert.equal(T.standIn.entry, 'camel-mn0xsf');
-  assert.deepEqual(T.standIn.animal, { species: 'horse', coat: 'auto', size: 1, hunts: false, body: 'camel-mn0xsf' });
+  assert.equal(T.standIn.entry, 'imported/camel');
+  assert.deepEqual(T.standIn.animal, { species: 'horse', coat: 'auto', size: 1, hunts: false, body: 'imported/camel' });
   assert.equal(rigTargetForEntry({ id: 'palm', name: 'Palm' }), null, 'not rigged: not listed');
   const ids = animationGroups(T.standIn).flatMap((g) => g.clips.map((c) => c.id));
   for (const id of ['stand', 'walk', 'trot', 'canter', 'run', 'graze', 'lie']) assert.ok(ids.includes(id), id);

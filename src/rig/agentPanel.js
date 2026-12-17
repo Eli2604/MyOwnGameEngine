@@ -51,6 +51,9 @@ export function mountAgentPanel(el, o) {
   let pending = null;
   /** The library's copy of the agent edited here as last read or written (reload: an edit made elsewhere told apart). */
   let seen = null;
+  // (an edit made elsewhere just taken by reload: his figure still shows the old one until he is selected again, so a
+  // save asked for in between would write the old kit back over it; two of the assistant's kitItem calls in a row)
+  let taken = false;
   let state = 'none';
   const delay = o.delay ?? 300;
   const field = (label, input) => {
@@ -138,7 +141,8 @@ export function mountAgentPanel(el, o) {
     const a = lib.find((q) => q.name === name);
     if (!a) return null;
     clearTimeout(pending);
-    if (state === 'saving') save();
+    if (state === 'saving' && !(taken && name === current)) save();
+    taken = false;
     A = normalizeAgent(JSON.parse(JSON.stringify(a)));
     seen = JSON.stringify(a);
     current = A.name;
@@ -452,6 +456,7 @@ export function mountAgentPanel(el, o) {
           pending = null;
           A = normalizeAgent(JSON.parse(JSON.stringify(now)));
           seen = JSON.stringify(now);
+          taken = true;
           if (state === 'saving') state = 'saved';
         }
       }

@@ -10,21 +10,21 @@ import { rigOf } from '../src/rig/rigFiles.js';
 const box = (g) => (g.computeBoundingBox(), g.boundingBox);
 
 test('an object read from its files: its mesh, its levels, its regions by piece', async () => {
-  const m = await fileModel('example-sts-crane');
-  assert.equal(m.entry.id, 'example-sts-crane');
+  const m = await fileModel('machines/harbour/sts-crane');
+  assert.equal(m.entry.id, 'machines/harbour/sts-crane');
   assert.equal(m.levels.length, 1 + m.entry.lod.levels.length, 'its full mesh and each level');
   assert.ok(m.levels[1].pos.length < m.levels[0].pos.length, 'a level is lighter');
   assert.deepEqual(regionsOf(m, 'Trolley'), m.entry.pieces.find((p) => p.name === 'Trolley').regions);
   assert.equal(regionsOf(m).length, m.levels[0].regions.length);
-  assert.equal(await fileModel('example-sts-crane'), m, 'read once, shared');
+  assert.equal(await fileModel('machines/harbour/sts-crane'), m, 'read once, shared');
   assert.equal(levelFor(m, 5), 0);
   assert.ok(levelFor(m, 5000) > 0, 'far off: a lighter level');
 });
 
 test('the terminal crane from its file, put in the machine frame by its rig: the portal on the quay, the trolley at its joint', async () => {
-  const m = await fileModel('example-sts-crane');
+  const m = await fileModel('machines/harbour/sts-crane');
   const R = rigOf('cranes', 'stsCrane');
-  assert.equal(R.object, 'example-sts-crane');
+  assert.equal(R.object, 'machines/harbour/sts-crane');
   const P = box(pieceGeometry(m, ['Portal', 'Boom'], { at: R.origin }));
   // (the rails 26 m apart round the machine's origin, the boom 36 m out past the waterside one, 12 m back past the landside one)
   assert.ok(Math.abs(P.min.y) < 1e-3, 'on the quay');
@@ -40,7 +40,7 @@ test('the terminal crane from its file, put in the machine frame by its rig: the
 });
 
 test('the straddle carrier from its file: its frame on its wheels about its origin', async () => {
-  const m = await fileModel('example-straddle-carrier');
+  const m = await fileModel('machines/harbour/straddle-carrier');
   const b = box(pieceGeometry(m, ['Frame', 'Cab'], { at: rigOf('cranes', 'straddleCarrier').origin }));
   assert.ok(Math.abs(b.min.y) < 1e-3 && b.max.y > 15);
   assert.ok(Math.abs(b.min.z + 2.65) < 0.05 && Math.abs(b.max.z - 3.55) < 0.05, `${b.min.z} … ${b.max.z}`);
@@ -49,11 +49,11 @@ test('the straddle carrier from its file: its frame on its wheels about its orig
 test('a file-sourced object checked whole: its entry, mesh, pieces, rig and levels; a broken one is caught', async () => {
   const read = (id, n) => readFile(new URL(`../public/library/objects/${id}/${n}`, import.meta.url)).then((b) => new Uint8Array(b)).catch(() => null);
   const index = JSON.parse(await readFile(new URL('../public/library/objects/index.json', import.meta.url), 'utf8'));
-  for (const id of ['example-sts-crane', 'example-straddle-carrier']) assert.deepEqual(await checkObjectFiles(read, id, index), [], id);
-  const E = JSON.parse(new TextDecoder().decode(await read('example-sts-crane', 'entry.json')));
+  for (const id of ['machines/harbour/sts-crane', 'machines/harbour/straddle-carrier']) assert.deepEqual(await checkObjectFiles(read, id, index), [], id);
+  const E = JSON.parse(new TextDecoder().decode(await read('machines/harbour/sts-crane', 'entry.json')));
   const broken = { ...E, pieces: [...E.pieces, { name: 'Ghost', regions: [99] }], lod: { ...E.lod, levels: [...E.lod.levels, { file: 'lod9.glb' }] } };
-  const read2 = (id, n) => (n === 'entry.json' ? new TextEncoder().encode(JSON.stringify(broken)) : read('example-sts-crane', n));
-  const bad = await checkObjectFiles(read2, 'example-sts-crane', index);
+  const read2 = (id, n) => (n === 'entry.json' ? new TextEncoder().encode(JSON.stringify(broken)) : read('machines/harbour/sts-crane', n));
+  const bad = await checkObjectFiles(read2, 'machines/harbour/sts-crane', index);
   assert.ok(bad.some((b) => /Ghost/.test(b)), 'a piece past its regions');
   assert.ok(bad.some((b) => /lod9/.test(b)), 'a level without its file');
   assert.deepEqual(await checkObjectFiles(async () => null, 'example-nothing'), ['example-nothing: no entry.json']);

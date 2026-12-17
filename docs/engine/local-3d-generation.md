@@ -399,7 +399,7 @@ lie down). 📦 Objects › Physics › How it moves: *Rig as a four-legged anim
 `saveObjectToProject`) writes the object to `public/library/objects/<id>/` (its files, `entry.json` with its
 rig and wind, a thumbnail) and `index.json`, through `npm run dev` (or `npm run serve -- --dev-save`).
 Every editor loads them at start (a newer copy in the browser is kept), so they go into git and scenes
-find them on any machine. The camel is there: `public/library/objects/camel-mn0xsf/` (2.1 m, rigged).
+find them on any machine. The camel is there: `public/library/objects/imported/camel/` (2.1 m, rigged).
 
 ## From the assistant: the Chat, Continue, MCP
 

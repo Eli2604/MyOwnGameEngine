@@ -18,9 +18,10 @@
  */
 import { meshParts } from './meshVoxels.js';
 import { readGlbMesh } from '../render/fileModels.js';
+import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['example-garage', 'example-greenhouse', 'example-tiled-shed', 'example-veranda'];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda'];
 
 const FILES = new Map(); // id → { entry, mesh }
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
@@ -28,10 +29,10 @@ const isNode = typeof window === 'undefined' && typeof process !== 'undefined' &
 /** Its entry and mesh, read from the project's folder (a browser: fetched; node: from the disk). */
 export async function loadBuildingFiles(ids = BUILDING_FILES) {
   await Promise.all(
-    ids.map(async (id) => {
+    ids.map(resolveObjectId).map(async (id) => {
       if (FILES.has(id)) return;
       const get = async (n) => {
-        const r = await fetch(`library/objects/${encodeURIComponent(id)}/${encodeURIComponent(n)}`);
+        const r = await fetch(`library/objects/${objectPath(id)}/${encodeURIComponent(n)}`);
         if (!r.ok) throw new Error(`${id}/${n}: ${r.status}`);
         return new Uint8Array(await r.arrayBuffer());
       };
@@ -41,12 +42,13 @@ export async function loadBuildingFiles(ids = BUILDING_FILES) {
   );
 }
 
-function fileOf(id) {
+function fileOf(old) {
+  const id = resolveObjectId(old); // (a scene saved with its old, flat id)
   if (FILES.has(id)) return FILES.get(id);
   if (!isNode) return null;
   // (node: read when first asked, from the disk, as tests and scripts build scenes at once)
   const fs = process.getBuiltinModule('node:fs');
-  const dir = new URL(`../../public/library/objects/${id}/`, import.meta.url);
+  const dir = new URL(`../../public/library/objects/${objectPath(id)}/`, import.meta.url);
   try {
     const entry = JSON.parse(fs.readFileSync(new URL('entry.json', dir), 'utf8'));
     const F = { entry, mesh: readGlbMesh(new Uint8Array(fs.readFileSync(new URL(entry.main ?? 'object.glb', dir)))) };
@@ -96,7 +98,7 @@ export default {
   label: 'Building (from its file)',
   about: 'A building of the 📦 library, its parts voxelized by their materials (models/buildingFile.js)',
   params: {
-    id: { value: 'example-garage', options: BUILDING_FILES, label: 'Its file' },
+    id: { value: 'buildings/garage', options: BUILDING_FILES, label: 'Its file' },
   },
   build(p, { h = 0.1 } = {}) {
     const prims = buildingPrims(p.id, h);

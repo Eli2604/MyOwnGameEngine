@@ -60,7 +60,7 @@ test('the kit items name library objects (one copy): each is an example recipe a
   for (const k of ['glasses', 'sunglasses', 'reading']) assert.ok(FACEGEAR[k]?.glasses, k);
   for (const k of ['watch', 'ringL', 'ringR', 'necklace', 'earrings']) assert.ok(ACCESSORIES[k], k);
   // the hat's far level of detail (FEAT-199's recipes)
-  const hat = JSON.parse(fs.readFileSync(LIB('example-hat'), 'utf8'));
+  const hat = JSON.parse(fs.readFileSync(LIB('kit/headgear/hat'), 'utf8'));
   assert.equal(hat.lod.levels.length, 1);
   // the glasses' lenses are where the trace map's are (FEAT-197: the wine beads on them)
   for (const s of [-1, 1]) {
@@ -86,7 +86,7 @@ test('kept compact: a bare face kept, worn objects normalized, weight and protec
   assert.equal(felt.kg, 0.25);
   // through the kit: OBJECT_INFO (the library's entries in the page)
   const was = OBJECT_INFO.of;
-  OBJECT_INFO.of = (id) => (id === 'example-hat' ? { kg: 0.9, stop: { cut: 0.6 } } : id === 'my-crown' ? { kg: 2.5, stop: steel.stop } : null);
+  OBJECT_INFO.of = (id) => (id === 'kit/headgear/hat' ? { kg: 0.9, stop: { cut: 0.6 } } : id === 'my-crown' ? { kg: 2.5, stop: steel.stop } : null);
   try {
     assert.ok(gearItems({ head: 'hat' }).some(([l, kg]) => l.startsWith('Hat') && kg === 0.9), 'the hat\'s own weight');
     assert.ok(gearItems({ worn: [{ object: 'my-crown', at: 'head', name: 'Crown' }] }).some(([l, kg]) => l.startsWith('Crown') && kg === 2.5));
@@ -153,7 +153,7 @@ test('on the figure: glasses and a watch are the library\'s objects at his eyes 
   const fig = new OperatorFigure(assets(), { zones: false, loadout: 'unarmed' });
   fig.setLoadout(fullKit(undefined, { primary: 'none', gear: { face: 'glasses', acc: ['watch', 'ringL', 'necklace', 'earrings'], head: 'hat' } }));
   const K = fig.kitGear;
-  for (const id of ['example-glasses', 'example-watch', 'example-ring', 'example-necklace', 'example-earrings', 'example-hat']) assert.ok(K.objects.includes(id), id);
+  for (const id of ['kit/headgear/glasses', 'kit/jewellery/watch', 'kit/jewellery/ring', 'kit/jewellery/necklace', 'kit/jewellery/earrings', 'kit/headgear/hat']) assert.ok(K.objects.includes(id), id);
   assert.ok(K.traceMats?.length >= 2, 'the glasses read his traces (FEAT-197)');
   assert.equal(fig.glasses, true);
   const skinned = K.parts.filter((m) => m.isSkinnedMesh);
@@ -181,12 +181,12 @@ test('on the figure: glasses and a watch are the library\'s objects at his eyes 
 
 test('an object from Objects worn at a point (dragged onto him in the Rig): placed, saved with the agent, read back', () => {
   const fig = new OperatorFigure(assets(), { zones: false, loadout: 'unarmed' });
-  const gear = { worn: [{ object: 'example-watch', at: 'wristR', name: 'Watch' }, { object: 'example-cap', at: 'head' }], face: 'reading', acc: ['watch'] };
+  const gear = { worn: [{ object: 'kit/jewellery/watch', at: 'wristR', name: 'Watch' }, { object: 'kit/headgear/cap', at: 'head' }], face: 'reading', acc: ['watch'] };
   fig.setLoadout(fullKit(undefined, { primary: 'none', gear }));
   const K = fig.kitGear;
   const sk = K.parts.filter((m) => m.isSkinnedMesh);
   assert.ok(nearest(sk, pointAt(fig, 'wristR')) < 0.05, 'the watch at his right wrist too');
-  assert.ok(K.objects.filter((x) => x === 'example-watch').length === 2);
+  assert.ok(K.objects.filter((x) => x === 'kit/jewellery/watch').length === 2);
   // saved with the agent, as a file, and read back: the same gear on him
   const A = normalizeAgent({ name: 'Reader', kit: fullKit(undefined, { primary: 'none', gear }) });
   const back = normalizeAgent(JSON.parse(JSON.stringify(A)));
@@ -198,7 +198,7 @@ test('an object from Objects worn at a point (dragged onto him in the Rig): plac
 
 test('an edit of the hat in Objects is what he wears: the library\'s new revision read and him dressed again', async () => {
   const fig = new OperatorFigure(assets(), { zones: false, loadout: 'unarmed' });
-  const E = JSON.parse(fs.readFileSync(LIB('example-hat'), 'utf8'));
+  const E = JSON.parse(fs.readFileSync(LIB('kit/headgear/hat'), 'utf8'));
   // (the edited hat: a tall red crown 0.5 m high, as Objects saves it: rev + 1)
   let asked = 0;
   setWornLoader(async (id, level) => {
@@ -210,17 +210,17 @@ test('an edit of the hat in Objects is what he wears: the library\'s new revisio
   });
   try {
     fig.setLoadout(fullKit(undefined, { primary: 'none', gear: { head: 'hat' } }));
-    assert.ok(fig.kitGear.revs.includes('example-hat@code'), 'first: its recipe');
+    assert.ok(fig.kitGear.revs.includes('kit/headgear/hat@code'), 'first: its recipe');
     registerEntries([{ ...E, rev: (E.rev ?? 0) + 1, lod: null }]);
-    for (let i = 0; i < 20 && !fig.kitGear.revs.includes(`example-hat@${(E.rev ?? 0) + 1}`); i++) await new Promise((r) => setTimeout(r, 5));
+    for (let i = 0; i < 20 && !fig.kitGear.revs.includes(`kit/headgear/hat@${(E.rev ?? 0) + 1}`); i++) await new Promise((r) => setTimeout(r, 5));
     assert.ok(asked > 0, 'read from the library');
-    assert.ok(fig.kitGear.revs.includes(`example-hat@${(E.rev ?? 0) + 1}`), `dressed again: ${fig.kitGear.revs}`);
+    assert.ok(fig.kitGear.revs.includes(`kit/headgear/hat@${(E.rev ?? 0) + 1}`), `dressed again: ${fig.kitGear.revs}`);
     const top = Math.max(...fig.kitGear.parts.filter((m) => m.isSkinnedMesh).map((m) => (m.geometry.computeBoundingBox(), m.geometry.boundingBox.max.y)));
     assert.ok(top > pointAt(fig, 'head').y + 0.45, `the tall crown on him: top ${top.toFixed(2)}`);
-    assert.equal(wornParts('example-hat').source, 'library');
+    assert.equal(wornParts('kit/headgear/hat').source, 'library');
   } finally {
     setWornLoader(null);
-    unregisterEntry('example-hat');
+    unregisterEntry('kit/headgear/hat');
   }
 });
 

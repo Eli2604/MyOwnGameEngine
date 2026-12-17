@@ -8,7 +8,7 @@ import { cullDynamic } from './culling.js';
  * The kraken drawn (sim/kraken.js: w.krakens).
  *
  *  - Its body and its eyes are its file's (FEAT-200: no model built here): its 📦 library object
- *    (example-kraken, object.glb and its levels) as its rig file (public/examples/rigs/kraken.rig.json)
+ *    (creatures/fantasy/kraken, object.glb and its levels) as its rig file (public/examples/rigs/kraken.rig.json)
  *    says, its frame and its parts, in its own frame (x its side, y its back, z from the head to the
  *    mantle's end; a unit long, scaled by its size): the ring of the arms' roots, the head with the
  *    two brow ridges the eyes sit under, the neck, the sack of the mantle swelling and tapering to
@@ -57,7 +57,7 @@ const sm = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 /**
- * Its look from its file (FEAT-200): its 📦 library object (rig file kraken: `object`, example-kraken; object.glb
+ * Its look from its file (FEAT-200): its 📦 library object (rig file kraken: `object`, creatures/fantasy/kraken; object.glb
  * and its levels lod1.glb, lod2.glb) and its rig file's frame (where its body's own frame lies in the object) and
  * parts (the regions that are its body and its eyes). Loaded once, shared by every kraken: per level its body and
  * its eyes in its body's frame (a unit its mantle's length), with what the skin's shader reads of a place on it:

@@ -1,0 +1,529 @@
+{
+ "id": "buildings/tiled-shed",
+ "name": "Tiled shed",
+ "tags": [
+  "shed",
+  "building",
+  "wood"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 41900
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 21056
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6732
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.17
+ },
+ "parts": [
+  {
+   "name": "object / Wall framing",
+   "color": "#856645",
+   "material": "pine",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cladding",
+   "color": "#7a5c3d",
+   "material": "pine",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rafters",
+   "color": "#856645",
+   "material": "pine",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof boards",
+   "color": "#7a5c3d",
+   "material": "pine",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof tiles",
+   "color": "#99452e",
+   "material": "tiles",
+   "tags": [
+    "physics:rigid",
+    "cover",
+    "vary:0.08"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 3000,
+ "shape": {
+  "min": [
+   -2.700000047683716,
+   0,
+   -1.8098100423812866
+  ],
+  "max": [
+   2.700000047683716,
+   3.317657947540283,
+   1.8098100423812866
+  ],
+  "size": [
+   5.400000095367432,
+   3.3176579479128123,
+   3.6196200847625732
+  ],
+  "cell": 0.17,
+  "origin": [
+   -2.72,
+   -0.041171026229858576,
+   -1.87
+  ],
+  "n": [
+   32,
+   20,
+   22
+  ],
+  "cells": "oAMAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQPABAABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA6EBAB4BAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgAeAQEAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQOBAQABARwAAQECAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAEBHAABAQEAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQOBAQABARwAAQECAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAEBHAABASEAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQNhAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBIQABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA2EAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQFBAAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDQQABARwAAQECAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAEBHAABAUEAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMgBSEAAQEcAAEBAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABARwAAQFhAAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDIQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAWEAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMgBAEAAQEcAAEBAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABARwAAQGBAQABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwEAAQEcAAEBAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABARwAAQGBAQABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwEAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQFhAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDIAQBAAEBHAABAQIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQEcAAEBYQABAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQCAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAyEAAQEcAAEBAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABARwAAQFBAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDIAUhAAEBHAABAQIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQEcAAEBQQABAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQCAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA0EAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQEhAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDYQABARwAAQECAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAEBHAABASEAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQNhAAEBHAABAQIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQEcAAEBAQABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA4EBAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAQABAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQCAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA6AEAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDwAQAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQOgAQA=",
+  "count": 2168,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    2.7
+   ],
+   [
+    -0.9737,
+    -0.11065,
+    0.19917,
+    2.733
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.7
+   ],
+   [
+    0,
+    0.87416,
+    0.48564,
+    2.90492
+   ],
+   [
+    0,
+    1,
+    0,
+    3.31766
+   ],
+   [
+    0,
+    0.87416,
+    -0.48564,
+    2.90492
+   ],
+   [
+    0.9737,
+    -0.11065,
+    0.19917,
+    2.733
+   ],
+   [
+    0,
+    -0.1325,
+    0.99118,
+    1.48678
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.99594,
+    -0.09003,
+    0,
+    2.48985
+   ],
+   [
+    0,
+    -0.1325,
+    -0.99118,
+    1.48678
+   ],
+   [
+    0.9737,
+    -0.11065,
+    -0.19917,
+    2.733
+   ],
+   [
+    -0.9737,
+    -0.11065,
+    -0.19917,
+    2.733
+   ],
+   [
+    0.99594,
+    -0.09003,
+    0,
+    2.48985
+   ]
+  ],
+  "tris": 648
+ },
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 8,
+ "savedAt": "2026-12-17T19:48:26.930Z",
+ "kind": "building",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Wall framing",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cladding",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rafters",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof boards",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof tiles",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-cladding",
+   "name": "Cladding",
+   "shape": "box",
+   "center": [
+    0,
+    1.15,
+    0
+   ],
+   "size": [
+    5,
+    2.3,
+    3
+   ],
+   "multiplier": 1,
+   "hp": 1500,
+   "effect": "break",
+   "linkedPart": "Cladding"
+  },
+  {
+   "id": "zone-wall-framing",
+   "name": "Wall framing",
+   "shape": "box",
+   "center": [
+    0,
+    1.15,
+    0.01
+   ],
+   "size": [
+    5,
+    2.3,
+    2.98
+   ],
+   "multiplier": 1.2,
+   "hp": 750,
+   "effect": "break",
+   "linkedPart": "Wall framing"
+  },
+  {
+   "id": "zone-rafters",
+   "name": "Rafters",
+   "shape": "box",
+   "center": [
+    0,
+    2.756,
+    0
+   ],
+   "size": [
+    5.4,
+    1.087,
+    3.6
+   ],
+   "multiplier": 1.2,
+   "hp": 750,
+   "effect": "break",
+   "linkedPart": "Rafters"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 258,
+    "vertices": 177,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 72,
+    "vertices": 42,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-wall-framing",
+   "name": "Wall framing",
+   "regions": [
+    0
+   ],
+   "material": "pine",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cladding",
+   "name": "Cladding",
+   "regions": [
+    1
+   ],
+   "material": "pine",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rafters",
+   "name": "Rafters",
+   "regions": [
+    2
+   ],
+   "material": "pine",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof-boards",
+   "name": "Roof boards",
+   "regions": [
+    3
+   ],
+   "material": "pine",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof-tiles",
+   "name": "Roof tiles",
+   "regions": [
+    4
+   ],
+   "material": "tiles",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -41,8 +41,8 @@ test('every hoofed one and the fox has its figure file beside its library object
     assert.ok(E.files.some((f) => f.name === 'figure.glb'), `${sp}: figure.glb in its entry`);
     assert.ok(E.lod?.levels?.length, `${sp}: its levels`);
   }
-  assert.ok(readFigure(file('example-horse', 'figure.glb')).data.variants['bay|0|barding'], 'a knight’s barded horse');
-  assert.ok(readFigure(file('example-elephant', 'figure.glb')).data.variants['elephant|0|howdah'], 'the war elephant’s howdah');
+  assert.ok(readFigure(file('creatures/animals/horse', 'figure.glb')).data.variants['bay|0|barding'], 'a knight’s barded horse');
+  assert.ok(readFigure(file('creatures/animals/elephant', 'figure.glb')).data.variants['elephant|0|howdah'], 'the war elephant’s howdah');
 });
 
 test('the renderer draws the file: the hide and the plain parts are its geometries, shared by every one of a variant', () => {
@@ -81,5 +81,5 @@ test('their files are the source: checked as files (objects/fileCheck.js, their 
   }
   // (a broken figure is caught)
   const bad = async (id, n) => (n === 'figure.glb' ? new Uint8Array(64) : read(id, n));
-  assert.ok((await checkObjectFiles(bad, 'example-fox', index)).some((w) => w.includes('figure.glb')));
+  assert.ok((await checkObjectFiles(bad, 'creatures/animals/fox', index)).some((w) => w.includes('figure.glb')));
 });

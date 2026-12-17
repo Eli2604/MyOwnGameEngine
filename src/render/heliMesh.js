@@ -1,6 +1,6 @@
 /**
  * The helicopter drawn (ai/helicopter.js flies it): a utility helicopter of the Black Hawk's kind, drawn from its
- * 📦 object (public/library/objects/example-helicopter-detailed: the lofted fuselage with its panel texture and its
+ * 📦 object (public/library/objects/vehicles/air/helicopter-detailed: the lofted fuselage with its panel texture and its
  * bump, the glass, the engines, the tail boom, the fin, the skids; the sliding doors, the main rotor, its four blades
  * and the tail rotor on the file's pivots; its levels of detail) and moved by its rig file
  * (public/examples/rigs/heli.rig.json, rig heliMesh: its joints, its pieces, its paint, where the discs are), not
@@ -30,7 +30,7 @@ import { mat } from './materials.js';
 import { objectModel, drawsFrom } from './objectFiles.js';
 import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
 
-export const HELI_OBJECT = 'example-helicopter-detailed';
+export const HELI_OBJECT = 'vehicles/air/helicopter-detailed';
 drawsFrom(HELI_OBJECT);
 
 const shadow = (m) => ((m.castShadow = m.receiveShadow = true), m);

@@ -312,7 +312,7 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   renderers that read files, render/fileModels.js), and follows what happens to them: a voxel burnt away, blown off or
   melted takes its piece of the mesh with it, char and glow darken and light it.
 - **Buildings from their files.** The garage, the greenhouse, the tiled shed and the veranda are library objects
-  (example-garage, example-greenhouse, example-tiled-shed, example-veranda) whose parts are each a closed mesh of one
+  (buildings/garage, buildings/greenhouse, buildings/tiled-shed, buildings/veranda) whose parts are each a closed mesh of one
   material: models/buildingFile.js reads them, models/meshVoxels.js fills each part's voxels from its mesh at the
   world's voxel size (a voxel is the part's whose middle is inside it). A part thinner than a voxel (a 1.2 mm steel
   door, a 4 mm pane, a 2 cm board) still makes the line of voxels it lies in, at the share of the voxel it fills, so
@@ -323,7 +323,7 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   cityBuilding.js, officeBlock.js, furnishedHouse.js, church.js, temple.js, smithy.js and the rest are voxel prims,
   not hidden; render/worldSurface.js meshes the grid itself (chunks of 16³
   voxels, re-meshed when one changes; render/mesher.js, its look by material: render/pbr.js). The library's
-  example-house, example-brick-house and example-city-* files are bakes of those models and no scene places them yet.
+  buildings/house, buildings/brick-house and example-city-* files are bakes of those models and no scene places them yet.
   Turning these into files of parts that the voxelizer fills by material is package V of
   [code-to-files.md](../plans/code-to-files.md#engine-gaps).
 

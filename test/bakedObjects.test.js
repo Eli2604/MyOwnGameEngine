@@ -16,7 +16,7 @@ test('the baked recipes are code object examples, with ids of their own', () => 
 });
 
 test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps and four wheels as pieces, each wheel a spin in a steer, on the ground', async () => {
-  const E = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/example-sedan/entry.json', import.meta.url), 'utf8'));
+  const E = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/vehicles/road/sedan/entry.json', import.meta.url), 'utf8'));
   const names = E.pieces.map((p) => p.name);
   for (const n of ['Body', 'Glass', 'Trim', 'Head lamps', 'Tail lamps', 'Wheel FL', 'Wheel RR']) assert.ok(names.includes(n), n);
   assert.equal(E.rig.kind, 'pivots');
@@ -28,16 +28,16 @@ test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps
 });
 
 test('a village prop from its Parts and a creature from its figure', async () => {
-  const W = await recipe('example-village-well').build();
+  const W = await recipe('props/village/well').build();
   assert.ok(W.pieces.length > 5 && W.mesh.regions.length < 256);
   assert.ok(W.pieces.some((p) => p.name === 'Bucket'));
   for (let i = 0; i < W.mesh.pos.length; i++) assert.ok(Number.isFinite(W.mesh.pos[i]));
-  const C = await recipe('example-dog-wolf').build();
+  const C = await recipe('creatures/animals/dog-wolf').build();
   assert.equal(C.rig?.kind, 'quadruped');
   assert.ok(C.pieces.some((p) => p.name === 'Head'));
   // (the whale: its file the source now, FEAT-200: as the file has it)
-  const H = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/example-whale/entry.json', import.meta.url), 'utf8'));
-  assert.equal(recipe('example-whale'), undefined, 'no code makes it');
+  const H = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/creatures/sea/whale/entry.json', import.meta.url), 'utf8'));
+  assert.equal(recipe('creatures/sea/whale'), undefined, 'no code makes it');
   assert.equal(H.physics.environment, 'sea');
   assert.equal(H.rig.pivots.length, 2, 'its pectorals on pivots');
 });
@@ -55,7 +55,7 @@ test('every tree kind is an object, and the second pass is listed with the code 
 });
 
 test('a tree: trunk, branches and leaves as pieces, standing on its base', async () => {
-  const T = await model('example-tree-oak').build();
+  const T = await model('nature/trees/oak').build();
   const names = T.pieces.map((p) => p.name);
   for (const n of ['Trunk', 'Branches', 'Leaves']) assert.ok(names.includes(n), n);
   let lo = Infinity, hi = -Infinity;
@@ -64,22 +64,22 @@ test('a tree: trunk, branches and leaves as pieces, standing on its base', async
 });
 
 test('a garage door, a mill wheel and a turbine on their pivots; a drawn prop (tea cup) and a voxel building', async () => {
-  const G = await model('example-garage').build();
+  const G = await model('buildings/garage').build();
   assert.equal(G.rig.pivots[0].parts[0], 'Door');
-  const M = await model('example-mill').build();
+  const M = await model('buildings/mill').build();
   assert.ok(M.pieces.some((p) => p.name === 'Water wheel') && M.rig.pivots.some((p) => p.name === 'wheel'));
   // (the turbine: no code makes it, its file is the source, FEAT-200)
-  const W = (await (await import('../src/render/fileModels.js')).fileModel('example-wind-turbine')).entry;
+  const W = (await (await import('../src/render/fileModels.js')).fileModel('machines/energy/wind-turbine')).entry;
   assert.deepEqual(W.rig.pivots.map((p) => p.name), ['yaw', 'rotor']);
   // (the tea cup: its file is the source, FEAT-200)
-  const C = (await (await import('../src/render/fileModels.js')).fileModel('example-tea-cup')).levels[0];
+  const C = (await (await import('../src/render/fileModels.js')).fileModel('props/tea-cup')).levels[0];
   assert.ok(C.regions.reduce((n, r) => n + r.index.length, 0) / 3 > 200, 'its lathe, handle and saucer');
   for (let i = 0; i < M.mesh.pos.length; i++) assert.ok(Number.isFinite(M.mesh.pos[i]));
 });
 
 // the third pass: the giant spider at rest, the apes and monkeys from their sculpts, the CC0 scans as files
 test('the giant spider at rest: its feet planted, each leg’s four segments pieces on pivots in a chain, its palps', async () => {
-  const B = await recipe('example-giant-spider').build();
+  const B = await recipe('creatures/fantasy/giant-spider').build();
   const names = B.pieces.map((p) => p.name);
   for (const n of ['Carapace', 'Abdomen', 'Fang L', 'Eyes', 'Leg L1 coxa', 'Leg R4 metatarsus', 'Palp L base']) assert.ok(names.includes(n), n);
   assert.equal(B.rig.kind, 'pivots');
@@ -93,7 +93,7 @@ test('the giant spider at rest: its feet planted, each leg’s four segments pie
 });
 
 test('the apes and monkeys from their sculpts: limbs as pieces on pivots, their coat’s colours in their vertices', async () => {
-  for (const [id, tall, tail] of [['example-gorilla-silverback', 1.5, false], ['example-monkey-langur', 0.6, true]]) {
+  for (const [id, tall, tail] of [['creatures/animals/gorilla-silverback', 1.5, false], ['creatures/animals/monkey-langur', 0.6, true]]) {
     const B = await recipe(id).build();
     const names = B.pieces.map((p) => p.name);
     for (const n of ['Body', 'Head', 'Upper arm L', 'Forearm R', 'Hand L', 'Thigh R', 'Shin L', 'Foot R']) assert.ok(names.includes(n), `${id}: ${n}`);
@@ -116,7 +116,7 @@ test('the CC0 scans: their files in the repo, each under 5 MB, an imported objec
   // (every scan the world loads is in the repo: models/scannedProp.js, statue.js, candelabra.js)
   const { ASSETS } = await import('../src/models/scannedProp.js');
   for (const A of Object.values(ASSETS)) assert.ok(vendoredScan(A.id), A.id);
-  const X = SCAN_OBJECT_EXAMPLES.find((x) => x.id === 'scan-gothic-statue');
+  const X = SCAN_OBJECT_EXAMPLES.find((x) => x.id === 'scans/gothic-statue');
   assert.match(X.notes, /CC0.*Benny Weimer.*polyhaven\.com\/a\/gothic_statue/);
   const [f] = await X.files();
   assert.equal(new TextDecoder().decode(f.data.subarray(0, 4)), 'glTF');

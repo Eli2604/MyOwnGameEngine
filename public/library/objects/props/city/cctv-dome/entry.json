@@ -1,0 +1,1026 @@
+{
+ "id": "props/city/cctv-dome",
+ "name": "Security camera (dome)",
+ "tags": [
+  "cctv",
+  "camera",
+  "dome",
+  "security",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 15172
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 7616
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 5380
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Dome",
+   "color": "#15171a",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Base",
+   "color": "#d8d8d4",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / LED",
+   "color": "#ffb389",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 2,
+ "shape": {
+  "min": [
+   -0.12999999523162842,
+   0,
+   -0.12999999523162842
+  ],
+  "max": [
+   0.12999999523162842,
+   0.15000009536743164,
+   0.12999999523162842
+  ],
+  "size": [
+   0.25999999046325684,
+   0.1500000905990575,
+   0.25999997556209564
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.13,
+   -0.004999952316284181,
+   -0.13
+  ],
+  "n": [
+   26,
+   16,
+   26
+  ],
+  "cells": "pgIACgIQAAoCEAAKAhAACgIQAAoCrAIADgIMAA4CDAAOAgwADgIMAA4CxwEABAEUAAgBEQAKARAACgENAAMCCgEDAgoAEAIKABACCgAQAgoAEAKSAQAEARQACAERAAoBDwAMAQ4ADAEOAAwBCgAEAgIBCAICAQQCBgAUAgYAFAIGABQCBgAUAnQACAERAAoBDwAMAQ0ADgEMAA4BDAAOAQsAEAEIAAICAwEKAgMBAgIGABQCBgAUAgYAFAIGABQCWgAIAREACgEPAAwBDAAQAQoAEAEKABABCgAQAQkAEgEGAAICAgEOAgIBAgIEABYCBAAWAgQAFgIEABYCQAAGARIACgEOAA4BDAAOAQsAEAEJABIBCAASAQgAEgEIABIBBQADAgEBEAIBAQMCAgAYAgIAGAICABgCAgAYAicAAgEUAAoBDwAMAQ0ADgELABABCQASAQgAEgEHABQBBgAUAQYAFAEEAAICAgEQAgIBAgICABgCAgAYAgIAGAICABgCJQAGAREADAENAA4BCwAQAQkAEgEIABIBBwAUAQYAFAEFABYBBAAWAQIAAgICARICAgFqAiMACAEQAAwBDAAQAQkAEgEIABIBBwAUAQYAFAEFABYBBAAWAQQAFgECAAICAQEUAgEBagIKAAYBEgAKAQ4ADgELABABCQASAQgAEgEHABQBBgAUAQUAFgEEABYBBAAWAQIAAgIBARQCAQFqAgoABgESAAoBDgAOAQsAEAEJABIBBwAUAQYAFAEFABYBBAAWAQQAFgEEABYBAgACAgEBFAIBAWoCCgAGAREADAENAA4BCwAQAQkAEgEHABQBBgAUAQUAFgEEABYBBAAWAQQAFgECAAICAQEUAgEBagIKAAYBEQAMAQ0ADgELABABCQASAQcAFAEGABQBBQAWAQQAFgEEABYBBAAWAQIAAgIBARQCAQFqAgoABgESAAoBDgAOAQsAEAEJABIBBwAUAQYAFAEFABYBBAAWAQQAFgEEABYBAgACAgEBFAIBAWoCCgAGARIACgEOAA4BCwAQAQkAEgEIABIBBwAUAQYAFAEFABYBBAAWAQQAFgECAAICAQEUAgEBagIjAAgBEAAMAQwAEAEJABIBCAASAQcAFAEGABQBBQAWAQQAFgEEABYBAgACAgEBFAIBAWoCJAAGAREADAENAA4BCwAQAQkAEgEIABIBBwAUAQYAFAEFABYBBAAWAQIAAgICARICAgFqAiYAAgEUAAoBDwAMAQ0ADgELABABCQASAQgAEgEHABQBBgAUAQYAFAEEAAICAgEQAgIBAgICABgCAgAYAgIAGAICABgCPwAGARIACgEOAA4BDAAOAQsAEAEJABIBCAASAQgAEgEIABIBBQADAgEBEAIBAQMCAgAYAgIAGAICABgCAgAYAlgACAERAAoBDwAMAQwAEAEKABABCgAQAQoAEAEJABIBBgACAgIBDgICAQICBAAWAgQAFgIEABYCBAAWAnMACAERAAoBDwAMAQ0ADgEMAA4BDAAOAQsAEAEIAAICAwEKAgMBAgIGAA0CAgMFAgYADQICAwUCBgAUAgYAFAKQAQAEARQACAERAAoBDwAMAQ4ADAEOAAwBCgAEAgIBCAICAQQCBgAMAgYDAgIGAAwCBgMCAgYAFAIGABQCxAEABAEUAAgBEQAKARAACgENAAMCCgEDAgoACgIEAwICCgAKAgQDAgIKABACCgAQAqkCAAcCAQEGAgwACgICAwICDAAKAgIDAgIMAA4CDAAOAqwCAAoCEAAKAhAACgIQAAoCEAAKAggA",
+  "count": 5784,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.15
+   ],
+   [
+    -0.55557,
+    0,
+    -0.83147,
+    0.1275
+   ],
+   [
+    -0.83147,
+    0,
+    -0.55557,
+    0.1275
+   ],
+   [
+    0.83147,
+    0,
+    -0.55557,
+    0.1275
+   ],
+   [
+    0.55557,
+    0,
+    -0.83147,
+    0.1275
+   ],
+   [
+    0.19509,
+    0,
+    0.98079,
+    0.1275
+   ],
+   [
+    0.55557,
+    0,
+    0.83147,
+    0.1275
+   ],
+   [
+    0.83147,
+    0,
+    0.55557,
+    0.1275
+   ],
+   [
+    -0.19509,
+    0,
+    0.98079,
+    0.1275
+   ],
+   [
+    -0.19509,
+    0,
+    -0.98079,
+    0.1275
+   ],
+   [
+    0.98079,
+    0,
+    -0.19509,
+    0.1275
+   ],
+   [
+    0.98079,
+    0,
+    0.19509,
+    0.1275
+   ],
+   [
+    0.19509,
+    0,
+    -0.98079,
+    0.1275
+   ],
+   [
+    0.4725,
+    -0.52601,
+    0.70714,
+    0.05058
+   ],
+   [
+    0.16592,
+    -0.52601,
+    0.83413,
+    0.05058
+   ],
+   [
+    0.70714,
+    -0.52601,
+    0.4725,
+    0.05058
+   ],
+   [
+    -0.55557,
+    0,
+    0.83147,
+    0.1275
+   ],
+   [
+    -0.76403,
+    -0.62702,
+    -0.15198,
+    0.03923
+   ],
+   [
+    -0.98079,
+    0,
+    0.19509,
+    0.1275
+   ],
+   [
+    -0.83147,
+    0,
+    0.55557,
+    0.1275
+   ],
+   [
+    -0.83413,
+    -0.52601,
+    0.16592,
+    0.05058
+   ],
+   [
+    -0.98079,
+    0,
+    -0.19509,
+    0.1275
+   ],
+   [
+    0.83413,
+    -0.52601,
+    0.16592,
+    0.05058
+   ],
+   [
+    0.76403,
+    -0.62702,
+    0.15198,
+    0.03923
+   ],
+   [
+    0.76403,
+    -0.62702,
+    -0.15198,
+    0.03923
+   ],
+   [
+    -0.1252,
+    -0.76693,
+    -0.6294,
+    0.02425
+   ],
+   [
+    0.4725,
+    -0.52601,
+    -0.70714,
+    0.05058
+   ],
+   [
+    -0.4725,
+    -0.52601,
+    0.70714,
+    0.05058
+   ],
+   [
+    -0.43279,
+    -0.62702,
+    0.64771,
+    0.03923
+   ],
+   [
+    -0.16592,
+    -0.52601,
+    0.83413,
+    0.05058
+   ],
+   [
+    0.1252,
+    -0.76693,
+    0.6294,
+    0.02425
+   ],
+   [
+    0.15198,
+    -0.62702,
+    0.76403,
+    0.03923
+   ],
+   [
+    -0.15198,
+    -0.62702,
+    0.76403,
+    0.03923
+   ],
+   [
+    0.6294,
+    -0.76693,
+    -0.1252,
+    0.02425
+   ],
+   [
+    -0.26586,
+    -0.87807,
+    0.39789,
+    0.0124
+   ],
+   [
+    -0.35653,
+    -0.76693,
+    0.53358,
+    0.02425
+   ],
+   [
+    -0.70714,
+    -0.52601,
+    -0.4725,
+    0.05058
+   ],
+   [
+    -0.83413,
+    -0.52601,
+    -0.16592,
+    0.05058
+   ],
+   [
+    -0.64771,
+    -0.62702,
+    0.43279,
+    0.03923
+   ],
+   [
+    -0.70714,
+    -0.52601,
+    0.4725,
+    0.05058
+   ],
+   [
+    0.83413,
+    -0.52601,
+    -0.16592,
+    0.05058
+   ],
+   [
+    0.16592,
+    -0.52601,
+    -0.83413,
+    0.05058
+   ],
+   [
+    -0.15198,
+    -0.62702,
+    -0.76403,
+    0.03923
+   ],
+   [
+    -0.16592,
+    -0.52601,
+    -0.83413,
+    0.05058
+   ],
+   [
+    0.1252,
+    -0.76693,
+    -0.6294,
+    0.02425
+   ],
+   [
+    0.15198,
+    -0.62702,
+    -0.76403,
+    0.03923
+   ],
+   [
+    0.09336,
+    -0.87807,
+    0.46934,
+    0.0124
+   ],
+   [
+    0.26586,
+    -0.87807,
+    0.39789,
+    0.0124
+   ],
+   [
+    0.35653,
+    -0.76693,
+    0.53358,
+    0.02425
+   ],
+   [
+    0.39789,
+    -0.87807,
+    -0.26586,
+    0.0124
+   ],
+   [
+    0.46934,
+    -0.87807,
+    -0.09336,
+    0.0124
+   ],
+   [
+    -0.05764,
+    -0.95535,
+    0.28979,
+    0.0042
+   ],
+   [
+    -0.16416,
+    -0.95535,
+    0.24568,
+    0.0042
+   ],
+   [
+    -0.01949,
+    -0.99499,
+    0.09801,
+    0
+   ],
+   [
+    -0.09336,
+    -0.87807,
+    0.46934,
+    0.0124
+   ],
+   [
+    -0.1252,
+    -0.76693,
+    0.6294,
+    0.02425
+   ],
+   [
+    -0.53358,
+    -0.76693,
+    0.35653,
+    0.02425
+   ],
+   [
+    -0.76403,
+    -0.62702,
+    0.15198,
+    0.03923
+   ],
+   [
+    -0.26586,
+    -0.87807,
+    -0.39789,
+    0.0124
+   ],
+   [
+    -0.35653,
+    -0.76693,
+    -0.53358,
+    0.02425
+   ],
+   [
+    -0.64771,
+    -0.62702,
+    -0.43279,
+    0.03923
+   ],
+   [
+    0.70714,
+    -0.52601,
+    -0.4725,
+    0.05058
+   ],
+   [
+    -0.43279,
+    -0.62702,
+    -0.64771,
+    0.03923
+   ],
+   [
+    -0.4725,
+    -0.52601,
+    -0.70714,
+    0.05058
+   ],
+   [
+    0.26586,
+    -0.87807,
+    -0.39789,
+    0.0124
+   ],
+   [
+    0.35653,
+    -0.76693,
+    -0.53358,
+    0.02425
+   ],
+   [
+    0.43279,
+    -0.62702,
+    -0.64771,
+    0.03923
+   ],
+   [
+    0.64771,
+    -0.62702,
+    -0.43279,
+    0.03923
+   ],
+   [
+    0.53358,
+    -0.76693,
+    -0.35653,
+    0.02425
+   ],
+   [
+    0.05764,
+    -0.95535,
+    0.28979,
+    0.0042
+   ],
+   [
+    0.43279,
+    -0.62702,
+    0.64771,
+    0.03923
+   ],
+   [
+    0.53358,
+    -0.76693,
+    0.35653,
+    0.02425
+   ],
+   [
+    0.64771,
+    -0.62702,
+    0.43279,
+    0.03923
+   ],
+   [
+    0.6294,
+    -0.76693,
+    0.1252,
+    0.02425
+   ],
+   [
+    0.39789,
+    -0.87807,
+    0.26586,
+    0.0124
+   ],
+   [
+    0.46934,
+    -0.87807,
+    0.09336,
+    0.0124
+   ],
+   [
+    -0.16416,
+    -0.95535,
+    -0.24568,
+    0.0042
+   ],
+   [
+    -0.05552,
+    -0.99499,
+    -0.08309,
+    0
+   ],
+   [
+    -0.01949,
+    -0.99499,
+    -0.09801,
+    0
+   ],
+   [
+    0.24568,
+    -0.95535,
+    -0.16416,
+    0.0042
+   ],
+   [
+    0.28979,
+    -0.95535,
+    0.05764,
+    0.0042
+   ],
+   [
+    0.08309,
+    -0.99499,
+    0.05552,
+    0
+   ],
+   [
+    0.09801,
+    -0.99499,
+    0.01949,
+    0
+   ],
+   [
+    0.05552,
+    -0.99499,
+    0.08309,
+    0
+   ],
+   [
+    0.16416,
+    -0.95535,
+    0.24568,
+    0.0042
+   ],
+   [
+    0.01949,
+    -0.99499,
+    0.09801,
+    0
+   ],
+   [
+    -0.08309,
+    -0.99499,
+    0.05552,
+    0
+   ],
+   [
+    -0.05552,
+    -0.99499,
+    0.08309,
+    0
+   ],
+   [
+    -0.53358,
+    -0.76693,
+    -0.35653,
+    0.02425
+   ],
+   [
+    -0.39789,
+    -0.87807,
+    -0.26586,
+    0.0124
+   ],
+   [
+    -0.6294,
+    -0.76693,
+    -0.1252,
+    0.02425
+   ],
+   [
+    -0.6294,
+    -0.76693,
+    0.1252,
+    0.02425
+   ],
+   [
+    -0.39789,
+    -0.87807,
+    0.26586,
+    0.0124
+   ],
+   [
+    -0.46934,
+    -0.87807,
+    0.09336,
+    0.0124
+   ],
+   [
+    -0.28979,
+    -0.95535,
+    0.05764,
+    0.0042
+   ],
+   [
+    -0.24568,
+    -0.95535,
+    0.16416,
+    0.0042
+   ],
+   [
+    -0.09336,
+    -0.87807,
+    -0.46934,
+    0.0124
+   ],
+   [
+    0.09336,
+    -0.87807,
+    -0.46934,
+    0.0124
+   ],
+   [
+    -0.05764,
+    -0.95535,
+    -0.28979,
+    0.0042
+   ],
+   [
+    0.24568,
+    -0.95535,
+    0.16416,
+    0.0042
+   ],
+   [
+    -0.08309,
+    -0.99499,
+    -0.05552,
+    0
+   ],
+   [
+    0.08309,
+    -0.99499,
+    -0.05552,
+    0
+   ],
+   [
+    0.28979,
+    -0.95535,
+    -0.05764,
+    0.0042
+   ],
+   [
+    0.09801,
+    -0.99499,
+    -0.01949,
+    0
+   ],
+   [
+    0.05764,
+    -0.95535,
+    -0.28979,
+    0.0042
+   ],
+   [
+    0.16416,
+    -0.95535,
+    -0.24568,
+    0.0042
+   ],
+   [
+    0.05552,
+    -0.99499,
+    -0.08309,
+    0
+   ],
+   [
+    0.01949,
+    -0.99499,
+    -0.09801,
+    0
+   ],
+   [
+    -0.46934,
+    -0.87807,
+    -0.09336,
+    0.0124
+   ],
+   [
+    -0.24568,
+    -0.95535,
+    -0.16416,
+    0.0042
+   ],
+   [
+    -0.28979,
+    -0.95535,
+    -0.05764,
+    0.0042
+   ],
+   [
+    -0.09801,
+    -0.99499,
+    -0.01949,
+    0
+   ],
+   [
+    -0.09801,
+    -0.99499,
+    0.01949,
+    0
+   ]
+  ],
+  "tris": 384
+ },
+ "category": "From the code: props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 8,
+ "savedAt": "2026-12-17T10:46:35.019Z",
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 0.2,
+  "length": 0.2,
+  "width": 0.4,
+  "body": [
+   0,
+   0.11,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "head",
+    "label": "Head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0,
+     0.11,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -3.141592653589793,
+    "max": 3.141592653589793,
+    "parts": [
+     "Camera"
+    ]
+   }
+  ]
+ },
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Camera",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Camera 2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Camera 3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 0.2,
+   "length": 0.2,
+   "width": 0.4,
+   "body": [
+    0,
+    0.11,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "head",
+     "label": "Head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0,
+      0.11,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -3.141592653589793,
+     "max": 3.141592653589793,
+     "parts": [
+      "Camera"
+     ]
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-camera",
+   "name": "Camera",
+   "shape": "box",
+   "center": [
+    0,
+    0.075,
+    0
+   ],
+   "size": [
+    0.26,
+    0.15,
+    0.26
+   ],
+   "multiplier": 1,
+   "hp": 20,
+   "effect": "break",
+   "linkedPart": "Camera"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 154,
+    "vertices": 90,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 46,
+    "vertices": 32,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-camera",
+   "name": "Camera",
+   "regions": [
+    0,
+    1,
+    2
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js)."
+}

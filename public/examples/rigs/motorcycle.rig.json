@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The two-wheelers' rig (rig/motorcycleMesh.js builds them, rig/bikeKit.js their parts): the 📦 objects example-motorcycle (and the bicycle), their moving groups as joints driven by the simulation's state (each: the node, its axis, what drives it — a path in the vehicle's state, the first one there —, a scale), the distance within which the near build is drawn by detail (0..2), and the looks their parts are drawn with (colour, roughness, metalness, how much mud it takes, clear coat, emission; tint: a colour given per bike, color its default).",
+  "note": "The two-wheelers' rig (rig/motorcycleMesh.js builds them, rig/bikeKit.js their parts): the 📦 objects vehicles/two-wheel/motorcycle (and the bicycle), their moving groups as joints driven by the simulation's state (each: the node, its axis, what drives it — a path in the vehicle's state, the first one there —, a scale), the distance within which the near build is drawn by detail (0..2), and the looks their parts are drawn with (colour, roughness, metalness, how much mud it takes, clear coat, emission; tint: a colour given per bike, color its default).",
   "rigs": {
     "motorcycle": {
       "id": "motorcycle",
       "label": "Motorcycle and bicycle",
-      "object": "example-motorcycle",
+      "object": "vehicles/two-wheel/motorcycle",
       "driver": "rig/motorcycleMesh.js",
       "joints": {
         "steer": {

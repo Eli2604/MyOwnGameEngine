@@ -1,0 +1,1210 @@
+{
+ "id": "nature/trees/sakura",
+ "name": "Japanese cherry (sakura)",
+ "tags": [
+  "sakura",
+  "tree",
+  "nature",
+  "plant"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 243888
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 120040
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 35152
+  },
+  {
+   "name": "lod3.glb",
+   "type": "model/gltf-binary",
+   "size": 1704
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.15
+ },
+ "parts": [
+  {
+   "name": "object / Trunk",
+   "color": "#9b866f",
+   "material": "bark",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Branches",
+   "color": "#a28e79",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Leaves",
+   "color": "#ffffff",
+   "material": "leaves",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 600,
+ "shape": {
+  "min": [
+   -2.447211742401123,
+   0,
+   -2.451854944229126
+  ],
+  "max": [
+   2.447211742401123,
+   4.321359157562256,
+   2.451854944229126
+  ],
+  "size": [
+   4.894423723220825,
+   4.321359153985977,
+   4.903709888458252
+  ],
+  "cell": 0.15,
+  "origin": [
+   -2.475,
+   -0.014320421218871893,
+   -2.475
+  ],
+  "n": [
+   33,
+   29,
+   33
+  ],
+  "cells": "hQMAAgMdAAQDHQAEAx0ABAMeAAIDtQYABQMcAAYDGwAGAxsABgMcAAUDHgACA5MGAAUDHAAGAxoAAwMCAgIDGwAGAxsABgMdAAMD8wUAAQMfAAUDHAAGAxoAAwMCAgIDGgADAwICAgMbAAYDHAAEAx0ABAMdAAUDHAAFAxwABAOPBQAFAxwABQMcAAYDGwADAwECAgMbAAYDHAAEAxwABgMbAAcDGgAGAxsABQMfAAID8AQAAQMgAAIDAgABAxwABgMbAAEDAgIBAAIDGwABAwICAQABAxsABQMcAAUDGwADAwECAwMaAAcDGwAFAx4AAQP1BAABAx8AAwMdAAUDHAAFAxsAAgIEAxoABgMaAAIDAQICAxsAAwMBAgIDGwAGAxwABQOTBQAEAxwABQMcAAYDGwABAwECBAMaAAMCBAMZAAEDAQIFAxkAAgMBAgEDHQAFAxwABQMcAAQDlAUABAMcAAUDHAAGAxsAAQMCAgMDGgADAgQDGgABAgEABAMaAAIDHwACAx8AAgMYAAEDIAACAx8AAQPbBAAEAxwABQMcAAYDGwAGAxkAAgIGAxkAAgIBAAQDVQACAwMAAwMYAAMDAgAEAxgAAwMCAAIDGgAEAx4AAgMCAAQDHQAFAxwABQMdAAEDAQACA/ADAAQDHAAFAxwABgMZAAECAgAEAxkAAgICAAQDOAAEAxgACQMXAAsDFQALAxUAAQMBAAwDFQAFAwEABgMWAAQDAQAGAxsABgMbAAUDHwABA/IDAAEDIAACAzsAAgIeAAMDGQACAwEABQMXAAsDFQAMAxIADwMSABADDQACAwIAEAMNAAMDAgACAwEABQMBAAYDDgACAwsABgMbAAUDHgACA40EAAECIAACAh8AAgIWAAECBwAEAxUAAQICAAkDFwAKAxMACwMDAgEDDgABAwIABwMCAgcDDQAEAwEADwMMABYDCwAPAwEAAgMDAgEDDAAFAwUAAwMCAAYDDQACAwwABQMdAAMD6wMAAgIfAAICGAACAgUAAwIWAAICBgACAhEAAQMFAAICBgACAgEDDwADAwMAAgICAAkDDgAEAwIAAgIGAwECAgMBAgIDDQAGAwECBQMDAgEDAgICAw4ACwMCAgYDDAAVAwwAEQMCAgMDCwAPAwEAAQMCAgMDCwAGAwYAAQMDAAYDDAAFAwoABQMOAAIDDQADA6gDAAICHwACAhoAAgIDAAMCGQACAgQAAgIXAAMCBQACAhcAAgIGAAICDwAFAwsAAgIPAAYDBQADAwIAAgIBAw4ABwMCAgEDAQAEAwICAQMBAgEDDQAGAwMCBgMCAgEDAQICAwwABgMCAggDAQIDAw4ABAMEAgcDAgICAw0AAwMDAgoDAQABAgIDDQABAwIAAgIJAwIABQMMAAYDCgAFAw0ABQMLAAQDDQAEA/QCAAICHwACAhwAAgIBAAMCGwACAgIAAgIaAAMCHgACAhwABAIYAAIDAgADAhkABQMbAAMDAQICAxsAAgMCAgEAAgMJAAECAQMCAg0AAgMDAAUDAQADAwIAAQICAwECDQAGAwICBgMCAAECAgMBAg4ABAMFAgUDAQABAhAABAMDAgUDFQAFAwICBAMHAAEDDgAGAwEAAQMKAAEDDwAFAx4AAgNJAAMBHgADAR4AAwEeAAMBHgADAR4AAwEeAAMBHgADAR4AAwEeAAMBAQIdAAUCEAADAwgABgIQAAMDCAACAgMAAgIPAAMDCAABAhUAAwMeAAMDEAABAg8AAgMBAAMCCwABAg4AAwMCAg0AAQINAAIDAQACAgEDDQABAg0AAgMBAAICAQMNAAECDQACAwEAAgICAwEAAQMIAAEDAQABAg0ABwMBAgIDBQABAwQCDgAGAwECAgMFAAQDDwAEAwICAwMGAAQDDQAFAwICAgMIAAMDDgAFAx0ABAMfAAEDSQADAR4AAwEeAAEBAQABAR4AAwEeAAMBHgADAR4AAwEeAAMBHgADAR0AAQIDAQECHAAGAhAABAMGAAMCAgADAg4AAgMBAAMDCwADAg0ABgMMAAMCDAAGAw0AAwIMAAMDAQIOAAQCDAACAwMCDQADAgwAAgMCAgEDDQABAgEAAQILAAYDGwACAwEAAwIbAAMDAgIBAwoAAwMOAAYDAQABAgcAAQMEAg4ABQMIAAIDBAIBAw4ABAMIAAgDDgACAwICBwAHAw4AAgMBAAEDCQAFAwMAAQMMAAMDEQABAw0AAgNIAAMBHgADAR4AAwEfAAIBHwACAR8AAgEfAAIBHwACAR8AAQEBAh4AAQIBAQECEgACAwkABAIRAAYDBAAEAhIABwMEAAMCBQABAg0AAwMBAgMDAwADAhQAAwMCAgIDGwADAwICDwACAgwAAwMBAhAAAgINAAMDAgABAgwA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",
+  "count": 4157,
+  "hull": [
+   [
+    -0.1532,
+    -0.75945,
+    0.63227,
+    0.10629
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.11044,
+    -0.68873,
+    0.71656,
+    0.25236
+   ],
+   [
+    -0.21911,
+    -0.6229,
+    0.75099,
+    0.64527
+   ],
+   [
+    -0.28508,
+    -0.79102,
+    0.54132,
+    0.16499
+   ],
+   [
+    -0.09063,
+    -0.5687,
+    -0.81754,
+    0.75829
+   ],
+   [
+    0.67282,
+    -0.68531,
+    0.27869,
+    0.45447
+   ],
+   [
+    -0.11793,
+    -0.34212,
+    -0.93223,
+    1.41945
+   ],
+   [
+    -0.11641,
+    -0.49995,
+    -0.8582,
+    0.94402
+   ],
+   [
+    -0.15667,
+    -0.60329,
+    -0.78198,
+    0.51745
+   ],
+   [
+    -0.4602,
+    0.1968,
+    -0.86573,
+    1.88142
+   ],
+   [
+    -0.44355,
+    0.22115,
+    -0.86854,
+    1.95451
+   ],
+   [
+    0.0924,
+    -0.40963,
+    0.90756,
+    1.29982
+   ],
+   [
+    0.20872,
+    -0.7072,
+    0.6755,
+    0.28648
+   ],
+   [
+    0.26678,
+    -0.71694,
+    0.64407,
+    0.30462
+   ],
+   [
+    0.33092,
+    -0.72219,
+    0.6074,
+    0.33319
+   ],
+   [
+    0.66831,
+    -0.31447,
+    0.67414,
+    2.11531
+   ],
+   [
+    -0.92944,
+    0.3273,
+    -0.17035,
+    2.6803
+   ],
+   [
+    -0.96597,
+    -0.18858,
+    -0.17704,
+    1.80106
+   ],
+   [
+    -0.66668,
+    -0.36769,
+    -0.64834,
+    0.31824
+   ],
+   [
+    -0.7043,
+    -0.20175,
+    -0.68063,
+    0.68779
+   ],
+   [
+    -0.64214,
+    -0.22148,
+    -0.7339,
+    0.55179
+   ],
+   [
+    -0.63015,
+    -0.2882,
+    -0.72101,
+    0.40808
+   ],
+   [
+    -0.09035,
+    0.83261,
+    -0.54643,
+    3.7144
+   ],
+   [
+    -0.22791,
+    -0.80331,
+    0.55023,
+    0.04858
+   ],
+   [
+    -0.24854,
+    -0.81273,
+    0.52697,
+    0.03594
+   ],
+   [
+    -0.57056,
+    -0.74042,
+    -0.35529,
+    -0.20102
+   ],
+   [
+    -0.57555,
+    -0.73573,
+    -0.35699,
+    -0.18536
+   ],
+   [
+    -0.0777,
+    0.88935,
+    -0.45058,
+    3.8774
+   ],
+   [
+    -0.25818,
+    0.90197,
+    -0.34611,
+    4.09484
+   ],
+   [
+    0.21411,
+    -0.82883,
+    -0.51691,
+    0.12184
+   ],
+   [
+    -0.27013,
+    -0.70834,
+    -0.65214,
+    -0.09714
+   ],
+   [
+    -0.37951,
+    -0.65286,
+    -0.65556,
+    -0.13542
+   ],
+   [
+    -0.37622,
+    -0.62759,
+    -0.68161,
+    -0.02997
+   ],
+   [
+    -0.15671,
+    -0.60334,
+    -0.78194,
+    0.51721
+   ],
+   [
+    -0.16516,
+    -0.74754,
+    -0.64336,
+    -0.04878
+   ],
+   [
+    -0.37443,
+    -0.09913,
+    0.92194,
+    2.1557
+   ],
+   [
+    -0.27403,
+    -0.38616,
+    0.88079,
+    1.3795
+   ],
+   [
+    0.06107,
+    -0.50358,
+    0.86179,
+    0.92475
+   ],
+   [
+    0.05935,
+    -0.41066,
+    0.90985,
+    1.24531
+   ],
+   [
+    0.01351,
+    -0.08241,
+    0.99651,
+    2.19674
+   ],
+   [
+    0.91888,
+    0.23644,
+    0.31586,
+    3.24777
+   ],
+   [
+    0.92568,
+    0.35635,
+    0.127,
+    3.59852
+   ],
+   [
+    -0.91703,
+    0.38498,
+    -0.10416,
+    2.83649
+   ],
+   [
+    -0.88881,
+    0.45826,
+    0.00437,
+    3.03367
+   ],
+   [
+    -0.60538,
+    0.64346,
+    -0.46849,
+    3.54589
+   ],
+   [
+    -0.5941,
+    0.55687,
+    -0.58047,
+    3.24255
+   ],
+   [
+    -0.44896,
+    -0.05908,
+    0.89159,
+    2.33914
+   ],
+   [
+    -0.80454,
+    -0.48005,
+    0.34968,
+    1.52969
+   ],
+   [
+    -0.72035,
+    -0.05743,
+    0.69123,
+    2.61616
+   ],
+   [
+    -0.84103,
+    0.32471,
+    0.43271,
+    3.23643
+   ],
+   [
+    -0.87959,
+    -0.41505,
+    0.23251,
+    1.65771
+   ],
+   [
+    -0.86321,
+    -0.43977,
+    0.24795,
+    1.59533
+   ],
+   [
+    -0.56107,
+    -0.55975,
+    -0.60982,
+    -0.19874
+   ],
+   [
+    -0.56258,
+    -0.55756,
+    -0.61043,
+    -0.19295
+   ],
+   [
+    -0.57286,
+    -0.5367,
+    -0.6195,
+    -0.14461
+   ],
+   [
+    -0.55989,
+    -0.5381,
+    -0.63006,
+    -0.16785
+   ],
+   [
+    -0.55399,
+    -0.55054,
+    -0.6245,
+    -0.19632
+   ],
+   [
+    -0.45388,
+    0.46444,
+    -0.76045,
+    2.79322
+   ],
+   [
+    -0.38229,
+    0.46236,
+    -0.80005,
+    2.71775
+   ],
+   [
+    -0.43065,
+    0.39775,
+    -0.81014,
+    2.54176
+   ],
+   [
+    -0.42229,
+    -0.88942,
+    0.17492,
+    -0.10693
+   ],
+   [
+    -0.54688,
+    -0.80598,
+    -0.22653,
+    -0.19221
+   ],
+   [
+    -0.84503,
+    0.33394,
+    0.41763,
+    3.24106
+   ],
+   [
+    -0.77096,
+    0.47604,
+    0.4231,
+    3.57073
+   ],
+   [
+    -0.43176,
+    0.24031,
+    -0.86939,
+    2.01243
+   ],
+   [
+    0.25285,
+    0.25777,
+    -0.93254,
+    3.17098
+   ],
+   [
+    0.47015,
+    0.6044,
+    0.64317,
+    4.03119
+   ],
+   [
+    0.67943,
+    0.47733,
+    0.55726,
+    3.87057
+   ],
+   [
+    0.63485,
+    0.51461,
+    0.57632,
+    3.93595
+   ],
+   [
+    0.01293,
+    0.98276,
+    0.18443,
+    4.36178
+   ],
+   [
+    0.0105,
+    0.98597,
+    -0.1666,
+    4.14041
+   ],
+   [
+    -0.01641,
+    0.97926,
+    -0.20193,
+    4.10759
+   ],
+   [
+    0.2015,
+    0.88515,
+    0.41941,
+    4.45812
+   ],
+   [
+    0.0318,
+    0.9422,
+    0.33353,
+    4.32178
+   ],
+   [
+    0.64995,
+    0.61918,
+    0.44066,
+    4.28484
+   ],
+   [
+    0.85315,
+    0.50542,
+    0.12917,
+    4.03819
+   ],
+   [
+    0.58475,
+    0.72305,
+    -0.3678,
+    4.05059
+   ],
+   [
+    0.52204,
+    0.7759,
+    -0.3542,
+    4.14709
+   ],
+   [
+    0.34285,
+    0.89845,
+    -0.27428,
+    4.33018
+   ],
+   [
+    0.33611,
+    0.88079,
+    0.33353,
+    4.64057
+   ],
+   [
+    0.96891,
+    0.2112,
+    -0.12885,
+    2.9755
+   ],
+   [
+    0.99497,
+    -0.03228,
+    0.09485,
+    2.25109
+   ],
+   [
+    0.99037,
+    -0.09408,
+    0.10152,
+    2.10077
+   ],
+   [
+    -0.88541,
+    0.459,
+    0.0733,
+    3.10916
+   ],
+   [
+    -0.83475,
+    0.5457,
+    0.07348,
+    3.29536
+   ],
+   [
+    -0.88361,
+    0.4677,
+    0.0221,
+    3.05973
+   ],
+   [
+    -0.88823,
+    0.3929,
+    0.23806,
+    3.19088
+   ],
+   [
+    -0.88939,
+    0.39923,
+    0.22273,
+    3.18628
+   ],
+   [
+    -0.88956,
+    0.39165,
+    0.23515,
+    3.18745
+   ],
+   [
+    0.36713,
+    0.32662,
+    -0.87094,
+    3.34177
+   ],
+   [
+    0.34967,
+    0.3431,
+    -0.87179,
+    3.35654
+   ],
+   [
+    0.38787,
+    0.32763,
+    -0.86152,
+    3.35533
+   ],
+   [
+    -0.14188,
+    0.6907,
+    -0.70909,
+    3.29193
+   ],
+   [
+    0.0983,
+    0.45747,
+    -0.88377,
+    3.2895
+   ],
+   [
+    -0.26334,
+    0.51819,
+    -0.81372,
+    2.803
+   ],
+   [
+    0.13148,
+    0.54405,
+    -0.82869,
+    3.48906
+   ],
+   [
+    -0.13497,
+    0.69338,
+    -0.70781,
+    3.30762
+   ],
+   [
+    0.00148,
+    0.75762,
+    -0.6527,
+    3.62803
+   ],
+   [
+    0.02167,
+    0.75999,
+    -0.64957,
+    3.66223
+   ],
+   [
+    0.68874,
+    0.60159,
+    -0.40464,
+    3.77543
+   ],
+   [
+    0.7608,
+    0.51626,
+    -0.39326,
+    3.59942
+   ],
+   [
+    0.42412,
+    0.1345,
+    0.89556,
+    3.21316
+   ],
+   [
+    0.45231,
+    0.1349,
+    0.8816,
+    3.23713
+   ],
+   [
+    0.55799,
+    0.40133,
+    0.72635,
+    3.79122
+   ],
+   [
+    -0.81272,
+    0.57552,
+    0.09097,
+    3.38159
+   ],
+   [
+    -0.76302,
+    0.62261,
+    0.17365,
+    3.5874
+   ],
+   [
+    -0.26947,
+    0.81073,
+    0.51971,
+    4.111
+   ],
+   [
+    -0.10072,
+    0.96279,
+    0.25077,
+    4.40488
+   ],
+   [
+    -0.10251,
+    0.97982,
+    -0.17158,
+    4.19458
+   ],
+   [
+    -0.27168,
+    0.94914,
+    -0.15913,
+    4.24859
+   ],
+   [
+    -0.14063,
+    0.77239,
+    0.61939,
+    3.97056
+   ],
+   [
+    -0.19335,
+    0.50756,
+    0.83964,
+    3.56972
+   ],
+   [
+    -0.17869,
+    0.18011,
+    0.96728,
+    2.79175
+   ],
+   [
+    -0.15111,
+    0.14891,
+    0.97724,
+    2.73442
+   ],
+   [
+    0.17237,
+    0.14838,
+    0.97379,
+    2.99774
+   ],
+   [
+    0.31914,
+    0.30572,
+    0.89704,
+    3.46425
+   ],
+   [
+    0.37337,
+    0.40003,
+    0.837,
+    3.68145
+   ],
+   [
+    0.40595,
+    0.51321,
+    0.75619,
+    3.89344
+   ],
+   [
+    0.32223,
+    0.71566,
+    0.61967,
+    4.17209
+   ],
+   [
+    0.20226,
+    0.79678,
+    0.56941,
+    4.22141
+   ],
+   [
+    0.03507,
+    0.86235,
+    0.50509,
+    4.14467
+   ],
+   [
+    0.84536,
+    0.40155,
+    -0.35231,
+    3.3484
+   ],
+   [
+    0.78865,
+    0.48036,
+    -0.38378,
+    3.52224
+   ],
+   [
+    0.60674,
+    -0.75412,
+    -0.25132,
+    0.35021
+   ],
+   [
+    0.56823,
+    -0.76085,
+    -0.31341,
+    0.32766
+   ],
+   [
+    0.68184,
+    -0.61289,
+    -0.39931,
+    0.94498
+   ],
+   [
+    0.79149,
+    -0.43417,
+    -0.43017,
+    1.54009
+   ],
+   [
+    0.87166,
+    -0.47815,
+    0.10758,
+    0.98891
+   ],
+   [
+    0.77431,
+    -0.62,
+    0.12666,
+    0.50001
+   ],
+   [
+    -0.27784,
+    0.48751,
+    -0.82773,
+    2.71727
+   ],
+   [
+    -0.26828,
+    0.46208,
+    -0.84529,
+    2.68968
+   ],
+   [
+    -0.29581,
+    0.45262,
+    -0.84121,
+    2.61953
+   ],
+   [
+    0.55931,
+    0.2886,
+    -0.7771,
+    3.36191
+   ],
+   [
+    0.76913,
+    0.27513,
+    -0.57684,
+    3.27543
+   ],
+   [
+    0.82815,
+    0.23074,
+    -0.51081,
+    3.13708
+   ],
+   [
+    0.75488,
+    0.13172,
+    -0.6425,
+    3.0641
+   ],
+   [
+    0.84334,
+    -0.13155,
+    -0.52103,
+    2.41887
+   ],
+   [
+    0.8417,
+    -0.05599,
+    -0.53703,
+    2.5978
+   ],
+   [
+    0.83337,
+    0.09264,
+    -0.5449,
+    2.90453
+   ],
+   [
+    0.82869,
+    0.22614,
+    -0.51199,
+    3.1301
+   ]
+  ],
+  "tris": 3182
+ },
+ "thumb": null,
+ "category": "From the code: nature",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "plant",
+  "parts": [
+   {
+    "name": "Trunk",
+    "phys": {
+     "role": "trunk",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Branches",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Leaves",
+    "phys": {
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-leaves",
+   "name": "Leaves",
+   "shape": "box",
+   "center": [
+    0,
+    2.837,
+    0
+   ],
+   "size": [
+    4.894,
+    2.968,
+    4.904
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "fire",
+   "linkedPart": "Leaves"
+  },
+  {
+   "id": "zone-branches",
+   "name": "Branches",
+   "shape": "box",
+   "center": [
+    0.031,
+    2.51,
+    0.017
+   ],
+   "size": [
+    3.979,
+    2.66,
+    4.101
+   ],
+   "multiplier": 1.2,
+   "hp": 200,
+   "effect": "fire",
+   "linkedPart": "Branches"
+  },
+  {
+   "id": "zone-trunk",
+   "name": "Trunk",
+   "shape": "box",
+   "center": [
+    0.464,
+    0.728,
+    0.119
+   ],
+   "size": [
+    0.324,
+    1.455,
+    0.324
+   ],
+   "multiplier": 1.2,
+   "hp": 200,
+   "effect": "fire",
+   "linkedPart": "Trunk"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   90,
+   30,
+   8
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 1272,
+    "vertices": 953,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 382,
+    "vertices": 151,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.02,
+    "materials": 4
+   },
+   {
+    "file": "lod3.glb",
+    "triangles": 8,
+    "vertices": 8,
+    "method": "billboard",
+    "params": {
+     "planes": 2
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 2
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-trunk",
+   "name": "Trunk",
+   "regions": [
+    0
+   ],
+   "material": "bark",
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-branches",
+   "name": "Branches",
+   "regions": [
+    1
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-leaves",
+   "name": "Leaves",
+   "regions": [
+    2
+   ],
+   "material": "leaves",
+   "phys": {
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T19:11:41.982Z"
+}
