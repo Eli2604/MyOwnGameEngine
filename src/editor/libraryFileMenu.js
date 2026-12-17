@@ -28,7 +28,7 @@ import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { modelStore } from './modelStore.js';
 import { PROJECT_LIBRARY } from '../objects/projectLibrary.js';
-import { objectPath, resolveObjectId } from '../objects/libraryIds.js';
+import { isOldObjectId, objectPath, resolveObjectId } from '../objects/libraryIds.js';
 import { el } from '../ui/dom.js';
 import { fail, notify } from '../ui/dialogs.js';
 
@@ -207,7 +207,9 @@ export class LibraryFileMenu {
       return G && ed.selectGroup?.(G.id);
     }
     if (kind === 'object') {
-      const E = (await this.objects().list()).find((e) => e.name === name);
+      // (one kept under an old id, not yet moved to its id (PLAN3 HC): the one under its id first)
+      const named = (await this.objects().list()).filter((e) => e.name === name);
+      const E = named.find((e) => !isOldObjectId(e.id)) ?? named[0];
       return E && ed.selectObject?.(E.id);
     }
     if (kind === 'story') {
