@@ -1,0 +1,563 @@
+{
+ "id": "vehicles/siege/catapult-frame",
+ "name": "Catapult frame",
+ "tags": [
+  "catapult",
+  "siege",
+  "frame",
+  "wheels",
+  "vehicle"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 28644
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 15604
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6156
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.15
+ },
+ "parts": [
+  {
+   "name": "object / Windlass",
+   "color": "#818184",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Wheels and bearers",
+   "color": "#957e61",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame",
+   "color": "#ad9576",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Pad",
+   "color": "#bcad95",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 900,
+ "shape": {
+  "min": [
+   -1.2000000476837158,
+   0,
+   -2.4000000953674316
+  ],
+  "max": [
+   1.2000000476837158,
+   3.119999885559082,
+   2.4000000953674316
+  ],
+  "size": [
+   2.4000000953674316,
+   3.119999885559082,
+   4.800000190734863
+  ],
+  "cell": 0.15,
+  "origin": [
+   -1.275,
+   -0.01500005722045894,
+   -2.475
+  ],
+  "n": [
+   17,
+   21,
+   33
+  ],
+  "cells": "JQALAwYACwPJAgALAwYACwPJAgALAwUADQMEAAIDCQACAwQAAgMJAAIDAgAiAQIAAgMJAAID0AEAAgIJAAICBAACAgkAAgIEAAICAQMHAAEDAgIEAAICAQMHAAEDAgIEAAICCQACAgQAAgMJAAIDAgAiAQIAAgMJAAID0AEAAgIJAAICBAACAgkAAgIEAAICAQMHAAEDAgIEAAICAQMHAAEDAgIEAAICCQACApQCAAICCQACAgQAAgIJAAICBAACAgEDBwABAwICBAACAgEDBwABAwICBAACAgkAAgKUAgACAgkAAgIEAAICCQACAgQAAgIBAwcAAQMCAgQAAgIBAwcAAQMCAgQAAgIJAAIClAIAAgIJAAICBAACAgkAAgIEAAICAQMHAAEDAgIEAAICAQMHAAEDAgIEAAICCQACArcCAAIDBwACAwYAAgMHAAIDyQIAAgMHAAIDBgACAwcAAgPJAgACAwcAAgMGAAIDBwACA8kCAAIDBwACAwYAAgMHAAIDyQIAAgMHAAIDBgACAwcAAgNbAAsCBgALAtIBAAIDBwACAwYAAgMHAAIDWwALAgYACwLSAQACAwcAAgMGAAIDBwACA8kCAAIDBwACAwYAAgMHAAIDyQIAAgMHAAIDBgACAwcAAgPJAgACAwcAAgMGAAIDBwACA8kCAAsDBgALAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYACwMGAAsDKAALAwYACwMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAsDBgALAygACwMGAAsDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgACAwcAAgMGAAIDBwACAwYAAgMHAAIDBgALAwYACwMoAAIDBwACAwYAAgMHAAIDyQIAAgMHAAIDBgACAwcAAgPJAgACAwcAAgMGAAIDBwACA8kCAAIDBwACAwYAAgMHAAIDpgIAAgIJAAICBAACAgkAAgIEAAICAQMHAAEDAgIEAAICAQMHAAEDAgIEAAICCQACApQCAAICCQACAgQAAgIJAAICBAACAgEDBwABAwICBAACAgEDBwABAwICBAACAgkAAgKUAgACAgkAAgIEAAICCQACAgQAAgIBAwcAAQMCAgQAAgIBAwcAAQMCAgQAAgIJAAIClAIAAgIJAAICBAACAgkAAgIEAAICAQMHAAEDAgIEAAICAQMHAAEDAgIEAAICCQACApQCAAICCQACAgQAAgIJAAICBAACAgEDBwABAwICBAACAgEDBwABAwICBAACAgkAAgK3AgALAwYACwPJAgALAwYACwPJAgALAwYACwOkAgA=",
+  "count": 930,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    3.12
+   ],
+   [
+    0,
+    0.58422,
+    0.81159,
+    2.26915
+   ],
+   [
+    0,
+    0.78087,
+    -0.6247,
+    2.2489
+   ],
+   [
+    0.96453,
+    -0.26398,
+    0,
+    0.90666
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.94386,
+    0,
+    0.33035,
+    1.54793
+   ],
+   [
+    0,
+    -0.8,
+    0.6,
+    1.2
+   ],
+   [
+    0,
+    0,
+    1,
+    2.4
+   ],
+   [
+    0.94386,
+    0,
+    0.33035,
+    1.54793
+   ],
+   [
+    0.99782,
+    0,
+    0.06601,
+    1.06998
+   ],
+   [
+    -0.90367,
+    0.25019,
+    0.34756,
+    1.69467
+   ],
+   [
+    0,
+    -0.8,
+    -0.6,
+    1.2
+   ],
+   [
+    -0.96453,
+    -0.26398,
+    0,
+    0.90666
+   ],
+   [
+    -0.83162,
+    -0.26362,
+    -0.48878,
+    1.75929
+   ],
+   [
+    0,
+    0.41906,
+    -0.90796,
+    2.40958
+   ],
+   [
+    1,
+    0,
+    0,
+    1.2
+   ],
+   [
+    0.90367,
+    0.25019,
+    0.34756,
+    1.69467
+   ],
+   [
+    0.99188,
+    0.1002,
+    0.07837,
+    1.14922
+   ],
+   [
+    0.98095,
+    0.19425,
+    0,
+    1.39082
+   ],
+   [
+    0,
+    0,
+    -1,
+    2.4
+   ],
+   [
+    -0.63638,
+    0,
+    -0.77137,
+    2.3604
+   ],
+   [
+    0.83162,
+    -0.26362,
+    -0.48878,
+    1.75929
+   ],
+   [
+    -0.99188,
+    0.1002,
+    0.07837,
+    1.14922
+   ],
+   [
+    -0.98095,
+    0.19425,
+    0,
+    1.39082
+   ],
+   [
+    -0.99782,
+    0,
+    0.06601,
+    1.06998
+   ],
+   [
+    0.63638,
+    0,
+    -0.77137,
+    2.3604
+   ],
+   [
+    0.30832,
+    0.74905,
+    -0.58639,
+    2.40778
+   ],
+   [
+    0.21698,
+    0.38136,
+    -0.8986,
+    2.53998
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.2
+   ],
+   [
+    -0.21698,
+    0.38136,
+    -0.8986,
+    2.53998
+   ],
+   [
+    -0.30832,
+    0.74905,
+    -0.58639,
+    2.40778
+   ]
+  ],
+  "tris": 612
+ },
+ "thumb": null,
+ "category": "From the code: vehicles",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "vehicle",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Windlass",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wheels and bearers",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Pad",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-frame",
+   "name": "Frame",
+   "shape": "box",
+   "center": [
+    0,
+    1.71,
+    0
+   ],
+   "size": [
+    1.8,
+    2.82,
+    4.8
+   ],
+   "multiplier": 1,
+   "hp": 600,
+   "effect": "none",
+   "linkedPart": "Frame"
+  },
+  {
+   "id": "zone-wheels-and-bearers",
+   "name": "Wheels and bearers",
+   "shape": "box",
+   "center": [
+    0,
+    0.775,
+    0
+   ],
+   "size": [
+    1.88,
+    1.55,
+    4
+   ],
+   "multiplier": 1.2,
+   "hp": 300,
+   "effect": "none",
+   "linkedPart": "Wheels and bearers"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 256,
+    "vertices": 169,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 76,
+    "vertices": 38,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-windlass",
+   "name": "Windlass",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wheels-and-bearers",
+   "name": "Wheels and bearers",
+   "regions": [
+    1
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    2
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-pad",
+   "name": "Pad",
+   "regions": [
+    3
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T19:53:20.814Z"
+}

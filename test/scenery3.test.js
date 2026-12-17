@@ -60,7 +60,10 @@ test('the ground field leaves what is not ground alone (a wall standing on it, r
 });
 
 // the city's cars (render/carBodies.js): shaped bodies, not boxes
-import { carFamily, FAMILY_SIZE, FAMILY_OF } from '../src/render/carBodies.js';
+import { carFamily, carFamilies, FAMILY_SIZE, FAMILY_OF } from '../src/render/carBodies.js';
+
+// (their files read, as main.js does before a scene opens)
+await carFamilies();
 
 /** Signed volume of an indexed mesh (> 0: its faces wound outwards). */
 function volume(g) {

@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import { campPowerDrawing } from '../src/render/campPower.js';
 import { PropsRenderer } from '../src/render/props.js';
 import { countDraws } from '../src/render/mergeStatic.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+
+// (the drones on their pads drawn from their file, read first as main.js does)
+await loadObjectFiles(worldObjectFiles());
 
 // campNight's draws cut (PLAN3 GK, ENG-90): the drone camp's and the solar park's parts and the deck's fittings
 // merged into a mesh a material; what is lit, switched or turning kept as it was; the level of detail as before.
@@ -26,6 +30,7 @@ test('the drone camp: ~a mesh a material, its lit parts as they were, its detail
   const draws = countDraws(d.group);
   // (was 1 + 6×2 + 2 stands + 3 chair + 3 map + 4×2 lamps + 4×12 drones + 51 mast + 2×5 jammers = 138)
   assert.ok(draws < 50, `${draws} draws`);
+  assert.ok(d.leds.length > 0, 'the drones drawn from their file, their lights');
   for (const m of [...d.screens, ...d.lamps, ...d.leds, ...d.jamLeds, d.beacon]) assert.ok(all.includes(m), 'a lit part kept, a mesh of its own');
   assert.ok(all.some((m) => m.userData.merged >= 10), 'the mast or the drones merged');
   // the level of detail: the detail and the fine parts still hidden as nodes

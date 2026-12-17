@@ -6,6 +6,10 @@ import { mat, matUnique } from './materials.js';
 import { mergeByMaterial } from './mergeStatic.js';
 import { fileModel, pieceGeometry, cachedPieceGeometry } from './fileModels.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { drawsFrom, objectModel, objectFileReady, wantObjectFile } from './objectFiles.js';
+
+const DRONE = 'vehicles/air/drone';
+drawsFrom(DRONE);
 
 /**
  * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
@@ -424,27 +428,34 @@ export class CampDrawing extends Drawing {
         this.lights.push(l);
       }
     });
-    // the drones on their pads (quadcopters: a body, four arms, four rotors, a status light)
+    // the drones on their pads, from their file (vehicles/air/drone, FEAT-200: a body, four arms, four rotors, skids, its
+    // status light the piece Light, its own material to switch); all under one node, so their parts merge into a mesh
+    // a material (they stand still on their pads). Its file's frame on its skids' feet: 7 cm over the pad's point.
     this.leds = [];
-    const body = std(0x3b3f3a, 0.55, 0.3, {}, 'plasticMatte');
-    const prop = mat('plastic', { color: 0x111111, opacity: 0.55, depthWrite: true, rough: 0.5 });
-    // (all the drones under one node, so their parts merge into a mesh a material: they stand still on their pads)
     const drones = new THREE.Group();
-    pr.pads.slice(0, pr.drones).forEach(([x, y, z], k) => {
-      const d = new THREE.Group();
-      d.position.set(x, y + 0.12, z);
-      d.rotation.y = k * 0.7;
-      mesh(new THREE.BoxGeometry(0.34, 0.1, 0.22), body, d, 0, 0.06, 0);
-      for (const [ax, az] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        strut(d, [0, 0.07, 0], [ax * 0.28, 0.07, az * 0.28], 0.015, body, 4);
-        const r = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.01, 12), prop, d, ax * 0.28, 0.1, az * 0.28);
-        void r;
-      }
-      for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.02, 0.06, 0.3), body, d, s * 0.12, -0.02, 0); // skids
-      const led = mesh(new THREE.SphereGeometry(0.02, 6, 4), std(0x30ff60, 0.4, 0, { emissive: 0x30ff60, emissiveIntensity: 2 }), d, 0.18, 0.08, 0);
-      this.leds.push(led);
-      drones.add(d);
-    });
+    const placeDrones = () => {
+      const lit = new Set();
+      let ledMat = null; // (the camp's own: its lights switched with its power)
+      pr.pads.slice(0, pr.drones).forEach(([x, y, z], k) => {
+        const M = objectModel(DRONE);
+        M.group.position.set(x, y + 0.07, z);
+        M.group.rotation.y = k * 0.7;
+        for (const led of M.meshesOf('Light')) {
+          const S = led.material.userData.matSrc;
+          ledMat ??= S ? matUnique(S.kind, S.opts) : led.material.clone();
+          led.material = ledMat;
+          this.leds.push(led);
+          lit.add(led);
+        }
+        drones.add(M.group);
+      });
+      mergeByMaterial(drones, lit);
+      this.ops = undefined; // (its lights set again by the next update)
+    };
+    if (pr.drones && pr.pads.length) {
+      if (objectFileReady(DRONE)) placeDrones();
+      else this.dronesReady = wantObjectFile(DRONE).then(placeDrones).catch((e) => console.warn('drone: its file', e));
+    }
     this.group.add(drones);
     this.detail.push(drones);
     // the radio mast from its file (public/library/objects/machines/comms/radio-mast, FEAT-200): its lattice to 9 m and
@@ -481,7 +492,7 @@ export class CampDrawing extends Drawing {
     // and switched parts (screens, lamps, lights) kept: PLAN3 GK, ENG-90: the camp was ~60 draws, twice with the shadow)
     const lit = new Set([...this.screens, ...this.lamps, ...this.leds, ...this.jamLeds, this.beacon]);
     mergeByMaterial(this.group, new Set([...lit, ...this.detail, ...this.fine]));
-    for (const n of [chair, drones, mast, jams]) mergeByMaterial(n, lit);
+    for (const n of [chair, mast, jams]) mergeByMaterial(n, lit);
     this.update(0);
   }
 

@@ -58,6 +58,7 @@ export class TrainsRenderer {
       if (!near) continue;
       if (!d) {
         const T = buildTrain(u.cars.length, { destination: dest, lights: true, doors: 'none' });
+        if (!T) continue; // (its files not read yet: asked for)
         this.group.add(T.group);
         d = { T, dest, doorK: -1, side: null };
         this.units.set(u.k, d);

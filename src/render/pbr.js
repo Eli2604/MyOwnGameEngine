@@ -1212,6 +1212,7 @@ export function material(name, opts = {}) {
   });
   m.name = `pbr:${name}`;
   m.userData.pbr = name;
+  m.userData.pbrOpts = opts; // (what it was made with: a file keeps it as its region's look, objects/bakedObjects.js lookOf)
   m.userData.pbrUniforms = {
     uPbrLayer: { value: k },
     uPbrScale: { value: opts.scale ?? 1 },

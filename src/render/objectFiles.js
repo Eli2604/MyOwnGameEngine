@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { fileModel } from './fileModels.js';
 import { mat, matUnique, MATERIAL_KINDS } from './materials.js';
 import { lod as lodManager } from './lod.js';
+import { material as pbrMaterial } from './pbr.js';
 
 /**
  * The library's objects drawn from their files (FEAT-200, PLAN3 GX): the world draws a vehicle (and whatever else
@@ -123,8 +124,21 @@ export const objectFile = (id) => FILES.get(id) ?? null;
 
 /** A region's material: its look's (render/materials.js kind and options), else its sim material's kind in its colour. */
 const SIM_KIND = { wood: 'wood', oak: 'woodDark', pine: 'woodPale', plastic: 'plastic', rubber: 'rubber', foam: 'plasticMatte', fabric: 'fabric', cotton: 'fabric', polyester: 'fabric', paper: 'paper', wax: 'organic', steel: 'steel', aluminium: 'aluminium', copper: 'copper', brass: 'brass', glass: 'glass', ceramic: 'ceramic', stone: 'stone', sandstone: 'stone', concrete: 'concrete', brick: 'brick', plaster: 'plaster', skin: 'organic' };
+const PBRS = new Map(); // look → its render/pbr.js material (shared, as render/railKit.js railMat shares its palette's)
 function regionMaterial(r, o) {
   const L = r.look;
+  // (a look of the textured library, render/pbr.js: its layer and options)
+  if (L?.pbr) {
+    const k = JSON.stringify(L);
+    const make = () => {
+      const m = pbrMaterial(L.pbr, { ...L.draw });
+      m.name = L.name;
+      return m;
+    };
+    if (o.unique) return make();
+    if (!PBRS.has(k)) PBRS.set(k, make());
+    return PBRS.get(k);
+  }
   const kind = L?.kind && MATERIAL_KINDS[L.kind] ? L.kind : SIM_KIND[r.sim] ?? 'paint';
   const opts = L?.draw ? { ...L.draw } : { color: r.color };
   if (L && !L.draw && L.color) opts.color = L.color;
