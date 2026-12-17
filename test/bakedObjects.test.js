@@ -32,9 +32,9 @@ test('a village prop from its Parts and a creature from its figure', async () =>
   assert.ok(W.pieces.length > 5 && W.mesh.regions.length < 256);
   assert.ok(W.pieces.some((p) => p.name === 'Bucket'));
   for (let i = 0; i < W.mesh.pos.length; i++) assert.ok(Number.isFinite(W.mesh.pos[i]));
-  const C = await recipe('example-dog-wolf').build();
-  assert.equal(C.rig?.kind, 'quadruped');
-  assert.ok(C.pieces.some((p) => p.name === 'Head'));
+  // (the dogs, the cats and the small furred ones: their files the source, FEAT-200; one shape for the shepherd,
+  // Malinois, husky and wolf, one for the tiger and the leopard)
+  for (const id of ['example-dog-shepherd', 'example-dog-wolf', 'example-cat', 'example-leopard', 'example-mouse']) assert.equal(recipe(id), undefined, `no code makes ${id}`);
   // (the whale: its file the source now, FEAT-200: as the file has it)
   const H = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/example-whale/entry.json', import.meta.url), 'utf8'));
   assert.equal(recipe('example-whale'), undefined, 'no code makes it');

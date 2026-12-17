@@ -5,7 +5,9 @@
   "tiger",
   "animal",
   "creature",
-  "rigged"
+  "rigged",
+  "leopard",
+  "big cat"
  ],
  "source": "designed",
  "created": 1767225600000,
@@ -136,7 +138,7 @@
   {
    "name": "object / Eyes",
    "color": "#d89a28",
-   "material": "skin",
+   "material": "glass",
    "tags": [
     "physics:rigid"
    ],
@@ -154,7 +156,7 @@
   {
    "name": "object / Pupils",
    "color": "#0a0807",
-   "material": "skin",
+   "material": "glass",
    "tags": [
     "physics:rigid"
    ],
@@ -2829,7 +2831,7 @@
    "regions": [
     5
    ],
-   "material": "skin",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2848,7 +2850,7 @@
    "regions": [
     6
    ],
-   "material": "skin",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2900,5 +2902,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.369Z"
+ "savedAt": "2026-12-17T07:09:53.369Z",
+ "notes": "The tiger at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. The big cats’ shape: the leopard is this shape at its own size in its own coat (a look, not a copy). The world draws it from the cats’ figure (example-cat/figure.glb, its tiger variant: render/animals.js)."
 }

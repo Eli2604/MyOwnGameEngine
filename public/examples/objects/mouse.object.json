@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Mouse",
- "description": "The mouse as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged (objects/rigFit.js fitQuadruped).",
+ "description": "The mouse the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; a house mouse’s and a wood mouse’s coats its looks (models/animal.js COATS).",
  "objects": [
   {
    "id": "example-mouse",
@@ -22,6 +22,24 @@
      "type": "model/gltf-binary",
      "size": 58736,
      "url": "library/objects/example-mouse/object.glb"
+    },
+    {
+     "name": "figure.glb",
+     "type": "model/gltf-binary",
+     "size": 41944,
+     "url": "library/objects/example-mouse/figure.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 33116,
+     "url": "library/objects/example-mouse/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 11148,
+     "url": "library/objects/example-mouse/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -657,7 +675,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T07:09:53.394Z",
    "kind": "creature",
    "motion": {
     "model": "creature",
@@ -852,6 +871,40 @@
      "linkedPart": "Ears"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 338,
+      "vertices": 434,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 94,
+      "vertices": 158,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-body",

@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Cat",
- "description": "The cat as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged (objects/rigFit.js fitQuadruped).",
+ "description": "The house cat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every cat’s body (render/partFigures.js): each part once at the unit size (its shoulder), each species and coat a variant of it — the house cat (its big head, pointed ears), the tiger and the leopard (one shape: their coats and their size their own), the lion (his mane); its fur’s pattern and colours by its coat (models/animal.js COATS), its eyes by its coat.",
  "objects": [
   {
    "id": "example-cat",
@@ -22,6 +22,24 @@
      "type": "model/gltf-binary",
      "size": 184844,
      "url": "library/objects/example-cat/object.glb"
+    },
+    {
+     "name": "figure.glb",
+     "type": "model/gltf-binary",
+     "size": 134512,
+     "url": "library/objects/example-cat/figure.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 117624,
+     "url": "library/objects/example-cat/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 41396,
+     "url": "library/objects/example-cat/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -134,7 +152,7 @@
     {
      "name": "object / Eyes",
      "color": "#9ab832",
-     "material": "skin",
+     "material": "glass",
      "tags": [
       "physics:rigid"
      ],
@@ -152,7 +170,7 @@
     {
      "name": "object / Pupils",
      "color": "#0a0807",
-     "material": "skin",
+     "material": "glass",
      "tags": [
       "physics:rigid"
      ],
@@ -1893,7 +1911,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T07:09:53.362Z",
    "rig": {
     "kind": "quadruped",
     "like": "deer",
@@ -2499,6 +2518,40 @@
      "linkedPart": "Head"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 1578,
+      "vertices": 1472,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 458,
+      "vertices": 535,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-trunk",
@@ -2583,7 +2636,7 @@
      "regions": [
       5
      ],
-     "material": "skin",
+     "material": "glass",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -2602,7 +2655,7 @@
      "regions": [
       6
      ],
-     "material": "skin",
+     "material": "glass",
      "phys": {
       "role": "body",
       "body": "rigid",

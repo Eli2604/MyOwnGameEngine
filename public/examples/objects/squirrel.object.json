@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Squirrel",
- "description": "The squirrel as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged (objects/rigFit.js fitQuadruped).",
+ "description": "The squirrel the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; a red one’s ear tufts its variant, its coat its look (models/animal.js COATS).",
  "objects": [
   {
    "id": "example-squirrel",
@@ -22,6 +22,24 @@
      "type": "model/gltf-binary",
      "size": 94928,
      "url": "library/objects/example-squirrel/object.glb"
+    },
+    {
+     "name": "figure.glb",
+     "type": "model/gltf-binary",
+     "size": 48696,
+     "url": "library/objects/example-squirrel/figure.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 50800,
+     "url": "library/objects/example-squirrel/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 19024,
+     "url": "library/objects/example-squirrel/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -903,7 +921,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T07:09:53.388Z",
    "rig": {
     "kind": "quadruped",
     "like": "deer",
@@ -1470,6 +1489,40 @@
      "linkedPart": "Ears"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 584,
+      "vertices": 630,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 168,
+      "vertices": 241,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-body",

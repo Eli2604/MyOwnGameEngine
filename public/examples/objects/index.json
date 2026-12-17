@@ -972,69 +972,6 @@
    "bytes": 23611
   },
   {
-   "id": "cat",
-   "title": "Cat",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/cat.svg",
-   "file": "objects/cat.object.json",
-   "summary": "The cat as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
-   "bytes": 37323
-  },
-  {
-   "id": "tiger",
-   "title": "Tiger",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/tiger.svg",
-   "file": "objects/tiger.object.json",
-   "summary": "The tiger as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
-   "bytes": 40156
-  },
-  {
-   "id": "leopard",
-   "title": "Leopard",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/leopard.svg",
-   "file": "objects/leopard.object.json",
-   "summary": "The leopard as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
-   "bytes": 39865
-  },
-  {
-   "id": "lion",
-   "title": "Lion",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/lion.svg",
-   "file": "objects/lion.object.json",
-   "summary": "The lion as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
-   "bytes": 40539
-  },
-  {
-   "id": "squirrel",
-   "title": "Squirrel",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/squirrel.svg",
-   "file": "objects/squirrel.object.json",
-   "summary": "The squirrel as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
-   "bytes": 24071
-  },
-  {
-   "id": "rabbit",
-   "title": "Rabbit",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/rabbit.svg",
-   "file": "objects/rabbit.object.json",
-   "summary": "The rabbit as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
-   "bytes": 28859
-  },
-  {
-   "id": "mouse",
-   "title": "Mouse",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/mouse.svg",
-   "file": "objects/mouse.object.json",
-   "summary": "The mouse as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
-   "bytes": 14485
-  },
-  {
    "id": "adder",
    "title": "Adder",
    "category": "From the code: creatures",
@@ -1105,51 +1042,6 @@
    "file": "objects/chicken.object.json",
    "summary": "The chicken as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged…",
    "bytes": 20830
-  },
-  {
-   "id": "german-shepherd",
-   "title": "German shepherd",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/german-shepherd.svg",
-   "file": "objects/german-shepherd.object.json",
-   "summary": "The German shepherd as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
-   "bytes": 39106
-  },
-  {
-   "id": "malinois",
-   "title": "Malinois",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/malinois.svg",
-   "file": "objects/malinois.object.json",
-   "summary": "The Malinois as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
-   "bytes": 38030
-  },
-  {
-   "id": "labrador",
-   "title": "Labrador",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/labrador.svg",
-   "file": "objects/labrador.object.json",
-   "summary": "The Labrador as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
-   "bytes": 48455
-  },
-  {
-   "id": "husky",
-   "title": "Husky",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/husky.svg",
-   "file": "objects/husky.object.json",
-   "summary": "The Husky as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
-   "bytes": 41179
-  },
-  {
-   "id": "wolf",
-   "title": "Wolf",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/wolf.svg",
-   "file": "objects/wolf.object.json",
-   "summary": "The Wolf as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
-   "bytes": 39552
   },
   {
    "id": "giant-spider",
@@ -2448,6 +2340,15 @@
    "bytes": 7683
   },
   {
+   "id": "cat",
+   "title": "Cat",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/cat.svg",
+   "file": "objects/cat.object.json",
+   "summary": "The house cat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every cat’s body…",
+   "bytes": 38698
+  },
+  {
    "id": "cow",
    "title": "Cow",
    "category": "From the code: creatures",
@@ -2500,6 +2401,24 @@
    "file": "objects/red-deer.object.json",
    "summary": "0.38 × 1.78 × 1.70 m · deer, animal, creature, rigged, ungulate",
    "bytes": 38437
+  },
+  {
+   "id": "labrador",
+   "title": "Labrador",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/labrador.svg",
+   "file": "objects/labrador.object.json",
+   "summary": "The Labrador at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. Its own shape (its drop ears); the world draws it from the dogs’ figure…",
+   "bytes": 49491
+  },
+  {
+   "id": "german-shepherd",
+   "title": "German shepherd",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/german-shepherd.svg",
+   "file": "objects/german-shepherd.object.json",
+   "summary": "The working dog the world draws (render/dogs.js), its file its source (FEAT-200): a German shepherd at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every…",
+   "bytes": 40564
   },
   {
    "id": "dolphin",
@@ -2601,6 +2520,15 @@
    "bytes": 37921
   },
   {
+   "id": "lion",
+   "title": "Lion",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/lion.svg",
+   "file": "objects/lion.object.json",
+   "summary": "The lion at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal; the big cats’ shape and his mane. The world draws him from the cats’ figure…",
+   "bytes": 41482
+  },
+  {
    "id": "crate-loose",
    "title": "Crate (loose)",
    "category": "From the code: props",
@@ -2617,6 +2545,15 @@
    "file": "objects/steel-drum-loose.object.json",
    "summary": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.",
    "bytes": 15065
+  },
+  {
+   "id": "mouse",
+   "title": "Mouse",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/mouse.svg",
+   "file": "objects/mouse.object.json",
+   "summary": "The mouse the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at…",
+   "bytes": 15617
   },
   {
    "id": "castle-iron-fence-portcullis",
@@ -2646,6 +2583,15 @@
    "bytes": 8476
   },
   {
+   "id": "rabbit",
+   "title": "Rabbit",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/rabbit.svg",
+   "file": "objects/rabbit.object.json",
+   "summary": "The rabbit the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts…",
+   "bytes": 29990
+  },
+  {
    "id": "radio-mast",
    "title": "Radio mast",
    "category": "From the code: props",
@@ -2671,6 +2617,15 @@
    "file": "objects/sliding-building-door.object.json",
    "summary": "A building door with two sliding panels in a frame. Its rig (rig/doors.js slidingDoor): the panels slide sideways on E or when someone walks up; pieces Frame, Panel L, Panel R, Handle.",
    "bytes": 7330
+  },
+  {
+   "id": "squirrel",
+   "title": "Squirrel",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/squirrel.svg",
+   "file": "objects/squirrel.object.json",
+   "summary": "The squirrel the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts…",
+   "bytes": 25245
   },
   {
    "id": "straddle-carrier",
@@ -2707,6 +2662,15 @@
    "file": "objects/tea-cup.object.json",
    "summary": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).",
    "bytes": 15920
+  },
+  {
+   "id": "tiger",
+   "title": "Tiger",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/tiger.svg",
+   "file": "objects/tiger.object.json",
+   "summary": "The tiger at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. The big cats’ shape: the leopard is this shape at its own size in its own coat (a…",
+   "bytes": 41198
   },
   {
    "id": "traffic-light",

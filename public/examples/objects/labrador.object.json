@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Labrador",
- "description": "The Labrador as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).",
+ "description": "The Labrador at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. Its own shape (its drop ears); the world draws it from the dogs’ figure (example-dog-shepherd/figure.glb, its labrador variant: render/dogs.js), its coat its look (models/dog.js BREEDS).",
  "objects": [
   {
    "id": "example-dog-labrador",
@@ -23,6 +23,18 @@
      "type": "model/gltf-binary",
      "size": 211972,
      "url": "library/objects/example-dog-labrador/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 129896,
+     "url": "library/objects/example-dog-labrador/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 50740,
+     "url": "library/objects/example-dog-labrador/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -99,7 +111,7 @@
     {
      "name": "object / Eyes",
      "color": "#0a0807",
-     "material": "skin",
+     "material": "glass",
      "tags": [
       "physics:rigid"
      ],
@@ -2740,7 +2752,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T07:09:53.440Z",
    "rig": {
     "kind": "quadruped",
     "like": "deer",
@@ -3346,6 +3359,40 @@
      "linkedPart": "Snout"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 2056,
+      "vertices": 1757,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 596,
+      "vertices": 647,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-body",
@@ -3410,7 +3457,7 @@
      "regions": [
       3
      ],
-     "material": "skin",
+     "material": "glass",
      "phys": {
       "role": "body",
       "body": "rigid",

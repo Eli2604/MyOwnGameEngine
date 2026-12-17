@@ -9,6 +9,7 @@ import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { LIVE } from './quality.js';
 import { cullStatic } from './culling.js';
+import { partFigure, partFiguresReady, partFigureSettled, buildParts } from './partFigures.js';
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -110,111 +111,34 @@ function furred(geo, mat) {
   return m;
 }
 
-/** A dog's figure: its parts in a hierarchy, the pivots the gaits turn. */
+/** The 📦 library object whose figure.glb is every dog's body (render/partFigures.js: one file, every breed a variant). */
+export const DOG_FIGURE = 'example-dog-shepherd';
+/** The dogs' figure read (null while a page fetches it: DogRenderer waits; node reads it at once). */
+export const dogFigure = () => partFigure(DOG_FIGURE);
+/** Read it (a scene with dogs, the Rig's stand-in). → Promise. */
+export const dogFigureReady = () => partFiguresReady([DOG_FIGURE]);
+
+/**
+ * A dog's figure: its parts in a hierarchy, the pivots the gaits turn. Its body is its file's (FEAT-200, PLAN3 GY:
+ * public/library/objects/example-dog-shepherd/figure.glb, its breed a variant: its ears' shape, its tail's carriage),
+ * at its breed's withers × its size; its coat and fur its breed's (models/dog.js BREEDS: the look). null while the
+ * figure is coming (a page: DogRenderer waits for it).
+ */
 export function buildDog(breed = 'shepherd', size = 1) {
-  const B = BREEDS[breed] ?? BREEDS.shepherd;
+  const fig = dogFigure();
+  if (!fig) return null;
+  const k = BREEDS[breed] ? breed : 'shepherd';
+  const B = BREEDS[k];
   const s = (B.withers / 0.62) * size;
   const fur = B.fur;
   const M = { trunk: furMaterial(B.coat, fur, 0), leg: furMaterial(B.coat, fur * 0.5, 1), head: furMaterial(B.coat, fur * 0.6, 2), tail: furMaterial(B.coat, fur * (B.tail === 'bushy' ? 1.6 : B.tail === 'curled' ? 1.3 : 0.6), 3), muzzle: furMaterial(B.coat, fur * 0.25, 4) };
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0a0807, roughness: 0.35 });
-  const pink = new THREE.MeshStandardMaterial({ color: 0xc2585f, roughness: 0.5 });
-  const root = new THREE.Group();
-  const body = new THREE.Group(); // (pitches and bobs with the gait)
-  root.add(body);
-  body.position.y = 0.5 * s;
-  const ell = (rx, ry, rz) => new THREE.SphereGeometry(1, 18, 12).scale(rx, ry, rz);
-  const chest = furred(ell(0.15 * s, 0.17 * s, 0.22 * s), M.trunk);
-  chest.position.set(0, 0.02 * s, 0.2 * s);
-  const rump = furred(ell(0.13 * s, 0.14 * s, 0.2 * s), M.trunk);
-  rump.position.set(0, 0.03 * s, -0.24 * s);
-  const loin = furred(ell(0.12 * s, 0.12 * s, 0.26 * s), M.trunk);
-  loin.position.set(0, 0.04 * s, -0.02 * s);
-  body.add(chest, rump, loin);
-  // the neck and the head
-  const neck = new THREE.Group();
-  neck.position.set(0, 0.1 * s, 0.36 * s);
-  neck.rotation.x = -0.75;
-  body.add(neck);
-  const neckM = furred(ell(0.08 * s, 0.08 * s, 0.16 * s), M.trunk);
-  neckM.position.z = 0.1 * s;
-  neck.add(neckM);
-  const head = new THREE.Group();
-  head.position.z = 0.22 * s;
-  neck.add(head);
-  const skull = furred(ell(0.085 * s, 0.08 * s, 0.1 * s), M.head);
-  skull.rotation.x = 0.75;
-  head.add(skull);
-  const snout = new THREE.Group();
-  snout.rotation.x = 0.75;
-  head.add(snout);
-  const muzzle = furred(new THREE.CylinderGeometry(0.032 * s, 0.05 * s, 0.15 * s, 12).rotateX(Math.PI / 2), M.muzzle);
-  muzzle.position.set(0, -0.015 * s, 0.13 * s);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022 * s, 10, 8), dark);
-  nose.position.set(0, -0.005 * s, 0.205 * s);
-  const jaw = new THREE.Group(); // (opens: bark, pant, bite)
-  jaw.position.set(0, -0.045 * s, 0.07 * s);
-  const jawM = furred(new THREE.CylinderGeometry(0.022 * s, 0.035 * s, 0.13 * s, 10).rotateX(Math.PI / 2), M.muzzle);
-  jawM.position.z = 0.065 * s;
-  const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.035 * s, 0.008 * s, 0.11 * s), pink);
-  tongue.position.set(0, 0.012 * s, 0.08 * s);
-  jaw.add(jawM, tongue);
-  const ears = [], eyes = [];
-  for (const x of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012 * s, 8, 6), dark);
-    eye.position.set(x * 0.045 * s, 0.03 * s, 0.075 * s);
-    snout.add(eye);
-    eyes.push(eye);
-    // (each ear pivots at its base: turned, pricked, laid back by the mood; a pricked one a flattened cone, its opening forward)
-    const drop = B.ears === 'drop';
-    const ear = furred(drop ? ell(0.012 * s, 0.07 * s, 0.045 * s).translate(0, -0.05 * s, 0) : new THREE.ConeGeometry(0.045 * s, 0.11 * s, 8).scale(1, 1, 0.55).translate(0, 0.055 * s, 0), M.head);
-    ear.position.set(x * 0.05 * s, drop ? 0.05 * s : 0.035 * s, -0.02 * s);
-    ear.rotation.z = -x * 0.25;
-    snout.add(ear);
-    ears.push({ m: ear, x, drop, rz: -x * 0.25 });
-  }
-  // the teeth the lips draw back from (a snarl: shown by their scale)
-  const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.05 * s, 0.014 * s, 0.05 * s), mat('bone', { color: 0xe8e0cc, rough: 0.4, vary: 0 }));
-  teeth.position.set(0, -0.045 * s, 0.15 * s);
-  snout.add(teeth);
-  snout.add(muzzle, nose, jaw);
-  // the tail: three pieces from the croup
-  const tail = [];
-  let par = body;
-  let at = new THREE.Vector3(0, 0.08 * s, -0.42 * s);
-  for (let k = 0; k < 3; k++) {
-    const seg = new THREE.Group();
-    seg.position.copy(at);
-    seg.rotation.x = k === 0 ? (B.tail === 'curled' ? -1.9 : 0.9) : B.tail === 'curled' ? -0.6 : 0.25;
-    par.add(seg);
-    const L = 0.12 * s;
-    const m = furred(new THREE.CylinderGeometry(0.02 * s * (1 - k * 0.25), 0.03 * s * (1 - k * 0.25), L, 8).translate(0, -L / 2, 0), M.tail);
-    seg.add(m);
-    tail.push(seg);
-    par = seg;
-    at = new THREE.Vector3(0, -L, 0);
-  }
-  // the legs: shoulder / hip, elbow / stifle, paw
-  const legs = {};
-  for (const [id, x, z, front] of [['LF', 0.09, 0.27, true], ['RF', -0.09, 0.27, true], ['LH', 0.085, -0.3, false], ['RH', -0.085, -0.3, false]]) {
-    const top = new THREE.Group();
-    top.position.set(x * s, -0.02 * s, z * s);
-    body.add(top);
-    const L1 = (front ? 0.24 : 0.23) * s, L2 = (front ? 0.26 : 0.27) * s;
-    const up = furred(new THREE.CylinderGeometry(0.04 * s, (front ? 0.055 : 0.07) * s, L1, 10).translate(0, -L1 / 2, 0), M.leg);
-    top.add(up);
-    const low = new THREE.Group();
-    low.position.y = -L1;
-    top.add(low);
-    const lo = furred(new THREE.CylinderGeometry(0.022 * s, 0.035 * s, L2, 8).translate(0, -L2 / 2, 0), M.leg);
-    low.add(lo);
-    const paw = furred(ell(0.035 * s, 0.022 * s, 0.05 * s).translate(0, 0, 0.015 * s), M.leg);
-    paw.position.y = -L2;
-    low.add(paw);
-    legs[id] = { top, low, front, L1, L2 };
-  }
-  const F = { root, body, neck, head, snout, jaw, tongue, tail, legs, ears, eyes, teeth, s, phase: 0, mats: Object.values(M), curled: B.tail === 'curled' };
+  const { root, refs } = buildParts(fig, k, s, {
+    material: (d) => (d.kind === 'fur' ? M[d.part] : d.kind === 'lib' ? mat(d.lib, d.opts) : new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness })),
+    part: (geo, m, N) => (N.fur ? furred(geo, m) : null),
+  });
+  const F = { ...refs, root, s, phase: 0, mats: Object.values(M) };
   // (its clips by keys, made in the Rig: rig/beastClips.js; kept under its breed, its rest held)
-  F.clipKey = 'dog:' + (BREEDS[breed] ? breed : 'shepherd');
+  F.clipKey = 'dog:' + k;
   bonesOf(F);
   return F;
 }
@@ -420,6 +344,10 @@ export class DogRenderer {
     this.parent = parent;
     this.figs = new Map();
   }
+  /** The scene ready once the dogs' figure is in (render/sceneReady.js: a page fetches it). */
+  filesReady(world) {
+    return !world?.dogs?.length || (dogFigure(), partFigureSettled(DOG_FIGURE));
+  }
   update(world, time, dt, eye = null) {
     const D = world?.dogs ?? [];
     const seen = new Set();
@@ -428,6 +356,7 @@ export class DogRenderer {
       let F = this.figs.get(d);
       if (!F) {
         F = buildDog(d.breed, d.size);
+        if (!F) continue; // (its figure coming: drawn when it has)
         mergeCreature(F); // (its parts drawn together: render/animals.js)
         this.parent.add(F.root);
         this.figs.set(d, F);

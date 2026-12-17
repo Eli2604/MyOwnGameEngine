@@ -479,6 +479,7 @@
    "savedAt": "2026-12-17T07:09:53.362Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1137,6 +1138,7 @@
    "savedAt": "2026-12-17T07:09:53.431Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1441,17 +1443,6 @@
    ]
   },
   {
-   "id": "example-dog-husky",
-   "name": "Husky",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.445Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "example-jammer",
    "name": "Jammer",
    "rev": 2,
@@ -1620,17 +1611,6 @@
    ]
   },
   {
-   "id": "example-leopard",
-   "name": "Leopard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.375Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "example-lion",
    "name": "Lion",
    "rev": 2,
@@ -1713,17 +1693,6 @@
    "name": "Main battle tank",
    "rev": 2,
    "savedAt": "2026-12-17T08:52:08.425Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "example-dog-malinois",
-   "name": "Malinois",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.435Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1835,6 +1804,7 @@
    "savedAt": "2026-12-17T07:09:53.394Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2089,6 +2059,7 @@
    "savedAt": "2026-12-17T07:09:53.391Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2701,6 +2672,7 @@
    "savedAt": "2026-12-17T07:09:53.388Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -3273,17 +3245,6 @@
    "name": "Window",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.038Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "example-dog-wolf",
-   "name": "Wolf",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.449Z",
    "files": [
     "object.glb",
     "lod1.glb",

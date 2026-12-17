@@ -10307,10 +10307,41 @@ progress: the hoofed beasts and the fox done, the rest of the creatures left (be
   figure, lod1, lod2; its levels 5 485 and 1 637) and example-elephant (13 816, 8 regions); the Rig's stand-in horse
   built from its figure (13 716 triangles), no page errors.
 
-**Left** (the creatures still built in code, each needing its own file form): the dogs and wolves (render/dogs.js) and
-the cats, rabbit, squirrel, mouse (render/animals.js) — bodies of parts whose primitives are built at each animal's
-size, the fur's shells sized with them: their file wants the parts' tree with its transforms and fur parameters, at a
-unit size scaled on the root without changing the fur's look; the birds (their wings and feathers, render/feathers.js);
+### GY, part 2 (`filesCreatures2`): the creatures of parts, one mesh a shape
+
+The user's rule for every conversion: no geometry stored once per variant or position. A breed or a coat is a look
+(its materials, its colours), not a copy of the mesh; a separate file only where the shape really differs.
+
+- **A body of parts as a file** (render/partFigures.js): the dogs, the cats, the squirrel, the rabbit and the mouse
+  were trees of primitives (ellipsoids, tapered cylinders, cones) built at each animal's size. Their figure.glb (the
+  GY figure format, objects/figureFile.js) keeps each part's geometry once at the unit size (a dog's withers of 0.62 m,
+  a cat's shoulder, a small one's size 1) and, per variant, its tree in the scene's extras: each node's parent, place
+  (× the size), turn, scale, its geometry and material; the materials as what they are (a fur's part, length,
+  density, pattern axis and offset; a plain colour; a library material); the figure's handles (body, neck, head, the
+  legs' upper and lower parts, the tail's pieces, ears, eyes: the nodes its poses turn) and the numbers the poses read
+  (a leg's length × the size). A length that grows with the size is kept as [at 0, per unit] (the fur as long on a
+  big dog as on a small one, a squirrel's tail fur growing with it). Geometries the same in two variants are written
+  once. Read as the beasts' are (node at once; a page asks for every creature's figure in its world, draws one when
+  its figure has come; the scene waits: DogRenderer and AnimalRenderer `filesReady`).
+- **The dogs** (render/dogs.js `buildDog`): one figure (example-dog-shepherd/figure.glb, 95.5 KB), a variant a breed: the
+  shepherd, the Malinois, the husky (its tail curled: the carriage, not the shape) and the grey wolf are one shape, the
+  Labrador's drop ear its one part of its own (21 geometries for all five). Drawn at its withers × its size; its coat
+  and fur its breed's look (models/dog.js BREEDS). example-dog-husky, -malinois and -wolf deleted from the library (each
+  the shepherd's mesh at another scale, 3 969 vertices each); example-dog-shepherd and -labrador kept (their shapes).
+- **The cats and the small furred ones** (render/animals.js `buildParted`, `PARTS_FIGURES`): example-cat/figure.glb
+  every cat's (the house cat; the tiger and the leopard one shape, their coats and sizes their own; the lion his mane:
+  31 geometries, 134.5 KB), example-squirrel (a red one's ear tufts its variant), -rabbit, -mouse; a variant a species
+  and coat where the coat changes the shape or its plain parts' colours (a house cat's eyes), and one for a coat it has
+  not. example-leopard deleted (the tiger's shape at 0.65 of its size).
+- **Checked against the code it replaces**, before it was deleted: every breed at three sizes in five acts, every cat,
+  squirrel, rabbit and mouse in each coat (and a coat it has not) at three sizes in nine acts: every part's every
+  vertex where the old code put it within 6e-8 m, its material's colour, fur length, part, scale, density and pattern
+  the same, its shadow and its shells.
+- **Sizes** (the library's folders, every file): the dogs 1 974 KB (five objects) → 918 KB (two and the figure); the cats
+  and small ones 2 014 KB → 1 905 KB (the leopard gone, four figures added: 134.5, 41, 49, 42 KB).
+- **The parts' sim materials**: a creature's eyes glass (not skin), teeth bone; fur and hide skin (the sim has no fur).
+
+**Left** (the creatures still built in code, each needing its own file form): the birds (their wings and feathers, render/feathers.js);
 the snakes (a tube rebuilt each frame along where it lies: a file holds its rings' profile, not a mesh); the apes and
 monkeys (sculpted at the quality tier's grid in a worker: files a tier and a level each, MBs); the giant spider (its
 parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame) and the

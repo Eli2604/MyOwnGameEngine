@@ -1,0 +1,112 @@
+// FEAT-200 (PLAN3 GY): the dogs, the cats, the squirrel, the rabbit and the mouse drawn from their figure files
+// (render/partFigures.js: bodies of parts, each part once at the unit size, every breed, species and coat a variant),
+// not built by code (render/dogs.js, render/animals.js read them).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import * as THREE from 'three';
+import { SPECIES } from '../src/models/animal.js';
+import { BREEDS } from '../src/models/dog.js';
+import { readFigure, checkFigure } from '../src/objects/figureFile.js';
+import { partFigure, buildParts, lin } from '../src/render/partFigures.js';
+import { buildDog, poseDog, DOG_FIGURE, DogRenderer } from '../src/render/dogs.js';
+import { buildAnimal, poseAnimal, mergeCreature, PARTS_FIGURES, AnimalRenderer } from '../src/render/animals.js';
+
+const dir = (id) => new URL(`../public/library/objects/${id}/`, import.meta.url);
+const file = (id, name) => new Uint8Array(readFileSync(new URL(name, dir(id))));
+const entry = (id) => JSON.parse(readFileSync(new URL('entry.json', dir(id)), 'utf8'));
+// (a variant written as another's: { as: key })
+const variant = (F, k) => (F.data.variants[k]?.as ? F.data.variants[F.data.variants[k].as] : F.data.variants[k]);
+const box = (F) => {
+  F.root.updateMatrixWorld(true);
+  const b = new THREE.Box3();
+  F.root.traverse((o) => o.isMesh && o.visible && b.union(new THREE.Box3().setFromObject(o)));
+  return b.getSize(new THREE.Vector3());
+};
+
+test('each figure of parts is whole, beside its library object and listed in its entry', () => {
+  for (const id of new Set([DOG_FIGURE, ...Object.values(PARTS_FIGURES)])) {
+    const bytes = file(id, 'figure.glb');
+    assert.deepEqual(checkFigure(bytes), [], id);
+    const F = readFigure(bytes);
+    assert.equal(F.data.kind, 'parts', id);
+    assert.ok(F.data.variants[F.data.default], `${id}: its default a variant`);
+    for (const [k, V] of Object.entries(F.data.variants)) {
+      if (V.as) {
+        assert.ok(F.data.variants[V.as]?.nodes, `${id} ${k}: the same as ${V.as}`);
+        continue;
+      }
+      assert.equal(V.nodes[0].p, -1, `${id} ${k}: its root first`);
+      for (const N of V.nodes) {
+        assert.ok(N.p < V.nodes.indexOf(N), `${id} ${k}: a parent before its child`);
+        if (N.g != null) assert.ok(F.geometries[N.g] && V.materials[N.m], `${id} ${k}: a part's geometry and material`);
+      }
+    }
+    assert.ok(entry(id).files.some((f) => f.name === 'figure.glb'), `${id}: figure.glb in its entry`);
+  }
+});
+
+test('one mesh a shape: the shepherd, Malinois, husky and wolf share every part; the Labrador only its ears its own', () => {
+  const F = partFigure(DOG_FIGURE);
+  assert.ok(F, 'read at once in node');
+  for (const b of Object.keys(BREEDS)) assert.ok(F.data.variants[b], b);
+  const parts = (b) => variant(F, b).nodes.filter((n) => n.g != null).map((n) => n.g);
+  for (const b of ['malinois', 'husky', 'wolf']) assert.deepEqual(parts(b), parts('shepherd'), b);
+  const own = new Set(parts('labrador').filter((g) => !parts('shepherd').includes(g)));
+  assert.equal(own.size, 1, 'its drop ear');
+  // (the husky's curled tail: its carriage, not its shape)
+  assert.notDeepEqual(variant(F, 'husky').nodes.map((n) => n.r), variant(F, 'shepherd').nodes.map((n) => n.r));
+  // (the tiger and the leopard: one shape; the lion his mane besides)
+  const C = partFigure('example-cat');
+  const cp = (k) => variant(C, k).nodes.filter((n) => n.g != null).map((n) => n.g);
+  assert.deepEqual(cp('leopard|leopard'), cp('tiger|tiger'));
+  assert.equal(cp('lion|lion').length, cp('tiger|tiger').length + 1);
+  // (no copies of the same mesh left in the library)
+  for (const id of ['example-dog-husky', 'example-dog-malinois', 'example-dog-wolf', 'example-leopard']) assert.ok(!existsSync(dir(id)), `${id} is the shape of another`);
+});
+
+test('drawn at its size: a dog of a breed by its withers, a cat by its shoulder, the fur as long whatever the size', () => {
+  const a = buildDog('wolf', 1), b = buildDog('wolf', 1.25);
+  const ra = box(a), rb = box(b);
+  assert.ok(Math.abs(rb.z / ra.z - 1.25) < 0.02, 'a bigger wolf');
+  assert.ok(Math.abs(box(buildDog('malinois', 1)).z / box(buildDog('shepherd', 1)).z - BREEDS.malinois.withers / BREEDS.shepherd.withers) < 0.03, 'a Malinois smaller than a shepherd');
+  assert.equal(a.mats[0].userData.fur.furLen, b.mats[0].userData.fur.furLen, 'the fur not scaled');
+  assert.equal(a.legs.LF.L1, 0.24 * a.s);
+  const t = buildAnimal('tiger'), l = buildAnimal('leopard');
+  assert.ok(Math.abs(box(l).z / box(t).z - SPECIES.leopard.shoulder / SPECIES.tiger.shoulder) < 0.02, 'the leopard the tiger’s shape at its size');
+  assert.equal(lin([0.01, 0.5], 2), 1.01);
+});
+
+test('every one builds from its file, poses and merges as before; a coat it has not: its default colours, no shape of a coat', () => {
+  for (const b of Object.keys(BREEDS)) {
+    const F = buildDog(b, 1);
+    for (const anim of ['stand', 'walk', 'sit', 'howl', 'bite']) poseDog(F, { anim, speed: anim === 'walk' ? 1.2 : 0 }, 0.4, 0.05);
+    mergeCreature(F);
+    assert.ok(F.merged.length >= 2 && F.merged.length <= 4, `${b}: ${F.merged.length} draws`);
+    assert.ok(F.ears.length === 2 && F.tail.length === 3 && F.legs.RH.low.isObject3D);
+  }
+  for (const sp of Object.keys(PARTS_FIGURES)) {
+    const F = buildAnimal(sp, undefined, 1);
+    for (const anim of ['stand', 'walk', 'sit', 'lie']) poseAnimal(F, { species: sp, anim, speed: anim === 'walk' ? 0.6 : 0, p: [0, 0, 0], yaw: 0 }, 0.4, 0.05);
+    mergeCreature(F);
+    for (const m of F.merged) for (const v of m.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
+  }
+  const tufts = (c) => buildAnimal('squirrel', c, 1).root.children.length && variant(partFigure('example-squirrel'), `squirrel|${c}`)?.nodes.length;
+  assert.ok(tufts('red') > variant(partFigure('example-squirrel'), 'squirrel|grey').nodes.length, 'a red squirrel’s tufts');
+  assert.ok(buildAnimal('squirrel', 'nonsense', 1), 'a coat it has not');
+  const P = buildParts(partFigure('example-mouse'), 'mouse|*', 2);
+  assert.ok(P.root.isObject3D && P.refs.legs.LF.L1 > 0);
+});
+
+test('the renderers draw them once their files are in; the scene waits for them', () => {
+  const g = new THREE.Group();
+  const D = new DogRenderer(g);
+  const world = { dogs: [{ p: [0, 0, 0], breed: 'husky', size: 1, anim: 'stand' }], animals: [{ species: 'cat', p: [2, 0, 0], anim: 'stand', size: 1 }] };
+  assert.equal(D.filesReady(world), true);
+  D.update(world, 0, 0.05);
+  assert.equal(D.figs.size, 1);
+  const A = new AnimalRenderer(g);
+  assert.equal(A.filesReady(world), true);
+  A.update(world, 0, 0.05);
+  assert.equal(A.figs.size, 1);
+});

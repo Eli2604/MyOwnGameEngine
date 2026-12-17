@@ -4,7 +4,7 @@ import { mat } from './materials.js';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { lod as detail } from './lod.js';
-import { buildBeast, poseBeast, beastFigure, BEAST_SPECIES } from './beasts.js';
+import { buildBeast, poseBeast, beastFigure, beastFiguresReady, BEAST_SPECIES } from './beasts.js';
 import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
@@ -14,6 +14,7 @@ import { cullStatic, cullDynamic, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CREATURE_WX } from './furShade.js';
 import { bonesOf, clipFor, sampleClip, applyPose } from '../rig/beastClips.js';
+import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -181,227 +182,38 @@ const DARK = new THREE.MeshStandardMaterial({ color: 0x0a0807, roughness: 0.35 }
 const PINK = new THREE.MeshStandardMaterial({ color: 0xb85a62, roughness: 0.55 });
 const eyeMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.15, emissive: c, emissiveIntensity: 0.15 });
 
-/**
- * A cat (a house cat, a tiger, a leopard, a lion): in units of its shoulder height s. The body
- * low-slung and long, the head round, the ears small and rounded (a house cat's bigger, pointed),
- * the tail long in six pieces, the paws broad.
- */
-function buildFeline(sp, coatName, size) {
-  const S = SPECIES[sp];
-  const coat = COATS[coatName] ?? COATS[S.coats[0]];
-  const s = S.shoulder * size;
-  const house = sp === 'cat';
-  const dens = house ? 900 : 300;
-  const fur = S.fur;
-  const mk = (part, len, o = {}) => furMaterial(coat, len, part, { s, density: dens, ...o });
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  body.position.y = 0.66 * s;
-  const trunkM = (z) => mk(0, fur, { off: z });
-  const chest = furred(ell(0.17 * s, 0.21 * s, 0.26 * s), trunkM(0.42));
-  chest.position.set(0, 0.0, 0.42 * s);
-  const loin = furred(ell(0.145 * s, 0.17 * s, 0.42 * s), trunkM(0));
-  loin.position.set(0, 0.02 * s, 0);
-  const rump = furred(ell(0.16 * s, 0.19 * s, 0.24 * s), trunkM(-0.42));
-  rump.position.set(0, 0.02 * s, -0.42 * s);
-  body.add(chest, loin, rump);
-  // the neck and the head
-  const neck = new THREE.Group();
-  neck.position.set(0, 0.08 * s, 0.6 * s);
-  neck.rotation.x = -0.45;
-  body.add(neck);
-  const neckM = furred(ell(0.115 * s, 0.13 * s, 0.17 * s), mk(0, fur, { off: 0.7 }));
-  neckM.position.z = 0.08 * s;
-  neck.add(neckM);
-  if (sp === 'lion') {
-    const mane = furred(ell(0.27 * s, 0.3 * s, 0.24 * s, 18, 12), mk(5, 0.09));
-    mane.position.set(0, 0.04 * s, 0.14 * s);
-    neck.add(mane);
-  }
-  const head = new THREE.Group();
-  head.position.z = 0.24 * s;
-  neck.add(head);
-  const face = new THREE.Group(); // (level when the neck is at rest)
-  face.rotation.x = 0.45;
-  head.add(face);
-  const hs = house ? 1.25 : 1; // (a house cat's head big for its body)
-  const skull = furred(ell(0.13 * s * hs, 0.12 * s * hs, 0.13 * s * hs), mk(2, fur * 0.6, { axis: 1 }));
-  face.add(skull);
-  const muzzle = furred(ell(0.075 * s * hs, 0.058 * s * hs, 0.07 * s * hs), mk(4, fur * 0.4));
-  muzzle.position.set(0, -0.04 * s * hs, 0.1 * s * hs);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018 * s * hs, 8, 6), house ? PINK : DARK);
-  nose.position.set(0, -0.015 * s * hs, 0.165 * s * hs);
-  const jaw = new THREE.Group();
-  jaw.position.set(0, -0.075 * s * hs, 0.06 * s * hs);
-  const jawM = furred(ell(0.05 * s * hs, 0.022 * s * hs, 0.07 * s * hs).translate(0, 0, 0.045 * s * hs), mk(4, fur * 0.3));
-  const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.035 * s * hs, 0.006 * s * hs, 0.08 * s * hs), PINK);
-  tongue.position.set(0, 0.01 * s * hs, 0.08 * s * hs);
-  tongue.visible = false;
-  jaw.add(jawM, tongue);
-  face.add(muzzle, nose, jaw);
-  const eyeC = house ? (coatName === 'black' ? 0xd8b020 : coatName === 'white' ? 0x5aa0d8 : 0x9ab832) : 0xd89a28;
-  const em = eyeMat(eyeC);
-  const catEars = [], eyes = [], pupils = [];
-  for (const x of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02 * s * hs, 8, 6), em);
-    eye.position.set(x * 0.055 * s * hs, 0.025 * s * hs, 0.105 * s * hs);
-    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.005 * s * hs, 0.03 * s * hs, 0.005 * s * hs), DARK);
-    pupil.position.set(x * 0.058 * s * hs, 0.025 * s * hs, 0.123 * s * hs);
-    face.add(eye, pupil);
-    eyes.push(eye);
-    pupils.push(pupil);
-    const er = (house ? 0.055 : 0.04) * s * hs, eh = (house ? 0.085 : 0.05) * s * hs;
-    // (pivoting at its base: turned, pricked, flattened by the mood)
-    const ear = furred(new THREE.ConeGeometry(er, eh, 8).scale(1, 1, 0.45).translate(0, eh / 2, 0), mk(2, fur * 0.4, { axis: 1 }));
-    ear.position.set(x * 0.075 * s * hs, 0.11 * s * hs - eh / 2, -0.02 * s * hs);
-    ear.rotation.z = -x * 0.35;
-    face.add(ear);
-    catEars.push({ m: ear, x, rz: -x * 0.35 });
-  }
-  // the tail: six pieces from the croup, ringed (a tabby's, a tiger's)
-  const tail = [];
-  let par = body;
-  let at = new THREE.Vector3(0, 0.08 * s, -0.62 * s);
-  const TL = 0.16 * s;
-  for (let k = 0; k < 6; k++) {
-    const seg = new THREE.Group();
-    seg.position.copy(at);
-    par.add(seg);
-    const r = 0.035 * s * (1 - k * 0.1);
-    const m = furred(limb(r * 0.85, r, TL, 8), mk(3, fur * (sp === 'lion' && k === 5 ? 3 : 1), { axis: 1, off: -k * 0.16 }), false);
-    seg.add(m);
-    tail.push(seg);
-    par = seg;
-    at = new THREE.Vector3(0, -TL, 0);
-  }
-  // the legs: shoulder / hip, elbow / hock, paw
-  const legs = {};
-  for (const [id, x, z, front] of [['LF', 0.11, 0.42, true], ['RF', -0.11, 0.42, true], ['LH', 0.1, -0.44, false], ['RH', -0.1, -0.44, false]]) {
-    const top = new THREE.Group();
-    top.position.set(x * s, -0.02 * s, z * s);
-    body.add(top);
-    const L1 = 0.32 * s, L2 = 0.3 * s;
-    const up = furred(limb(0.055 * s, (front ? 0.075 : 0.09) * s, L1, 10), mk(1, fur * 0.7, { axis: 1 }));
-    top.add(up);
-    const low = new THREE.Group();
-    low.position.y = -L1;
-    top.add(low);
-    low.add(furred(limb(0.04 * s, 0.05 * s, L2, 8), mk(1, fur * 0.6, { axis: 1, off: -0.32 })));
-    const paw = furred(ell(0.055 * s, 0.03 * s, 0.07 * s).translate(0, 0.0, 0.02 * s), mk(1, fur * 0.5));
-    paw.position.y = -L2;
-    low.add(paw);
-    legs[id] = { top, low, front, L1, L2 };
-  }
-  const trunk = { chest, loin, rump, y: [chest.position.y, loin.position.y, rump.position.y] };
-  return { kind: 'feline', root, body, neck, head, jaw, tongue, tail, legs, catEars, eyes, pupils, trunk, s, phase: 0, rest: { bodyY: 0.66 * s, neck: -0.45 } };
-}
+/** The 📦 library object whose figure.glb a species of parts is (render/partFigures.js; FEAT-200, PLAN3 GY). */
+export const PARTS_FIGURES = { cat: 'example-cat', tiger: 'example-cat', leopard: 'example-cat', lion: 'example-cat', squirrel: 'example-squirrel', rabbit: 'example-rabbit', mouse: 'example-mouse' };
 
 /**
- * A squirrel or a rabbit (in metres × its size): a small round body over big hind legs; a
- * squirrel's bushy tail curling up over its back and its tufted ears, a rabbit's long ears and
- * its white scut.
+ * A cat (a house cat, a tiger, a leopard, a lion), a squirrel, a rabbit or a mouse: a body of parts, its file's
+ * (public/library/objects/<PARTS_FIGURES[sp]>/figure.glb: render/partFigures.js). A cat in units of its shoulder
+ * height (the body low-slung and long, the head round, the ears small and rounded: a house cat's head bigger, its
+ * ears pointed; the tail long in six pieces, the paws broad; a lion's mane); the tiger and the leopard one shape, their
+ * coats their looks. A squirrel or a rabbit in metres × its size (a small round body over big hind legs; a squirrel's
+ * bushy tail curling up over its back and its tufted ears, a red one's; a rabbit's long ears and its white scut); a
+ * mouse (its long bare tail in eight pieces). Its coat's fur (the shells, the strands, its pattern) its look
+ * (models/animal.js COATS): the file keeps each part's fur as its part, length, density and the pattern's axis.
+ * null while its figure is coming (render/animals.js waits for it).
  */
-function buildSmall(sp, coatName, size) {
+function buildParted(sp, coatName, size) {
+  const fig = partFigure(PARTS_FIGURES[sp]);
+  if (!fig) return null;
   const S = SPECIES[sp];
   const coat = COATS[coatName] ?? COATS[S.coats[0]];
-  const rab = sp === 'rabbit';
-  const s = size;
-  const fur = S.fur;
-  const mk = (part, len, o = {}) => furMaterial(coat, len, part, { s: 0.25 * s, density: 1400, ...o });
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const bodyY = (rab ? 0.135 : 0.088) * s;
-  body.position.y = bodyY;
-  const fore = furred(ell((rab ? 0.065 : 0.04) * s, (rab ? 0.07 : 0.042) * s, (rab ? 0.08 : 0.055) * s, 12, 8), mk(0, fur));
-  fore.position.set(0, 0.0, (rab ? 0.06 : 0.04) * s);
-  const hind = furred(ell((rab ? 0.085 : 0.05) * s, (rab ? 0.09 : 0.052) * s, (rab ? 0.1 : 0.065) * s, 12, 8), mk(0, fur));
-  hind.position.set(0, 0.01 * s, (rab ? -0.06 : -0.04) * s);
-  body.add(fore, hind);
-  const neck = new THREE.Group();
-  neck.position.set(0, (rab ? 0.05 : 0.03) * s, (rab ? 0.12 : 0.08) * s);
-  neck.rotation.x = -0.35;
-  body.add(neck);
-  const head = new THREE.Group();
-  head.position.z = (rab ? 0.03 : 0.02) * s;
-  neck.add(head);
-  const face = new THREE.Group();
-  face.rotation.x = 0.35;
-  head.add(face);
-  const skull = furred(ell((rab ? 0.045 : 0.03) * s, (rab ? 0.045 : 0.03) * s, (rab ? 0.06 : 0.038) * s, 12, 8), mk(2, fur * 0.6));
-  skull.position.z = (rab ? 0.03 : 0.02) * s;
-  face.add(skull);
-  const muzzle = furred(ell((rab ? 0.028 : 0.018) * s, (rab ? 0.025 : 0.016) * s, (rab ? 0.03 : 0.02) * s, 10, 6), mk(4, fur * 0.4));
-  muzzle.position.set(0, -0.01 * s, (rab ? 0.075 : 0.05) * s);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.006 * s, 6, 4), rab ? PINK : DARK);
-  nose.position.set(0, -0.004 * s, (rab ? 0.104 : 0.07) * s);
-  const jaw = new THREE.Group();
-  jaw.position.set(0, -0.022 * s, (rab ? 0.075 : 0.05) * s);
-  face.add(muzzle, nose, jaw);
-  const em = eyeMat(rab ? 0x1a0e08 : 0x0a0606);
-  const ears = [];
-  for (const x of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry((rab ? 0.012 : 0.008) * s, 8, 6), em);
-    eye.position.set(x * (rab ? 0.036 : 0.024) * s, 0.012 * s, (rab ? 0.05 : 0.035) * s);
-    face.add(eye);
-    const ear = new THREE.Group();
-    ear.position.set(x * (rab ? 0.02 : 0.016) * s, (rab ? 0.035 : 0.024) * s, (rab ? 0.02 : 0.012) * s);
-    ear.rotation.z = -x * 0.15;
-    face.add(ear);
-    const EL = (rab ? 0.11 : 0.025) * s;
-    ear.add(furred(new THREE.SphereGeometry(1, 8, 6).scale((rab ? 0.02 : 0.009) * s, EL / 2, (rab ? 0.007 : 0.005) * s).translate(0, EL / 2, 0), mk(2, fur * 0.3), false));
-    if (!rab && coatName === 'red') {
-      // (a red squirrel's ear tufts)
-      const tuft = furred(new THREE.ConeGeometry(0.004 * s, 0.02 * s, 5).translate(0, EL + 0.008 * s, 0), mk(3, 0.008), false);
-      ear.add(tuft);
-    }
-    ears.push(ear);
-  }
-  // the tail: a squirrel's bushy one, six pieces curling up over its back; a rabbit's scut
-  const tail = [];
-  if (rab) {
-    const seg = new THREE.Group();
-    seg.position.set(0, 0.05 * s, -0.15 * s);
-    seg.rotation.x = 2.2;
-    body.add(seg);
-    seg.add(furred(ell(0.022 * s, 0.025 * s, 0.022 * s, 8, 6), mk(6, 0.015), false));
-    tail.push(seg);
-  } else {
-    let par = body;
-    let at = new THREE.Vector3(0, 0.02 * s, -0.095 * s);
-    const TL = 0.035 * s;
-    for (let k = 0; k < 6; k++) {
-      const seg = new THREE.Group();
-      seg.position.copy(at);
-      par.add(seg);
-      seg.add(furred(limb(0.012 * s, 0.014 * s, TL, 6), mk(3, 0.035 * s), false));
-      tail.push(seg);
-      par = seg;
-      at = new THREE.Vector3(0, -TL, 0);
-    }
-  }
-  // the legs: the fore short, the hind long and folded (a rabbit's long hind feet)
-  const legs = {};
-  for (const [id, x, z, front] of [['LF', 0.025, 0.07, true], ['RF', -0.025, 0.07, true], ['LH', 0.04, -0.06, false], ['RH', -0.04, -0.06, false]]) {
-    const k = rab ? 1.5 : 1;
-    const top = new THREE.Group();
-    top.position.set(x * s * k, -0.01 * s, z * s * k);
-    body.add(top);
-    const L1 = (front ? 0.045 : 0.05) * s * k, L2 = (front ? 0.03 : 0.04) * s * k;
-    top.add(furred(limb(0.008 * s * k, (front ? 0.012 : 0.025) * s * k, L1, 6), mk(1, fur * 0.6), false));
-    const low = new THREE.Group();
-    low.position.y = -L1;
-    top.add(low);
-    low.add(furred(limb(0.006 * s * k, 0.008 * s * k, L2, 6), mk(1, fur * 0.5), false));
-    const foot = furred(ell(0.008 * s * k, 0.005 * s * k, (front ? 0.012 : rab ? 0.035 : 0.02) * s * k, 6, 4).translate(0, 0, (front ? 0.004 : 0.012) * s * k), mk(1, fur * 0.4), false);
-    foot.position.y = -L2;
-    low.add(foot);
-    legs[id] = { top, low, front, L1, L2 };
-  }
-  // (at rest the hind legs folded under it)
-  const rest = { bodyY, neck: -0.35, hindTop: rab ? -0.9 : -0.7, hindLow: rab ? 1.6 : 1.3 };
-  return { kind: sp, root, body, neck, head, jaw, tongue: null, tail, ears, legs, s, phase: 0, rest };
+  // (a coat it has not: its default coat's colours, the shape of no coat of its own: a squirrel's ear tufts are a red one's)
+  const key = fig.data.variants[`${sp}|${coatName}`] ? `${sp}|${coatName}` : `${sp}|*`;
+  const x = S.kind === 'feline' ? S.shoulder * size : size;
+  const { root, refs } = buildParts(fig, key, x, {
+    material: (d) =>
+      d.kind === 'fur'
+        ? furMaterial(coat, lin(d.len, x), d.part, { s: lin(d.s, x), density: d.density, axis: d.axis, off: d.off })
+        : d.kind === 'lib'
+          ? mat(d.lib, d.opts)
+          : new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness, ...(d.emissive ? { emissive: d.emissive, emissiveIntensity: d.emissiveIntensity } : {}) }),
+    part: (geo, m, N) => (N.fur ? furred(geo, m, !!N.cs) : null),
+  });
+  return { ...refs, root, phase: 0 };
 }
 
 export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
@@ -421,10 +233,9 @@ function buildAnimalFig(species, coat, size, a) {
   if (E) return buildFittedBeast(E, species, size, a);
   // (the hoofed and the fox: skinned bodies, render/beasts.js)
   if (S.kind === 'ungulate' || S.kind === 'fox') return buildBeast(species, coat, size, a);
-  if (S.kind === 'mouse') return buildMouse(coat, size);
   if (S.kind === 'snake') return buildSnake(species, coat, size);
   if (S.kind === 'bird') return buildBird(species, coat, size, a);
-  return S.kind === 'feline' ? buildFeline(SPECIES[species] ? species : 'cat', coat, size) : buildSmall(species, coat, size);
+  return buildParted(SPECIES[species] ? species : 'cat', coat, size);
 }
 /** Beyond how far (m) from the camera each kind is not drawn at all (× the square root of its size). */
 const HIDE_AT = { feline: 110, squirrel: 60, rabbit: 70, mouse: 30, snake: 40, bird: 140, ungulate: 240, fox: 110 };
@@ -798,82 +609,6 @@ function poseRabbit(F, a, anim, gait, t) {
 
 /* ─────────────────────────────── the mice ─────────────────────────────── */
 
-/**
- * A mouse (in metres × its size): a small pear of a body in fur, a pointed head with big round
- * ears, black bead eyes, a pink nose, a long bare tail in pieces, four short legs.
- */
-function buildMouse(coatName, size) {
-  const coat = COATS[coatName] ?? COATS.houseMouse;
-  const s = size;
-  const mk = (part, len, o = {}) => furMaterial(coat, len, part, { s: 0.08 * s, density: 3000, ...o });
-  const bare = new THREE.MeshStandardMaterial({ color: new THREE.Color(...(coat.tail ?? coat.belly)), roughness: 0.6 });
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const bodyY = 0.02 * s;
-  body.position.y = bodyY;
-  const trunk = furred(ell(0.017 * s, 0.016 * s, 0.035 * s, 12, 8).translate(0, 0, -0.005 * s), mk(0, 0.003), false);
-  body.add(trunk);
-  const neck = new THREE.Group();
-  neck.position.set(0, 0.006 * s, 0.026 * s);
-  neck.rotation.x = -0.1;
-  body.add(neck);
-  const head = new THREE.Group();
-  neck.add(head);
-  const face = new THREE.Group();
-  head.add(face);
-  const skull = furred(new THREE.ConeGeometry(0.012 * s, 0.03 * s, 10).rotateX(Math.PI / 2).translate(0, 0, 0.012 * s), mk(2, 0.002), false);
-  face.add(skull);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.0022 * s, 6, 4), PINK);
-  nose.position.set(0, 0, 0.028 * s);
-  face.add(nose);
-  const jaw = new THREE.Group();
-  face.add(jaw);
-  const em = eyeMat(0x050404);
-  const ears = [];
-  for (const x of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0028 * s, 6, 4), em);
-    eye.position.set(x * 0.0075 * s, 0.004 * s, 0.012 * s);
-    face.add(eye);
-    const ear = new THREE.Group();
-    ear.position.set(x * 0.008 * s, 0.009 * s, 0.002 * s);
-    ear.rotation.z = -x * 0.5;
-    face.add(ear);
-    ear.add(new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6).scale(0.0085 * s, 0.0085 * s, 0.0015 * s).translate(0, 0.007 * s, 0), bare));
-    ears.push(ear);
-  }
-  // the tail: long, thin, bare, in eight pieces from the rump
-  const tail = [];
-  let par = body;
-  let at = new THREE.Vector3(0, -0.004 * s, -0.038 * s);
-  const TL = 0.0105 * s;
-  for (let k = 0; k < 8; k++) {
-    const seg = new THREE.Group();
-    seg.position.copy(at);
-    par.add(seg);
-    seg.add(new THREE.Mesh(limb(0.0018 * s * (1 - k * 0.09), 0.002 * s * (1 - k * 0.09), TL, 5), bare));
-    tail.push(seg);
-    par = seg;
-    at = new THREE.Vector3(0, -TL, 0);
-  }
-  const legs = {};
-  for (const [id, x, z, front] of [['LF', 0.009, 0.018, true], ['RF', -0.009, 0.018, true], ['LH', 0.011, -0.022, false], ['RH', -0.011, -0.022, false]]) {
-    const top = new THREE.Group();
-    top.position.set(x * s, -0.008 * s, z * s);
-    body.add(top);
-    const L1 = 0.007 * s, L2 = 0.006 * s;
-    top.add(new THREE.Mesh(limb(0.003 * s, front ? 0.0035 * s : 0.005 * s, L1, 5), new THREE.MeshStandardMaterial({ color: new THREE.Color(...coat.base), roughness: 0.9 })));
-    const low = new THREE.Group();
-    low.position.y = -L1;
-    top.add(low);
-    low.add(new THREE.Mesh(limb(0.0015 * s, 0.0015 * s, L2, 4), bare));
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.003 * s, 0.001 * s, front ? 0.004 * s : 0.008 * s).translate(0, 0, 0.002 * s), bare);
-    foot.position.y = -L2;
-    low.add(foot);
-    legs[id] = { top, low, front, L1, L2 };
-  }
-  return { kind: 'mouse', root, body, neck, head, jaw, tongue: null, tail, ears, legs, s, phase: 0, strideScale: 0.035 * s, rest: { bodyY, neck: -0.1 } };
-}
 
 function poseMouse(F, a, anim, gait, t) {
   const { body, neck, head, tail, legs, ears, s } = F;
@@ -1700,6 +1435,12 @@ function poseBird(F, a, t, dt) {
     }
 }
 
+/** The bodies of these species read from their files (the hoofed: render/beasts.js; of parts: PARTS_FIGURES). → Promise. */
+export function animalFiguresReady(species) {
+  const sp = [...new Set(species)];
+  return Promise.all([beastFiguresReady(sp.filter((k) => BEAST_SPECIES.includes(k))), partFiguresReady(sp.map((k) => PARTS_FIGURES[k]).filter(Boolean))]);
+}
+
 export class AnimalRenderer {
   constructor(parent) {
     // (all of them in a group: left out of the water's mirror at once, view.mirrorSkip)
@@ -1709,6 +1450,14 @@ export class AnimalRenderer {
     this.figs = new Map();
     // the birds' feathers close up by the tier (render/feathers.js; PLAN3 FK)
     this.feathers = new FeatherRenderer(this.group);
+  }
+  /** The scene ready once its animals' bodies of parts are in (render/sceneReady.js: a page fetches them). */
+  filesReady(world) {
+    for (const sp of new Set((world?.animals ?? []).map((a) => a.species))) {
+      const id = PARTS_FIGURES[sp];
+      if (id && (partFigure(id), !partFigureSettled(id))) return false;
+    }
+    return true;
   }
   /** The tier's feathers (render/quality.js TIER_SECTIONS.feathers). */
   setTier(name) {
@@ -1726,6 +1475,7 @@ export class AnimalRenderer {
     if (A.length !== this.asked) {
       this.asked = A.length;
       for (const sp of new Set(A.map((a) => a.species))) if (BEAST_SPECIES.includes(sp)) beastFigure(sp);
+      else if (PARTS_FIGURES[sp]) partFigure(PARTS_FIGURES[sp]);
     }
     for (const a of A) {
       seen.add(a);

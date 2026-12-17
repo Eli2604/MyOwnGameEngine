@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Lion",
- "description": "The lion as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged (objects/rigFit.js fitQuadruped).",
+ "description": "The lion at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal; the big cats’ shape and his mane. The world draws him from the cats’ figure (example-cat/figure.glb, its lion variant: render/animals.js).",
  "objects": [
   {
    "id": "example-lion",
@@ -22,6 +22,18 @@
      "type": "model/gltf-binary",
      "size": 197180,
      "url": "library/objects/example-lion/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 127172,
+     "url": "library/objects/example-lion/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 45220,
+     "url": "library/objects/example-lion/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -134,7 +146,7 @@
     {
      "name": "object / Eyes",
      "color": "#d89a28",
-     "material": "skin",
+     "material": "glass",
      "tags": [
       "physics:rigid"
      ],
@@ -152,7 +164,7 @@
     {
      "name": "object / Pupils",
      "color": "#0a0807",
-     "material": "skin",
+     "material": "glass",
      "tags": [
       "physics:rigid"
      ],
@@ -2103,7 +2115,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T07:09:53.382Z",
    "rig": {
     "kind": "quadruped",
     "like": "deer",
@@ -2709,6 +2722,40 @@
      "linkedPart": "Tail"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 1736,
+      "vertices": 1582,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 510,
+      "vertices": 587,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-trunk",
@@ -2793,7 +2840,7 @@
      "regions": [
       5
      ],
-     "material": "skin",
+     "material": "glass",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -2812,7 +2859,7 @@
      "regions": [
       6
      ],
-     "material": "skin",
+     "material": "glass",
      "phys": {
       "role": "body",
       "body": "rigid",
