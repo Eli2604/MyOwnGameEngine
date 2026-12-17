@@ -3185,6 +3185,41 @@ the looks' jewellery (`jewelMeshes`) is still drawn apart from the worn rings an
 rigid on one bone (a necklace does not drape); the cap lost its tint by the over-garment's colour and the nasal helm
 its metal's colour (the object's own colours now).
 
+### Garments of other figures: a piece worn by another (FEAT-204; PLAN3 HD)
+
+A figure split into pieces in 📦 Objects (the pirate as a picture makes him: `example-pirate`) gives his hat, jacket
+and boots to another: each piece saved as an object **tagged as a garment** (📦 Objects › Pieces › 👕, or the
+assistant's `promotePiece { garment: 'auto' }`), then worn by a human of the Rig (`kit.gear.garments`):
+
+- **The tag** (objects/garmentTag.js `garmentTagFor`, on the entry as `garment`): its kind (`GARMENT_KINDS`: headwear,
+  eyewear, top, shirt, vest, cloak, dress, trousers, skirt, footwear, handwear, belt, scarf), proposed from its name,
+  else its place on the figure, the user's to change (the object's panel: 👕 Garment, kind and fit); what it covers,
+  rigid or cloth, its layer and slot; the source figure's box and arms (`garment.source`), from which it is fitted.
+- **Rigid** (headwear, eyewear: sim/garmentFit.js `rigidFit`): at the head's attach point, where it sat on his head,
+  lifted off the wearer's crown if it would sink in.
+- **Cloth** (the rest: `fitGarment`): taken bone by bone from the source figure's pose (his bones guessed from his
+  box: `sourceFrame`) to the wearer's bind pose, a sleeve kept to its arm; fitted to the skin (pushed out, taken in to
+  its ease, the hem loose), smoothed; weighted to his bones from the body (`weightsAt`); drawn as SkinnedMeshes on
+  his skeleton with the fabric shader (operator/clothFigure.js `clothMaterial`), so it bends with his arms, crouches,
+  walks and falls limp with him (FEAT-203). The fits are cached and shared between men wearing the same.
+- **What it replaces** (operator/garmentWear.js `garmentFrame`): a top hides the soldier's plate carrier, headwear his
+  helmet, any garment his pattern-cut clothes of the same slot (`garmentSlot`, `slotOfTemplate`).
+- **His weather and traces**: the garments' cloth takes his wet and snow by the regions it covers and the stains,
+  mud and sand of FEAT-197 (`K.traceMats`: traceFig.js `materialsOf`).
+- **By the ladder**: near the object's own file, far its coarsest level (its LOD made when saved: `GARMENT_LEVELS`).
+- **Where**: the Rig (drop it on him: the chooser's 👕 Wear; Agent › Kit › 👕 Garments of other figures), the
+  assistant (`wearGarment { name, object, remove }`: "give the soldier the pirate's hat"), saved in the agent's kit
+  (his file, the library) and worn again when he is loaded; at most `MAX_GARMENTS` 8, 0.6 kg each in his load.
+
+API: objects/garmentTag.js `GARMENT_KINDS`, `garmentTagFor`, `normalizeGarment`, `kindByPlace`, `findGarment`,
+`garmentSlot`, `slotOfTemplate`; sim/garmentFit.js `sourceFrame`, `mapPoint`, `fitGarment`, `rigidFit`,
+`splitFitted`; operator/garmentWear.js `wearGarment`, `garmentFrame`, `unwearGarments`, `GARMENT_STATS`,
+`clearGarmentFits`; ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`; objects/library.js `promotePiece`
+(`garment`), `figureBox`; objects/kit/figures.js `pirateMesh`. Tests: test/garmentTransfer.test.js.
+
+Limits: fitted to the average man's body, not the wearer's sculpted shape; skinned cloth, not simulated close up;
+what it covers of his own clothes hidden by slot, not cut; the source figure read as standing straight.
+
 ## Historic battle formations (ai/formations.js, sim/formations.js; PLAN3 EM)
 
 Bodies of men that fight as one: the Roman cohort's shield wall and testudo, the phalanx and the pike square, the
