@@ -1,0 +1,1615 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Train cab",
+ "description": "A cab end of the train (render/railTrain.js: at a car’s front, turned round at its back), its file its source (FEAT-200): the nose, the windscreen, the lights, the coupler and the plough, the cab’s side windows, the driver’s desk, seat and the partition behind him (Cab inside: no shadow).",
+ "objects": [
+  {
+   "id": "example-train-cab",
+   "name": "Train cab",
+   "tags": [
+    "train",
+    "rail",
+    "vehicle"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 110052,
+     "url": "library/objects/example-train-cab/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 60636,
+     "url": "library/objects/example-train-cab/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 8944,
+     "url": "library/objects/example-train-cab/lod2.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.15
+   },
+   "parts": [
+    {
+     "name": "object / Cab",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.52,
+        1.52,
+        1.5
+       ],
+       "metalness": 0.15,
+       "roughness": 0.35,
+       "space": "object",
+       "moss": 0,
+       "dirt": 0.4
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#1f2126",
+      "draw": {
+       "color": [
+        0.12,
+        0.13,
+        0.15
+       ],
+       "metalness": 0.3,
+       "roughness": 0.3,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 3",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#1f6bd9",
+      "draw": {
+       "color": [
+        0.12,
+        0.42,
+        0.85
+       ],
+       "metalness": 0.2,
+       "roughness": 0.35,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 4",
+     "color": "#ffffff",
+     "material": "glass",
+     "tags": [
+      "physics:glass"
+     ],
+     "look": {
+      "name": "pbr:glass",
+      "kind": "paint",
+      "pbr": "glass",
+      "color": "#8cadb3",
+      "draw": {
+       "transparent": true,
+       "opacity": 0.28,
+       "color": [
+        0.55,
+        0.68,
+        0.7
+       ],
+       "roughness": 0.03,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     }
+    },
+    {
+     "name": "object / Cab 5",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffff26",
+      "draw": {
+       "color": [
+        1.6,
+        1.32,
+        0.15
+       ],
+       "metalness": 0.15,
+       "roughness": 0.35,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 6",
+     "color": "#222222",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#222222",
+      "draw": {
+       "color": "#222222",
+       "emissive": "#fffbe8",
+       "emissiveIntensity": 3,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 7",
+     "color": "#220000",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#220000",
+      "draw": {
+       "color": "#220000",
+       "emissive": "#ff2010",
+       "emissiveIntensity": 1.5,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 8",
+     "color": "#222222",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#222222",
+      "draw": {
+       "color": "#222222",
+       "emissive": "#fffbe8",
+       "emissiveIntensity": 2,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 9",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#2e3036",
+      "draw": {
+       "color": [
+        0.18,
+        0.19,
+        0.21
+       ],
+       "metalness": 0.3,
+       "roughness": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 10",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#141417",
+      "draw": {
+       "color": [
+        0.08,
+        0.08,
+        0.09
+       ],
+       "metalness": 0.2,
+       "roughness": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 11",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.05,
+        1.07,
+        1.06
+       ],
+       "roughness": 0.8,
+       "metalness": 0.75,
+       "scale": 0.4
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 12",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#2dd36f",
+       "emissiveIntensity": 1.5,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 13",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#2a8cff",
+       "emissiveIntensity": 1.5,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 14",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#ffb030",
+       "emissiveIntensity": 1.5,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 15",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ff1f1a",
+      "draw": {
+       "color": [
+        1.25,
+        0.12,
+        0.1
+       ],
+       "metalness": 0.2,
+       "roughness": 0.45
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 16",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#30ff60",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 17",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#ffd040",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 18",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#ff4030",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 19",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#ffffff",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab 20",
+     "color": "#ffffff",
+     "material": "glass",
+     "tags": [
+      "physics:glass"
+     ],
+     "look": {
+      "name": "pbr:glass",
+      "kind": "paint",
+      "pbr": "glass",
+      "color": "#404d54",
+      "draw": {
+       "transparent": true,
+       "opacity": 0.6,
+       "color": [
+        0.25,
+        0.3,
+        0.33
+       ],
+       "roughness": 0.05
+      }
+     },
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     }
+    },
+    {
+     "name": "object / Cab 21",
+     "color": "#cccccc",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#cccccc",
+      "draw": {
+       "color": "#cccccc",
+       "emissive": "#fff0d0",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab inside",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.5,
+        1.5,
+        1.47
+       ],
+       "metalness": 0.05,
+       "roughness": 0.7,
+       "space": "object",
+       "moss": 0,
+       "dirt": 0.15,
+       "decal": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab inside 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.3,
+        1.3,
+        1.32
+       ],
+       "roughness": 0.25,
+       "metalness": 0.95,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab inside 3",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#404247",
+      "draw": {
+       "color": [
+        0.25,
+        0.26,
+        0.28
+       ],
+       "metalness": 0.2,
+       "roughness": 0.6,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Cab inside 4",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:cloth",
+      "kind": "paint",
+      "pbr": "cloth",
+      "color": "#40424d",
+      "draw": {
+       "color": [
+        0.25,
+        0.26,
+        0.3
+       ],
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 1000,
+   "shape": {
+    "min": [
+     -2.375000238418579,
+     0,
+     -1.4270000457763672
+    ],
+    "max": [
+     2.375000238418579,
+     3.820000171661377,
+     1.4270000457763672
+    ],
+    "size": [
+     4.750000476837158,
+     3.820000059902668,
+     2.8540000915527344
+    ],
+    "cell": 0.15,
+    "origin": [
+     -2.4,
+     -0.03999991416931148,
+     -1.5
+    ],
+    "n": [
+     32,
+     26,
+     20
+    ],
+    "cells": "YQAbAQUAGwEEAAEDGwEEAAEDGwEFABsBBQAbAQUAGwEFABsBBQAbAQUAAgEGBAQBCQQGAQUAAgEGBAQBCQQGAQUAAgEGBAQBCQQGAQUAAgEGBAQBCQQGAQUAAgEGBAQBCQQGAQUAGwEFABsBBQAbAQUAGwEFABsBGgACAR4AAgEeAAIBoQEAAwUFABgWAwUFABgWAwUFABgWAwUFABgWAwUFABgWAwUFABgWAwUFABgWAwUFABgWAwIFAAIWBgAEFgkAAxYCAgEWBQACFgYABBYJAAIWAgICFgUAAhYGAAQWCQACFgICAhYFAAIWBgAEFgkAAhYBAgMWBQABFggEAxYJAAEWAgIDFgUAARYIBA0WAgIDFgUAFBYBFAICBBYFABQWARQCAgQWGQABFAECHgABAgIBHgACAR4AAgEeAAIBQQADCh0AAwodAAMKHQADBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFgwAAwIPAAIWDAACAhAAAhYLAAIEEQACFgsAAgQRAAIWCwABBAkACAQBAAIWCgACBAkACAQBAAIWCgACBBIAAhYIAAEUAQABBBMAAhYIAAEUAgQdAAEUAQQeAAECAgEeAAIBHgACAR4AAgFBAAMKHQADCh0AAwodAAMFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggAAxgBEAEFAQABBQ8AAhYIAAMYARADAg8AAhYMAAICEAACFgsAAgQRAAIWCwACBBEAAhYLAAEECQAIBAEAAhYKAAIECQAIBAEAAhYKAAIEEgACFggAARQBAAEEEwACFggAARQCBB0AARQBBB4AAQICAR4AAgEeAAIBHgACAUEAAgoBCR0AAgoBCR0AAgoBCR0AAwUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFgQAAxgBAAQYAQUBAAEFDwACFggAAhgBDAEQAQUBAAEFDwACFggAARgCDAEQAwIPAAIWCQABDAIAAgIQAAIWCwACBBEAAhYLAAIEEQACFgsAAQQSAAIWCgACBBIAAhYKAAIEEgACFggAARQBAAEEEwACFggAARQCBB0AARQBBAECHQABAgIBHgACAR4AAgEeAAIBQQACCgEJHQACCgEJHQACCgEJHQADBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYDAAUZBBgBBQEAAQUPAAIWAwAFGQQYAQUBAAEFDwACFgMAARkDGAEABBgBBQEAAQUPAAIWAwACGQMAAhgBDAERAQUBAAEFDwACFgMAAhkDAAEYAgwBEQMCDwACFgMAAhkEAAEMAgACAhAAAhYDAAEZBwACBBEAAhYDAAEZBwACBBEAAhYLAAEEEgACFgoAAgQSAAIWCgACBBIAAhYIAAEUAQABBBMAAhYIAAEUAQQBAh0AARQBBAECHQABAgIBHgACAR4AAgEeAAIBQQACCgEJHQACCgEJHQACCgEJHQADBQ8AAhYFAAEJAgAEGAEFAQABBQ8AAhYFAAEJAgAEGAEFAQABBQ8AAhYFAAEJAgAEGAEFAQABBQ8AAhYDAAIZAQkCGQQYAQUBAAEFDwACFgMABRkEGAEFAQABBQ8AAhYDAAIZAwAEGAEFAQABBQ8AAhYDAAIZAwABGAEKAQ0BGAEFAQABBQ8AAhYDAAIZAwABGAEKAQ0BAAMCDwACFgMAAhkEAAEKAQ8BAAICEAACFgMAARkHAAIEEQACFgMAARkHAAIEEQACFgsAAQQSAAIWCgACBBIAAhYKAAIEEgACFggAARQBAAEEEwACFggAARQBBAECHQABFAEEAQIdAAECAgEeAAIBHgACAR4AAgFBAAIKAQkdAAIKAQkdAAIKAQkdAAMFDwACFgUAAQkCAAQYAQUBAAEFDwACFgUAAQkCAAQYAQUBAAEFDwACFgUAAQkCAAQYAQUBAAEFDwACFgMAAhkBCQIZBBgBBQEAAQUPAAIWAwAFGQQYAQUBAAEFDwACFgMAAhkDAAQYAQUBAAEFDwACFgMAAhkDAAEYAQoBDQESAQUBAAEFDwACFgMAAhkDAAEYAQoBDQESAwIPAAIWAwACGQQAAQoBDwEAAgIQAAIWAwABGQcAAgQRAAIWAwABGQcAAgQRAAIWCwABBBIAAhYKAAIEEgACFgoAAgQSAAIWCAABFAEAAQQTAAIWCAABFAEEAQIdAAEUAQQBAh0AAQICAR4AAgEeAAIBHQABCwIBHQACCyIAAgoBCR0AAgoBCR0AAgoBCR0AAwUZAAQYAQUBAAEFAgACChUABBgBBQEAAQUCAAIKFQAEGAEFAQABBQIAAgoQAAUZBBgBBQEAAQUUAAUZBBgBBQEAAQUUAAEZAxgBAAQYAQUBAAEFFAACGQMAAhgBDQETAQUBAAEFFAACGQMAARgCDQETAwIUAAIZBAABDQIAAgIVAAEZBwACBBYAARkHAAIEHgABBB4AAgQeAAIEEgACFggAARQBAAEEEwACFgQAAxUBAAEUAQQBAh0AARQBBAECHQABAgIBHgACAR4AAgEdAAELAgEdAAILIgACCgEJHQACCgEJHQACCgEJHQADBRkABBgBBQEAAQUCAAIKFQAEGAEFAQABBQMJAQoVAAQYAQUBAAEFAwkBChUABBgBBQEAAQUZAAQYAQUBAAEFFQADGAEABBgBBQEAAQUZAAIYAQ0BGAEFAQABBRkAARgCDQEAAwIaAAENAgACAh0AAgQeAAIEHgABBB4AAgIeAAEEAQISAAIWCAABFAEAAQQTAAIWBAADFQEAARQBBAECHQABFAEEAQIdAAECAgEeAAIBHgACAR4AAgFBAAIKAQkdAAIKAQkdAAIKAQkdAAMFGQAEGAEFAQABBQIAAgoVAAQYAQUBAAEFAwkBChUABBgBBQEAAQUDCQEKFQAEGAEFAQABBRkABBgBBQEAAQUZAAQYAQUBAAEFGQACGAENARABBQEAAQUZAAEYAg0BEAMCGgABDQIAAgIdAAIEHgACBB4AAQQeAAICHgABBAECEgACFggAARQBAAEEEwACFgQAAxUBAAEUAQQBAh0AARQBBAECHQABAgIBHgACAR4AAgEeAAIBQQACCgEJHQACCgEJHQACCgEJHQADBRkABBgBBQEAAQUCAAIKFQAEGAEFAQABBQIAAgoVAAQYAQUBAAEFAgACChUABBgBBQEAAQUZAAQYAQUBAAEFGQAEGAEFAQABBRkAAhgBDQERAQUBAAEFGQABGAINAREDAhoAAQ0CAAICHQACBB4AAgQeAAEEHgACBB4AAgQSAAIWCAABFAEAAQQTAAIWBAADFQEAARQBBAECHQABFAEEAQIdAAECAgEeAAIBHgACAR4AAgFBAAIKAQkdAAIKAQkdAAIKAQkdAAMFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggAAhgBDQERAQUBAAEFDwACFggAARgCDQERAwIPAAIWCQABDQIAAgIQAAIWCwACBBEAAhYLAAIEEQACFgsAAQQSAAIWCgACBBIAAhYKAAIEEgACFggAARQBAAEEEwACFggAARQBBAECHQABFAEEAQIdAAECAgEeAAIBHgACAR4AAgFBAAIKAQkdAAIKAQkdAAIKAQkdAAMFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggAAxgBEgEFAQABBQ8AAhYIAAMYARIDAg8AAhYMAAICEAACFgsAAgQRAAIWCwACBBEAAhYLAAEEEgACFgoAAgQSAAIWCgACBBIAAhYIAAEUAQABBBMAAhYIAAEUAQQBAh0AARQBBAECHQABAgIBHgACAR4AAgEeAAIBQQACCgEJHQACCgEJHQACCgEJHQADBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAIYAQ4BGAEFAQABBQ8AAhYIAAEYAg4BAAMCDwACFgkAAQ4CAAICEAACFgsAAgQRAAIWCwACBBEAAhYLAAEEEgACFgoAAgQSAAIWCgACBBIAAhYIAAEUAQABBBMAAhYIAAEUAQQBAh0AARQBBAECHQABAgIBHgACAR4AAgEeAAIBQQACCgEJHQACCgEJHQACCgEJHQADBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAIYAQ4BEwEFAQABBQ8AAhYIAAEYAg4BEwMCDwACFgkAAQ4CAAICEAACFgsAAgQRAAIWCwACBBEAAhYLAAEEEgACFgoAAgQSAAIWCgACBBIAAhYIAAEUAQABBBMAAhYIAAEUAQQBAh0AARQBBAECHQABAgIBHgACAR4AAgEeAAIBQQADCh0AAwodAAMKHQADBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAIYAQ4BGAEFAQABBQ8AAhYJAAIOAQADAg8AAhYJAAEOAgACAhAAAhYLAAIEEQACFgsAAgQRAAIWCwABBAkACAQBAAIWCgACBAkACAQBAAIWCgACBBIAAhYIAAEUAQABBBMAAhYIAAEUAgQdAAEUAQQeAAECAgEeAAIBHgACAR4AAgFBAAMKHQADCh0AAwodAAMFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWCAAEGAEFAQABBQ8AAhYIAAQYAQUBAAEFDwACFggABBgBBQEAAQUPAAIWDAADAg8AAhYMAAICEAACFgsAAgQRAAIWCwACBBEAAhYLAAEECQAIBAEAAhYKAAIECQAIBAEAAhYKAAIEEgACFggAARQBAAEEEwACFggAARQCBB0AARQBBB4AAQICAR4AAgEeAAIBHgACAaEBAAMFBQAYFgMFBQAYFgMFBQAYFgMFBQAYFgMFBQAYFgMFBQAYFgMFBQAYFgMFBQAYFgMCBQACFgYABBYJAAMWAgIBFgUAAhYGAAQWCQACFgICAhYFAAIWBgAEFgkAAhYCAgIWBQACFgYABBYJAAIWAQIDFgUAARYIBAMWCQABFgICAxYFAAEWCAQNFgICAxYFABQWARQCAgQWBQAUFgEUAgIEFhkAARQBAh4AAQICAR4AAgEeAAIBHgACAYkBABsBBQAbAQQAAQMbAQQAAQMbAQUAGwEFABsBBQAbAQUAGwEFABsBBQACAQYEBAEJBAYBBQACAQYEBAEJBAYBBQACAQYEBAEJBAYBBQACAQYEBAEJBAYBBQACAQYEBAEJBAYBBQAbAQUAGwEFABsBBQAbAQUAGwEaAAIBHgACAR4AAgEoAA==",
+    "count": 3827,
+    "hull": [
+     [
+      -0.99611,
+      0.08815,
+      0,
+      2.45214
+     ],
+     [
+      0,
+      0.10806,
+      -0.99414,
+      1.7618
+     ],
+     [
+      0.96652,
+      0.2566,
+      0,
+      2.54695
+     ],
+     [
+      0.90016,
+      0,
+      0.43556,
+      2.21628
+     ],
+     [
+      0,
+      0.10806,
+      0.99414,
+      1.7618
+     ],
+     [
+      0,
+      0.01132,
+      -0.99994,
+      1.45659
+     ],
+     [
+      0,
+      0.00058,
+      -1,
+      1.42757
+     ],
+     [
+      -0.02331,
+      0.00516,
+      -0.99971,
+      1.48702
+     ],
+     [
+      0.90016,
+      0,
+      -0.43556,
+      2.21628
+     ],
+     [
+      0.02333,
+      0,
+      -0.99973,
+      1.46102
+     ],
+     [
+      0,
+      -0.53905,
+      -0.84227,
+      0.9265
+     ],
+     [
+      0,
+      -0.02333,
+      -0.99973,
+      1.40795
+     ],
+     [
+      -0.13947,
+      -0.99023,
+      0,
+      -0.19177
+     ],
+     [
+      0,
+      -0.53905,
+      0.84227,
+      0.9265
+     ],
+     [
+      -1,
+      0,
+      0,
+      2.375
+     ],
+     [
+      -0.83205,
+      -0.5547,
+      0,
+      1.53236
+     ],
+     [
+      0.02333,
+      0,
+      0.99973,
+      1.46102
+     ],
+     [
+      -0.02331,
+      0.00516,
+      0.99971,
+      1.48702
+     ],
+     [
+      0,
+      0.00058,
+      1,
+      1.42757
+     ],
+     [
+      0,
+      0.01132,
+      0.99994,
+      1.45659
+     ],
+     [
+      0,
+      0,
+      1,
+      1.427
+     ],
+     [
+      0,
+      -0.02333,
+      0.99973,
+      1.40795
+     ],
+     [
+      0,
+      0.99377,
+      -0.11145,
+      3.82964
+     ],
+     [
+      -0.14456,
+      0.98474,
+      -0.09693,
+      3.6426
+     ],
+     [
+      -0.14551,
+      0.9874,
+      0.06224,
+      3.60403
+     ],
+     [
+      0,
+      0.99743,
+      0.07167,
+      3.78867
+     ],
+     [
+      0.6083,
+      0.7937,
+      0.00239,
+      3.65473
+     ],
+     [
+      0.61175,
+      0.79105,
+      0,
+      3.64886
+     ],
+     [
+      0.60823,
+      0.79375,
+      -0.00375,
+      3.65669
+     ],
+     [
+      0.00703,
+      0.00216,
+      -0.99997,
+      1.43946
+     ],
+     [
+      0,
+      0,
+      -1,
+      1.427
+     ],
+     [
+      0.00703,
+      0.00216,
+      0.99997,
+      1.43946
+     ],
+     [
+      -0.1481,
+      0.98731,
+      0.0574,
+      3.60249
+     ],
+     [
+      -0.14777,
+      0.9851,
+      -0.08796,
+      3.63802
+     ],
+     [
+      -0.18033,
+      0.98361,
+      0,
+      3.5791
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0.44721,
+      -0.89443,
+      0,
+      0.77144
+     ],
+     [
+      1,
+      0,
+      0,
+      2.375
+     ],
+     [
+      0.86876,
+      -0.32566,
+      -0.3731,
+      1.90902
+     ],
+     [
+      0.74046,
+      -0.67211,
+      0,
+      1.30155
+     ],
+     [
+      0.86876,
+      -0.32566,
+      0.3731,
+      1.90902
+     ],
+     [
+      0.80363,
+      -0.57835,
+      -0.14031,
+      1.5406
+     ],
+     [
+      0.80363,
+      -0.57835,
+      0.14031,
+      1.5406
+     ]
+    ],
+    "tris": 1324
+   },
+   "thumb": null,
+   "category": "From the code: vehicles",
+   "design": {
+    "from": "example",
+    "crease": 61
+   },
+   "rev": 4,
+   "kind": "vehicle",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Cab",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 4",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     },
+     {
+      "name": "Cab 5",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 6",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 7",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 8",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 9",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 10",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 11",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 12",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 13",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 14",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 15",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 16",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 17",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 18",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 19",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab 20",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     },
+     {
+      "name": "Cab 21",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab inside",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab inside 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab inside 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Cab inside 4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 0
+   },
+   "hitZones": [
+    {
+     "id": "zone-cab",
+     "name": "Cab",
+     "shape": "box",
+     "center": [
+      8.225,
+      2.03,
+      0
+     ],
+     "size": [
+      4.75,
+      3.82,
+      2.854
+     ],
+     "multiplier": 1,
+     "hp": 300,
+     "effect": "none",
+     "linkedPart": "Cab"
+    }
+   ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 530,
+      "vertices": 898,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 150,
+      "vertices": 38,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
+   "pieces": [
+    {
+     "id": "piece-cab",
+     "name": "Cab",
+     "regions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-cab-inside",
+     "name": "Cab inside",
+     "regions": [
+      21,
+      22,
+      23,
+      24
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

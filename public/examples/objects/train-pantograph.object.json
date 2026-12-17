@@ -1,0 +1,530 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Train pantograph",
+ "description": "The train’s pantograph (render/railTrain.js: on its car’s roof, raised to the contact wire), its file its source (FEAT-200): its insulators, frame, arms and head, and the air-conditioning units of its car either side of it.",
+ "objects": [
+  {
+   "id": "example-train-pantograph",
+   "name": "Train pantograph",
+   "tags": [
+    "train",
+    "rail",
+    "vehicle"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 70460,
+     "url": "library/objects/example-train-pantograph/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 46656,
+     "url": "library/objects/example-train-pantograph/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 11328,
+     "url": "library/objects/example-train-pantograph/lod2.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.25
+   },
+   "parts": [
+    {
+     "name": "object / Pantograph",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#d9dee6",
+      "draw": {
+       "color": [
+        0.85,
+        0.87,
+        0.9
+       ],
+       "roughness": 0.6,
+       "metalness": 0.6,
+       "scale": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Pantograph 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#2e3036",
+      "draw": {
+       "color": [
+        0.18,
+        0.19,
+        0.21
+       ],
+       "metalness": 0.3,
+       "roughness": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Pantograph 3",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:clay",
+      "kind": "paint",
+      "pbr": "clay",
+      "color": "#bf6b4d",
+      "draw": {
+       "color": [
+        0.75,
+        0.42,
+        0.3
+       ],
+       "roughness": 0.25,
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Pantograph 4",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.05,
+        1.07,
+        1.06
+       ],
+       "roughness": 0.8,
+       "metalness": 0.75,
+       "scale": 0.4
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Pantograph 5",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffc780",
+      "draw": {
+       "color": [
+        1.25,
+        0.78,
+        0.5
+       ],
+       "metalness": 0.95,
+       "roughness": 0.45
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 1000,
+   "shape": {
+    "min": [
+     -7.699999809265137,
+     0,
+     -0.9289442896842957
+    ],
+    "max": [
+     7.699999809265137,
+     1.440000295639038,
+     0.9289442896842957
+    ],
+    "size": [
+     15.400000095367432,
+     1.440000295639038,
+     1.8578885793685913
+    ],
+    "cell": 0.25,
+    "origin": [
+     -7.75,
+     -0.029999852180480957,
+     -1
+    ],
+    "n": [
+     62,
+     6,
+     8
+    ],
+    "cells": "DAEmABgBJgAMAdwBAAIEGgAMARQAAQMEBAIDCwAYASYADAHcAQACBBoADAEUAAEDBQQBAwsAGAEWAAUECwAMASIAAgS4AQACBBoADAEUAAcECwAYARYAAQQDAgwADAEfAAIEAwI4AAMEPQADBDwAAwQaAAwBFAAHBAsAGAEWAAEEAwIMAAwBHwACBAMCOAADBDwAAwQ9AAMEGgAMARQAAQMFBAEDCwAYARYABQQLAAwBIgACBLgBAAIEGgAMARQAAQMEBAIDCwAYASYADAHcAQACBBoADAEmABgBJgAMAdwBAAIEGgA=",
+    "count": 488,
+    "hull": [
+     [
+      -0.00915,
+      0,
+      0.99996,
+      0.9204
+     ],
+     [
+      -0.09962,
+      0.87708,
+      0.4699,
+      1.46468
+     ],
+     [
+      -0.12687,
+      0.99192,
+      0,
+      1.31418
+     ],
+     [
+      -1,
+      0,
+      0,
+      7.7
+     ],
+     [
+      0,
+      0.8855,
+      0.46465,
+      1.5632
+     ],
+     [
+      0,
+      -0.06166,
+      0.9981,
+      0.84838
+     ],
+     [
+      0.01209,
+      0,
+      0.99993,
+      0.94302
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0,
+      -0.06166,
+      -0.9981,
+      0.84838
+     ],
+     [
+      1,
+      0,
+      0,
+      7.7
+     ],
+     [
+      0,
+      0.8855,
+      -0.46465,
+      1.5632
+     ],
+     [
+      -0.00915,
+      0,
+      -0.99996,
+      0.9204
+     ],
+     [
+      0.16686,
+      0.98598,
+      0,
+      1.62004
+     ],
+     [
+      0,
+      1,
+      0,
+      1.44
+     ],
+     [
+      0.13101,
+      0.87257,
+      0.47059,
+      1.70549
+     ],
+     [
+      0.01209,
+      0,
+      -0.99993,
+      0.94302
+     ],
+     [
+      0.13101,
+      0.87257,
+      -0.47059,
+      1.70549
+     ],
+     [
+      -0.09962,
+      0.87708,
+      -0.4699,
+      1.46468
+     ]
+    ],
+    "tris": 1264
+   },
+   "thumb": null,
+   "category": "From the code: vehicles",
+   "design": {
+    "from": "example",
+    "crease": 61
+   },
+   "rev": 4,
+   "kind": "vehicle",
+   "motion": {
+    "parts": [
+     {
+      "name": "Pantograph",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Pantograph 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Pantograph 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Pantograph 4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Pantograph 5",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 0
+   },
+   "hitZones": [
+    {
+     "id": "zone-pantograph",
+     "name": "Pantograph",
+     "shape": "box",
+     "center": [
+      0.1,
+      4.58,
+      0
+     ],
+     "size": [
+      15.4,
+      1.44,
+      1.858
+     ],
+     "multiplier": 1,
+     "hp": 300,
+     "effect": "none",
+     "linkedPart": "Pantograph"
+    }
+   ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 506,
+      "vertices": 806,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 102,
+      "vertices": 164,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
+   "pieces": [
+    {
+     "id": "piece-pantograph",
+     "name": "Pantograph",
+     "regions": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}
