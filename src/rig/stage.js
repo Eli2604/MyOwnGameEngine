@@ -647,6 +647,8 @@ export function mountRig(root, opts = {}) {
           onZones: (id, zones) => zonesInForce(id, zones),
           onView: (v) => bench?.setView(v),
           onHit: (r, it, force) => bench?.hit(r, force) ?? null,
+          // (FEAT-201: a force clip's arrows, pressure and test object on the stage)
+          onForces: (f) => bench?.drawForces(f),
           onSplat: (q) => globalThis.__rigSplat.throw(q),
           onSplatReset: () => globalThis.__rigSplat.reset(),
           onSplatSpeed: (v) => (globalThis.__rigSplat.speed = v),
@@ -4653,6 +4655,8 @@ export function mountRig(root, opts = {}) {
       bench?.update(frozen ? 0 : dt);
       // (the workbench's animation transport on with the stage: FEAT-171)
       if (!frozen && globalThis.__rigWorkbenchPanel?.transport?.playing) globalThis.__rigWorkbenchPanel.tickTransport(dt);
+      // (FEAT-201: its force clip against the test object, on with the stage)
+      if (!frozen && globalThis.__rigWorkbenchPanel?.forcePreview?.playing) globalThis.__rigWorkbenchPanel.tickForces(dt);
     }
     if (A) trSkeleton();
     // (FEAT-197: the figure's traces on the stage: the Splat tool's, the assistant's)

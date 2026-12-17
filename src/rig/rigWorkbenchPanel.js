@@ -17,7 +17,13 @@
  * once or by a click on the figure; time sped up or paused, what is on him read out, Reset to clean (the stage's
  * onSplat, onSplatReset, onSplatSpeed, splatReadout: rig/stage.js, his trace map sim/traceMap.js).
  *
- * mountRigWorkbenchPanel({ host, storage, onView, onAct, onPlay }) → panel API
+ * Hit it has the Forces under it (FEAT-201): the item's force clips (its rig file's `forces`: push, grip, pull, strike,
+ * a joint motor) played against a test object (a crate, a container, a man, a brick wall, a steel plate:
+ * rig/rigForcesBench.js), the arrows and the pressure drawn on the stage (onForces: rig/rigBench.js drawForces), what
+ * the object does read out; its contacts (on a bone, a shape, an area, the mass behind it) and the clip's tracks
+ * edited here and saved with the rig file (💾 Save the rig file).
+ *
+ * mountRigWorkbenchPanel({ host, storage, onView, onAct, onPlay, onForces }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
@@ -32,6 +38,11 @@ import {
 } from './rigEvents.js';
 import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
+import {
+  FORCE_TESTS, FORCE_TEST_KEYS, startForcePreview, stepForcePreview, parseKeys, keysText, addContact as addForceContact, updateContact as updateForceContact,
+  removeContact as removeForceContact, addForceClip, removeForceClip, addForceTrack, updateForceTrack, removeForceTrack,
+} from './rigForcesBench.js';
+import { FORCE_KINDS, CONTACT_SHAPES } from '../sim/rigForces.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 
 const CSS = `
@@ -49,6 +60,14 @@ const CSS = `
 .rigWbPanel .wbField{display:inline-flex;gap:3px;align-items:center}
 .rigWbPanel input[type=number]{width:58px}
 `;
+
+/** The force test's readout (FEAT-201): the time, the peak, each force and what the object did. */
+export function forceReadout(f) {
+  if (!f) return '';
+  const pk = f.peak ?? { F: 0, pressure: 0 };
+  const P = (p) => (p >= 1e6 ? `${(p / 1e6).toFixed(2)} MPa` : `${(p / 1e3).toFixed(1)} kPa`);
+  return `t ${f.t.toFixed(2)} s · peak ${(pk.F / 1000).toFixed(2)} kN, ${P(pk.pressure)}\n${f.lines.length ? f.lines.join('\n') : 'No force at this moment.'}`;
+}
 
 /** Per-item workbench state in storage, and the same sections for every kind. */
 export function mountRigWorkbenchPanel(o = {}) {
@@ -159,7 +178,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const r = F.rig;
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}) });
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}) });
       this.saveRig();
       this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
       this.render();
@@ -273,6 +292,84 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.status = `Error: ${e?.message ?? e}`;
       this.render();
       return null;
+    },
+    /* ---------- forces from its animation (FEAT-201): its contacts and force clips, played against a test object ---------- */
+    /** { contacts, forces }: the ones edited here, else its rig file's. */
+    forceDef() {
+      const D = this.curRig();
+      if (D.contacts || D.forces) return { contacts: D.contacts ?? {}, forces: D.forces ?? {} };
+      const r = this.fileOf()?.rig;
+      return { contacts: r?.contacts ?? {}, forces: r?.forces ?? {} };
+    },
+    editForces(fn, what) {
+      try {
+        const D = fn(this.forceDef());
+        this.rigs[this.id] = { ...this.curRig(), contacts: D.contacts, forces: D.forces };
+        this.saveRig();
+        this.status = `${what} (💾 Save the rig file to keep it in the file).`;
+      } catch (e) {
+        this.status = `Error: ${e?.message ?? e}`;
+      }
+      this.render();
+      return this.forceDef();
+    },
+    addContact(c = {}) {
+      return this.editForces((D) => addForceContact(D, c), 'Contact added');
+    },
+    updateContact(id, patch) {
+      return this.editForces((D) => updateForceContact(D, id, patch), `Contact “${id}” changed`);
+    },
+    removeContact(id) {
+      return this.editForces((D) => removeForceContact(D, id), `Contact “${id}” removed`);
+    },
+    addForceClip(id, o2 = {}) {
+      const r = this.editForces((D) => addForceClip(D, id, o2), `Force clip “${id}” added`);
+      if (r.forces[id]) this.forceClip = id;
+      return r;
+    },
+    removeForceClip(id) {
+      return this.editForces((D) => removeForceClip(D, id), `Force clip “${id}” removed`);
+    },
+    addForceTrack(clip, t = {}) {
+      return this.editForces((D) => addForceTrack(D, clip, t), `Track added to “${clip}”`);
+    },
+    updateForceTrack(clip, i, patch) {
+      return this.editForces((D) => updateForceTrack(D, clip, i, patch), `Track ${i + 1} of “${clip}” changed`);
+    },
+    removeForceTrack(clip, i) {
+      return this.editForces((D) => removeForceTrack(D, clip, i), `Track ${i + 1} of “${clip}” removed`);
+    },
+    /** Its force clip played against a test object: the arrows and the pressure on the stage (o.onForces), the readout here. */
+    playForces(clip = this.forceClip, test = this.forceTest ?? 'crate') {
+      try {
+        const D = this.forceDef();
+        const c = clip && D.forces[clip] ? clip : Object.keys(D.forces)[0];
+        this.forcePreview = startForcePreview(D, c, test, { k: o.scaleOf?.(this.id) ?? 1 });
+        this.forceClip = c;
+        this.forceTest = this.forcePreview.test;
+        o.onForces?.(stepForcePreview(this.forcePreview, 0), this.id);
+        this.status = `▶ Forces: ${c} against the ${FORCE_TESTS[this.forceTest].label}.`;
+      } catch (e) {
+        return this.fail(e);
+      }
+      this.render();
+      return this.forcePreview;
+    },
+    stopForces() {
+      if (this.forcePreview) this.forcePreview.playing = false;
+      this.forcePreview = null;
+      o.onForces?.(null, this.id);
+      this.render();
+    },
+    /** On by dt (the stage's frame): the clip's forces, the object's answer; the readout kept up. */
+    tickForces(dt) {
+      const P = this.forcePreview;
+      if (!P?.playing) return null;
+      const f = stepForcePreview(P, dt);
+      o.onForces?.(f, this.id);
+      const out = panel.querySelector?.('[data-id="wbForceOut"]');
+      if (out && (f.lines.length || !P.playing)) out.textContent = forceReadout(f);
+      return f;
     },
     // animations
     addAnimation(def = {}) {
@@ -492,6 +589,58 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       panel.append(el('div', { class: 'wbOut' }, this.status));
     },
+    /**
+     * Hit it › Forces (FEAT-201): its force clips played against a test object (the arrows and the pressure on
+     * the stage, the answer read out here), its contacts and the clip's tracks edited, saved with the rig file.
+     */
+    forcesBlock() {
+      const F = this.forceDef();
+      const clips = Object.keys(F.forces);
+      const cids = Object.keys(F.contacts);
+      const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbForces' });
+      if (!clips.includes(this.forceClip)) this.forceClip = clips[0] ?? null;
+      const clipSel = el('select', { title: 'The force clip', 'data-id': 'wbForceClip', onchange: (e) => { this.forceClip = e.target.value; this.render(); } }, ...clips.map((c) => el('option', { value: c, selected: c === this.forceClip }, c)));
+      const testSel = el('select', { title: 'What it pushes on', 'data-id': 'wbForceTest', onchange: (e) => (this.forceTest = e.target.value) }, ...FORCE_TEST_KEYS.map((k) => el('option', { value: k, selected: k === (this.forceTest ?? 'crate') }, FORCE_TESTS[k].label)));
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Forces'), clips.length ? clipSel : el('span', { class: 'wbSmall' }, 'no force clips'), el('span', { class: 'wbSmall' }, 'against'), testSel,
+        el('button', { title: 'Play the clip’s forces against the object: arrows and pressure on the stage', 'data-id': 'wbForcePlay', onclick: () => this.playForces(this.forceClip, testSel.value) }, '▶ Play forces'),
+        el('button', { title: 'Stop, the arrows off', onclick: () => this.stopForces() }, '⏹'),
+        el('span', { class: 'wbSmall' }, 'from its rig file: contacts on its bones, push / grip / pull / strike keys, motors')));
+      B.append(el('p', { class: 'wbOut', 'data-id': 'wbForceOut', style: 'white-space:pre-line' }, this.forcePreview?.frame ? forceReadout(this.forcePreview.frame) : 'Play a clip: each force, the pressure (force over its contact’s area) and what the object does (held by its friction, slid, lifted; it holds or breaks in; a strike through the impact model).'));
+      // its contacts
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Contacts'), el('button', { title: 'A contact on a bone: a fist, a sucker, a claw, a tyre’s patch', 'data-id': 'wbAddContact', onclick: () => this.addContact({ id: 'contact' }) }, '＋ Contact')));
+      for (const id of cids) {
+        const c = F.contacts[id];
+        const numIn = (key, title, step = 0.01) => el('input', { type: 'number', step, value: c[key] ?? '', title, style: 'width:56px', onchange: (e) => this.updateContact(id, { [key]: e.target.value === '' ? undefined : +e.target.value }) });
+        B.append(el('div', { class: 'wbRow', 'data-contact': id }, el('span', { style: 'width:62px' }, id),
+          el('input', { type: 'text', value: c.bone ?? c.zone ?? '', title: 'The bone (or hit zone) it is on', style: 'width:64px', onchange: (e) => this.updateContact(id, { bone: e.target.value }) }),
+          el('select', { title: 'Its shape', onchange: (e) => this.updateContact(id, { shape: e.target.value }) }, ...CONTACT_SHAPES.map((s) => el('option', { value: s, selected: s === (c.shape ?? 'box') }, s))),
+          el('input', { type: 'text', value: (c.size ?? []).join(', '), title: 'Its size, m (box: w, h, d · sphere: r · disc: r, thick · capsule: r, length · patch: w, l)', style: 'width:80px', onchange: (e) => this.updateContact(id, { size: e.target.value.split(/[,\s]+/).filter(Boolean).map(Number) }) }),
+          el('span', { class: 'wbSmall' }, 'm² '), numIn('area', 'Its area (m²; empty: its shape’s)', 0.001),
+          el('span', { class: 'wbSmall' }, 'kg '), numIn('mass', 'The mass behind its strike (kg)', 0.5),
+          el('button', { title: 'Remove it', onclick: () => this.removeContact(id) }, '✕')));
+      }
+      // the clip's tracks
+      const C = this.forceClip ? F.forces[this.forceClip] : null;
+      const newClip = el('input', { type: 'text', placeholder: 'new clip', style: 'width:80px', 'data-id': 'wbNewForceClip' });
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, C ? `Tracks of “${this.forceClip}”` : 'Tracks'),
+        C ? el('button', { title: 'A track: which contact, push / grip / pull / strike or a motor, its keys', 'data-id': 'wbAddTrack', onclick: () => this.addForceTrack(this.forceClip, { contact: cids[0] }) }, '＋ Track') : '',
+        newClip, el('button', { title: 'A new force clip', onclick: () => newClip.value && this.addForceClip(newClip.value, { length: 1 }) }, '＋ Clip'),
+        C ? el('span', { class: 'wbSmall' }, `${C.length} s${C.loop ? ', loops' : ''}`) : ''));
+      (C?.tracks ?? []).forEach((t, i) => {
+        const dir = t.dir ?? [0, 0, 1];
+        const kindSel = el('select', { title: 'What it does', onchange: (e) => this.updateForceTrack(this.forceClip, i, e.target.value === 'motor' ? { kind: 'motor', joint: t.joint ?? t.contact ?? 'root', contact: undefined } : { kind: e.target.value, contact: t.contact ?? cids[0], joint: undefined }) }, ...FORCE_KINDS.map((k) => el('option', { value: k, selected: k === t.kind }, k)));
+        const on = t.kind === 'motor'
+          ? el('input', { type: 'text', value: t.joint ?? '', title: 'The joint it drives', style: 'width:64px', onchange: (e) => this.updateForceTrack(this.forceClip, i, { joint: e.target.value }) })
+          : el('select', { title: 'The contact', onchange: (e) => this.updateForceTrack(this.forceClip, i, { contact: e.target.value }) }, ...cids.map((c) => el('option', { value: c, selected: c === t.contact }, c)));
+        B.append(el('div', { class: 'wbRow', 'data-track': String(i) }, on, kindSel,
+          ...(t.kind === 'motor'
+            ? [el('span', { class: 'wbSmall' }, 'max N·m'), el('input', { type: 'number', step: 10, value: t.maxTorque ?? '', style: 'width:64px', onchange: (e) => this.updateForceTrack(this.forceClip, i, { maxTorque: +e.target.value }) })]
+            : [0, 1, 2].map((k) => el('input', { type: 'number', step: 0.1, value: dir[k], title: `Its direction ${'xyz'[k]} (the rig’s frame)`, style: 'width:44px', onchange: (e) => this.updateForceTrack(this.forceClip, i, { dir: dir.map((v, j) => (j === k ? +e.target.value : v)) }) }))),
+          t.by ? el('span', { class: 'wbSmall' }, `swung by ${t.by}`) : el('input', { type: 'text', value: keysText(t.keys), title: t.kind === 'strike' ? 'When it lands and how fast: t:m/s, …' : t.kind === 'motor' ? 'Its speed: t:rad/s, …' : 'Its force: t:N, …', style: 'width:130px', onchange: (e) => { try { this.updateForceTrack(this.forceClip, i, { keys: parseKeys(e.target.value) }); } catch (er) { this.fail(er); } } }),
+          el('button', { title: 'Remove it', onclick: () => this.removeForceTrack(this.forceClip, i) }, '✕')));
+      });
+      return B;
+    },
     bodyFor(it, D) {
       const B = el('div', { style: 'display:grid;gap:6px' });
       const sec = this.section;
@@ -619,6 +768,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           clearInterval(this.splatTimer);
           if (o.splatReadout && typeof setInterval === 'function') this.splatTimer = setInterval(() => { const p = panel.querySelector('[data-id="wbSplatOut"]'); if (!p || this.section !== 'hit' || panel.hidden) return clearInterval(this.splatTimer); p.textContent = o.splatReadout() || p.textContent; }, 1000);
         }
+        B.append(this.forcesBlock());
         const L = this.last;
         if (L) B.append(el('p', { class: 'wbOut', 'data-id': 'wbReadout' }, `Last: ${L.zone.name} hit by ${FORCES[L.force]?.label ?? L.force} — ${L.damage} damage, ${L.hpBefore} → ${L.hpAfter} hp; ${L.effect === 'none' ? 'it holds' : `${L.effect}${L.amount ? ` (${L.amount})` : ''}${L.killed ? ': it dies' : ''}`}.${L.own ? ` ${L.own}` : ''}`));
       } else if (sec === 'skeleton') {
