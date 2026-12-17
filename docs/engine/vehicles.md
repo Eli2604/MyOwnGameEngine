@@ -1127,13 +1127,18 @@ too (`space: 'object'`: she may move):
 - what moves: the guns (instanced barrels and carriages), the gun deck's 26 port lids (instanced,
   ochre outside, red inside, hinged at the head), the capstan (drum, whelps, head, the cable's turns,
   its bars), the wheel, the rudder and tiller, the two anchors, the lanterns' glass.
-  The guns, the anchors and the capstan are drawn from their files (FEAT-200, PLAN3 GW: the
-  library's example-ship-gun, example-bower-anchor and example-capstan, their files their source;
+  The guns, the anchors, the capstan, the port lids, the wheel, the rudder and the lanterns are drawn
+  from their files, and the figurehead and the launch on the booms are parts of the hull made from theirs
+  (FEAT-200, PLAN3 GW: the library's example-ship-gun, example-bower-anchor, example-capstan,
+  example-port-lid, example-ship-wheel, example-rudder, example-gun-deck-lantern, example-stern-lantern,
+  example-figurehead-lion and example-ships-launch, their files their source;
   `frigateParts` reads them once for every frigate, each piece in the frame the drawing moves it in:
   the barrel about its trunnions, its rig's `elevation` pivot; the carriage under them, where the
   layout has the trunnions on it; the anchor from its ring, its rig's `ring`; the capstan about its
-  axis, its rig's `capstan`). Till they are in they are drawn empty and fitted on the next frame
-  (`fitParts`; the pawls' rim and the pawls merged with the rest of what stands still), and the
+  axis, its rig's `capstan`; the lid about its `hinge`, the wheel and rudder about theirs, the lanterns, lion and
+  launch at their `mount`; render/frigateHull.js `buildFrigateHull(L, seed, P)` given the shapes). Till they are in they are drawn empty and fitted on the next frame
+  (`fitParts`; the pawls' rim and the pawls merged with the rest of what stands still; a hull built bare is built
+  again with the lion and the launch, `rebuildHull`, with the bare one's materials), and the
   scene waits for them (render/props.js `filesReady`). Their normals are the files' (creased at the
   library's 35°): the muzzle's face and the carriage's edges flat where the old lathes smoothed them.
 

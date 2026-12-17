@@ -6,7 +6,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { Frigate } from '../src/ship/frigateSim.js';
 import { damageOf, damageState, repair, rigStruck, hullStruck, hullRammed } from '../src/ship/shipDamage.js';
 import { abandonShip, BOATS } from '../src/ship/tactics.js';
-import { FrigateDrawing } from '../src/render/frigate.js';
+import { FrigateDrawing, frigateParts } from '../src/render/frigate.js';
 import { setHoles, setTorn, onHull, tearsOf, grapnelLines, HOLES, TEARS, ROPE } from '../src/render/frigateDamage.js';
 import { halfBreadth } from '../src/ship/frigateLayout.js';
 
@@ -18,6 +18,8 @@ function ship() {
 
 let D0 = null;
 /** One drawing for the drawing tests (it takes a while to build). */
+// (her fittings' files in first: the launch on her booms is its file's, FEAT-200)
+await frigateParts();
 const drawing = () => (D0 ??= new FrigateDrawing({ p: [0, 0, 0], params: {} }, null));
 
 test('the damage is kept for the drawing: a mark for each shot hole, a ram’s breach, the kraken’s stove-in planks; mended, they go', () => {
@@ -167,7 +169,7 @@ test('abandoning her: the launch leaves her booms and is drawn where it floats, 
   d.update(0.05);
   assert.ok(d.launchAway, 'off her booms');
   // its parts in her hull's meshes: nothing left of them there
-  const part = d.hull.parts.list.find((p) => p.name === 'launch');
+  const part = d.hull.parts.list.find((p) => p.name === 'launch: hull outside');
   const [a, n] = part.range;
   const A = part.mesh.geometry.attributes.position.array;
   let sum = 0;

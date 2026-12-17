@@ -1,0 +1,348 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Port lid",
+ "description": "A gun deck port’s lid, its file its source (FEAT-200): ochre outside, red inside, its hinges; render/frigate.js draws every one of both frigates from it, swung on its hinge (its pivot, at its head).",
+ "objects": [
+  {
+   "id": "example-port-lid",
+   "name": "Port lid",
+   "tags": [
+    "frigate",
+    "ship",
+    "gunport",
+    "rigged"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 6264,
+     "url": "library/objects/example-port-lid/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 3488,
+     "url": "library/objects/example-port-lid/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 1700,
+     "url": "library/objects/example-port-lid/lod2.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.03
+   },
+   "parts": [
+    {
+     "name": "object / Lid",
+     "color": "#ffffff",
+     "material": "oak",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 60,
+   "shape": {
+    "min": [
+     -0.44999998807907104,
+     0,
+     -0.042249999940395355
+    ],
+    "max": [
+     0.44999998807907104,
+     0.8299999833106995,
+     0.042249999940395355
+    ],
+    "size": [
+     0.8999999761581421,
+     0.8299999666213989,
+     0.08450000360608101
+    ],
+    "cell": 0.03,
+    "origin": [
+     -0.44999999999999996,
+     -0.005000008344650253,
+     -0.045
+    ],
+    "n": [
+     30,
+     28,
+     3
+    ],
+    "cells": "2BMB",
+    "count": 2520,
+    "hull": [
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0,
+      0.45
+     ],
+     [
+      0,
+      1,
+      0,
+      0.83
+     ],
+     [
+      -1,
+      0,
+      0,
+      0.45
+     ],
+     [
+      0,
+      0,
+      -1,
+      0.04225
+     ],
+     [
+      0.05421,
+      0,
+      0.99853,
+      0.05709
+     ],
+     [
+      0,
+      0,
+      1,
+      0.04225
+     ],
+     [
+      0,
+      -0.04127,
+      0.99915,
+      0.03272
+     ],
+     [
+      -0.05421,
+      0,
+      0.99853,
+      0.05709
+     ]
+    ],
+    "tris": 60
+   },
+   "thumb": null,
+   "category": "From the code: ship and port",
+   "design": {
+    "from": "example"
+   },
+   "rev": 2,
+   "rig": {
+    "kind": "pivots",
+    "like": "other",
+    "forward": "+z",
+    "yaw": 0,
+    "scale": 1,
+    "height": 0.83,
+    "length": 0.9,
+    "width": 0.08,
+    "body": [
+     0,
+     0.415,
+     0
+    ],
+    "pivots": [
+     {
+      "name": "hinge",
+      "label": "Hinge (at its head)",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       0,
+       0.83,
+       -0.04
+      ],
+      "axis": [
+       -1,
+       0,
+       0
+      ],
+      "min": 0,
+      "max": 1.75,
+      "parts": [
+       "Lid"
+      ]
+     }
+    ]
+   },
+   "kind": "thing",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Lid",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "other",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 0.83,
+     "length": 0.9,
+     "width": 0.08,
+     "body": [
+      0,
+      0.415,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "hinge",
+       "label": "Hinge (at its head)",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0,
+        0.83,
+        -0.04
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": 0,
+       "max": 1.75,
+       "parts": [
+        "Lid"
+       ]
+      }
+     ]
+    }
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-lid",
+     "name": "Lid",
+     "shape": "box",
+     "center": [
+      0,
+      0.415,
+      0
+     ],
+     "size": [
+      0.9,
+      0.83,
+      0.085
+     ],
+     "multiplier": 1,
+     "hp": 120,
+     "effect": "none",
+     "linkedPart": "Lid"
+    }
+   ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 24,
+      "vertices": 22,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 8,
+      "vertices": 4,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
+   "pieces": [
+    {
+     "id": "piece-lid",
+     "name": "Lid",
+     "regions": [
+      0
+     ],
+     "material": "oak",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

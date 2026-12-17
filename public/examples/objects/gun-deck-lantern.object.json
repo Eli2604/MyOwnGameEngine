@@ -1,0 +1,601 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Gun deck lantern",
+ "description": "A lantern of the frigate’s gun deck, its file its source (FEAT-200): its iron frame and its glass; render/frigate.js hangs one under each of her beams that has one.",
+ "objects": [
+  {
+   "id": "example-gun-deck-lantern",
+   "name": "Gun deck lantern",
+   "tags": [
+    "frigate",
+    "ship",
+    "lantern",
+    "light"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 8104,
+     "url": "library/objects/example-gun-deck-lantern/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 4740,
+     "url": "library/objects/example-gun-deck-lantern/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 3176,
+     "url": "library/objects/example-gun-deck-lantern/lod2.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.01
+   },
+   "parts": [
+    {
+     "name": "object / Frame",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Glass",
+     "color": "#ffe0b0",
+     "material": "glass",
+     "tags": [
+      "physics:glass"
+     ],
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     }
+    }
+   ],
+   "kg": 3,
+   "shape": {
+    "min": [
+     -0.09600000083446503,
+     0,
+     -0.09600000083446503
+    ],
+    "max": [
+     0.09600000083446503,
+     0.46000000834465027,
+     0.09600000083446503
+    ],
+    "size": [
+     0.19200000166893005,
+     0.4600000035762788,
+     0.19200000166893005
+    ],
+    "cell": 0.01,
+    "origin": [
+     -0.1,
+     -0.00499999582767488,
+     -0.1
+    ],
+    "n": [
+     20,
+     47,
+     20
+    ],
+    "cells": "PAHAAwAEAREAAgETAAEBhQMAHQECAh0BCQACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAg8AAwECAgMBDAAIAQ0ABgGDAwAbAQYCGwEHAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCCwADAQYCAwEIAAwBCQAKAYEDABgBDAIYAQQADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIHAAEBDAIBAQYADgEGAA4B/wIAFwEOAhcBAwAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgUAAQEOAgEBBAAQAQUADgELAAQB8AIAFwEOAhcBAwAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgUAAQEOAgEBBAAQAQQAEAEHAAoB7QIAFwEOAhcBAwAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgQAAgEOAgIBAgASAQMAEAEHAAoB7QIAFgEQAhYBAgAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgMAAQEQAgEBAgASAQIAEgEGAAoBDAAGAdsCABYBEAIWAQIAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAICAAIBEAICAQEAEgECABIBBQAMAQsABgHbAgAVARICFQEBABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAQABARICKAEFAAwBCwAGARAAAgESAAIBEgACARIAAgESAAIBEgACARIAAgESAAIBEgACARIAAgESAAIBEgACARIAAgESAAIBEgACARIAAgESAAIBCQAVARICFQEBABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAgASAgIAEgICABICAQABARICFQEBABMBBAAMAQsABgEQAAIBEgACARIAAgESAAIBEgACARIAAgESAAIBEgACARIAAgESAAIBEgACARIAAgESAAIBEgACARIAAgESAAIBEgACAQkAFgEQAhYBAgAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgIAAgEQAgIBAQASAQIAEgEFAAwBCwAGAdsCABYBEAIWAQIAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIEABACBAAQAgQAEAIDAAEBEAIBAQIAEgECABIBBgAKAQwABgHbAgAXAQ4CFwEDAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBAACAQ4CAgECABIBAwAQAQcACgHtAgAXAQ4CFwEDAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBQABAQ4CAQEEABABBAAQAQcACgHtAgAXAQ4CFwEDAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBgAOAgYADgIGAA4CBQABAQ4CAQEEABABBQAOAQsABAHwAgAYAQwCGAEEAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCCAAMAggADAIIAAwCBwABAQwCAQEGAA4BBgAOAf8CABsBBgIbAQcABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgIOAAYCDgAGAg4ABgILAAMBBgIDAQgADAEJAAoBgQMAHQECAh0BCQACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAhIAAgISAAICEgACAg8AAwECAgMBDAAIAQ0ABgGDAwA8AcADAAQBEQACARMAAQGFAwA=",
+    "count": 7188,
+    "hull": [
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0,
+      -0.02399,
+      -0.99971,
+      0.08997
+     ],
+     [
+      0.06652,
+      0,
+      -0.99779,
+      0.09579
+     ],
+     [
+      0.99779,
+      0,
+      -0.06652,
+      0.09579
+     ],
+     [
+      0.99971,
+      -0.02399,
+      0,
+      0.08997
+     ],
+     [
+      0,
+      -0.02399,
+      0.99971,
+      0.08997
+     ],
+     [
+      -0.99971,
+      -0.02399,
+      0,
+      0.08997
+     ],
+     [
+      0.91667,
+      0.12466,
+      -0.3797,
+      0.11917
+     ],
+     [
+      0.3797,
+      0.12466,
+      -0.91667,
+      0.11917
+     ],
+     [
+      -0.99779,
+      0,
+      -0.06652,
+      0.09579
+     ],
+     [
+      -0.06652,
+      0,
+      -0.99779,
+      0.09579
+     ],
+     [
+      0.99779,
+      0,
+      0.06652,
+      0.09579
+     ],
+     [
+      0.91667,
+      0.12466,
+      0.3797,
+      0.11917
+     ],
+     [
+      0.3797,
+      0.12466,
+      0.91667,
+      0.11917
+     ],
+     [
+      0.06652,
+      0,
+      0.99779,
+      0.09579
+     ],
+     [
+      0.35896,
+      0.34664,
+      0.8666,
+      0.16985
+     ],
+     [
+      0.8666,
+      0.34664,
+      0.35896,
+      0.16985
+     ],
+     [
+      -0.8666,
+      0.34664,
+      0.35896,
+      0.16985
+     ],
+     [
+      -0.35896,
+      0.34664,
+      0.8666,
+      0.16985
+     ],
+     [
+      -0.06652,
+      0,
+      0.99779,
+      0.09579
+     ],
+     [
+      -0.3797,
+      0.12466,
+      0.91667,
+      0.11917
+     ],
+     [
+      -0.91667,
+      0.12466,
+      0.3797,
+      0.11917
+     ],
+     [
+      -0.99779,
+      0,
+      0.06652,
+      0.09579
+     ],
+     [
+      0.35896,
+      0.34664,
+      -0.8666,
+      0.16985
+     ],
+     [
+      0.35784,
+      0.35442,
+      -0.86391,
+      0.17167
+     ],
+     [
+      0.8666,
+      0.34664,
+      -0.35896,
+      0.16985
+     ],
+     [
+      0.65071,
+      0.39136,
+      -0.65071,
+      0.18653
+     ],
+     [
+      0,
+      1,
+      0,
+      0.46
+     ],
+     [
+      0.65071,
+      0.39136,
+      0.65071,
+      0.18653
+     ],
+     [
+      -0.86391,
+      0.35442,
+      0.35784,
+      0.17167
+     ],
+     [
+      -0.65071,
+      0.39136,
+      0.65071,
+      0.18653
+     ],
+     [
+      -0.35784,
+      0.35442,
+      0.86391,
+      0.17167
+     ],
+     [
+      0.35784,
+      0.35442,
+      0.86391,
+      0.17167
+     ],
+     [
+      -0.3797,
+      0.12466,
+      -0.91667,
+      0.11917
+     ],
+     [
+      -0.91667,
+      0.12466,
+      -0.3797,
+      0.11917
+     ],
+     [
+      0.86391,
+      0.35442,
+      -0.35784,
+      0.17167
+     ],
+     [
+      0.86391,
+      0.35442,
+      0.35784,
+      0.17167
+     ],
+     [
+      -0.65071,
+      0.39136,
+      -0.65071,
+      0.18653
+     ],
+     [
+      -0.35784,
+      0.35442,
+      -0.86391,
+      0.17167
+     ],
+     [
+      -0.35896,
+      0.34664,
+      -0.8666,
+      0.16985
+     ],
+     [
+      -0.8666,
+      0.34664,
+      -0.35896,
+      0.16985
+     ],
+     [
+      -0.86391,
+      0.35442,
+      -0.35784,
+      0.17167
+     ]
+    ],
+    "tris": 92
+   },
+   "thumb": null,
+   "category": "From the code: ship and port",
+   "design": {
+    "from": "example"
+   },
+   "rev": 2,
+   "rig": {
+    "kind": "pivots",
+    "like": "other",
+    "forward": "+z",
+    "yaw": 0,
+    "scale": 1,
+    "height": 0.46,
+    "length": 0.19,
+    "width": 0.19,
+    "body": [
+     0,
+     0.23,
+     0
+    ],
+    "pivots": [
+     {
+      "name": "mount",
+      "label": "Where it hangs (its centre)",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       0,
+       0.13,
+       0
+      ],
+      "axis": [
+       0,
+       1,
+       0
+      ],
+      "min": 0,
+      "max": 0,
+      "parts": [
+       "Frame",
+       "Glass"
+      ]
+     }
+    ]
+   },
+   "kind": "thing",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Frame",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Glass",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "other",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 0.46,
+     "length": 0.19,
+     "width": 0.19,
+     "body": [
+      0,
+      0.23,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "mount",
+       "label": "Where it hangs (its centre)",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0,
+        0.13,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": 0,
+       "max": 0,
+       "parts": [
+        "Frame",
+        "Glass"
+       ]
+      }
+     ]
+    }
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-frame",
+     "name": "Frame",
+     "shape": "box",
+     "center": [
+      0,
+      0.23,
+      0
+     ],
+     "size": [
+      0.192,
+      0.46,
+      0.192
+     ],
+     "multiplier": 1,
+     "hp": 20,
+     "effect": "none",
+     "linkedPart": "Frame"
+    }
+   ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 37,
+      "vertices": 30,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 12,
+      "vertices": 15,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
+   "pieces": [
+    {
+     "id": "piece-frame",
+     "name": "Frame",
+     "regions": [
+      0
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-glass",
+     "name": "Glass",
+     "regions": [
+      1
+     ],
+     "material": "glass",
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

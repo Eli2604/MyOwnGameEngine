@@ -583,6 +583,8 @@ const M = (type, params, o) => () => model(type, params, o);
 // (the terminal's ship-to-shore crane and straddle carrier: no code makes them any more, their files are the
 // source (public/library/objects/example-sts-crane, example-straddle-carrier; render/terminal.js draws them), FEAT-200)
 
+
+
 export const BAKED_MODEL_RECIPES = [
   // nature
   { id: 'example-hedge', name: 'Hedge (conifer)', tags: ['hedge', 'nature', 'plant'], category: N, kind: 'thing', kg: 300, notes: 'The hedge of models/hedge.js (conifer, 6 m) baked as an object: its stems and its foliage.', build: M('hedge', { length: 4 }, { partOf: (p) => (p.material === 'bark' ? 'Stems' : 'Foliage'), hp: 200, zones: 2 }) },

@@ -953,6 +953,17 @@
    ]
   },
   {
+   "id": "example-figurehead-lion",
+   "name": "Figurehead (crowned lion)",
+   "rev": 2,
+   "savedAt": "2026-12-17T14:08:22.780Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-film-camera",
    "name": "Film camera",
    "rev": 2,
@@ -1233,6 +1244,17 @@
    "name": "Gull",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.277Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-gun-deck-lantern",
+   "name": "Gun deck lantern",
+   "rev": 2,
+   "savedAt": "2026-12-17T14:08:22.772Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2017,6 +2039,17 @@
    ]
   },
   {
+   "id": "example-port-lid",
+   "name": "Port lid",
+   "rev": 2,
+   "savedAt": "2026-12-17T14:08:22.751Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-pouch",
    "name": "Pouch",
    "rev": 2,
@@ -2250,6 +2283,17 @@
    ]
   },
   {
+   "id": "example-rudder",
+   "name": "Rudder and tiller",
+   "rev": 2,
+   "savedAt": "2026-12-17T14:08:22.769Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-village-sacks",
    "name": "Sacks",
    "rev": 2,
@@ -2387,6 +2431,28 @@
    "name": "Ship-to-shore gantry crane",
    "rev": 4,
    "savedAt": "2026-12-17T10:04:15.129Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-ships-launch",
+   "name": "Ship’s launch (on the booms)",
+   "rev": 2,
+   "savedAt": "2026-12-17T14:08:22.783Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-ship-wheel",
+   "name": "Ship’s wheel",
+   "rev": 2,
+   "savedAt": "2026-12-17T14:08:22.765Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2686,6 +2752,17 @@
    "name": "Steel drum (loose)",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.074Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-stern-lantern",
+   "name": "Stern lantern",
+   "rev": 2,
+   "savedAt": "2026-12-17T14:08:22.776Z",
    "files": [
     "object.glb",
     "lod1.glb",

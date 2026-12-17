@@ -2232,6 +2232,69 @@
    "bytes": 20512
   },
   {
+   "id": "port-lid",
+   "title": "Port lid",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/port-lid.svg",
+   "file": "objects/port-lid.object.json",
+   "summary": "A gun deck port’s lid, its file its source (FEAT-200): ochre outside, red inside, its hinges; render/frigate.js draws every one of both frigates from it, swung on its hinge (its pivot, at its head).",
+   "bytes": 5511
+  },
+  {
+   "id": "ship-s-wheel",
+   "title": "Ship’s wheel",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/ship-s-wheel.svg",
+   "file": "objects/ship-s-wheel.object.json",
+   "summary": "The frigate’s double wheel on its drum with its stands, its file its source (FEAT-200): render/frigate.js draws it, the wheel turning on its pivot.",
+   "bytes": 27824
+  },
+  {
+   "id": "rudder-and-tiller",
+   "title": "Rudder and tiller",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/rudder-and-tiller.svg",
+   "file": "objects/rudder-and-tiller.object.json",
+   "summary": "The frigate’s rudder (copper under the waterline) and its tiller, its file its source (FEAT-200): render/frigate.js draws it turning about its stock (its pivot).",
+   "bytes": 14499
+  },
+  {
+   "id": "gun-deck-lantern",
+   "title": "Gun deck lantern",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/gun-deck-lantern.svg",
+   "file": "objects/gun-deck-lantern.object.json",
+   "summary": "A lantern of the frigate’s gun deck, its file its source (FEAT-200): its iron frame and its glass; render/frigate.js hangs one under each of her beams that has one.",
+   "bytes": 12068
+  },
+  {
+   "id": "stern-lantern",
+   "title": "Stern lantern",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/stern-lantern.svg",
+   "file": "objects/stern-lantern.object.json",
+   "summary": "The frigate’s stern lantern, its file its source (FEAT-200): gilt, six-sided, a dome and a finial, its glass, its iron bracket; render/frigate.js draws the three on her taffrail from it (the…",
+   "bytes": 17850
+  },
+  {
+   "id": "figurehead-crowned-lion",
+   "title": "Figurehead (crowned lion)",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/figurehead-crowned-lion.svg",
+   "file": "objects/figurehead-crowned-lion.object.json",
+   "summary": "The frigate’s figurehead, a crowned lion rampant in gilt, its file its source (FEAT-200): render/frigateHull.js sets it on the knee of the head (its mount), a part of her hull (it chars and burns…",
+   "bytes": 16819
+  },
+  {
+   "id": "ship-s-launch-on-the-booms",
+   "title": "Ship’s launch (on the booms)",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/ship-s-launch-on-the-booms.svg",
+   "file": "objects/ship-s-launch-on-the-booms.object.json",
+   "summary": "The frigate’s launch on the booms, its file its source (FEAT-200): its shell black outside with an ochre strake, oiled inside, its transom, thwarts and oars; render/frigateHull.js sets it on its…",
+   "bytes": 58168
+  },
+  {
    "id": "wooden-chair-scan",
    "title": "Wooden chair (scan)",
    "category": "Scans (CC0, Poly Haven)",
