@@ -2,6 +2,7 @@ import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { mat } from './materials.js';
 import { SPECIES, COATS } from '../models/animal.js';
+import { libraryId } from '../objects/libraryIds.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { lod as detail } from './lod.js';
 import { buildBeast, poseBeast, beastFigure, beastFiguresReady, BEAST_SPECIES } from './beasts.js';
@@ -182,7 +183,15 @@ const DARK = new THREE.MeshStandardMaterial({ color: 0x0a0807, roughness: 0.35 }
 const PINK = new THREE.MeshStandardMaterial({ color: 0xb85a62, roughness: 0.55 });
 const eyeMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.15, emissive: c, emissiveIntensity: 0.15 });
 
+/** A part's plain material from its figure's description (render/partFigures.js): a colour, a library material. */
+function plainOf(d) {
+  if (d.kind === 'lib') return mat(d.lib, d.opts);
+  return new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness, ...(d.side ? { side: d.side } : {}), ...(d.emissive ? { emissive: d.emissive, emissiveIntensity: d.emissiveIntensity } : {}) });
+}
+
 /** The 📦 library object whose figure.glb a species of parts is (render/partFigures.js; FEAT-200, PLAN3 GY). */
+/** The library object whose figure.glb a species of parts is drawn from (a cat, a small one, a bird, a snake), or undefined. */
+export const partsFigureOf = (sp) => PARTS_FIGURES[sp] ?? (SPECIES[sp]?.kind === 'bird' ? birdFigureId(sp) : SPECIES[sp]?.kind === 'snake' ? snakeFigureId(sp) : undefined);
 export const PARTS_FIGURES = { cat: 'creatures/animals/cat', tiger: 'creatures/animals/cat', leopard: 'creatures/animals/cat', lion: 'creatures/animals/cat', squirrel: 'creatures/animals/squirrel', rabbit: 'creatures/animals/rabbit', mouse: 'creatures/animals/mouse' };
 
 /**
@@ -208,9 +217,7 @@ function buildParted(sp, coatName, size) {
     material: (d) =>
       d.kind === 'fur'
         ? furMaterial(coat, lin(d.len, x), d.part, { s: lin(d.s, x), density: d.density, axis: d.axis, off: d.off })
-        : d.kind === 'lib'
-          ? mat(d.lib, d.opts)
-          : new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness, ...(d.emissive ? { emissive: d.emissive, emissiveIntensity: d.emissiveIntensity } : {}) }),
+        : plainOf(d),
     part: (geo, m, N) => (N.fur ? furred(geo, m, !!N.cs) : null),
   });
   return { ...refs, root, phase: 0 };
@@ -737,69 +744,30 @@ float sh1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
   return m;
 }
 
+/** The 📦 library object whose figure.glb a snake's body is. */
+export const snakeFigureId = (sp) => libraryId(sp.replace(/([A-Z])/g, '-$1').toLowerCase());
+
 /**
- * A snake: a smooth tube of rings along its spine (its geometry rebuilt each frame from where its
- * body lies: poseSnake), its head flattened, the tail tapering to a point; eyes, a forked tongue.
+ * A snake: a smooth tube of rings along its spine (its geometry rebuilt each frame from where its body lies:
+ * poseSnake), its head flattened, the tail tapering to a point; eyes, a forked tongue. Its file's
+ * (public/library/objects/<its id>/figure.glb: render/partFigures.js): its rings (their topology and their
+ * place round it; where they lie written each frame), their spacing along it (closer near the head) and its radius
+ * there (a rounded snout, the head: a viper's broad and flat, the neck, the body, the tail to a point), × its size;
+ * its scales' pattern its coat's (the shader's). null while its figure is coming.
  */
 function buildSnake(sp, coatName, size) {
+  const fig = partFigure(snakeFigureId(sp));
+  if (!fig) return null;
   const S = SPECIES[sp];
   const coat = COATS[coatName] ?? COATS[S.coats[0]];
+  const key = fig.data.variants[coatName] ? coatName : '*';
   const L = S.length * size, R = S.radius * size;
-  const nV = SNAKE_RINGS * (SNAKE_SIDES + 1);
-  const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), uv = new Float32Array(nV * 2);
-  const idx = [];
-  // (the rings closer together near the head)
-  const ringS = Array.from({ length: SNAKE_RINGS }, (_, i) => L * (i / (SNAKE_RINGS - 1)) ** 1.25);
-  for (let i = 0; i < SNAKE_RINGS; i++)
-    for (let j = 0; j <= SNAKE_SIDES; j++) {
-      const k = i * (SNAKE_SIDES + 1) + j;
-      uv[k * 2] = ringS[i] / L;
-      uv[k * 2 + 1] = j / SNAKE_SIDES;
-      if (i < SNAKE_RINGS - 1 && j < SNAKE_SIDES) {
-        const a = k, b = k + SNAKE_SIDES + 1;
-        idx.push(a, a + 1, b, b, a + 1, b + 1);
-      }
-    }
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  const mesh = new THREE.Mesh(geo, snakeMaterial(coat, L, R));
-  cullDynamic(mesh, { pad: 0.02 }); // (its rings written every frame: the sphere round them)
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  // the radius along it: a rounded snout, the head (a viper's broad and flat), the neck, the body, the tail to a point
-  const viper = !!S.venom;
-  const radius = ringS.map((s) => {
-    const u = s / L;
-    if (u < 0.012) return R * (0.35 + 0.45 * Math.sqrt(u / 0.012));
-    if (u < 0.045) return R * (viper ? 1.05 : 0.9);
-    if (u < 0.065) return R * (viper ? 0.68 + 7 * (u - 0.045) : 0.8);
-    if (u < 0.3) return R * (0.82 + 0.18 * (u - 0.065) / 0.235);
-    const t0 = viper ? 0.82 : 0.72;
-    if (u < t0) return R;
-    return R * Math.max(0.02, 1 - ((u - t0) / (1 - t0)) ** 1.15);
-  });
-  const root = new THREE.Group();
-  root.add(mesh);
-  const em = eyeMat(viper ? 0x5a1a08 : 0x1a1208);
-  const eyes = [0, 1].map(() => {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(R * 0.2, 8, 6), em);
-    root.add(e);
-    return e;
-  });
-  const tongueM = new THREE.MeshStandardMaterial({ color: viper ? 0x1a0a0a : 0x2a0c10, roughness: 0.5 });
-  const tongue = new THREE.Group();
-  for (const x of [-1, 1]) {
-    const f = new THREE.Mesh(new THREE.BoxGeometry(R * 0.12, R * 0.08, R * 1.4).translate(0, 0, R * 0.7), tongueM);
-    f.position.z = R * 1.3;
-    f.rotation.y = x * 0.35;
-    tongue.add(f);
-  }
-  tongue.add(new THREE.Mesh(new THREE.BoxGeometry(R * 0.16, R * 0.1, R * 1.4).translate(0, 0, R * 0.7), tongueM));
-  root.add(tongue);
-  return { kind: 'snake', species: sp, root, mesh, eyes, tongue, L, R, ringS, radius, trail: null, coilK: 0, riseK: 0, amp: 0, world: true };
+  const { root, refs } = buildParts(fig, key, size, { material: (d) => (d.kind === 'snake' ? snakeMaterial(coat, L, R) : plainOf(d)) });
+  const F = { ...refs, kind: 'snake', species: sp, root, trail: null, coilK: 0, riseK: 0, amp: 0, world: true };
+  // (its rings written every frame: the sphere round them)
+  for (const n of ['position', 'normal']) F.mesh.geometry.attributes[n].setUsage(THREE.DynamicDrawUsage);
+  cullDynamic(F.mesh, { pad: 0.02 });
+  return F;
 }
 
 const _v = new THREE.Vector3();
@@ -1158,156 +1126,29 @@ const BUILDS = {
   chicken: { arm: 0.36, hand: 0.3, tipK: 0.35, tail: 0.3, tailW: 0.16, beak: 0.05, beakR: 0.02, hook: 0.2, legs: 0.2, head: 0.07, stand: -0.15, fold: [-0.3, 1.3, 0.3], tailUp: 0.9, comb: true },
 };
 
+/** The 📦 library object whose figure.glb a bird's body is (render/partFigures.js; FEAT-200, PLAN3 GY). */
+export const birdFigureId = (sp) => libraryId(sp);
+
 /**
- * A bird (in metres): its body an egg of feathers, the head with its beak and eyes, the tail a fan,
- * the wings each an arm and a hand (two panels in a chain from the shoulder: they beat, glide, fold
- * along its back), two legs with their toes.
+ * A bird (in metres): its body an egg of feathers, the head with its beak and eyes, the tail a fan, the wings each an
+ * arm and a hand (two panels in a chain from the shoulder: they beat, glide, fold along its back), two legs with their
+ * toes. Its body its file's (public/library/objects/<its id>/figure.glb: render/partFigures.js), a variant a
+ * coat and sex (a cock's comb, a swallow's streamers), each part once at size 1, drawn × its size; its plumage (by its
+ * sex and the season: render/feathers.js plumageOf) its look, the feathers' shader's. null while its figure is coming.
  */
 function buildBird(sp, coatName, size, a = null) {
+  const fig = partFigure(birdFigureId(sp));
+  if (!fig) return null;
   const S = SPECIES[sp];
   coatName = COATS[coatName] ? coatName : S.coats[0];
-  // (its plumage by its sex and the season: render/feathers.js plumageOf; a cock's fork its sickles)
+  // (its plumage by its sex and the season: render/feathers.js plumageOf)
   const plumage = plumageOf(sp, coatName, COATS[coatName], { male: maleOf(a), winter: a?.winter ?? CREATURE_WX.value.z });
-  const pl = plumage;
-  const B0 = BUILDS[sp] ?? BUILDS.crow;
-  const B = plumage.feathers.streamers && B0.fork !== undefined ? { ...B0, fork: B0.fork * plumage.feathers.streamers } : plumage.feathers.streamers ? { ...B0, fork: plumage.feathers.streamers } : B0;
-  const L = S.length * size;
-  const half = (S.span * size) / 2 - 0.08 * L;
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const bodyY = B.legs * L + 0.08 * L;
-  body.position.y = bodyY;
-  const bodyGeo = ell(0.11 * L, 0.105 * L, 0.27 * L, 16, 12);
-  {
-    // (an egg: fuller in front, the rump drawn in)
-    const P = bodyGeo.attributes.position;
-    for (let i = 0; i < P.count; i++) {
-      const z = P.getZ(i) / (0.27 * L);
-      const k = z < 0 ? 1 + 0.35 * z : 1 + 0.05 * z;
-      P.setX(i, P.getX(i) * k);
-      P.setY(i, P.getY(i) * k);
-    }
-    bodyGeo.computeVertexNormals();
-  }
-  const bodyM = new THREE.Mesh(bodyGeo, featherMaterial(pl, 0, { L }));
-  body.add(bodyM);
-  // the neck and head
-  const neck = new THREE.Group();
-  neck.position.set(0, 0.06 * L, 0.2 * L);
-  body.add(neck);
-  const head = new THREE.Group();
-  head.position.set(0, 0.05 * L, 0.05 * L);
-  neck.add(head);
-  const hr = B.head * L;
-  head.add(new THREE.Mesh(ell(hr * 0.95, hr, hr * 1.15, 12, 10), featherMaterial(pl, 4, { L })));
-  const beakM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...pl.beak), roughness: 0.4 });
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(B.beakR * L, B.beak * L, 8).rotateX(Math.PI / 2).translate(0, 0, (B.beak * L) / 2 + hr * 0.85), beakM);
-  beak.scale.y = 0.8;
-  if (B.hook) {
-    // (a hooked tip: a buzzard's, a gull's)
-    const hook = new THREE.Mesh(new THREE.ConeGeometry(B.beakR * L * 0.3, B.beak * L * 0.22, 6).translate(0, -(B.beak * L * 0.35) / 2, 0), beakM);
-    hook.position.set(0, -B.beakR * L * 0.2, hr * 0.85 + B.beak * L * 0.95);
-    hook.rotation.x = -0.3 * B.hook;
-    head.add(hook);
-    if (sp === 'gull') {
-      const spot = new THREE.Mesh(new THREE.SphereGeometry(B.beakR * L * 0.45, 6, 4), new THREE.MeshStandardMaterial({ color: 0xc02818, roughness: 0.5 }));
-      spot.position.set(0, -B.beakR * L * 0.55, hr * 0.85 + B.beak * L * 0.75);
-      head.add(spot);
-    }
-  }
-  head.add(beak);
-  // (poultry: a comb on the crown and wattles under the beak, a cock's bigger)
-  if (B.comb) {
-    const red = mat('organic', { color: 0x9a1208, rough: 0.55, vary: 0 });
-    const big = plumage.male ? 1.6 : 0.8;
-    for (let k = 0; k < 5; k++) {
-      const c = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.22 * big, 6, 5).scale(0.45, 1.1, 0.8), red);
-      c.position.set(0, hr * (0.85 + 0.1 * big * Math.sin((k / 4) * Math.PI)), hr * (0.55 - 0.28 * k));
-      head.add(c);
-    }
-    for (const x of [-1, 1]) {
-      const wt = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.18 * big, 6, 5).scale(0.5, 1.4, 0.8), red);
-      wt.position.set(x * hr * 0.12, -hr * 0.55, hr * 1.05);
-      head.add(wt);
-    }
-  }
-  const details = []; // (the small parts: not drawn farther off)
-  const em = eyeMat(new THREE.Color(...pl.eye));
-  for (const x of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.2, 8, 6), em);
-    eye.position.set(x * hr * 0.78, hr * 0.25, hr * 0.45);
-    head.add(eye);
-    details.push(eye);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.11, 6, 4), DARK);
-    pupil.position.set(x * hr * 0.9, hr * 0.27, hr * 0.5);
-    head.add(pupil);
-    details.push(pupil);
-  }
-  // the tail: a fan from the rump (spread wide landing and soaring)
-  const tail = new THREE.Group();
-  tail.position.set(0, 0.03 * L, -0.22 * L);
-  body.add(tail);
-  const TL = B.tail * L, TW = B.tailW * L;
-  const tailGeo = wingPanel(TL, (u) => 0, (u) => 0, -1, 4, 2); // (wound for its top to face up once laid out as a fan)
-  {
-    // (as a fan: across it from one side to the other, out along it)
-    const P = tailGeo.attributes.position, UV = tailGeo.attributes.uv;
-    for (let i = 0; i < P.count; i++) {
-      const along = UV.getX(i), across = UV.getY(i);
-      const w = TW * (0.35 + 0.65 * along);
-      P.setXYZ(i, (across - 0.5) * w, 0, -along * TL);
-      UV.setXY(i, across, along);
-    }
-    tailGeo.computeVertexNormals();
-  }
-  const tailM = new THREE.Mesh(tailGeo, featherMaterial(pl, 3, { L }));
-  tail.add(tailM);
-  // the wings: from the shoulder an arm (its chord broad), the hand (to its tip)
-  const wings = [];
-  const aLen = half * 0.42, hLen = half * 0.58;
-  for (const sgn of [1, -1]) {
-    const shoulder = new THREE.Group();
-    shoulder.position.set(sgn * 0.085 * L, 0.055 * L, 0.1 * L);
-    shoulder.rotation.order = 'YXZ';
-    body.add(shoulder);
-    const armC = B.arm * L, handC = B.hand * L;
-    const armGeo = wingPanel(aLen, (u) => 0.05 * L * (1 - u * 0.3), (u) => -armC * (1 - 0.1 * u), sgn, 8, 4, 0.02 * L);
-    const armMat = featherMaterial(pl, 1, { L, span0: 0, spanK: 0.42 });
-    const arm = new THREE.Mesh(armGeo, armMat);
-    shoulder.add(arm);
-    const hand = new THREE.Group();
-    hand.position.x = sgn * aLen;
-    hand.rotation.order = 'YXZ';
-    shoulder.add(hand);
-    const tip = B.tipK;
-    const handGeo = wingPanel(hLen, (u) => 0.035 * L * (1 - u) - u * u * handC * 0.25 * tip, (u) => -handC * (1 - 0.1 * u) * (1 - tip * u ** 2.2) - u * u * handC * 0.25 * tip, sgn, 10, 4, 0.012 * L);
-    const handMat = featherMaterial(pl, 2, { L, span0: 0.42, spanK: 0.58 });
-    const handM = new THREE.Mesh(handGeo, handMat);
-    hand.add(handM);
-    wings.push({ sgn, shoulder, arm, hand, handM, mats: [armMat, handMat], aLen });
-  }
-  // the legs: the shank, the toes
-  const legM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...pl.legs), roughness: 0.6 });
-  const legs = [];
-  const LL = B.legs * L;
-  for (const x of [-1, 1]) {
-    const hip = new THREE.Group();
-    hip.position.set(x * 0.035 * L, -0.08 * L, 0.02 * L);
-    body.add(hip);
-    hip.add(new THREE.Mesh(limb(0.012 * L, 0.009 * L, LL, 5), legM));
-    const foot = new THREE.Group();
-    foot.position.y = -LL;
-    hip.add(foot);
-    for (const ang of [-0.45, 0, 0.45, Math.PI]) {
-      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.008 * L, 0.006 * L, 0.09 * L).translate(0, 0, 0.045 * L), legM);
-      toe.rotation.y = ang;
-      foot.add(toe);
-      details.push(toe);
-    }
-    legs.push({ hip, foot });
-  }
-  return { kind: 'bird', species: sp, coat: coatName, pl: COATS[coatName], plumage, half, bodyM, root, body, neck, head, tail, tailM, wings, legs, details, L, B, phase: 0, rest: { bodyY } };
+  const m = plumage.male ? 1 : 0;
+  const key = fig.data.variants[`${coatName}|${m}`] ? `${coatName}|${m}` : `*|${m}`;
+  const { root, refs } = buildParts(fig, key, size, {
+    material: (d) => (d.kind === 'feather' ? featherMaterial(plumage, d.part, { L: lin(d.L, size), span0: d.span0, spanK: d.spanK, fold: d.fold }) : plainOf(d)),
+  });
+  return { ...refs, kind: 'bird', species: sp, coat: coatName, pl: COATS[coatName], plumage, root, phase: 0 };
 }
 
 /** Pose a bird: on the ground (standing, walking, hopping, pecking, preening, alert, wings folded) or in the air (its wingbeat, gliding, soaring, landing). */
@@ -1438,7 +1279,7 @@ function poseBird(F, a, t, dt) {
 /** The bodies of these species read from their files (the hoofed: render/beasts.js; of parts: PARTS_FIGURES). → Promise. */
 export function animalFiguresReady(species) {
   const sp = [...new Set(species)];
-  return Promise.all([beastFiguresReady(sp.filter((k) => BEAST_SPECIES.includes(k))), partFiguresReady(sp.map((k) => PARTS_FIGURES[k]).filter(Boolean))]);
+  return Promise.all([beastFiguresReady(sp.filter((k) => BEAST_SPECIES.includes(k))), partFiguresReady(sp.map(partsFigureOf).filter(Boolean))]);
 }
 
 export class AnimalRenderer {
@@ -1454,7 +1295,7 @@ export class AnimalRenderer {
   /** The scene ready once its animals' bodies of parts are in (render/sceneReady.js: a page fetches them). */
   filesReady(world) {
     for (const sp of new Set((world?.animals ?? []).map((a) => a.species))) {
-      const id = PARTS_FIGURES[sp];
+      const id = partsFigureOf(sp);
       if (id && (partFigure(id), !partFigureSettled(id))) return false;
     }
     return true;
@@ -1475,7 +1316,7 @@ export class AnimalRenderer {
     if (A.length !== this.asked) {
       this.asked = A.length;
       for (const sp of new Set(A.map((a) => a.species))) if (BEAST_SPECIES.includes(sp)) beastFigure(sp);
-      else if (PARTS_FIGURES[sp]) partFigure(PARTS_FIGURES[sp]);
+      else if (partsFigureOf(sp)) partFigure(partsFigureOf(sp));
     }
     for (const a of A) {
       seen.add(a);

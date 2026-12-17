@@ -10339,14 +10339,22 @@ The user's rule for every conversion: no geometry stored once per variant or pos
   the same, its shadow and its shells.
 - **Sizes** (the library's folders, every file): the dogs 1 974 KB (five objects) → 918 KB (two and the figure); the cats
   and small ones 2 014 KB → 1 905 KB (the leopard gone, four figures added: 134.5, 41, 49, 42 KB).
-- **The parts' sim materials**: a creature's eyes glass (not skin), teeth bone; fur and hide skin (the sim has no fur).
+- **The birds and the snakes** (render/animals.js `buildBird`, `buildSnake`, `partsFigureOf`): a figure a species (each
+  species' parts their own shape: none of their 142 geometries the same as another's), a variant a coat and sex (a
+  cock's comb and sickles, a swallow's streamers); the feathers' look (render/feathers.js plumageOf) by its sex and the
+  season, a feather part a description (its part, length [a, b], span, fold). A snake's figure its rings (their topology
+  and uv; where they lie written each frame), its eyes and tongue. codeObjects.js `bird` (the crow, gull, pigeon,
+  buzzard and eagle's stand-ins) and bakedObjects.js `creature` deleted: those objects are files now. Checked as the
+  others: every bird in each coat, male and female, at three sizes in eleven acts, every vertex within 6e-8 m.
+  Sizes: the thirteen folders 1 338 KB → 1 914 KB (thirteen figures, 22 to 65 KB, added; no copy to delete).
+- **The parts' sim materials**: a creature's eyes glass (not skin), teeth bone; fur and hide skin (the sim has no fur);
+  a bird's feathered parts cotton (they burn as down does), its bare legs skin, its beak, eyes and toes bone.
 
-**Left** (the creatures still built in code, each needing its own file form): the birds (their wings and feathers, render/feathers.js);
-the snakes (a tube rebuilt each frame along where it lies: a file holds its rings' profile, not a mesh); the apes and
+**Left** (the creatures still built in code, each needing its own file form): the apes and
 monkeys (sculpted at the quality tier's grid in a worker: files a tier and a level each, MBs); the giant spider (its
 parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame) and the
-phoenix (models/phoenixPerch.js). Their library objects are still made from their code (bakedObjects.js `creature`,
-`giantSpider`, `primate`; codeObjects.js `bird`, `dragon`, `phoenix`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+phoenix (models/phoenixPerch.js). Their library objects are still made from their code (bakedObjects.js
+`giantSpider`, `primate`; codeObjects.js `dragon`, `phoenix`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 
 **Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no

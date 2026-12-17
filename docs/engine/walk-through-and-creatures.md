@@ -504,6 +504,11 @@ two cats on a crate and a wall, and a tiger at the far end that hunts you.
 More species of the animal (models/animal.js), with their own bodies, gaits and fears
 (sim/animals.js, render/animals.js):
 
+- **Their bodies are files** (FEAT-200, PLAN3 GY): each bird's and snake's `figure.glb` beside its library object
+  (creatures/birds/<species>, creatures/animals/adder, -grass-snake, -bat; render/animals.js `partsFigureOf`): a body of
+  parts as the dogs' (render/partFigures.js), a variant a coat and sex, drawn × its size; the feathers' and scales'
+  looks the shaders'. A snake's figure holds its rings (where they lie is written each frame). The scene waits for them.
+
 - **Mice** (a house mouse, a wood mouse; in fur): they keep to the walls and under cover, scurry
   in darts and freeze between them, sniff, sit up to wash their faces; frightened, they run for
   their nest (where they were set down) and are gone into it till it is quiet.

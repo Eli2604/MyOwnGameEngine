@@ -293,25 +293,6 @@ const bakeParts = (B, o = {}) => {
 
 /* ------------------------------------------------------------------ the builders */
 
-async function creature(pick) {
-  const { creatureMesh, creatureLike } = await import('./creatures.js');
-  const mesh = await creatureMesh(pick);
-  const like = creatureLike(pick);
-  let rig = null;
-  if (like) {
-    try {
-      const { fitQuadruped } = await import('./rigFit.js');
-      rig = fitQuadruped(mesh.pos, { forward: '+z', like });
-    } catch {
-      rig = null; // (a fit that fails: kept unrigged, as saveCreatureObject does)
-    }
-  }
-  // (creatureMesh: centred on its base already, its regions by part; finish() keeps them, adds pieces and zones)
-  mesh.regions = mesh.regions.map((r) => ({ ...r, name: `${r.name.replace(/ \d+$/, '').replace(/ \(bone\)$/, '')} / ${r.name}` }));
-  const B = finish(mesh, null, { rig, effect: 'blood', hp: 60, zones: 4 });
-  return B;
-}
-
 async function train() {
   const { buildTrain } = await import('../render/railTrain.js');
   const T = buildTrain(1);
@@ -529,21 +510,9 @@ const V = 'From the code: vehicles';
 const C = 'From the code: creatures';
 const B = 'From the code: buildings and props';
 
-const SPECIES_NAMES = {
-  // (the cats, the squirrel, the rabbit and the mouse: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/cat (its
-  // figure.glb every cat's body: the leopard the tiger's shape in its coat), -tiger, -lion, -squirrel, -rabbit, -mouse)
-  adder: 'Adder', grassSnake: 'Grass snake',
-  songbird: 'Songbird', starling: 'Starling', owl: 'Owl', bat: 'Bat', swallow: 'Swallow', chicken: 'Chicken',
-};
-const SPECIES_KG = { adder: 0.15, grassSnake: 0.25, songbird: 0.03, starling: 0.08, owl: 0.6, bat: 0.02, swallow: 0.02, chicken: 2.5 };
-const BIRDS = new Set(['songbird', 'starling', 'owl', 'bat', 'swallow', 'chicken']);
-
 export const BAKED_RECIPES = [
-  ...Object.entries(SPECIES_NAMES).map(([sp, name]) => ({
-    id: libraryId(sp.replace(/([A-Z])/g, '-$1').toLowerCase()), name, tags: [sp, BIRDS.has(sp) ? 'bird' : 'animal', 'animal', 'creature', 'rigged'].filter((t, i, a) => a.indexOf(t) === i), category: C, kind: 'creature', kg: SPECIES_KG[sp],
-    notes: `The ${name.toLowerCase()} as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged (objects/rigFit.js fitQuadruped).`,
-    build: () => creature(`sp:${sp}`),
-  })),
+  // (the cats, the small furred ones, the birds and the snakes: their files the source, FEAT-200 (PLAN3 GY): each drawn from
+  // its figure.glb, render/partFigures.js; creatures/animals/cat every cat's body, the leopard the tiger's shape in its coat)
   // (the dogs: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/dog-shepherd (its figure.glb every breed's body) and
   // creatures/animals/dog-labrador (its drop ears); the Malinois, the husky and the wolf are the shepherd's shape in their coats)
   { id: 'creatures/fantasy/giant-spider', name: 'Giant spider', tags: ['spider', 'giant', 'monster', 'creature', 'rigged'], category: C, kind: 'creature', kg: 60, notes: 'The giant spider (sim/giantSpider.js, drawn by render/giantSpider.js) at a neutral rest written from the sim’s own leg layout (spawned on flat ground: its feet where it plants them, its joints by its IK), its chitin under its hair: carapace, abdomen, chelicerae, fangs, eyes, and each leg’s coxa, femur, tibia and metatarsus a piece on a pivot, each the child of the one before, the palps too.', build: giantSpider },

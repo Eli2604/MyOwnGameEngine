@@ -236,56 +236,10 @@ function boat(kind) {
   };
 }
 
-/* ------------------------------------------------------------------ creatures: hoofed animals and birds */
+/* ------------------------------------------------------------------ creatures */
 
 
-const BIRD = {
-  crow: { color: '#141416', beak: '#34322d', length: 0.47, span: 0.95, kg: 0.5 },
-  gull: { color: '#c9d0d5', beak: '#e6c23d', length: 0.6, span: 1.4, kg: 1.0 },
-  pigeon: { color: '#858d9a', beak: '#d6a875', length: 0.32, span: 0.65, kg: 0.33 },
-  buzzard: { color: '#72543a', beak: '#b7986a', length: 0.54, span: 1.22, kg: 0.9 },
-  eagle: { color: '#5b4028', beak: '#d6b14c', length: 0.85, span: 2.1, kg: 4.5 },
-};
-
-function bird(species) {
-  const P = BIRD[species];
-  const L = P.length, half = P.span / 2, h = L * 0.55;
-  const M = new MeshBuild();
-  const body = M.region('Body', P.color, 'cotton', { phys: { role: 'body' } });
-  const head = M.region('Head', P.color, 'cotton', { phys: { role: 'body' } });
-  const wingL = M.region('WingL', P.color, 'cotton', { phys: { role: 'body' } });
-  const wingR = M.region('WingR', P.color, 'cotton', { phys: { role: 'body' } });
-  const tail = M.region('Tail', P.color, 'cotton', { phys: { role: 'tail' } });
-  const legs = M.region('Legs', P.beak, 'steel', { phys: { role: 'metal part' } });
-  ell(M, body, [h * 1.25, h * 1.15, L * 0.58], [0, h * 0.95, 0]);
-  ell(M, head, [h * 0.62, h * 0.62, L * 0.24], [0, h * 1.32, L * 0.34]);
-  M.geometry(bar([0, h * 1.3, L * 0.44], [0, h * 1.24, L * 0.58], h * 0.08, h * 0.025, 6), head);
-  for (const z of [-h * 0.28, h * 0.28]) M.geometry(bar([0, h * 0.55, 0], [0, 0, z], h * 0.028, h * 0.022, 5), legs);
-  for (const [reg, sgn] of [[wingL, 1], [wingR, -1]]) {
-    const tip = [0, h * 1.05, sgn * half];
-    const lead = [L * 0.16, h * 1.0, sgn * 0.14];
-    const back = [-L * 0.22, h * 0.92, sgn * 0.14];
-    sheet(M, reg, [[lead, tip, back], [tip, [0, h * 0.99, sgn * half * 0.58], back]]);
-  }
-  sheet(M, tail, [[[-L * 0.24, h * 0.92, 0], [-L * 0.58, h * 0.98, L * 0.22], [-L * 0.52, h * 0.96, 0]], [[-L * 0.24, h * 0.92, 0], [-L * 0.52, h * 0.96, 0], [-L * 0.58, h * 0.98, -L * 0.22]]]);
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'bird', height: h * 1.5, length: L, width: P.span, body: [0, h * 0.95, 0], pivots: [
-      { name: 'head', label: 'Head', role: 'other', at: [0, h * 1.28, L * 0.26], axis: [0, 1, 0], min: -1.2, max: 1.2, parts: ['Head'] },
-      { name: 'wingL', label: 'Wing (left)', role: 'other', at: [0, h * 1.0, 0.14], axis: [1, 0, 0], min: -1.25, max: 1.1, parts: ['WingL'] },
-      { name: 'wingR', label: 'Wing (right)', role: 'other', at: [0, h * 1.0, -0.14], axis: [1, 0, 0], min: -1.25, max: 1.1, parts: ['WingR'] },
-      { name: 'tail', label: 'Tail', role: 'other', at: [-L * 0.24, h * 0.92, 0], axis: [1, 0, 0], min: -0.6, max: 0.6, parts: ['Tail'] },
-    ] }, d),
-    pieces: piecesOf(m, [['Body', ['Body'], 'cotton', { role: 'body' }], ['Head', ['Head'], 'cotton', { role: 'body' }], ['WingL', ['WingL'], 'cotton', { role: 'body' }, ['creature part']], ['WingR', ['WingR'], 'cotton', { role: 'body' }, ['creature part']], ['Tail', ['Tail'], 'cotton', { role: 'tail' }], ['Legs', ['Legs'], 'steel', { role: 'metal part' }]]),
-    hitZones: [
-      { id: 'zone-body', name: 'Body', shape: 'sphere', center: [0, h * 0.95, 0], size: [h * 1.1, h * 1.1, L * 0.6], multiplier: 1.0, hp: Math.max(8, Math.round(P.kg * 14)), effect: 'blood', linkedPart: 'Body' },
-      { id: 'zone-head', name: 'Head', shape: 'sphere', center: [0, h * 1.32, L * 0.34], size: [h * 0.55, h * 0.55, L * 0.25], multiplier: 1.8, hp: Math.max(4, Math.round(P.kg * 5)), effect: 'fatal', linkedPart: 'Head' },
-      { id: 'zone-wings', name: 'Wings', shape: 'box', center: [0, h * 1.0, 0], size: [L * 0.34, h * 0.35, P.span], multiplier: 1.5, hp: Math.max(6, Math.round(P.kg * 7)), effect: 'slow', linkedPart: 'WingL' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
+// (the birds: their files the source, FEAT-200 (PLAN3 GY): the world draws each from its figure.glb, render/animals.js buildBird)
 
 function dragon() {
   const M = new MeshBuild();
@@ -863,11 +817,6 @@ const recipes = [
   { id: 'ships/boats/sailing-dinghy', name: 'Sailing dinghy', tags: ['boat', 'sailboat', 'dinghy', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 260, notes: 'A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.', build: () => boat('dinghy') },
   { id: 'ships/boats/canoe', name: 'Canoe', tags: ['boat', 'canoe', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 65, notes: 'A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.', build: () => boat('canoe') },
   // (the hoofed ones and the fox: their files are the source, FEAT-200: scripts/codeObjects.mjs checks them: objects/fileCheck.js)
-  ...Object.keys(BIRD).map((sp) => {
-    const P = BIRD[sp];
-    const names = { crow: 'Crow', gull: 'Gull', pigeon: 'Pigeon', buzzard: 'Buzzard', eagle: 'Golden eagle' };
-    return { id: libraryId(sp), name: names[sp], tags: [sp, 'bird', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: P.kg, notes: `The ${sp} of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.`, build: () => bird(sp) };
-  }),
   { id: 'creatures/fantasy/dragon', name: 'Dragon', tags: ['dragon', 'creature', 'rigged', 'fantasy'], category: C, kind: 'creature', kg: 900, notes: 'The dragon in code (models/dragon.js, render/dragon.js) baked as an object: body, neck, head, spread wings, three tail segments and legs; neck, head, wings and tail on pivots, part physics and hit zones.', build: dragon },
   { id: 'creatures/fantasy/phoenix', name: 'Phoenix', tags: ['phoenix', 'bird', 'creature', 'rigged', 'fantasy'], category: C, kind: 'creature', kg: 7, notes: 'The phoenix in code (models/phoenixPerch.js) baked as an object: body, head, crest, spread wings, three tail feathers and legs, on pivots that flap and turn, with part physics and hit zones.', build: phoenix },
   { id: 'buildings/house', name: 'House', tags: ['house', 'building', 'timber', 'rigged'], category: B, kind: 'building', kg: 42000, notes: 'A timber-framed house in the manner of models/house.js: plaster walls, tiled gable roof, chimney, framed windows and a front door on a hinge pivot; walls, roof, door, windows, timber and floor as pieces.', build: house },

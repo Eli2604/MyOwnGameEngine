@@ -1,4 +1,4 @@
-// FEAT-200 (PLAN3 GY): the dogs, the cats, the squirrel, the rabbit and the mouse drawn from their figure files
+// FEAT-200 (PLAN3 GY): the dogs, the cats, the squirrel, the rabbit, the mouse, the birds and the snakes drawn from their figure files
 // (render/partFigures.js: bodies of parts, each part once at the unit size, every breed, species and coat a variant),
 // not built by code (render/dogs.js, render/animals.js read them).
 import { test } from 'node:test';
@@ -10,7 +10,12 @@ import { BREEDS } from '../src/models/dog.js';
 import { readFigure, checkFigure } from '../src/objects/figureFile.js';
 import { partFigure, buildParts, lin } from '../src/render/partFigures.js';
 import { buildDog, poseDog, DOG_FIGURE, DogRenderer } from '../src/render/dogs.js';
-import { buildAnimal, poseAnimal, mergeCreature, PARTS_FIGURES, AnimalRenderer } from '../src/render/animals.js';
+import { buildAnimal, poseAnimal, mergeCreature, PARTS_FIGURES, partsFigureOf, AnimalRenderer } from '../src/render/animals.js';
+import { CODE_OBJECT_EXAMPLES as RECIPES } from '../src/objects/codeObjects.js';
+import { BAKED_RECIPES } from '../src/objects/bakedObjects.js';
+
+const BIRDS = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'bird');
+const SNAKES = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'snake');
 
 const dir = (id) => new URL(`../public/library/objects/${id}/`, import.meta.url);
 const file = (id, name) => new Uint8Array(readFileSync(new URL(name, dir(id))));
@@ -25,7 +30,7 @@ const box = (F) => {
 };
 
 test('each figure of parts is whole, beside its library object and listed in its entry', () => {
-  for (const id of new Set([DOG_FIGURE, ...Object.values(PARTS_FIGURES)])) {
+  for (const id of new Set([DOG_FIGURE, ...Object.values(PARTS_FIGURES), ...[...BIRDS, ...SNAKES].map(partsFigureOf)])) {
     const bytes = file(id, 'figure.glb');
     assert.deepEqual(checkFigure(bytes), [], id);
     const F = readFigure(bytes);
@@ -109,4 +114,38 @@ test('the renderers draw them once their files are in; the scene waits for them'
   assert.equal(A.filesReady(world), true);
   A.update(world, 0, 0.05);
   assert.equal(A.figs.size, 1);
+});
+
+test('the birds and the snakes from their files: a file a species, its coats and sexes its variants; no code makes them', () => {
+  assert.ok(BIRDS.length >= 11 && SNAKES.length === 2);
+  for (const sp of BIRDS) {
+    const id = partsFigureOf(sp);
+    const F = partFigure(id);
+    assert.ok(F, sp);
+    for (const c of SPECIES[sp].coats) assert.ok(F.data.variants[`${c}|0`] && F.data.variants[`${c}|1`], `${sp} ${c}`);
+    for (const male of [false, true]) {
+      const B = buildAnimal(sp, undefined, 1, { male, winter: 0 });
+      for (const anim of ['stand', 'walk', 'fly', 'perch']) poseAnimal(B, { species: sp, anim, speed: anim === 'walk' ? 0.5 : 0, p: [0, 0, 0], yaw: 0 }, 0.4, 0.05);
+      assert.equal(B.kind, 'bird');
+      B.root.traverse((o) => o.isMesh && assert.ok(o.geometry.attributes.position.count > 0));
+    }
+    const a = box(buildAnimal(sp, undefined, 1, {})), b = box(buildAnimal(sp, undefined, 2, {}));
+    assert.ok(Math.abs(b.x / a.x - 2) < 0.05, `${sp}: drawn × its size`);
+    assert.ok(!RECIPES.some((r) => r.id === id) && !BAKED_RECIPES.some((r) => r.id === id), `no code makes ${id}`);
+  }
+  for (const sp of SNAKES) {
+    const id = partsFigureOf(sp);
+    const S = buildAnimal(sp, undefined, 1);
+    assert.equal(S.kind, 'snake');
+    for (let t = 0; t < 4; t++) poseAnimal(S, { species: sp, anim: 'slither', speed: 0.3, p: [t * 0.1, 0, 0], yaw: 0 }, t * 0.3, 0.05);
+    for (const v of S.mesh.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
+    assert.ok(buildAnimal(sp, 'nonsense', 1), 'a coat it has not');
+    assert.ok(!BAKED_RECIPES.some((r) => r.id === id), `no code makes ${id}`);
+  }
+  // (the renderer asks for them and the scene waits for them)
+  const A = new AnimalRenderer(new THREE.Group());
+  const world = { animals: [{ species: 'owl', p: [0, 2, 0], anim: 'perch', size: 1 }, { species: 'adder', p: [1, 0, 0], anim: 'slither', size: 1 }] };
+  assert.equal(A.filesReady(world), true);
+  A.update(world, 0, 0.05);
+  assert.equal(A.figs.size, 2);
 });
