@@ -52,12 +52,15 @@ export const beastObjectId = (sp) => `example-${sp}`;
 /** The species drawn so (the hoofed and the fox). */
 export const BEAST_SPECIES = ['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'elephant'];
 
-const FIGURES = new Map(); // species → its figure read | a Promise of it | Error
+const FIGURES = new Map(); // species → its figure read | a Promise of it | Error (asked again after RETRY_MS)
+const RETRY_MS = 5000;
 /** A species' figure file read (objects/figureFile.js), or null while it is coming (asked for here). */
 export function beastFigure(sp) {
   const f = FIGURES.get(sp);
-  if (f && !(f instanceof Promise)) return f instanceof Error ? null : f;
-  if (!f) {
+  if (f && !(f instanceof Promise) && !(f instanceof Error)) return f;
+  // (a read that failed, a fetch under load: asked again a moment later, not given up on)
+  if (f instanceof Error && !(Date.now() - (f.at ?? 0) > RETRY_MS)) return null;
+  if (!f || f instanceof Error) {
     const id = beastObjectId(sp);
     const now = figureFileNow(id, FIGURE_FILE);
     if (now) {
@@ -75,7 +78,9 @@ export function beastFigure(sp) {
         })
         .catch((e) => {
           console.warn(`[beasts] the ${sp}'s figure (${id}/${FIGURE_FILE}) was not read`, e);
-          FIGURES.set(sp, e instanceof Error ? e : new Error(String(e)));
+          const E = e instanceof Error ? e : new Error(String(e));
+          E.at = Date.now();
+          FIGURES.set(sp, E);
           return null;
         }),
     );
