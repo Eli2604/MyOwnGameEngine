@@ -1557,6 +1557,7 @@ through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the p
 | cranes | the ship-to-shore crane, the straddle carrier | harbour/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js |
+| fighter | a man's contacts (fist, foot, body) and the force clips of his strikes and kicks (FEAT-201); the Rig's human | sim/closeCombat.js |
 
 **Opening and saving them.** The 🎬 **Rig events** pane: **Rig file** — 📂 Open (each of its rigs an item to edit),
 💾 Save (the items laid over the file, `withRigEdits`: kept in this browser, fireSim.rigFiles, and downloaded as
@@ -1567,6 +1568,17 @@ slide, axis, pivot, limits) and IK chains (rig/rigSkeleton.js: `addBone`, `updat
 seeded from the file's joints or the entry's pivots; saved as the rig's `skeleton` and, in the file, its `joints`
 (FEAT-175). A file kept in the browser is played from the next load (the drivers read their tables when loaded);
 put it in public/examples/rigs/ to make it the project's.
+
+**Forces** (FEAT-201, PLAN3 GV). A rig's `contacts` (on a bone, a shape, an area, the mass behind it) and `forces`
+(per clip: push, grip, pull and strike tracks keyed over time, a ram, a joint motor with its maximum torque) are the
+physics' (sim/rigForces.js: [physics-and-sound.md](physics-and-sound.md#forces-from-a-rigs-animation-simrigforcesjs-plan3-gv-feat-201)).
+The workbench's **Hit it › Forces** plays a clip against a test object (crate, container, man, brick wall, steel plate:
+rig/rigForcesBench.js `startForcePreview` / `stepForcePreview`): an arrow per force at its contact on the stage
+(rig/rigBench.js `drawForces`: its length the log of the force, its colour the pressure), the object pushed, held,
+lifted or not by its mass and friction, a wall that holds or breaks in, a motor stalled by a heavy load, read out with
+the peak force and pressure. Its contacts (bone, shape, size, area, mass) and the clip's tracks (contact or joint,
+kind, direction, keys `t:value, …`) are edited there (`addContact`, `updateContact`, `addForceClip`, `addForceTrack`,
+`updateForceTrack`, …) and saved with 💾 Save the rig file (`contacts` and `forces` are in `RIG_EDIT_KEYS`).
 
 **Walking: an object operated by its file** (src/walk/rigOperate.js). A placed library object with a rig whose
 events answer E: walking up and pressing E plays them (the door's handle turns and leaf swings, the agent's own

@@ -198,7 +198,7 @@ item and into a group.
   levels made) instead of comparing them with code. Engine code that only lived beside the models moves to its
   domain (objects/vehicleParts.js: a vehicle's running gear from its pieces, to src/sim). Measured per domain:
   load time, draw calls, frame time before and after.
-- **FEAT-201** · open · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
+- **FEAT-201** · in progress ([GV](PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces), `rigForces`: the format, the engine, the Rig's Forces, the dragon's walls and the strikes and kicks moved; the kraken's grip, the cranes' lifts and a vehicle's push next, by their domains) · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
   simulation moves the joints (FEAT-176), and where an animation pushes on something it is coded by hand per
   creature or machine: the kraken's arms gripping and pulling the ship (sim/kraken.js, 2 MN of muscle), the dragon
   breaking walls, the close-combat strikes, the cranes lifting. Wanted: (a) **contacts** on a bone or hit zone, each
