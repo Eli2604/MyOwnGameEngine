@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Rowing boat",
- "description": "The rowing boat’s hull (sim/buoyancy.js rowBoatHull) baked as an object: hull, deck, thwarts and oars, the oars on a pivot; it floats (buoyancy 1).",
+ "description": "A rowing boat, its file its source (FEAT-200): baked from the hull it floats by (sim/buoyancy.js rowBoatHull, 4.3 × 1.45 m): hull, deck, thwarts and oars, the oars on a pivot; it floats.",
  "objects": [
   {
    "id": "example-rowboat",
@@ -22,6 +22,18 @@
      "type": "model/gltf-binary",
      "size": 32096,
      "url": "library/objects/example-rowboat/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 17232,
+     "url": "library/objects/example-rowboat/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 8428,
+     "url": "library/objects/example-rowboat/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -657,7 +669,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "boat",
@@ -806,6 +818,40 @@
      "linkedPart": "Hull"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 364,
+      "vertices": 294,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 109,
+      "vertices": 127,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-hull",

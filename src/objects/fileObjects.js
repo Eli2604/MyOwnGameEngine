@@ -40,6 +40,11 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'example-gun-deck-lantern', file: true, notes: 'A lantern of the frigate’s gun deck, its file its source (FEAT-200): its iron frame and its glass; render/frigate.js hangs one under each of her beams that has one.' },
   { id: 'example-stern-lantern', file: true, notes: 'The frigate’s stern lantern, its file its source (FEAT-200): gilt, six-sided, a dome and a finial, its glass, its iron bracket; render/frigate.js draws the three on her taffrail from it (the quarters’ smaller), the bracket laid to each.' },
   { id: 'example-figurehead-lion', file: true, notes: 'The frigate’s figurehead, a crowned lion rampant in gilt, its file its source (FEAT-200): render/frigateHull.js sets it on the knee of the head (its mount), a part of her hull (it chars and burns with her).' },
+  { id: 'example-rowboat', file: true, notes: 'A rowing boat, its file its source (FEAT-200): baked from the hull it floats by (sim/buoyancy.js rowBoatHull, 4.3 × 1.45 m): hull, deck, thwarts and oars, the oars on a pivot; it floats.' },
+  { id: 'example-motorboat', file: true, notes: 'A motor boat, its file its source (FEAT-200): the same hull, 5.6 m, with its cabin, windscreen and outboard on a steering pivot; it floats.' },
+  { id: 'example-sailing-dinghy', file: true, notes: 'A sailing dinghy, its file its source (FEAT-200): the same hull, 4.6 m: mast, boom and its cloth sail (the wind), the rudder on a pivot; it floats.' },
+  { id: 'example-canoe', file: true, notes: 'A canoe, its file its source (FEAT-200): the same hull long and narrow, two paddles on a pivot; it floats.' },
+  { id: 'example-rowboat-detailed', file: true, notes: 'The rowing boat the world floats, its file its source (FEAT-200): baked from render/rowBoatMesh.js at its defaults (hull, thwarts, oars); the world still draws its boats from their params (render/rowBoatMesh.js: the hull the shape they float by).' },
   { id: 'example-ships-launch', file: true, notes: 'The frigate’s launch on the booms, its file its source (FEAT-200): its shell black outside with an ochre strake, oiled inside, its transom, thwarts and oars; render/frigateHull.js sets it on its chocks (its mount), its regions parts of her hull.' },
 ].map((R) => ({ ...R, file: true }));
 

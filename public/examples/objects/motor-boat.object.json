@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Motor boat",
- "description": "A motor boat from the same hull with cabin, windscreen and outboard motor on a steering pivot; floats.",
+ "description": "A motor boat, its file its source (FEAT-200): the same hull, 5.6 m, with its cabin, windscreen and outboard on a steering pivot; it floats.",
  "objects": [
   {
    "id": "example-motorboat",
@@ -22,6 +22,18 @@
      "type": "model/gltf-binary",
      "size": 33576,
      "url": "library/objects/example-motorboat/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 19016,
+     "url": "library/objects/example-motorboat/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 8596,
+     "url": "library/objects/example-motorboat/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -976,7 +988,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "boat",
@@ -1190,6 +1202,40 @@
      "linkedPart": "Outboard"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 366,
+      "vertices": 303,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 109,
+      "vertices": 122,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-hull",

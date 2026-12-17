@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Rowing boat (detailed)",
- "description": "The rowing boat the world floats (render/rowBoatMesh.js buildRowBoatMesh) baked as an object: hull, thwarts and oars.",
+ "description": "The rowing boat the world floats, its file its source (FEAT-200): baked from render/rowBoatMesh.js at its defaults (hull, thwarts, oars); the world still draws its boats from their params (render/rowBoatMesh.js: the hull the shape they float by).",
  "objects": [
   {
    "id": "example-rowboat-detailed",
@@ -21,6 +21,18 @@
      "type": "model/gltf-binary",
      "size": 102896,
      "url": "library/objects/example-rowboat-detailed/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 34856,
+     "url": "library/objects/example-rowboat-detailed/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 13616,
+     "url": "library/objects/example-rowboat-detailed/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -3374,7 +3386,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "kind": "vehicle",
    "motion": {
     "model": "rigid",
@@ -3492,6 +3504,40 @@
      "linkedPart": "Oars"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 1400,
+      "vertices": 351,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 419,
+      "vertices": 98,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-hull",

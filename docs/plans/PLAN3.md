@@ -10200,6 +10200,11 @@ checks the files. Started with the kraken.
   (the frame times noise under the machine's load; the calls a few more: the launch's strakes a hull group of their own,
   fine detail, the rest the crew and shadows moving between the two runs); the shots of the capstan, gun, anchor, helm,
   stern lanterns, lion, launch and lids the same.
+- **The boats' objects from their files.** The library's rowing boat, motor boat, sailing dinghy and canoe
+  (objects/codeObjects.js `boat()`, deleted) and the detailed rowing boat (objects/bakedObjects.js `rowBoatDetailed`,
+  deleted) are their files (example-rowboat, example-motorboat, example-sailing-dinghy, example-canoe,
+  example-rowboat-detailed: objects/fileObjects.js); the files as the builders last made them (`codeObjects.mjs --check`
+  matched them before the builders went), their examples given their levels.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no

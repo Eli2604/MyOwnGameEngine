@@ -332,18 +332,6 @@ async function shapedCar(spec, color) {
   });
 }
 
-async function rowBoatDetailed() {
-  const { buildRowBoatMesh } = await import('../render/rowBoatMesh.js');
-  const R = buildRowBoatMesh();
-  const oars = (R.oars ?? []).map((o) => o.pivot ?? o.group ?? o).filter((x) => x?.isObject3D);
-  return bakeObject(R.group, [['Oars', oars], ['Hull', R.hull?.isObject3D ? R.hull : R.group]], {
-    material: { Oars: 'wood', Hull: 'wood' },
-    like: 'boat',
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 },
-    hp: 200,
-  });
-}
-
 async function village(kind, p, o = {}) {
   if (kind === 'house') {
     const { buildHouse } = await import('../render/villageHouse.js');
@@ -573,7 +561,6 @@ export const BAKED_RECIPES = [
   { id: 'example-suv', name: 'SUV (shaped)', tags: ['car', 'suv', 'jeep', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2100, notes: 'The shaped SUV (render/carShape.js buildShapedCar, family suv) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 4.7, W: 1.9, H: 1.75 }, '#4a5a3a') },
   { id: 'example-van', name: 'Van (shaped)', tags: ['car', 'van', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2600, notes: 'The shaped van (render/carShape.js buildShapedCar, family van) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 5.2, W: 2.0, H: 2.1 }, '#d8d8d2') },
   { id: 'example-truck', name: 'Truck (shaped)', tags: ['truck', 'lorry', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 9000, notes: 'The shaped truck (render/carShape.js buildShapedCar, family truck) baked as an object: body, glass and wheels on pivots.', build: () => shapedCar({ L: 7.5, W: 2.4, H: 3.0 }, '#a8322a') },
-  { id: 'example-rowboat-detailed', name: 'Rowing boat (detailed)', tags: ['boat', 'rowboat', 'vehicle'], category: V, kind: 'vehicle', kg: 180, notes: 'The rowing boat the world floats (render/rowBoatMesh.js buildRowBoatMesh) baked as an object: hull, thwarts and oars.', build: rowBoatDetailed },
   { id: 'example-dock-launch', name: 'Shipyard launch', tags: ['boat', 'launch', 'docks', 'vehicle'], category: V, kind: 'vehicle', kg: 400, notes: 'The shipyard’s boat (render/docks.js buildDockPiece launch): thwarts and oars.', build: () => dockPiece('launch', {}, { physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 } }) },
   { id: 'example-dock-sheers', name: 'Sheer legs', tags: ['sheers', 'crane', 'docks', 'prop'], category: B, kind: 'thing', kg: 600, notes: 'The shipyard’s sheer legs (render/docks.js buildDockPiece sheers): two spars lashed at the head, a tackle hanging from it.', build: () => dockPiece('sheers', { h: 9 }) },
   { id: 'example-village-house', name: 'Village house (stone, two storeys)', tags: ['house', 'village', 'building', 'stone'], category: B, kind: 'building', kg: 60000, notes: 'A village house as the world builds it (render/villageHouse.js buildHouse): stone ground floor, jettied upper storey, tiled roof; walls, timbers, windows, door and roof as pieces.', build: () => village('house', { width: 7, depth: 5.5, storeys: 2, ground: 'stone', roof: 'tile', jetty: 0.4, seed: 3 }) },
