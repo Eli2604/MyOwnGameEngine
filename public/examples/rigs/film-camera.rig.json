@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The film camera's rig (cinema/rig.js plays it; models/camera.js its parameters): the 📦 object example-film-camera on its tripod, its head's joints (pan about y, tilt about x, roll about z at the head's pivot, driven by the camera's pose: yaw, pitch, roll), its moves (the Move parameter's choices), the subjects by kind it can follow, and its clips: a move with its settings, played by setting them on a camera (cinema/rig.js cameraClipParams).",
+  "note": "The film camera's rig (cinema/rig.js plays it; models/camera.js its parameters): the 📦 object props/film-camera on its tripod, its head's joints (pan about y, tilt about x, roll about z at the head's pivot, driven by the camera's pose: yaw, pitch, roll), its moves (the Move parameter's choices), the subjects by kind it can follow, and its clips: a move with its settings, played by setting them on a camera (cinema/rig.js cameraClipParams).",
   "rigs": {
     "filmCamera": {
       "id": "filmCamera",
       "label": "Film camera",
-      "object": "example-film-camera",
+      "object": "props/film-camera",
       "driver": "cinema/rig.js",
       "joints": {
         "pan": {
@@ -201,7 +201,7 @@
           },
           "action": {
             "animation": "anim-cam-dolly-in",
-            "object": "example-film-camera"
+            "object": "props/film-camera"
           },
           "enabled": true
         }

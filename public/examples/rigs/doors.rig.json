@@ -6,7 +6,7 @@
     "castleGate": {
       "id": "castleGate",
       "label": "Castle gate (needs several agents, wooden beam)",
-      "object": "example-castle-gate",
+      "object": "buildings/parts/castle-gate",
       "kind": "gate",
       "agents": 2,
       "lock": "beam",
@@ -73,7 +73,7 @@
           },
           "action": {
             "animation": "anim-agent-push",
-            "object": "example-castle-gate",
+            "object": "buildings/parts/castle-gate",
             "also": ["anim-handle","anim-leaf-l","anim-leaf-r"]
           }
         },
@@ -86,7 +86,7 @@
           },
           "action": {
             "animation": "anim-beam-place",
-            "object": "example-castle-gate"
+            "object": "buildings/parts/castle-gate"
           }
         },
         {
@@ -98,7 +98,7 @@
           },
           "action": {
             "animation": "anim-beam-remove",
-            "object": "example-castle-gate"
+            "object": "buildings/parts/castle-gate"
           }
         }
       ],
@@ -107,7 +107,7 @@
     "drawbridge": {
       "id": "drawbridge",
       "label": "Castle drawbridge (chains and pulleys)",
-      "object": "example-drawbridge",
+      "object": "buildings/parts/drawbridge",
       "kind": "drawbridge",
       "agents": 1,
       "lock": "winch",
@@ -174,7 +174,7 @@
           },
           "action": {
             "animation": "anim-agent-crank",
-            "object": "example-drawbridge",
+            "object": "buildings/parts/drawbridge",
             "also": ["anim-winch","anim-chain-l","anim-chain-r","anim-pulley","anim-deck"]
           }
         },
@@ -187,7 +187,7 @@
           },
           "action": {
             "animation": "anim-deck",
-            "object": "example-drawbridge",
+            "object": "buildings/parts/drawbridge",
             "also": ["anim-winch","anim-chain-l","anim-pulley"]
           }
         },
@@ -200,7 +200,7 @@
           },
           "action": {
             "animation": "anim-deck",
-            "object": "example-drawbridge",
+            "object": "buildings/parts/drawbridge",
             "also": ["anim-winch","anim-chain-l","anim-pulley"]
           }
         }
@@ -210,7 +210,7 @@
     "portcullis": {
       "id": "portcullis",
       "label": "Castle iron fence / portcullis (chains)",
-      "object": "example-portcullis",
+      "object": "buildings/parts/portcullis",
       "kind": "portcullis",
       "agents": 1,
       "lock": "winch",
@@ -277,7 +277,7 @@
           },
           "action": {
             "animation": "anim-agent-crank",
-            "object": "example-portcullis",
+            "object": "buildings/parts/portcullis",
             "also": ["anim-winch","anim-chain-l","anim-chain-r","anim-pulley","anim-fence"]
           }
         },
@@ -290,7 +290,7 @@
           },
           "action": {
             "animation": "anim-fence",
-            "object": "example-portcullis",
+            "object": "buildings/parts/portcullis",
             "also": ["anim-winch","anim-chain-l","anim-pulley"]
           }
         },
@@ -303,7 +303,7 @@
           },
           "action": {
             "animation": "anim-fence",
-            "object": "example-portcullis",
+            "object": "buildings/parts/portcullis",
             "also": ["anim-winch","anim-chain-l","anim-pulley"]
           }
         }
@@ -313,7 +313,7 @@
     "glassDoor": {
       "id": "glassDoor",
       "label": "Modern glass door (handle, hinges, keylock)",
-      "object": "example-glass-door",
+      "object": "buildings/parts/glass-door",
       "kind": "glass",
       "key": "brass-key",
       "agents": 1,
@@ -365,7 +365,7 @@
           },
           "action": {
             "animation": "anim-agent-open",
-            "object": "example-glass-door",
+            "object": "buildings/parts/glass-door",
             "also": ["anim-handle","anim-glass-leaf"]
           }
         },
@@ -378,7 +378,7 @@
           },
           "action": {
             "animation": "anim-key",
-            "object": "example-glass-door"
+            "object": "buildings/parts/glass-door"
           }
         },
         {
@@ -393,7 +393,7 @@
           },
           "action": {
             "animation": "anim-glass-leaf",
-            "object": "example-glass-door"
+            "object": "buildings/parts/glass-door"
           }
         }
       ],
@@ -402,7 +402,7 @@
     "slidingDoor": {
       "id": "slidingDoor",
       "label": "Sliding building door",
-      "object": "example-sliding-door",
+      "object": "buildings/parts/sliding-door",
       "kind": "sliding",
       "agents": 1,
       "lock": "none",
@@ -445,7 +445,7 @@
           },
           "action": {
             "animation": "anim-agent-open",
-            "object": "example-sliding-door",
+            "object": "buildings/parts/sliding-door",
             "also": ["anim-slide","anim-slide-r"]
           }
         },
@@ -461,7 +461,7 @@
           },
           "action": {
             "animation": "anim-slide",
-            "object": "example-sliding-door",
+            "object": "buildings/parts/sliding-door",
             "also": ["anim-slide-r"]
           }
         }

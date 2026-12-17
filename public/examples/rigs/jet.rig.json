@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The fighter jet as the world draws it (FEAT-200, PLAN3 GX): the 📦 object example-jet-detailed (its pieces, its levels and its pivots — the canopy's hinge, the flaps' — are the object's file), moved by this rig (render/jetMesh.js plays it): its joints driven by the state given (canopy: open 0..1 of its swing; flaps: the flaps' angle), which pieces each of the flight model's parts is (darkened as it is hurt, gone when lost), the gear, the rockets on their rails in the order they are fired, the paint (its look kind and the colour the file has: a jet of another colour is tinted from it) and where the engines' flames, the afterburner's light and the pilot's seat are.",
+  "note": "The fighter jet as the world draws it (FEAT-200, PLAN3 GX): the 📦 object vehicles/air/jet-detailed (its pieces, its levels and its pivots — the canopy's hinge, the flaps' — are the object's file), moved by this rig (render/jetMesh.js plays it): its joints driven by the state given (canopy: open 0..1 of its swing; flaps: the flaps' angle), which pieces each of the flight model's parts is (darkened as it is hurt, gone when lost), the gear, the rockets on their rails in the order they are fired, the paint (its look kind and the colour the file has: a jet of another colour is tinted from it) and where the engines' flames, the afterburner's light and the pilot's seat are.",
   "rigs": {
     "jet": {
       "id": "jetMesh",
       "label": "Fighter jet (its file's pieces)",
-      "object": "example-jet-detailed",
+      "object": "vehicles/air/jet-detailed",
       "driver": "render/jetMesh.js",
       "joints": {
         "canopy": { "label": "Canopy", "axis": "z", "drive": "canopy", "scale": 0.6632, "min": 0, "max": 0.6632 },

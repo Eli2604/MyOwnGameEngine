@@ -1,0 +1,268 @@
+{
+ "id": "furniture/chair",
+ "name": "Chair",
+ "tags": [
+  "furniture",
+  "chair",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5452
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 3060
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1712
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / wood",
+   "color": "#734f2e",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 12,
+ "shape": {
+  "min": [
+   -0.2199999988079071,
+   0,
+   -0.2199999988079071
+  ],
+  "max": [
+   0.2199999988079071,
+   0.8999999761581421,
+   0.2199999988079071
+  ],
+  "size": [
+   0.4399999976158142,
+   0.8999999743700027,
+   0.4399999976158142
+  ],
+  "cell": 0.03,
+  "origin": [
+   -0.22499999999999998,
+   -1.1920928910669204e-8,
+   -0.22499999999999998
+  ],
+  "n": [
+   15,
+   30,
+   15
+  ],
+  "cells": "AgELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAIMCAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsAgQIBwwEAIQECAAEBAgADAQEAAQEBAAEBlQMAHwGjAwAgAQMAAQEDAAIBAQABAQEAAQGVAwAeAQIAAQEIAAEBAQABAZYDACUBAwABAZkDAB8BowMAHwEMAAEBlgMAIAEBAAEBAQABAQEAAQEBAAEBAQACAQEAAQGVAwAfAQEAAgEHAAEBmAMAHwEJAAEBAgACAZUDAB8BAwACAQEAAQEBAAEBAwACAdIBAAIBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAhAQEAAgEBAAEBAQABAQIAAQHWAQACAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsABAELAAQBCwAEAQsAIAECAAIBAQAKAdIBAA==",
+  "count": 1181,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0.66436,
+    0.74741,
+    0.46339
+   ],
+   [
+    0,
+    1,
+    0,
+    0.9
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.22
+   ],
+   [
+    1,
+    0,
+    0,
+    0.22
+   ],
+   [
+    0,
+    -0.02438,
+    0.9997,
+    0.20994
+   ],
+   [
+    0,
+    0,
+    1,
+    0.22
+   ],
+   [
+    0,
+    -0.02438,
+    -0.9997,
+    0.20994
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.22
+   ],
+   [
+    0.9997,
+    -0.02438,
+    0,
+    0.20994
+   ],
+   [
+    -0.9997,
+    -0.02438,
+    0,
+    0.20994
+   ]
+  ],
+  "tris": 72
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "wood",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 28,
+    "vertices": 24,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 8,
+    "vertices": 6,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-wood-parts",
+   "name": "Wood parts",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "chair"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.308Z"
+}

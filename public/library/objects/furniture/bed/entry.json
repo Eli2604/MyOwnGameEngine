@@ -1,0 +1,394 @@
+{
+ "id": "furniture/bed",
+ "name": "Bed",
+ "tags": [
+  "furniture",
+  "bed",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5644
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 3736
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1460
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / wood",
+   "color": "#735233",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / foam",
+   "color": "#ebebe6",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / fabric",
+   "color": "#667399",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 40,
+ "shape": {
+  "min": [
+   -0.800000011920929,
+   0,
+   -1.024999976158142
+  ],
+  "max": [
+   0.800000011920929,
+   0.949999988079071,
+   1.024999976158142
+  ],
+  "size": [
+   1.600000023841858,
+   0.9499999940395356,
+   2.049999952316284
+  ],
+  "cell": 0.06,
+  "origin": [
+   -0.8099999999999999,
+   -0.00500000596046446,
+   -1.05
+  ],
+  "n": [
+   27,
+   16,
+   35
+  ],
+  "cells": "gggBUQICABcDBAAXA4kBAKIBAVECAgAXAwQAFwOJAQCiAQFRAgIAFwMEABcDiQEAogEBUQICABcDBAAXA4kBAKIBAVECAgAXAwQAFwOJAQCiAQFRAgIAFwMEABcDiQEAogEBUQK9AQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAKIBAVECGwOiAQCiAQFRAhsDogEAogEBUQIbA6IBAA==",
+  "count": 9861,
+  "hull": [
+   [
+    0,
+    0,
+    -1,
+    1.025
+   ],
+   [
+    1,
+    0,
+    0,
+    0.8
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.8
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    1.025
+   ],
+   [
+    0,
+    0.10653,
+    0.99431,
+    1.05113
+   ],
+   [
+    -0.98809,
+    0.14627,
+    0.04778,
+    0.88333
+   ],
+   [
+    0,
+    0.98264,
+    0.1855,
+    0.75451
+   ],
+   [
+    0,
+    1,
+    0,
+    0.95
+   ],
+   [
+    0.98809,
+    0.14627,
+    0.04778,
+    0.88333
+   ]
+  ],
+  "tris": 60
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "wood",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "foam",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "fabric",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Foam parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fabric parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 24,
+    "vertices": 18,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-wood-parts",
+   "name": "Wood parts",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "bed"
+   ]
+  },
+  {
+   "id": "piece-foam-parts",
+   "name": "Foam parts",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "bed"
+   ]
+  },
+  {
+   "id": "piece-fabric-parts",
+   "name": "Fabric parts",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "bed"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.329Z"
+}

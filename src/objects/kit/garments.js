@@ -99,14 +99,14 @@ export function harnessMesh() {
 
 /** The recipes (tunic unchanged; FOOTWEAR / ACCESSORIES in ai/agentKit.js). */
 export const GARMENT_EXAMPLES = [
-  { id: 'example-tunic', name: 'Tunic', tags: ['garment', 'cloth', 'fabric'], kind: 'garment', notes: 'A garment as an object of pieces: the cloth body and the belt (cloth flaps in the wind as the physics of a garment part).', mesh: tunicMesh },
-  { id: 'example-shirt', name: 'Shirt', tags: ['garment', 'cloth', 'shirt'], kind: 'garment', kg: 0.3, notes: 'A shirt as an object of pieces: a Cloth body and two Sleeves.', mesh: shirtMesh },
-  { id: 'example-trousers', name: 'Trousers', tags: ['garment', 'cloth', 'trousers'], kind: 'garment', kg: 0.5, notes: 'Trousers as an object of pieces: two Trouser legs and a Waistband.', mesh: trousersMesh },
-  { id: 'example-dress', name: 'Dress', tags: ['garment', 'cloth', 'dress'], kind: 'garment', kg: 0.5, notes: 'A dress as an object of pieces: a Bodice and a flaring Skirt (cloth, fluttering).', mesh: dressMesh },
-  { id: 'example-boots', name: 'Boots', tags: ['garment', 'boots', 'footwear'], kind: 'garment', kg: FOOTWEAR.combat.kg, notes: 'Combat boots as an object of pieces: Boot leg, Boot foot and Sole for each foot; the sole is soft rubber.', mesh: bootsMesh },
-  { id: 'example-sandals', name: 'Sandals', tags: ['garment', 'sandals', 'footwear'], kind: 'garment', kg: FOOTWEAR.sandals.kg, notes: 'Sandals as an object of pieces: a wooden Sole and a Strap for each foot; quiet and light (FOOTWEAR sandals).', mesh: sandalsMesh },
-  { id: 'example-gloves', name: 'Gloves', tags: ['garment', 'gloves', 'cloth'], kind: 'garment', kg: 0.2, notes: 'Gloves as an object of pieces: a Palm and a Cuff for each hand.', mesh: glovesMesh },
-  { id: 'example-scarf', name: 'Scarf', tags: ['garment', 'scarf', 'cloth'], kind: 'garment', kg: 0.15, notes: 'A scarf as an object of pieces: a Neck loop and a hanging Scarf end (cloth).', mesh: scarfMesh },
-  { id: 'example-belt', name: 'Belt with pouches', tags: ['garment', 'belt', 'pouch', 'gear'], kind: 'garment', kg: ACCESSORIES.belt.kg + ACCESSORIES.pouch.kg, notes: 'A belt with its buckle and two pouches as an object of pieces: Belt, Buckle and Pouch ×2.', mesh: beltMesh },
-  { id: 'example-harness', name: 'Climbing harness', tags: ['gear', 'harness', 'climbing'], kind: 'gear', kg: ACCESSORIES.harness.kg, notes: 'A climbing harness as an object of pieces: Waist strap, two Leg loops and a Buckle ring.', mesh: harnessMesh },
+  { id: 'kit/garments/tunic', name: 'Tunic', tags: ['garment', 'cloth', 'fabric'], kind: 'garment', notes: 'A garment as an object of pieces: the cloth body and the belt (cloth flaps in the wind as the physics of a garment part).', mesh: tunicMesh },
+  { id: 'kit/garments/shirt', name: 'Shirt', tags: ['garment', 'cloth', 'shirt'], kind: 'garment', kg: 0.3, notes: 'A shirt as an object of pieces: a Cloth body and two Sleeves.', mesh: shirtMesh },
+  { id: 'kit/garments/trousers', name: 'Trousers', tags: ['garment', 'cloth', 'trousers'], kind: 'garment', kg: 0.5, notes: 'Trousers as an object of pieces: two Trouser legs and a Waistband.', mesh: trousersMesh },
+  { id: 'kit/garments/dress', name: 'Dress', tags: ['garment', 'cloth', 'dress'], kind: 'garment', kg: 0.5, notes: 'A dress as an object of pieces: a Bodice and a flaring Skirt (cloth, fluttering).', mesh: dressMesh },
+  { id: 'kit/garments/boots', name: 'Boots', tags: ['garment', 'boots', 'footwear'], kind: 'garment', kg: FOOTWEAR.combat.kg, notes: 'Combat boots as an object of pieces: Boot leg, Boot foot and Sole for each foot; the sole is soft rubber.', mesh: bootsMesh },
+  { id: 'kit/garments/sandals', name: 'Sandals', tags: ['garment', 'sandals', 'footwear'], kind: 'garment', kg: FOOTWEAR.sandals.kg, notes: 'Sandals as an object of pieces: a wooden Sole and a Strap for each foot; quiet and light (FOOTWEAR sandals).', mesh: sandalsMesh },
+  { id: 'kit/garments/gloves', name: 'Gloves', tags: ['garment', 'gloves', 'cloth'], kind: 'garment', kg: 0.2, notes: 'Gloves as an object of pieces: a Palm and a Cuff for each hand.', mesh: glovesMesh },
+  { id: 'kit/garments/scarf', name: 'Scarf', tags: ['garment', 'scarf', 'cloth'], kind: 'garment', kg: 0.15, notes: 'A scarf as an object of pieces: a Neck loop and a hanging Scarf end (cloth).', mesh: scarfMesh },
+  { id: 'kit/garments/belt', name: 'Belt with pouches', tags: ['garment', 'belt', 'pouch', 'gear'], kind: 'garment', kg: ACCESSORIES.belt.kg + ACCESSORIES.pouch.kg, notes: 'A belt with its buckle and two pouches as an object of pieces: Belt, Buckle and Pouch ×2.', mesh: beltMesh },
+  { id: 'kit/tools/harness', name: 'Climbing harness', tags: ['gear', 'harness', 'climbing'], kind: 'gear', kg: ACCESSORIES.harness.kg, notes: 'A climbing harness as an object of pieces: Waist strap, two Leg loops and a Buckle ring.', mesh: harnessMesh },
 ];

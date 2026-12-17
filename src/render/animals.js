@@ -183,7 +183,7 @@ const PINK = new THREE.MeshStandardMaterial({ color: 0xb85a62, roughness: 0.55 }
 const eyeMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.15, emissive: c, emissiveIntensity: 0.15 });
 
 /** The 📦 library object whose figure.glb a species of parts is (render/partFigures.js; FEAT-200, PLAN3 GY). */
-export const PARTS_FIGURES = { cat: 'example-cat', tiger: 'example-cat', leopard: 'example-cat', lion: 'example-cat', squirrel: 'example-squirrel', rabbit: 'example-rabbit', mouse: 'example-mouse' };
+export const PARTS_FIGURES = { cat: 'creatures/animals/cat', tiger: 'creatures/animals/cat', leopard: 'creatures/animals/cat', lion: 'creatures/animals/cat', squirrel: 'creatures/animals/squirrel', rabbit: 'creatures/animals/rabbit', mouse: 'creatures/animals/mouse' };
 
 /**
  * A cat (a house cat, a tiger, a leopard, a lion), a squirrel, a rabbit or a mouse: a body of parts, its file's

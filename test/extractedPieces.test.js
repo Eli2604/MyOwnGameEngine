@@ -18,7 +18,7 @@ const build = async (id) => {
 const names = (B) => (B.pieces ?? []).map((p) => p.name);
 
 test('extraction: the brick house is an object with pieces, a hinged door and a kitchen', async () => {
-  const B = await build('example-brick-house');
+  const B = await build('buildings/brick-house');
   assert.ok(B.mesh.pos.length > 0);
   for (const n of ['Walls', 'Plaster', 'Roof', 'Door', 'Windows', 'Timber', 'Chimney', 'Floor', 'Kitchen']) assert.ok(names(B).includes(n), n);
   const door = B.pieces.find((p) => p.name === 'Door');
@@ -28,13 +28,13 @@ test('extraction: the brick house is an object with pieces, a hinged door and a 
 });
 
 test('extraction: each piece of furniture is an object with pieces by material; a lamp bulb is a light piece', async () => {
-  for (const id of ['example-chair', 'example-armchair', 'example-sofa', 'example-coffee-table', 'example-dining-table', 'example-desk', 'example-wardrobe', 'example-bookshelf', 'example-bed']) {
+  for (const id of ['furniture/chair', 'furniture/armchair', 'furniture/sofa', 'furniture/coffee-table', 'furniture/dining-table', 'furniture/desk', 'furniture/wardrobe', 'furniture/bookshelf', 'furniture/bed']) {
     const B = await build(id);
     assert.ok(B.mesh.pos.length > 0, id);
     assert.ok((B.pieces ?? []).length >= 1, id);
     for (const p of B.pieces) assert.ok(PART_MATERIALS.includes(p.material), `${id}: ${p.name} material ${p.material}`);
   }
-  for (const id of ['example-floor-lamp', 'example-table-lamp']) {
+  for (const id of ['furniture/floor-lamp', 'furniture/table-lamp']) {
     const B = await build(id);
     assert.ok(B.pieces.some((p) => isLightPiece(p) && /bulb/i.test(p.name)), `${id}: a light bulb piece`);
     for (const p of B.pieces) assert.ok(PART_MATERIALS.includes(p.material), `${id}: ${p.material}`);
@@ -43,7 +43,7 @@ test('extraction: each piece of furniture is an object with pieces by material; 
 
 test('extraction: the train station is an object with platforms, building, canopies, footbridge and doors', async () => {
   // (its file, FEAT-200: no code builds it)
-  const B = (await readObjectFile('example-station')).entry;
+  const B = (await readObjectFile('buildings/station')).entry;
   assert.ok(B.files.some((f) => f.name === 'object.glb'));
   for (const n of ['Platforms', 'Paving', 'Building', 'Glazing', 'Roofs', 'Canopies', 'Footbridge', 'Ballast', 'Benches', 'Doors']) assert.ok(names(B).includes(n), n);
   assert.ok(B.rig.pivots.some((p) => p.name === 'doorL') && B.rig.pivots.some((p) => p.name === 'doorR'));
@@ -52,7 +52,7 @@ test('extraction: the train station is an object with platforms, building, canop
 
 test('extraction: the traffic signal is an object whose three lamps are light pieces keeping their colours', async () => {
   // (its file the source, FEAT-200: render/cityLife.js draws it)
-  const { entry: B } = await readObjectFile('example-traffic-signal');
+  const { entry: B } = await readObjectFile('props/signs/traffic-signal');
   for (const n of ['Pole', 'Housing', 'Back board', 'Visors', 'Red Light', 'Amber Light', 'Green Light']) assert.ok(names(B).includes(n), n);
   for (const n of ['Red Light', 'Amber Light', 'Green Light']) {
     const p = B.pieces.find((q) => q.name === n);

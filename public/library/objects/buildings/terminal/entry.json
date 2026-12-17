@@ -1,0 +1,824 @@
+{
+ "id": "buildings/terminal",
+ "name": "Terminal",
+ "tags": [
+  "terminal",
+  "building",
+  "airport",
+  "port",
+  "rigged"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 13796
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 9236
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3548
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Hall",
+   "color": "#d7d2c4",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "wall",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glazing",
+   "color": "#7fa9bd",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Roof",
+   "color": "#5a5d62",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "roof",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tower",
+   "color": "#cfc8b8",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "wall",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tower cab",
+   "color": "#8fb6c9",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Desks",
+   "color": "#5a4a38",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Screens",
+   "color": "#1c2a30",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "light",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Door",
+   "color": "#4a4d52",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "door",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 900000,
+ "shape": {
+  "min": [
+   -12.649999618530273,
+   0,
+   -6.400000095367432
+  ],
+  "max": [
+   12.649999618530273,
+   12.850000381469727,
+   6.400000095367432
+  ],
+  "size": [
+   25.300000190734863,
+   12.850000405311585,
+   12.800000190734863
+  ],
+  "cell": 0.39531248807907104,
+  "origin": [
+   -12.649999618530273,
+   -0.09765586256980896,
+   -6.522656053304672
+  ],
+  "n": [
+   64,
+   33,
+   33
+  ],
+  "cells": "gQYAPwMBAD8DwAgAFQMrABUDLQA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAQABAz4BAQA/A8AIABUDKwAVAy0APgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQEAAQM+AQEAPwPACAAVAysAFQMtAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8DwAgAFQMrABUDLQA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAQABAz4BAQA/A8AIABUDKwAVAy0APgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQEAAQM+AQEAPwPACAAVAysAFQMtAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8DxAYADAU0AAwFNAAMBTQADAUwABUDKwAVAy0APgECAAMBOgQBAQIAAwE6BAEBAgADAToEAQECAAMBOgQBAQIAAwE6BAEBAgADAToEAQECAAMBOgQBAQIAAwE6BAEBAgADAToEAQECAAMBOgQBAQIAAwE6BAEBAQABAz4BAQA/AwUACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ1AAEFCgQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQEBAAEDPgEBAD8DBQAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDUAAQUBBAgFAQQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQEBAAEDPgEBAD8DBQAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDUAAQUBBAgFAQQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQEBAAEDPgEBAD8DBQAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDUAAQUBBAgFAQQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQEBAAEDPgEBAD8DBQAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDUAAQUBBAgFAQQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQEBAAEDPgEBAD8DBQAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDUAAQUBBAgFAQQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQEBAAEDPgEBAD8DBQAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDUAAQUBBAgFAQQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQECAAMBAQQIADEEAQEBAAEDPgEBAD8DBQAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDUAAQUBBAgFAQQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAAMBOgQBAQIAAwE6BAEBAgADAToEAQECAAMBOgQBAQIAAwE6BAEBAgADAToEAQECAAMBOgQBAQIAAwE6BAEBAgADAToEAQECAAMBOgQBAQIAAwE6BAEBAQABAz4BAQA/AwUACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ2AAoENgAKBDYACgQ1AAEFCgQBBTQAAQUKBAEFNAAMBTQADAUwABUDKwAVAy0APgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQEAAQM+AQEAPwPEBgAMBTQADAU0AAwFNAAMBTAAFQMrABUDLQA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAQABAz4BAQA/A8QGAAwFNAAMBTQADAU0AAwFMAAVAysAFQMtAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8DwAgAFQMrABUDLQA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAQABAz4BAQA/A8AIABUDKwAVAy0APgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQEAAQM+AQEAPwPACAAVAysAFQMtAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8DwAgAFQMrABUDLQA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAQABAz4BAQA/A8AIABUDKwAVAy0APgECAAsBMgYBAQIACwEyBgEBAgALAQ4GDAENBgwBAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8DwAgAFQMrABUDLQA+AQIACwEBBgwADgYLAAwGAQECAAsBAQYBAAoHAQAOBgEABAcBAAQHAQAMBgEBAgALAQ4GDAENBgwBAgANAQoHEAEEBwEBBAcOAQIADQEKBxABBAcBAQQHDgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8DwgkAPgECAAsBMgYBAQIACwEyBgEBAgALAQ4GDAENBgwBAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8DwgkAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQEAAQM+AQEAPwPCCQA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAQABAz4BAQA/A8IJAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8DwgkAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQEAAQM+AQEAPwPCCQA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAQABAz4BAQA/A8IJAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgECAD4BAgA+AQIAPgEBAAEDPgEBAD8D3gkABgg6AAYIIwA0AgwANAIMADQCDAA0AgwANAIMADQCDAA0AgwANAKGAQA/AwEAPwPACQA=",
+  "count": 29760,
+  "hull": [
+   [
+    0.9982,
+    -0.05989,
+    0,
+    12.32783
+   ],
+   [
+    1,
+    0,
+    0,
+    12.65
+   ],
+   [
+    0.39552,
+    0.91846,
+    0,
+    9.963
+   ],
+   [
+    0,
+    1,
+    0,
+    12.85
+   ],
+   [
+    0,
+    -0.05989,
+    -0.9982,
+    5.88941
+   ],
+   [
+    0,
+    0.45437,
+    0.89081,
+    8.15481
+   ],
+   [
+    0,
+    0,
+    1,
+    6.4
+   ],
+   [
+    -0.98345,
+    0,
+    0.18116,
+    12.9117
+   ],
+   [
+    -1,
+    0,
+    0,
+    12.65
+   ],
+   [
+    -0.99674,
+    -0.08071,
+    0,
+    11.612
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.03448,
+    -0.06192,
+    0.99749,
+    6.51049
+   ],
+   [
+    0.00636,
+    -0.0462,
+    0.99891,
+    6.24243
+   ],
+   [
+    0.01277,
+    -0.10967,
+    0.99389,
+    6.22036
+   ],
+   [
+    0.01156,
+    0,
+    -0.99993,
+    6.34582
+   ],
+   [
+    0,
+    0,
+    -1,
+    6.4
+   ],
+   [
+    0,
+    -0.0272,
+    -0.99963,
+    6.0617
+   ],
+   [
+    -0.67878,
+    -0.08449,
+    -0.72947,
+    12.21162
+   ],
+   [
+    -0.99613,
+    -0.06342,
+    0.06083,
+    11.97601
+   ],
+   [
+    -0.03448,
+    -0.06192,
+    0.99749,
+    6.48635
+   ],
+   [
+    0,
+    -0.03198,
+    0.99949,
+    6.23681
+   ],
+   [
+    -0.00636,
+    -0.0462,
+    0.99891,
+    6.23798
+   ],
+   [
+    -0.01277,
+    -0.10967,
+    0.99389,
+    6.21142
+   ]
+  ],
+  "tris": 156
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "rig": {
+  "kind": "pivots",
+  "like": "building",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 13.5,
+  "length": 24,
+  "width": 12,
+  "body": [
+   0.35,
+   2.5,
+   0.1
+  ],
+  "pivots": [
+   {
+    "name": "door",
+    "label": "Front door",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     -0.75,
+     1.6,
+     6.18
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 1.6,
+    "parts": [
+     "Door"
+    ]
+   }
+  ]
+ },
+ "kind": "building",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Hall",
+    "phys": {
+     "role": "wall",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glazing",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Roof",
+    "phys": {
+     "role": "roof",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tower",
+    "phys": {
+     "role": "wall",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tower cab",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Desks",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Screens",
+    "phys": {
+     "role": "light",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Door",
+    "phys": {
+     "role": "door",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "building",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 13.5,
+   "length": 24,
+   "width": 12,
+   "body": [
+    0.35,
+    2.5,
+    0.1
+   ],
+   "pivots": [
+    {
+     "name": "door",
+     "label": "Front door",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      -0.75,
+      1.6,
+      6.18
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 1.6,
+     "parts": [
+      "Door"
+     ]
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-hall",
+   "name": "Hall",
+   "shape": "box",
+   "center": [
+    0.35,
+    2.5,
+    0.1
+   ],
+   "size": [
+    24,
+    5,
+    12
+   ],
+   "multiplier": 1,
+   "hp": 1400,
+   "effect": "break",
+   "linkedPart": "Hall"
+  },
+  {
+   "id": "zone-tower",
+   "name": "Tower cab",
+   "shape": "box",
+   "center": [
+    -8.65,
+    11.6,
+    -1.9
+   ],
+   "size": [
+    4.4,
+    2,
+    4.4
+   ],
+   "multiplier": 1.6,
+   "hp": 300,
+   "effect": "break",
+   "linkedPart": "Tower cab"
+  },
+  {
+   "id": "zone-glazing",
+   "name": "Glazing",
+   "shape": "box",
+   "center": [
+    0.35,
+    2.2,
+    6.1
+   ],
+   "size": [
+    20,
+    2.6,
+    0.6
+   ],
+   "multiplier": 1.8,
+   "hp": 220,
+   "effect": "break",
+   "linkedPart": "Glazing"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 62,
+    "vertices": 57,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 18,
+    "vertices": 15,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-hall",
+   "name": "Hall",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "wall",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glazing",
+   "name": "Glazing",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": [
+    "glass"
+   ]
+  },
+  {
+   "id": "piece-roof",
+   "name": "Roof",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "roof",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tower",
+   "name": "Tower",
+   "regions": [
+    3
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "wall",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tower-cab",
+   "name": "Tower cab",
+   "regions": [
+    4
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": [
+    "glass"
+   ]
+  },
+  {
+   "id": "piece-desks",
+   "name": "Desks",
+   "regions": [
+    5
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-screens",
+   "name": "Screens",
+   "regions": [
+    6
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "light",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "light"
+   ]
+  },
+  {
+   "id": "piece-door",
+   "name": "Door",
+   "regions": [
+    7
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "door",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.353Z"
+}

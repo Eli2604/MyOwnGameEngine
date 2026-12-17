@@ -1,0 +1,280 @@
+{
+ "id": "kit/garments/sandals",
+ "name": "Sandals",
+ "tags": [
+  "garment",
+  "sandals",
+  "footwear"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 16032
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 8844
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4832
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Sole",
+   "color": "#8a6a44",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Strap",
+   "color": "#6b4a2b",
+   "material": "fabric",
+   "tags": [
+    "physics:spring"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "spring",
+    "wind": "none",
+    "stiffness": 0.5,
+    "hit": "weak",
+    "bounce": 0.6,
+    "friction": 0.2,
+    "damping": 0.2,
+    "breakForce": 250
+   }
+  }
+ ],
+ "kg": 0.5,
+ "shape": {
+  "min": [
+   -0.16500000655651093,
+   0,
+   -0.13499999046325684
+  ],
+  "max": [
+   0.16500000655651093,
+   0.05249999836087227,
+   0.13499999046325684
+  ],
+  "size": [
+   0.33000001311302185,
+   0.05249999836087227,
+   0.26999999582767487
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.17,
+   -0.0037500008195638646,
+   -0.135
+  ],
+  "n": [
+   34,
+   6,
+   27
+  ],
+  "cells": "DAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMASIADAIKABgCCgAMAgwBCgAYAQoAGAEKAAwBIgAMAgoAGAIKAAwCDAEKABgBCgAYAQoADAEiAAwCCgAYAgoADAIMAQoAGAEKABgBCgAMASIADAIKABgCCgAMAgwBCgAYAQoAGAEKAAwBIgAMAgoAGAIKAAwCDAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgA=",
+  "count": 2184,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.135
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.165
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.165
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.135
+   ],
+   [
+    0,
+    0.98319,
+    -0.18259,
+    0.04431
+   ],
+   [
+    0,
+    0.86093,
+    0.50873,
+    0.0859
+   ],
+   [
+    0,
+    1,
+    0,
+    0.0525
+   ]
+  ],
+  "tris": 432
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Sole",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Strap",
+    "phys": {
+     "role": "body",
+     "body": "spring",
+     "wind": "none",
+     "stiffness": 0.5,
+     "hit": "weak",
+     "bounce": 0.6,
+     "friction": 0.2,
+     "damping": 0.2,
+     "breakForce": 250
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 172,
+    "vertices": 94,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 52,
+    "vertices": 34,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Sole",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Strap",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "spring",
+    "wind": "none",
+    "stiffness": 0.5,
+    "hit": "weak",
+    "bounce": 0.6,
+    "friction": 0.2,
+    "damping": 0.2,
+    "breakForce": 250
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.126Z"
+}

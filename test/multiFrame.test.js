@@ -12,7 +12,7 @@ import { EMOTIONS } from '../src/rig/pieceAnim.js';
 installFakeDom();
 
 function dog() {
-  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === 'example-dog');
+  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === 'creatures/animals/dog');
   const B = R.build();
   const mesh = B.mesh;
   const pieces = piecesOf({ pieces: B.pieces }, mesh);
@@ -105,7 +105,7 @@ test('the overlay panel: pick an object and a clip, frames, strong frame; the re
   assert.deepEqual(choices.slice(0, 4).map((c) => c.id), Object.keys(EMOTIONS.dog).map((n) => `emotion:${n}`));
   assert.ok(choices.some((c) => c.id === 'clip:blink'));
   P.show();
-  assert.equal(P.objectId, 'example-dog');
+  assert.equal(P.objectId, 'creatures/animals/dog');
   assert.equal(P.clipId, 'emotion:angry');
   assert.equal(P.result.count, 5);
   assert.equal(P.result.frames.length, 5);
@@ -119,7 +119,7 @@ test('the overlay panel: pick an object and a clip, frames, strong frame; the re
   assert.equal(P.selected, 0);
   assert.match(P.panel.textContent, /strong frame/);
   // the human face: happy is the first feeling
-  P.setObject('example-human-face');
+  P.setObject('creatures/humans/human-face');
   assert.equal(P.clipId, 'emotion:happy');
   assert.equal(P.result.count, 3);
   assert.ok(P.result.frames.some((f) => f.pose['Mouth'] && f.pose['Mouth'].scale[0] > 1), 'smile widens the mouth in some frame');

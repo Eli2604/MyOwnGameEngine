@@ -108,7 +108,7 @@ export const PREY = {};
  *   K.state, K.visible, K.health, K.target, K.arms[i] { x (Float32Array 3·n), grips, task }
  *   stepKrakens(sim, dt)       (sim/simulation.js, after the frigates' step)
  */
-/** Its body as its rig file has it (public/examples/rigs/kraken.rig.json body, FEAT-200: the file is the source; its look is its 📦 library object's, example-kraken). */
+/** Its body as its rig file has it (public/examples/rigs/kraken.rig.json body, FEAT-200: the file is the source; its look is its 📦 library object's, creatures/fantasy/kraken). */
 const BODY = rigOf('kraken').body;
 export const KRAKEN = {
   size: BODY.size, // m: the mantle's length

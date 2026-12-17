@@ -173,7 +173,7 @@ test("the foam at her side: the wet band's shader draws white where the sea's wa
   assert.match(sh.vertexShader, /vWbP = /);
 });
 
-test('the torpedo from its file (FEAT-200: public/library/objects/example-torpedo, no code builds it): 7.2 m along x, centred, faceted, every torpedo drawn with it once it is in', async () => {
+test('the torpedo from its file (FEAT-200: public/library/objects/vehicles/military/torpedo, no code builds it): 7.2 m along x, centred, faceted, every torpedo drawn with it once it is in', async () => {
   const g = await torpedoLook();
   g.computeBoundingBox();
   const b = g.boundingBox;
@@ -188,7 +188,7 @@ test('the torpedo from its file (FEAT-200: public/library/objects/example-torped
   assert.equal(fx.torps.geometry, g, 'the running torpedoes drawn from it');
 });
 
-test("the frigate's guns, anchors and capstan from their files (FEAT-200: example-ship-gun, example-bower-anchor, example-capstan; no code builds them), each in the frame the drawing moves it in", async () => {
+test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/parts/ship-gun, ships/parts/bower-anchor, ships/parts/capstan; no code builds them), each in the frame the drawing moves it in", async () => {
   const { FrigateDrawing, frigateParts, frigatePartsReady } = await import('../src/render/frigate.js');
   const { PropsRenderer } = await import('../src/render/props.js');
   // a drawing made before they are in (the first in this run): drawn empty, fitted on its next frame
@@ -219,7 +219,7 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: exampl
   assert.equal(new FrigateDrawing({ p: [0, 0, 0], params: { seed: 2 } }, null).partsFitted, true, 'one made after: fitted as it is built');
   assert.deepEqual([d.capstanDrum, d.capstanHoops, d.capstanBars].map((m) => tris(m.geometry)), [1264, 240, 320], 'the drum and head, the hoops, the bars');
   assert.equal(d.capstan.children.length, 3);
-  // the fittings (FEAT-200: example-port-lid, -ship-wheel, -rudder, -gun-deck-lantern, -stern-lantern, -figurehead-lion, -ships-launch)
+  // the fittings (FEAT-200: ships/parts/port-lid, -ship-wheel, -rudder, -gun-deck-lantern, -stern-lantern, -figurehead-lion, -ships-launch)
   assert.equal(tris(d.lids.geometry), 60, 'a port lid, hinged at its head');
   assert.deepEqual(d.wheelMeshes.map((m) => tris(m.geometry)), [2400, 384], 'the wheel (its rims, spokes and drum) and its gilt hubs, as the old code built them');
   assert.deepEqual(d.rudderMeshes.map((m) => tris(m.geometry)), [50, 110, 28], 'the rudder: copper, black, the tiller');

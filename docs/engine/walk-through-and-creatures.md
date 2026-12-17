@@ -438,15 +438,15 @@ creature of its own (sim/dogs.js), drawn in fur (render/dogs.js: shells over a b
 coat's pattern by breed) with its gaits by its speed (walk, trot, gallop) and its acts (sit, lie,
 sniff with its nose to the ground, bark, bite and hold, pant after a run).
 
-- **Its body is a file** (FEAT-200, PLAN3 GY): `public/library/objects/example-dog-shepherd/figure.glb`, a body of
+- **Its body is a file** (FEAT-200, PLAN3 GY): `public/library/objects/creatures/animals/dog-shepherd/figure.glb`, a body of
   parts (render/partFigures.js: each part's geometry once at the unit size, a withers of 0.62 m; its tree, the parts'
   places, turns and materials, in the scene's extras, a variant a breed). One shape for the shepherd, the Malinois,
   the husky (its tail curled: the carriage, not the shape) and the grey wolf; the Labrador's drop ears its one part of
   its own. Drawn at its breed's withers × its size, its fur as long; its coat its breed's look (models/dog.js
-  BREEDS). The library keeps one object per shape (example-dog-shepherd, example-dog-labrador), not a copy a breed.
+  BREEDS). The library keeps one object per shape (creatures/animals/dog-shepherd, creatures/animals/dog-labrador), not a copy a breed.
   The cats, the squirrel, the rabbit and the mouse are drawn so too (render/animals.js `PARTS_FIGURES`:
-  example-cat/figure.glb every cat's, the house cat, the tiger and the leopard (one shape, their coats and sizes their
-  own) and the lion (his mane); example-squirrel, -rabbit, -mouse theirs, a variant a coat where the coat changes
+  creatures/animals/cat/figure.glb every cat's, the house cat, the tiger and the leopard (one shape, their coats and sizes their
+  own) and the lion (his mane); creatures/animals/squirrel, -rabbit, -mouse theirs, a variant a coat where the coat changes
   the shape or its plain parts' colours: a red squirrel's ear tufts). A page asks for the figures of the creatures in
   its world at once and draws one when its figure has come; the scene waits for them (`filesReady`).
 
@@ -1096,7 +1096,7 @@ cetaceanSplashSound: the thump or the whump of the body and the air it drags dow
 the crash, the drops hissing back, the bubbles at their Minnaert pitch; blowSound: a dolphin's
 chuff, a whale's roaring whoosh) and a 'splash' noise that the fish and the sharks hear.
 
-**The look.** Their files are the source (FEAT-200): the 📦 library objects example-dolphin and example-whale,
+**The look.** Their files are the source (FEAT-200): the 📦 library objects creatures/sea/dolphin and creatures/sea/whale,
 drawn by render/cetaceans.js `cetaceanLook` with their rig file public/examples/rigs/cetaceans.rig.json (`frame`:
 the body's own frame in the object, 1 long, the nose at +0.5; `parts`: the regions that are the body, the fins and
 the pale fins; `fins`: each fin's shade on its top and its underside; `pecs`: the whale's pectoral pivots), which
@@ -1282,7 +1282,7 @@ The same events go to `world.events` (`type: 'kraken'`, `kind` the event). Place
 `KRAKEN` (crushTime, reach, under, …); its grip, pull, lean and squeeze are its rig file's contacts and force clips (FEAT-201: `krakenPull`, `krakenLean`, `krakenSqueeze`).
 
 **Drawn** (render/kraken.js) from its file (FEAT-200, PLAN3 GW: no model built in code): its body
-and eyes are its 📦 library object's, example-kraken (object.glb, lod1.glb, lod2.glb), placed by its
+and eyes are its 📦 library object's, creatures/fantasy/kraken (object.glb, lod1.glb, lod2.glb), placed by its
 rig file (public/examples/rigs/kraken.rig.json: `frame`, where its body's own frame lies in the
 object; `parts`, the regions that are its body, its eyes and its arms; `body`, its mantle's length,
 its arms' length and radii, the points of an arm, its mass, which sim/kraken.js `KRAKEN` reads).

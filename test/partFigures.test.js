@@ -57,12 +57,12 @@ test('one mesh a shape: the shepherd, Malinois, husky and wolf share every part;
   // (the husky's curled tail: its carriage, not its shape)
   assert.notDeepEqual(variant(F, 'husky').nodes.map((n) => n.r), variant(F, 'shepherd').nodes.map((n) => n.r));
   // (the tiger and the leopard: one shape; the lion his mane besides)
-  const C = partFigure('example-cat');
+  const C = partFigure('creatures/animals/cat');
   const cp = (k) => variant(C, k).nodes.filter((n) => n.g != null).map((n) => n.g);
   assert.deepEqual(cp('leopard|leopard'), cp('tiger|tiger'));
   assert.equal(cp('lion|lion').length, cp('tiger|tiger').length + 1);
   // (no copies of the same mesh left in the library)
-  for (const id of ['example-dog-husky', 'example-dog-malinois', 'example-dog-wolf', 'example-leopard']) assert.ok(!existsSync(dir(id)), `${id} is the shape of another`);
+  for (const id of ['creatures/animals/dog-husky', 'creatures/animals/dog-malinois', 'creatures/animals/dog-wolf', 'creatures/animals/leopard']) assert.ok(!existsSync(dir(id)), `${id} is the shape of another`);
 });
 
 test('drawn at its size: a dog of a breed by its withers, a cat by its shoulder, the fur as long whatever the size', () => {
@@ -91,10 +91,10 @@ test('every one builds from its file, poses and merges as before; a coat it has 
     mergeCreature(F);
     for (const m of F.merged) for (const v of m.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
   }
-  const tufts = (c) => buildAnimal('squirrel', c, 1).root.children.length && variant(partFigure('example-squirrel'), `squirrel|${c}`)?.nodes.length;
-  assert.ok(tufts('red') > variant(partFigure('example-squirrel'), 'squirrel|grey').nodes.length, 'a red squirrel’s tufts');
+  const tufts = (c) => buildAnimal('squirrel', c, 1).root.children.length && variant(partFigure('creatures/animals/squirrel'), `squirrel|${c}`)?.nodes.length;
+  assert.ok(tufts('red') > variant(partFigure('creatures/animals/squirrel'), 'squirrel|grey').nodes.length, 'a red squirrel’s tufts');
   assert.ok(buildAnimal('squirrel', 'nonsense', 1), 'a coat it has not');
-  const P = buildParts(partFigure('example-mouse'), 'mouse|*', 2);
+  const P = buildParts(partFigure('creatures/animals/mouse'), 'mouse|*', 2);
   assert.ok(P.root.isObject3D && P.refs.legs.LF.L1 > 0);
 });
 

@@ -1,0 +1,781 @@
+{
+ "id": "machines/energy/solar-row",
+ "name": "Solar panel row",
+ "tags": [
+  "solar",
+  "panel",
+  "power"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 44752
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 23132
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 9372
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Rack",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rack 2",
+   "color": "#2beb58",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Panels",
+   "color": "#ffffff",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Frames",
+   "color": "#ffffff",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 800,
+ "shape": {
+  "min": [
+   -5.469485282897949,
+   0,
+   -1.1887964010238647
+  ],
+  "max": [
+   5.469485282897949,
+   2.259999990463257,
+   1.1887964010238647
+  ],
+  "size": [
+   10.938971042633057,
+   2.2599999964237214,
+   2.3775928020477295
+  ],
+  "cell": 0.25,
+  "origin": [
+   -5.5,
+   -0.12000000476837158,
+   -1.25
+  ],
+  "n": [
+   44,
+   10,
+   10
+  ],
+  "cells": "CQABAQcAAQEIAAEBBwACAQcAAQEJAAEBBwABAQgAAQEHAAIBBwABAQkAAQEHAAEBCAABAQcAAgEHAAEBCQABAQcAAQEIAAEBBwACAQcAAQEJAAEBBwABAQgAAQEHAAIBBwABAQkAIwEJACMB6QIAIwPpAgAjAwkAIwO9AgAjBAkAIwPpAgAjAwkAIwPlAQABAQcAAQEIAAEBBwACAQcAAQEJAAEBBwABAQgAAQEHAAIBBwABAQkAIwEJACMDkQIAAQEHAAEBCAABAQcAAgEHAAEBCQABAQcAAQEIAAEBBwACAQcAAQEJACMBsAwAAQIrAA==",
+  "count": 475,
+  "hull": [
+   [
+    0,
+    -0.06777,
+    -0.9977,
+    1.09146
+   ],
+   [
+    0,
+    0.5,
+    -0.86603,
+    1.72754
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.16832,
+    0.84892,
+    0.501,
+    1.58179
+   ],
+   [
+    0.02563,
+    -0.25874,
+    0.96561,
+    0.44004
+   ],
+   [
+    0,
+    -0.37183,
+    0.9283,
+    0.28923
+   ],
+   [
+    1,
+    0,
+    0,
+    5.46949
+   ],
+   [
+    0.49909,
+    -0.0605,
+    -0.86444,
+    3.65597
+   ],
+   [
+    0.14871,
+    0.91349,
+    0.37872,
+    1.69154
+   ],
+   [
+    0,
+    0.86379,
+    -0.50385,
+    1.81974
+   ],
+   [
+    0.96054,
+    0,
+    -0.27813,
+    5.55169
+   ],
+   [
+    0.96041,
+    0.13929,
+    -0.24125,
+    5.7016
+   ],
+   [
+    0.85905,
+    0.51189,
+    0,
+    5.3973
+   ],
+   [
+    0.76776,
+    0.63696,
+    0.06945,
+    4.99742
+   ],
+   [
+    0.57171,
+    0.77802,
+    0.26045,
+    3.92162
+   ],
+   [
+    0.51614,
+    0.7359,
+    0.43824,
+    3.37769
+   ],
+   [
+    0.74788,
+    0.56431,
+    0.3496,
+    4.50197
+   ],
+   [
+    -0.70007,
+    -0.71408,
+    0,
+    2.27414
+   ],
+   [
+    -0.62395,
+    -0.73748,
+    0.25846,
+    2.1016
+   ],
+   [
+    -0.37147,
+    0.2403,
+    0.89681,
+    3.60426
+   ],
+   [
+    -0.89681,
+    0.2403,
+    0.37147,
+    5.85306
+   ],
+   [
+    0.05535,
+    -0.12241,
+    0.99094,
+    0.60932
+   ],
+   [
+    0.8129,
+    0.40145,
+    0.42194,
+    4.78891
+   ],
+   [
+    0.08007,
+    0.03529,
+    0.99616,
+    0.82875
+   ],
+   [
+    -0.37116,
+    0.69661,
+    -0.61398,
+    2.90437
+   ],
+   [
+    -0.89681,
+    0.24029,
+    -0.37147,
+    5.01443
+   ],
+   [
+    -0.71956,
+    -0.04075,
+    -0.69323,
+    3.08025
+   ],
+   [
+    -0.64157,
+    0.25839,
+    -0.72223,
+    3.28163
+   ],
+   [
+    -0.57249,
+    0.40996,
+    -0.71006,
+    3.2567
+   ],
+   [
+    -0.49909,
+    -0.0605,
+    -0.86444,
+    2.54748
+   ],
+   [
+    -0.79442,
+    -0.25496,
+    -0.55127,
+    3.1713
+   ],
+   [
+    -0.89681,
+    -0.24029,
+    -0.37147,
+    3.95714
+   ],
+   [
+    -0.89681,
+    -0.2403,
+    0.37147,
+    4.79576
+   ],
+   [
+    -0.67859,
+    -0.67861,
+    0.28109,
+    2.55079
+   ],
+   [
+    -0.49796,
+    -0.70711,
+    0.50203,
+    1.76273
+   ],
+   [
+    -0.37981,
+    -0.65037,
+    0.65784,
+    1.42395
+   ],
+   [
+    -0.30497,
+    -0.60409,
+    0.73625,
+    1.20818
+   ],
+   [
+    -0.37147,
+    -0.2403,
+    0.89681,
+    2.54693
+   ],
+   [
+    -0.37147,
+    -0.2403,
+    0.89681,
+    2.54694
+   ],
+   [
+    -0.28109,
+    0.6786,
+    0.6786,
+    3.83506
+   ],
+   [
+    0.11083,
+    0.25723,
+    0.95998,
+    1.1076
+   ],
+   [
+    0.15909,
+    0.6981,
+    0.6981,
+    1.52047
+   ],
+   [
+    -0.67858,
+    0.67861,
+    -0.28109,
+    4.90206
+   ],
+   [
+    0.93196,
+    0,
+    0.36257,
+    5.20214
+   ],
+   [
+    0.49694,
+    -0.11058,
+    0.86071,
+    2.96679
+   ],
+   [
+    0.14239,
+    0.92819,
+    0.34378,
+    1.71834
+   ],
+   [
+    0,
+    0.94034,
+    -0.34022,
+    1.74378
+   ],
+   [
+    -0.12555,
+    0.88665,
+    -0.44507,
+    2.18683
+   ],
+   [
+    -0.21056,
+    0.83503,
+    -0.50832,
+    2.46093
+   ],
+   [
+    -0.67861,
+    -0.67859,
+    0.28108,
+    2.55091
+   ],
+   [
+    -0.89681,
+    -0.2403,
+    0.37146,
+    4.79574
+   ],
+   [
+    -0.89681,
+    -0.2403,
+    -0.37146,
+    3.95713
+   ],
+   [
+    -0.80809,
+    -0.48472,
+    -0.33471,
+    2.98369
+   ],
+   [
+    -0.70705,
+    -0.70703,
+    -0.01383,
+    2.31163
+   ],
+   [
+    -0.67858,
+    0.67861,
+    0.28109,
+    5.53665
+   ],
+   [
+    -0.28109,
+    0.6786,
+    0.67859,
+    3.83509
+   ],
+   [
+    -0.89681,
+    0.2403,
+    0.37146,
+    5.85307
+   ],
+   [
+    -0.6786,
+    0.6786,
+    0.28108,
+    5.53671
+   ],
+   [
+    -0.6786,
+    0.6786,
+    -0.28108,
+    4.90214
+   ],
+   [
+    -0.89681,
+    0.2403,
+    -0.37146,
+    5.01446
+   ],
+   [
+    -0.25735,
+    0.96042,
+    -0.1066,
+    3.44234
+   ],
+   [
+    -0.25735,
+    0.96042,
+    0.1066,
+    3.683
+   ],
+   [
+    -0.1066,
+    0.96042,
+    0.25735,
+    3.03769
+   ],
+   [
+    0.10659,
+    0.96042,
+    0.25735,
+    1.88442
+   ],
+   [
+    0.12329,
+    0.96255,
+    0.24146,
+    1.78097
+   ],
+   [
+    0.01874,
+    0.96576,
+    -0.25878,
+    1.78914
+   ],
+   [
+    -0.1066,
+    0.96042,
+    -0.25735,
+    2.45671
+   ]
+  ],
+  "tris": 560
+ },
+ "thumb": null,
+ "category": "From the code: props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Rack",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rack 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Panels",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Frames",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-rack",
+   "name": "Rack",
+   "shape": "box",
+   "center": [
+    0,
+    1.13,
+    0.047
+   ],
+   "size": [
+    10.939,
+    2.26,
+    2.283
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "Rack"
+  },
+  {
+   "id": "zone-frames",
+   "name": "Frames",
+   "shape": "box",
+   "center": [
+    1.11,
+    0.962,
+    -0.406
+   ],
+   "size": [
+    8.65,
+    0.921,
+    1.565
+   ],
+   "multiplier": 1.2,
+   "hp": 200,
+   "effect": "break",
+   "linkedPart": "Frames"
+  },
+  {
+   "id": "zone-panels",
+   "name": "Panels",
+   "shape": "box",
+   "center": [
+    1.11,
+    0.987,
+    -0.391
+   ],
+   "size": [
+    8.61,
+    0.91,
+    1.536
+   ],
+   "multiplier": 1.2,
+   "hp": 200,
+   "effect": "break",
+   "linkedPart": "Panels"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 224,
+    "vertices": 166,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 64,
+    "vertices": 84,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-rack",
+   "name": "Rack",
+   "regions": [
+    0,
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-panels",
+   "name": "Panels",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-frames",
+   "name": "Frames",
+   "regions": [
+    3
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:54.098Z"
+}

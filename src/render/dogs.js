@@ -112,7 +112,7 @@ function furred(geo, mat) {
 }
 
 /** The 📦 library object whose figure.glb is every dog's body (render/partFigures.js: one file, every breed a variant). */
-export const DOG_FIGURE = 'example-dog-shepherd';
+export const DOG_FIGURE = 'creatures/animals/dog-shepherd';
 /** The dogs' figure read (null while a page fetches it: DogRenderer waits; node reads it at once). */
 export const dogFigure = () => partFigure(DOG_FIGURE);
 /** Read it (a scene with dogs, the Rig's stand-in). → Promise. */
@@ -120,7 +120,7 @@ export const dogFigureReady = () => partFiguresReady([DOG_FIGURE]);
 
 /**
  * A dog's figure: its parts in a hierarchy, the pivots the gaits turn. Its body is its file's (FEAT-200, PLAN3 GY:
- * public/library/objects/example-dog-shepherd/figure.glb, its breed a variant: its ears' shape, its tail's carriage),
+ * public/library/objects/creatures/animals/dog-shepherd/figure.glb, its breed a variant: its ears' shape, its tail's carriage),
  * at its breed's withers × its size; its coat and fur its breed's (models/dog.js BREEDS: the look). null while the
  * figure is coming (a page: DogRenderer waits for it).
  */

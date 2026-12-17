@@ -12,10 +12,10 @@ import { mat } from './materials.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
 
 /**
- * The traffic lights are their file (FEAT-200, PLAN3 GZ): example-traffic-signal's pole, back board, housing and
+ * The traffic lights are their file (FEAT-200, PLAN3 GZ): props/signs/traffic-signal's pole, back board, housing and
  * visors one instanced draw in their colours, its Red, Amber and Green Light one each, lit or dim by the junction.
  */
-export const SIGNAL_FILE = 'example-traffic-signal';
+export const SIGNAL_FILE = 'props/signs/traffic-signal';
 export const SIGNAL_LIGHTS = [['Red Light', 'red', 0xff2a20], ['Amber Light', 'amber', 0xffb020], ['Green Light', 'green', 0x20e060]];
 
 /**
