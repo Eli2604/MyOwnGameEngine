@@ -1,0 +1,343 @@
+/**
+ * A rig's detail by the level of detail (FEAT-202, PLAN3 HA `rigDetail`): its digits (fingers, thumbs, toes, claws, a
+ * gripper's jaws), the named poses that bend them, the muscles that work under load, and for each bone, chain and
+ * muscle the furthest rung of the ladder it is simulated and drawn at (render/people.js RUNG: close, near, figure,
+ * crowd). Nothing here is the human's: the human's rig file (public/examples/rigs/human.rig.json) holds his five
+ * fingers, his toes and his muscles and the defaults, and any rig file may hold its own (an alien's three fingers and
+ * two thumbs, a dragon's claws, a robot's gripper). Pure: no three.js, no DOM.
+ *
+ * In a rig of a rig file (rig/rigFiles.js), beside its joints, contacts and forces:
+ *
+ *   bones:   { <bone>: { lod } }                  its own skeleton's bones (the human's: operator/rig.js BONES)
+ *   digits:  { <id>: { label, parent (the bone it hangs from), role (thumb, index, middle, ring, little, toe, claw…),
+ *                      kind ('finger' | 'thumb' | 'toe': what a pose's curl falls back to), side,
+ *                      joints: [{ name, at: [x, y, z] (m, the rig's bind frame), r (m: its thickness) }], tip,
+ *                      axis: [x, y, z] (the curl's: a positive turn bends it to the palm, the sole), bind: [rad a joint:
+ *                      how bent it is as modelled], min, max (rad: its range a joint), lod } }
+ *   chains:  { <id>: { label, digits: [ids], lod, whole (the furthest rung its pose is kept as a whole: no joint simulated,
+ *                      the hand drawn posed; the human's near rung; none: nothing past its lod) } }
+ *   poses:   { <name>: { label, curl: { <digit id> | <role> | <kind> | '*': [rad a joint, root first] }, grip: true
+ *                      (bent round what the hand holds: its rig file's grip radius), radius (m, the grip's default) } }
+ *   muscles: { <id>: { label, joint (the bone whose turn it works: the elbow's is the forearm's), chain: [bones beyond
+ *                      it, whose weight it holds], maxTorque (N·m: all it gives), bulge (m: how far it swells at its
+ *                      most), slot (the human's shader region: bicepsR … neck), veins (where they rise: armR, armL,
+ *                      neck, hands), face (a strained face when it works hard), lod } }
+ *   grip:    { radius, pose }                     on a held object's rig: how a hand closes on its handle
+ *
+ * A `lod` is a rung's name or number: the furthest it runs at (close: only the nearest; crowd: always). The quality
+ * setting can only lower it (render/quality.js figureLadder.digits, muscles): lodOn(lod, rung, cap).
+ *
+ *   LOD_RUNGS, rungIndex(lod), lodOn(lod, rung, cap), effectiveLod(lod, cap)
+ *   normalizeDetail(rig)             the tables kept whole (each item a lod, digits' joints numbers)
+ *   detailItems(rig)                 [{ kind: 'bone' | 'digit' | 'chain' | 'muscle', id, label, lod, … }]: the LOD view's
+ *   setDetailLod(rig, kind, id, lod) a new rig with one item's lod changed (the workbench's, the assistant's)
+ *   detailAt(rig, rung, caps)        what runs at a rung: { bones, digits, joints, chains, muscles } (counts and ids)
+ *   digitFrame(points)               a digit's curl axis and bind bends from its joints' points (the files are made so)
+ *   poseCurl(rig, pose, digitId, o)  a pose's bends for a digit (rad a joint: its own, its role's, its kind's, '*')
+ *   gripCurl(radius, lens)           the bends that close a digit round a handle of radius r
+ *   blendCurl(a, b, t, out)          one pose to another
+ *   jointTorque(joint, parts, g, F)  the torque (N·m) a joint holds: the weight beyond it on its lever, a force at a point
+ *   muscleLoad(muscle, torque)       0..1 of its most
+ *   rungAtDistance(d, T)             the rung a figure is at d m (people.js peopleTier's reaches)
+ *   rigDetailMethods / rigDetailPlans   the assistant's getRigDetail / editRigDetail
+ */
+import { RUNG, RUNG_NAMES } from '../render/people.js';
+
+export const LOD_RUNGS = RUNG_NAMES; // ['close', 'near', 'figure', 'crowd']
+export const DETAIL_KINDS = ['bone', 'digit', 'chain', 'muscle'];
+/** The human's muscle slots in the operator shader (operator/jiggleShader.js MUSCLE_VERT: uMus's order). */
+export const MUSCLE_SLOTS = ['bicepsR', 'bicepsL', 'forearmR', 'forearmL', 'quadR', 'quadL', 'calfR', 'calfL', 'neck'];
+/** Where veins rise under strain (operator/skinShader.js uVn's order). */
+export const VEIN_SLOTS = ['armR', 'armL', 'neck', 'hands'];
+/** The poses every hand knows (a rig may add its own). */
+export const HAND_POSES = ['open', 'relaxed', 'fist', 'grip', 'pinch', 'point', 'crimp'];
+
+const num = (v, d = 0) => (v !== null && v !== '' && Number.isFinite(+v) ? +v : d);
+const vec = (v, d = [0, 0, 0]) => (Array.isArray(v) && v.length >= 3 ? [0, 1, 2].map((k) => num(v[k], d[k])) : d.slice());
+const clean = (s) => String(s ?? '').trim().replace(/[^\w .:-]/g, '').slice(0, 40);
+const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const r4 = (x) => Math.round(x * 10000) / 10000;
+
+/* ---------------------------------------------------------------- the rungs */
+
+/** A rung's index (0 close … 3 crowd) from its name or number; d when none. */
+export function rungIndex(lod, d = RUNG.CROWD) {
+  if (typeof lod === 'number' && Number.isFinite(lod)) return Math.max(0, Math.min(RUNG.CROWD, Math.round(lod)));
+  const k = LOD_RUNGS.indexOf(String(lod ?? '').toLowerCase());
+  return k >= 0 ? k : d;
+}
+/** The furthest rung an item runs at with the quality's cap (the cap can only lower it: a nearer rung). */
+export const effectiveLod = (lod, cap = RUNG.CROWD) => (cap != null && (cap === -1 || cap < 0) ? -1 : Math.min(rungIndex(lod), cap == null ? RUNG.CROWD : rungIndex(cap, -1)));
+/** Whether an item of lod runs at rung (the quality's cap lowering it). A cap below close (-1): never. */
+export const lodOn = (lod, rung, cap = RUNG.CROWD) => rungIndex(rung, RUNG.CROWD) <= effectiveLod(lod, cap);
+/** The rung a figure is at d m from the camera by the tier's reaches (people.js peopleTier: close, detail, far). */
+export function rungAtDistance(d, T = { close: 5, detail: 6, far: 23 }) {
+  if (d < T.close) return RUNG.CLOSE;
+  if (d < T.detail) return RUNG.NEAR;
+  if (d < T.far) return RUNG.FIGURE;
+  return RUNG.CROWD;
+}
+
+/* ---------------------------------------------------------------- the tables */
+
+/** One digit kept whole. */
+export function normalizeDigit(id, d = {}) {
+  const joints = (Array.isArray(d.joints) ? d.joints : []).map((j, k) => ({ name: clean(j?.name) || `${id}${k + 1}`, at: vec(j?.at), r: Math.max(0.001, num(j?.r, 0.01)) }));
+  const n = joints.length;
+  const role = clean(d.role) || 'finger';
+  const kind = ['finger', 'thumb', 'toe'].includes(d.kind) ? d.kind : role === 'thumb' ? 'thumb' : role === 'toe' ? 'toe' : 'finger';
+  const arr = (a, f) => Array.from({ length: n }, (_, k) => num(Array.isArray(a) ? a[Math.min(k, a.length - 1)] : a, f));
+  return {
+    label: String(d.label ?? id).slice(0, 60), parent: clean(d.parent) || null, role, kind, side: d.side === 'L' || d.side === 'R' ? d.side : null,
+    joints, tip: vec(d.tip, joints.at(-1)?.at ?? [0, 0, 0]), axis: vec(d.axis, [1, 0, 0]),
+    bind: arr(d.bind, 0), min: arr(d.min, kind === 'toe' ? -0.9 : -0.35), max: arr(d.max, kind === 'toe' ? 0.6 : 1.9),
+    lod: LOD_RUNGS[rungIndex(d.lod, RUNG.CLOSE)],
+  };
+}
+/** A rig's detail tables kept whole: { bones, digits, chains, poses, muscles } (each item with its lod). */
+export function normalizeDetail(rig = {}) {
+  const bones = {};
+  for (const [n, b] of Object.entries(rig?.bones ?? {})) bones[clean(n)] = { ...b, lod: LOD_RUNGS[rungIndex(b?.lod, RUNG.CROWD)] };
+  const digits = {};
+  for (const [id, d] of Object.entries(rig?.digits ?? {})) digits[clean(id)] = normalizeDigit(clean(id), d);
+  const chains = {};
+  for (const [id, c] of Object.entries(rig?.chains ?? {})) {
+    const ds = (Array.isArray(c?.digits) ? c.digits : []).map(clean).filter((x) => digits[x]);
+    const lod = rungIndex(c?.lod, RUNG.NEAR);
+    // (whole: the furthest rung its pose is kept as a whole once its joints are not simulated; none: nothing then)
+    chains[clean(id)] = { label: String(c?.label ?? id).slice(0, 60), digits: ds, lod: LOD_RUNGS[lod], whole: c?.whole != null ? LOD_RUNGS[Math.max(lod, rungIndex(c.whole, lod))] : null, ...(c?.parent ? { parent: clean(c.parent) } : {}) };
+  }
+  const poses = {};
+  for (const [id, p] of Object.entries(rig?.poses ?? {})) {
+    const curl = {};
+    for (const [k, v] of Object.entries(p?.curl ?? {})) curl[k] = (Array.isArray(v) ? v : [v]).map((x) => num(x));
+    poses[clean(id)] = { label: String(p?.label ?? id).slice(0, 60), curl, ...(p?.grip ? { grip: true, radius: Math.max(0.003, num(p.radius, 0.016)) } : {}) };
+  }
+  const muscles = {};
+  for (const [id, m] of Object.entries(rig?.muscles ?? {})) {
+    muscles[clean(id)] = {
+      label: String(m?.label ?? id).slice(0, 60), joint: clean(m?.joint) || null, chain: (Array.isArray(m?.chain) ? m.chain : []).map(clean),
+      maxTorque: Math.max(0.1, num(m?.maxTorque, 50)), bulge: Math.max(0, Math.min(0.03, num(m?.bulge, 0.004))),
+      ...(m?.slot ? { slot: clean(m.slot) } : {}), ...(m?.veins ? { veins: clean(m.veins) } : {}), ...(m?.face ? { face: true } : {}),
+      ...(m?.at ? { at: vec(m.at) } : {}), lod: LOD_RUNGS[rungIndex(m?.lod, RUNG.CLOSE)],
+    };
+  }
+  return { bones, digits, chains, poses, muscles };
+}
+
+/** Every item that has a lod, for the LOD view and the editor: [{ kind, id, label, lod, parent, … }]. */
+export function detailItems(rig = {}) {
+  const D = normalizeDetail(rig);
+  const out = [];
+  for (const [id, b] of Object.entries(D.bones)) out.push({ kind: 'bone', id, label: b.label ?? id, lod: b.lod });
+  for (const [id, c] of Object.entries(D.chains)) out.push({ kind: 'chain', id, label: c.label, lod: c.lod, whole: c.whole, digits: c.digits, parent: c.parent ?? null });
+  for (const [id, d] of Object.entries(D.digits)) out.push({ kind: 'digit', id, label: d.label, lod: d.lod, parent: d.parent, joints: d.joints.map((j) => j.name) });
+  for (const [id, m] of Object.entries(D.muscles)) out.push({ kind: 'muscle', id, label: m.label, lod: m.lod, joint: m.joint });
+  return out;
+}
+
+const TABLE = { bone: 'bones', digit: 'digits', chain: 'chains', muscle: 'muscles' };
+/** A new rig with one item's lod changed (kind: bone, digit, chain, muscle; lod: a rung's name or number). `whole`: a chain's. */
+export function setDetailLod(rig = {}, kind, id, lod, { whole } = {}) {
+  const t = TABLE[kind];
+  if (!t) throw new Error(`Unknown kind “${kind}”: ${DETAIL_KINDS.join(', ')}.`);
+  const R = clone(rig) ?? {};
+  R[t] ??= {};
+  if (!R[t][id] && kind !== 'bone') throw new Error(`No ${kind} “${id}” (${Object.keys(R[t]).join(', ') || 'none'}).`);
+  const k = rungIndex(lod, -1);
+  if (k < 0) throw new Error(`lod: one of ${LOD_RUNGS.join(', ')}.`);
+  R[t][id] = { ...(R[t][id] ?? {}), lod: LOD_RUNGS[k] };
+  if (kind === 'chain' && whole !== undefined) R[t][id].whole = LOD_RUNGS[Math.max(k, rungIndex(whole, k))];
+  return R;
+}
+
+/**
+ * What runs at a rung (caps: { digits, chains, muscles }: the quality's, a rung index each; none: no cap):
+ * { rung, bones, digits, joints (the digit bones simulated), chains (posed as a whole: no joint), muscles, ids }.
+ */
+export function detailAt(rig, rung, caps = {}) {
+  const D = normalizeDetail(rig);
+  const r = rungIndex(rung);
+  const ids = { bones: [], digits: [], chains: [], muscles: [] };
+  for (const [id, b] of Object.entries(D.bones)) if (lodOn(b.lod, r)) ids.bones.push(id);
+  let joints = 0;
+  for (const [id, d] of Object.entries(D.digits)) if (lodOn(d.lod, r, caps.digits)) (ids.digits.push(id), (joints += d.joints.length));
+  for (const [id, c] of Object.entries(D.chains)) {
+    const live = c.digits.some((x) => ids.digits.includes(x));
+    if (!live && c.whole && lodOn(c.whole, r, caps.chains)) ids.chains.push(id);
+  }
+  for (const [id, m] of Object.entries(D.muscles)) if (lodOn(m.lod, r, caps.muscles)) ids.muscles.push(id);
+  return { rung: r, name: LOD_RUNGS[r], bones: ids.bones.length, digits: ids.digits.length, joints, chains: ids.chains.length, muscles: ids.muscles.length, ids };
+}
+
+/* ---------------------------------------------------------------- a digit's frame and its poses */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => {
+  const l = len(a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+/** The signed angle from u to v about axis a (both laid in the plane across a). */
+export function bendAbout(u, v, a) {
+  const pu = sub(u, a.map((x) => x * dot(u, a))), pv = sub(v, a.map((x) => x * dot(v, a)));
+  return Math.atan2(dot(cross(pu, pv), a), dot(pu, pv));
+}
+/**
+ * A digit's frame from its points: base (where it comes from: the wrist, the ankle), its joints' points root first and its
+ * tip; fallback (an axis when the digit is straighter than minSin (the sine of its bend): its hand's). → { axis, bind: [rad a joint], lens: [m a bone] }.
+ */
+export function digitFrame(base, joints, tip, fallback = null, minSin = 0.25) {
+  const P = [base, ...joints, tip];
+  const d = P.slice(1).map((p, i) => sub(p, P[i]));
+  const lens = d.slice(1).map(len);
+  // (its curl's axis: across the first and the last of its bones when it is bent enough, else the hand's)
+  let c = cross(unit(d[1]), unit(d.at(-1)));
+  if (len(c) < minSin && !fallback) c = d.length > 2 ? cross(unit(d[0]), unit(d.at(-1))) : c;
+  const axis = len(c) >= minSin || !fallback ? unit(len(c) > 1e-6 ? c : [1, 0, 0]) : unit(fallback);
+  const bind = joints.map((_, k) => bendAbout(d[k], d[k + 1], axis));
+  return { axis, bind, lens };
+}
+
+/** The bends (rad a joint, root first) that close a digit round a handle of radius r: each bone wrapped on it. */
+export function gripCurl(radius, lens, thick = 0.009) {
+  const R = Math.max(0.003, radius) + thick;
+  const out = lens.map((L, k) => (k === 0 ? 0.25 + (0.5 * L) / R : (0.5 * (lens[k - 1] + L)) / R));
+  const most = [1.6, 1.9, 1.2];
+  return out.map((v, k) => Math.min(most[Math.min(k, 2)], v));
+}
+
+/** A curl laid on n joints: as it is when it has n values, else resampled along the digit (a tentacle's eight from three). */
+export function fitCurl(c, n) {
+  if (!c?.length) return new Array(n).fill(0);
+  if (c.length === n) return c.slice();
+  if (c.length === 1) return new Array(n).fill(c[0]);
+  // (the total bend kept: a long digit shares it out)
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const u = n > 1 ? (k / (n - 1)) * (c.length - 1) : 0;
+    const i = Math.min(c.length - 2, Math.floor(u));
+    out.push(c[i] + (c[i + 1] - c[i]) * (u - i));
+  }
+  const s0 = c.reduce((a, x) => a + x, 0), s1 = out.reduce((a, x) => a + x, 0);
+  return Math.abs(s1) > 1e-6 ? out.map((x) => (x * s0) / s1) : out;
+}
+
+/**
+ * A pose's bends for a digit (rad a joint, root first): the pose's curl for the digit by its id, else its role ('index'),
+ * else its kind ('finger', 'thumb', 'toe'), else '*'; a grip pose wrapped round o.radius (the held object's rig file's,
+ * else the pose's); o.bindGrip: the grip is as the digit was modelled (the sculpt holds the rifle). Within its range.
+ */
+export function poseCurl(rig, pose, digitId, o = {}) {
+  // (rig: a rig, normalized here (prepared(rig) keeps that for each frame's call), or with o.raw normalizeDetail's tables)
+  const D = rig?.__norm ?? (o.raw ? rig : normalizeDetail(rig));
+  const d = D.digits?.[digitId];
+  if (!d) return [];
+  const n = d.joints.length;
+  const P = D.poses?.[pose];
+  let c;
+  if (P?.grip && !P.curl?.[digitId] && !P.curl?.[d.role] && !P.curl?.[d.kind]) {
+    if (o.bindGrip) return d.bind.slice();
+    c = gripCurl(o.radius ?? P.radius ?? 0.016, digitLens(d));
+    if (d.kind === 'thumb') c = c.map((x) => x * 0.6);
+  } else c = P?.curl?.[digitId] ?? P?.curl?.[d.role] ?? P?.curl?.[d.kind] ?? P?.curl?.['*'] ?? d.bind;
+  return fitCurl(c, n).map((v, k) => Math.max(d.min[k], Math.min(d.max[k], v)));
+}
+/** A digit's bones' lengths (m: joint to joint, the last to its tip). */
+export function digitLens(d) {
+  const P = [...d.joints.map((j) => j.at), d.tip];
+  return P.slice(1).map((p, i) => len(sub(p, P[i])));
+}
+/** a to b by t (into out). */
+export function blendCurl(a, b, t, out = []) {
+  for (let k = 0; k < b.length; k++) out[k] = (a[k] ?? b[k]) + (b[k] - (a[k] ?? b[k])) * t;
+  out.length = b.length;
+  return out;
+}
+
+/* ---------------------------------------------------------------- muscles that work */
+
+/**
+ * The torque (N·m) a joint holds: parts [{ m (kg), at: [x, y, z] (its centre, the world, y up) }] beyond it under gravity g,
+ * and forces [{ at, F: [x, y, z] (N) }] (FEAT-201's on its contacts, a load in the hand); joint: [x, y, z]. |Σ r × F|.
+ */
+export function jointTorque(joint, parts = [], g = 9.81, forces = []) {
+  let tx = 0, ty = 0, tz = 0;
+  for (const p of parts) {
+    const r = sub(p.at, joint);
+    // (r × (0, −m g, 0))
+    tx += r[2] * p.m * g;
+    tz -= r[0] * p.m * g;
+  }
+  for (const f of forces) {
+    const r = sub(f.at, joint);
+    const c = cross(r, f.F);
+    tx += c[0];
+    ty += c[1];
+    tz += c[2];
+  }
+  return Math.hypot(tx, ty, tz);
+}
+/** How hard a muscle works (0..1): the torque over its most, a little held back (a muscle at rest is soft). */
+export const muscleLoad = (m, torque) => Math.max(0, Math.min(1, (torque / (m?.maxTorque || 50) - 0.04) / 0.96));
+
+/* ---------------------------------------------------------------- the assistant's tools */
+import { loadRigEvents } from './rigEvents.js';
+import { rigFile } from './rigFiles.js';
+
+/** The rig's tables: the one edited (the rig events' store), else its rig file's. */
+function rigTables(T, rig) {
+  const k = String(rig ?? 'human');
+  const own = T?.lib?.[k] ?? loadRigEvents(T?.o?.storage ?? globalThis.localStorage)?.[k];
+  const F = rigFile(k);
+  const fr = F ? Object.values(F.rigs)[0] : null;
+  const pick = (key) => own?.[key] ?? fr?.[key];
+  return { k, own, def: { bones: pick('bones'), digits: pick('digits'), chains: pick('chains'), poses: pick('poses'), muscles: pick('muscles') } };
+}
+/** The assistant's tables (editor/assistantApi.js LIBRARY_TOOLS: the rig events' store). */
+export const RIG_DETAIL_LIBRARY = { editRigDetail: 'rigEvents' };
+export const rigDetailMethods = {
+  getRigDetail({ rig = 'human', rung } = {}) {
+    const { k, def } = rigTables(this, rig);
+    const items = detailItems(def);
+    const at = rung != null ? detailAt(def, rung) : null;
+    return { rig: k, rungs: LOD_RUNGS, items, poses: Object.keys(def.poses ?? {}), ...(at ? { at } : {}) };
+  },
+};
+export const rigDetailPlans = {
+  editRigDetail(a, T) {
+    const k = String(a.rig ?? 'human');
+    T.lib[k] ??= {};
+    const { def } = rigTables({ lib: T.lib, o: T.o }, k);
+    let D = def;
+    let what;
+    if (a.op === 'setLod') {
+      D = setDetailLod(def, a.kind, a.id, a.lod, { whole: a.whole });
+      what = `${a.kind} “${a.id}” runs out to the ${LOD_RUNGS[rungIndex(a.lod)]} rung`;
+    } else if (a.op === 'setPose') {
+      if (!a.pose) throw new Error('setPose: pose (its name) and curl ({ digit | role | kind | "*": [rad a joint] }).');
+      D = clone(def);
+      D.poses ??= {};
+      D.poses[a.pose] = { ...(D.poses[a.pose] ?? {}), ...(a.label ? { label: a.label } : {}), curl: { ...(D.poses[a.pose]?.curl ?? {}), ...(a.curl ?? {}) } };
+      what = `pose “${a.pose}” set`;
+    } else throw new Error('op: setLod (kind, id, lod) or setPose (pose, curl).');
+    T.lib[k] = { ...T.lib[k], bones: D.bones, digits: D.digits, chains: D.chains, poses: D.poses, muscles: D.muscles };
+    return { summary: `Rig “${k}”: ${what}.`, result: { rig: k, items: detailItems(D) } };
+  },
+};
+
+/** The digits' joints in a stable order (their bones' indices after a skeleton's own: operator/rig.js). */
+export function digitJointList(rig) {
+  const D = rig?.__norm ?? normalizeDetail(rig);
+  const out = [];
+  for (const [id, d] of Object.entries(D.digits)) d.joints.forEach((j, k) => out.push({ digit: id, k, name: j.name, at: j.at, r: j.r, parent: k ? d.joints[k - 1].name : d.parent, axis: d.axis }));
+  return out;
+}
+/** A tables' normalized copy kept on it (poseCurl's fast path, each frame). */
+export function prepared(rig) {
+  if (!rig) return null;
+  if (!rig.__norm) Object.defineProperty(rig, '__norm', { value: normalizeDetail(rig), enumerable: false });
+  return rig.__norm;
+}
+export { r4 };

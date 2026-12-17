@@ -1,5 +1,19 @@
 import * as THREE from 'three';
 import { mat } from './materials.js';
+import { fileModel, cachedPieceGeometry } from './fileModels.js';
+
+/**
+ * The drum and the crate are their files (FEAT-200, PLAN3 GZ): the library's example-loose-drum and
+ * example-loose-crate (public/library/objects/), drawn at the thing's size (r its radius or half-width,
+ * half its half-height: those the file was made at, FILE). One geometry each, shared.
+ */
+export const LOOSE_FILES = { drum: { id: 'example-loose-drum', r: 0.29, half: 0.44 }, crate: { id: 'example-loose-crate', r: 0.45, half: 0.45 } };
+const _shared = {};
+/** A loose thing's shape from its file, its middle at 0 (null until the file is in). */
+function looseGeometry(kind) {
+  const F = LOOSE_FILES[kind];
+  return (_shared[kind] ??= fileModel(F.id).then((M) => cachedPieceGeometry(M, null, { at: [0, F.half, 0] })));
+}
 
 /**
  * Loose things a dragon can snatch up and throw (world.loose, ai/dragonAir.js): a steel drum, a
@@ -43,9 +57,13 @@ export class LooseRenderer {
       g.add(m);
       return m;
     };
-    if (o.kind === 'drum') {
-      add(new THREE.CylinderGeometry(o.r, o.r, o.half * 2, 20), this.m.drum);
-      for (const y of [-0.15, 0.15]) add(new THREE.TorusGeometry(o.r, 0.012, 6, 24), this.m.drum, 0, y * o.half * 2, 0, Math.PI / 2);
+    if (LOOSE_FILES[o.kind] && !(o.box && o.kind !== 'drum')) {
+      // (its file's shape, the size of this one; drawn once the file is in)
+      const F = LOOSE_FILES[o.kind];
+      const m = add(new THREE.BufferGeometry(), o.kind === 'drum' ? this.m.drum : this.m.crate);
+      m.scale.set(o.r / F.r, o.half / F.half, o.r / F.r);
+      m.userData.shared = true;
+      looseGeometry(o.kind).then((geo) => (m.geometry = geo));
     } else if (o.kind === 'cylinder') {
       add(new THREE.CylinderGeometry(o.r, o.r, o.half * 1.6, 16), this.m.cylinder, 0, -o.half * 0.2);
       add(new THREE.SphereGeometry(o.r, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.m.cylinder, 0, o.half * 0.6);
@@ -60,8 +78,6 @@ export class LooseRenderer {
       // a flower pot: wider at the rim, a lip
       const pts = [[0.001, -o.half], [o.r * 0.72, -o.half], [o.r * 0.92, o.half * 0.8], [o.r, o.half * 0.82], [o.r, o.half], [o.r * 0.9, o.half], [o.r * 0.82, -o.half * 0.8]].map(([x, y]) => new THREE.Vector2(x, y));
       g.userData.dentable = add(new THREE.LatheGeometry(pts, 20), mat(...(LOOK[o.look] ?? LOOK.ceramic)));
-    } else if (o.kind === 'crate') {
-      add(new THREE.BoxGeometry(o.r * 2, o.half * 2, o.r * 2), this.m.crate);
     } else {
       // the training dummy: a sack body on a post, a head, arms out stiff
       add(new THREE.CylinderGeometry(0.2, 0.17, 0.75, 12), this.m.sack, 0, 0.2);
@@ -91,7 +107,7 @@ export class LooseRenderer {
     for (const [o, g] of this.items)
       if (!seen.has(o)) {
         this.group.remove(g);
-        g.traverse((m) => m.isMesh && m.geometry.dispose());
+        g.traverse((m) => m.isMesh && !m.userData.shared && m.geometry.dispose());
         this.items.delete(o);
       }
   }

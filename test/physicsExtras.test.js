@@ -1,6 +1,6 @@
 // The rigid-body engine in the simulation, further (physics/simPhysics.js): a burst gas cylinder's
-// shell as rigid fragments (sim/vessels.js), the dragon going limp as a ragdoll (physics/
-// dragonRagdoll.js, ai/dragon.js), a chunk's fire burning on in flight (physics/chunkFire.js).
+// shell as rigid fragments (sim/vessels.js), the dragon going limp as a ragdoll (dragon.rig.json
+// ragdoll: physics/ragdoll.js, ai/dragon.js), a chunk's fire burning on in flight (physics/chunkFire.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';

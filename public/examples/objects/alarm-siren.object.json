@@ -20,8 +20,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 6496,
+     "size": 6884,
      "url": "library/objects/example-alarm-siren/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 5232,
+     "url": "library/objects/example-alarm-siren/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 3216,
+     "url": "library/objects/example-alarm-siren/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -78,7 +90,7 @@
      }
     },
     {
-     "name": "object / Siren",
+     "name": "object / Box",
      "color": "#9a1712",
      "material": "steel",
      "tags": [
@@ -96,7 +108,7 @@
      }
     },
     {
-     "name": "object / Siren 2",
+     "name": "object / Beacon",
      "color": "#661010",
      "material": "steel",
      "tags": [
@@ -327,7 +339,46 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.609Z",
+   "rig": {
+    "kind": "pivots",
+    "like": "other",
+    "forward": "+z",
+    "yaw": 0,
+    "scale": 1,
+    "height": 0.4,
+    "length": 0.5,
+    "width": 0.5,
+    "body": [
+     0,
+     2.4,
+     0.07
+    ],
+    "pivots": [
+     {
+      "name": "head",
+      "label": "Head",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       0,
+       2.4,
+       0.07
+      ],
+      "axis": [
+       0,
+       1,
+       0
+      ],
+      "min": -3.141592653589793,
+      "max": 3.141592653589793,
+      "parts": [
+       "Siren"
+      ]
+     }
+    ]
+   },
    "kind": "thing",
    "motion": {
     "model": "rigid",
@@ -384,7 +435,45 @@
        "damping": 0
       }
      }
-    ]
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "other",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 0.4,
+     "length": 0.5,
+     "width": 0.5,
+     "body": [
+      0,
+      2.4,
+      0.07
+     ],
+     "pivots": [
+      {
+       "name": "head",
+       "label": "Head",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0,
+        2.4,
+        0.07
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -3.141592653589793,
+       "max": 3.141592653589793,
+       "parts": [
+        "Siren"
+       ]
+      }
+     ]
+    }
    },
    "physics": {
     "environment": "land",
@@ -432,6 +521,40 @@
      "linkedPart": "Siren"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 34,
+      "vertices": 25,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 10,
+      "vertices": 13,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-pole",

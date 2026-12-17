@@ -11,6 +11,11 @@
  *     rigs: { <id>: { id, label, object (the 📦 library object it rigs), driver (the code that plays it),
  *                    animations: [rig animation], events: [rig event]   (rig/rigEvents.js),
  *                    contacts: { id: contact }, forces: { clip: { length, tracks } }   (FEAT-201: sim/rigForces.js),
+ *                    ragdoll: { mass, parts: { part: { bone, a, b, radius | shape box, half, center, rest, mass,
+ *                               parent, joint: { type, at, axis, cone, twist | lower, upper }, drag } }, limbs, chains,
+ *                               wings }   (FEAT-203: physics/ragdoll.js, what goes limp),
+ *                    bones, digits, chains, poses, muscles: its detail by the level of detail, each item's lod (FEAT-202:
+ *                    rig/rigDetail.js), grip: { radius } on a held object's rig,
  *                    … the driver's own tables: acts, params, parts, joints, boarding, clips, … } } }
  *
  * The built-in files are bundled (imported below, so the page and the tests read the same); a file opened
@@ -256,7 +261,7 @@ export function rigFileOfItem(item) {
   return hit ?? null;
 }
 /** What the editor changes on a rig (the rest is the file's own tables, kept as they are). */
-export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'attach', 'contacts', 'forces'];
+export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'attach', 'contacts', 'forces', 'ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles'];
 /**
  * A rig file with the editor's changes laid over it: edits { rigId: def } (the 🎬 Rig events' or the workbench's
  * store), only the rigs the file has and only RIG_EDIT_KEYS. → a new file (checked).

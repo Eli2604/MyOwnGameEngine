@@ -84,3 +84,87 @@ test('the wind turbine drawn from its file: the tower on the ground, the nacelle
   D2.group.updateMatrixWorld(true);
   assert.ok(Math.abs(new THREE.Vector3().setFromMatrixPosition(D2.nacelle.matrixWorld).y - 24) < 0.05, 'another hub height: scaled to it');
 });
+
+test('the tea cup drawn from its file: its porcelain on its saucer, its tea a flat surface the level moves', async () => {
+  const THREE = await import('three');
+  const { TeaRenderer } = await import('../src/render/tea.js');
+  const T = new TeaRenderer(new THREE.Scene());
+  T.setWorld({ cups: [{ p: [1, 0, 1], color: '#f1ece2', tea: '#7a3d12', m: 0.2 }] });
+  const it = T.items[0];
+  for (let k = 0; k < 50 && !it.g.visible; k++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(it.g.visible, 'drawn once its file is in');
+  const [cup, surf] = it.g.children;
+  assert.ok(cup.geometry.index.count / 3 > 1000, 'the lathe, handle and saucer');
+  surf.geometry.computeBoundingBox();
+  assert.ok(Math.abs(surf.geometry.boundingBox.max.y) < 1e-6 && Math.abs(surf.geometry.boundingBox.min.y) < 1e-6, 'flat at its own level');
+  assert.equal(T.items.length, 1);
+});
+
+test('the loose drum and crate drawn from their files, at each one’s size, their middle at its place; a box crate still its own dentable box', async () => {
+  const THREE = await import('three');
+  const { LooseRenderer } = await import('../src/render/loose.js');
+  const R = new LooseRenderer(new THREE.Group());
+  const at = (o) => ({ rot: [0, 0, 0], ...o });
+  const drum = at({ kind: 'drum', p: [0, 0.44, 0], r: 0.29, half: 0.44 });
+  const big = at({ kind: 'crate', p: [3, 0.9, 0], r: 0.9, half: 0.9 });
+  const lab = at({ kind: 'crate', box: [0.3, 0.3, 0.3], look: 'wood', p: [6, 0.3, 0], r: 0.3, half: 0.3 });
+  R.update({ loose: [drum, big, lab] });
+  for (let k = 0; k < 50 && !R.items.get(big).children[0].geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
+  const box = (o) => new THREE.Box3().setFromObject(R.items.get(o));
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.02, `${a} ≈ ${b}`);
+  near(box(drum).max.y, 0.88);
+  near(box(drum).max.x, 0.302);
+  near(box(big).min.y, 0);
+  near(box(big).max.y, 1.8);
+  near(box(big).max.x, 3.9);
+  assert.ok(R.items.get(lab).userData.dentable, 'the impact lab’s crate dents');
+  R.update({ loose: [] });
+  const again = new LooseRenderer(new THREE.Group());
+  again.update({ loose: [drum] });
+  for (let k = 0; k < 50 && !again.items.get(drum).children[0].geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(again.items.get(drum).children[0].geometry.index.count > 0, 'its shared shape not disposed with the first');
+});
+
+test('the security cameras drawn from their files: at their head pivot, the hood on a hardened one, the dome below its base', async () => {
+  const THREE = await import('three');
+  const { SurveilRenderer } = await import('../src/render/surveil.js');
+  const R = new SurveilRenderer(new THREE.Group(), null);
+  R.setWorld({ cctvs: [{ p: [0, 3, 0], kind: 'box', hardening: 'plain' }, { p: [2, 3, 0], kind: 'box', hardening: 'armoured' }, { p: [4, 3, 0], kind: 'dome', hardening: 'plain' }] });
+  if (!R.built) R.build();
+  for (let k = 0; k < 50 && R.items.some((it) => it.head.children.length < 3); k++) await new Promise((r) => setTimeout(r, 20));
+  const [plain, armoured, dome] = R.items;
+  const box = (it) => new THREE.Box3().setFromObject(it.g);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.005, `${a} ≈ ${b}`);
+  assert.equal(plain.head.children.length, 3, 'body, lens and LED');
+  assert.equal(armoured.head.children.length, 4, 'and its hood');
+  near(box(plain).min.y, 2.945);
+  near(box(plain).min.z, -0.28);
+  near(box(armoured).max.z, 0.09);
+  near(box(dome).min.y, 2.89);
+  near(box(dome).max.y, 3.04);
+  assert.ok(plain.led.geometry.index.count > 0, 'its LED the file’s');
+  R.clear();
+  assert.ok(plain.led.geometry.index.count > 0, 'the shared shapes are not disposed');
+});
+
+test('the flood light’s head and the alarms drawn from their files, where the code drew them', async () => {
+  const THREE = await import('three');
+  const { LampRenderer } = await import('../src/render/lamps.js');
+  const R = new LampRenderer(new THREE.Group(), null);
+  R.setWorld({ lamps: [{ p: [0, 6, 0], dir: [0, -0.5, 0.866], cone: 0.4, range: 20 }], alarms: [{ p: [3, 2.4, 0], face: [0, 0, 1], sound: 'siren' }, { p: [6, 2, 0], face: [1, 0, 0], sound: 'bell' }, { p: [9, 3, 0], face: [0, 0, 1], trigger: 'camera' }] });
+  const all = [...R.items, ...R.alarmItems];
+  const meshes = (it) => { const out = []; it.g.traverse((o) => o.isMesh && o !== it.cone && out.push(o)); return out; };
+  for (let k = 0; k < 50 && all.some((it) => meshes(it).some((m) => !m.geometry.index)); k++) await new Promise((r) => setTimeout(r, 20));
+  const box = (it) => { const b = new THREE.Box3(); it.g.updateMatrixWorld(true); for (const m of meshes(it)) b.union(new THREE.Box3().setFromObject(m, true)); return b; };
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.005, `${a} ≈ ${b}`);
+  const [lamp, siren, bell, cam] = all.map(box);
+  near(lamp.min.y, 5.865), near(lamp.max.y, 6.255), near(lamp.min.z, -0.292), near(lamp.max.z, 0.084);
+  near(siren.min.y, 2.25), near(siren.max.y, 2.67), near(siren.max.z, 0.11);
+  near(bell.min.x, 5.89), near(bell.max.x, 6.24), near(bell.max.y, 2.27);
+  near(cam.min.y, 2.885), near(cam.max.y, 3.115);
+  R.setWorld({ lamps: [], alarms: [] });
+  const again = new LampRenderer(new THREE.Group(), null);
+  again.setWorld({ alarms: [{ p: [0, 2, 0], face: [0, 0, 1], sound: 'siren' }] });
+  for (let k = 0; k < 50 && !again.alarmItems[0].beacon.geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(again.alarmItems[0].beacon.geometry.index.count > 0, 'the shared shapes outlive a world');
+});

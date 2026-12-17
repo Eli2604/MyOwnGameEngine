@@ -21,8 +21,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 14888,
+     "size": 15172,
      "url": "library/objects/example-cctv-dome/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 7616,
+     "url": "library/objects/example-cctv-dome/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 5380,
+     "url": "library/objects/example-cctv-dome/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -43,7 +55,7 @@
    },
    "parts": [
     {
-     "name": "object / Camera",
+     "name": "object / Dome",
      "color": "#15171a",
      "material": "plastic",
      "tags": [
@@ -61,7 +73,7 @@
      }
     },
     {
-     "name": "object / Camera 2",
+     "name": "object / Base",
      "color": "#d8d8d4",
      "material": "plastic",
      "tags": [
@@ -79,7 +91,7 @@
      }
     },
     {
-     "name": "object / Camera 3",
+     "name": "object / LED",
      "color": "#ffb389",
      "material": "plastic",
      "tags": [
@@ -814,7 +826,46 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 8,
+   "savedAt": "2026-12-17T10:46:35.019Z",
+   "rig": {
+    "kind": "pivots",
+    "like": "other",
+    "forward": "+z",
+    "yaw": 0,
+    "scale": 1,
+    "height": 0.2,
+    "length": 0.2,
+    "width": 0.4,
+    "body": [
+     0,
+     0.11,
+     0
+    ],
+    "pivots": [
+     {
+      "name": "head",
+      "label": "Head",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       0,
+       0.11,
+       0
+      ],
+      "axis": [
+       0,
+       1,
+       0
+      ],
+      "min": -3.141592653589793,
+      "max": 3.141592653589793,
+      "parts": [
+       "Camera"
+      ]
+     }
+    ]
+   },
    "kind": "thing",
    "motion": {
     "model": "rigid",
@@ -858,7 +909,45 @@
        "damping": 0
       }
      }
-    ]
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "other",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 0.2,
+     "length": 0.2,
+     "width": 0.4,
+     "body": [
+      0,
+      0.11,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "head",
+       "label": "Head",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0,
+        0.11,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -3.141592653589793,
+       "max": 3.141592653589793,
+       "parts": [
+        "Camera"
+       ]
+      }
+     ]
+    }
    },
    "physics": {
     "environment": "land",
@@ -887,6 +976,40 @@
      "linkedPart": "Camera"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 154,
+      "vertices": 90,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 46,
+      "vertices": 32,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-camera",

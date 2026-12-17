@@ -44,7 +44,10 @@ import {
 } from './rigForcesBench.js';
 import { FORCE_KINDS, CONTACT_SHAPES } from '../sim/rigForces.js';
 import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalizeAttachPoints, ATTACH_BONES, pointLabel } from './attachPoints.js';
+import { ragdollSpec } from '../physics/ragdoll.js';
+import { ragdollSummary } from './ragdollView.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
+import { detailItems, setDetailLod as setDetailLodOf, LOD_RUNGS } from './rigDetail.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -138,6 +141,9 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (changed) this.glow = null;
       o.onView?.(it.view, it);
       o.onEnvironment?.(it.environment, it);
+      if (changed) this.limping = false;
+      // (its ragdoll as edited here, FEAT-203; else its file's)
+      o.onRagdoll?.(this.rigs[this.id]?.ragdoll ?? null);
       this.render();
     },
     toggle() {
@@ -179,7 +185,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const r = F.rig;
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}) });
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles'].filter((k) => r[k]).map((k) => [k, r[k]])) });
       this.saveRig();
       this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
       this.render();
@@ -271,6 +277,121 @@ export function mountRigWorkbenchPanel(o = {}) {
       } catch (e) {
         return this.fail(e.message);
       }
+    },
+    /* ---------- the ragdoll (FEAT-203: its rig file's ragdoll section, edited here) ---------- */
+    /** Its ragdoll section: as edited here (saved with the rig), else its rig file's; null: it cannot go limp. */
+    ragdollSection() {
+      return this.curRig().ragdoll ?? this.fileOf()?.rig?.ragdoll ?? null;
+    },
+    /** The section changed: on the stage at once (its bodies, its cones), saved with the rig (its file on 💾). */
+    putRagdoll(sec, what) {
+      this.rigs[this.id] = { ...this.curRig(), ragdoll: sec };
+      this.saveRig();
+      o.onRagdoll?.(sec);
+      this.limping = false;
+      this.status = `Ragdoll: ${what}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      this.render();
+      return sec;
+    },
+    /** One part changed: its body (shape, radius, half sizes, mass share, drag) or its joint (type, cone, twist, lower, upper). */
+    setRagdollPart(name, patch = {}) {
+      const sec = JSON.parse(JSON.stringify(this.ragdollSection() ?? null));
+      const P = sec?.parts?.[name];
+      if (!P) return this.fail(`No ragdoll part “${name}”.`);
+      for (const [k, v] of Object.entries(patch)) {
+        if (['type', 'cone', 'twist', 'lower', 'upper'].includes(k)) {
+          P.joint ??= { type: 'ball', at: (P.rest ?? [0, 0, 0]).slice() };
+          if (k === 'type' && v === 'hinge') P.joint = { type: 'hinge', at: P.joint.at, axis: P.joint.axis ?? [1, 0, 0], lower: P.joint.lower ?? -1, upper: P.joint.upper ?? 1 };
+          else if (k === 'type') P.joint = { type: 'ball', at: P.joint.at, axis: P.joint.axis ?? [0, 1, 0], cone: P.joint.cone ?? 0.6, twist: P.joint.twist ?? 0.3 };
+          else P.joint[k] = +v;
+        } else if (k === 'parent') {
+          if (v && v !== name) P.parent = v;
+          else delete P.parent;
+        } else if (k === 'shape') {
+          if (v === 'box' && P.shape !== 'box') {
+            const c = P.a && P.b ? P.a.map((x, i) => (x + P.b[i]) / 2) : P.rest ?? [0, 0, 0];
+            Object.assign(P, { shape: 'box', half: [P.radius ?? 0.1, P.radius ?? 0.1, P.radius ?? 0.1], center: c });
+          } else if (v === 'capsule' && P.shape === 'box') {
+            const c = P.center;
+            delete P.shape;
+            Object.assign(P, { a: [c[0], c[1] - P.half[1], c[2]], b: [c[0], c[1] + P.half[1], c[2]], radius: Math.min(P.half[0], P.half[2]) });
+            delete P.half;
+            delete P.center;
+          }
+        } else if (k === 'half') P.half = v;
+        else P[k] = v === '' ? undefined : +v;
+      }
+      return this.putRagdoll(sec, `${name} changed`);
+    },
+    setRagdollMass(kg) {
+      const sec = JSON.parse(JSON.stringify(this.ragdollSection() ?? null));
+      if (!sec) return null;
+      sec.mass = Math.max(0.1, +kg);
+      return this.putRagdoll(sec, `${sec.mass} kg`);
+    },
+    /** Its file's ragdoll again (the edits forgotten). */
+    resetRagdoll() {
+      const { ragdoll, ...rest } = this.curRig();
+      void ragdoll;
+      this.rigs[this.id] = rest;
+      this.saveRig();
+      o.onRagdoll?.(null);
+      this.status = 'Ragdoll: its rig file’s again.';
+      this.render();
+    },
+    /** 🫠 Go limp (on the stage, from its ragdoll) or stand up again. */
+    limp(on = !this.limping) {
+      const r = o.onLimp?.(on) ?? null;
+      this.limping = !!(on && r);
+      this.status = on ? (r ? `Limp: ${r.bodies} bodies on ${r.joints} joints, ${r.kg} kg (its rig file’s ragdoll).` : 'No ragdoll in its rig file: it cannot go limp (add a ragdoll section to it).') : 'Stands up again.';
+      this.render();
+      return r;
+    },
+    ragdollBlock() {
+      const B = el('div', { class: 'wbRow', 'data-id': 'wbRagdoll', style: 'display:grid;gap:4px' });
+      const sec = this.ragdollSection();
+      const goBtn = el('button', { class: this.limping ? 'on' : '', 'data-id': 'wbLimp', title: 'It goes limp: its ragdoll (its rig file’s) falls from the pose it is in', onclick: () => this.limp() }, this.limping ? '↺ Stand up' : '🫠 Go limp');
+      if (!sec) {
+        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Ragdoll'), el('span', { class: 'wbSmall' }, 'none in its rig file: a ragdoll section (per bone: its body, its mass share, its joint) lets it go limp'), goBtn));
+        return B;
+      }
+      let spec, far;
+      try {
+        spec = ragdollSpec(sec);
+        far = ragdollSpec(sec, { lod: 'far' });
+      } catch (e) {
+        B.append(el('p', { class: 'wbOut' }, `Ragdoll: ${e.message}`));
+        return B;
+      }
+      const S = ragdollSummary(spec);
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Ragdoll'),
+        el('span', { class: 'wbSmall', 'data-id': 'wbRagdollSum' }, `${S.bodies} bodies (far off ${far.parts.length}), ${S.joints} joints`),
+        el('input', { type: 'number', step: 1, min: 0.1, value: sec.mass ?? 80, style: 'width:64px', title: 'Its mass at k = 1 (kg; × k³ by its size)', onchange: (e) => this.setRagdollMass(e.target.value) }), el('span', { class: 'wbSmall' }, 'kg'),
+        goBtn,
+        this.curRig().ragdoll ? el('button', { title: 'Its rig file’s ragdoll again', onclick: () => this.resetRagdoll() }, '↺ File’s') : ''));
+      const names = Object.keys(sec.parts);
+      const num = (name, key, v, step, title, w = 50) => el('input', { type: 'number', step, value: v ?? '', style: `width:${w}px`, title, onchange: (e) => this.setRagdollPart(name, { [key]: e.target.value }) });
+      for (const [name, P] of Object.entries(sec.parts)) {
+        const J = P.joint ?? {};
+        const box = P.shape === 'box';
+        B.append(el('div', { class: 'wbRow', 'data-ragpart': name },
+          el('span', { style: 'width:84px', title: `on bone ${P.bone ?? name}` }, name),
+          el('select', { title: 'Its body', onchange: (e) => this.setRagdollPart(name, { shape: e.target.value }) }, ...['capsule', 'box'].map((t) => el('option', { value: t, selected: t === (box ? 'box' : 'capsule') }, t))),
+          ...(box
+            ? [0, 1, 2].map((j) => el('input', { type: 'number', step: 0.01, value: P.half[j], style: 'width:46px', title: `Half size ${'xyz'[j]} (m at k = 1)`, onchange: (e) => this.setRagdollPart(name, { half: P.half.map((v, i) => (i === j ? +e.target.value : v)) }) }))
+            : [num(name, 'radius', P.radius, 0.005, 'Its radius (m at k = 1)')]),
+          num(name, 'mass', P.mass, 0.005, 'Its share of the mass', 54),
+          ...(P.drag !== undefined ? [num(name, 'drag', P.drag, 0.1, 'Its plate’s area against the air (m² at k = 1)', 46)] : []),
+          el('select', { title: 'The part it hangs from', onchange: (e) => this.setRagdollPart(name, { parent: e.target.value }) }, el('option', { value: '', selected: !P.parent }, '(root)'), ...names.filter((n) => n !== name).map((n) => el('option', { value: n, selected: n === P.parent }, n))),
+          ...(P.parent
+            ? [el('select', { title: 'Its joint: ball (a swing cone, a twist) or hinge (an axis, lower and upper)', onchange: (e) => this.setRagdollPart(name, { type: e.target.value }) }, ...['ball', 'hinge'].map((t) => el('option', { value: t, selected: t === (J.type ?? 'ball') }, t))),
+              ...(J.type === 'hinge'
+                ? [num(name, 'lower', J.lower, 0.05, 'Lower limit (rad, from the rest pose)'), num(name, 'upper', J.upper, 0.05, 'Upper limit (rad)')]
+                : [num(name, 'cone', J.cone, 0.05, 'Swing cone (rad)'), num(name, 'twist', J.twist, 0.05, 'Twist limit (rad)')])]
+            : [])));
+      }
+      B.append(el('p', { class: 'wbSmall' }, 'Its bodies and its joints’ cones show in View › Physics parts. Lengths at k = 1 (they scale with its size, the mass by k³); far off (the LOD) each limb is one capsule.'));
+      return B;
     },
     /* ---------- skeleton & IK (FEAT-175; FEAT-176: a rig file's joints) ---------- */
     /** The item's skeleton: the one edited here, else its rig file's joints, else its 📦 entry's pivots. */
@@ -542,6 +663,34 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.status = `View: ${VIEW_PARTS.filter((k) => it.view[k]).join(', ')}.`;
       this.render();
     },
+    /** View › LOD's preview: a rung forced (0 close … 3 crowd) or null (by the camera's distance). */
+    lodForce(r) {
+      this.lodForced = r == null ? null : +r;
+      o.onLodForce?.(this.lodForced);
+      this.status = this.lodForced == null ? 'LOD: by the camera’s distance.' : `LOD: forced to the ${['close', 'near', 'figure', 'crowd'][this.lodForced]} rung.`;
+      this.render();
+    },
+    /* ---------- the level of detail of its bones, digits, chains and muscles (FEAT-202: rig/rigDetail.js) ---------- */
+    /** Its detail tables: the ones edited here, else its rig file's. */
+    detailDef() {
+      const D = this.curRig(), F = this.fileOf()?.rig ?? {};
+      const pick = (k) => D[k] ?? F[k];
+      return { bones: pick('bones'), digits: pick('digits'), chains: pick('chains'), poses: pick('poses'), muscles: pick('muscles') };
+    },
+    /** One item's lod (kind: bone, digit, chain, muscle) and a chain's whole: on the figure at once, saved with the rig. */
+    setDetailLod(kind, id, lod, extra = {}) {
+      try {
+        const R = setDetailLodOf(this.detailDef(), kind, id, lod, extra);
+        this.rigs[this.id] = { ...this.curRig(), bones: R.bones, digits: R.digits, chains: R.chains, poses: R.poses, muscles: R.muscles };
+        this.saveRig();
+        o.onDetail?.(this.detailDef(), this.id);
+        this.status = `${kind} “${id}”: ${lod}${extra.whole ? ` (whole to ${extra.whole})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      } catch (e) {
+        return this.fail(e.message);
+      }
+      this.render();
+      return this.detailDef();
+    },
     // physics
     setEnvironment(patch = {}) {
       const it = this.curItem();
@@ -597,6 +746,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('h3', {}, '🧩 Rig workbench'),
         el('input', { type: 'text', value: this.id, title: 'The rig item', style: 'width:110px', onchange: (e) => this.setId(e.target.value) }),
         el('span', { class: 'wbSmall' }, ENVIRONMENTS[it.environment.environment].label),
+        el('button', { class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: 'It goes limp on the stage: its ragdoll (its rig file’s) falls from the pose it is in (again: it stands up)', onclick: () => this.limp() }, this.limping ? '↺ Stand up' : '🫠 Go limp'),
         el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
       panel.append(head);
       const tabs = el('div', { class: 'wbTabs' });
@@ -752,10 +902,14 @@ export function mountRigWorkbenchPanel(o = {}) {
         for (const k of VIEW_PARTS) {
           B.append(el('label', { class: 'wbRow' },
             el('input', { type: 'checkbox', checked: !!it.view[k], onchange: () => this.toggleView(k) }),
-            el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k[0].toUpperCase() + k.slice(1)),
-            el('span', { class: 'wbSmall' }, { object: 'the item as it is', skeleton: 'only its skeleton (and bones)', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts' }[k])));
+            el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k === 'lod' ? 'LOD' : k[0].toUpperCase() + k.slice(1)),
+            el('span', { class: 'wbSmall' }, { object: 'the item as it is', skeleton: 'only its skeleton (and bones)', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts', forces: 'the forces on it as a clip plays: where, which way, how hard, the pressure on each contact', lod: 'each bone, digit, chain and muscle by its lod; the rung it is at now' }[k])));
         }
-        B.append(el('p', { class: 'wbSmall' }, 'The same five switches for every kind: any mix works.'));
+        // (FEAT-202: the ladder forced to preview a rung: every figure's, while View › LOD is on)
+        const lf = el('select', { 'data-id': 'wbLodForce', title: 'Preview a rung of the level of detail (by distance: as the camera has it)', onchange: (e) => this.lodForce(e.target.value === '' ? null : +e.target.value) },
+          el('option', { value: '', selected: this.lodForced == null }, 'by the camera’s distance'), ...['close', 'near', 'figure', 'crowd'].map((n, k) => el('option', { value: k, selected: this.lodForced === k }, `forced: ${n}`)));
+        B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'LOD preview'), lf));
+        B.append(el('p', { class: 'wbSmall' }, 'The same switches for every kind: any mix works.'));
       } else if (sec === 'hit') {
         const zones = listZones(it.entry);
         this.force = FORCE_KEYS.includes(this.force) ? this.force : 'bullet';
@@ -833,6 +987,25 @@ export function mountRigWorkbenchPanel(o = {}) {
               ...[0, 1, 2].map((j) => el('input', { type: 'number', step: 5, value: p.rot[j], style: 'width:52px', title: `Turn about ${'xyz'[j]} (°)`, onchange: (e) => this.setAttachPoint(k, { rot: p.rot.map((v, i) => (i === j ? +e.target.value : v)) }) }))));
           }
         }
+        // (FEAT-202: the level of detail of each bone, digit, chain and muscle: the furthest rung it runs at)
+        {
+          const DD = this.detailDef();
+          const items = detailItems(DD);
+          for (const b of S.bones) if (!items.some((i) => i.kind === 'bone' && i.id === b.name)) items.push({ kind: 'bone', id: b.name, label: b.label ?? b.name, lod: 'crowd' });
+          if (items.length) {
+            B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Level of detail'), el('span', { class: 'wbSmall' }, 'each item’s lod: the furthest rung it is simulated and drawn at (close, near, figure, crowd); the quality can only lower it. View › LOD shows it.')));
+            const sel = (i, key = 'lod') => el('select', { title: key === 'whole' ? 'Posed as a whole (no joint simulated) out to' : 'Runs out to', 'data-lod': `${i.kind}:${i.id}${key === 'whole' ? ':whole' : ''}`, onchange: (e) => (key === 'whole' ? this.setDetailLod(i.kind, i.id, i.lod, { whole: e.target.value }) : this.setDetailLod(i.kind, i.id, e.target.value)) },
+              ...LOD_RUNGS.map((n) => el('option', { value: n, selected: n === (i[key] ?? 'crowd') }, n)));
+            const order = { chain: 0, digit: 1, muscle: 2, bone: 3 };
+            for (const i of items.sort((a, b) => order[a.kind] - order[b.kind])) {
+              B.append(el('div', { class: 'wbRow', 'data-detail': `${i.kind}:${i.id}` },
+                el('span', { class: 'wbSmall', style: 'width:52px' }, i.kind),
+                el('span', { style: 'width:150px', title: i.id }, i.label || i.id),
+                sel(i), ...(i.kind === 'chain' ? [el('span', { class: 'wbSmall' }, 'whole to'), sel(i, 'whole')] : []),
+                i.kind === 'digit' ? el('span', { class: 'wbSmall' }, `${i.joints.length} joints on ${i.parent}`) : i.kind === 'muscle' ? el('span', { class: 'wbSmall' }, `works ${i.joint}`) : ''));
+            }
+          }
+        }
         void pivotSkeleton;
       } else if (sec === 'physics') {
         const E = it.environment;
@@ -852,6 +1025,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           el('button', { title: 'A blow from above: 2 m/s down', onclick: () => this.push([0, -2, 0]) }, '⬇ Push down'),
           el('button', { class: this.towing ? 'on' : '', title: 'A tow line 6 m off along +x pulls it', onclick: () => this.tow(!this.towing) }, this.towing ? '⛓ Let go' : '⛓ Tow'),
           el('span', { class: 'wbSmall' }, 'a hit (Hit it) pushes it too')));
+        B.append(this.ragdollBlock());
         const st = o.envState?.();
         if (st) B.append(el('p', { class: 'wbOut', 'data-id': 'wbEnvState' }, `On the stage: offset (${st.p.join(', ')}) m, v (${st.v.join(', ')}) m/s, roll ${st.roll}, pitch ${st.pitch}, wind ${st.wind} m/s${st.floats ? ` · floats by Archimedes${st.draft != null ? `, draft ${(+st.draft).toFixed(2)} m` : ''}${st.sunk ? ' · sunk' : ''}` : ''}.`));
       }

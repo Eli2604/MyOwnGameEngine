@@ -1165,5 +1165,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.937Z"
+ "savedAt": "2026-12-17T07:09:53.937Z",
+ "notes": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js)."
 }

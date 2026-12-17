@@ -16,7 +16,47 @@
         { "id": "event-horse-mount", "name": "Mount the horse (F)", "trigger": "press", "when": { "key": "F", "agent": "user" }, "action": { "animation": "anim-horse-mount", "object": "example-horse" }, "enabled": true },
         { "id": "event-horse-ride", "name": "Signal: ride", "trigger": "signal", "when": { "signal": "ride" }, "action": { "animation": "anim-horse-ride", "object": "example-horse" }, "enabled": true },
         { "id": "event-horse-dismount", "name": "Signal: dismount", "trigger": "signal", "when": { "signal": "dismount" }, "action": { "animation": "anim-horse-dismount", "object": "example-horse" }, "enabled": true }
-      ]
+      ],
+      "ragdoll": {
+        "note": "The horse going limp (FEAT-203: physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on the horse, an animal killed): its hindquarters, barrel, neck, head and tail as capsules on ball joints, four legs each an upper part on a ball joint at the shoulder or hip and a lower one on a hinge (the knee folds back, the hock forward). Lengths at k = 1 (a horse 1.6 m at the shoulder: models/animal.js), in its rest frame (hooves at the origin, facing +z); 500 kg at k = 1, by k³.",
+        "mass": 500,
+        "material": "flesh",
+        "root": "barrel",
+        "frictionScale": 2,
+        "parts": {
+          "hindquarters": { "bone": "pelvis", "a": [0, 1.2, -0.78], "b": [0, 1.22, -0.2], "radius": 0.3, "rest": [0, 1.21, -0.45], "mass": 0.22 },
+          "barrel": { "bone": "chest", "a": [0, 1.23, -0.1], "b": [0, 1.27, 0.58], "radius": 0.34, "rest": [0, 1.24, -0.12], "mass": 0.3, "parent": "hindquarters",
+            "joint": { "type": "ball", "at": [0, 1.23, -0.14], "axis": [0, 0, 1], "cone": 0.25, "twist": 0.15 } },
+          "neck": { "a": [0, 1.5, 0.82], "b": [0, 1.78, 1.08], "radius": 0.14, "rest": [0, 1.42, 0.72], "mass": 0.07, "parent": "barrel",
+            "joint": { "type": "ball", "at": [0, 1.42, 0.72], "axis": [0, 0.7, 0.71], "cone": 0.75, "twist": 0.4 } },
+          "head": { "a": [0, 1.86, 1.2], "b": [0, 1.62, 1.62], "radius": 0.11, "rest": [0, 1.86, 1.16], "mass": 0.04, "parent": "neck",
+            "joint": { "type": "ball", "at": [0, 1.86, 1.16], "axis": [0, -0.5, 0.87], "cone": 0.6, "twist": 0.4 } },
+          "tail": { "a": [0, 1.28, -1.02], "b": [0, 0.92, -1.15], "radius": 0.06, "rest": [0, 1.34, -0.96], "mass": 0.01, "parent": "hindquarters",
+            "joint": { "type": "ball", "at": [0, 1.34, -0.96], "axis": [0, -0.94, -0.34], "cone": 0.9, "twist": 0.3 } },
+          "foreLUp": { "a": [0.2, 1.0, 0.6], "b": [0.2, 0.62, 0.62], "radius": 0.09, "rest": [0.2, 1.1, 0.6], "mass": 0.045, "parent": "barrel",
+            "joint": { "type": "ball", "at": [0.2, 1.1, 0.6], "axis": [0, -1, 0], "cone": 0.8, "twist": 0.3 } },
+          "foreLLo": { "a": [0.2, 0.5, 0.62], "b": [0.2, 0.08, 0.6], "radius": 0.055, "rest": [0.2, 0.56, 0.62], "mass": 0.025, "parent": "foreLUp",
+            "joint": { "type": "hinge", "at": [0.2, 0.56, 0.62], "axis": [1, 0, 0], "lower": -0.05, "upper": 1.9 } },
+          "foreRUp": { "a": [-0.2, 1.0, 0.6], "b": [-0.2, 0.62, 0.62], "radius": 0.09, "rest": [-0.2, 1.1, 0.6], "mass": 0.045, "parent": "barrel",
+            "joint": { "type": "ball", "at": [-0.2, 1.1, 0.6], "axis": [0, -1, 0], "cone": 0.8, "twist": 0.3 } },
+          "foreRLo": { "a": [-0.2, 0.5, 0.62], "b": [-0.2, 0.08, 0.6], "radius": 0.055, "rest": [-0.2, 0.56, 0.62], "mass": 0.025, "parent": "foreRUp",
+            "joint": { "type": "hinge", "at": [-0.2, 0.56, 0.62], "axis": [1, 0, 0], "lower": -0.05, "upper": 1.9 } },
+          "hindLUp": { "a": [0.2, 1.05, -0.64], "b": [0.2, 0.64, -0.72], "radius": 0.11, "rest": [0.2, 1.15, -0.62], "mass": 0.055, "parent": "hindquarters",
+            "joint": { "type": "ball", "at": [0.2, 1.15, -0.62], "axis": [0, -1, 0], "cone": 0.8, "twist": 0.3 } },
+          "hindLLo": { "a": [0.2, 0.52, -0.72], "b": [0.2, 0.08, -0.68], "radius": 0.06, "rest": [0.2, 0.58, -0.72], "mass": 0.03, "parent": "hindLUp",
+            "joint": { "type": "hinge", "at": [0.2, 0.58, -0.72], "axis": [1, 0, 0], "lower": -1.9, "upper": 0.05 } },
+          "hindRUp": { "a": [-0.2, 1.05, -0.64], "b": [-0.2, 0.64, -0.72], "radius": 0.11, "rest": [-0.2, 1.15, -0.62], "mass": 0.055, "parent": "hindquarters",
+            "joint": { "type": "ball", "at": [-0.2, 1.15, -0.62], "axis": [0, -1, 0], "cone": 0.8, "twist": 0.3 } },
+          "hindRLo": { "a": [-0.2, 0.52, -0.72], "b": [-0.2, 0.08, -0.68], "radius": 0.06, "rest": [-0.2, 0.58, -0.72], "mass": 0.03, "parent": "hindRUp",
+            "joint": { "type": "hinge", "at": [-0.2, 0.58, -0.72], "axis": [1, 0, 0], "lower": -1.9, "upper": 0.05 } }
+        },
+        "limbs": {
+          "foreL": { "upper": "foreLUp", "lower": "foreLLo", "root": [0.2, 1.1, 0.6], "knee": [0.2, 0.56, 0.62], "end": [0.2, 0.05, 0.6] },
+          "foreR": { "upper": "foreRUp", "lower": "foreRLo", "root": [-0.2, 1.1, 0.6], "knee": [-0.2, 0.56, 0.62], "end": [-0.2, 0.05, 0.6] },
+          "hindL": { "upper": "hindLUp", "lower": "hindLLo", "root": [0.2, 1.15, -0.62], "knee": [0.2, 0.58, -0.72], "end": [0.2, 0.05, -0.68] },
+          "hindR": { "upper": "hindRUp", "lower": "hindRLo", "root": [-0.2, 1.15, -0.62], "knee": [-0.2, 0.58, -0.72], "end": [-0.2, 0.05, -0.68] }
+        }
+      }
     }
   }
 }

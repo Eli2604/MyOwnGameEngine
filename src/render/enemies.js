@@ -28,6 +28,7 @@ import { FlashlightPool } from './flashlights.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
 import { zonePhysics } from '../sim/timeZones.js';
 import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
+import { RAGDOLLS_FROM_FILES } from '../physics/ragdoll.js';
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
 import { showHeld } from './closeCombat.js';
@@ -1393,7 +1394,8 @@ export class EnemyRenderer {
       f.ragBodyOf = e.body;
       applyBones(f, simBones(e.body.bones), Math.min(1, f.bodyT / 0.1));
     } else if (RAGDOLLS.on && (e.dead || e.ejected || e.limp) && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
-      f.ragdoll ??= new FigureRagdoll(f, this.ragWorld, { velocity: e.knock?.v ?? e.limp?.v ?? null });
+      // (by the LOD, FEAT-203: far off his arms and legs one capsule each, human.rig.json ragdoll lod 'far')
+      f.ragdoll ??= new FigureRagdoll(f, this.ragWorld, { velocity: e.knock?.v ?? e.limp?.v ?? null, lod: lod.cam && Math.hypot(e.p[0] - lod.cam[0], e.p[1] - lod.cam[1], e.p[2] - lod.cam[2]) > RAGDOLLS_FROM_FILES.farLod ? 'far' : 'near' });
       f.ragdoll.apply(dt);
       // a body the sim throws (out through a windscreen, a hip throw: ai/thrown.js) is where the sim
       // has it: the ragdoll gives the limbs, not the place (on the drawn world's voxels, held by the

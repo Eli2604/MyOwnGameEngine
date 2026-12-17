@@ -3,7 +3,6 @@
  "version": 1,
  "kind": "object",
  "categories": [
-  "Designed",
   "Kit (gear, garments, helmets, weapons)",
   "From the intro movie (rigged)",
   "From the code: creatures",
@@ -12,63 +11,12 @@
   "From the code: nature",
   "From the code: props",
   "From the code: ship and port",
-  "Scans (CC0, Poly Haven)"
+  "Scans (CC0, Poly Haven)",
+  "Animals",
+  "Designed",
+  "Imported files"
  ],
  "items": [
-  {
-   "id": "wooden-crate",
-   "title": "Wooden crate",
-   "category": "Designed",
-   "thumbnail": "objects/wooden-crate.svg",
-   "file": "objects/wooden-crate.object.json",
-   "summary": "A box of pine boards, 60 cm a side: it burns, it splinters.",
-   "bytes": 1943
-  },
-  {
-   "id": "steel-drum",
-   "title": "Steel drum",
-   "category": "Designed",
-   "thumbnail": "objects/steel-drum.svg",
-   "file": "objects/steel-drum.object.json",
-   "summary": "A 200-litre steel drum, painted blue.",
-   "bytes": 5289
-  },
-  {
-   "id": "traffic-cone",
-   "title": "Traffic cone",
-   "category": "Designed",
-   "thumbnail": "objects/traffic-cone.svg",
-   "file": "objects/traffic-cone.object.json",
-   "summary": "An orange road cone, 70 cm tall.",
-   "bytes": 5337
-  },
-  {
-   "id": "rubber-ball",
-   "title": "Rubber ball",
-   "category": "Designed",
-   "thumbnail": "objects/rubber-ball.svg",
-   "file": "objects/rubber-ball.object.json",
-   "summary": "A red rubber ball, 22 cm across: it bounces.",
-   "bytes": 35886
-  },
-  {
-   "id": "clay-pot",
-   "title": "Clay pot",
-   "category": "Designed",
-   "thumbnail": "objects/clay-pot.svg",
-   "file": "objects/clay-pot.object.json",
-   "summary": "A pot cut from a cylinder: a smaller one taken out of it (a boolean subtract).",
-   "bytes": 14111
-  },
-  {
-   "id": "door",
-   "title": "Door",
-   "category": "Designed",
-   "thumbnail": "objects/door.svg",
-   "file": "objects/door.object.json",
-   "summary": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it…",
-   "bytes": 4250
-  },
   {
    "id": "short-sword",
    "title": "Short sword",
@@ -698,87 +646,6 @@
    "file": "objects/earrings.object.json",
    "summary": "A pair of gold hoops, one at each lobe (the origin between the ears).",
    "bytes": 7106
-  },
-  {
-   "id": "street-lamp",
-   "title": "Street lamp",
-   "category": "Designed",
-   "thumbnail": "objects/street-lamp.svg",
-   "file": "objects/street-lamp.object.json",
-   "summary": "A street lamp with a lamp piece that is a light: Post, Hood and Light. Its rig (rig/pieceLights.js lightRigDef): the Light can switch on/off, pulse, flicker, change colour and warm glow, and piece…",
-   "bytes": 5784
-  },
-  {
-   "id": "traffic-light",
-   "title": "Traffic light",
-   "category": "Designed",
-   "thumbnail": "objects/traffic-light.svg",
-   "file": "objects/traffic-light.object.json",
-   "summary": "A traffic light whose three lamps are light pieces: Pole, Housing, Red Light, Amber Light, Green Light. Light clips (rig/pieceLights.js): pulse, redAlert, colourCycle, beacon, switchOn/off, dim;…",
-   "bytes": 7967
-  },
-  {
-   "id": "castle-gate",
-   "title": "Castle gate",
-   "category": "Designed",
-   "thumbnail": "objects/castle-gate.svg",
-   "file": "objects/castle-gate.object.json",
-   "summary": "A large castle gate of two wooden leaves and a handle, plus a wooden beam. Its rig (rig/doors.js castleGate): 2 agents push it; they can put the beam across (holding it shut) and take it off;…",
-   "bytes": 6780
-  },
-  {
-   "id": "castle-drawbridge",
-   "title": "Castle drawbridge",
-   "category": "Designed",
-   "thumbnail": "objects/castle-drawbridge.svg",
-   "file": "objects/castle-drawbridge.object.json",
-   "summary": "A wooden drawbridge deck on chains with pulleys and a winch. Its rig (rig/doors.js drawbridge): the winch turns, the chains and pulleys move, the deck lowers; pieces Deck, Chain L, Chain R, Pulley,…",
-   "bytes": 9042
-  },
-  {
-   "id": "castle-iron-fence-portcullis",
-   "title": "Castle iron fence (portcullis)",
-   "category": "Designed",
-   "thumbnail": "objects/castle-iron-fence-portcullis.svg",
-   "file": "objects/castle-iron-fence-portcullis.object.json",
-   "summary": "A lowering iron fence on chains, with a winch and pulley. Its rig (rig/doors.js portcullis): the winch turns, the chains move, the fence rises and falls; pieces Fence, Chain L, Chain R, Winch, Pulley.",
-   "bytes": 8626
-  },
-  {
-   "id": "modern-glass-door",
-   "title": "Modern glass door",
-   "category": "Designed",
-   "thumbnail": "objects/modern-glass-door.svg",
-   "file": "objects/modern-glass-door.object.json",
-   "summary": "A modern glass door in a frame: glass leaf on hinges, a handle and a keylock. Its rig (rig/doors.js glassDoor): locked, it needs brass-key; unlock, then the handle turns and the leaf swings on its…",
-   "bytes": 7020
-  },
-  {
-   "id": "sliding-building-door",
-   "title": "Sliding building door",
-   "category": "Designed",
-   "thumbnail": "objects/sliding-building-door.svg",
-   "file": "objects/sliding-building-door.object.json",
-   "summary": "A building door with two sliding panels in a frame. Its rig (rig/doors.js slidingDoor): the panels slide sideways on E or when someone walks up; pieces Frame, Panel L, Panel R, Handle.",
-   "bytes": 6421
-  },
-  {
-   "id": "health-crate",
-   "title": "Health crate",
-   "category": "Designed",
-   "thumbnail": "objects/health-crate.svg",
-   "file": "objects/health-crate.object.json",
-   "summary": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and…",
-   "bytes": 4285
-  },
-  {
-   "id": "power-cell",
-   "title": "Power cell",
-   "category": "Designed",
-   "thumbnail": "objects/power-cell.svg",
-   "file": "objects/power-cell.object.json",
-   "summary": "A power upgrade pickup: pieces Cell and Cap. Its rig event (public/examples/rigs/power-up.rig.json): on E the agent uses it, the cell disappears and its power goes up by 15 (capped by maxPower).",
-   "bytes": 7571
   },
   {
    "id": "kraken",
@@ -1942,24 +1809,6 @@
    "bytes": 18444
   },
   {
-   "id": "alarm-siren",
-   "title": "Alarm (siren)",
-   "category": "From the code: props",
-   "thumbnail": "objects/alarm-siren.svg",
-   "file": "objects/alarm-siren.object.json",
-   "summary": "An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon.",
-   "bytes": 8051
-  },
-  {
-   "id": "alarm-bell",
-   "title": "Alarm (bell)",
-   "category": "From the code: props",
-   "thumbnail": "objects/alarm-bell.svg",
-   "file": "objects/alarm-bell.object.json",
-   "summary": "An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).",
-   "bytes": 15501
-  },
-  {
    "id": "gas-burner",
    "title": "Gas burner",
    "category": "From the code: props",
@@ -1976,15 +1825,6 @@
    "file": "objects/candle.object.json",
    "summary": "A candle (models/candle.js) as the world draws it (render/torches.js buildCandle): its wax and wick; its flame is the fire’s.",
    "bytes": 10215
-  },
-  {
-   "id": "tea-cup",
-   "title": "Tea cup",
-   "category": "From the code: props",
-   "thumbnail": "objects/tea-cup.svg",
-   "file": "objects/tea-cup.object.json",
-   "summary": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).",
-   "bytes": 15018
   },
   {
    "id": "metal-bar-on-bricks",
@@ -2068,24 +1908,6 @@
    "bytes": 14773
   },
   {
-   "id": "flood-light-pole",
-   "title": "Flood light (pole)",
-   "category": "From the code: props",
-   "thumbnail": "objects/flood-light-pole.svg",
-   "file": "objects/flood-light-pole.object.json",
-   "summary": "A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head.",
-   "bytes": 7203
-  },
-  {
-   "id": "flood-light-wall-bracket",
-   "title": "Flood light (wall bracket)",
-   "category": "From the code: props",
-   "thumbnail": "objects/flood-light-wall-bracket.svg",
-   "file": "objects/flood-light-wall-bracket.object.json",
-   "summary": "A flood light on a wall bracket (models/floodLight.js, wall) as the world draws it (render/lamps.js).",
-   "bytes": 7082
-  },
-  {
    "id": "film-camera",
    "title": "Film camera",
    "category": "From the code: props",
@@ -2093,24 +1915,6 @@
    "file": "objects/film-camera.object.json",
    "summary": "The film camera of models/camera.js as the editor draws it (cinema/cameraGizmo.js: body, lens and its film magazine’s two reels), on a tripod; its head on a pan pivot.",
    "bytes": 13088
-  },
-  {
-   "id": "security-camera",
-   "title": "Security camera",
-   "category": "From the code: props",
-   "thumbnail": "objects/security-camera.svg",
-   "file": "objects/security-camera.object.json",
-   "summary": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).",
-   "bytes": 6711
-  },
-  {
-   "id": "security-camera-dome",
-   "title": "Security camera (dome)",
-   "category": "From the code: props",
-   "thumbnail": "objects/security-camera-dome.svg",
-   "file": "objects/security-camera-dome.object.json",
-   "summary": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js).",
-   "bytes": 14229
   },
   {
    "id": "side-table",
@@ -2183,24 +1987,6 @@
    "file": "objects/wood-pile-fire.object.json",
    "summary": "The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.",
    "bytes": 23932
-  },
-  {
-   "id": "steel-drum-loose",
-   "title": "Steel drum (loose)",
-   "category": "From the code: props",
-   "thumbnail": "objects/steel-drum-loose.svg",
-   "file": "objects/steel-drum-loose.object.json",
-   "summary": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.",
-   "bytes": 14158
-  },
-  {
-   "id": "crate-loose",
-   "title": "Crate (loose)",
-   "category": "From the code: props",
-   "thumbnail": "objects/crate-loose.svg",
-   "file": "objects/crate-loose.object.json",
-   "summary": "A loose crate as the world draws it (models/looseProps.js crate, render/loose.js).",
-   "bytes": 3227
   },
   {
    "id": "solar-panel-row",
@@ -2606,6 +2392,276 @@
    "file": "objects/brass-candlestick-scan.object.json",
    "summary": "CC0 (public domain) scan by Tina, Poly Haven: https://polyhaven.com/a/brass_candleholders (its node brass_candleholder_01); the 1k glTF packed as one .glb, as is.",
    "bytes": 6664
+  },
+  {
+   "id": "camel",
+   "title": "Camel",
+   "category": "Animals",
+   "thumbnail": "objects/camel.svg",
+   "file": "objects/camel.object.json",
+   "summary": "3.21 × 2.10 × 0.79 m · animal, camel",
+   "bytes": 38178
+  },
+  {
+   "id": "alarm-bell",
+   "title": "Alarm (bell)",
+   "category": "From the code: props",
+   "thumbnail": "objects/alarm-bell.svg",
+   "file": "objects/alarm-bell.object.json",
+   "summary": "An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).",
+   "bytes": 17598
+  },
+  {
+   "id": "alarm-siren",
+   "title": "Alarm (siren)",
+   "category": "From the code: props",
+   "thumbnail": "objects/alarm-siren.svg",
+   "file": "objects/alarm-siren.object.json",
+   "summary": "An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon.",
+   "bytes": 10114
+  },
+  {
+   "id": "rubber-ball",
+   "title": "Rubber ball",
+   "category": "Designed",
+   "thumbnail": "objects/rubber-ball.svg",
+   "file": "objects/rubber-ball.object.json",
+   "summary": "A red rubber ball, 22 cm across: it bounces.",
+   "bytes": 36780
+  },
+  {
+   "id": "steel-drum",
+   "title": "Steel drum",
+   "category": "Designed",
+   "thumbnail": "objects/steel-drum.svg",
+   "file": "objects/steel-drum.object.json",
+   "summary": "A 200-litre steel drum, painted blue.",
+   "bytes": 6186
+  },
+  {
+   "id": "castle-gate",
+   "title": "Castle gate",
+   "category": "Designed",
+   "thumbnail": "objects/castle-gate.svg",
+   "file": "objects/castle-gate.object.json",
+   "summary": "A large castle gate of two wooden leaves and a handle, plus a wooden beam. Its rig (rig/doors.js castleGate): 2 agents push it; they can put the beam across (holding it shut) and take it off;…",
+   "bytes": 7683
+  },
+  {
+   "id": "security-camera",
+   "title": "Security camera",
+   "category": "From the code: props",
+   "thumbnail": "objects/security-camera.svg",
+   "file": "objects/security-camera.object.json",
+   "summary": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).",
+   "bytes": 9584
+  },
+  {
+   "id": "security-camera-dome",
+   "title": "Security camera (dome)",
+   "category": "From the code: props",
+   "thumbnail": "objects/security-camera-dome.svg",
+   "file": "objects/security-camera-dome.object.json",
+   "summary": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js).",
+   "bytes": 16275
+  },
+  {
+   "id": "traffic-cone",
+   "title": "Traffic cone",
+   "category": "Designed",
+   "thumbnail": "objects/traffic-cone.svg",
+   "file": "objects/traffic-cone.object.json",
+   "summary": "An orange road cone, 70 cm tall.",
+   "bytes": 6230
+  },
+  {
+   "id": "wooden-crate",
+   "title": "Wooden crate",
+   "category": "Designed",
+   "thumbnail": "objects/wooden-crate.svg",
+   "file": "objects/wooden-crate.object.json",
+   "summary": "A box of pine boards, 60 cm a side: it burns, it splinters.",
+   "bytes": 2837
+  },
+  {
+   "id": "door",
+   "title": "Door",
+   "category": "Designed",
+   "thumbnail": "objects/door.svg",
+   "file": "objects/door.object.json",
+   "summary": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it…",
+   "bytes": 5140
+  },
+  {
+   "id": "castle-drawbridge",
+   "title": "Castle drawbridge",
+   "category": "Designed",
+   "thumbnail": "objects/castle-drawbridge.svg",
+   "file": "objects/castle-drawbridge.object.json",
+   "summary": "A wooden drawbridge deck on chains with pulleys and a winch. Its rig (rig/doors.js drawbridge): the winch turns, the chains and pulleys move, the deck lowers; pieces Deck, Chain L, Chain R, Pulley,…",
+   "bytes": 9949
+  },
+  {
+   "id": "flood-light-pole",
+   "title": "Flood light (pole)",
+   "category": "From the code: props",
+   "thumbnail": "objects/flood-light-pole.svg",
+   "file": "objects/flood-light-pole.object.json",
+   "summary": "A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head.",
+   "bytes": 9350
+  },
+  {
+   "id": "flood-light-wall-bracket",
+   "title": "Flood light (wall bracket)",
+   "category": "From the code: props",
+   "thumbnail": "objects/flood-light-wall-bracket.svg",
+   "file": "objects/flood-light-wall-bracket.object.json",
+   "summary": "A flood light on a wall bracket (models/floodLight.js, wall) as the world draws it (render/lamps.js).",
+   "bytes": 8925
+  },
+  {
+   "id": "modern-glass-door",
+   "title": "Modern glass door",
+   "category": "Designed",
+   "thumbnail": "objects/modern-glass-door.svg",
+   "file": "objects/modern-glass-door.object.json",
+   "summary": "A modern glass door in a frame: glass leaf on hinges, a handle and a keylock. Its rig (rig/doors.js glassDoor): locked, it needs brass-key; unlock, then the handle turns and the leaf swings on its…",
+   "bytes": 7926
+  },
+  {
+   "id": "health-crate",
+   "title": "Health crate",
+   "category": "Designed",
+   "thumbnail": "objects/health-crate.svg",
+   "file": "objects/health-crate.object.json",
+   "summary": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and…",
+   "bytes": 5193
+  },
+  {
+   "id": "crate-loose",
+   "title": "Crate (loose)",
+   "category": "From the code: props",
+   "thumbnail": "objects/crate-loose.svg",
+   "file": "objects/crate-loose.object.json",
+   "summary": "A loose crate as the world draws it (models/looseProps.js crate, render/loose.js).",
+   "bytes": 4129
+  },
+  {
+   "id": "steel-drum-loose",
+   "title": "Steel drum (loose)",
+   "category": "From the code: props",
+   "thumbnail": "objects/steel-drum-loose.svg",
+   "file": "objects/steel-drum-loose.object.json",
+   "summary": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.",
+   "bytes": 15065
+  },
+  {
+   "id": "castle-iron-fence-portcullis",
+   "title": "Castle iron fence (portcullis)",
+   "category": "Designed",
+   "thumbnail": "objects/castle-iron-fence-portcullis.svg",
+   "file": "objects/castle-iron-fence-portcullis.object.json",
+   "summary": "A lowering iron fence on chains, with a winch and pulley. Its rig (rig/doors.js portcullis): the winch turns, the chains move, the fence rises and falls; pieces Fence, Chain L, Chain R, Winch, Pulley.",
+   "bytes": 9533
+  },
+  {
+   "id": "clay-pot",
+   "title": "Clay pot",
+   "category": "Designed",
+   "thumbnail": "objects/clay-pot.svg",
+   "file": "objects/clay-pot.object.json",
+   "summary": "A pot cut from a cylinder: a smaller one taken out of it (a boolean subtract).",
+   "bytes": 15005
+  },
+  {
+   "id": "power-cell",
+   "title": "Power cell",
+   "category": "Designed",
+   "thumbnail": "objects/power-cell.svg",
+   "file": "objects/power-cell.object.json",
+   "summary": "A power upgrade pickup: pieces Cell and Cap. Its rig event (public/examples/rigs/power-up.rig.json): on E the agent uses it, the cell disappears and its power goes up by 15 (capped by maxPower).",
+   "bytes": 8476
+  },
+  {
+   "id": "radio-mast",
+   "title": "Radio mast",
+   "category": "From the code: props",
+   "thumbnail": "objects/radio-mast.svg",
+   "file": "objects/radio-mast.object.json",
+   "summary": "The drone camp’s radio mast (render/campPower.js CampDrawing): a lattice to 9 m on its concrete base, whips and its beacon.",
+   "bytes": 7965
+  },
+  {
+   "id": "sliding-building-door",
+   "title": "Sliding building door",
+   "category": "Designed",
+   "thumbnail": "objects/sliding-building-door.svg",
+   "file": "objects/sliding-building-door.object.json",
+   "summary": "A building door with two sliding panels in a frame. Its rig (rig/doors.js slidingDoor): the panels slide sideways on E or when someone walks up; pieces Frame, Panel L, Panel R, Handle.",
+   "bytes": 7330
+  },
+  {
+   "id": "straddle-carrier",
+   "title": "Straddle carrier",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/straddle-carrier.svg",
+   "file": "objects/straddle-carrier.object.json",
+   "summary": "The terminal’s straddle carrier (models/port.js straddleCarrier) baked as an object: its frame, cab, spreader and the box it carries; the spreader (its hoist ropes and the box with it) slides up…",
+   "bytes": 19875
+  },
+  {
+   "id": "street-lamp",
+   "title": "Street lamp",
+   "category": "Designed",
+   "thumbnail": "objects/street-lamp.svg",
+   "file": "objects/street-lamp.object.json",
+   "summary": "A street lamp with a lamp piece that is a light: Post, Hood and Light. Its rig (rig/pieceLights.js lightRigDef): the Light can switch on/off, pulse, flicker, change colour and warm glow, and piece…",
+   "bytes": 6653
+  },
+  {
+   "id": "ship-to-shore-gantry-crane",
+   "title": "Ship-to-shore gantry crane",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/ship-to-shore-gantry-crane.svg",
+   "file": "objects/ship-to-shore-gantry-crane.object.json",
+   "summary": "The terminal’s ship-to-shore gantry crane (models/port.js stsCrane, as render/terminal.js draws it): portal, its boom raised on a pivot at the seaward legs, the trolley and spreader as pieces.",
+   "bytes": 21129
+  },
+  {
+   "id": "tea-cup",
+   "title": "Tea cup",
+   "category": "From the code: props",
+   "thumbnail": "objects/tea-cup.svg",
+   "file": "objects/tea-cup.object.json",
+   "summary": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).",
+   "bytes": 15920
+  },
+  {
+   "id": "traffic-light",
+   "title": "Traffic light",
+   "category": "Designed",
+   "thumbnail": "objects/traffic-light.svg",
+   "file": "objects/traffic-light.object.json",
+   "summary": "A traffic light whose three lamps are light pieces: Pole, Housing, Red Light, Amber Light, Green Light. Light clips (rig/pieceLights.js): pulse, redAlert, colourCycle, beacon, switchOn/off, dim;…",
+   "bytes": 8880
+  },
+  {
+   "id": "wind-turbine",
+   "title": "Wind turbine",
+   "category": "From the code: props",
+   "thumbnail": "objects/wind-turbine.svg",
+   "file": "objects/wind-turbine.object.json",
+   "summary": "The camp island’s wind turbine (models/windTurbine.js) as the world draws it (render/campPower.js TurbineDrawing): tower, nacelle on its yaw pivot, the rotor’s three blades on theirs.",
+   "bytes": 15889
+  },
+  {
+   "id": "palm-tree",
+   "title": "Palm tree",
+   "category": "Imported files",
+   "thumbnail": "objects/palm-tree.svg",
+   "file": "objects/palm-tree.object.json",
+   "summary": "0.96 × 0.93 × 1.00 m",
+   "bytes": 16266
   }
  ]
 }
