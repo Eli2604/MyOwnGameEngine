@@ -210,6 +210,12 @@ export function placeFacts(z) {
   };
 }
 
+/** The Rig's object the page's address asks for (rig/stage.js reads ?obj=, ?dragon, ?phoenix, ?tab=dragon|phoenix|heli), or null. */
+function urlRigKind() {
+  const q = new URLSearchParams(location.search);
+  return q.get('obj') || (q.get('dragon') || q.get('tab') === 'dragon' ? 'dragon' : q.get('phoenix') || q.get('tab') === 'phoenix' ? 'phoenix' : q.get('tab') === 'heli' ? 'helicopter' : null);
+}
+
 export class Editor {
   constructor(ctx) {
     this.ctx = ctx;
@@ -512,8 +518,10 @@ export class Editor {
     this.showStages();
     if (STAGE_MODES.includes(m)) {
       this.stageRoot.querySelectorAll(':scope > div').forEach((d) => (d.hidden = d.dataset.stage !== m));
-      // (nothing to show: the rig keeps what it had; the first time, the Rig's selection kept in this browser)
-      const target = m === 'rig' ? what ?? this.rigTarget() ?? (this.rigShown ? null : { kind: this.rigKind }) : m === 'groups' || m === 'objects' ? what ?? null : null;
+      // (nothing to show: the rig keeps what it had; the first time, what the page's address asks for (?obj=helicopter,
+      // ?dragon, ?phoenix: rig/stage.js opens it), else the Rig's selection kept in this browser)
+      const asked = m === 'rig' && !this.rigShown && !what ? urlRigKind() : null;
+      const target = m === 'rig' ? what ?? (asked ? null : this.rigTarget()) ?? (this.rigShown || asked ? null : { kind: this.rigKind }) : m === 'groups' || m === 'objects' ? what ?? null : null;
       if (m === 'rig') this.rigShown = true;
       const st = await this.stage(m);
       if (this.mode !== m) return;

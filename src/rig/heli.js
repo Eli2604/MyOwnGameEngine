@@ -23,6 +23,8 @@ import { matUnique } from '../render/materials.js';
 export class HeliRig {
   constructor({ scene, camera, controls, renderer, toast = () => {}, $ = (id) => document.getElementById(id), qs = new URLSearchParams() }) {
     Object.assign(this, { scene, camera, controls, renderer, toast, $ });
+    // (the page's checks drive it: its stage, its camera; tests and shots)
+    globalThis.__rigHeli = this;
     this.active = false;
     this.speed = 1;
     this.showZones = false;
