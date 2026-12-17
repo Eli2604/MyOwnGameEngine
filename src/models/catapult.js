@@ -58,6 +58,9 @@ export default {
       // the bolt pile behind it, the brazier beside it
       { shape: 'box', min: [-0.7, 0, -L - 3.2], max: [0.7, 0.35, -L - 2.4], material: 'oak', color: [0.5, 0.36, 0.22], density: 0.4 },
     ];
+    // (drawn from its file, 📦 vehicles/siege/catapult-frame, render/catapult.js: its voxels hidden under it, simulated still;
+    // where they burn or are blown away the file gives way to them. The pile drawn as bolts, render/catapult.js)
+    for (const q of prims) q.hidden = true;
     // the crew: two at the windlass, the loader at the pile, the torch at the brazier, the commander
     // to the side, the release man by the arm
     const crew = p.crew

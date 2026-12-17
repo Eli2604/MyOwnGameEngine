@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { F_HIDDEN } from '../sim/world.js';
-import { buildRowBoatMesh } from './rowBoatMesh.js';
+import { buildRowBoatMesh, boatFittingsReady } from './rowBoatMesh.js';
 import { toWorld } from '../sim/buoyancy.js';
 import { bodyStats, clearFlag } from '../sim/movingBody.js';
 import { BoatCrewRenderer } from './boatCrew.js';
@@ -122,6 +122,11 @@ export class FloatRenderer {
     }
     pos.needsUpdate = true;
     line.visible = true;
+  }
+
+  /** Its boats' fittings drawn from their files once those are in (FEAT-200: render/rowBoatMesh.js). */
+  filesReady() {
+    return !this.items.length || boatFittingsReady();
   }
 
   update(dt, camera = null) {

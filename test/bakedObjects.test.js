@@ -64,7 +64,8 @@ test('a tree: trunk, branches and leaves as pieces, standing on its base', async
 });
 
 test('a garage door, a mill wheel and a turbine on their pivots; a drawn prop (tea cup) and a voxel building', async () => {
-  const G = await model('buildings/garage').build();
+  // (the garage: no code makes it, its file is the source, GZ's buildings)
+  const G = (await (await import('../src/render/fileModels.js')).fileModel('buildings/garage')).entry;
   assert.equal(G.rig.pivots[0].parts[0], 'Door');
   const M = await model('buildings/mill').build();
   assert.ok(M.pieces.some((p) => p.name === 'Water wheel') && M.rig.pivots.some((p) => p.name === 'wheel'));

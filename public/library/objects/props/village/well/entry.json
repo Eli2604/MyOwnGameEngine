@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 393292
+   "size": 393300
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 179384
+   "size": 179388
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 61396
+   "size": 61400
   }
  ],
  "main": "object.glb",
@@ -63,7 +63,7 @@
   {
    "name": "object / Coping",
    "color": "#a7a194",
-   "material": "stone",
+   "material": "ashlar",
    "tags": [
     "physics:rigid"
    ],
@@ -262,7 +262,7 @@
   {
    "name": "object / Shingle",
    "color": "#67523e",
-   "material": "wood",
+   "material": "shingles",
    "tags": [
     "physics:rigid"
    ],
@@ -2145,7 +2145,7 @@
    "regions": [
     1
    ],
-   "material": "stone",
+   "material": "ashlar",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2355,7 +2355,7 @@
    "regions": [
     12
    ],
-   "material": "wood",
+   "material": "shingles",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2369,5 +2369,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.664Z"
+ "savedAt": "2026-12-17T19:11:39.948Z"
 }

@@ -23,6 +23,8 @@ loadMark('modules'); // (every module fetched and evaluated: ui/loadTimes.js)
 const patternsKept = preloadPatternAtlas();
 // (the 📦 objects the world draws from their files, FEAT-200: read before any scene is built, render/objectFiles.js)
 await loadObjectFiles(worldObjectFiles()).catch((e) => console.warn('object files', e?.message ?? e));
+// (the buildings voxelized from their files, FEAT-200 V: read before any scene is built, models/buildingFile.js)
+await loadBuildingFiles().catch((e) => console.warn('building files', e?.message ?? e));
 loadMark('objects');
 import { MODELS, defaultParams } from './models/index.js';
 import { liftPlaces, flattenObjects } from './models/composite.js';
@@ -90,6 +92,7 @@ import { sceneKit } from './audio/ambience.js';
 import { cursor } from './sim/events.js';
 import { Owned } from './render/rendererSet.js';
 import { loadObjectFiles, worldObjectFiles } from './render/objectFiles.js';
+import { loadBuildingFiles } from './models/buildingFile.js';
 import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
@@ -2512,7 +2515,7 @@ function figuresStatus() {
   // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
   // (and the world's surface meshed, every program in: render/sceneReady.js)
   // (and the library files its things are drawn from: the kraken's, the dolphins' and the whale's, FEAT-200)
-  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.dogs?.filesReady?.(sim?.world) ?? true) && (view.animals?.filesReady?.(sim?.world) ?? true) };
+  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.floats?.filesReady?.() ?? true) && (view.dogs?.filesReady?.(sim?.world) ?? true) && (view.animals?.filesReady?.(sim?.world) ?? true) };
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface, files });
   return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files };
 }
@@ -2533,7 +2536,19 @@ function loadWatch() {
   if (!loadHas('figures') && figuresStatus().people.ready) loadMark('figures');
 }
 /** The scene all in (figuresStatus: the figures, the world's surface, every program compiled): for captures and the loading screen. */
-const sceneReady = () => figuresStatus();
+/**
+ * The scene's readiness (window.fire.sceneReady, the loading screen): once it has been ready for a world it stays so
+ * (readyNow: as it is this moment). Things first drawn later (insects come out, trees come into view, a stand-in made
+ * again) compile their programs then, and the scene said ready, then not, then ready again: a capture or the films'
+ * hold taking that for a scene still loading (PLAN3 GW).
+ */
+const READY_SEEN = new WeakSet();
+const sceneReady = () => {
+  const s = figuresStatus();
+  const w = sim?.world;
+  if (s.ready && w) READY_SEEN.add(w);
+  return { ...s, readyNow: s.ready, ready: s.ready || (!!w && READY_SEEN.has(w)) };
+};
 /**
  * The loading screen held till the scene is in: the world's surface meshed and every shader program
  * drawn so far compiled (render/asyncCompile.js: in the background, the frames going on behind the

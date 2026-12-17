@@ -222,6 +222,12 @@ export class ProxyRenderer {
  */
 /** The stand-in's rock: its top this high over the sea (m, a 24 m statue's). */
 export const STATUE_ROCK = 3.4;
+/**
+ * The statue stand-in's stone, one for every stand-in made: it is made again as its place's stand-in is (each time
+ * new materials were new programs to render/asyncCompile.js, every few seconds, and the scene's readiness went
+ * back with each; they were never let go either).
+ */
+let STATUE_MATS = null;
 export function statueStandIn(hint, sea) {
   const H = hint.height ?? 24;
   const k = H / 24;
@@ -257,7 +263,8 @@ export function statueStandIn(hint, sea) {
   ].map((g) => (g.index ? g.toNonIndexed() : g)));
   body.computeVertexNormals();
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(rock, material('rock', { scale: 1.5 })));
-  g.add(new THREE.Mesh(body, material('stoneAshlar', { color: [0.82, 0.8, 0.74] })));
+  STATUE_MATS ??= [material('rock', { scale: 1.5 }), material('stoneAshlar', { color: [0.82, 0.8, 0.74] })];
+  g.add(new THREE.Mesh(rock, STATUE_MATS[0]));
+  g.add(new THREE.Mesh(body, STATUE_MATS[1]));
   return g;
 }

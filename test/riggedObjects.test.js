@@ -264,11 +264,11 @@ test('in the Rig: a rigged octopus or ship opens on its own stand-in, with its m
   assert.match(rigListLabel(S.standIn.rigged.entry ? { rig: RF.normalizeRig(SHIP.rig) } : null), /pivots: a ship/);
 });
 
-test('the library’s files: the kraken, the frigate and the pirate in their folders, rigged, read back whole as object files', async () => {
+test('the library’s files: the kraken and the frigate in their folders (one frigate: the pirate was the same hull under another flag), rigged, read back whole as object files', async () => {
   // (the Open dialog’s examples of 📦 Objects are the project’s library itself, PLAN3 HC: editor/libraryFileMenu.js libraryIndex)
   const index = JSON.parse(await readFile(new URL('../public/library/objects/index.json', import.meta.url), 'utf8'));
-  for (const id of ['ships/ships/frigate', 'creatures/fantasy/kraken', 'ships/ships/pirate-frigate']) assert.ok(index.items.some((x) => x.id === id), id);
-  for (const [id, kind, more] of [['creatures/fantasy/kraken', 'octopus', 'creature'], ['ships/ships/frigate', 'pivots', 'vehicle'], ['ships/ships/pirate-frigate', 'pivots', 'vehicle']]) {
+  for (const id of ['ships/ships/frigate', 'creatures/fantasy/kraken']) assert.ok(index.items.some((x) => x.id === id), id);
+  for (const [id, kind, more] of [['creatures/fantasy/kraken', 'octopus', 'creature'], ['ships/ships/frigate', 'pivots', 'vehicle']]) {
     const E0 = JSON.parse(await readFile(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
     const R = readItemFile(itemFileText(toItemFile('object', [referenceFiles(objectRecord(E0))])));
     // (its mesh a reference to the project library's file: read from public/)

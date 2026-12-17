@@ -111,6 +111,14 @@ export function bakeObject(root, parts = [], o = {}) {
 /** The look a builder's material was made with (render/materials.js mat/matUnique: its kind and options; userData.matSrc),
  * as a region's look in the file: { name, kind, color, draw: its options, plain values only }; null: not one of the library's. */
 function lookOf(M) {
+  // (a material of the textured library, render/pbr.js: its layer and options; drawn so again, render/objectFiles.js)
+  if (M?.userData?.pbr) {
+    const draw = {};
+    for (const [k, v] of Object.entries(M.userData.pbrOpts ?? {}))
+      if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string' || (Array.isArray(v) && v.every((x) => typeof x === 'number'))) draw[k] = v;
+    const c = Array.isArray(draw.color) ? new THREE.Color().setRGB(...draw.color.map((x) => Math.min(1, x)), THREE.SRGBColorSpace) : new THREE.Color(1, 1, 1);
+    return { name: `pbr:${M.userData.pbr}`, kind: 'paint', pbr: M.userData.pbr, color: `#${c.getHexString()}`, draw };
+  }
   const S = M?.userData?.matSrc;
   if (!S) return null;
   const draw = {};
@@ -232,19 +240,19 @@ function finish(mesh, root, o) {
   return { mesh, ...(rig ? { rig } : {}), pieces, hitZones, physics: o.physics ?? { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 } };
 }
 
-const ROLE = { glass: 'glass', steel: 'metal part', aluminium: 'metal part', brass: 'metal part', copper: 'metal part', rubber: 'wheel' };
+const ROLE = { glass: 'glass', steel: 'metal part', aluminium: 'metal part', brass: 'metal part', copper: 'metal part', rubber: 'wheel', leaves: 'leaves', needles: 'leaves', grass: 'leaves', twigs: 'branch', bark: 'trunk' };
 const roleOf = (m) => ROLE[m] ?? 'body';
 
 /* ------------------------------------------------------------------ the village's Parts (render/villageKit.js) */
 
 /** A palette key's colour and sim material (render/villageDrawing.js PALETTE: its library material, as a plain colour). */
 const PALETTE = {
-  stone: ['#8a8580', 'stone'], ashlar: ['#b8b2a6', 'stone'], plaster: ['#d8cfbf', 'plaster'], oak: ['#6b4e33', 'wood'], board: ['#8a6a48', 'wood'],
-  tile: ['#a4553a', 'ceramic'], shingle: ['#6e5a48', 'wood'], thatch: ['#b59a5c', 'wood'], straw: ['#d8c07a', 'wood'], iron: ['#3a3836', 'steel'],
-  steel: ['#8a8d90', 'steel'], glass: ['#9fb0b0', 'glass'], soil: ['#5a4632', 'stone'], leaf: ['#5d8a3c', 'wood'], petal: ['#e8e0e0', 'fabric'],
-  bark: ['#5a4634', 'wood'], wood: ['#9a7a56', 'wood'], endgrain: ['#c8a878', 'wood'], cloth: ['#c8bca8', 'fabric'], rope: ['#a8946a', 'fabric'],
+  stone: ['#8a8580', 'stone'], ashlar: ['#b8b2a6', 'ashlar'], plaster: ['#d8cfbf', 'plaster'], oak: ['#6b4e33', 'wood'], board: ['#8a6a48', 'wood'],
+  tile: ['#a4553a', 'tiles'], shingle: ['#6e5a48', 'shingles'], thatch: ['#b59a5c', 'grass'], straw: ['#d8c07a', 'grass'], iron: ['#3a3836', 'steel'],
+  steel: ['#8a8d90', 'steel'], glass: ['#9fb0b0', 'glass'], soil: ['#5a4632', 'stone'], leaf: ['#5d8a3c', 'leaves'], petal: ['#e8e0e0', 'leaves'],
+  bark: ['#5a4634', 'bark'], wood: ['#9a7a56', 'wood'], endgrain: ['#c8a878', 'wood'], cloth: ['#c8bca8', 'fabric'], rope: ['#a8946a', 'fabric'],
   net: ['#8a7a5a', 'fabric'], sack: ['#b8a888', 'fabric'], leather: ['#6a4a30', 'skin'], coal: ['#202020', 'stone'], cobble: ['#7a7570', 'stone'],
-  weed: ['#4a5a30', 'wood'], barnacle: ['#c8c4b8', 'stone'], water: ['#33473f', 'glass'], brick: ['#9a4a38', 'brick'],
+  weed: ['#4a5a30', 'seaweed'], barnacle: ['#c8c4b8', 'stone'], water: ['#33473f', 'glass'], brick: ['#9a4a38', 'brick'],
 };
 
 /** villageKit Parts as an Object3D: a mesh per part (its name, else its palette key), coloured by its key and tint. */
@@ -292,26 +300,6 @@ const bakeParts = (B, o = {}) => {
 };
 
 /* ------------------------------------------------------------------ the builders */
-
-async function train() {
-  const { buildTrain } = await import('../render/railTrain.js');
-  const T = buildTrain(1);
-  const car = T.cars[0];
-  const doors = (car.doors ?? []).flatMap((d) => d.leaves ?? []);
-  return bakeObject(T.group, [['Doors', doors], ['Car', car.group]], { physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 }, hp: 1500, like: 'train', zones: 3 });
-}
-
-async function rowBoatDetailed() {
-  const { buildRowBoatMesh } = await import('../render/rowBoatMesh.js');
-  const R = buildRowBoatMesh();
-  const oars = (R.oars ?? []).map((o) => o.pivot ?? o.group ?? o).filter((x) => x?.isObject3D);
-  return bakeObject(R.group, [['Oars', oars], ['Hull', R.hull?.isObject3D ? R.hull : R.group]], {
-    material: { Oars: 'wood', Hull: 'wood' },
-    like: 'boat',
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 },
-    hp: 200,
-  });
-}
 
 async function village(kind, p, o = {}) {
   if (kind === 'house') {
@@ -523,8 +511,6 @@ export const BAKED_RECIPES = [
     notes: `A ${name.toLowerCase()} as the world sculpts it (render/creatureSculpt.js monkeySculpt, render/monkeyAnatomy.js ${k}) at its skeleton’s rest, its tail straight out behind: its skin in its coat’s colours, its limbs and tail as pieces on pivots. Its hair: the world’s shells (render/monkeys.js), not in it.`,
     build: () => primate('monkey', k),
   })),
-  { id: 'vehicles/rail/train-car', name: 'Train car', tags: ['train', 'rail', 'vehicle'], category: V, kind: 'vehicle', kg: 45000, notes: 'A car of the train (render/railTrain.js buildTrain) baked as an object (its doors shut, as it stands at a platform).', build: train },
-  { id: 'ships/boats/rowboat-detailed', name: 'Rowing boat (detailed)', tags: ['boat', 'rowboat', 'vehicle'], category: V, kind: 'vehicle', kg: 180, notes: 'The rowing boat the world floats (render/rowBoatMesh.js buildRowBoatMesh) baked as an object: hull, thwarts and oars.', build: rowBoatDetailed },
   { id: 'ships/boats/dock-launch', name: 'Shipyard launch', tags: ['boat', 'launch', 'docks', 'vehicle'], category: V, kind: 'vehicle', kg: 400, notes: 'The shipyard’s boat (render/docks.js buildDockPiece launch): thwarts and oars.', build: () => dockPiece('launch', {}, { physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 } }) },
   { id: 'machines/harbour/dock-sheers', name: 'Sheer legs', tags: ['sheers', 'crane', 'docks', 'prop'], category: B, kind: 'thing', kg: 600, notes: 'The shipyard’s sheer legs (render/docks.js buildDockPiece sheers): two spars lashed at the head, a tackle hanging from it.', build: () => dockPiece('sheers', { h: 9 }) },
   { id: 'buildings/stone-house', name: 'Village house (stone, two storeys)', tags: ['house', 'village', 'building', 'stone'], category: B, kind: 'building', kg: 60000, notes: 'A village house as the world builds it (render/villageHouse.js buildHouse): stone ground floor, jettied upper storey, tiled roof; walls, timbers, windows, door and roof as pieces.', build: () => village('house', { width: 7, depth: 5.5, storeys: 2, ground: 'stone', roof: 'tile', jetty: 0.4, seed: 3 }) },
