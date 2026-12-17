@@ -115,7 +115,171 @@
         }
       ],
       "animations": [],
-      "events": []
+      "events": [],
+      "contacts": {
+        "chest": {
+          "bone": "chest",
+          "shape": "box",
+          "size": [1.5,1.7,0],
+          "at": [0,0.35,0],
+          "min": [0,0,1.2],
+          "material": "scales",
+          "scale": "k",
+          "note": "Its head and shoulders in a charge: its shoulders’ width, from its knees to over its back; at least 1.2 m into what it meets"
+        },
+        "belly": {
+          "bone": "body",
+          "shape": "box",
+          "size": [1.5,1.5,0.6],
+          "min": [0,0,0.8],
+          "material": "scales",
+          "scale": "k",
+          "note": "Its weight coming down (a landing, a fall) on a roof or a wall top"
+        },
+        "tail1": {
+          "bone": "tail",
+          "u": 0.22,
+          "shape": "capsule",
+          "size": [0.353,0.72],
+          "minVoxels": [1,1,1.5],
+          "mass": 60,
+          "material": "scales",
+          "scale": "k",
+          "note": "The tail’s parts in a sweep (u along it): what each meets is struck; a man by 60 kg of it (× k³)"
+        },
+        "tail2": {
+          "bone": "tail",
+          "u": 0.4,
+          "shape": "capsule",
+          "size": [0.29,0.72],
+          "minVoxels": [1,1,1.5],
+          "mass": 60,
+          "material": "scales",
+          "scale": "k"
+        },
+        "tail3": {
+          "bone": "tail",
+          "u": 0.55,
+          "shape": "capsule",
+          "size": [0.2375,0.72],
+          "minVoxels": [1,1,1.5],
+          "mass": 60,
+          "material": "scales",
+          "scale": "k"
+        },
+        "tail4": {
+          "bone": "tail",
+          "u": 0.7,
+          "shape": "capsule",
+          "size": [0.185,0.72],
+          "minVoxels": [1,1,1.5],
+          "mass": 60,
+          "material": "scales",
+          "scale": "k"
+        },
+        "tail5": {
+          "bone": "tail",
+          "u": 0.85,
+          "shape": "capsule",
+          "size": [0.1325,0.72],
+          "minVoxels": [1,1,1.5],
+          "mass": 60,
+          "material": "scales",
+          "scale": "k"
+        },
+        "tail6": {
+          "bone": "tail",
+          "u": 1,
+          "shape": "capsule",
+          "size": [0.12,0.72],
+          "minVoxels": [1,1,1.5],
+          "mass": 60,
+          "material": "scales",
+          "scale": "k"
+        }
+      },
+      "forces": {
+        "charge": {
+          "length": 9,
+          "note": "Its body driven into a wall at its run: ½ m v² of its 3000 kg (× k³), 55% into what it meets (the rest its flesh and bone take)",
+          "tracks": [
+            {
+              "contact": "chest",
+              "kind": "ram",
+              "mass": 3000,
+              "share": 0.55,
+              "dir": [0,0,1]
+            }
+          ]
+        },
+        "slam": {
+          "length": 1,
+          "note": "Its weight coming down at v on what is built under it",
+          "tracks": [
+            {
+              "contact": "belly",
+              "kind": "ram",
+              "mass": 3000,
+              "share": 0.55,
+              "dir": [0,-1,0]
+            }
+          ]
+        },
+        "sweep": {
+          "length": 0.4,
+          "note": "Its tail whipped through what stands beside it: a motor at its root (34 kN·m: what brings 4.5 t·m² of tail and hips to 6 rad/s over its 2.4 rad stroke) swinging 1.2 rad each way in 0.4 s (× √k); its energy ½ I ω² of 14% of its weight as a rod, × 2.5 for the hips behind it, spent where its parts meet something",
+          "tracks": [
+            {
+              "joint": "tail",
+              "kind": "motor",
+              "mass": 0.14,
+              "share": 0.55,
+              "inertia": 3,
+              "body": 2.5,
+              "swing": 1.2,
+              "time": 0.4,
+              "maxTorque": 34000,
+              "arm": 3.6
+            },
+            {
+              "contact": "tail1",
+              "kind": "push",
+              "by": "tail",
+              "dir": [1,0,0]
+            },
+            {
+              "contact": "tail2",
+              "kind": "push",
+              "by": "tail",
+              "dir": [1,0,0]
+            },
+            {
+              "contact": "tail3",
+              "kind": "push",
+              "by": "tail",
+              "dir": [1,0,0]
+            },
+            {
+              "contact": "tail4",
+              "kind": "push",
+              "by": "tail",
+              "dir": [1,0,0]
+            },
+            {
+              "contact": "tail5",
+              "kind": "push",
+              "by": "tail",
+              "dir": [1,0,0]
+            },
+            {
+              "contact": "tail6",
+              "kind": "push",
+              "by": "tail",
+              "dir": [1,0,0]
+            }
+          ]
+        }
+      }
     }
   }
 }

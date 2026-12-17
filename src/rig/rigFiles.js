@@ -10,6 +10,7 @@
  *     defaults: { … }            (what the file's rigs share, optional)
  *     rigs: { <id>: { id, label, object (the 📦 library object it rigs), driver (the code that plays it),
  *                    animations: [rig animation], events: [rig event]   (rig/rigEvents.js),
+ *                    contacts: { id: contact }, forces: { clip: { length, tracks } }   (FEAT-201: sim/rigForces.js),
  *                    … the driver's own tables: acts, params, parts, joints, boarding, clips, … } } }
  *
  * The built-in files are bundled (imported below, so the page and the tests read the same); a file opened
@@ -45,6 +46,7 @@ import NINJA from '../../public/examples/rigs/ninja.rig.json' with { type: 'json
 import HEALTH from '../../public/examples/rigs/health-crate.rig.json' with { type: 'json' };
 import POWER from '../../public/examples/rigs/power-up.rig.json' with { type: 'json' };
 import PALM from '../../public/examples/rigs/palm-tree.rig.json' with { type: 'json' };
+import FIGHTER from '../../public/examples/rigs/fighter.rig.json' with { type: 'json' };
 
 export const RIG_FILE_KIND = 'fireSim.rigEvents';
 export const RIG_FILE_VERSION = 1;
@@ -75,6 +77,8 @@ export const BUILTIN_RIG_FILES = {
   'power-up': POWER,
   // (FEAT-181: an object prepared for rigging from its parts in the 📦 Objects editor, objects/rigPrep.js)
   'palm-tree': PALM,
+  // (FEAT-201: a man's contacts and the force clips of his strikes and kicks, sim/rigForces.js)
+  fighter: FIGHTER,
 };
 export const RIG_FILE_NAMES = Object.keys(BUILTIN_RIG_FILES);
 
@@ -237,6 +241,7 @@ export const ITEM_RIG_FILES = {
   stsCrane: ['cranes', 'stsCrane'],
   straddleCarrier: ['cranes', 'straddleCarrier'],
   camera: ['film-camera', 'filmCamera'],
+  human: ['fighter', 'fighter'],
 };
 /** The rig file of an item: { file, id, rig } by its item id, else by its 📦 object (id or example-<id>); null: none. */
 export function rigFileOfItem(item) {
@@ -247,7 +252,7 @@ export function rigFileOfItem(item) {
   return hit ?? null;
 }
 /** What the editor changes on a rig (the rest is the file's own tables, kept as they are). */
-export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips'];
+export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'contacts', 'forces'];
 /**
  * A rig file with the editor's changes laid over it: edits { rigId: def } (the 🎬 Rig events' or the workbench's
  * store), only the rigs the file has and only RIG_EDIT_KEYS. → a new file (checked).
