@@ -1,8 +1,8 @@
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { sceneOf } from './sceneFiles.mjs';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepAir, blurRadiation } from '../src/sim/air.js';
 import { deriveWeather } from '../src/sim/weather.js';
-const sim = createSimulation(cloneScene(SCENARIOS[process.argv[2] ?? 'metalBars']));
+const sim = createSimulation(await sceneOf(process.argv[2] ?? 'metalBars')); // (its file: public/examples/scenes/, PLAN3 HE)
 const w = sim.world; const D = deriveWeather(sim.weather);
 for (let i = 0; i < 20; i++) sim.step(sim.dt);
 const t = {};

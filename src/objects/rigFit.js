@@ -360,7 +360,7 @@ export function rigSummary(w, rig = null) {
 /* ------------------------------------------------------------------ an octopus: its arms in chains */
 
 /**
- * An octopus's rig (the kraken of the intro movie as an object: its file, public/library/objects/example-kraken; anything many-armed fitted by
+ * An octopus's rig (the kraken of the intro movie as an object: its file, public/library/objects/creatures/fantasy/kraken; anything many-armed fitted by
  * fitOctopus), in the bones' frame (x its left, y up, z where its eyes look):
  *
  *   { kind: 'octopus', like: 'octopus', forward, yaw, scale, height, length (m: across its arms), width (its head's),

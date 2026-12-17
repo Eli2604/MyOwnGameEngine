@@ -10,7 +10,7 @@ import { material as pbrMaterial } from './pbr.js';
  * (lod1.glb …, FEAT-199) — and moves it by its rig file (rig/rigFiles.js), not from a builder in code. What the
  * user edits in the Objects module and saves to the project is what the world draws.
  *
- *   await loadObjectFiles(['example-jet-detailed'])   its files read once by render/fileModels.js fileModel (the
+ *   await loadObjectFiles(['vehicles/air/jet-detailed'])   its files read once by render/fileModels.js fileModel (the
  *                                                     shared reader: node or a page, a page's newer 📦 copy) and
  *                                                     made ready to draw: its regions' geometry (each
  *                                                     region its own points and index), their looks, its

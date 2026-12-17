@@ -8,16 +8,16 @@ import { fileModel, cachedPieceGeometry } from './fileModels.js';
 import { drawsFrom, objectModel, objectFileReady, wantObjectFile } from './objectFiles.js';
 import { VoxelShell } from './voxelShell.js';
 
-const DRONE = 'example-drone';
+const DRONE = 'vehicles/air/drone';
 drawsFrom(DRONE);
 /** The camp's ground: bastions, tents, desk, pads, cases, sandbags (FEAT-200), as its model makes them at its params' defaults. */
-const CAMP_GROUND = 'example-drone-camp-ground';
+const CAMP_GROUND = 'buildings/drone-camp-ground';
 drawsFrom(CAMP_GROUND);
 
 /**
  * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
  * droneCamp.js; their state from sim/power.js on the world): the turbine's tower, nacelle and
- * rotor from its 📦 object's file (public/library/objects/example-wind-turbine, FEAT-200: its pieces
+ * rotor from its 📦 object's file (public/library/objects/machines/energy/wind-turbine, FEAT-200: its pieces
  * on its rig's pivots, its levels of detail), turning with the wind and yawing into it; the solar park's panels on their frames (one
  * instanced mesh: a panel blown away is gone from it); the camp's monitors, map, floodlights,
  * drones on their pads, radio mast and jammers, lit while the camp has power and dark when it
@@ -119,7 +119,7 @@ class Drawing {
  * entry's rig), each a mesh of the file's geometry at the drawing's level (its levels: lod1, lod2). Its Foundation
  * is the sim's voxels, drawn as they are. The file at its hub height; another hub height scales it.
  */
-const TURBINE_FILE = { id: 'example-wind-turbine', ground: 0.6 }; // (its foundation goes 0.6 m into the ground: models/windTurbine.js)
+const TURBINE_FILE = { id: 'machines/energy/wind-turbine', ground: 0.6 }; // (its foundation goes 0.6 m into the ground: models/windTurbine.js)
 export class TurbineDrawing extends Drawing {
   constructor(pr, world) {
     super(pr, world, TURBINE_LOD);
@@ -361,7 +361,7 @@ export class CampDrawing extends Drawing {
         this.lights.push(l);
       }
     });
-    // the drones on their pads, from their file (example-drone, FEAT-200: a body, four arms, four rotors, skids, its
+    // the drones on their pads, from their file (vehicles/air/drone, FEAT-200: a body, four arms, four rotors, skids, its
     // status light the piece Light, its own material to switch); all under one node, so their parts merge into a mesh
     // a material (they stand still on their pads). Its file's frame on its skids' feet: 7 cm over the pad's point.
     this.leds = [];
@@ -391,7 +391,7 @@ export class CampDrawing extends Drawing {
     }
     this.group.add(drones);
     this.detail.push(drones);
-    // the radio mast from its file (public/library/objects/example-radio-mast, FEAT-200): its lattice to 9 m and
+    // the radio mast from its file (public/library/objects/machines/comms/radio-mast, FEAT-200): its lattice to 9 m and
     // its whips (its Mast piece, on its base: the camp's voxels), its beacon (the file's red region) lit on its own
     const mast = new THREE.Group();
     mast.position.set(pr.mast[0], 0, pr.mast[2]);
@@ -399,7 +399,7 @@ export class CampDrawing extends Drawing {
     const lattice = mesh(none, mat('gunmetal', { color: 0xffffff, vertexColors: true, rough: 0.5, metal: 0.7 }), mast);
     this.beacon = mesh(none, std(0xff2020, 0.4, 0, { emissive: 0xff2020, emissiveIntensity: 2 }), mast);
     mast.visible = false;
-    this.ready = fileModel('example-radio-mast')
+    this.ready = fileModel('machines/comms/radio-mast')
       .then((m) => {
         lattice.geometry = cachedPieceGeometry(m, 'Mast', { except: ['Mast'] });
         this.beacon.geometry = cachedPieceGeometry(m, 'Mast', { only: ['Mast'] });
@@ -426,7 +426,7 @@ export class CampDrawing extends Drawing {
     const lit = new Set([...this.screens, ...this.lamps, ...this.leds, ...this.jamLeds, this.beacon]);
     mergeByMaterial(this.group, new Set([...lit, ...this.detail, ...this.fine]));
     for (const n of [chair, mast, jams]) mergeByMaterial(n, lit);
-    // its bastions, tents, desk, pads, cases and sandbags from their file over their hidden voxels (📦 example-drone-camp-ground,
+    // its bastions, tents, desk, pads, cases and sandbags from their file over their hidden voxels (📦 buildings/drone-camp-ground,
     // render/voxelShell.js: where they burn or are blown away the file gives way to them); a camp of other params: its voxels
     // (none without a world: its pieces baked, objects/bakedModels.js campPiece)
     if (world?.mat) {

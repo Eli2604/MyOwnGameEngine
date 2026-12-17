@@ -22,17 +22,17 @@ import { mergeByMaterial } from './mergeStatic.js';
  * from the rails' top, +z its right side): put it at the car's pose on the track (trainData.js
  * carPose). Laid out as a train (each car at its x in the train's frame) until moved.
  *
- * A car is put together from the library's parts (FEAT-200), public/library/objects/<id>/: the body (example-train-car-body:
+ * A car is put together from the library's parts (FEAT-200), public/library/objects/<id>/: the body (vehicles/rail/train-car-body:
  * the white body with its dark window band and blue stripe, the doorways cut out, the curved roof, two bogies and the
  * equipment cases between them; inside the floor, lining, seats in bays of four, the vestibules' poles and screens;
  * its pieces Gangway A and B, its ends to the next car (+x, −x), Roof units, its air-conditioning units, Motors, the
- * traction motors of a powered car's bogies, and Doors shut), a cab (example-train-cab: the windscreen, its lights lit,
+ * traction motors of a powered car's bogies, and Doors shut), a cab (vehicles/rail/train-cab: the windscreen, its lights lit,
  * the coupler and the plough, the cab's side windows, the driver's desk and the partition; at +x, turned round at the
- * back, in place of that gangway) and the pantograph (example-train-pantograph, with its car's own roof units).
+ * back, in place of that gangway) and the pantograph (vehicles/rail/train-pantograph, with its car's own roof units).
  * TRAIN_LAYOUT says which a car takes (trainData.js carOf: its cabs, its pantograph; its motors where it is powered).
  * Its materials are the railway's textured ones (render/pbr.js), kept in the files as their regions' looks; the pieces
  * named '… inside' throw no shadow. A car's parts are merged per material once placed (a draw a material, as the
- * builder drew it). Its doors shut are the body's piece; open, each leaf is example-train-door (a leaf in its own
+ * builder drew it). Its doors shut are the body's piece; open, each leaf is vehicles/rail/train-door (a leaf in its own
  * frame: its closing edge at x = 0; mirrored for the other leaf and the other side), drawn only while a door of the car
  * is open. Not in the files: the destination display (its text the train's) and the saloon's lamp.
  */
@@ -44,7 +44,7 @@ const C = TRAIN.ceiling;
 const DW = TRAIN.door.width / 2;
 
 /** The train's parts. */
-export const TRAIN_OBJECTS = { body: 'example-train-car-body', cab: 'example-train-cab', pantograph: 'example-train-pantograph', door: 'example-train-door' };
+export const TRAIN_OBJECTS = { body: 'vehicles/rail/train-car-body', cab: 'vehicles/rail/train-cab', pantograph: 'vehicles/rail/train-pantograph', door: 'vehicles/rail/train-door' };
 drawsFrom(...Object.values(TRAIN_OBJECTS));
 
 /** What car k of n takes: its cabs ('front' at +x, 'back' at −x, 'both'), the pantograph, its motors (the head car's and the pantograph's are powered). */

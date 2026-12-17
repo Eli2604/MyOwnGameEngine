@@ -9,6 +9,7 @@ import {
 } from '../ai/agentKit.js';
 import { attachPoints } from '../rig/attachPoints.js';
 import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
+import { wearGarment, garmentFrame, unwearGarments } from './garmentWear.js';
 import { rigFile } from '../rig/rigFiles.js';
 
 /**
@@ -1141,6 +1142,7 @@ export function wearDefaultFace(fig, fresh = false) {
 export function removeKitGear(fig) {
   const K = fig.kitGear;
   if (!K) return;
+  unwearGarments(fig, K);
   for (const m of K.parts) m.parent?.remove(m);
   for (const m of K.cloth) {
     m.parent?.remove(m);
@@ -1537,6 +1539,8 @@ export function wearKitGear(fig, kit) {
   K.hand = hand;
   /* --- any 📦 library object worn at an attach point (dropped on him in the Rig: FEAT-198) --- */
   for (const w of G.worn ?? []) wearObject(fig, K, put, { ...w, auto: true });
+  /* --- a garment of another figure (FEAT-204: the pirate's hat, jacket, boots): at its point, or fitted to him as cloth --- */
+  for (const g of G.garments ?? []) wearGarment(fig, K, put, g, { wears, points: kitAttachPoints(), pointMatrix });
 
   // (its pieces merged by material: a holder's per bone, a weapon's, a shield's, a tool's own: fewer draws)
   for (const p of K.parts) if (!p.isSkinnedMesh) mergeByMaterial(p);
@@ -1728,6 +1732,7 @@ export function kitLadder(fig) {
   wearDefaultFace(fig);
   const K = fig.kitGear;
   if (!K) return;
+  garmentFrame(fig);
   const show = (fig.rung ?? 0) <= 1;
   if (K.smallShown === show) return;
   K.smallShown = show;

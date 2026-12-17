@@ -26,7 +26,7 @@ export const FAMILY_SIZE = { sedan: [4.4, 1.8, 1.45], van: [5.4, 2.0, 2.3], bus:
 /** The family a traffic kind is drawn with. */
 export const FAMILY_OF = { car: 'sedan', police: 'sedan', suv: 'sedan', van: 'van', bus: 'bus', fire: 'bus' };
 /** Each family's object. */
-export const FAMILY_OBJECTS = { sedan: 'example-city-sedan', van: 'example-city-van', bus: 'example-city-bus' };
+export const FAMILY_OBJECTS = { sedan: 'vehicles/road/city-sedan', van: 'vehicles/road/city-van', bus: 'vehicles/road/city-bus' };
 drawsFrom(...Object.values(FAMILY_OBJECTS));
 /** Every family's file read. */
 export const carFamilies = () => loadObjectFiles(Object.values(FAMILY_OBJECTS));

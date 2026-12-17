@@ -1,0 +1,459 @@
+{
+ "id": "kit/weapons/pistol",
+ "name": "Pistol",
+ "tags": [
+  "gear",
+  "weapon",
+  "pistol",
+  "steel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 17024
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 9916
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 5412
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Slide",
+   "color": "#3a3d42",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame",
+   "color": "#2e3034",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Grip",
+   "color": "#241a12",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Magazine",
+   "color": "#9aa0a6",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1,
+ "shape": {
+  "min": [
+   -0.09749999642372131,
+   0,
+   -0.01600000075995922
+  ],
+  "max": [
+   0.09749999642372131,
+   0.21250000596046448,
+   0.01600000075995922
+  ],
+  "size": [
+   0.19500000029802322,
+   0.21249999850988388,
+   0.03200000151991844
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.1,
+   -0.003749997019767762,
+   -0.02
+  ],
+  "n": [
+   20,
+   22,
+   4
+  ],
+  "cells": "AQAEBBAABAQQAAQEEAAEBBAABQMPAAUDDwAFAw8ABQMPAAUDDwAFAw8ABQMPAAUDDwAFAw8ABQMOABECAwARAgMAEQIDABECAwBQAQEABAQQAAQEEAAEBBAABAQQAAUDDwABAwMEAQMPAAUDDwAFAw8ABQMPAAUDDwAFAw8ABQMPAAUDDwAFAw4AEQIDAAECBQMLAgMAEQIDABECAwBQAQEABAQQAAQEEAAEBBAABAQQAAUDDwABAwMEAQMPAAUDDwAFAw8ABQMPAAUDDwAFAw8ABQMPAAUDDwAFAw4AEQIDAAECBQMLAgMAEQIDABECAwBQAQEABAQQAAQEEAAEBBAABAQQAAUDDwAFAw8ABQMPAAUDDwAFAw8ABQMPAAUDDwAFAw8ABQMPAAUDDgARAgMAEQIDABECAwARAgMAUAE=",
+  "count": 856,
+  "hull": [
+   [
+    0.76911,
+    -0.63912,
+    0,
+    -0.03846
+   ],
+   [
+    1,
+    0,
+    0,
+    0.0975
+   ],
+   [
+    0,
+    1,
+    0,
+    0.2125
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.0995,
+    -0.99504,
+    0.01194
+   ],
+   [
+    0,
+    0.016,
+    -0.99987,
+    0.0184
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.016
+   ],
+   [
+    0.0069,
+    0,
+    -0.99998,
+    0.01567
+   ],
+   [
+    0.10691,
+    -0.10555,
+    -0.98865,
+    0.00652
+   ],
+   [
+    0,
+    -0.0995,
+    0.99504,
+    0.01194
+   ],
+   [
+    -0.9606,
+    -0.08645,
+    -0.26416,
+    0.08482
+   ],
+   [
+    -0.9963,
+    -0.08589,
+    0,
+    0.08469
+   ],
+   [
+    -0.19612,
+    0,
+    -0.98058,
+    0.03285
+   ],
+   [
+    0,
+    0.016,
+    0.99987,
+    0.0184
+   ],
+   [
+    0.0069,
+    0,
+    0.99998,
+    0.01567
+   ],
+   [
+    -0.9606,
+    -0.08645,
+    0.26416,
+    0.08482
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.0975
+   ],
+   [
+    -0.99123,
+    0.13216,
+    0,
+    0.11977
+   ],
+   [
+    0,
+    0,
+    1,
+    0.016
+   ],
+   [
+    0.10691,
+    -0.10555,
+    0.98865,
+    0.00652
+   ],
+   [
+    -0.19612,
+    0,
+    0.98058,
+    0.03285
+   ]
+  ],
+  "tris": 432
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Slide",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Grip",
+    "phys": {
+     "role": "handle",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Magazine",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 172,
+    "vertices": 94,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 52,
+    "vertices": 34,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Slide",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Frame",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-2",
+   "name": "Grip",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  },
+  {
+   "id": "piece-3",
+   "name": "Magazine",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.031Z"
+}

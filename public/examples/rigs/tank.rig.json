@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The tank mesh's rig (rig/tankMesh.js draws the 📦 object example-tank, FEAT-200: its pivots turret, gun and the wheels): the turret on its ring and the gun in its mantlet on the 📦 object example-tank, each a joint (pivot in its parent's frame, axis, drive: the simulation's laid angle, sim/tankDrive c.td; rate: how fast the drawn one follows, rad/s) and the barrel's recoil (a slide back along x, travel m). paint: the body colour the file was made in (a tank of another colour tinted from it); shoes: the look of the track's running shoes (drawn in code, near); anchors.muzzle: the flash, in the gun's frame. Its hatches are in parts.rig.json (tank).",
+  "note": "The tank mesh's rig (rig/tankMesh.js draws the 📦 object vehicles/military/tank, FEAT-200: its pivots turret, gun and the wheels): the turret on its ring and the gun in its mantlet on the 📦 object vehicles/military/tank, each a joint (pivot in its parent's frame, axis, drive: the simulation's laid angle, sim/tankDrive c.td; rate: how fast the drawn one follows, rad/s) and the barrel's recoil (a slide back along x, travel m). paint: the body colour the file was made in (a tank of another colour tinted from it); shoes: the look of the track's running shoes (drawn in code, near); anchors.muzzle: the flash, in the gun's frame. Its hatches are in parts.rig.json (tank).",
   "rigs": {
     "tank": {
       "id": "tankMesh",
       "label": "Tank (turret and gun)",
-      "object": "example-tank",
+      "object": "vehicles/military/tank",
       "driver": "rig/tankMesh.js",
       "joints": {
         "turret": {

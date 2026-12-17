@@ -3,11 +3,11 @@ import { mat } from './materials.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
 
 /**
- * The drum and the crate are their files (FEAT-200, PLAN3 GZ): the library's example-loose-drum and
- * example-loose-crate (public/library/objects/), drawn at the thing's size (r its radius or half-width,
+ * The drum and the crate are their files (FEAT-200, PLAN3 GZ): the library's props/containers/loose-drum and
+ * props/containers/loose-crate (public/library/objects/), drawn at the thing's size (r its radius or half-width,
  * half its half-height: those the file was made at, FILE). One geometry each, shared.
  */
-export const LOOSE_FILES = { drum: { id: 'example-loose-drum', r: 0.29, half: 0.44 }, crate: { id: 'example-loose-crate', r: 0.45, half: 0.45 } };
+export const LOOSE_FILES = { drum: { id: 'props/containers/loose-drum', r: 0.29, half: 0.44 }, crate: { id: 'props/containers/loose-crate', r: 0.45, half: 0.45 } };
 const _shared = {};
 /** A loose thing's shape from its file, its middle at 0 (null until the file is in). */
 function looseGeometry(kind) {

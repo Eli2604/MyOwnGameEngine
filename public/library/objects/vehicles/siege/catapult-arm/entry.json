@@ -1,0 +1,715 @@
+{
+ "id": "vehicles/siege/catapult-arm",
+ "name": "Catapult arm",
+ "tags": [
+  "catapult",
+  "siege",
+  "arm"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 6900
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 5204
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3928
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.15
+ },
+ "parts": [
+  {
+   "name": "object / Arm",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:timberPlanks",
+    "kind": "paint",
+    "pbr": "timberPlanks",
+    "color": "#ffffff",
+    "draw": {
+     "roughness": 1.0625,
+     "metalness": 0,
+     "space": "scaled",
+     "scale": 1,
+     "dirt": 0.3,
+     "moss": 0,
+     "decal": 0,
+     "side": 0
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cup",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:wroughtIron",
+    "kind": "paint",
+    "pbr": "wroughtIron",
+    "color": "#ffffff",
+    "draw": {
+     "roughness": 0.8333333333333334,
+     "metalness": 0.55,
+     "space": "scaled",
+     "scale": 1,
+     "dirt": 0.3,
+     "moss": 0,
+     "decal": 0,
+     "side": 0
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Axle",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:wroughtIron",
+    "kind": "paint",
+    "pbr": "wroughtIron",
+    "color": "#ffffff",
+    "draw": {
+     "roughness": 0.8333333333333334,
+     "metalness": 0.55,
+     "space": "scaled",
+     "scale": 1,
+     "dirt": 0.3,
+     "moss": 0,
+     "decal": 0,
+     "side": 0
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 120,
+ "shape": {
+  "min": [
+   -0.8500000238418579,
+   0,
+   -0.10999999940395355
+  ],
+  "max": [
+   0.8500000238418579,
+   4.680000305175781,
+   0.10999999940395355
+  ],
+  "size": [
+   1.7000000476837158,
+   4.6800002455711365,
+   0.2199999988079071
+  ],
+  "cell": 0.15,
+  "origin": [
+   -0.8999999999999999,
+   -0.059999847412109286,
+   -0.15
+  ],
+  "n": [
+   12,
+   32,
+   2
+  ],
+  "cells": "BQACAQoAAgEFAAUDAgEKAwIBBQMFAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEJAAECAgEBAggAAQICAQECCAAEAgkAAgIKAAIBCgACAQUABQMCAQoDAgEFAwUAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQkAAQICAQECCAABAgIBAQIIAAQCCAAEAgQA",
+  "count": 182,
+  "hull": [
+   [
+    -0.01333,
+    0,
+    -0.99991,
+    0.11132
+   ],
+   [
+    1,
+    0,
+    0,
+    0.85
+   ],
+   [
+    0.3766,
+    -0.92638,
+    0,
+    0.03766
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.11
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.85
+   ],
+   [
+    -0.196,
+    0.0343,
+    -0.98,
+    0.27832
+   ],
+   [
+    0.36405,
+    -0.7535,
+    -0.54745,
+    0.09662
+   ],
+   [
+    0.17476,
+    -0.30426,
+    -0.93642,
+    0.12048
+   ],
+   [
+    -0.36405,
+    -0.7535,
+    -0.54745,
+    0.09662
+   ],
+   [
+    -0.17476,
+    -0.30426,
+    -0.93642,
+    0.12048
+   ],
+   [
+    0,
+    0,
+    1,
+    0.11
+   ],
+   [
+    -0.01333,
+    0,
+    0.99991,
+    0.11132
+   ],
+   [
+    -0.3766,
+    -0.92638,
+    0,
+    0.03766
+   ],
+   [
+    -0.19585,
+    0.05248,
+    -0.97923,
+    0.3582
+   ],
+   [
+    -0.8836,
+    0.1447,
+    -0.44533,
+    0.85347
+   ],
+   [
+    0.88759,
+    0.23783,
+    -0.39449,
+    1.25947
+   ],
+   [
+    0.11041,
+    0.01822,
+    0.99372,
+    0.20051
+   ],
+   [
+    0.11038,
+    0.02958,
+    0.99345,
+    0.25046
+   ],
+   [
+    0,
+    0.07125,
+    0.99746,
+    0.42321
+   ],
+   [
+    0.01333,
+    0,
+    0.99991,
+    0.11132
+   ],
+   [
+    0.36405,
+    -0.7535,
+    0.54745,
+    0.09662
+   ],
+   [
+    0.17476,
+    -0.30426,
+    0.93642,
+    0.12048
+   ],
+   [
+    0.98339,
+    0.14685,
+    -0.10669,
+    0.91188
+   ],
+   [
+    0.8836,
+    0.1447,
+    -0.44533,
+    0.85347
+   ],
+   [
+    0.90373,
+    0.14812,
+    -0.40166,
+    0.86862
+   ],
+   [
+    0.98951,
+    0.14444,
+    0,
+    0.9126
+   ],
+   [
+    -0.88759,
+    0.23783,
+    -0.39449,
+    1.25947
+   ],
+   [
+    0.196,
+    0.0343,
+    -0.98,
+    0.27832
+   ],
+   [
+    0.01333,
+    0,
+    -0.99991,
+    0.11132
+   ],
+   [
+    0,
+    0.0995,
+    -0.99504,
+    0.54727
+   ],
+   [
+    0.02109,
+    0.07872,
+    0.99667,
+    0.45813
+   ],
+   [
+    0.07045,
+    0.07045,
+    0.99502,
+    0.42647
+   ],
+   [
+    0.98445,
+    0.14214,
+    0.10327,
+    0.91034
+   ],
+   [
+    0.90686,
+    0.13023,
+    0.40081,
+    0.863
+   ],
+   [
+    -0.36405,
+    -0.7535,
+    0.54745,
+    0.09662
+   ],
+   [
+    -0.17476,
+    -0.30426,
+    0.93642,
+    0.12048
+   ],
+   [
+    -0.64976,
+    0.64976,
+    -0.39448,
+    3.07198
+   ],
+   [
+    -0.07045,
+    0.07045,
+    0.99502,
+    0.42647
+   ],
+   [
+    -0.02109,
+    0.07872,
+    0.99667,
+    0.45813
+   ],
+   [
+    -0.98339,
+    0.14685,
+    -0.10669,
+    0.91188
+   ],
+   [
+    -0.98951,
+    0.14444,
+    0,
+    0.9126
+   ],
+   [
+    -0.11041,
+    0.01822,
+    0.99372,
+    0.20051
+   ],
+   [
+    -0.11038,
+    0.02958,
+    0.99345,
+    0.25046
+   ],
+   [
+    -0.90373,
+    0.14812,
+    -0.40166,
+    0.86862
+   ],
+   [
+    -0.64976,
+    0.64976,
+    -0.39449,
+    3.07198
+   ],
+   [
+    -0.23783,
+    0.88759,
+    -0.39449,
+    4.11842
+   ],
+   [
+    -0.03072,
+    0.11465,
+    -0.99293,
+    0.61677
+   ],
+   [
+    -0.11396,
+    0.11396,
+    -0.98693,
+    0.62139
+   ],
+   [
+    0.64976,
+    0.64976,
+    -0.39448,
+    3.07198
+   ],
+   [
+    0.19585,
+    0.05248,
+    -0.97923,
+    0.3582
+   ],
+   [
+    -0.90686,
+    0.13023,
+    0.40081,
+    0.863
+   ],
+   [
+    -0.98445,
+    0.14214,
+    0.10327,
+    0.91034
+   ],
+   [
+    0.23783,
+    0.88759,
+    -0.39449,
+    4.11842
+   ],
+   [
+    0.64976,
+    0.64976,
+    -0.39449,
+    3.07198
+   ],
+   [
+    0.11396,
+    0.11396,
+    -0.98693,
+    0.62139
+   ],
+   [
+    0.03072,
+    0.11465,
+    -0.99293,
+    0.61677
+   ]
+  ],
+  "tris": 76
+ },
+ "category": "From the code: vehicles",
+ "design": {
+  "from": "example",
+  "crease": 61
+ },
+ "rev": 4,
+ "savedAt": "2026-12-17T18:09:56.702Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Arm",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cup",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Axle",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-arm",
+   "name": "Arm",
+   "shape": "box",
+   "center": [
+    0,
+    1.8,
+    0
+   ],
+   "size": [
+    0.2,
+    4.4,
+    0.22
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "none",
+   "linkedPart": "Arm"
+  },
+  {
+   "id": "zone-axle",
+   "name": "Axle",
+   "shape": "box",
+   "center": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.7,
+    0.19,
+    0.2
+   ],
+   "multiplier": 1.2,
+   "hp": 200,
+   "effect": "none",
+   "linkedPart": "Axle"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 30,
+    "vertices": 44,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 10,
+    "vertices": 16,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-arm",
+   "name": "Arm",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cup",
+   "name": "Cup",
+   "regions": [
+    1
+   ],
+   "material": "iron",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-axle",
+   "name": "Axle",
+   "regions": [
+    2
+   ],
+   "material": "iron",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

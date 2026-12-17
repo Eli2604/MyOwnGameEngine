@@ -4607,6 +4607,8 @@ export function operatorStub() {
  * operator's (shared, not copied). Its 'low' set follows the operator's (A.lo, once sculpted).
  * The soldier is untouched. Cached per lod. → Promise of assets OperatorFigure is built from.
  */
+/** Where setBare gets the bare head and body (the seaman's set at a sculpt level); tests put their own. */
+export const BARE = { load: (lod) => loadSailorAssets({ lod }) };
 export function loadSailorAssets({ lod = 'game', sync = false } = {}) {
   const key = 'sailor:' + lod;
   if (cache[key]) return cache[key];
@@ -4896,7 +4898,7 @@ function secondaryAndTorch(A) {
 /** The drone kit from its files (FEAT-200, PLAN3 GX): the small quadcopter (drone-bone space, ~0.3 m across, its four
  * props on their pivots), the FPV goggles (head frame, over the glasses; the strap round the helmet) and the controller
  * (chest-bone space, held in front of the chest). */
-const DRONE_KIT = { drone: 'example-drone-fpv', goggles: 'example-fpv-goggles', ctrl: 'example-drone-controller' };
+const DRONE_KIT = { drone: 'vehicles/air/drone-fpv', goggles: 'props/fpv-goggles', ctrl: 'props/drone-controller' };
 drawsFrom(...Object.values(DRONE_KIT));
 /**
  * The combat knife (knife-local: the grip's centre at the origin, the blade along +y, the edge
@@ -7068,6 +7070,45 @@ export class OperatorFigure {
    * Full meshes (true) or the 'low' ones (false, once A.lo is sculpted): the same bones, material
    * and attributes, so it is only a swap of geometry. Returns whether it changed.
    */
+  /**
+   * His headset's ear cups (face) and his shemagh (body) taken off: his head and body meshes swapped for the bare ones
+   * (the seaman's sculpt at his level, loaded once and shared; his far meshes too once sculpted), his muscle bake and
+   * beard made for them. Both false: his own again. Async the first time (the bare set is sculpted then).
+   */
+  setBare(face, body) {
+    const want = (face ? 'f' : '') + (body ? 'b' : '');
+    if ((this.bareWant ?? '') === want) return;
+    this.bareWant = want;
+    // (a seaman is bare already; test assets without a sculpt level have no bare set)
+    if (this.A.sailor && !this.A0) return;
+    const put = (B) => {
+      if (this.bareWant !== want || this.gone) return;
+      const A0 = (this.A0 ??= this.A);
+      const mix = (P, Q) => [body && Q ? Q[0] : P[0], P[1], face && Q ? Q[2] : P[2], P[3]];
+      let A = A0;
+      if (want && B) {
+        A = Object.create(A0);
+        A.person = mix(A0.person, B.person);
+        // (his far meshes bare too, once both 'low' sets are sculpted: A0.lo and B.lo come later)
+        let memo = null;
+        Object.defineProperty(A, 'lo', { get: () => { const L = A0.lo; if (!L) return undefined; const Q = B.lo?.person ?? null; if (memo?.L !== L || memo.Q !== Q) memo = { L, Q, lo: Object.assign(Object.create(L), { person: mix(L.person, Q) }) }; return memo.lo; } });
+      }
+      this.A = A;
+      if (this.flesh) fleshDetail(this, this.detail);
+      else {
+        const src = this.detail || !A.lo ? A : A.lo;
+        for (const [m, k, i] of this.lod ?? []) if (k === 'person') m.geometry = src.person[i];
+      }
+      if (this.beardMesh) {
+        const g = beardGeometry(A.person[2]);
+        if (g) this.beardMesh.geometry = g;
+      }
+    };
+    if (!want) return put(null);
+    const lod = this.A0?.lod ?? this.A.lod;
+    if (!lod || !BARE.load) return;
+    BARE.load(lod).then(put, (e) => console.warn('bare set', e));
+  }
   setDetail(hi) {
     const lo = this.A.lo;
     if (!lo || hi === this.detail) return false;
@@ -8326,7 +8367,13 @@ export class OperatorFigure {
     // the radio: the pack's antenna for a handheld set; a manpack: the set on the pack and a long whip
     const ant = pack.children.find((m) => m.geometry === this.A.antenna);
     if (ant) ant.visible = k.radio !== 'none';
-    if (this.parts.mic) this.parts.mic.visible = k.radio !== 'none';
+    // (the headset off: its boom mic with it, FEAT-204)
+    if (this.parts.mic) this.parts.mic.visible = k.radio !== 'none' && k.gear?.headset !== false;
+    // his headset's ear cups and his shemagh taken off (kit.gear.headset / scarf false, ai/agentKit.js KIT_ITEMS): his
+    // head and body sculpted bare in their place (sculpt.js faceBare, personBare: the seaman's, shared), setBare
+    flags.headset = k.gear?.headset !== false;
+    flags.scarf = k.gear?.scarf !== false;
+    this.setBare(!flags.headset, !flags.scarf);
     flags.antenna = k.radio !== 'none' && flags.pack;
     flags.manpack = show('manpack', k.radio === 'manpack', () => {
       const g = new THREE.Group();
@@ -9103,6 +9150,7 @@ export class OperatorFigure {
     return dressForVision(this.group, mode, { skip: (o) => body.has(o) || !!o.userData.hair, metal: inArms });
   }
   dispose() {
+    this.gone = true;
     for (const s of this.flames ?? []) s.parent?.remove(s);
     if (this.parts.tanks?.userData.onGround) this.parts.tanks.parent?.remove(this.parts.tanks);
     this.drone.parent?.remove(this.drone);

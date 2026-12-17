@@ -24,7 +24,7 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
 
 /** The libraries these edit (their own undo entries). */
-export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
+export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', wearGarment: 'agents', kitItem: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
 
 /** The movie last recorded: { bytes, mime, seconds, frames, mode } (getRecording reads it). */
 let lastMovie = null;
@@ -575,6 +575,53 @@ export const studioPlans = {
     else delete looks.cloth;
     T.lib[i] = normalizeAgent({ ...A, looks });
     return { summary: `${name} dressed: ${made.length ? made.map((g) => `${g.n} (${g.mat}, ${g.col}${g.print !== 'plain' ? `, ${g.print}` : ''})`).join(', ') : 'nothing'}${had.length ? ` over what he wore (${had.length})` : ''}` };
+  },
+  /**
+   * A garment of another figure on a human (FEAT-204): the 📦 object found by its id, its name, or its figure and piece
+   * ("the pirate's hat": a garment whose source figure is the pirate), put in his kit's garments (or taken off).
+   */
+  async kitItem(a, T) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const { KIT_ITEMS, kitItemOf, setKitItem } = await import('../ai/agentKit.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    const item = kitItemOf(a.item);
+    if (!item) throw new Error(`No kit piece "${a.item}" (${Object.keys(KIT_ITEMS).join(', ')}).`);
+    const was = KIT_ITEMS[item].on(A.kit);
+    const on = a.on ?? !was;
+    T.lib[i] = normalizeAgent({ ...A, kit: setKitItem(A.kit ?? {}, item, on) });
+    const what = KIT_ITEMS[item].label.toLowerCase();
+    return { summary: on === was ? `${name} has his ${what} ${on ? 'on' : 'off'} already` : `${name} ${on ? 'puts on' : 'takes off'} his ${what}`, result: { item, on } };
+  },
+  async wearGarment(a, T) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const { normalizeGear, MAX_GARMENTS } = await import('../ai/agentKit.js');
+    const { findGarment } = await import('../objects/garmentTag.js');
+    const { libraryEntries } = await import('../models/modelLibrary.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    let list = libraryEntries();
+    try {
+      const { modelStore } = await import('./modelStore.js');
+      const own = (await modelStore().list()) ?? [];
+      list = [...own, ...list.filter((e) => !own.some((o) => o.id === e.id))];
+    } catch {
+      /* (no store here: the registry's) */
+    }
+    const E = findGarment(list, a.object);
+    if (!E) throw new Error(`No garment "${a.object}" in the 📦 library (${list.filter((e) => e.garment).map((e) => e.name).join(', ') || 'none saved: promotePiece { garment: "auto" } saves a piece as one'}).`);
+    const gear = A.kit?.gear ?? {};
+    const had = gear.garments ?? [];
+    let garments;
+    if (a.remove) {
+      garments = had.filter((g) => g.object !== E.id);
+      if (garments.length === had.length) throw new Error(`${name} does not wear ${E.name}.`);
+    } else {
+      if (had.some((g) => g.object === E.id)) throw new Error(`${name} wears ${E.name} already.`);
+      if (had.length >= MAX_GARMENTS) throw new Error(`${name} wears ${MAX_GARMENTS} garments already.`);
+      garments = [...had, { object: E.id, name: E.name }];
+    }
+    T.lib[i] = normalizeAgent({ ...A, kit: { ...(A.kit ?? {}), gear: normalizeGear({ ...gear, garments }) ?? {} } });
+    const g = E.garment;
+    return { summary: a.remove ? `${name} takes off ${E.name}` : `${name} wears ${E.name}${g ? ` (${g.kind}: ${g.fit === 'rigid' ? 'at his head' : 'fitted to his body as cloth'}, over his ${g.covers.join(', ')})` : ''}`, result: { object: E.id, garments: garments.map((q) => q.object) } };
   },
   async setAgentSkills(a, T) {
     const { normalizeAgent } = await import('../ai/agents.js');

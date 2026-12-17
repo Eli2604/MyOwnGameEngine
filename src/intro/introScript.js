@@ -18,8 +18,10 @@
  */
 import { DOCK_PLACE, SEA_PLACE, WRECK, DOCK_WEATHER } from './introScene.js';
 import { berthAtOnce } from '../ship/frigateWorld.js';
-import { sailOn, standDown, batter, dismast, raiseKraken, broadside, placeShip, refit, wrecked, clearKrakens, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
+import { sailOn, standDown, batter, raiseKraken, placeShip, refit, wrecked, clearKrakens, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
 import { hydrateFilm } from '../cinema/filmScript.js';
+// (the vessels' actions the film names as data: order, damage, a creature raised, lightning; PLAN3 HE)
+import '../cinema/vesselActions.js';
 import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 
 const W = (q) => ({ f: 'w', q });
@@ -126,12 +128,6 @@ function farSide(I, d, h) {
   return [p[0] + Math.cos(a) * d, (I.w.sea?.level ?? p[1]) + h, p[2] + Math.sin(a) * d];
 }
 
-/** A flash of lightning over the sea near a point (a bolt drawn from the clouds down to it: render/view.js). */
-function lightning(I, near, off = [260, -180]) {
-  const p = I.point(near);
-  if (!p) return;
-  I.w.events.push({ type: 'lightning', pos: [p[0] + off[0], I.w.sea?.level ?? p[1], p[2] + off[1]], time: I.w.time, name: 'lightning over the sea' });
-}
 
 /** The night's darkest shots lifted (the grapnels, the kraken's arms): a stop and more opened up, and the moon through the rack (a soft, cold light from high over them). */
 export const NIGHT_LIFT = { exposure: 1.3, moon: { color: 0xa9bbdc, intensity: 7, distance: 90, decay: 1 } };
@@ -155,8 +151,6 @@ export const INTRO_HOOKS = {
     const cap = I.stage.sim(DOCK_PLACE).world.shipyard?.captains.get(I.ours());
     if (cap) cap.speaking = !!a.speaking;
   },
-  /** A flash of lightning near our ship or the pirate ({ near, off: [dx, dz] m }). */
-  lightning: (I, a) => lightning(I, a.near, a.off),
   'dock.enter': function (I) {
     const sim = I.stage.sim(DOCK_PLACE);
     const F = I.ours();
@@ -228,9 +222,7 @@ export const INTRO_HOOKS = {
   'dock.shot6.look': (I) => add(I.dock.stand, [0, 1.6, 0]),
   'dock.shot7.pos': (I) => add(I.dock.stand, [2.4, 1.7, -3.2]),
   'dock.shot7.look': (I) => add(I.dock.Sp.captain, [0.7, 1.4, 0]),
-  'dock.shot8.pos': (I) => I.ours().ship.toWorld(BROW_SHOT.pos),
   'dock.shot8.look': (I) => add(I.dock.Sp.browFoot, [0, 1.3, 0]),
-  'dock.shot8.light.at': (I) => I.ours().ship.toWorld(BROW_SHOT.fill),
   'dock.shot9.from': (I) => add(I.dock.Sp.camera, [0, 0.3, -2]),
   'dock.shot9.to': (I) => add(I.dock.Sp.camera, [0, 7, -5]),
   'dock.shot9.look': (I) => I.dock.Sp.cameraTarget,
@@ -245,7 +237,6 @@ export const INTRO_HOOKS = {
     allAboard(I);
     I.mark('underWay');
   },
-  'departure.cue0': (I) => I.ours().crew?.order('trim'),
   'departure.shot0.from': (I) => add(spots(I).camera, [-2, 0.5, -4]),
   'departure.shot0.to': (I) => add(spots(I).camera, [-2, 9, -7]),
   'night.enter': function (I) {
@@ -272,11 +263,6 @@ export const INTRO_HOOKS = {
     });
     if (k >= 1) I.mark('stormPeak');
   },
-  'night.cue2': (I) => {
-    // the passengers take hold where they can
-    for (const id of ['merchant', 'parson']) I.cast.get(id).anim = 'sitGround';
-  },
-  'night.shot0.pos': (I) => I.ours().ship.toWorld([-30, 4.5, -150]),
   'pirates.enter': function (I) {
     // (behind the cut, out in open water: clear of the islet off the night's track, where the kraken's
     // chase would put her on its rocks: src/ship/frigateWorld.js landBed, the Fantasy world's land)
@@ -297,25 +283,6 @@ export const INTRO_HOOKS = {
     placeShip(P, at[0], at[1], h, 5);
     sailOn(P, [[o[0] - 300, o[2]]]);
   },
-  'pirates.cue3': (I) => {
-    const F = I.ours(), P = I.pirates();
-    const q = F.ship.toWorld([-20, 0, 240]);
-    placeShip(P, q[0], q[2], F.ship.body.yaw, 4.5);
-    I.mark('pirateSighted');
-    P.captain.order('engage', F);
-    F.captain.order('engage', P);
-  },
-  'pirates.cue4': (I) => broadside(I, I.ours(), I.pirates()),
-  'pirates.cue6': (I) => broadside(I, I.pirates(), I.ours()),
-  'pirates.cue7': (I) => broadside(I, I.ours(), I.pirates()),
-  'pirates.cue8': (I) => broadside(I, I.pirates(), I.ours()),
-  'pirates.cue9': (I) => {
-    const F = I.ours(), P = I.pirates();
-    const q = F.ship.toWorld([4, 0, 24]);
-    placeShip(P, q[0], q[2], F.ship.body.yaw, Math.hypot(F.ship.body.vx, F.ship.body.vz));
-    P.captain.order('board', F);
-  },
-  'pirates.shot2.pos': (I) => I.ours().ship.toWorld([-10, 3.2, -95]),
   'pirates.shot3.pos': (I) => onPirateSide(I, [-36, 3.4, 13]),
   'pirates.shot3.look': (I) => onPirateSide(I, [14, 2.6, 6.4]),
   'kraken.enter': function (I) {
@@ -351,12 +318,7 @@ export const INTRO_HOOKS = {
     I.mark('fled');
     I.line({ who: 'captain', name: 'The captain', text: 'Cut the lines! Cut them! All hands, make sail, and run before it, for your lives!' });
   },
-  'kraken.shot0.look': (I) => I.point('kraken') ?? I.point('pirates'),
-  'kraken.shot1.pos': (I) => I.pirates().ship.toWorld([-70, 6, 110]),
-  'kraken.shot1.look': (I) => I.point('kraken') ?? I.point('pirates'),
   'kraken.shot3.pos': (I) => farSide(I, 95, 16),
-  'kraken.shot3.look': (I) => add(I.point('pirates') ?? [0, 0, 0], [0, -5, 0]),
-  'kraken.shot3.light.at': (I) => add(I.point('pirates') ?? [0, 0, 0], [12, 34, 0]),
   'wreck.enter': function (I) {
     const sim = I.stage.sim(SEA_PLACE), F = I.ours(), P = I.pirates();
     standDown(sim, F);
@@ -372,15 +334,8 @@ export const INTRO_HOOKS = {
     for (const id of ['merchant', 'parson', 'clerk']) I.cast.get(id).anim = 'sitGround';
     this.black.length = 0;
   },
-  'wreck.cue5.at': (I) => !!I.ours().aground,
-  'wreck.cue5': (I) => {
-    I.mark('wrecked');
-    // (her fore and main masts by the board as she strikes; she lies over on the rock)
-    const sim = I.stage.sim(SEA_PLACE), F = I.ours();
-    dismast(sim, F, ['fore', 'main']);
-    F.lean = { side: 1, N: 1.5e6 };
-    for (const id of PASSENGERS) I.cast.get(id).anim = id === 'player' ? 'downed' : 'woundedDown';
-    // the blow, then black
+  /** The blow as she strikes (after the film's data: the mark, her fore and main masts by the board, her lean, the cast downed): black, then the beat ends. */
+  'wreck.blow': (I) => {
     I.beat.black.push([I.bt + 1.6, I.beat.dur + 5]);
     I.wreckT = I.bt;
   },
@@ -408,16 +363,12 @@ export const INTRO_HOOKS = {
     I.put('lad', W([bx + 6.5, groundY(w, bx + 6.5, bz + 1.5, y), bz + 1.5]), { anim: 'sitGround', face: 'ours' });
     I.mark('morning');
   },
-  'morning.cue0': (I) => (I.cast.get('player').anim = 'sitGround'),
   'morning.cue1': (I) => {
     const c = I.cast.get('player');
     const p = c.at.q;
     I.walk('player', [W([p[0] + 0.6, p[1], p[2] + 1.0])], { speed: 0.6, face: 'ours' });
   },
-  'morning.shot0.pos': (I) => add(WRECK.beach, [1.4, 0.45, 1.6]),
   'morning.shot0.look': (I) => add(I.cast.get('player').e.p, [0, 0.25, 0]),
-  'morning.shot1.from': (I) => add(WRECK.beach, [-2.5, 1.7, -3]),
-  'morning.shot1.to': (I) => add(WRECK.beach, [-5, 8.5, -10]),
   'handOver': function (I) {
     const c = I.cast.get('player');
     const p = c?.e.p ?? WRECK.beach.slice();

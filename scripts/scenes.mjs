@@ -5,6 +5,22 @@
  * (src/editor/sceneFile.js) and its thumbnail; the editor's examples (File › Open › Examples) and the
  * showcase's (its cards open them).
  *
+ * The files are the source (PLAN3 HE, FEAT-205): the page, the editor, the film stages and the scripts
+ * open the scenes from them (src/editor/sceneKeys.js; in node scripts/sceneFiles.mjs). src/scenarios.js
+ * is what they were once written from; until the scenes-out work deletes it, `export` still writes them
+ * from it and `drift` says where the two differ.
+ *
+ *   node scripts/scenes.mjs check [--no-drift]
+ *                                             the files checked as files (exit 1 if one is wrong): the index
+ *                                             and each project (its project file, its scene file read, its
+ *                                             thumbnail), each object of a type the engine knows, each place a
+ *                                             start or a variant names there, a variant's base an example; the
+ *                                             index's entries as the files say (movie, places, page); no folder
+ *                                             left out of the index; the library files' examples read as their
+ *                                             kind. Then the drift from the code, said but not failed on.
+ *   node scripts/scenes.mjs drift             each project the same as its scene in code, each library
+ *                                             example the same as the code's (exit 1 if not: `export`
+ *                                             brings a change made in code into the files)
  *   node scripts/scenes.mjs export [id …]     write public/examples/scenes/<id>/ (project.json, <id>.scene.json,
  *                                             thumbnail.svg) for every scene and every old key that is
  *                                             now a place of a world (a variant file of its base: the
@@ -12,10 +28,7 @@
  *                                             public/examples/scenes/index.json
  *                                             and the library files' examples (PLAN3 FW: editor/
  *                                             libraryExamples.js): public/examples/agents/, groups/,
- *                                             objects/, stories/ (each a .<kind>.json, its .svg, index.json)
- *   node scripts/scenes.mjs check             each project the same as its scene in code, each library
- *                                             example the same as the code's (exit 1 if not: run export
- *                                             again after changing a scene, a preset, a story in code)
+ *                                             stories/ (each a .<kind>.json, its .svg, index.json)
  *   node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]
  *                                             bake them (sim/bake.js): public/examples/scenes/<id>/<id>.bake
  *                                             beside the file (not kept in git: made for a build or a
@@ -29,7 +42,7 @@
  * raid's; PLAN3 DO) is the file's own: export keeps it as the file has it, and the code only plays it.
  * The category of each is the showcase's section its card is in (showcase.html), its order theirs.
  *
- * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, objects/, grooms/ and rigs/ — hand-written: sim/groomPresets.js,
+ * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, grooms/ and rigs/ — hand-written: sim/groomPresets.js,
  * rig/rigEvents.js —, stories/) and its README.md: `check` says of anything else that it is not an example.
  */
 import { mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises';
@@ -174,7 +187,8 @@ export async function libraryExamples() {
   const { itemExamples } = await imp('src/editor/libraryExamples.js');
   return itemExamples();
 }
-const KIND_DIRS = ['agents', 'groups', 'grooms', 'objects', 'rigs', 'stories'];
+// (no objects/: the objects' examples are the 📦 library itself, public/library/objects/, PLAN3 HC)
+const KIND_DIRS = ['agents', 'groups', 'grooms', 'rigs', 'stories'];
 
 async function exportAll(ids) {
   const { projects, index } = await exampleProjects();
@@ -232,11 +246,144 @@ export async function examplesDiffer() {
   return { out, n: projects.length, items };
 }
 
-async function check() {
+async function drift() {
   const { out, n, items } = await examplesDiffer();
   for (const l of out) console.log(l);
   console.log(out.length ? `${out.length} differ: node scripts/scenes.mjs export` : `all ${n} example projects and ${items} library examples match the code`);
   process.exitCode = out.length ? 1 : 0;
+}
+
+/** Every object of a scene (its places' too, a composite's children), as [where, object]. */
+function* objectsOf(scene, where = '') {
+  for (const [i, o] of (scene?.objects ?? []).entries()) {
+    yield [`${where}objects[${i}]`, o];
+    for (const [j, c] of (o?.children ?? []).entries()) if (c?.type) yield [`${where}objects[${i}].children[${j}]`, c];
+  }
+  for (const [name, z] of Object.entries(scene?.zones ?? {})) yield* objectsOf(z, `zones.${name}.`);
+}
+
+/**
+ * The example files checked as files, not against the code (PLAN3 HE): → { errors: [string], n, items }.
+ * The index and every project in it: its project file, its scene file read (editor/sceneFile.js), its
+ * thumbnail; every object of a type the engine knows (models/index.js MODELS); a start place, a variant's
+ * place, in its scene; a variant's base an example; the index's entry as its file says (movie, places,
+ * page); no folder outside the index. The library files' examples: each index read as its kind, each file
+ * listed there and read as an item of its kind (editor/libraryFiles.js), its thumbnail; none unlisted.
+ */
+export async function validateExamples({ root = DIR } = {}) {
+  const SCENES = join(root, 'scenes');
+  const SF = await imp('src/editor/sceneFile.js');
+  const P = await imp('src/editor/project.js');
+  const { MODELS } = await imp('src/models/index.js');
+  const { liftPlaces } = await imp('src/models/composite.js');
+  const LF = await imp('src/editor/libraryFiles.js');
+  const errors = [];
+  const bad = (m) => errors.push(m);
+  const text = async (...p) => readFile(join(...p), 'utf8').catch(() => null);
+  let index;
+  try {
+    index = P.readExamplesIndex(await text(SCENES, 'index.json'));
+  } catch (e) {
+    bad(`scenes/index.json: ${e.message}`);
+    return { errors, n: 0, items: 0 };
+  }
+  const byId = new Map(index.projects.map((e) => [e.id, e]));
+  if (byId.size !== index.projects.length) bad('scenes/index.json: an id listed twice');
+  const reads = new Map();
+  for (const e of index.projects) {
+    const at = `scenes/${e.id}/`;
+    if (!index.categories.includes(e.category)) bad(`${at}: its category "${e.category}" is not one of the index's`);
+    const pj = await text(SCENES, e.id, 'project.json');
+    if (pj === null) bad(`${at}project.json: missing`);
+    else {
+      try {
+        const p = P.readProjectFile(pj);
+        if (!p.scenes.includes(e.scene)) bad(`${at}project.json: does not hold ${e.scene}`);
+        const strays = (p.uses ?? []).filter((u) => !byId.has(u));
+        if (strays.length) bad(`${at}project.json: uses what is not an example (${strays.join(', ')})`);
+      } catch (err) {
+        bad(`${at}project.json: ${err.message}`);
+      }
+    }
+    if (e.thumbnail && (await text(SCENES, e.thumbnail)) === null) bad(`${at}: its thumbnail ${e.thumbnail} is missing`);
+    const st = await text(SCENES, e.id, e.scene);
+    if (st === null) {
+      bad(`${at}${e.scene}: missing`);
+      continue;
+    }
+    try {
+      reads.set(e.id, SF.readSceneFile(st));
+    } catch (err) {
+      bad(`${at}${e.scene}: ${err.message}`);
+    }
+  }
+  for (const e of index.projects) {
+    const r = reads.get(e.id);
+    if (!r) continue;
+    const at = `scenes/${e.id}/${e.scene}`;
+    if (r.base) {
+      const b = reads.get(r.base);
+      if (!byId.has(r.base)) bad(`${at}: its base "${r.base}" is not an example`);
+      else if (b?.base) bad(`${at}: its base "${r.base}" is a variant itself`);
+      else if (b && r.at?.zone && !liftPlaces(JSON.parse(JSON.stringify(b.scene))).zones?.[r.at.zone]) bad(`${at}: its place "${r.at.zone}" is not a place of ${r.base}`);
+      if (e.base !== r.base || (e.zone ?? null) !== (r.at?.zone ?? null)) bad(`scenes/index.json ${e.id}: says ${e.base}/${e.zone}, its file ${r.base}/${r.at?.zone}`);
+      continue;
+    }
+    const sc = r.scene;
+    for (const [where, o] of objectsOf(sc)) if (!o?.type || !MODELS[o.type]) bad(`${at}: ${where} of a type the engine does not know (${JSON.stringify(o?.type ?? null)})`);
+    const lifted = liftPlaces(JSON.parse(JSON.stringify(sc)));
+    if (sc.startZone && !lifted.zones?.[sc.startZone]) bad(`${at}: its start place "${sc.startZone}" is not one of its places`);
+    if (r.start?.zone && !lifted.zones?.[r.start.zone]) bad(`${at}: start.zone "${r.start.zone}" is not one of its places`);
+    if (!!e.movie !== SF.hasMovie(sc)) bad(`scenes/index.json ${e.id}: movie ${!!e.movie}, its file ${SF.hasMovie(sc)}`);
+    if ((e.page ?? null) !== (sc.page ?? null)) bad(`scenes/index.json ${e.id}: page ${e.page}, its file ${sc.page}`);
+    if ((e.places ?? null) !== (sc.zones ? Object.keys(sc.zones).length : null)) bad(`scenes/index.json ${e.id}: ${e.places} places, its file ${sc.zones ? Object.keys(sc.zones).length : 'none'}`);
+  }
+  for (const d of await readdir(SCENES, { withFileTypes: true }).catch(() => [])) if (d.isDirectory() && !byId.has(d.name)) bad(`scenes/${d.name}/: not in the index (add it, or remove the folder)`);
+  for (const d of await readdir(root, { withFileTypes: true })) {
+    if (d.isDirectory() ? !KIND_DIRS.includes(d.name) && d.name !== 'scenes' : d.name !== 'README.md') bad(`not an example: ${d.name}${d.isDirectory() ? '/' : ''} (remove it)`);
+  }
+  // the library files' examples (PLAN3 FW): each read as its kind
+  let items = 0;
+  for (const [kind, dir] of Object.entries(LF.KIND_DIRS)) {
+    // (the objects' examples are the 📦 library itself: public/library/objects/, PLAN3 HC)
+    if (kind === 'object') continue;
+    let K;
+    try {
+      K = LF.readKindIndex(await text(root, dir, 'index.json'), kind);
+    } catch (err) {
+      bad(`${dir}/index.json: ${err.message}`);
+      continue;
+    }
+    const listed = new Set(['index.json']);
+    for (const it of K.projects) {
+      for (const f of [it.file, it.thumbnail]) if (f) listed.add(f.split('/').pop());
+      const t = it.file ? await text(root, it.file) : null;
+      if (t === null) bad(`${it.file ?? `${dir}/${it.id}`}: missing`);
+      else {
+        try {
+          LF.readItemFile(t, { want: kind });
+          items++;
+        } catch (err) {
+          bad(`${it.file}: ${err.message}`);
+        }
+      }
+      if (it.thumbnail && (await text(root, it.thumbnail)) === null) bad(`${it.thumbnail}: missing`);
+    }
+    for (const f of await readdir(join(root, dir)).catch(() => [])) if (!listed.has(f)) bad(`${dir}/${f}: not in its index (add it, or remove it)`);
+  }
+  return { errors, n: index.projects.length, items };
+}
+
+async function check({ drift: withDrift = true } = {}) {
+  const { errors, n, items } = await validateExamples();
+  for (const l of errors) console.log(l);
+  console.log(errors.length ? `${errors.length} wrong in the example files` : `all ${n} example projects and ${items} library examples read as they should`);
+  process.exitCode = errors.length ? 1 : 0;
+  if (!withDrift) return;
+  // (the transition: what the code would write, where it differs: said, not failed on; `drift` fails on it)
+  const { out } = await examplesDiffer();
+  for (const l of out) console.log(`drift: ${l}`);
+  console.log(out.length ? `${out.length} files differ from src/scenarios.js (the files are the source; \`export\` brings a change made in code into them)` : 'no drift from the code');
 }
 
 const readIndex = async () => JSON.parse(await readFile(join(SCENES, 'index.json'), 'utf8')).projects;
@@ -272,9 +419,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, ...rest] = process.argv.slice(2);
   const ids = rest.filter((a) => !a.startsWith('--'));
   const voxel = Number(rest.find((a) => a.startsWith('--voxel='))?.split('=')[1] ?? 1) || 1;
-  const run = { export: () => exportAll(ids), check, bake: () => bake(ids, { allPlaces: rest.includes('--all-places'), voxel }), list }[cmd];
+  const run = { export: () => exportAll(ids), check: () => check({ drift: !rest.includes('--no-drift') }), drift, bake: () => bake(ids, { allPlaces: rest.includes('--all-places'), voxel }), list }[cmd];
   if (!run) {
-    console.log('node scripts/scenes.mjs export|check|bake|list [id …]');
+    console.log('node scripts/scenes.mjs check|drift|export|bake|list [id …]');
     process.exitCode = 2;
   } else await run();
 }

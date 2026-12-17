@@ -3,7 +3,7 @@ import { drawsFrom } from './objectFiles.js';
 import { VoxelShell } from './voxelShell.js';
 
 /** The spaceship's file (FEAT-200): her hull, bulkheads, windows and fittings, made on her voxels as her place puts her. */
-export const SPACESHIP_OBJECT = 'example-spaceship';
+export const SPACESHIP_OBJECT = 'vehicles/air/spaceship';
 drawsFrom(SPACESHIP_OBJECT);
 /** Where her file's faces lie on the voxels: her origin at these, on a grid of H (her place: x 17.5, z 6.5; voxels of 0.2 m). */
 const AT = [17.5, 0.2, 6.5];

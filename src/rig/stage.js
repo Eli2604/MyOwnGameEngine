@@ -30,7 +30,7 @@
  */
 import { saveFile } from '../ui/saveFile.js';
 import { weaponModel, useAttachPoints, kitAttachPoints } from '../operator/kitGear.js';
-import { normalizeGear, MAX_WORN } from '../ai/agentKit.js';
+import { normalizeGear, MAX_WORN, MAX_GARMENTS } from '../ai/agentKit.js';
 import { nearestPoint, pointLabel } from './attachPoints.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
@@ -118,6 +118,7 @@ import GUI from 'lil-gui';
 import { routeToggleButton } from '../ui/routeToggle.js';
 import { mk } from '../ui/dom.js';
 import { lifeOf } from '../operator/faceAnim.js';
+import { libraryId } from '../objects/libraryIds.js';
 
 /* Layout: full-bleed field; tabbed control panel docked left; FPS readout top-right; build progress centered */
 const CSS = `
@@ -671,7 +672,7 @@ export function mountRig(root, opts = {}) {
           onRagdoll: (sec) => bench?.setRagdoll(sec),
           ragdollOf: () => bench?.ragdoll() ?? null,
           envState: () => bench?.envState(),
-          rigOf: (id) => getEntry(id)?.rig ?? getEntry(`example-${id}`)?.rig ?? null,
+          rigOf: (id) => getEntry(id)?.rig ?? getEntry(libraryId(id))?.rig ?? null,
           ownPane: (sec) => ownPaneFor(sec),
           // (an attach point moved in Skeleton & IK: what the figures wear there moves with it, FEAT-198)
           onAttach: (T) => useAttachPoints(T),
@@ -3639,6 +3640,19 @@ export function mountRig(root, opts = {}) {
     objPropsUI?.draw?.();
     toast(`Worn at the ${pointLabel(kitAttachPoints(), at).toLowerCase()}`);
   }
+  /** A garment of another figure on him (FEAT-204: a 📦 object tagged as one): into his kit's garments, fitted to him. */
+  function wearGarmentOn(e, id) {
+    const k = currentKit(e);
+    const had = k.gear?.garments ?? [];
+    if (had.some((g) => g.object === id)) return toast('He wears it already');
+    if (had.length >= MAX_GARMENTS) return toast(`He wears ${MAX_GARMENTS} garments already`);
+    const E = getEntry(id);
+    wearKit(e, { ...k, gear: normalizeGear({ ...(k.gear ?? {}), garments: [...had, { object: id, name: E?.name ?? id }] }) });
+    onChange();
+    agentUI?.touch?.();
+    objPropsUI?.draw?.();
+    toast(`${E?.name ?? 'The garment'}: ${E?.garment?.fit === 'rigid' ? 'worn at his head' : 'fitted to him as cloth'}`);
+  }
   /** Each of his bones (and his head's frame) as { o, x, y, z } in the world: where his points are now. */
   const boneFrames = (fig) => (bone) => {
     const b = bone === 'headFrame' ? fig.headFrame : fig.bones?.[bone];
@@ -3650,6 +3664,23 @@ export function mountRig(root, opts = {}) {
   /** A small chooser where it was dropped: the point (the nearest to the drop, else its tag's), Wear or not. */
   function chooseWornPoint(e, id, near, xy = null) {
     root.querySelector('[data-id="wornChooser"]')?.remove();
+    // (a garment of another figure: no point to choose, it is fitted to him; FEAT-204)
+    if (getEntry(id)?.garment) {
+      const box = document.createElement('div');
+      box.dataset.id = 'wornChooser';
+      box.className = 'wornChooser';
+      box.style.cssText = `position:absolute;z-index:30;left:${xy?.[0] ?? 40}px;top:${xy?.[1] ?? 40}px;background:#1d232b;border:1px solid #556;padding:6px;border-radius:6px;display:flex;gap:6px;align-items:center`;
+      const ok = document.createElement('button');
+      ok.textContent = '👕 Wear';
+      ok.dataset.id = 'wornOk';
+      ok.onclick = () => (box.remove(), wearGarmentOn(e, id));
+      const no = document.createElement('button');
+      no.textContent = '✕';
+      no.onclick = () => box.remove();
+      box.append(document.createTextNode(`${getEntry(id)?.name ?? id} (a garment, fitted to him)`), ok, no);
+      root.append(box);
+      return box;
+    }
     const T = kitAttachPoints();
     const tag = getEntry(id)?.tags?.find((t) => t.startsWith('worn:'))?.slice(5);
     const box = document.createElement('div');
@@ -3690,7 +3721,7 @@ export function mountRig(root, opts = {}) {
     const rr = root.getBoundingClientRect();
     chooseWornPoint(e, id, near, [ev.clientX - rr.left, ev.clientY - rr.top]);
   });
-  globalThis.__rigWear = { chooseWornPoint: (id, near = null) => selected && chooseWornPoint(selected, id, near), wearObjectOn: (id, at) => selected && wearObjectOn(selected, id, at), nearest: (pos) => selected && nearestPoint(kitAttachPoints(), pos, boneFrames(selected.fig)) };
+  globalThis.__rigWear = { chooseWornPoint: (id, near = null) => selected && chooseWornPoint(selected, id, near), wearObjectOn: (id, at) => selected && wearObjectOn(selected, id, at), wearGarmentOn: (id) => selected && wearGarmentOn(selected, id), nearest: (pos) => selected && nearestPoint(kitAttachPoints(), pos, boneFrames(selected.fig)) };
 
   /* ================= the dragon (rig/dragon.js, built the first time it is picked) and the vehicles ================= */
   let dragonRig = null;
@@ -4198,7 +4229,7 @@ export function mountRig(root, opts = {}) {
   function seedZones(id) {
     const D = defaultZones(id);
     if (D.length) return D;
-    return getEntry(id)?.hitZones ?? getEntry(`example-${id}`)?.hitZones ?? [];
+    return getEntry(id)?.hitZones ?? getEntry(libraryId(id))?.hitZones ?? [];
   }
   /** The user's zones of the item: in force in the simulation's tables, kept on its 📦 entry, drawn. */
   function zonesInForce(id, zones) {

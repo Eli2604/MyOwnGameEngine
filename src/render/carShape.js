@@ -10,7 +10,7 @@ import { DASH } from '../models/car.js';
 /**
  * A plain car of the world (sim/cars.js world.cars: the car model, its voxels doing the physics)
  * drawn as a shaped body instead of the model's boxes, from the 📦 object of its family (FEAT-200,
- * PLAN3 GX: example-sedan, example-suv, example-van, example-truck; sim/carShape.js familyOf picks it
+ * PLAN3 GX: vehicles/road/sedan, vehicles/road/suv, vehicles/road/van, vehicles/road/truck; sim/carShape.js familyOf picks it
  * by its size): the lofted body (the bonnet, the belt, the boot; its wheel arches over its axles),
  * the glasshouse, the lamps, the grille, plates, mirrors, the seats and the dash seen through the
  * glass, the four wheels on their own (each in a steer group and a spin group, as

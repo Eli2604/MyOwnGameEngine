@@ -273,7 +273,7 @@ test('rig events: animation CRUD, event CRUD, triggers (press, enterArea, signal
 
   // the door example: leaf + handle animations, press and enter events, agent openDoor
   const ex = rigDoorExample();
-  assert.equal(ex.object, 'example-door');
+  assert.equal(ex.object, 'buildings/parts/door');
   assert.ok(ex.animations.some((a) => a.clip === 'openDoor' && a.target === 'agent'));
   assert.ok(ex.animations.some((a) => a.target === 'Leaf') && ex.animations.some((a) => a.target === 'Handle'));
   assert.ok(ex.events.some((e) => e.trigger === 'press' && e.when.key === 'E'));
@@ -293,12 +293,12 @@ test('example objects: the door, the rifle (gear) and the tunic (garment) save w
     assert.ok(E.pieces?.length >= 2, `${id}: pieces ${E.pieces?.length}`);
     return { E, m };
   };
-  const door = await save('example-door', ['door', 'gear']);
+  const door = await save('buildings/parts/door', ['door', 'gear']);
   assert.deepEqual(door.E.pieces.map((p) => p.name).sort(), ['Handle', 'Leaf']);
   assert.equal(door.E.pieces.find((p) => p.name === 'Handle').phys.role, 'handle');
-  const rifle = await save('example-rifle', ['gear']);
+  const rifle = await save('kit/weapons/rifle', ['gear']);
   assert.deepEqual(rifle.E.pieces.map((p) => p.name).sort(), ['Barrel', 'Magazine', 'Stock']);
-  const tunic = await save('example-tunic', ['garment']);
+  const tunic = await save('kit/garments/tunic', ['garment']);
   assert.equal(tunic.E.pieces.find((p) => p.name === 'Belt').name, 'Belt');
   assert.ok(tunic.E.pieces.some((p) => p.tags.includes('garment')) || tunic.E.tags.includes('garment'));
 });
@@ -311,7 +311,7 @@ test('rig events: vehicle and horse presets match their files; F / signals trigg
     assert.deepEqual(normalizeRigDef(file.rigs[id]), fn(), id);
   }
   const V = rigVehicleExample();
-  assert.equal(V.object, 'example-car');
+  assert.equal(V.object, 'vehicles/road/car');
   const enter = dueRigEvents(V, { keys: ['F'] });
   assert.equal(enter.length, 1);
   assert.equal(enter[0].animation.clip, 'enterCar');
@@ -320,14 +320,14 @@ test('rig events: vehicle and horse presets match their files; F / signals trigg
   assert.equal(dueRigEvents(V, { signals: ['leave'] })[0].animation.clip, 'leaveCar');
   assert.equal(dueRigEvents(V, { keys: ['T'] })[0].event.id, 'event-car-trunk');
   const H = rigHorseExample();
-  assert.equal(H.object, 'example-horse');
+  assert.equal(H.object, 'creatures/animals/horse');
   assert.equal(dueRigEvents(H, { keys: ['F'] })[0].animation.clip, 'mountHorse');
   assert.equal(dueRigEvents(H, { signals: ['ride'] })[0].animation.clip, 'rideHorse');
   assert.equal(dueRigEvents(H, { signals: ['dismount'] })[0].animation.clip, 'dismountHorse');
 
   // the car is an object of pieces (its file, FEAT-200: no code builds it)
-  const { entry: E } = await readObjectFile('example-car');
-  assert.ok(FILE_OBJECT_RECIPES.some((r) => r.id === 'example-car'), 'example-car is a file');
+  const { entry: E } = await readObjectFile('vehicles/road/car');
+  assert.ok(FILE_OBJECT_RECIPES.some((r) => r.id === 'vehicles/road/car'), 'vehicles/road/car is a file');
   // (each wheel's pivot turns its rim and its tyre, pieces of the file)
   for (const P of E.rig.pivots) for (const n of P.parts) assert.ok(E.pieces.some((p) => p.name === n), `${P.name}: ${n}`);
   assert.ok(E.tags.includes('gear'));

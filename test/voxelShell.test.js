@@ -8,7 +8,7 @@ import { CatapultRenderer, CATAPULT_OBJECTS } from '../src/render/catapult.js';
 import { campPowerDrawing } from '../src/render/campPower.js';
 import { explode } from '../src/sim/explosions.js';
 
-await loadObjectFiles([...CATAPULT_OBJECTS, 'example-drone-camp-ground', 'example-drone']);
+await loadObjectFiles([...CATAPULT_OBJECTS, 'buildings/drone-camp-ground', 'vehicles/air/drone']);
 
 const hiddenOf = (w, owner) => {
   let n = 0, all = 0;

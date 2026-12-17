@@ -342,7 +342,7 @@ export function mountRigEventsPanel(o = {}) {
       }
       // (the object it is)
       const objRow = ui('div', { class: 'rpRow' }, ui('span', { class: 'rpSmall' }, 'Object'), ui('input', {
-        type: 'text', value: D.object ?? '', title: 'The object (a 📦 Objects id, e.g. example-door)',
+        type: 'text', value: D.object ?? '', title: 'The object (a 📦 Objects id, e.g. buildings/parts/door)',
         onchange: (e) => { this.rigs[this.id] = normalizeRigDef({ ...D, object: e.target.value }); this.save(); this.render(); },
       }), ui('span', { class: 'rpSmall' }, `${D.animations.length} animations · ${D.events.length} events`));
       panel.append(objRow);

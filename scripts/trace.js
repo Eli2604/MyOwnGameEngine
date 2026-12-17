@@ -1,9 +1,9 @@
 // Trace voxels of given materials near a point over time. usage: node scripts/trace.js scenario mats seconds
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { sceneOf } from './sceneFiles.mjs';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 const [, , name, mats, secs = '10', step = '1'] = process.argv;
-const sim = createSimulation(cloneScene(SCENARIOS[name]));
+const sim = createSimulation(await sceneOf(name)); // (its file: public/examples/scenes/, PLAN3 HE)
 const w = sim.world;
 const want = mats.split(',');
 const show = () => {

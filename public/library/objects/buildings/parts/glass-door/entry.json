@@ -1,0 +1,457 @@
+{
+ "id": "buildings/parts/glass-door",
+ "name": "Modern glass door",
+ "tags": [
+  "door",
+  "glass",
+  "modern",
+  "keylock",
+  "rigged"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 18492
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 10072
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 5856
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.07
+ },
+ "parts": [
+  {
+   "name": "object / Frame",
+   "color": "#2f3338",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Leaf",
+   "color": "#9fd8e8",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Handle",
+   "color": "#c9ced3",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Keylock",
+   "color": "#b08d3c",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.550000011920929,
+   0,
+   -0.11999999731779099
+  ],
+  "max": [
+   0.550000011920929,
+   2.200000047683716,
+   0.11999999731779099
+  ],
+  "size": [
+   1.100000023841858,
+   2.200000047683716,
+   0.23999999463558197
+  ],
+  "cell": 0.07,
+  "origin": [
+   -0.56,
+   -0.019999976158142196,
+   -0.14
+  ],
+  "n": [
+   16,
+   32,
+   4
+  ],
+  "cells": "kQQBDgICAQ4CAgEOAgIBDgICAQ4CAgEOAgIBDgICAQ4CAgEOAgIBDgICAQ4CAgEOAgIBDgICAQ4CAgEOAgIBDgICAQ4CAgEOAgIBDgICAQ4CAgEOAgIBDgICAQ4CAgEOAgIBDgICAQ4CAgEOAgIBDgICAQ4CoQQB3AEAAgMEAAIECAACAwQAAgQIAAIDDgACA/IBAA==",
+  "count": 1548,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.55
+   ],
+   [
+    0,
+    1,
+    0,
+    2.2
+   ],
+   [
+    0.49896,
+    0,
+    0.86662,
+    0.27443
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.12
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.55
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0.1644,
+    0.98639,
+    0.36168
+   ],
+   [
+    -0.11923,
+    0.08538,
+    0.98919,
+    0.25341
+   ],
+   [
+    0.03354,
+    0,
+    0.99944,
+    0.10786
+   ],
+   [
+    0,
+    -0.44721,
+    0.89443,
+    0
+   ],
+   [
+    0,
+    0.09698,
+    0.99529,
+    0.22368
+   ],
+   [
+    0.21321,
+    -0.06112,
+    0.97509,
+    0.11727
+   ],
+   [
+    -0.56432,
+    0,
+    0.82555,
+    0.31038
+   ],
+   [
+    -0.22203,
+    0.06627,
+    0.97279,
+    0.2679
+   ],
+   [
+    0.14633,
+    0.06694,
+    0.98697,
+    0.22775
+   ],
+   [
+    0.02471,
+    0.07659,
+    0.99676,
+    0.19305
+   ],
+   [
+    -0.20588,
+    -0.07606,
+    0.97562,
+    0.11323
+   ],
+   [
+    0,
+    -0.09698,
+    0.99529,
+    0.02003
+   ],
+   [
+    0.02471,
+    -0.07659,
+    0.99676,
+    0.03221
+   ],
+   [
+    -0.22252,
+    0,
+    0.97493,
+    0.1971
+   ],
+   [
+    -0.22193,
+    -0.0727,
+    0.97235,
+    0.12206
+   ]
+  ],
+  "tris": 492
+ },
+ "design": {
+  "from": "example"
+ },
+ "rev": 4,
+ "savedAt": "2026-12-17T10:19:42.758Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Leaf",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Handle",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Keylock",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 196,
+    "vertices": 106,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 58,
+    "vertices": 37,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Frame",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Leaf",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-2",
+   "name": "Handle",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-3",
+   "name": "Keylock",
+   "regions": [
+    3
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A modern glass door in a frame: glass leaf on hinges, a handle and a keylock. Its rig (rig/doors.js glassDoor): locked, it needs brass-key; unlock, then the handle turns and the leaf swings on its hinges; pieces Frame, Leaf, Handle, Keylock."
+}

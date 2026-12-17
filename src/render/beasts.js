@@ -5,12 +5,13 @@ import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
 import { patchShader } from './shaderPatch.js';
 import { cullSkinned } from './culling.js';
 import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/figureFile.js';
+import { libraryId } from '../objects/libraryIds.js';
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
  * red fox, the war elephant; models/animal.js, sim/herds.js): each one skin over a skeleton, not a
  * body of parts. Their bodies are files (FEAT-200, PLAN3 GY): each species' figure.glb beside its 📦
- * library object (public/library/objects/example-<species>/: objects/figureFile.js), read here and
+ * library object (public/library/objects/creatures/animals/<species>/: objects/figureFile.js), read here and
  * drawn as it is; no code builds them.
  *
  *  - The figure file: the skeleton (body, hips, chest, the neck in two, the head and jaw, the ears,
@@ -48,7 +49,7 @@ const LEGS = ['LF', 'RF', 'LH', 'RH'];
 /* ─────────────────────────────── the figures, from their files ─────────────────────────────── */
 
 /** The 📦 library object whose figure.glb a species' body is. */
-export const beastObjectId = (sp) => `example-${sp}`;
+export const beastObjectId = (sp) => libraryId(sp);
 /** The species drawn so (the hoofed and the fox). */
 export const BEAST_SPECIES = ['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'elephant'];
 

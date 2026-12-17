@@ -1,5 +1,5 @@
 /**
- * The rig's vehicles as meshes with moving parts. The car is drawn from its library object (FEAT-200: example-car-plain,
+ * The rig's vehicles as meshes with moving parts. The car is drawn from its library object (FEAT-200: vehicles/road/plain-car,
  * the boxes and wheels of its simulation model, models/car.js, sized by its rig file car.rig.json), the jet is render/jetMesh.js
  * (the one that flies, from its 📦 object's file: its flaps are the file's pieces on its hinges), the boat is the island's rowing-boat size with a small
  * cabin and an outboard (the island's boats are only voxels). Frame: front +x, left -z, up +y.
@@ -38,7 +38,7 @@ drawsFrom(CAR_OBJECT);
 
 /**
  * The plain car (and the jeep, the truck, the cart: models/car.js at its size) drawn from its library object
- * (FEAT-200: public/library/objects/example-car-plain, made at 4.2 × 1.8 × 1.45 m), sized by its rig (car.rig.json
+ * (FEAT-200: public/library/objects/vehicles/road/plain-car, made at 4.2 × 1.8 × 1.45 m), sized by its rig (car.rig.json
  * sizes): its body's pieces stretched to the car's length and width, its glasshouse and roof also to its height above
  * the belt line; its doors' hinges and wheels placed along it, kept at its sides; the wheels and the roof gun their own
  * size. Its paint and glass its own (render/cars.js darkens the paint as it chars, cracks the glass); the doors a shade

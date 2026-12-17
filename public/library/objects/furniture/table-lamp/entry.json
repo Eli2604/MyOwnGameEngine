@@ -1,0 +1,452 @@
+{
+ "id": "furniture/table-lamp",
+ "name": "Table lamp",
+ "tags": [
+  "furniture",
+  "tablelamp",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7588
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 4772
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3252
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / ceramic",
+   "color": "#407380",
+   "material": "ceramic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / fabric",
+   "color": "#f2e6c7",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bulb",
+   "color": "#ffd9a0",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "light",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 3,
+ "shape": {
+  "min": [
+   -0.26629582047462463,
+   0,
+   -0.2800000011920929
+  ],
+  "max": [
+   0.26629582047462463,
+   0.42000001668930054,
+   0.2800000011920929
+  ],
+  "size": [
+   0.5325916409492493,
+   0.4200000140070914,
+   0.5600000023841858
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.27,
+   -0.009999991655349733,
+   -0.29
+  ],
+  "n": [
+   27,
+   22,
+   29
+  ],
+  "cells": "0AIAAwIYAAMCGAADAhgAAwIYAAMCGAADAhgAAwIYAAMCGAADAhgAAwLYAgALAhAACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwIQAAsCEAALAtECABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECzQIAEwIIABMCCAATAggAEwIIABMCCAATAggAEwIIABMCCAATAggAEwLLAgAVAgcAEwIIABMCCAATAggAEwIIABMCCAATAggAEwIIABMCBwAVAsoCABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCyQIAFwIEABcCBAAXAgQAFwIEABcCBAAXAgQAFwIEABcCBAAXAgQAFwIOAAMBGAADARgAAwEYAAMBGAADARgAAwEYAAMBGAADARgAAwEYAAMBGAADARgAAwENAAsCAwELAgIAGQICABkCAgAZAgIAGQICABkCAgAZAgIAGQICABkCAgAZAgoACQESAAkBEgAJARIACQESAAkBEgAJARIACQESAAkBEgAJARIACQESAAkBEgAJAQoACAIJAQgCAgAZAgIAGQICABkCAgAZAgIAGQICABkCAgAZAgIAGQICABkCCQALARAACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBCAAIAgsB+wECBwANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BBwAHAg0B+gECBwANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BBwAHAg0BFAIBAxoCAQMaAgEDGgIBAxoCAQN5AgYADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQYABgIPARECDwMMAg8DDAIPAwwCDwMMAg8DbQIGAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEGAAYCDwERAgEDAwALAwwCAQMDAAsDDAIBAwMACwMMAgEDAwALAwwCDwNtAgYADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQYABgIPARACAgMDAAsDCwICAwMACwMLAgIDAwALAwsCAgMDAAsDCwIQA20CBgAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BBgAGAg8BEQIBAwMACwMMAgEDAwALAwwCAQMDAAsDDAIBAwMACwMMAg8DbQIGAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEMAA8BDAAPAQwADwEGAAYCDwERAg8DDAIPAwwCDwMMAg8DDAIPA20CBwANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BBwAHAg0BFAIBAxoCAQMaAgEDGgIBAxoCAQN5AgcADQEOAA0BDgANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BDgANAQ4ADQEOAA0BDgANAQcABwINAfoBAggACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBEAALAQgACAILAfsBAgkACQESAAkBEgAJARIACQESAAkBEgAJARIACQESAAkBEgAJARIACQESAAkBEgAJAQoACAIJAQgCAgAZAgIAGQICABkCAgAZAgIAGQICABkCAgAZAgIAGQICABkCDQADARgAAwEYAAMBGAADARgAAwEYAAMBGAADARgAAwEYAAMBGAADARgAAwEYAAMBDQALAgMBCwICABkCAgAZAgIAGQICABkCAgAZAgIAGQICABkCAgAZAgIAGQLHAgAXAgQAFwIEABcCBAAXAgQAFwIEABcCBAAXAgQAFwIEABcCBAAXAskCABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCygIAFQIHABMCCAATAggAEwIIABMCCAATAggAEwIIABMCCAATAgcAFQLLAgATAggAEwIIABMCCAATAggAEwIIABMCCAATAggAEwIIABMCCAATAs0CABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABEC0QIACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwLYAgADAhgAAwIYAAMCGAADAhgAAwIYAAMCGAADAhgAAwIYAAMCGAADAgwA",
+  "count": 8278,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.42
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.70744,
+    -0.48513,
+    -0.51399,
+    0.11643
+   ],
+   [
+    -0.80902,
+    0,
+    0.58779,
+    0.2663
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.2663
+   ],
+   [
+    -0.87444,
+    -0.48513,
+    0,
+    0.11643
+   ],
+   [
+    0.30902,
+    0,
+    0.95106,
+    0.2663
+   ],
+   [
+    0.80902,
+    0,
+    0.58779,
+    0.2663
+   ],
+   [
+    0.70744,
+    -0.48513,
+    0.51399,
+    0.11643
+   ],
+   [
+    0.27022,
+    -0.48513,
+    0.83165,
+    0.11643
+   ],
+   [
+    -0.80902,
+    0,
+    -0.58779,
+    0.2663
+   ],
+   [
+    -0.27022,
+    -0.48513,
+    -0.83165,
+    0.11643
+   ],
+   [
+    0.80902,
+    0,
+    -0.58779,
+    0.2663
+   ],
+   [
+    0.30902,
+    0,
+    -0.95106,
+    0.2663
+   ],
+   [
+    0.27022,
+    -0.48513,
+    -0.83165,
+    0.11643
+   ],
+   [
+    -0.30902,
+    0,
+    -0.95106,
+    0.2663
+   ],
+   [
+    -0.30902,
+    0,
+    0.95106,
+    0.2663
+   ],
+   [
+    -0.27022,
+    -0.48513,
+    0.83165,
+    0.11643
+   ],
+   [
+    -0.70744,
+    -0.48513,
+    0.51399,
+    0.11643
+   ],
+   [
+    1,
+    0,
+    0,
+    0.2663
+   ],
+   [
+    0.87444,
+    -0.48513,
+    0,
+    0.11643
+   ],
+   [
+    0.70744,
+    -0.48513,
+    -0.51399,
+    0.11643
+   ]
+  ],
+  "tris": 112
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "ceramic",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "fabric",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bulb",
+    "phys": {
+     "role": "light",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Ceramic parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fabric parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 44,
+    "vertices": 27,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 12,
+    "vertices": 11,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-ceramic-parts",
+   "name": "Ceramic parts",
+   "regions": [
+    0
+   ],
+   "material": "ceramic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "tablelamp"
+   ]
+  },
+  {
+   "id": "piece-fabric-parts",
+   "name": "Fabric parts",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "tablelamp"
+   ]
+  },
+  {
+   "id": "piece-bulb",
+   "name": "Bulb",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "light",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "light"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.336Z"
+}

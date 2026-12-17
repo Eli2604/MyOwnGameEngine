@@ -12,18 +12,18 @@ import { VoxelShell } from './voxelShell.js';
  * burning once lit), the windlass's rope to the arm while it is wound, a pile of bolts; and what the
  * crew carry: a bolt in the loader's hands, a torch in the torch man's.
  *
- * Drawn from their files (FEAT-200, PLAN3 GX): the arm, its cup and its axle (example-catapult-arm, made for an arm
- * of ARM_MADE m: its beam fitted to each catapult's length, its cup moved to its end), the bolt (example-catapult-bolt:
+ * Drawn from their files (FEAT-200, PLAN3 GX): the arm, its cup and its axle (vehicles/siege/catapult-arm, made for an arm
+ * of ARM_MADE m: its beam fitted to each catapult's length, its cup moved to its end), the bolt (vehicles/siege/catapult-bolt:
  * shaft, iron head and the tow behind it, one material for all the tow, lit together) and the torch's handle
- * (example-catapult-torch; its flame a glow of the fire's), and its frame over its hidden voxels (example-catapult-frame:
+ * (vehicles/siege/catapult-torch; its flame a glow of the fire's), and its frame over its hidden voxels (vehicles/siege/catapult-frame:
  * beams, wheels, uprights, crossbar, windlass; render/voxelShell.js: where they burn or are blown away the file gives way
  * to them); the pile of bolts as bolts. Before their files are read: nothing, then drawn.
  */
 
-const ARM = 'example-catapult-arm';
-const BOLT = 'example-catapult-bolt';
-const TORCH = 'example-catapult-torch';
-const FRAME = 'example-catapult-frame';
+const ARM = 'vehicles/siege/catapult-arm';
+const BOLT = 'vehicles/siege/catapult-bolt';
+const TORCH = 'vehicles/siege/catapult-torch';
+const FRAME = 'vehicles/siege/catapult-frame';
 export const CATAPULT_OBJECTS = [ARM, BOLT, TORCH, FRAME];
 drawsFrom(...CATAPULT_OBJECTS);
 /** The arm's length its file is made at (from the axle to the cup; the beam runs on 0.4 m behind the axle). */

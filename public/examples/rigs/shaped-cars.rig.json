@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The shaped cars' rigs (render/carShape.js buildShapedCar draws the 📦 objects example-sedan, example-suv, example-van and example-truck, FEAT-200): a plain car of the world drawn as the shaped body of its family (sim/carShape.js familyOf: by its size), its file's body fitted to the car's size along the lines of its family (sim/carShape.js shapeFor: the file made at `made`, [length, width, height]; each line of it moved to where it is at the car's size, between them stretched), the wheels their own size at its axles. paint: its own per car (bodyColor, its vertex colours white where it is paint, dark where trim; the voxels' char burns them per vertex, a crash dents it), clear-coated (its look in the file; coarse: the look on the lowest tier, render/quality.js carBody 0), the rime (sim/carWinter.js) on it in its shader; glass: its own per car (the rain on it, cracked and cut where it broke); trim: shared by the cars of a size; lamps: lit while its engine runs (head, tail: their colour × gain, unlit). A family may have more than one file (family: the one it is of): a car is drawn from the one whose lines lie in the same order as its own (the long truck's: its front arch reaches behind its cab), the nearest in length among them. Its levels of detail are the tiers' bodies (carBody 2: the file; 1: its first level; 0: its second).",
+  "note": "The shaped cars' rigs (render/carShape.js buildShapedCar draws the 📦 objects vehicles/road/sedan, vehicles/road/suv, vehicles/road/van and vehicles/road/truck, FEAT-200): a plain car of the world drawn as the shaped body of its family (sim/carShape.js familyOf: by its size), its file's body fitted to the car's size along the lines of its family (sim/carShape.js shapeFor: the file made at `made`, [length, width, height]; each line of it moved to where it is at the car's size, between them stretched), the wheels their own size at its axles. paint: its own per car (bodyColor, its vertex colours white where it is paint, dark where trim; the voxels' char burns them per vertex, a crash dents it), clear-coated (its look in the file; coarse: the look on the lowest tier, render/quality.js carBody 0), the rime (sim/carWinter.js) on it in its shader; glass: its own per car (the rain on it, cracked and cut where it broke); trim: shared by the cars of a size; lamps: lit while its engine runs (head, tail: their colour × gain, unlit). A family may have more than one file (family: the one it is of): a car is drawn from the one whose lines lie in the same order as its own (the long truck's: its front arch reaches behind its cab), the nearest in length among them. Its levels of detail are the tiers' bodies (carBody 2: the file; 1: its first level; 0: its second).",
   "rigs": {
     "sedan": {
       "id": "sedan",
       "label": "Shaped sedan: wheels",
-      "object": "example-sedan",
+      "object": "vehicles/road/sedan",
       "driver": "render/carShape.js",
       "made": [4.2,1.8,1.45],
       "joints": {
@@ -101,7 +101,7 @@
     "suv": {
       "id": "suv",
       "label": "Shaped SUV: wheels",
-      "object": "example-suv",
+      "object": "vehicles/road/suv",
       "driver": "render/carShape.js",
       "made": [4.7,1.9,1.75],
       "joints": {
@@ -196,7 +196,7 @@
     "van": {
       "id": "van",
       "label": "Shaped van: wheels",
-      "object": "example-van",
+      "object": "vehicles/road/van",
       "driver": "render/carShape.js",
       "made": [5.2,2,2.1],
       "joints": {
@@ -291,7 +291,7 @@
     "truck": {
       "id": "truck",
       "label": "Shaped truck: wheels",
-      "object": "example-truck",
+      "object": "vehicles/road/truck",
       "driver": "render/carShape.js",
       "made": [7.5,2.4,3],
       "joints": {
@@ -386,7 +386,7 @@
     "truckLong": {
       "id": "truckLong",
       "label": "Shaped long truck: wheels",
-      "object": "example-truck-long",
+      "object": "vehicles/road/long-truck",
       "driver": "render/carShape.js",
       "made": [11,2.5,3.1],
       "joints": {

@@ -21,6 +21,7 @@
  *
  * geo: a three.js BufferGeometry or { attributes: { name: { array, itemSize, normalized } }, index: { array } | null }.
  */
+import { objectPath, resolveObjectId } from './libraryIds.js';
 export const FIGURE_FORMAT = 'fireSim.creatureFigure';
 export const FIGURE_VERSION = 1;
 export const FIGURE_FILE = 'figure.glb';
@@ -226,7 +227,8 @@ export function readFigure(bytes) {
 // (node: its files read from the disk, also where a test has set up a page's globals)
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 const getFs = () => (isNode ? process.getBuiltinModule('node:fs') : null);
-const projectPath = (id, name) => new URL(`../../public/library/objects/${encodeURIComponent(id)}/${encodeURIComponent(name)}`, import.meta.url);
+// (an id is its folder's path, each part encoded: objects/libraryIds.js, PLAN3 HC)
+const projectPath = (id, name) => new URL(`../../public/library/objects/${objectPath(resolveObjectId(id))}/${encodeURIComponent(name)}`, import.meta.url);
 
 /** Its bytes now, where they can be read at once (node: the project's folder), else null. */
 export function figureFileNow(id, name = FIGURE_FILE) {

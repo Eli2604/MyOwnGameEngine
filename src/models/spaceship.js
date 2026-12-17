@@ -169,7 +169,7 @@ export default {
       );
     }
     const dockP = [ax, fl, hz + 3];
-    // drawn from her file (📦 example-spaceship, render/spaceship.js) when she is as it was made (her size, her
+    // drawn from her file (📦 vehicles/air/spaceship, render/spaceship.js) when she is as it was made (her size, her
     // windows, voxels of 0.2 m): her voxels hidden under it, simulated still; where they burn, char or are blown
     // away the file gives way to them. Her doors are drawn by render/doors.js, the propellant inside its tank is not seen
     const drawn = Math.abs(h - 0.2) < 1e-6 && L === 30 && B === 9 && H === 4.4 && !!p.windows;
