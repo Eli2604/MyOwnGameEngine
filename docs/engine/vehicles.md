@@ -2782,8 +2782,9 @@ The jet, the rocket truck and the tank are drawn from their 📦 library objects
 (public/library/objects/<id>/: object.glb, its levels lod1.glb and lod2.glb, entry.json) is the source the
 user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
 
-- **render/objectFiles.js** reads a file once (`loadObjectFiles`; main.js reads every file the world's
-  renderers say they draw from, `drawsFrom`, before a scene opens): each region of the glb its own compact
+- **render/objectFiles.js** reads a file once through render/fileModels.js `fileModel` (the shared reader, GZ: node
+  or a page, a page's newer 📦 copy; `loadObjectFiles`; main.js reads every file the world's renderers say they draw
+  from, `drawsFrom`, before a scene opens) and makes it ready to draw rigged: each region of the glb its own compact
   geometry (its own points, a 16-bit index where it fits; shared by every copy, never disposed by one), its look
   (the render/materials.js kind and options it was made with, kept by the bake: `looks`), and its pieces.
   `objectModel(id, { tint, unique, apart, level })` is a copy to draw: its pivots (entry.rig.pivots, nested by
@@ -2804,8 +2805,8 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   drawn instead and the shoes are not posed.
 - render/cars.js, render/vehicles.js and render/flights.js wait for a vehicle's file before drawing it.
 - **The check**: objects/fileObjects.js lists the objects whose files are their source; `scripts/codeObjects.mjs
-  --check` validates them (`checkObjectFile`: the glb and its regions, the pieces, a rigged object's pivots or rig
-  file, its levels, the index) instead of comparing them with code. The crude code builders of the jet, the tank,
+  --check` checks them as files with the rest no code makes (objects/fileCheck.js: whole, its pieces' regions and its
+  pivots' parts there, its levels, the index) instead of comparing them with code. The crude code builders of the jet, the tank,
   the helicopter and the catapult are deleted with it.
 - The running gear built from a vehicle's pieces moved to sim/vehicleGear.js (was objects/vehicleParts.js).
 - **Their rams are their rig files' too** (FEAT-201, sim/vehicleForces.js): what a car presses on a wall it drives

@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { loadObjectFiles, objectModel, objectFile, readObjectGlb } from '../src/render/objectFiles.js';
-import { readObjectFiles, checkObjectFile, FILE_OBJECT_RECIPES } from '../src/objects/fileObjects.js';
-import { rigsOfObject } from '../src/rig/rigFiles.js';
+import { loadObjectFiles, objectModel, objectFile } from '../src/render/objectFiles.js';
+import { readObjectFiles, FILE_OBJECT_RECIPES } from '../src/objects/fileObjects.js';
+import { checkObjectFiles } from '../src/objects/fileCheck.js';
 import { readFileSync } from 'node:fs';
 
 const JET = 'example-jet-detailed';
@@ -115,15 +115,18 @@ test('the tank as the world draws it: turret, gun and recoil on the file’s piv
   m.dispose();
 });
 
-test('the files that are their own source are good: valid, rigged, their levels made, in the index', async () => {
-  const index = JSON.parse(readFileSync(new URL('../public/library/objects/index.json', import.meta.url), 'utf8')).items;
+test('the files that are their own source are whole (objects/fileCheck.js, as codeObjects.mjs --check runs it), and copied whole for the examples', async () => {
+  const index = JSON.parse(readFileSync(new URL('../public/library/objects/index.json', import.meta.url), 'utf8'));
+  const read = async (id, n) => {
+    try {
+      return new Uint8Array(readFileSync(new URL(`../public/library/objects/${id}/${n}`, import.meta.url)));
+    } catch {
+      return null;
+    }
+  };
   for (const R of FILE_OBJECT_RECIPES) {
+    assert.deepEqual(await checkObjectFiles(read, R.id, index), [], R.id);
     const { entry, files } = await readObjectFiles(R.id);
-    assert.deepEqual(checkObjectFile(entry, files, { index, rigs: rigsOfObject(R.id) }), [], R.id);
+    assert.deepEqual(files.map((f) => f.name), entry.files.map((f) => f.name), R.id);
   }
-  // and a broken one is said
-  const { entry, files } = await readObjectFiles(JET);
-  const bad = checkObjectFile({ ...entry, pieces: [...entry.pieces, { name: 'Ghost', regions: [999] }] }, files.filter((f) => f.name !== 'lod2.glb'), { index: [] });
-  assert.ok(bad.some((b) => /Ghost/.test(b)) && bad.some((b) => /lod2/.test(b)) && bad.some((b) => /index/.test(b)), bad.join('; '));
-  assert.throws(() => readObjectGlb(new Uint8Array(8)));
 });

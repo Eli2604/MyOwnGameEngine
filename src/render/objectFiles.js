@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { readGlb } from '../objects/glb.js';
+import { fileModel } from './fileModels.js';
 import { mat, matUnique, MATERIAL_KINDS } from './materials.js';
 import { lod as lodManager } from './lod.js';
 
@@ -9,8 +9,9 @@ import { lod as lodManager } from './lod.js';
  * (lod1.glb …, FEAT-199) — and moves it by its rig file (rig/rigFiles.js), not from a builder in code. What the
  * user edits in the Objects module and saves to the project is what the world draws.
  *
- *   await loadObjectFiles(['example-jet-detailed'])   its files fetched (a browser: next to the page; node: read
- *                                                     from public/) and read once: its regions' geometry (each
+ *   await loadObjectFiles(['example-jet-detailed'])   its files read once by render/fileModels.js fileModel (the
+ *                                                     shared reader: node or a page, a page's newer 📦 copy) and
+ *                                                     made ready to draw: its regions' geometry (each
  *                                                     region its own points and index), their looks, its
  *                                                     pieces; shared by every copy drawn
  *   wantObjectFile(id)                                the same, not waited for (→ the promise); objectFileReady(id)
@@ -32,90 +33,52 @@ import { lod as lodManager } from './lod.js';
  * one shows its sim material's kind in its colour.
  */
 
-const BASE = 'library/objects/';
-const FILES = new Map(); // id → { entry, levels: [{ regions: [{ name, look, sim, color, geometry }] }], bounds } | Promise
+const FILES = new Map(); // id → { entry, levels: [{ regions: [{ name, look, sim, color, colored, geometry }] }], box, radius, pieceOf }
 const LOADING = new Map();
 
 const noDispose = function () {};
-const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
 
-async function readFileBytes(id, name) {
-  if (isNode) {
-    const { readFile } = await import('node:fs/promises');
-    const url = new URL(`../../public/${BASE}${encodeURIComponent(id)}/${encodeURIComponent(name)}`, import.meta.url);
-    return new Uint8Array(await readFile(url));
-  }
-  const r = await fetch(`${BASE}${encodeURIComponent(id)}/${encodeURIComponent(name)}`);
-  if (!r.ok) throw new Error(`${id}/${name}: ${r.status}`);
-  return new Uint8Array(await r.arrayBuffer());
-}
-
-const TYPED = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array };
-const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
-
-/** A .glb written by objects/glb.js read into its regions: a geometry each (its own points), its look, its sim material. */
-export function readObjectGlb(bytes) {
-  const G = readGlb(bytes);
-  if (!G?.bin) throw new Error('not a .glb');
-  const { json: J, bin } = G;
-  const arr = (ai) => {
-    const A = J.accessors[ai];
-    const V = J.bufferViews[A.bufferView];
-    const T = TYPED[A.componentType];
-    const n = A.count * SIZE[A.type];
-    const off = bin.byteOffset + (V.byteOffset ?? 0) + (A.byteOffset ?? 0);
-    // (aligned in the file: a view of it; else a copy)
-    return off % T.BYTES_PER_ELEMENT === 0 ? new T(bin.buffer, off, n) : new T(bin.buffer.slice(off, off + n * T.BYTES_PER_ELEMENT));
-  };
-  const arrays = new Map();
-  const shared = (ai) => (arrays.has(ai) ? arrays.get(ai) : (arrays.set(ai, arr(ai)), arrays.get(ai)));
+/**
+ * A level as render/fileModels.js reads it ({ pos, nrm, col, regions }) made into its regions' geometries: each region
+ * its own points, only those its triangles use (a copy of a piece, deformed in a crash, a merge of a place's meshes,
+ * its bounds, all see that region's alone), a 16-bit index where it fits.
+ */
+export function regionGeometries(mesh) {
   const regions = [];
-  for (const mesh of J.meshes ?? [])
-    for (const p of mesh.primitives) {
-      const M = J.materials?.[p.material] ?? {};
-      // (each region its own points, only those its triangles use: a copy of a piece, deformed in a crash, a merge of
-      // a place's meshes, its bounds, all see that region's alone)
-      const idx0 = arr(p.indices);
-      const map = new Map();
-      const idx = new Uint32Array(idx0.length);
-      for (let i = 0; i < idx0.length; i++) {
-        let k = map.get(idx0[i]);
-        if (k === undefined) map.set(idx0[i], (k = map.size));
-        idx[i] = k;
-      }
-      const used = [...map.keys()];
-      const pick = (src, size) => {
-        const out = new Float32Array(used.length * size);
-        for (let j = 0; j < used.length; j++) for (let c = 0; c < size; c++) out[j * size + c] = src[used[j] * size + c];
-        return out;
-      };
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pick(shared(p.attributes.POSITION), 3), 3));
-      if (p.attributes.NORMAL != null) g.setAttribute('normal', new THREE.BufferAttribute(pick(shared(p.attributes.NORMAL), 3), 3));
-      if (p.attributes.COLOR_0 != null) g.setAttribute('color', new THREE.BufferAttribute(pick(shared(p.attributes.COLOR_0), 3), 3));
-      g.setIndex(new THREE.BufferAttribute(used.length < 65536 ? Uint16Array.from(idx) : idx, 1));
-      g.computeBoundingBox();
-      g.computeBoundingSphere();
-      // (the file's, shared by every copy drawn and kept while the page is open: a copy's dispose leaves it)
-      g.dispose = noDispose;
-      const X = M.extras ?? {};
-      regions.push({ name: M.name ?? `Region ${regions.length + 1}`, look: X.look ?? null, sim: X.simMaterial ?? null, color: X.color ?? '#999999', colored: p.attributes.COLOR_0 != null, geometry: g });
+  for (const R of mesh.regions) {
+    const idx0 = R.index;
+    const map = new Map();
+    const idx = new Uint32Array(idx0.length);
+    for (let i = 0; i < idx0.length; i++) {
+      let k = map.get(idx0[i]);
+      if (k === undefined) map.set(idx0[i], (k = map.size));
+      idx[i] = k;
     }
+    const used = [...map.keys()];
+    const pick = (src, size) => {
+      const out = new Float32Array(used.length * size);
+      for (let j = 0; j < used.length; j++) for (let c = 0; c < size; c++) out[j * size + c] = src[used[j] * size + c];
+      return out;
+    };
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pick(mesh.pos, 3), 3));
+    if (mesh.nrm) g.setAttribute('normal', new THREE.BufferAttribute(pick(mesh.nrm, 3), 3));
+    if (mesh.col) g.setAttribute('color', new THREE.BufferAttribute(pick(mesh.col, 3), 3));
+    g.setIndex(new THREE.BufferAttribute(used.length < 65536 ? Uint16Array.from(idx) : idx, 1));
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    // (the file's, shared by every copy drawn and kept while the page is open: a copy's dispose leaves it)
+    g.dispose = noDispose;
+    regions.push({ name: R.name, look: R.look ?? null, sim: R.material ?? null, color: R.color ?? '#999999', colored: !!mesh.col, geometry: g });
+  }
   return regions;
 }
 
 /** An object's files read (entry, main file, its levels): → its record. */
 async function load(id) {
-  const entry = JSON.parse(new TextDecoder().decode(await readFileBytes(id, 'entry.json')));
-  const levels = [{ regions: readObjectGlb(await readFileBytes(id, entry.main ?? 'object.glb')) }];
-  for (const L of entry.lod?.levels ?? []) {
-    try {
-      levels.push({ regions: readObjectGlb(await readFileBytes(id, L.file)) });
-    } catch (e) {
-      console.warn('object level', id, L.file, e?.message ?? e);
-      break;
-    }
-  }
+  const model = await fileModel(id);
+  const entry = model.entry;
+  const levels = model.levels.map((m) => ({ regions: regionGeometries(m) }));
   const box = new THREE.Box3();
   for (const r of levels[0].regions) box.union(r.geometry.boundingBox);
   const F = { id, entry, levels, box, radius: box.getSize(new THREE.Vector3()).length() / 2, pieceOf: pieceMap(entry, levels[0].regions) };
