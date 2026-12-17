@@ -11,6 +11,11 @@ import { riderIK, dismountPose, DISMOUNT_T } from '../src/render/riderIK.js';
 import { CROWD_FIG, FIG_FLAG } from '../src/render/crowdFigures.js';
 import { bodyPreset } from '../src/sim/body.js';
 import { SCENARIOS } from '../src/scenarios.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 /**
  * Riders sit on their bikes and work with their legs (the report: "the agents aren't sitting and

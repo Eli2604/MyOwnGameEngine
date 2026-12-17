@@ -5,6 +5,11 @@ import { newCar, boardCar, stepCarList, placeAboard } from '../src/sim/cars.js';
 import { CarRenderer } from '../src/render/cars.js';
 import { SCENARIOS } from '../src/scenarios.js';
 import { KIT_FOLLOW, kitAnchors } from '../src/operator/kitFollow.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 /**
  * The kit worn on his back stays on it when his back bends (operator/kitFollow.js; the report: "the
