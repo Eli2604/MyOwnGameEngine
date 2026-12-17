@@ -40,6 +40,9 @@ export const EXAMPLE_LEVELS = {
   'example-hat': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
   'example-cap': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
   'example-nasal-helm': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
+  // (its rotors turn, its blades hide in their blur, its doors slide and its boom breaks off at every distance: its
+  // far level keeps its pieces, render/heliMesh.js)
+  'example-helicopter-detailed': { thresholds: [80, 20], levels: [{ method: 'decimate', params: { ratio: 0.4 } }, { method: 'decimate', params: { ratio: 0.3 }, from: 1, drop: 0.03 }] },
 };
 
 /** An example object's levels ({ thresholds, levels }), or null. */

@@ -86,6 +86,35 @@ function unskin(root) {
     sm.parent.remove(sm);
   }
 }
+/** A .glb's bytes with its images, textures and samplers left out (and its materials' references to them). */
+function glbWithoutImages(ab) {
+  const dv = new DataView(ab);
+  if (dv.getUint32(0, true) !== 0x46546c67) return ab;
+  const jl = dv.getUint32(12, true);
+  const J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl)));
+  if (!J.images?.length) return ab;
+  delete J.images;
+  delete J.textures;
+  delete J.samplers;
+  for (const M of J.materials ?? []) {
+    for (const k of ['normalTexture', 'occlusionTexture', 'emissiveTexture']) delete M[k];
+    if (M.pbrMetallicRoughness) for (const k of ['baseColorTexture', 'metallicRoughnessTexture']) delete M.pbrMetallicRoughness[k];
+  }
+  let js = new TextEncoder().encode(JSON.stringify(J));
+  const pad = (4 - (js.length % 4)) % 4;
+  const rest = new Uint8Array(ab, 20 + jl);
+  const out = new Uint8Array(20 + js.length + pad + rest.length);
+  const o = new DataView(out.buffer);
+  o.setUint32(0, 0x46546c67, true);
+  o.setUint32(4, 2, true);
+  o.setUint32(8, out.length, true);
+  o.setUint32(12, js.length + pad, true);
+  o.setUint32(16, 0x4e4f534a, true);
+  out.set(js, 20);
+  out.fill(0x20, 20 + js.length, 20 + js.length + pad);
+  out.set(rest, 20 + js.length + pad);
+  return out.buffer;
+}
 export async function parseModel(files) {
   const main = mainFile(files);
   if (!main) throw new Error('No .glb, .gltf, .obj, .fbx, .ply or .stl among the files');
@@ -94,7 +123,9 @@ export async function parseModel(files) {
     const e = ext(main.name);
     if (e === 'glb' || e === 'gltf') {
       const b = bytes(main.data);
-      const ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+      let ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+      // (node has no image decoder: a .glb's images left out there; its regions' maps are read from its bytes, objects/glb.js)
+      if (e === 'glb' && typeof createImageBitmap === 'undefined' && typeof document === 'undefined') ab = glbWithoutImages(ab);
       const gltf = await new GLTFLoader(manager).parseAsync(e === 'glb' ? ab : text(main.data), '');
       const root = gltf.scene;
       root.name ||= main.name;

@@ -9883,12 +9883,35 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
 - **The rams on the forces engine** (FEAT-201, after the merge of GV): the car's ram into a wall and the tank's, at
   speed and its tracks' push through what gives, are vehicle.rig.json's and tank.rig.json's contacts and force clips
   (sim/vehicleForces.js; sim/cars.js `rammed`, sim/tankCrush.js), the same results as the hand-coded numbers in four
-  scenes (test/vehicleForcesGolden.mjs recorded them first; test/vehicleForces.test.js).
+  scenes (test/vehicleForcesGolden.mjs recorded them first; test/vehicleForces.test.js). They land through
+  sim/rigRam.js `rigRam` (the dragon's path, re-exported by sim/rigForceSinks.js), its own module so sim/cars.js and
+  sim/tankCrush.js reach it without the import cycle through sim/flung.js; it passes `skip` (a vehicle's own voxels).
+- **The carrier measured again, quietly** (before and after back to back, alternating): before 87.1 / 92.5 / 91.4 ms
+  CPU, 83.7 / 99.9 / 99.9 ms frame; after the first conversion 89.5 / 97.5 CPU, 99.9 / 100 frame — a rise of a few ms
+  CPU. The cause: render/jetMesh.js `shadeJetPart` walked each part's pieces (every level's meshes) and reset their
+  colours every frame for every jet. Now its meshes are found once (again when a level is built) and its materials
+  touched only when its damage changes: after 74.0 / 73.3 ms CPU, 83.2 / 83.2 ms frame (GPU 30–32 ms throughout;
+  draw calls 1332 → 1067, geometries 1070 → 279).
+- **The bake keeps uv and textures**: objects/bakedObjects.js `looks` keeps each mesh's uv and the builder's own
+  texture (a DataTexture given as its map; its bump when the same), `bakedTextures` writes it as the region's map (a
+  PNG in the glb, its rows turned over for glTF), the look says `map: 'own'` (`bumpMap: 'own'`). The shared reader
+  gives a level its `uv` and a region its `image`; render/objectFiles.js decodes it once (`createImageBitmap`) and
+  puts it where the look says. objects/glb.js keeps an image once when the same bytes come again (a level's regions
+  read back with their own copies: the helicopter's lod1 1.34 MB → 0.62 MB); models/meshTools.js leaves a .glb's
+  images out of three.js' loader in node (no image decoder there; the regions' maps are read from the bytes).
+- **The helicopter** (render/heliMesh.js, heli.rig.json `heliMesh`): example-helicopter-detailed re-baked with its
+  looks, uv and the panels' texture (1024 × 512, its bump from it), the main rotor, its four blades (each its flap
+  about its own chord), the boom, the tail rotor on it and the two sliding doors as pivots (the doors a slide); the
+  stub and torn end as pieces. The rig's joints drive them (`rotorAngle`, `tailAngle`, `droop`, `doors.L/R`,
+  FEAT-176); the falling boom and a flying blade are the file with only those pieces shown. The blur discs, the door
+  guns and an armed one's weapons stay engine effects. Its levels keep their pieces (no merged materials), so its
+  rotors turn and its blades hide at every distance: 15398 triangles in 41 regions near (the builder's 15630 in
+  101 meshes, its discs and guns among them), 6045 and 1811 farther. Its builder (the loft, the panels' texture, the parts' shapes, 846 → 354
+  lines) and its bake recipe deleted; the quality tier no longer rebuilds it (its detail is its levels).
 - **Tests**: objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
   oneVehicles 7, rigStandIn 9, bakedObjects 9, partPhysicsBodies 6, sceneryPolish 8, rigobjects 7.
 
-**Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no
-UVs or textures yet; its blur discs, weapons and sliding doors), the shaped cars (render/carShape.js, their paint,
+**Left**: the shaped cars (render/carShape.js, their paint,
 winter and crash looks), the SUV (rig/suvMesh.js and its parts torn off), the plain car and the jeep (their pivots
 still in their mesh code), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
 and the catapult the world draws; the crude example-car and example-station builders (tests build them).

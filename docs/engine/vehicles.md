@@ -2778,7 +2778,7 @@ wheel's slip on its own).
 
 ## Drawn from their files (PLAN3 GX, FEAT-200)
 
-The jet, the rocket truck and the tank are drawn from their 📦 library objects, not built in code: the file
+The jet, the rocket truck, the tank and the helicopter are drawn from their 📦 library objects, not built in code: the file
 (public/library/objects/<id>/: object.glb, its levels lod1.glb and lod2.glb, entry.json) is the source the
 user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
 
@@ -2803,7 +2803,23 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   wheels, a sprocket and an idler a side on their pivots, off the springs with the return rollers. Near, the
   track's shoes run round their loop (an instanced code effect); at its farther levels the file's still track is
   drawn instead and the shoes are not posed.
-- render/cars.js, render/vehicles.js and render/flights.js wait for a vehicle's file before drawing it.
+- **The helicopter** (render/heliMesh.js, heli.rig.json `heliMesh`): the lofted fuselage, its glass, engines,
+  skids and tail as pieces; the main rotor, its four blades (each its flap, about its own chord), the tail boom, the
+  tail rotor (on the boom) and the two sliding doors are the file's pivots (the doors' a slide), the rig's joints
+  drive them (`rotorAngle`, `tailAngle`, `droop`, `doors.L/R`, FEAT-176). The panels' texture and its bump are the
+  file's: the bake keeps the builder's uv and its own DataTexture as the region's map (a PNG in the glb), and the look
+  says `map: 'own'`, `bumpMap: 'own'`. The stub and torn end the boom leaves are pieces shown when it is shot
+  through; the falling boom and a flying blade are the same file with only those pieces shown. Its far level keeps its
+  pieces (no merged materials: its rotors turn and its blades hide at every distance; objects/exampleLevels.js). The
+  blur discs, the door guns and an armed one's weapons stay engine effects; its detail is its levels (the quality
+  tier no longer rebuilds it).
+- **Textures in a baked file**: objects/bakedObjects.js `o.looks` keeps each mesh's uv and the builder's own map
+  (its DataTexture), `bakedTextures(B)` makes them PNGs (rows turned over: glTF's v runs down the image); the shared
+  reader (render/fileModels.js) gives a region its `image` and the level its `uv`; render/objectFiles.js decodes the
+  image once (`createImageBitmap`, not flipped) and puts it where the look says `'own'`. In node (scripts, tests) a
+  .glb's images are left out of three.js' loader (models/meshTools.js); writeGlb keeps an image once when the same
+  bytes come again (a level's regions read back with their own copies).
+- render/cars.js, render/vehicles.js, render/flights.js and render/helis.js wait for a vehicle's file before drawing it.
 - **The check**: objects/fileObjects.js lists the objects whose files are their source; `scripts/codeObjects.mjs
   --check` checks them as files with the rest no code makes (objects/fileCheck.js: whole, its pieces' regions and its
   pivots' parts there, its levels, the index) instead of comparing them with code. The crude code builders of the jet, the tank,

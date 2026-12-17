@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Helicopter (detailed)",
- "description": "The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.",
+ "description": "The helicopter the world flies, its file its source (FEAT-200): drawn by render/heliMesh.js and moved by its rig file (public/examples/rigs/heli.rig.json, heliMesh). Fuselage (its panels’ texture and bump kept in the file), glass, engines, skids; the main rotor, its four blades and the tail rotor on their pivots, the boom on its own, the sliding doors on theirs; the stub and torn end the boom leaves; its levels of detail.",
  "objects": [
   {
    "id": "example-helicopter-detailed",
@@ -20,8 +20,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 477396,
+     "size": 943600,
      "url": "library/objects/example-helicopter-detailed/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 623464,
+     "url": "library/objects/example-helicopter-detailed/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 467940,
+     "url": "library/objects/example-helicopter-detailed/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -48,6 +60,20 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#4a5240",
+      "draw": {
+       "color": "#4a5240",
+       "rough": 0.55,
+       "bumpScale": 0.6,
+       "dirt": 0.15,
+       "wear": 0.15,
+       "map": "own",
+       "bumpMap": "own"
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -66,6 +92,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "fabric",
+      "kind": "fabric",
+      "color": "#3b3f38",
+      "draw": {
+       "color": "#3b3f38",
+       "maps": false,
+       "rain": 0
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -84,6 +120,18 @@
      "tags": [
       "physics:glass"
      ],
+     "look": {
+      "name": "glass",
+      "kind": "glass",
+      "color": "#23323c",
+      "draw": {
+       "color": "#23323c",
+       "rough": 0.05,
+       "opacity": 0.38,
+       "side": 2,
+       "envMapIntensity": 1.2
+      }
+     },
      "phys": {
       "role": "glass",
       "body": "glass",
@@ -103,6 +151,15 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#1b1d1e",
+      "draw": {
+       "color": "#1b1d1e",
+       "rough": 0.65
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -121,6 +178,15 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "fabric",
+      "kind": "fabric",
+      "color": "#55524a",
+      "draw": {
+       "color": "#55524a",
+       "rain": 0
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -139,6 +205,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#23262a",
+      "draw": {
+       "color": "#23262a",
+       "rough": 0.7,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -157,6 +233,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#49503f",
+      "draw": {
+       "color": "#49503f",
+       "rough": 0.58,
+       "dirt": 0.15,
+       "wear": 0.15
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -170,11 +257,21 @@
     },
     {
      "name": "object / Fuselage 6",
-     "color": "#31372a",
+     "color": "#ffffff",
      "material": "aluminium",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "rust",
+      "kind": "rust",
+      "color": "#3a2e28",
+      "draw": {
+       "color": "#3a2e28",
+       "rough": 0.6,
+       "metal": 0.5
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -188,11 +285,21 @@
     },
     {
      "name": "object / Fuselage 7",
-     "color": "#49503f",
+     "color": "#31372a",
      "material": "aluminium",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#31372a",
+      "draw": {
+       "color": "#31372a",
+       "rough": 0.75,
+       "dirt": 0.3
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -206,11 +313,22 @@
     },
     {
      "name": "object / Fuselage 8",
-     "color": "#9a9fa4",
+     "color": "#49503f",
      "material": "aluminium",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#49503f",
+      "draw": {
+       "color": "#49503f",
+       "rough": 0.58,
+       "dirt": 0.15,
+       "wear": 0.15
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -224,11 +342,21 @@
     },
     {
      "name": "object / Fuselage 9",
-     "color": "#400000",
+     "color": "#9a9fa4",
      "material": "aluminium",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -242,11 +370,49 @@
     },
     {
      "name": "object / Fuselage 10",
+     "color": "#400000",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#400000",
+      "draw": {
+       "color": "#400000",
+       "emissive": "#ff2010",
+       "emissiveIntensity": 1.6
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Fuselage 11",
      "color": "#003000",
      "material": "aluminium",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#003000",
+      "draw": {
+       "color": "#003000",
+       "emissive": "#20ff40",
+       "emissiveIntensity": 1.4
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -265,6 +431,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#49503f",
+      "draw": {
+       "color": "#49503f",
+       "rough": 0.58,
+       "dirt": 0.15,
+       "wear": 0.15
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -283,24 +460,16 @@
      "tags": [
       "physics:rigid"
      ],
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Fin",
-     "color": "#49503f",
-     "material": "aluminium",
-     "tags": [
-      "physics:rigid"
-     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#31372a",
+      "draw": {
+       "color": "#31372a",
+       "rough": 0.75,
+       "dirt": 0.3
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -319,6 +488,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -337,6 +516,15 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "rubber",
+      "kind": "rubber",
+      "color": "#141414",
+      "draw": {
+       "color": "#141414",
+       "dirt": 0.3
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -355,6 +543,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#400000",
+      "draw": {
+       "color": "#400000",
+       "emissive": "#ff2010",
+       "emissiveIntensity": 1.6
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -373,6 +571,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#404040",
+      "draw": {
+       "color": "#404040",
+       "emissive": "#ffffff",
+       "emissiveIntensity": 1.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -391,6 +599,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -403,12 +621,79 @@
      }
     },
     {
-     "name": "object / Tail rotor 2",
+     "name": "object / Tail blades",
      "color": "#1f2123",
      "material": "steel",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#1f2123",
+      "draw": {
+       "color": "#1f2123",
+       "rough": 0.5,
+       "wear": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Stub",
+     "color": "#49503f",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#49503f",
+      "draw": {
+       "color": "#49503f",
+       "rough": 0.58,
+       "dirt": 0.15,
+       "wear": 0.15
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Torn end",
+     "color": "#23262a",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#23262a",
+      "draw": {
+       "color": "#23262a",
+       "rough": 0.7,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -427,6 +712,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -439,12 +734,22 @@
      }
     },
     {
-     "name": "object / Main rotor 2",
+     "name": "object / Blade 1",
      "color": "#1f2123",
      "material": "steel",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#1f2123",
+      "draw": {
+       "color": "#1f2123",
+       "rough": 0.5,
+       "wear": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -457,12 +762,298 @@
      }
     },
     {
-     "name": "object / Main rotor 3",
+     "name": "object / Blade 1 2",
+     "color": "#9a9fa4",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 1 3",
      "color": "#b8a23a",
      "material": "steel",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#b8a23a",
+      "draw": {
+       "color": "#b8a23a",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 2",
+     "color": "#1f2123",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#1f2123",
+      "draw": {
+       "color": "#1f2123",
+       "rough": 0.5,
+       "wear": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 2 2",
+     "color": "#9a9fa4",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 2 3",
+     "color": "#b8a23a",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#b8a23a",
+      "draw": {
+       "color": "#b8a23a",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 3",
+     "color": "#1f2123",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#1f2123",
+      "draw": {
+       "color": "#1f2123",
+       "rough": 0.5,
+       "wear": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 3 2",
+     "color": "#9a9fa4",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 3 3",
+     "color": "#b8a23a",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#b8a23a",
+      "draw": {
+       "color": "#b8a23a",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 4",
+     "color": "#1f2123",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#1f2123",
+      "draw": {
+       "color": "#1f2123",
+       "rough": 0.5,
+       "wear": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 4 2",
+     "color": "#9a9fa4",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Blade 4 3",
+     "color": "#b8a23a",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#b8a23a",
+      "draw": {
+       "color": "#b8a23a",
+       "rough": 0.5
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -481,6 +1072,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "aluminium",
+      "kind": "aluminium",
+      "color": "#9a9fa4",
+      "draw": {
+       "color": "#9a9fa4",
+       "rough": 0.4,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -493,12 +1094,26 @@
      }
     },
     {
-     "name": "object / Doors",
+     "name": "object / Door L",
      "color": "#4a5240",
      "material": "aluminium",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#4a5240",
+      "draw": {
+       "color": "#4a5240",
+       "rough": 0.55,
+       "bumpScale": 0.6,
+       "dirt": 0.15,
+       "wear": 0.15,
+       "map": "own",
+       "bumpMap": "own"
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -511,12 +1126,86 @@
      }
     },
     {
-     "name": "object / Doors 2",
+     "name": "object / Door L 2",
      "color": "#23323c",
      "material": "aluminium",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "glass",
+      "kind": "glass",
+      "color": "#23323c",
+      "draw": {
+       "color": "#23323c",
+       "rough": 0.05,
+       "opacity": 0.38,
+       "side": 2,
+       "envMapIntensity": 1.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Door R",
+     "color": "#4a5240",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#4a5240",
+      "draw": {
+       "color": "#4a5240",
+       "rough": 0.55,
+       "bumpScale": 0.6,
+       "dirt": 0.15,
+       "wear": 0.15,
+       "map": "own",
+       "bumpMap": "own"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Door R 2",
+     "color": "#23323c",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "glass",
+      "kind": "glass",
+      "color": "#23323c",
+      "draw": {
+       "color": "#23323c",
+       "rough": 0.05,
+       "opacity": 0.38,
+       "side": 2,
+       "envMapIntensity": 1.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -543,7 +1232,7 @@
     ],
     "size": [
      19.050000190734863,
-     4.784973086192622,
+     4.7849729526788,
      16
     ],
     "cell": 0.29765623807907104,
@@ -557,9 +1246,15 @@
      17,
      54
     ],
-    "cells": "owYAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxfEBAABBj8AAQa4AwADF4QFAAEGuAMAAxeEBQABBh0AAw09AAMN2AIAAxe4AgARGTIAARkIAAEZAgACGT4AAgp1AAUaOwAFGgEKAQYcAAQNHgACChwABA3YAgADF/sCAAEZCAABGTMAAgIOAQEKLgALAQECCgEqAAgBBRoBCggBKQAJAQEAAhsBGgEKAQYCAQMDAgEBAxQABA0RAAkBAhoCGwIKAgEFAxUABA0SABABBAMtAA8BMQACBQcHNwABBYQBAAMXtwMAFgEpAAMBDgICAAYBJwACAQgFBgABAgMFAgYDASYAAgEBAAIFDQACBQEAAQQBBgEDAgESAAQNEAACAQ8AAQQCBQEAAQQDAxMABA0QAAMBDgABBAYDKQAUAS0ABAUHBwEGNAADBQgHewABFwIWtwMAGAEnAAIBDwIGAAIBJgACAQEACAUGAAECAwUDBgEAAQElAAIBAgACBQ0AAgUBAAMGAQMBARIABA0CAA0NAgEEDQ0AAgUCAAEEAgMTABMNAgEEDQQABgkGAAMDIAAHDRcBLQACBQEHAgAECQEHAQYBCTUAAQUIB3sAARcCFhoXoAIAAQY/AAEGPAAYARIAAhETAAIBDwICAAIGAwACAREAAREBEBIAAgEBAAIFDAABAgMFAwYBAAIBEQACEAwABQ0CAQINAgUNAAIFAQADBgEEAQEPABwNDQACBQMAAgMBBA8ADw0MAAENAwAHCQYAAwMRABYNFwETAAQPEAAFDQIACQcCCQEAAgYXAAQPGQAFBwQJGQAEDx0AAgodAAQPBAAXFwIWAgoCFhgXAwADDx4AAhb6AQABBj8AAQY8ABgBEgACERMAAgEPAgIAAgYDAAIBEQABEQEQEgACAQEAAgUMAAECAwUDBgEAAgERAAIQDAAFDQIBAg0CBQ0AAgUBAAMGAQQBAQ8AHA0NAAIFAwACAwEEDwAPDQwAAQ0DAAcJBgADAxEAFg0XARMABA8PAAESBQ0CAAkHAgkBAAIGFwAEDxkABQcECRkABA8dAAIKHQAEDwMAGBcCFgIKAhYXFwQAAw8eAAIW9wIAGAEnAAIBDwIGAAIBJgACAQEACAUGAAECAwUDBgEAAQEQAAIVEwACAQIAAgUNAAIFAQADBgEDAQEQAAIVBA0CAA0NAgEEDQ0AAgUCAAEEAgMRAAIVEw0CAQQNBAAGCQYAAwMSAAIVDAAHDRcBFAACFRcAAgUBBwIABAkBBwEGAQkWAAUVARQGFRMAAQUIBxgABRUBFAYVOAACFQQAGhcCFgEXHQACFT4AAhU+AAIVPgACFdcBABcBKAADAQ4CAgAGAScAAgEIBQYAAQIDBQIGAwEmAAIBAQACBQ0AAgUBAAEEAQYBAwIBEgAEDRAAAgEPAAEEAgUBAAEEAwMTAAQNEAAEAQ0AAQQGAykAFAEtAAQFBwcBBjQAAwUIB3wAAhYBF/oCAAEZCAABGTMAAgIOAQEKLgALAQECCgEqAAgBBRoBCggBKQAJAQEAAhsBGgEKAQYCAQMDAgEBAxQABA0RAAkBAhoCGwIaAgEGAxQABA0SABABBAMtAA8BMQACBQcHNwABBYUBAAMXtwIAERkyAAEZCAABGQIAAhk+AAIKdQAFGjsABRoBCgEGHAAEDTwABA3ZAgADF4MFAAEGHQADDT0AAw3ZAgADF4MFAAEGuQMAAxeDBQABBrkDAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvQgAAxe9CAADF70IAAMXvggAAheZAgA=",
-    "count": 1920,
+    "cells": "owYAAxy9CAADHL0IAAMcvQgAAxy9CAADHL0IAAMcvQgAAxy9CAADHL0IAAMcvQgAAxy9CAADHL0IAAMcvQgAAxy9CAADHL0IAAMcvQgAAxy9CAADHL0IAAMcvQgAAxy9CAADHL0IAAMcogUAAw49AAMO2AIAAxy4AgARJTIAASUIAAElAgACJT4AAgt1AAUmOwAGJh0ABA48AAQO2AIAAxz7AgABJQgAASUzAAICDgEBCy4ACwEBAgoBKgAIAQUmAQsIASkACQEBAAInAiYBCwIBAwMCAQEDFAAEDhEACQECJgInAiYCAQUDFQAEDhIAEAEEAy0ADwExAAIIBwc3AAEIhAEAAxy3AwAWASkAAwEOAgIABgEnAAIBCAUGAAECAwUCBgMBJgACAQEAAgUNAAIFAQABBAEGAQMCARIABA4QAAIBDwABBAIFAQABBAMDEwAEDhAAAwEOAAEEBgMpABQBLQACCAkHAQY0AAIICQd7AAMctwMAGAEnAAIBDwIGAAIBJgACAQEACAUGAAECAwUDBgEAAQElAAIBAgACBQ0AAgUBAAMGAQMBARIABA4CAA0OAgEEDg0AAgUCAAEEAgMTABMOAgEEDgQABgoGAAMDIAAHDhcBLQABCAIHAgAECgEHAQYBCjUACQd7AAEcAhgaGaACAAEGPwABBjwAGAESAAIREwACAQ8CAgACBgMAAgERAAERARASAAIBAQACBQwAAQIDBQMGAQACAREAAhAMAAUOAgECDgIFDQACBQEAAwYBBAEBDwAcDg0AAgUDAAIDAQQPAA8OBwABFgEXAgABFgEOAwAHCgYAAwMRABYOFwETAAQOEAAFDgIACQcCCgEAAgYXAAQOGQAFBwQKGQAEDh0AAgsdAAQOBAAYHwEYAgsBGBkZAwADDh4AAhj6AQABBj8AAQY8ABgBEgACERMAAgEPAgIAAgYDAAIBEQABEQEQEgACAQEAAgUMAAECAwUDBgEAAgERAAIQDAAFDgIBAg4CBQ0AAgUBAAMGAQQBAQ8AHA4NAAIFAwACAwEEDwAPDgcAARYBFwIAARYBDgMABwoGAAMDEQAWDhcBEwAEDg8AARIFDgIACQcCCgEAAgYXAAQOGQAFBwQKGQAEDh0AAgsdAAQOAwAZHwEYAgsBGBgZBAADDh4AAhj3AgAYAScAAgEPAgYAAgEmAAIBAQAIBQYAAQIDBQMGAQABARAAAhUTAAIBAgACBQ0AAgUBAAMGAQMBARAAAhUEDgIADQ4CAQQODQACBQIAAQQCAxEAAhUTDgIBBA4EAAYKBgADAxIAAhUMAAcOFwEUAAIVFwABCAIHAgAECgEHAQYBChYABRUBFAYVEwAJBxgABRUBFAYVOAACFQQAGh8CGAEiHQACFT4AAhU+AAIVPgACFdcBABcBKAADAQ4CAgAGAScAAgEIBQYAAQIDBQIGAwEmAAIBAQACBQ0AAgUBAAEEAQYBAwIBEgAEDhAAAgEPAAEEAgUBAAEEAwMTAAQOEAAEAQ0AAQQGAykAFAEtAAIICQcBBjQAAggJB3wAAyL6AgABJQgAASUzAAICDgEBCy4ACwEBAgoBKgAIAQUoAQsIASkACQEBAAIpAigBCwIBAwMCAQEDFAAEDhEACQECKAIpAigCAQYDFAAEDhIAEAEEAy0ADwExAAIIBwc3AAEIhQEAAyK3AgARJTIAASUIAAElAgACJT4AAgt1AAUoOwAGKB0ABA48AAQO2QIAAyKhBQADDj0AAw7ZAgADIr0IAAMivQgAAyK9CAADIr0IAAMivQgAAyK9CAADIr0IAAMivQgAAyK9CAADIr0IAAMivQgAAyK9CAADIr0IAAMivQgAAyK9CAADIr0IAAMivQgAAyK9CAADIr0IAAMivQgAAyK+CAACIpkCAA==",
+    "count": 1915,
     "hull": [
+     [
+      -0.2186,
+      -0.84839,
+      -0.48213,
+      0.69828
+     ],
      [
       0,
       0,
@@ -567,22 +1262,34 @@
       8
      ],
      [
-      -0.22124,
-      -0.84607,
-      -0.485,
-      0.71945
+      0,
+      0,
+      1,
+      8
      ],
      [
-      -0.21773,
-      -0.83491,
-      -0.50548,
-      0.74514
+      -0.2942,
+      -0.73759,
+      0.60779,
+      1.6458
      ],
      [
-      -0.68763,
-      0.6643,
-      -0.29303,
-      8.53008
+      -0.55196,
+      -0.28617,
+      -0.78323,
+      4.61452
+     ],
+     [
+      -0.21497,
+      -0.8369,
+      -0.50337,
+      0.72421
+     ],
+     [
+      -0.23511,
+      -0.81855,
+      -0.52412,
+      0.93524
      ],
      [
       -0.45882,
@@ -591,172 +1298,22 @@
       6.61731
      ],
      [
-      0,
-      0,
-      1,
-      8
+      -0.68763,
+      0.6643,
+      -0.29303,
+      8.53007
      ],
      [
-      -0.4044,
-      0.67422,
-      0.61797,
-      6.71252
+      -0.11592,
+      0.94998,
+      0.29001,
+      5.59346
      ],
      [
-      -0.11132,
-      -0.86018,
-      0.4977,
-      0.678
-     ],
-     [
-      -0.13198,
-      -0.85509,
-      0.50139,
-      0.69051
-     ],
-     [
-      -0.21263,
-      -0.83149,
-      0.51323,
-      0.736
-     ],
-     [
-      -0.1504,
-      -0.98863,
-      0,
-      0.05377
-     ],
-     [
-      1,
-      0,
-      0,
-      9.525
-     ],
-     [
-      -0.0759,
-      -0.86856,
-      -0.48974,
-      0.67113
-     ],
-     [
-      -0.17079,
-      -0.84778,
-      -0.50209,
-      0.72304
-     ],
-     [
-      -0.17186,
-      -0.84751,
-      -0.50219,
-      0.72357
-     ],
-     [
-      -0.19276,
-      -0.84199,
-      -0.50389,
-      0.73366
-     ],
-     [
-      0.26589,
-      -0.80913,
-      0.52404,
-      1.74618
-     ],
-     [
-      0.12427,
-      -0.85519,
-      0.5032,
-      1.14402
-     ],
-     [
-      -0.52414,
-      -0.29765,
-      0.79793,
-      4.42864
-     ],
-     [
-      -0.48928,
-      -0.84745,
-      -0.20602,
-      2.61001
-     ],
-     [
-      -0.55721,
-      -0.81683,
-      -0.14934,
-      3.12956
-     ],
-     [
-      -0.45457,
-      -0.78734,
-      -0.41649,
-      2.43276
-     ],
-     [
-      0.0632,
-      0.99768,
-      -0.02518,
-      4.2676
-     ],
-     [
-      0.52008,
-      -0.64343,
-      -0.5617,
-      2.87631
-     ],
-     [
-      0.5266,
-      -0.63674,
-      -0.56325,
-      2.92177
-     ],
-     [
-      0.27794,
-      0.91177,
-      -0.30238,
-      6.11568
-     ],
-     [
-      0.67769,
-      -0.0955,
-      -0.72912,
-      6.41388
-     ],
-     [
-      0.58151,
-      -0.60518,
-      0.54369,
-      3.26557
-     ],
-     [
-      0.62235,
-      -0.70479,
-      0.34051,
-      3.32306
-     ],
-     [
-      0.63887,
-      -0.7647,
-      -0.08419,
-      3.32506
-     ],
-     [
-      0.12006,
-      -0.8563,
-      0.50233,
-      1.1258
-     ],
-     [
-      0.00602,
-      -0.8787,
-      0.47733,
-      0.64922
-     ],
-     [
-      0.13885,
-      -0.99031,
-      0,
-      0.53688
+      -0.4736,
+      -0.42539,
+      0.7712,
+      3.78064
      ],
      [
       0.01477,
@@ -765,70 +1322,136 @@
       0.05421
      ],
      [
-      0.01296,
-      -0.87741,
-      -0.47956,
-      0.67915
+      -0.69789,
+      -0.29165,
+      -0.65413,
+      5.47867
+     ],
+     [
+      -0.55434,
+      -0.43375,
+      0.71033,
+      4.26436
+     ],
+     [
+      -0.52264,
+      -0.28845,
+      0.80227,
+      4.44428
+     ],
+     [
+      -0.45478,
+      -0.78769,
+      -0.4156,
+      2.43382
+     ],
+     [
+      -0.17401,
+      -0.84809,
+      -0.50046,
+      0.70509
+     ],
+     [
+      -0.14831,
+      -0.85452,
+      -0.49779,
+      0.692
+     ],
+     [
+      0.35338,
+      0.85291,
+      -0.38427,
+      6.66009
+     ],
+     [
+      0.58876,
+      0.49811,
+      -0.63659,
+      7.71072
+     ],
+     [
+      0.12384,
+      0.98291,
+      -0.13622,
+      4.8426
+     ],
+     [
+      0.23451,
+      -0.92171,
+      -0.30896,
+      1.32245
+     ],
+     [
+      0.13885,
+      -0.99031,
+      0,
+      0.53688
+     ],
+     [
+      0.25123,
+      -0.80703,
+      -0.5344,
+      1.69837
+     ],
+     [
+      -0.00211,
+      -0.87932,
+      -0.47623,
+      0.62499
+     ],
+     [
+      0.40864,
+      -0.7232,
+      -0.55677,
+      2.39584
+     ],
+     [
+      -0.1504,
+      -0.98863,
+      0,
+      0.05377
+     ],
+     [
+      -0.21382,
+      -0.82709,
+      0.51981,
+      0.76257
      ],
      [
       0.31219,
       -0.95002,
       0,
-      1.23991
+      1.2399
      ],
      [
-      0.11968,
-      -0.85362,
-      -0.50697,
-      1.13045
+      -0.04037,
+      0.97961,
+      0.1968,
+      5.09342
      ],
      [
-      0.27461,
-      -0.79661,
-      -0.53851,
-      1.80088
+      -0.02826,
+      -0.87666,
+      -0.48028,
+      0.63219
      ],
      [
-      0.49301,
-      -0.78818,
-      0.3684,
-      2.49742
+      -0.04567,
+      -0.91139,
+      -0.409,
+      0.53944
      ],
      [
-      0.61687,
-      -0.71302,
-      0.33327,
-      3.28028
-     ],
-     [
-      0.16667,
-      -0.84313,
-      0.51122,
-      1.32661
-     ],
-     [
-      0.17262,
-      -0.84132,
-      0.51223,
-      1.35209
-     ],
-     [
-      -0.35347,
-      -0.8775,
-      0.32413,
-      1.62633
-     ],
-     [
-      -0.25688,
-      -0.8432,
-      0.47226,
-      0.97657
+      -0.0836,
+      -0.86839,
+      -0.48878,
+      0.65614
      ],
      [
       -0.57118,
       -0.59752,
       0.56278,
-      3.86278
+      3.86279
      ],
      [
       -0.58376,
@@ -837,124 +1460,70 @@
       3.93133
      ],
      [
-      -0.21841,
-      -0.84957,
-      0.48014,
-      0.69566
-     ],
-     [
-      -0.22731,
-      -0.84833,
-      0.47819,
-      0.75998
-     ],
-     [
-      -0.25882,
-      -0.96593,
-      0,
-      0.84627
-     ],
-     [
       -1,
       0,
       0,
       9.525
      ],
      [
-      -0.67094,
-      -0.61204,
-      -0.41861,
-      4.34759
+      -0.67045,
+      -0.60897,
+      -0.42385,
+      4.35003
      ],
      [
-      -0.58102,
-      -0.72433,
-      -0.37116,
-      3.40843
+      -0.58065,
+      -0.72405,
+      -0.37228,
+      3.40608
      ],
      [
-      -0.04633,
-      0.98255,
-      -0.18015,
-      4.99321
-     ],
-     [
-      0.06109,
-      0.99592,
-      -0.06637,
-      4.25853
-     ],
-     [
-      0.12009,
-      0.9841,
-      -0.1309,
-      4.80445
-     ],
-     [
-      0.51265,
-      -0.71063,
-      -0.48187,
-      2.73146
-     ],
-     [
-      0.56138,
-      -0.68494,
-      -0.46445,
-      3.03462
-     ],
-     [
-      -0.00076,
-      -1,
+      1,
       0,
-      -0.00238
+      0,
+      9.525
      ],
      [
-      -0.00066,
-      -0.87944,
-      -0.47601,
-      0.62481
+      -0.05611,
+      0.98012,
+      -0.19032,
+      5.05504
      ],
      [
-      -0.0001,
-      -0.87938,
-      -0.47611,
-      0.62663
+      0,
+      1,
+      0,
+      4.78497
      ],
      [
-      0.59177,
-      -0.62776,
-      0.5057,
-      3.28694
+      0.03935,
+      -0.87283,
+      -0.48643,
+      0.78681
      ],
      [
-      0.52358,
-      -0.66348,
-      0.53447,
-      2.86536
+      0.11973,
+      -0.85382,
+      -0.50661,
+      1.12695
      ],
      [
-      0.51876,
-      -0.66797,
-      0.53358,
-      2.83237
+      0.13212,
+      -0.9422,
+      -0.30791,
+      0.90594
      ],
      [
-      0.51309,
-      -0.71579,
-      0.4737,
-      2.72601
+      0.1321,
+      -0.94221,
+      -0.30786,
+      0.9058
      ],
      [
-      0.60651,
-      -0.66303,
-      0.43879,
-      3.30924
-     ],
-     [
-      0.00151,
-      -0.87917,
-      -0.4765,
-      0.63265
+      0.08208,
+      -0.94757,
+      -0.30882,
+      0.71243
      ],
      [
       0.00349,
@@ -963,70 +1532,112 @@
       0.6404
      ],
      [
-      0.00172,
-      -1,
-      0,
-      0.00581
-     ],
-     [
       0.00397,
       -0.99999,
       0,
       0.01386
      ],
      [
-      0.00684,
-      -0.99933,
-      0.03589,
-      0.07067
-     ],
-     [
-      0.00049,
-      -0.87931,
-      0.47624,
-      0.62881
+      -0.00073,
+      -0.87945,
+      -0.476,
+      0.62459
      ],
      [
       -0.00016,
-      -0.87938,
-      0.47613,
-      0.62652
+      -0.87939,
+      -0.47611,
+      0.6265
      ],
      [
-      0.00055,
+      -0.00082,
+      -0.99997,
+      -0.00739,
+      0.00712
+     ],
+     [
+      -0.2207,
+      -0.84926,
+      0.47964,
+      0.71218
+     ],
+     [
+      -0.00019,
       -1,
       0,
-      0.00182
+      -0.00061
      ],
      [
-      0.58755,
-      -0.76416,
-      0.26615,
-      3.03816
+      0.51885,
+      -0.66692,
+      0.5348,
+      2.83443
      ],
      [
-      0.6336,
-      -0.73062,
-      0.25447,
-      3.34911
+      0.51309,
+      -0.71579,
+      0.4737,
+      2.72601
      ],
      [
-      -0.56099,
-      0.07055,
-      0.82481,
-      5.91706
+      0.52144,
+      -0.6645,
+      0.5353,
+      2.85217
      ],
      [
-      -0.54473,
-      0.28976,
-      0.78696,
-      6.43615
+      0.26583,
+      -0.80894,
+      0.52436,
+      1.74635
      ],
      [
-      -0.50491,
-      0.48151,
-      0.71639,
-      6.63327
+      0.17177,
+      -0.84158,
+      0.51209,
+      1.34845
+     ],
+     [
+      0.12003,
+      -0.85611,
+      0.50265,
+      1.12612
+     ],
+     [
+      0.33449,
+      -0.9424,
+      0,
+      1.33422
+     ],
+     [
+      0.23411,
+      0.94775,
+      0.21672,
+      5.64856
+     ],
+     [
+      0.30055,
+      0.91232,
+      0.27811,
+      6.13753
+     ],
+     [
+      -0.5582,
+      0.07071,
+      0.82669,
+      5.89178
+     ],
+     [
+      -0.54243,
+      0.29027,
+      0.78836,
+      6.41646
+     ],
+     [
+      -0.50364,
+      0.48029,
+      0.7181,
+      6.61801
      ],
      [
       -0.61046,
@@ -1035,16 +1646,16 @@
       7.88545
      ],
      [
-      -0.62172,
-      0.0668,
-      -0.78039,
-      5.80992
+      -0.62167,
+      0.07038,
+      -0.78011,
+      5.82089
      ],
      [
-      -0.63556,
-      0.02902,
-      -0.7715,
-      5.82611
+      -0.63611,
+      0.02901,
+      -0.77106,
+      5.83142
      ],
      [
       -0.65658,
@@ -1059,10 +1670,10 @@
       6.30604
      ],
      [
-      -0.67347,
-      -0.09718,
-      -0.7328,
-      5.80599
+      -0.67179,
+      -0.09738,
+      -0.73431,
+      5.78881
      ],
      [
       -0.67538,
@@ -1074,13 +1685,13 @@
       -0.58164,
       -0.72479,
       -0.3693,
-      3.41232
+      3.41233
      ],
      [
       -0.60252,
       -0.74553,
       -0.28488,
-      3.53705
+      3.53706
      ],
      [
       -0.67585,
@@ -1089,58 +1700,148 @@
       4.20693
      ],
      [
+      0.52604,
+      -0.6375,
+      -0.56291,
+      2.9176
+     ],
+     [
+      0.56083,
+      -0.68525,
+      -0.46466,
+      3.03115
+     ],
+     [
+      0.51425,
+      -0.70983,
+      -0.48133,
+      2.74142
+     ],
+     [
+      0.52028,
+      -0.6434,
+      -0.56156,
+      2.87747
+     ],
+     [
+      0.63884,
+      -0.76642,
+      -0.06697,
+      3.32215
+     ],
+     [
+      0.72777,
+      -0.0957,
+      0.67912,
+      6.47845
+     ],
+     [
+      0.5815,
+      -0.60392,
+      0.5451,
+      3.26733
+     ],
+     [
+      0.5921,
+      -0.62757,
+      0.50554,
+      3.28903
+     ],
+     [
+      0.60665,
+      -0.66295,
+      0.43873,
+      3.31012
+     ],
+     [
+      0.62225,
+      -0.70494,
+      0.34038,
+      3.32227
+     ],
+     [
+      -0.04324,
+      0.98328,
+      -0.1769,
+      4.97342
+     ],
+     [
+      0.00476,
+      0.99196,
+      -0.12644,
+      4.65684
+     ],
+     [
+      0.00151,
+      -0.87917,
+      -0.4765,
+      0.63265
+     ],
+     [
+      0.00172,
+      -1,
       0,
-      1,
+      0.00581
+     ],
+     [
+      0.00055,
+      -1,
       0,
-      4.78497
+      0.00182
      ],
      [
-      0.13137,
-      0.98403,
-      0.12008,
-      4.82518
+      0.00049,
+      -0.87931,
+      -0.47626,
+      0.62883
      ],
      [
-      0.06657,
-      0.99593,
-      0.06083,
-      4.26859
+      -0.00076,
+      -1,
+      -0.00021,
+      -0.00211
      ],
      [
-      0.7286,
-      0.10266,
-      0.67721,
-      7.21341
+      -0.00076,
+      -1,
+      0,
+      -0.00238
      ],
      [
-      0.48707,
-      0.74897,
-      0.44923,
-      7.28927
+      -0.35347,
+      -0.8775,
+      0.32413,
+      1.62633
      ],
      [
-      0.2406,
-      0.94521,
-      0.22066,
-      5.7002
+      -0.55721,
+      -0.81683,
+      -0.14934,
+      3.12956
      ],
      [
-      -0.11945,
-      0.94804,
-      0.29486,
-      5.61435
+      -0.48928,
+      -0.84745,
+      -0.20602,
+      2.61001
      ],
      [
-      0.0127,
-      0.99147,
-      0.12974,
-      4.69956
+      -0.25882,
+      -0.96593,
+      0,
+      0.84627
      ],
      [
-      0.35793,
-      -0.88117,
-      -0.30891,
-      1.83375
+      -0.22731,
+      -0.84833,
+      0.47819,
+      0.75998
+     ],
+     [
+      -0.25688,
+      -0.8432,
+      0.47226,
+      0.97657
      ],
      [
       -0.00071,
@@ -1149,238 +1850,16 @@
       -0.00224
      ],
      [
-      -0.00062,
-      -0.87942,
-      0.47605,
-      0.62499
-     ],
-     [
-      -0.0007,
-      -0.87942,
-      0.47604,
-      0.62475
-     ],
-     [
-      -0.00079,
-      -0.99999,
-      0.00354,
-      0.00217
-     ],
-     [
-      0.00397,
-      -0.99994,
-      0.01007,
-      0.02678
-     ],
-     [
-      -0.00019,
-      -1,
-      0,
-      -0.00061
-     ],
-     [
-      -0.55742,
-      -0.05407,
-      0.82847,
-      5.50046
-     ],
-     [
-      -0.55547,
-      -0.08068,
-      0.82762,
-      5.40041
-     ],
-     [
-      -0.67848,
-      -0.11876,
-      -0.72496,
-      5.79004
-     ],
-     [
-      -0.68856,
-      -0.17217,
-      -0.70445,
-      5.73193
-     ],
-     [
-      -0.02026,
-      0.98805,
-      -0.15277,
-      4.82395
-     ],
-     [
-      0.01621,
-      0.99329,
-      -0.11448,
-      4.57824
-     ],
-     [
-      0.00476,
-      0.99195,
-      -0.12653,
-      4.65672
-     ],
-     [
-      0.04908,
-      0.99564,
-      -0.07929,
-      4.34601
-     ],
-     [
-      0.06647,
-      0.99592,
-      0.06096,
-      4.26944
-     ],
-     [
-      0.03658,
-      0.99438,
-      0.09935,
-      4.51285
-     ],
-     [
-      0.04339,
-      0.99494,
-      0.09066,
-      4.45841
-     ],
-     [
       0.01125,
       0.99124,
       0.13157,
       4.71067
      ],
      [
-      0.64165,
-      -0.76658,
-      -0.02554,
-      3.33618
-     ],
-     [
-      0.64295,
-      -0.76548,
-      0.02552,
-      3.34517
-     ],
-     [
-      0.42963,
-      -0.88506,
-      0.1791,
-      1.97436
-     ],
-     [
-      0.57568,
-      -0.77878,
-      0.24919,
-      2.949
-     ],
-     [
-      0.46436,
-      -0.84352,
-      0.2699,
-      2.24308
-     ],
-     [
-      0.49594,
-      -0.86788,
-      0.02893,
-      2.35139
-     ],
-     [
-      0.48921,
-      -0.87064,
-      0.05167,
-      2.30925
-     ],
-     [
-      0.37007,
-      -0.92737,
-      0.05504,
-      1.55738
-     ],
-     [
-      0.33449,
-      -0.9424,
-      0,
-      1.33422
-     ],
-     [
-      0.62808,
-      -0.75897,
-      -0.17171,
-      3.27474
-     ],
-     [
-      0.63015,
-      -0.7601,
-      -0.15862,
-      3.28477
-     ],
-     [
-      0.6308,
-      -0.76047,
-      -0.15421,
-      3.28786
-     ],
-     [
-      0.63786,
-      -0.76442,
-      -0.09384,
-      3.31978
-     ],
-     [
-      0.51988,
-      -0.84787,
-      -0.10408,
-      2.52184
-     ],
-     [
-      0.6119,
-      -0.74693,
-      -0.26014,
-      3.20218
-     ],
-     [
-      0.55059,
-      -0.8142,
-      -0.1842,
-      2.75106
-     ],
-     [
-      0.53954,
-      -0.82524,
-      -0.16698,
-      2.67108
-     ],
-     [
-      0.42682,
-      -0.88637,
-      -0.17935,
-      1.95667
-     ],
-     [
-      -0.00019,
-      -1,
-      -0.00234,
-      0.00239
-     ],
-     [
-      -0.00011,
-      -1,
-      -0.00299,
-      0.00347
-     ],
-     [
-      -0.02601,
-      0.98697,
-      -0.15881,
-      4.86172
-     ],
-     [
-      -0.04324,
-      0.98328,
-      -0.1769,
-      4.97342
+      0.03662,
+      0.99437,
+      0.09945,
+      4.51255
      ],
      [
       -0.01038,
@@ -1395,40 +1874,178 @@
       4.91824
      ],
      [
+      0.06659,
+      0.9959,
+      0.06125,
+      4.26852
+     ],
+     [
+      0.13028,
+      0.98418,
+      0.1201,
+      4.81528
+     ],
+     [
+      -0.55436,
+      -0.05421,
+      0.83051,
+      5.47184
+     ],
+     [
+      -0.55236,
+      -0.08088,
+      0.82967,
+      5.37106
+     ],
+     [
+      -0.67646,
+      -0.11906,
+      -0.72679,
+      5.76909
+     ],
+     [
+      -0.6857,
+      -0.17281,
+      -0.70708,
+      5.70162
+     ],
+     [
+      0.61181,
+      -0.747,
+      -0.26016,
+      3.20156
+     ],
+     [
+      0.62786,
+      -0.7587,
+      -0.1737,
+      3.274
+     ],
+     [
+      -0.02603,
+      0.98695,
+      -0.15888,
+      4.86173
+     ],
+     [
+      -0.02027,
+      0.98805,
+      -0.15282,
+      4.82395
+     ],
+     [
+      -0.02486,
+      0.98718,
+      -0.15766,
+      4.85407
+     ],
+     [
+      0.06085,
+      0.99591,
+      -0.06676,
+      4.26018
+     ],
+     [
+      0.0491,
+      0.99564,
+      -0.07932,
+      4.34582
+     ],
+     [
+      0.06658,
+      0.99591,
+      0.06107,
+      4.26855
+     ],
+     [
+      0.00055,
+      -0.99999,
+      0.00332,
+      0.00607
+     ],
+     [
+      -0.00062,
+      -0.87844,
+      0.47785,
+      0.62736
+     ],
+     [
+      -0.00066,
+      -0.87844,
+      0.47784,
+      0.62723
+     ],
+     [
+      0.3502,
+      -0.93637,
+      -0.02402,
+      1.43235
+     ],
+     [
+      0.39086,
+      -0.91536,
+      -0.09669,
+      1.70054
+     ],
+     [
+      0.51196,
+      -0.85426,
+      -0.09023,
+      2.46652
+     ],
+     [
+      0.42963,
+      -0.88507,
+      -0.17908,
+      1.97432
+     ],
+     [
       0.51988,
       -0.84787,
-      0.1041,
-      2.52187
-     ],
-     [
-      0.64301,
-      -0.76015,
-      0.09333,
-      3.35517
-     ],
-     [
-      0.64034,
-      -0.74916,
-      0.1695,
-      3.35843
-     ],
-     [
-      0.55059,
-      -0.81419,
-      0.18422,
-      2.7511
+      -0.10408,
+      2.52184
      ],
      [
       0.53954,
-      -0.82523,
-      0.16699,
-      2.67112
+      -0.82524,
+      -0.16698,
+      2.67108
      ],
      [
-      0.49933,
-      -0.86593,
-      -0.02884,
-      2.37398
+      0.55059,
+      -0.8142,
+      -0.1842,
+      2.75106
+     ],
+     [
+      0.62816,
+      -0.75891,
+      -0.17169,
+      3.27525
+     ],
+     [
+      0.63668,
+      -0.76538,
+      -0.09396,
+      3.31174
+     ],
+     [
+      0.64066,
+      -0.7674,
+      -0.02556,
+      3.32941
+     ],
+     [
+      0.64208,
+      -0.76621,
+      0.02554,
+      3.33918
+     ],
+     [
+      0.49594,
+      -0.86788,
+      0.02893,
+      2.35139
      ],
      [
       0.49601,
@@ -1437,22 +2054,46 @@
       2.35173
      ],
      [
-      0.3498,
-      -0.93652,
-      -0.02402,
-      1.42983
+      0.49933,
+      -0.86593,
+      -0.02884,
+      2.37398
      ],
      [
-      0.38929,
-      -0.91602,
-      -0.09676,
-      1.69068
+      0.06189,
+      0.99698,
+      -0.04701,
+      4.26537
      ],
      [
-      0.51196,
-      -0.85426,
-      -0.09023,
-      2.46652
+      0.06488,
+      0.99776,
+      0.01628,
+      4.27203
+     ],
+     [
+      0.00061,
+      -0.87834,
+      0.47804,
+      0.63146
+     ],
+     [
+      0.0007,
+      -0.99999,
+      0.00458,
+      0.00818
+     ],
+     [
+      0.59418,
+      -0.72867,
+      -0.34057,
+      3.13579
+     ],
+     [
+      0.60294,
+      -0.73912,
+      -0.30029,
+      3.16338
      ],
      [
       0.58755,
@@ -1467,44 +2108,134 @@
       2.94895
      ],
      [
-      0.46028,
-      -0.84555,
-      -0.27054,
-      2.21741
+      0.46435,
+      -0.84353,
+      -0.26989,
+      2.24304
      ],
      [
-      0.47108,
-      -0.82677,
-      -0.30748,
-      2.31162
+      0.493,
+      -0.78819,
+      -0.36839,
+      2.49738
      ],
      [
-      0.48948,
-      -0.78999,
-      -0.36923,
-      2.47533
+      0.63093,
+      -0.76056,
+      -0.15321,
+      3.28848
      ],
      [
-      0.59444,
-      -0.7285,
-      -0.34049,
-      3.13743
+      0.6308,
+      -0.76047,
+      -0.15421,
+      3.28786
      ],
      [
-      0.60305,
-      -0.73892,
-      -0.30054,
-      3.16429
+      0.46436,
+      -0.84352,
+      0.2699,
+      2.24308
+     ],
+     [
+      0.61687,
+      -0.71302,
+      0.33327,
+      3.28028
+     ],
+     [
+      0.49301,
+      -0.78818,
+      0.3684,
+      2.49742
+     ],
+     [
+      0.48921,
+      -0.87064,
+      0.05167,
+      2.30925
+     ],
+     [
+      0.42963,
+      -0.88506,
+      0.1791,
+      1.97437
+     ],
+     [
+      0.37007,
+      -0.92737,
+      0.05504,
+      1.55738
+     ],
+     [
+      0.53954,
+      -0.82523,
+      0.16699,
+      2.67112
+     ],
+     [
+      0.51988,
+      -0.84787,
+      0.1041,
+      2.52186
+     ],
+     [
+      0.64229,
+      -0.76075,
+      0.0934,
+      3.35022
+     ],
+     [
+      0.01295,
+      -0.8768,
+      0.48068,
+      0.68059
+     ],
+     [
+      0.00348,
+      -0.87802,
+      0.47862,
+      0.64251
+     ],
+     [
+      0.55059,
+      -0.81419,
+      0.18422,
+      2.7511
+     ],
+     [
+      0.63979,
+      -0.7496,
+      0.1696,
+      3.3547
+     ],
+     [
+      0.63325,
+      -0.73088,
+      0.25456,
+      3.34676
+     ],
+     [
+      0.58755,
+      -0.76416,
+      0.26615,
+      3.03816
+     ],
+     [
+      0.57568,
+      -0.77878,
+      0.24919,
+      2.949
      ]
     ],
-    "tris": 15442
+    "tris": 15398
    },
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "helicopter",
@@ -1515,8 +2246,8 @@
     "length": 19.05,
     "width": 16,
     "body": [
-     0,
-     2.393,
+     -1.525,
+     2.408,
      0
     ],
     "pivots": [
@@ -1526,8 +2257,8 @@
       "role": "other",
       "parent": "body",
       "at": [
-       1.525,
-       3.605,
+       0,
+       3.62,
        0
       ],
       "axis": [
@@ -1542,13 +2273,118 @@
       ]
      },
      {
-      "name": "tailRotor",
-      "label": "Tail rotor",
+      "name": "blade1",
+      "label": "Blade 1",
+      "role": "other",
+      "parent": "mainRotor",
+      "at": [
+       0,
+       3.62,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -0.2,
+      "max": 0.2,
+      "parts": [
+       "Blade 1"
+      ]
+     },
+     {
+      "name": "blade2",
+      "label": "Blade 2",
+      "role": "other",
+      "parent": "mainRotor",
+      "at": [
+       0,
+       3.62,
+       0
+      ],
+      "axis": [
+       1,
+       0,
+       0
+      ],
+      "min": -0.2,
+      "max": 0.2,
+      "parts": [
+       "Blade 2"
+      ]
+     },
+     {
+      "name": "blade3",
+      "label": "Blade 3",
+      "role": "other",
+      "parent": "mainRotor",
+      "at": [
+       0,
+       3.62,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       -1
+      ],
+      "min": -0.2,
+      "max": 0.2,
+      "parts": [
+       "Blade 3"
+      ]
+     },
+     {
+      "name": "blade4",
+      "label": "Blade 4",
+      "role": "other",
+      "parent": "mainRotor",
+      "at": [
+       0,
+       3.62,
+       0
+      ],
+      "axis": [
+       -1,
+       0,
+       0
+      ],
+      "min": -0.2,
+      "max": 0.2,
+      "parts": [
+       "Blade 4"
+      ]
+     },
+     {
+      "name": "tail",
+      "label": "Tail boom",
       "role": "other",
       "parent": "body",
       "at": [
-       -7.875,
-       3.135,
+       0,
+       0,
+       0
+      ],
+      "axis": [
+       0,
+       1,
+       0
+      ],
+      "min": 0,
+      "max": 0,
+      "parts": [
+       "Tail"
+      ]
+     },
+     {
+      "name": "tailRotor",
+      "label": "Tail rotor",
+      "role": "other",
+      "parent": "tail",
+      "at": [
+       -9.4,
+       3.15,
        0.36
       ],
       "axis": [
@@ -1559,8 +2395,53 @@
       "min": 0,
       "max": 6.283185307179586,
       "parts": [
-       "Tail rotor"
+       "Tail rotor",
+       "Tail blades"
       ]
+     },
+     {
+      "name": "doorL",
+      "label": "Door L",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       0.875,
+       1.5,
+       0
+      ],
+      "axis": [
+       1,
+       0,
+       0
+      ],
+      "min": -1.75,
+      "max": 0,
+      "parts": [
+       "Door L"
+      ],
+      "joint": "slide"
+     },
+     {
+      "name": "doorR",
+      "label": "Door R",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       0.875,
+       1.5,
+       0
+      ],
+      "axis": [
+       1,
+       0,
+       0
+      ],
+      "min": -1.75,
+      "max": 0,
+      "parts": [
+       "Door R"
+      ],
+      "joint": "slide"
      }
     ]
    },
@@ -1726,6 +2607,19 @@
       }
      },
      {
+      "name": "Fuselage 11",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
       "name": "Tail",
       "phys": {
        "role": "metal part",
@@ -1740,19 +2634,6 @@
      },
      {
       "name": "Tail 2",
-      "phys": {
-       "role": "metal part",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "armour",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Fin",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1830,7 +2711,33 @@
       }
      },
      {
-      "name": "Tail rotor 2",
+      "name": "Tail blades",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Stub",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Torn end",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1856,7 +2763,7 @@
       }
      },
      {
-      "name": "Main rotor 2",
+      "name": "Blade 1",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1869,7 +2776,137 @@
       }
      },
      {
-      "name": "Main rotor 3",
+      "name": "Blade 1 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 1 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 2 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 2 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 3 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 3 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 4 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Blade 4 3",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1895,7 +2932,7 @@
       }
      },
      {
-      "name": "Doors",
+      "name": "Door L",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1908,7 +2945,33 @@
       }
      },
      {
-      "name": "Doors 2",
+      "name": "Door L 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Door R",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Door R 2",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1931,8 +2994,8 @@
      "length": 19.05,
      "width": 16,
      "body": [
-      0,
-      2.393,
+      -1.525,
+      2.408,
       0
      ],
      "pivots": [
@@ -1942,8 +3005,8 @@
        "role": "other",
        "parent": "body",
        "at": [
-        1.525,
-        3.605,
+        0,
+        3.62,
         0
        ],
        "axis": [
@@ -1958,13 +3021,118 @@
        ]
       },
       {
-       "name": "tailRotor",
-       "label": "Tail rotor",
+       "name": "blade1",
+       "label": "Blade 1",
+       "role": "other",
+       "parent": "mainRotor",
+       "at": [
+        0,
+        3.62,
+        0
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -0.2,
+       "max": 0.2,
+       "parts": [
+        "Blade 1"
+       ]
+      },
+      {
+       "name": "blade2",
+       "label": "Blade 2",
+       "role": "other",
+       "parent": "mainRotor",
+       "at": [
+        0,
+        3.62,
+        0
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -0.2,
+       "max": 0.2,
+       "parts": [
+        "Blade 2"
+       ]
+      },
+      {
+       "name": "blade3",
+       "label": "Blade 3",
+       "role": "other",
+       "parent": "mainRotor",
+       "at": [
+        0,
+        3.62,
+        0
+       ],
+       "axis": [
+        0,
+        0,
+        -1
+       ],
+       "min": -0.2,
+       "max": 0.2,
+       "parts": [
+        "Blade 3"
+       ]
+      },
+      {
+       "name": "blade4",
+       "label": "Blade 4",
+       "role": "other",
+       "parent": "mainRotor",
+       "at": [
+        0,
+        3.62,
+        0
+       ],
+       "axis": [
+        -1,
+        0,
+        0
+       ],
+       "min": -0.2,
+       "max": 0.2,
+       "parts": [
+        "Blade 4"
+       ]
+      },
+      {
+       "name": "tail",
+       "label": "Tail boom",
        "role": "other",
        "parent": "body",
        "at": [
-        -7.875,
-        3.135,
+        0,
+        0,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": 0,
+       "max": 0,
+       "parts": [
+        "Tail"
+       ]
+      },
+      {
+       "name": "tailRotor",
+       "label": "Tail rotor",
+       "role": "other",
+       "parent": "tail",
+       "at": [
+        -9.4,
+        3.15,
         0.36
        ],
        "axis": [
@@ -1975,8 +3143,53 @@
        "min": 0,
        "max": 6.283185307179586,
        "parts": [
-        "Tail rotor"
+        "Tail rotor",
+        "Tail blades"
        ]
+      },
+      {
+       "name": "doorL",
+       "label": "Door L",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0.875,
+        1.5,
+        0
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -1.75,
+       "max": 0,
+       "parts": [
+        "Door L"
+       ],
+       "joint": "slide"
+      },
+      {
+       "name": "doorR",
+       "label": "Door R",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0.875,
+        1.5,
+        0
+       ],
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "min": -1.75,
+       "max": 0,
+       "parts": [
+        "Door R"
+       ],
+       "joint": "slide"
       }
      ]
     }
@@ -1989,37 +3202,37 @@
    },
    "hitZones": [
     {
-     "id": "zone-main-rotor",
-     "name": "Main rotor",
+     "id": "zone-tail",
+     "name": "Tail",
      "shape": "box",
      "center": [
-      1.525,
-      3.74,
+      -5.855,
+      2.494,
       0
      ],
      "size": [
-      16,
-      0.51,
-      16
+      8.503,
+      2.908,
+      3.043
      ],
      "multiplier": 1,
      "hp": 240,
      "effect": "none",
-     "linkedPart": "Main rotor"
+     "linkedPart": "Tail"
     },
     {
      "id": "zone-fuselage",
      "name": "Fuselage",
      "shape": "box",
      "center": [
-      2.39,
-      1.83,
-      0.003
+      0.865,
+      1.845,
+      0
      ],
      "size": [
       7.83,
       3.459,
-      4.275
+      2.42
      ],
      "multiplier": 1.2,
      "hp": 120,
@@ -2027,31 +3240,12 @@
      "linkedPart": "Fuselage"
     },
     {
-     "id": "zone-tail",
-     "name": "Tail",
-     "shape": "box",
-     "center": [
-      -4.075,
-      1.805,
-      0
-     ],
-     "size": [
-      7.992,
-      1.559,
-      3.043
-     ],
-     "multiplier": 1.2,
-     "hp": 120,
-     "effect": "none",
-     "linkedPart": "Tail"
-    },
-    {
      "id": "zone-skids",
      "name": "Skids",
      "shape": "box",
      "center": [
-      2.025,
-      0.317,
+      0.5,
+      0.332,
       0
      ],
      "size": [
@@ -2065,25 +3259,78 @@
      "linkedPart": "Skids"
     },
     {
-     "id": "zone-doors",
-     "name": "Doors",
+     "id": "zone-glass",
+     "name": "Glass",
      "shape": "box",
      "center": [
-      2.4,
-      1.501,
+      3.35,
+      1.77,
       0
      ],
      "size": [
-      1.99,
-      1.587,
-      2.389
+      2.2,
+      1.13,
+      2.256
+     ],
+     "multiplier": 1.2,
+     "hp": 120,
+     "effect": "break",
+     "linkedPart": "Glass"
+    },
+    {
+     "id": "zone-engines",
+     "name": "Engines",
+     "shape": "box",
+     "center": [
+      -0.45,
+      2.66,
+      0
+     ],
+     "size": [
+      2.6,
+      0.684,
+      1.84
      ],
      "multiplier": 1.2,
      "hp": 120,
      "effect": "none",
-     "linkedPart": "Doors"
+     "linkedPart": "Engines"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 6045,
+      "vertices": 2041,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 1811,
+      "vertices": 581,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 0
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-fuselage",
@@ -2098,7 +3345,8 @@
       8,
       9,
       10,
-      11
+      11,
+      12
      ],
      "material": "aluminium",
      "phys": {
@@ -2156,8 +3404,8 @@
      "id": "piece-tail",
      "name": "Tail",
      "regions": [
-      12,
       13,
+      14,
       15,
       16,
       17,
@@ -2177,12 +3425,12 @@
      "tags": []
     },
     {
-     "id": "piece-fin",
-     "name": "Fin",
+     "id": "piece-tail-rotor",
+     "name": "Tail rotor",
      "regions": [
-      14
+      19
      ],
-     "material": "aluminium",
+     "material": "steel",
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -2196,10 +3444,9 @@
      "tags": []
     },
     {
-     "id": "piece-tail-rotor",
-     "name": "Tail rotor",
+     "id": "piece-tail-blades",
+     "name": "Tail blades",
      "regions": [
-      19,
       20
      ],
      "material": "steel",
@@ -2216,12 +3463,132 @@
      "tags": []
     },
     {
+     "id": "piece-stub",
+     "name": "Stub",
+     "regions": [
+      21
+     ],
+     "material": "aluminium",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-torn-end",
+     "name": "Torn end",
+     "regions": [
+      22
+     ],
+     "material": "aluminium",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
      "id": "piece-main-rotor",
      "name": "Main rotor",
      "regions": [
-      21,
-      22,
       23
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-blade-1",
+     "name": "Blade 1",
+     "regions": [
+      24,
+      25,
+      26
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-blade-2",
+     "name": "Blade 2",
+     "regions": [
+      27,
+      28,
+      29
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-blade-3",
+     "name": "Blade 3",
+     "regions": [
+      30,
+      31,
+      32
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-blade-4",
+     "name": "Blade 4",
+     "regions": [
+      33,
+      34,
+      35
      ],
      "material": "steel",
      "phys": {
@@ -2240,7 +3607,7 @@
      "id": "piece-skids",
      "name": "Skids",
      "regions": [
-      24
+      36
      ],
      "material": "steel",
      "phys": {
@@ -2256,11 +3623,31 @@
      "tags": []
     },
     {
-     "id": "piece-doors",
-     "name": "Doors",
+     "id": "piece-door-l",
+     "name": "Door L",
      "regions": [
-      25,
-      26
+      37,
+      38
+     ],
+     "material": "aluminium",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-door-r",
+     "name": "Door R",
+     "regions": [
+      39,
+      40
      ],
      "material": "aluminium",
      "phys": {

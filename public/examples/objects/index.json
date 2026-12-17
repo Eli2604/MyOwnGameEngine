@@ -1465,15 +1465,6 @@
    "bytes": 84050
   },
   {
-   "id": "helicopter-detailed",
-   "title": "Helicopter (detailed)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/helicopter-detailed.svg",
-   "file": "objects/helicopter-detailed.object.json",
-   "summary": "The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.",
-   "bytes": 38214
-  },
-  {
    "id": "train-car",
    "title": "Train car",
    "category": "From the code: vehicles",
@@ -2489,6 +2480,15 @@
    "file": "objects/main-battle-tank.object.json",
    "summary": "The main battle tank the world drives, its file its source (FEAT-200): drawn by rig/tankMesh.js and moved by its rig file (public/examples/rigs/tank.rig.json; its hatches parts.rig.json, its crew…",
    "bytes": 71342
+  },
+  {
+   "id": "helicopter-detailed",
+   "title": "Helicopter (detailed)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/helicopter-detailed.svg",
+   "file": "objects/helicopter-detailed.object.json",
+   "summary": "The helicopter the world flies, its file its source (FEAT-200): drawn by render/heliMesh.js and moved by its rig file (public/examples/rigs/heli.rig.json, heliMesh). Fuselage (its panels’ texture…",
+   "bytes": 63475
   },
   {
    "id": "helicopter",

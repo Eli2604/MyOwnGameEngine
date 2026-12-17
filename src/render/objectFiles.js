@@ -64,12 +64,13 @@ export function regionGeometries(mesh) {
     g.setAttribute('position', new THREE.BufferAttribute(pick(mesh.pos, 3), 3));
     if (mesh.nrm) g.setAttribute('normal', new THREE.BufferAttribute(pick(mesh.nrm, 3), 3));
     if (mesh.col) g.setAttribute('color', new THREE.BufferAttribute(pick(mesh.col, 3), 3));
+    if (mesh.uv) g.setAttribute('uv', new THREE.BufferAttribute(pick(mesh.uv, 2), 2));
     g.setIndex(new THREE.BufferAttribute(used.length < 65536 ? Uint16Array.from(idx) : idx, 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
     // (the file's, shared by every copy drawn and kept while the page is open: a copy's dispose leaves it)
     g.dispose = noDispose;
-    regions.push({ name: R.name, look: R.look ?? null, sim: R.material ?? null, color: R.color ?? '#999999', colored: !!mesh.col, geometry: g });
+    regions.push({ name: R.name, look: R.look ?? null, sim: R.material ?? null, color: R.color ?? '#999999', colored: !!mesh.col, image: R.image ?? null, geometry: g });
   }
   return regions;
 }
@@ -139,7 +140,44 @@ function regionMaterial(r, o) {
     opts.color = '#' + c.getHexString();
   }
   if (opts.side != null) opts.side = +opts.side;
+  // (its own map, and its bump from it: the image the file keeps for it, objects/bakedObjects.js bakedTextures)
+  if (opts.map === 'own' || opts.bumpMap === 'own') {
+    const t = r.image ? imageTexture(r.image) : null;
+    for (const key of ['map', 'bumpMap']) if (opts[key] === 'own') t ? (opts[key] = t) : delete opts[key];
+  }
   return o.unique ? matUnique(kind, opts) : mat(kind, opts);
+}
+
+/** Whether a piece is recoloured by o.tint (its pieces: only those; else every one). */
+const tinted = (o, piece) => !!o.tint && (!o.tint.pieces || o.tint.pieces.includes(piece));
+
+const IMAGE_IDS = new WeakMap();
+const imageKey = (im) => {
+  if (!im) return null;
+  if (!IMAGE_IDS.has(im)) IMAGE_IDS.set(im, ++imageCount);
+  return IMAGE_IDS.get(im);
+};
+let imageCount = 0;
+const TEXTURES = new WeakMap();
+/** A region's own map (its PNG's bytes) as a texture, once per image: decoded in a page (not in node: no pixels there). */
+function imageTexture(im) {
+  if (TEXTURES.has(im)) return TEXTURES.get(im);
+  const t = new THREE.Texture();
+  t.name = im.name;
+  // (as glTF keeps it: its uv's v down the image, not turned over)
+  t.flipY = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  if (typeof createImageBitmap === 'function')
+    createImageBitmap(new Blob([im.data], { type: im.mime }), { imageOrientation: 'none' })
+      .then((bm) => {
+        t.image = bm;
+        t.needsUpdate = true;
+      })
+      .catch((e) => console.warn('object texture', im.name, e?.message ?? e));
+  TEXTURES.set(im, t);
+  return t;
 }
 
 /**
@@ -205,8 +243,8 @@ export function objectModel(id, o = {}) {
   const materials = new Map(); // region look key → material (one per look: shared by its levels)
   const apart = new Set(o.apart ?? []);
   const matOf = (r, piece) => {
-    const k = JSON.stringify([r.look, r.sim, r.color, r.colored, apart.has(piece) ? piece : null]);
-    if (!materials.has(k)) materials.set(k, regionMaterial(r, o));
+    const k = JSON.stringify([r.look, r.sim, r.color, r.colored, apart.has(piece) ? piece : null, imageKey(r.image), tinted(o, piece)]);
+    if (!materials.has(k)) materials.set(k, regionMaterial(r, tinted(o, piece) ? o : { ...o, tint: null }));
     return materials.get(k);
   };
   let level = -1;

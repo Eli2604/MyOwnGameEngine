@@ -160,6 +160,8 @@ export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT, baked
   const texOf = new Map();
   const addTexture = (T, repeat) => {
     if (texOf.has(T.data)) return texOf.get(T.data);
+    // (the same image again in other bytes, a level's regions read back each their own copy: kept once)
+    for (const [d, k] of texOf) if (d.length === T.data.length && d.every((v, i) => v === T.data[i])) return texOf.set(T.data, k), k;
     json.images ??= [];
     json.samplers ??= [];
     json.textures ??= [];
