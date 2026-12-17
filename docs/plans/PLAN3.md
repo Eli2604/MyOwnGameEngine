@@ -9824,6 +9824,22 @@ Branch `filesProps`; FEAT-200 (P0, the files are the source) for this domain, in
   carrier; the turbine drawn: tower on its plinth, the yaw bearing at the hub, the rotor at lod2, another hub height;
   a broken entry caught), test/slideJoint.test.js and test/bakedObjects.test.js read the carrier and the turbine from
   their files.
+- **Small props, the straight swap** (after the merge, the coordinator's order): the crane trolley's glass pane back in
+  its file (scripts/objectFileEdit.mjs: a file edited in node as the Objects editor does, its levels remade); the
+  **tea cup** (render/tea.js: its porcelain and saucer one shared geometry from example-tea-cup, its tea's surface the
+  file's tea region moved by the level); the **loose drum and crate** (render/loose.js: example-loose-drum and
+  example-loose-crate, one shared geometry each scaled to the thing's size; the impact lab's box crate still its own
+  dentable box); the **security cameras** (render/surveil.js: example-cctv's Body, Lens and LED and a Hood region
+  added for a hardened one, example-cctv-dome's Dome, Base and LED, each at its file's new head pivot, in the code's
+  looks: housing or armour, glass, the LED lit); the **designed examples** (objects/examples.js: crate, drum, cone, ball, pot, the five doors, the
+  street lamp, the traffic light, the health crate and power cell) are files only now. Their files fixed where the
+  code's save had guessed wrong: the street lamp's Hood was fabric tagged light and garment (now steel), the doors'
+  leaves cotton (now wood or glass). Their descriptions moved into their entries (`notes`). The Open dialog's
+  examples for 📦 Objects now list every object whose file is the source (editor/libraryExamples.js reads them from
+  the library), so the crane, the turbine, the mast, the tea cup and the others' camel and palm tree are listed again.
+  Now 268 objects match their code and 26 are files. Browser (props): armourRange (its stacked crates and drums),
+  heliBattle (the tea cup) and windowEntry&mode=objects load with no page or shader errors. Tests: test/fileModels.test.js (the tea cup, the loose things),
+  pieceLights, doorsVehicles, rigPickups and worldEditor read the files (scripts/objectFileEdit.mjs readObjectFile).
 
 **Left** (why each is not a straight swap): the **trees and plants** are the sim's trees (sim segments that burn,
 break and fall, render/trees.js drawing them per segment, batched, swaying, with leaf cards); a file per kind is one

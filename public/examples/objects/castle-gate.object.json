@@ -21,8 +21,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 16940,
+     "size": 17332,
      "url": "library/objects/example-castle-gate/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 9772,
+     "url": "library/objects/example-castle-gate/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 5388,
+     "url": "library/objects/example-castle-gate/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -237,7 +249,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 4,
+   "savedAt": "2026-12-17T10:19:42.647Z",
    "kind": "thing",
    "motion": {
     "model": "rigid",
@@ -297,6 +310,40 @@
     ]
    },
    "hitZones": [],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 172,
+      "vertices": 94,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 52,
+      "vertices": 34,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-0",
@@ -304,7 +351,7 @@
      "regions": [
       0
      ],
-     "material": "cotton",
+     "material": "wood",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -323,7 +370,7 @@
      "regions": [
       1
      ],
-     "material": "cotton",
+     "material": "wood",
      "phys": {
       "role": "body",
       "body": "rigid",

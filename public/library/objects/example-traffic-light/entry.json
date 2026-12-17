@@ -481,5 +481,6 @@
    ]
   }
  ],
- "savedAt": "2026-12-17T07:09:53.180Z"
+ "savedAt": "2026-12-17T07:09:53.180Z",
+ "notes": "A traffic light whose three lamps are light pieces: Pole, Housing, Red Light, Amber Light, Green Light. Light clips (rig/pieceLights.js): pulse, redAlert, colourCycle, beacon, switchOn/off, dim; each lamp keeps its own colour by its name (red, amber, green)."
 }

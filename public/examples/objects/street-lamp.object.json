@@ -20,8 +20,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 12796,
+     "size": 13100,
      "url": "library/objects/example-street-lamp/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 7396,
+     "url": "library/objects/example-street-lamp/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 4532,
+     "url": "library/objects/example-street-lamp/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -82,7 +94,7 @@
      "color": "#ffd39a",
      "material": "glass",
      "tags": [
-      "physics:rigid"
+      "physics:glass"
      ],
      "phys": {
       "role": "glass",
@@ -195,7 +207,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 4,
+   "savedAt": "2026-12-17T10:18:22.868Z",
    "kind": "thing",
    "motion": {
     "model": "rigid",
@@ -243,6 +256,40 @@
     ]
    },
    "hitZones": [],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 130,
+      "vertices": 71,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 38,
+      "vertices": 25,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-0",
@@ -269,7 +316,7 @@
      "regions": [
       1
      ],
-     "material": "fabric",
+     "material": "steel",
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -280,10 +327,7 @@
       "friction": 0.6,
       "damping": 0
      },
-     "tags": [
-      "light",
-      "garment"
-     ]
+     "tags": []
     },
     {
      "id": "piece-2",

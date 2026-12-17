@@ -9,18 +9,14 @@ import {
 } from '../src/rig/pieceLights.js';
 import { resolveClip, sampleClip } from '../src/rig/pieceAnim.js';
 import { dueRigEvents, normalizeRigDef } from '../src/rig/rigEvents.js';
-import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
-import { saveDesign } from '../src/objects/library.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { piecesOf } from '../src/objects/pieces.js';
 
 installFakeDom();
 
 async function objectPieces(id) {
-  const X = OBJECT_EXAMPLES.find((e) => e.id === id);
-  const S = new ModelStore();
-  const mesh = X.mesh();
-  const E = await saveDesign(S, mesh, { name: X.name, tags: X.tags });
+  // (its file the source, FEAT-200)
+  const { mesh, entry: E } = await readObjectFile(id);
   const pieces = piecesOf(E, mesh);
   return { mesh, E, pieces };
 }
