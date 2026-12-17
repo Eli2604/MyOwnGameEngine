@@ -1881,42 +1881,6 @@
    "bytes": 29660
   },
   {
-   "id": "garage",
-   "title": "Garage",
-   "category": "From the code: buildings and props",
-   "thumbnail": "objects/garage.svg",
-   "file": "objects/garage.object.json",
-   "summary": "The garage of models/garage.js baked as an object: walls and roof, its up-and-over door on a pivot at its head.",
-   "bytes": 7150
-  },
-  {
-   "id": "tiled-shed",
-   "title": "Tiled shed",
-   "category": "From the code: buildings and props",
-   "thumbnail": "objects/tiled-shed.svg",
-   "file": "objects/tiled-shed.object.json",
-   "summary": "The tiled shed of models/tiledShed.js baked as an object: pine walls and a tiled gable roof.",
-   "bytes": 8924
-  },
-  {
-   "id": "greenhouse",
-   "title": "Greenhouse",
-   "category": "From the code: buildings and props",
-   "thumbnail": "objects/greenhouse.svg",
-   "file": "objects/greenhouse.object.json",
-   "summary": "The greenhouse of models/greenhouse.js baked as an object: brick base, glass walls and roof, pine frame, its bed.",
-   "bytes": 9073
-  },
-  {
-   "id": "veranda",
-   "title": "Veranda",
-   "category": "From the code: buildings and props",
-   "thumbnail": "objects/veranda.svg",
-   "file": "objects/veranda.object.json",
-   "summary": "The veranda of models/veranda.js baked as an object: posts, beams and its shingled roof.",
-   "bytes": 8508
-  },
-  {
    "id": "lookout-deck",
    "title": "Lookout deck",
    "category": "From the code: buildings and props",
@@ -2556,6 +2520,15 @@
    "bytes": 48251
   },
   {
+   "id": "garage",
+   "title": "Garage",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/garage.svg",
+   "file": "objects/garage.object.json",
+   "summary": "6.60 × 2.70 × 3.60 m · garage, building, rigged",
+   "bytes": 10468
+  },
+  {
    "id": "modern-glass-door",
    "title": "Modern glass door",
    "category": "Designed",
@@ -2563,6 +2536,15 @@
    "file": "objects/modern-glass-door.object.json",
    "summary": "A modern glass door in a frame: glass leaf on hinges, a handle and a keylock. Its rig (rig/doors.js glassDoor): locked, it needs brass-key; unlock, then the handle turns and the leaf swings on its…",
    "bytes": 7926
+  },
+  {
+   "id": "greenhouse",
+   "title": "Greenhouse",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/greenhouse.svg",
+   "file": "objects/greenhouse.object.json",
+   "summary": "6.00 × 3.14 × 3.05 m · greenhouse, glass, building",
+   "bytes": 9732
   },
   {
    "id": "health-crate",
@@ -2718,6 +2700,15 @@
    "bytes": 15920
   },
   {
+   "id": "tiled-shed",
+   "title": "Tiled shed",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/tiled-shed.svg",
+   "file": "objects/tiled-shed.object.json",
+   "summary": "5.40 × 3.32 × 3.62 m · shed, building, wood",
+   "bytes": 14350
+  },
+  {
    "id": "traffic-light",
    "title": "Traffic light",
    "category": "Designed",
@@ -2734,6 +2725,15 @@
    "file": "objects/traffic-signal.object.json",
    "summary": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.",
    "bytes": 13698
+  },
+  {
+   "id": "veranda",
+   "title": "Veranda",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/veranda.svg",
+   "file": "objects/veranda.object.json",
+   "summary": "4.20 × 2.66 × 3.40 m · veranda, porch, building, wood",
+   "bytes": 13570
   },
   {
    "id": "humpback-whale",

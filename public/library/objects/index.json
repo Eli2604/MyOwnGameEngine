@@ -1078,8 +1078,8 @@
   {
    "id": "example-garage",
    "name": "Garage",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.191Z",
+   "rev": 5,
+   "savedAt": "2026-12-17T19:35:22.621Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1231,8 +1231,8 @@
   {
    "id": "example-greenhouse",
    "name": "Greenhouse",
-   "rev": 2,
-   "savedAt": "2026-12-17T19:11:43.424Z",
+   "rev": 5,
+   "savedAt": "2026-12-17T19:35:22.808Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2948,8 +2948,8 @@
   {
    "id": "example-tiled-shed",
    "name": "Tiled shed",
-   "rev": 2,
-   "savedAt": "2026-12-17T19:11:43.305Z",
+   "rev": 8,
+   "savedAt": "2026-12-17T19:48:26.930Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3126,8 +3126,8 @@
   {
    "id": "example-veranda",
    "name": "Veranda",
-   "rev": 2,
-   "savedAt": "2026-12-17T19:11:43.512Z",
+   "rev": 8,
+   "savedAt": "2026-12-17T19:48:28.847Z",
    "files": [
     "object.glb",
     "lod1.glb",

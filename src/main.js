@@ -23,6 +23,8 @@ loadMark('modules'); // (every module fetched and evaluated: ui/loadTimes.js)
 const patternsKept = preloadPatternAtlas();
 // (the 📦 objects the world draws from their files, FEAT-200: read before any scene is built, render/objectFiles.js)
 await loadObjectFiles(worldObjectFiles()).catch((e) => console.warn('object files', e?.message ?? e));
+// (the buildings voxelized from their files, FEAT-200 V: read before any scene is built, models/buildingFile.js)
+await loadBuildingFiles().catch((e) => console.warn('building files', e?.message ?? e));
 loadMark('objects');
 import { MODELS, defaultParams } from './models/index.js';
 import { liftPlaces, flattenObjects } from './models/composite.js';
@@ -90,6 +92,7 @@ import { sceneKit } from './audio/ambience.js';
 import { cursor } from './sim/events.js';
 import { Owned } from './render/rendererSet.js';
 import { loadObjectFiles, worldObjectFiles } from './render/objectFiles.js';
+import { loadBuildingFiles } from './models/buildingFile.js';
 import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
