@@ -244,7 +244,7 @@ test('drawn by kind: the boom swings and the sail fills, the outboard tilts up w
   assert.ok(mc.rig.paddle.visible && sweeps.has(1) && sweeps.has(-1), 'the paddle on both sides in turn');
 });
 
-test("the boats' fittings from their files (FEAT-200: example-oar, -rowlock, -outboard-motor, -canoe-paddle, -dinghy-spars; no code builds them): drawn as they come in, sized by the boat", async () => {
+test("the boats' fittings from their files (FEAT-200: ships/parts/oar, -rowlock, -outboard-motor, -canoe-paddle, -dinghy-spars; no code builds them): drawn as they come in, sized by the boat", async () => {
   const { buildRowBoatMesh, boatFittings, boatFittingsReady } = await import('../src/render/rowBoatMesh.js');
   const count = (m) => {
     let n = 0;

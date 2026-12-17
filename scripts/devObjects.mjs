@@ -28,6 +28,15 @@ export function safeName(s, what = 'name') {
   return v;
 }
 
+/** An object's id as it may be on disk: its path under objects/ (vehicles/road/suv: PLAN3 HC), each folder a plain name. */
+export function safeId(s) {
+  const v = String(s ?? '').trim();
+  const parts = v.split('/');
+  if (parts.length > 4) throw new Error(`id: "${v}" is too deep a path`);
+  for (const p of parts) safeName(p, 'id');
+  return v;
+}
+
 /** The index as it is (none yet: empty). */
 export async function readIndex(root) {
   try {
@@ -41,8 +50,8 @@ export async function readIndex(root) {
 /** An object written: its entry and files under <root>/public/library/objects/<id>/, the index updated. → { written, item }. */
 export async function writeObject(root, { entry, files = [] }) {
   if (!entry || typeof entry !== 'object') throw new Error('entry: the object’s library entry');
-  const id = safeName(entry.id, 'id');
-  const dir = join(root, ...LIBRARY_DIR, id);
+  const id = safeId(entry.id);
+  const dir = join(root, ...LIBRARY_DIR, ...id.split('/'));
   await mkdir(dir, { recursive: true });
   const written = [];
   const names = [];

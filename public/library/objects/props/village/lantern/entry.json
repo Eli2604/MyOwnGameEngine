@@ -1,0 +1,626 @@
+{
+ "id": "props/village/lantern",
+ "name": "Lantern post",
+ "tags": [
+  "lantern",
+  "village",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 19204
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 12136
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4820
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.08
+ },
+ "parts": [
+  {
+   "name": "object / Post",
+   "color": "#68482c",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Arm",
+   "color": "#302e2b",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Lantern",
+   "color": "#2a2624",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Lantern Glass",
+   "color": "#9fa48c",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": 20,
+ "shape": {
+  "min": [
+   -0.09000000357627869,
+   0,
+   -0.2549999952316284
+  ],
+  "max": [
+   0.09000000357627869,
+   2.5,
+   0.2549999952316284
+  ],
+  "size": [
+   0.18000000715255737,
+   2.500000001490116,
+   0.5099999904632568
+  ],
+  "cell": 0.08,
+  "origin": [
+   -0.12,
+   -0.030000000000000027,
+   -0.28
+  ],
+  "n": [
+   3,
+   32,
+   7
+  ],
+  "cells": "wAEBTwABAgIAAQIFAAECWQABAgIAAQICAAECSQAEAwEEAgMBBAIDAQQFAwECAQMBAAECAgABAkkAAwMJBAEDAQQCAwECAQMBAAECAgABAkkABAMBBAIDAQQCAwEEBwMEAAECBwA=",
+  "count": 257,
+  "hull": [
+   [
+    0,
+    -0.21019,
+    0.97766,
+    -0.13198
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.99986,
+    -0.01697,
+    0,
+    0.05999
+   ],
+   [
+    0,
+    -0.01762,
+    0.99984,
+    0.21382
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.09
+   ],
+   [
+    -0.99504,
+    0,
+    -0.0995,
+    0.08309
+   ],
+   [
+    -0.69687,
+    -0.16954,
+    0.69687,
+    -0.0662
+   ],
+   [
+    0,
+    1,
+    0,
+    2.5
+   ],
+   [
+    -0.70711,
+    0,
+    -0.70711,
+    0.2086
+   ],
+   [
+    -0.67231,
+    0.67228,
+    0.30991,
+    1.673
+   ],
+   [
+    -0.95251,
+    0.23359,
+    0.19535,
+    0.61084
+   ],
+   [
+    0,
+    0,
+    1,
+    0.255
+   ],
+   [
+    -0.99966,
+    0.02608,
+    0,
+    0.13671
+   ],
+   [
+    -0.99857,
+    0.05349,
+    0,
+    0.19365
+   ],
+   [
+    0.99857,
+    0.05349,
+    0,
+    0.19365
+   ],
+   [
+    0.99966,
+    0.02608,
+    0,
+    0.13671
+   ],
+   [
+    1,
+    0,
+    0,
+    0.09
+   ],
+   [
+    0.99504,
+    0,
+    -0.0995,
+    0.08309
+   ],
+   [
+    0.99898,
+    0.027,
+    -0.03621,
+    0.13596
+   ],
+   [
+    0.99986,
+    -0.01697,
+    0,
+    0.05999
+   ],
+   [
+    -0.99898,
+    0.027,
+    -0.03621,
+    0.13596
+   ],
+   [
+    0,
+    0.94499,
+    0.32711,
+    2.31831
+   ],
+   [
+    -0.33419,
+    0.88127,
+    0.33419,
+    2.17142
+   ],
+   [
+    0.70711,
+    0,
+    -0.70711,
+    0.2086
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.255
+   ],
+   [
+    -0.12403,
+    0,
+    0.99228,
+    0.25427
+   ],
+   [
+    -0.35584,
+    0.03365,
+    0.93394,
+    0.32115
+   ],
+   [
+    0.69687,
+    -0.16954,
+    0.69687,
+    -0.0662
+   ],
+   [
+    0.95251,
+    0.23359,
+    0.19535,
+    0.61084
+   ],
+   [
+    0.12403,
+    0,
+    0.99228,
+    0.25427
+   ],
+   [
+    0.35584,
+    0.03365,
+    0.93394,
+    0.32115
+   ],
+   [
+    -0.01535,
+    -0.01535,
+    0.99976,
+    0.2192
+   ],
+   [
+    0.01535,
+    -0.01535,
+    0.99976,
+    0.2192
+   ],
+   [
+    0.67231,
+    0.67228,
+    0.30991,
+    1.673
+   ],
+   [
+    0.33419,
+    0.88127,
+    0.33419,
+    2.17142
+   ]
+  ],
+  "tris": 364
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Post",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Arm",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Lantern",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Lantern Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-post",
+   "name": "Post",
+   "shape": "box",
+   "center": [
+    0,
+    1.25,
+    -0.195
+   ],
+   "size": [
+    0.12,
+    2.5,
+    0.12
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Post"
+  },
+  {
+   "id": "zone-lantern",
+   "name": "Lantern",
+   "shape": "box",
+   "center": [
+    0,
+    2.026,
+    0.155
+   ],
+   "size": [
+    0.18,
+    0.517,
+    0.18
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Lantern"
+  },
+  {
+   "id": "zone-arm",
+   "name": "Arm",
+   "shape": "box",
+   "center": [
+    0,
+    2.204,
+    0.05
+   ],
+   "size": [
+    0.05,
+    0.322,
+    0.41
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Arm"
+  },
+  {
+   "id": "zone-lantern-glass",
+   "name": "Lantern Glass",
+   "shape": "box",
+   "center": [
+    0,
+    1.93,
+    0.155
+   ],
+   "size": [
+    0.14,
+    0.27,
+    0.14
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "break",
+   "linkedPart": "Lantern Glass"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 145,
+    "vertices": 94,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 42,
+    "vertices": 22,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-post",
+   "name": "Post",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-arm",
+   "name": "Arm",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-lantern",
+   "name": "Lantern",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-lantern-glass",
+   "name": "Lantern Glass",
+   "regions": [
+    3
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.690Z"
+}

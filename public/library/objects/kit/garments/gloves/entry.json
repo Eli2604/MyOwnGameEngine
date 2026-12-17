@@ -1,0 +1,409 @@
+{
+ "id": "kit/garments/gloves",
+ "name": "Gloves",
+ "tags": [
+  "garment",
+  "gloves",
+  "cloth"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 18424
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 9632
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 5620
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Palm",
+   "color": "#5a4632",
+   "material": "skin",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Cuff",
+   "color": "#5a4632",
+   "material": "skin",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 0.2,
+ "shape": {
+  "min": [
+   -0.14000000059604645,
+   0,
+   -0.03999999910593033
+  ],
+  "max": [
+   0.14000000059604645,
+   0.22499999403953552,
+   0.03999999910593033
+  ],
+  "size": [
+   0.2800000011920929,
+   0.22499999403953552,
+   0.07999999821186066
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.145,
+   -0.0025000029802322438,
+   -0.04
+  ],
+  "n": [
+   29,
+   23,
+   8
+  ],
+  "cells": "AwAFAg0ABQIGAAUCDQAFAgYABQINAAUCBgAFAg0ABQIGAAUCDQAFAgYABQINAAUCBgAFAg0ABQIGAAUCDQAFArgDAAcCCwAHAgQABwILAAcCBAAHAgsABwIEAAcCCwAHAgQABwILAAcCBAAHAgsABwIEAAcCCwAHAgQABwILAAcCtwMABwILAAcCBAAHAgsABwIEAAcCCwAHAgQABwILAAcCBAAHAgsABwIEAAcCCwAHAgIACwEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwALAQIABwILAAcCBAAHAgsABwIEAAcCCwAHAgQABwILAAcCBAAHAgsABwIEAAcCCwAHAgIACwEHAA0BBwICAQcAAgEHAg0BBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHAAsBAgAHAgsABwIEAAcCCwAHAgQABwILAAcCBAAHAgsABwIEAAcCCwAHAgQABwILAAcCAgALAQcADQEHAgIBBwACAQcCDQEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcACwECAAcCCwAHAgQABwILAAcCBAAHAgsABwIEAAcCCwAHAgQABwILAAcCBAAHAgsABwICAAsBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcAFgEHABYBBwAWAQcACwECAAcCCwAHAgQABwILAAcCBAAHAgsABwIEAAcCCwAHAgQABwILAAcCBAAHAgsABwIEAAcCCwAHAgQABwILAAcCuAMABQINAAUCBgAFAg0ABQIGAAUCDQAFAgYABQINAAUCBgAFAg0ABQIGAAUCDQAFAgYABQINAAUCBgAFAg0ABQK2AwA=",
+  "count": 2216,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0.225
+   ],
+   [
+    0,
+    0.12797,
+    0.99178,
+    0.04863
+   ],
+   [
+    0,
+    0.12797,
+    -0.99178,
+    0.04863
+   ],
+   [
+    1,
+    0,
+    0,
+    0.14
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.14
+   ],
+   [
+    0.2524,
+    0,
+    0.96762,
+    0.06142
+   ],
+   [
+    0,
+    0,
+    1,
+    0.04
+   ],
+   [
+    0.25217,
+    0.04339,
+    0.96671,
+    0.0644
+   ],
+   [
+    0.41843,
+    0,
+    0.90825,
+    0.07674
+   ],
+   [
+    0.2524,
+    0,
+    -0.96762,
+    0.06142
+   ],
+   [
+    0.25217,
+    0.04339,
+    -0.96671,
+    0.0644
+   ],
+   [
+    0.41843,
+    0,
+    -0.90825,
+    0.07674
+   ],
+   [
+    -0.41843,
+    0,
+    -0.90825,
+    0.07674
+   ],
+   [
+    -0.2524,
+    0,
+    -0.96762,
+    0.06142
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.04
+   ],
+   [
+    0.97144,
+    -0.23729,
+    0,
+    0.12058
+   ],
+   [
+    -0.41843,
+    0,
+    0.90825,
+    0.07674
+   ],
+   [
+    -0.2524,
+    0,
+    0.96762,
+    0.06142
+   ],
+   [
+    -0.97144,
+    -0.23729,
+    0,
+    0.12058
+   ],
+   [
+    -0.25217,
+    0.04339,
+    -0.96671,
+    0.0644
+   ],
+   [
+    -0.25217,
+    0.04339,
+    0.96671,
+    0.0644
+   ],
+   [
+    0.66313,
+    -0.17564,
+    -0.7276,
+    0.09597
+   ],
+   [
+    0.88473,
+    -0.27977,
+    -0.37281,
+    0.11313
+   ],
+   [
+    0.88473,
+    -0.27977,
+    0.37281,
+    0.11313
+   ],
+   [
+    0.66313,
+    -0.17564,
+    0.7276,
+    0.09597
+   ],
+   [
+    -0.66313,
+    -0.17564,
+    0.7276,
+    0.09597
+   ],
+   [
+    -0.88473,
+    -0.27977,
+    0.37281,
+    0.11313
+   ],
+   [
+    -0.88473,
+    -0.27977,
+    -0.37281,
+    0.11313
+   ],
+   [
+    -0.66313,
+    -0.17564,
+    -0.7276,
+    0.09597
+   ]
+  ],
+  "tris": 552
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Palm",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Cuff",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 220,
+    "vertices": 118,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 66,
+    "vertices": 41,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Palm",
+   "regions": [
+    0
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Cuff",
+   "regions": [
+    1
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.128Z"
+}

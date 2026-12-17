@@ -1904,6 +1904,23 @@ body.gm-open #subtitles { display: none; }
   color: var(--muted);
   font-weight: 400;
 }
+/* the 📦 library's folders (PLAN3 HC): a top folder's sub-folders, each folding its cards */
+.openGrid.grouped > .openFolder {
+  padding-left: 12px;
+}
+.openFolder > h5.openCat {
+  margin: 8px 2px 5px;
+  font-size: 12px;
+  color: #cfd3d8;
+}
+.openFolder > h5.openCat .n {
+  color: var(--muted);
+  font-weight: 400;
+}
+.openFolder > .openGrid {
+  max-height: none;
+  overflow: visible;
+}
 .openGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));

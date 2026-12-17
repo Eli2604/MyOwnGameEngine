@@ -1,0 +1,411 @@
+{
+ "id": "kit/garments/scarf",
+ "name": "Scarf",
+ "tags": [
+  "garment",
+  "scarf",
+  "cloth"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 10664
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 6004
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3596
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Neck loop",
+   "color": "#b3161b",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Scarf end",
+   "color": "#b3161b",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 0.15,
+ "shape": {
+  "min": [
+   -0.12862104177474976,
+   0,
+   -0.0949999988079071
+  ],
+  "max": [
+   0.12862104177474976,
+   0.48000001907348633,
+   0.0949999988079071
+  ],
+  "size": [
+   0.2572420760989189,
+   0.48000000417232513,
+   0.1899999938905239
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.13,
+   -0.009999990463256836,
+   -0.1
+  ],
+  "n": [
+   13,
+   25,
+   10
+  ],
+  "cells": "qwEABwEGAAcBBgAHAQYABwEGAAcBBgAHAQYABwEGAAcBBgAHAQYABwEGAAcBBgAHAa0BAAsBAgALAQIACwECAAsBAgALAQIACwECAAsBAgALAQIACwECAAsBAgALAQIACwGrAQALAQIACwECAAsBAgALAQIACwECAAsBAgALAQIACwECAAsBAgALAQIACwECAAsBqwEACwECAAsBAgALAQIACwECAAsBAgALAQIACwECAAsBAgALAQIACwECAAsBAgALAasBAAsBAgALAQIACwECAAsBAgALAQIACwECAAsBAgALAQIACwECAAsBAgALAQIACwGsAQAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBrwEABQEIAAUBCAAFAQgABQEIAAUBCAAFAQgABQEIAAUBCAAFAQgABQEIAAUBCAAFAc8CAAgCBQAIAgUACAIFAAgCBQAIAgUACAIFAAgCBQAIAgUACAIFAAgCBQAIAgUACAIFAAgCBQAIAgUACAIFAAgCBQAIAgUACAJgAAgCBQAIAgUACAIFAAgCBQAIAgUACAIFAAgCBQAIAgUACAIFAAgCBQAIAgUACAIFAAgCBQAIAgUACAIFAAgCBQAIAgUACAJbAA==",
+  "count": 1068,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.095
+   ],
+   [
+    0,
+    1,
+    0,
+    0.48
+   ],
+   [
+    0,
+    0.44721,
+    0.89443,
+    0.23702
+   ],
+   [
+    -0.9116,
+    -0.41107,
+    0,
+    0.01037
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.12862
+   ],
+   [
+    0.74964,
+    0,
+    -0.66185,
+    0.09637
+   ],
+   [
+    0.94485,
+    0,
+    -0.32752,
+    0.09696
+   ],
+   [
+    1,
+    0,
+    0,
+    0.12862
+   ],
+   [
+    -0.11106,
+    0.43809,
+    0.89204,
+    0.23496
+   ],
+   [
+    -0.37846,
+    0.3159,
+    0.87005,
+    0.19437
+   ],
+   [
+    -0.6942,
+    0,
+    0.71978,
+    0.07628
+   ],
+   [
+    0.12354,
+    0,
+    -0.99234,
+    0.09163
+   ],
+   [
+    0.39888,
+    0,
+    -0.917,
+    0.09218
+   ],
+   [
+    0.31318,
+    0.61932,
+    0.71997,
+    0.31925
+   ],
+   [
+    0.1046,
+    0.53215,
+    0.84016,
+    0.2742
+   ],
+   [
+    0.59098,
+    0.61523,
+    0.52177,
+    0.33476
+   ],
+   [
+    0.95639,
+    0.29209,
+    0,
+    0.22232
+   ],
+   [
+    0.73637,
+    -0.18734,
+    -0.65013,
+    0.04595
+   ],
+   [
+    0.36754,
+    -0.38858,
+    -0.84494,
+    -0.0161
+   ],
+   [
+    -0.74964,
+    0,
+    0.66185,
+    0.08209
+   ],
+   [
+    -0.74901,
+    -0.04106,
+    0.66129,
+    0.07135
+   ],
+   [
+    -0.74964,
+    0,
+    -0.66185,
+    0.12842
+   ],
+   [
+    0.10698,
+    -0.50014,
+    -0.85931,
+    -0.05069
+   ],
+   [
+    0,
+    -0.54725,
+    -0.83697,
+    -0.06277
+   ],
+   [
+    -0.10341,
+    -0.5471,
+    -0.83066,
+    -0.06112
+   ],
+   [
+    -0.12354,
+    0,
+    -0.99234,
+    0.09691
+   ],
+   [
+    -0.39888,
+    0,
+    -0.917,
+    0.10923
+   ],
+   [
+    -0.33181,
+    -0.555,
+    -0.76281,
+    -0.05344
+   ],
+   [
+    -0.62795,
+    -0.54619,
+    -0.55441,
+    -0.03444
+   ]
+  ],
+  "tris": 276
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Neck loop",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.4,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Scarf end",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.4,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 110,
+    "vertices": 59,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 32,
+    "vertices": 20,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Neck loop",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Scarf end",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.4,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": [
+    "garment"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.130Z"
+}

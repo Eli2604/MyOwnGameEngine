@@ -53,7 +53,7 @@ function parts({ pos, idx }) {
   return new Set(Array.from(idx, (v) => f(v))).size;
 }
 
-const CAMEL = new URL('../public/library/objects/camel-mn0xsf/object.glb', import.meta.url);
+const CAMEL = new URL('../public/library/objects/imported/camel/object.glb', import.meta.url);
 
 test('voxel remesh: closed from overlapping parts, an open sheet and a non-manifold generated model; regions by the nearest face', async () => {
   const m = twoRegions();

@@ -249,7 +249,7 @@ a gusty 11 m/s side wind; yours on chains at the start).
   glasshouse, wheel arches, lamps, grille, mirrors, the seats and dash through the glass, clear-coated
   paint; the glasshouse's A, B and C pillars and a roof panel with its drip rails: without them the roof
   floated as a plate over a clear glass wedge), dented where its voxels are gone, its paint burnt as they char.
-  Each family is drawn from its library object (FEAT-200: example-sedan, example-suv, example-van, example-truck;
+  Each family is drawn from its library object (FEAT-200: vehicles/road/sedan, vehicles/road/suv, vehicles/road/van, vehicles/road/truck;
   public/examples/rigs/shaped-cars.rig.json), fitted to the car's size along its family's lines (sim/carShape.js
   shapeFor at the file's size and at the car's: each line moved where it is, between them stretched), so the winter's
   sheets, the windscreen that cracks and the seats lie on it as on the sim's shape; the wheels keep their size at
@@ -1129,9 +1129,9 @@ too (`space: 'object'`: she may move):
   its bars), the wheel, the rudder and tiller, the two anchors, the lanterns' glass.
   The guns, the anchors, the capstan, the port lids, the wheel, the rudder and the lanterns are drawn
   from their files, and the figurehead and the launch on the booms are parts of the hull made from theirs
-  (FEAT-200, PLAN3 GW: the library's example-ship-gun, example-bower-anchor, example-capstan,
-  example-port-lid, example-ship-wheel, example-rudder, example-gun-deck-lantern, example-stern-lantern,
-  example-figurehead-lion and example-ships-launch, their files their source;
+  (FEAT-200, PLAN3 GW: the library's ships/parts/ship-gun, ships/parts/bower-anchor, ships/parts/capstan,
+  ships/parts/port-lid, ships/parts/ship-wheel, ships/parts/rudder, ships/parts/gun-deck-lantern, ships/parts/stern-lantern,
+  ships/parts/figurehead and ships/boats/launch, their files their source;
   `frigateParts` reads them once for every frigate, each piece in the frame the drawing moves it in:
   the barrel about its trunnions, its rig's `elevation` pivot; the carriage under them, where the
   layout has the trunnions on it; the anchor from its ring, its rig's `ring`; the capstan about its
@@ -1143,8 +1143,8 @@ too (`space: 'object'`: she may move):
   library's 35°): the muzzle's face and the carriage's edges flat where the old lathes smoothed them.
 
 **The boats' fittings** (render/rowBoatMesh.js): the oars, the rowlocks, the outboard, the canoe's paddle and the
-sailing dinghy's mast, boom and tiller are the library's files (FEAT-200, PLAN3 GW: example-oar, example-rowlock,
-example-outboard-motor, example-canoe-paddle, example-dinghy-spars), read once (`boatFittings`), each piece in the
+sailing dinghy's mast, boom and tiller are the library's files (FEAT-200, PLAN3 GW: ships/parts/oar, ships/parts/rowlock,
+ships/parts/outboard-motor, ships/parts/canoe-paddle, ships/parts/dinghy-spars), read once (`boatFittings`), each piece in the
 frame its group moves it in (its pivot's): the oar about its rowlock (laid along the thwarts it is turned flat and
 stretched to half the boat), the outboard in its steering frame with its shaft stretched to the transom's depth and
 the propeller at its foot, the mast and boom stretched to the rig. Their hull, stripe, strake, transom, floorboards
@@ -2353,7 +2353,7 @@ in ~35 s; a motor boat swamps at once.
 - **Her crew**: the instanced figures (render/crowdFigures.js) at their stations, walking the decks,
   climbing the ladders (the climbing pose), on the bridge and the casing.
 - **The world's** (SubmarineFx, a renderer of the view's as the kraken's is): the torpedoes running
-  (instanced, and the reloads racked inside her: their look is the 📦 library object example-torpedo, its file the
+  (instanced, and the reloads racked inside her: their look is the 📦 library object vehicles/military/torpedo, its file the
   source since FEAT-200, read by `torpedoLook` (centred, faceted), the scene ready once it is in);
   the bubbles (the screws' wash, the tanks blown and vented, the torpedoes' trails, the launch's
   burst, a hull leaking, the blast's gas: rising, wobbling and growing, gone at the surface); an
@@ -2845,7 +2845,7 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   pieces (no merged materials: its rotors turn and its blades hide at every distance; objects/exampleLevels.js). The
   blur discs, the door guns and an armed one's weapons stay engine effects; its detail is its levels (the quality
   tier no longer rebuilds it).
-- **The plain car** (rig/vehicleMeshes.js buildCarMesh, car.rig.json `carPlain`): one file (example-car-plain, made at
+- **The plain car** (rig/vehicleMeshes.js buildCarMesh, car.rig.json `carPlain`): one file (vehicles/road/plain-car, made at
   models/car.js' defaults, 4.2 × 1.8 × 1.45 m) for every plain car, jeep, truck and cart, sized by its rig's `sizes`:
   its pieces stretched to the car's length and width about the file's origin (a door about its hinge, along its length
   only), its glasshouse and roof (`cabin`) also to its height above the belt line; the doors' hinges and the wheels'
@@ -2860,7 +2860,7 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   later blows reach further; the glass whole, its holes cut from it), as it divided the builder's boxes: 17.7k
   triangles after a 40 km/h wall and a rear knock (the boxes': 25.6k). Its files are read before a scene opens
   (`drawsFrom`); render/cars.js and render/cityLife.js wait for them, rig/standIn.js reads them.
-- **The luxury SUV** (rig/suvMesh.js buildSuvMesh, suv.rig.json `suv`): example-suv-luxury, baked once from the builder
+- **The luxury SUV** (rig/suvMesh.js buildSuvMesh, suv.rig.json `suv`): vehicles/road/luxury-suv, baked once from the builder
   that lofted it (the same 24.6k triangles, in 47 meshes instead of 120), then that builder deleted. Its four doors, the
   bonnet and the tailgate are the file's pivots (`parts[id]`, turned by `poseSuvParts` from the rig's joints), the
   bumpers its pieces; its wheels a spin in a steer, the calliper on the steer. The rig gives its paint (another colour
@@ -2881,7 +2881,7 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
 - **The check**: objects/fileObjects.js lists the objects whose files are their source; `scripts/codeObjects.mjs
   --check` checks them as files with the rest no code makes (objects/fileCheck.js: whole, its pieces' regions and its
   pivots' parts there, its levels, the index) instead of comparing them with code. The crude code builders of the jet, the tank,
-  the helicopter, the catapult, the car (example-car) and the station (example-station) are deleted with it; the car's
+  the helicopter, the catapult, the car (vehicles/road/car) and the station (buildings/station) are deleted with it; the car's
   file's wheel pivots each turn their own rim and tyre (they named a `Wheels` the file has not: fileCheck's warning).
 - The running gear built from a vehicle's pieces moved to sim/vehicleGear.js (was objects/vehicleParts.js).
 - **Their rams are their rig files' too** (FEAT-201, sim/vehicleForces.js): what a car presses on a wall it drives

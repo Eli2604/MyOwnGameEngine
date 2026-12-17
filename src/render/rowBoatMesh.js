@@ -8,14 +8,14 @@ import { waitingForFile, unwaiting } from './fileWait.js';
 
 /**
  * The oars, the rowlocks, the outboard, the canoe's paddle and the dinghy's mast, boom and tiller are files of the
- * library (FEAT-200, PLAN3 GW: example-oar, example-rowlock, example-outboard-motor, example-canoe-paddle,
- * example-dinghy-spars; their files their source), each piece in the frame its group moves it in (its pivot's). The
+ * library (FEAT-200, PLAN3 GW: ships/parts/oar, ships/parts/rowlock, ships/parts/outboard-motor, ships/parts/canoe-paddle,
+ * ships/parts/dinghy-spars; their files their source), each piece in the frame its group moves it in (its pivot's). The
  * hull, its stripe and strake, the transom, the floorboards and the thwarts are the shape it floats by
  * (sim/buoyancy.js rowBoatHull, models/rowBoat.js thwartsOf): drawn from it here. A boat built before the files are in
  * is drawn without its fittings and given them as they come (its meshes and materials made with it: none made late);
  * the scene waits for them (render/floats.js filesReady).
  */
-const FIT_FILES = ['example-oar', 'example-rowlock', 'example-outboard-motor', 'example-canoe-paddle', 'example-dinghy-spars'];
+const FIT_FILES = ['ships/parts/oar', 'ships/parts/rowlock', 'ships/parts/outboard-motor', 'ships/parts/canoe-paddle', 'ships/parts/dinghy-spars'];
 let FITS = null, FITS_P = null, FITS_FAILED = false;
 const WAITING = new Set();
 /** The fittings' shapes (a promise, once). */

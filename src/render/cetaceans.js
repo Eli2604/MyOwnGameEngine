@@ -7,7 +7,7 @@ import { cullDynamic } from './culling.js';
  * Dolphins and whales drawn (sim/cetaceans.js: w.marine.pods, w.marine.whales), and their splashes:
  * the crowns of drops, the blows' mist, the rings and the foam on the water.
  *
- *  - Their bodies: their 📦 library objects (FEAT-200: example-dolphin, example-whale, the files the source; no
+ *  - Their bodies: their 📦 library objects (FEAT-200: creatures/sea/dolphin, creatures/sea/whale, the files the source; no
  *    longer lofted here), read with their rig file (public/examples/rigs/cetaceans.rig.json: where the body's own
  *    frame lies in the object, its regions body, fins and pale fins, each fin's shading): cetaceanLook. Their
  *    shapes as they were lofted: the beak and the melon's crease, the tail stock pinched into a keel, the fins
@@ -40,7 +40,7 @@ const DOLPHIN_DRAW = 160;
 
 /**
  * Its look from its file (FEAT-200): its 📦 library object (rig file cetaceans, its rig dolphin or whale: `object`,
- * example-dolphin, example-whale; object.glb and its levels) and the rig's frame (where its body's own frame, 1 long
+ * creatures/sea/dolphin, creatures/sea/whale; object.glb and its levels) and the rig's frame (where its body's own frame, 1 long
  * along +z, the nose at +0.5, lies in the object), parts (the regions that are its body, its fins, its pale fins: the
  * whale's pectorals) and fins (each fin's shading, its top side's and its underside's). Loaded once per kind, shared
  * by every one: per level its body (with its fins) and its pectorals (each in its pivot's own frame), with what the

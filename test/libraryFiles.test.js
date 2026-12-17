@@ -209,15 +209,19 @@ test('thumbnails: an SVG of each kind', async () => {
 test('the examples: each kind’s index and files, the code’s; each opens as its kind', async () => {
   const { out } = await examplesDiffer();
   assert.deepEqual(out, [], 'node scripts/scenes.mjs export');
-  for (const k of KIND_NAMES) {
+  // (no objects' examples: the project's 📦 library is theirs, PLAN3 HC; its files as big as its entries say)
+  for (const k of KIND_NAMES.filter((k) => k !== 'object')) {
     const I = readKindIndex(await readFile(new URL(`../public/examples/${KIND_DIRS[k]}/index.json`, import.meta.url), 'utf8'), k);
     assert.ok(I.projects.length >= 2, k);
     for (const e of I.projects) {
       const R = readItemFile(await readFile(new URL(`../public/examples/${e.file}`, import.meta.url), 'utf8'), { want: k });
       assert.equal(R.items[0].name, e.title);
-      // (an object's files: in the project library, as big as the file says)
-      if (k === 'object') for (const f of R.items[0].files) assert.equal((await stat(new URL(`../public/${f.url}`, import.meta.url))).size, f.size, `${e.id}: ${f.url}`);
     }
+  }
+  const LI = JSON.parse(await readFile(new URL('../public/library/objects/index.json', import.meta.url), 'utf8'));
+  for (const it of LI.items) {
+    const E = JSON.parse(await readFile(new URL(`../public/library/objects/${it.id}/entry.json`, import.meta.url), 'utf8'));
+    for (const f of E.files ?? []) assert.equal((await stat(new URL(`../public/library/objects/${it.id}/${f.name}`, import.meta.url))).size, f.size, `${it.id}: ${f.name}`);
   }
   const agents = readKindIndex(await readFile(new URL('../public/examples/agents/index.json', import.meta.url), 'utf8'));
   for (const n of ['civilian', 'lena', 'kaya']) assert.ok(agents.projects.some((e) => e.id === n), n);

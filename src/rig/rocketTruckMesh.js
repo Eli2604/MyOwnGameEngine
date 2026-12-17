@@ -13,7 +13,7 @@ drawsFrom(ROCKET_TRUCK_OBJECT);
  * A rocket launcher truck's mesh (PLAN2 I, sim/launchers.js; after the HIMARS class: a 6×6 truck, a
  * flat-fronted armoured cab, the launcher's turntable over the rear axles and its pod of six tubes; an
  * original model, no markings), drawn from its library object (FEAT-200: public/library/objects/
- * example-rocket-truck; its pivots the turntable, the cradle and the six wheels). The car's frame: x forward, y up, z right.
+ * vehicles/military/rocket-truck; its pivots the turntable, the cradle and the six wheels). The car's frame: x forward, y up, z right.
  *   m.animate(c, time): the pod round and up, the wheels turning, a flash at a tube as it fires; its level of detail.
  * Throws when the object's files are not read yet (main.js reads them before a scene opens).
  */

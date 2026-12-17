@@ -1,14 +1,14 @@
 /**
- * The 📦 Objects' examples (PLAN3 FW) that code makes. The designed ones (crate, drum, cone, ball, pot,
- * the doors, the street lamp and traffic light, the pickups) are files now, public/library/objects/<id>/
- * (FEAT-200, PLAN3 GZ): edited in the Objects module, checked by objects/fileCheck.js.
- * scripts/scenes.mjs writes them to public/examples/objects/ as .object.json files
- * (editor/libraryFiles.js); the Open dialog's Examples for 📦 Objects lists them.
+ * The 📦 Objects' examples (PLAN3 FW): designed objects made from the code (a primitive shaped,
+ * cut with a boolean, its regions painted and made of a material), as the Objects module designs
+ * them (objects/design.js, objects/csg.js; kept as its .glb: objects/library.js saveDesign).
+ * scripts/codeObjects.mjs writes them to the project's 📦 library (public/library/objects/<folder>/<name>/, each
+ * id its path: objects/libraryIds.js, PLAN3 HC); the Open dialog's Examples for 📦 Objects lists that library.
  *
  * And the intro movie's frigates (OBJECT_EXAMPLES' build: baked from the code that builds them, objects/shipObject.js)
  * under *From the intro movie (rigged)*: the frigate and the pirate with their moving parts on pivots
  * (objects/rigFit.js). The kraken is not made here: its files are the source (FEAT-200, objects/fileCheck.js
- * checks them: public/library/objects/example-kraken/, rigged as an octopus, its arms in chains).
+ * checks them: public/library/objects/creatures/fantasy/kraken/, rigged as an octopus, its arms in chains).
  *
  * exampleObjects(store) → [{ id, entry }] saved into store (a ModelStore: in memory for the script);
  * their ids and dates fixed (the files the same on every export).
@@ -16,6 +16,7 @@
 import { saveDesign } from './library.js';
 import { CODE_OBJECT_EXAMPLES } from './codeObjects.js';
 import { KIT_EXAMPLES, KIT_CATEGORY } from './kit/index.js';
+import { FIGURE_EXAMPLES } from './kit/figures.js';
 import { SCAN_OBJECT_EXAMPLES, SCANS, glbWithoutImages } from './scanObjects.js';
 
 /** The heading of the intro movie's objects in the Open dialog and the picker. */
@@ -26,11 +27,13 @@ export const OBJECT_EXAMPLES = [
   // the kit as real piece objects (objects/kit/: weapons, shields, headgear, armour, garments, tools;
   // extracted from ai/agentKit.js + operator/kitGear.js, the rifle and tunic included)
   ...KIT_EXAMPLES.map((X) => ({ ...X, category: X.category ?? KIT_CATEGORY })),
+  // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204)
+  ...FIGURE_EXAMPLES,
   // the intro movie's (src/intro/): baked from the code that builds them, rigged (build → { mesh, rig }); one frigate:
   // the pirate and the British ship were the same hull and rig under other flags, stored twice more (ship/nations.js
   // has their flags; the world's frigates take theirs from it)
   {
-    id: 'example-frigate', name: 'Frigate', tags: ['frigate', 'ship', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
+    id: 'ships/ships/frigate', name: 'Frigate', tags: ['frigate', 'ship', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
     notes: 'The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards and sails, the gaff, each gun’s barrel.',
     build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'spain' }),
   },

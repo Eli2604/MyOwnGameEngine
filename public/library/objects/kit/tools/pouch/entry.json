@@ -1,0 +1,525 @@
+{
+ "id": "kit/tools/pouch",
+ "name": "Pouch",
+ "tags": [
+  "gear",
+  "tool",
+  "pouch"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 19004
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 10656
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6024
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Pouch body",
+   "color": "#5a4632",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.5,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Flap",
+   "color": "#4a3826",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.3,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Strap",
+   "color": "#2b2118",
+   "material": "fabric",
+   "tags": [
+    "physics:spring"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "spring",
+    "wind": "none",
+    "stiffness": 0.5,
+    "hit": "weak",
+    "bounce": 0.6,
+    "friction": 0.2,
+    "damping": 0.2,
+    "breakForce": 250
+   }
+  }
+ ],
+ "kg": 0.3,
+ "shape": {
+  "min": [
+   -0.07999999821186066,
+   0,
+   -0.04749999940395355
+  ],
+  "max": [
+   0.07999999821186066,
+   0.309795081615448,
+   0.04749999940395355
+  ],
+  "size": [
+   0.1599999964237213,
+   0.3097950667142868,
+   0.0949999988079071
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.08,
+   -0.00010245919227599987,
+   -0.05
+  ],
+  "n": [
+   16,
+   31,
+   10
+  ],
+  "cells": "sAIBUAJwAPEBAQ4CAgEOAAIBDgARAVACcADxAQEOAgIBDgACAQ4AEQEGAgQDCgIIAwcCDAMEAgwDEQICAAMDBgADAwQAAwMGAAMDBAAEAwQABAMFAAQDAgAEAwYACgMHAAgDCgAEAwYA8QEBDgICAQ4AAgEOABEBBQIKAwQCAwMEAAUDBAICAwYABAMDAgIDAgAEAwIAAwMRAgIABAMEAAQDBAAEAwQABAMEAAUDAgAFAwQADAMFAAoDBgAKAwgABgMFAPEBAQ4CAgEOAAIBDgARAQQCCwMEAgMDBAAFAwMCAgMIAAMDAwICAwIABAMCAAMDEQICAAQDBAAEAwQABAMEAAQDBAAFAwIABQMEAAwDBAAMAwUACgMHAAgDBADxAQEOAgIBDgACAQ4AEQEFAgYDCQILAwQCDAMDAg0DEQICAAQDBAAEAwQABAMEAAQDBAAFAwIABQMEAAwDBQAKAwcACAMJAAYDBQDxAQEOAgIBDgACAQ4AEQElAgYDCQICAwQCAgMUAgQAAQMGAAEDCAABAwYAAQMIAAEDBgABAwgAAgMEAAIDCQAGAyUA8QEBDgICAQ4AAgEOABEBUAJwALACAVAC4AIAkAECcAA=",
+  "count": 3634,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.08
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.08
+   ],
+   [
+    0,
+    -0.0995,
+    0.99504,
+    0.03234
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0.0475
+   ],
+   [
+    0,
+    0.0995,
+    -0.99504,
+    0.06517
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.0475
+   ],
+   [
+    0,
+    0.48882,
+    0.87238,
+    0.15387
+   ],
+   [
+    0.86716,
+    0.49803,
+    0,
+    0.18392
+   ],
+   [
+    0,
+    0.27543,
+    -0.96132,
+    0.1042
+   ],
+   [
+    0.55415,
+    0.71114,
+    0.43266,
+    0.22845
+   ],
+   [
+    0.63756,
+    0.69258,
+    0.33741,
+    0.22633
+   ],
+   [
+    0.29195,
+    0.66559,
+    0.68685,
+    0.20907
+   ],
+   [
+    0.07459,
+    0.90019,
+    0.42906,
+    0.27529
+   ],
+   [
+    0.04361,
+    0.52623,
+    0.84922,
+    0.16486
+   ],
+   [
+    0.36284,
+    0.8272,
+    0.42906,
+    0.25704
+   ],
+   [
+    0.36284,
+    0.8272,
+    -0.42906,
+    0.26347
+   ],
+   [
+    0.61177,
+    0.66456,
+    -0.42906,
+    0.22282
+   ],
+   [
+    -0.15138,
+    0.5978,
+    0.78722,
+    0.187
+   ],
+   [
+    -0.78023,
+    0.60728,
+    0.14983,
+    0.20921
+   ],
+   [
+    -0.76767,
+    0.5975,
+    -0.23166,
+    0.20869
+   ],
+   [
+    -0.8722,
+    0.48915,
+    0,
+    0.18228
+   ],
+   [
+    -0.22174,
+    0.87563,
+    0.42906,
+    0.26915
+   ],
+   [
+    -0.22174,
+    0.87564,
+    0.42906,
+    0.26915
+   ],
+   [
+    -0.22174,
+    0.87564,
+    -0.42906,
+    0.27558
+   ],
+   [
+    0.57496,
+    0.62457,
+    -0.52852,
+    0.21211
+   ],
+   [
+    0.64168,
+    0.63413,
+    -0.43143,
+    0.21552
+   ],
+   [
+    0.07459,
+    0.90019,
+    -0.42906,
+    0.28172
+   ],
+   [
+    0.19116,
+    0.4358,
+    -0.87951,
+    0.15291
+   ],
+   [
+    0.02502,
+    0.30195,
+    -0.95299,
+    0.11195
+   ],
+   [
+    -0.46429,
+    0.71066,
+    0.52858,
+    0.2257
+   ],
+   [
+    -0.49404,
+    0.75619,
+    0.42906,
+    0.23929
+   ],
+   [
+    -0.49405,
+    0.75619,
+    0.42906,
+    0.23929
+   ],
+   [
+    -0.55417,
+    0.7111,
+    0.4327,
+    0.22844
+   ],
+   [
+    -0.49405,
+    0.75619,
+    -0.42906,
+    0.24572
+   ],
+   [
+    -0.6432,
+    0.63122,
+    -0.43343,
+    0.21506
+   ],
+   [
+    -0.09128,
+    0.36045,
+    -0.9283,
+    0.12966
+   ],
+   [
+    -0.3471,
+    0.53128,
+    -0.77282,
+    0.18281
+   ],
+   [
+    -0.49404,
+    0.75619,
+    -0.42906,
+    0.24572
+   ],
+   [
+    -0.22174,
+    0.87563,
+    -0.42906,
+    0.27558
+   ]
+  ],
+  "tris": 482
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Pouch body",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.5,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Flap",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.3,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Strap",
+    "phys": {
+     "role": "body",
+     "body": "spring",
+     "wind": "none",
+     "stiffness": 0.5,
+     "hit": "weak",
+     "bounce": 0.6,
+     "friction": 0.2,
+     "damping": 0.2,
+     "breakForce": 250
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 192,
+    "vertices": 100,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 58,
+    "vertices": 33,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Pouch body",
+   "regions": [
+    0
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.5,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": [
+    "gear",
+    "creature part"
+   ]
+  },
+  {
+   "id": "piece-1",
+   "name": "Flap",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.3,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-2",
+   "name": "Strap",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "spring",
+    "wind": "none",
+    "stiffness": 0.5,
+    "hit": "weak",
+    "bounce": 0.6,
+    "friction": 0.2,
+    "damping": 0.2,
+    "breakForce": 250
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.163Z"
+}

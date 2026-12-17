@@ -459,7 +459,7 @@ function bow(B, L) {
   // the figurehead: a crowned lion rampant, gilt, leaping forward off the knee
   const fx = top[1] - 0.1;
   const fy = top[2] + 0.1;
-  // (its file's: example-figurehead-lion, its mount on the knee's top; render/frigate.js frigateParts)
+  // (its file's: ships/parts/figurehead, its mount on the knee's top; render/frigate.js frigateParts)
   if (B.P) B.piece('shipGilt', B.P.lion.clone().translate(fx, fy, 0), { name: 'figurehead' });
   // the head rails: from behind the figurehead sweeping aft and up to the bows, the head timbers between them
   for (const s of SIDES) {
@@ -825,7 +825,7 @@ function launch(B, L) {
   const Bt = L.boats[0];
   const [cx, cy, cz] = Bt.at;
   // the launch itself (its shell outside black with an ochre strake, inside oiled wood; its transom, thwarts, the
-  // oars laid along them): its file's (example-ships-launch, on its keel at the chocks; render/frigate.js
+  // oars laid along them): its file's (ships/boats/launch, on its keel at the chocks; render/frigate.js
   // frigateParts), a part a region; the chocks under it on the booms
   if (B.P) for (const r of B.P.launch) B.piece(r.key, r.geo.clone().translate(cx, cy - 0.25, cz), { name: `launch: ${r.name.toLowerCase()}`, tint: r.tint, detail: r.detail });
   // the booms: spars across the waist from gangway to gangway and spare spars along them

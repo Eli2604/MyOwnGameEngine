@@ -302,7 +302,7 @@ function gFace(x,y,z){
   b=smin(b,sdCap(x,y,z,[.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   S(b,2,.004);
   // (his sunglasses: no longer sculpted into his head; an object he wears at his eyes (FEAT-198: objects/kit/worn.js
-  // example-sunglasses, the same lenses on the same shell round his face; operator/kitGear.js puts them on him))
+  // kit/headgear/sunglasses, the same lenses on the same shell round his face; operator/kitGear.js puts them on him))
 }
 function gHelmet(x,y,z){
   var C=HF.C;

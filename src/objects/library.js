@@ -21,20 +21,23 @@ import { computeShape, meshParts, entryMatrix, parseModel } from '../models/mesh
 import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, triangleCount, vertexCount, PRIMITIVES, CREASE_DEFAULT, defaultRegion, mergeMeshes, cloneMesh } from './design.js';
 import { normalizeLod, normalizeLodSpec, LOD_METHODS, LOD_MAX_LEVELS, DEFAULT_LOD_THRESHOLDS } from './lod.js';
 import { makeLevelMesh } from './lodMake.js';
-import { normalizePieces, defaultPieces, piecesOf, findPiece, meshOfPiece, normalizePiece, proposePieces, hintForName } from './pieces.js';
+import { normalizePieces, defaultPieces, piecesOf, findPiece, meshOfPiece, normalizePiece, proposePieces, hintForName, pieceFaces } from './pieces.js';
 import { physicsTags } from './partPhysics.js';
 import { normalizeLayers, hasLayers, bakedMaps } from './materialLayers.js';
 import { writeGlb, compactRegions, glbRegionMaterials } from './glb.js';
 import { regionMaps, regionSlotMaps, uvFlipFor } from './textures.js';
 import { animFileName, animMetaOf } from './animTexture.js';
+import { garmentTagFor, normalizeGarment, boxOf } from './garmentTag.js';
+import { objectFolder, folderLabel } from './libraryIds.js';
 
 /** The picker's headings, by source (an entry's own category first). */
 export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos', imported: 'Imported files' };
 export const DESIGN_FILE = 'object.glb';
 
 // (an imported file sculpted is kept as a designed one (its .glb this module writes) but still listed
-// and labelled where it came from: design.imported, its file's name)
-export const categoryOf = (e) => e.category || (e.design?.imported ? SOURCE_HEADINGS.imported : SOURCE_HEADINGS[e.source]) || 'Imported files';
+// and labelled where it came from: design.imported, its file's name); an object of the project's library in its
+// folder (its id its path, PLAN3 HC): the folder's heading, Vehicles › Road
+export const categoryOf = (e) => (objectFolder(e.id) && folderLabel(objectFolder(e.id))) || e.category || (e.design?.imported ? SOURCE_HEADINGS.imported : SOURCE_HEADINGS[e.source]) || 'Imported files';
 export const isDesigned = (e) => e?.source === 'designed' || e?.source === 'scan' || e?.source === 'photo';
 
 /**
@@ -551,13 +554,38 @@ export async function deleteObject(store, id) {
   await store.remove(id);
 }
 
+/** A garment's levels of detail (FEAT-199, FEAT-204): far off, at the figure's rung, a third of its faces. */
+export const GARMENT_LEVELS = { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 } }] };
+
+/**
+ * The figure a piece is taken from, as a box: all his mesh's triangles (the pieces already saved apart are still in it)
+ * but his headwear's (a hat's piece or region: a hat makes him no taller), its whole box when that leaves nothing.
+ * → [[min], [max]].
+ */
+export function figureBox(mesh, pieces) {
+  const hat = new Set();
+  for (const p of pieces) if (garmentTagFor(p.name)?.kind === 'headwear') for (const t of pieceFaces(mesh, p)) hat.add(t);
+  const hatRegion = new Set((mesh.regions ?? []).map((r, k) => (garmentTagFor(r.name)?.kind === 'headwear' ? k : -1)).filter((k) => k >= 0));
+  const tris = new Set();
+  for (let t = 0; t < mesh.idx.length / 3; t++) if (!hat.has(t) && !hatRegion.has(mesh.reg?.[t])) tris.add(t);
+  if (!tris.size) return boxOf(mesh.pos);
+  const pos = [];
+  for (const t of tris) for (let k = 0; k < 3; k++) {
+    const v = mesh.idx[t * 3 + k];
+    pos.push(mesh.pos[v * 3], mesh.pos[v * 3 + 1], mesh.pos[v * 3 + 2]);
+  }
+  return boxOf(pos);
+}
+
 /**
  * A piece of an object converted into an object of the 📦 Objects library: its faces become a
  * designed object (its own .glb, shape and entry, its material, physics, tags and design.from
  * 'piece'), linked to the parent (parentId). The piece leaves the parent's pieces list when the
- * parent has others. → { parent, child, piece }.
+ * parent has others. garment (FEAT-204): true (its kind proposed by its name, else its place on the figure), a kind
+ * (objects/garmentTag.js GARMENT_KINDS) or a tag's fields: saved as a garment another figure can wear (tagged with
+ * its kind, what it covers and the figure's frame; its levels of detail made). → { parent, child, piece }.
  */
-export async function promotePiece(store, id, ref, { name = null } = {}) {
+export async function promotePiece(store, id, ref, { name = null, garment = null } = {}) {
   const P = await store.get(id);
   if (!P) throw new Error(`No object "${id}" in the library.`);
   const D = await loadDesign(store, id);
@@ -565,6 +593,13 @@ export async function promotePiece(store, id, ref, { name = null } = {}) {
   const pieces = piecesOf(P, D.mesh);
   const [piece, k] = findPiece(pieces, ref);
   const childMesh = meshOfPiece(D.mesh, piece);
+  let tag = null;
+  if (garment) {
+    const kind = typeof garment === 'string' ? garment : garment.kind ?? null;
+    tag = garmentTagFor(piece.name, boxOf(childMesh.pos), figureBox(D.mesh, pieces), { material: piece.material, from: P.id, piece: piece.name, kind });
+    if (!tag) throw new Error(`${piece.name}: not known as a garment (give its kind: headwear, top, shirt, vest, cloak, dress, trousers, skirt, footwear, handwear, belt, scarf, eyewear).`);
+    if (typeof garment === 'object') tag = normalizeGarment({ ...tag, ...garment, box: tag.box, source: { ...tag.source, ...(garment.source ?? {}) } });
+  }
   const all = await store.list();
   const child = await saveDesign(store, childMesh, {
     name: uniqueName(all, name ?? piece.name),
@@ -576,15 +611,18 @@ export async function promotePiece(store, id, ref, { name = null } = {}) {
   const savedChild = await store.save(normalizeEntry({
     ...child,
     parentId: P.id,
-    tags: [...new Set([...(piece.tags ?? []), ...(P.tags ?? []).filter((t) => ['gear', 'garment'].includes(t))])],
+    tags: [...new Set([...(piece.tags ?? []), ...(P.tags ?? []).filter((t) => ['gear', 'garment'].includes(t)), ...(tag ? ['garment', tag.kind] : [])])],
+    ...(tag ? { garment: tag } : {}),
     ...(piece.phys ? { parts: child.parts.map((p) => ({ ...p, phys: piece.phys })) } : {}),
     ...(piece.material ? { parts: child.parts.map((p) => ({ ...p, material: piece.material })) } : {}),
   }));
+  // (a garment: its levels of detail, so far off it is drawn at its own: FEAT-199)
+  const made = tag ? await saveLod(store, savedChild.id, GARMENT_LEVELS).catch(() => savedChild) : savedChild;
   const left = pieces.filter((_, q) => q !== k);
   const parent = left.length
     ? await saveDesign(store, D.mesh, { entry: normalizeEntry({ ...P, pieces: left, children: [...new Set([...(P.children ?? []), savedChild.id])] }), design: P.design ?? {}, thumb: null })
     : await store.save(normalizeEntry({ ...P, children: [...new Set([...(P.children ?? []), savedChild.id])] }));
-  return { parent, child: savedChild, piece };
+  return { parent, child: made, piece };
 }
 
 /**

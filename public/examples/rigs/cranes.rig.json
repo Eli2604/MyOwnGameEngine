@@ -6,7 +6,7 @@
     "stsCrane": {
       "id": "stsCrane",
       "label": "Ship-to-shore gantry crane",
-      "object": "example-sts-crane",
+      "object": "machines/harbour/sts-crane",
       "origin": [
         0,
         0,
@@ -134,7 +134,7 @@
           },
           "action": {
             "animation": "anim-trolley-out",
-            "object": "example-sts-crane",
+            "object": "machines/harbour/sts-crane",
             "also": [
               "anim-hoist-down",
               "anim-lock"
@@ -151,7 +151,7 @@
           },
           "action": {
             "animation": "anim-hoist-down",
-            "object": "example-sts-crane",
+            "object": "machines/harbour/sts-crane",
             "also": [
               "anim-unlock"
             ]
@@ -203,7 +203,7 @@
     "straddleCarrier": {
       "id": "straddleCarrier",
       "label": "Straddle carrier",
-      "object": "example-straddle-carrier",
+      "object": "machines/harbour/straddle-carrier",
       "origin": [
         0,
         0,
@@ -302,7 +302,7 @@
           },
           "action": {
             "animation": "anim-carrier-drive",
-            "object": "example-straddle-carrier",
+            "object": "machines/harbour/straddle-carrier",
             "also": [
               "anim-carrier-lock"
             ]

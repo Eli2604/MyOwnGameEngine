@@ -54,8 +54,8 @@ test('health crate and power upgrade presets: E or walking in plays the pickup, 
   assert.ok(presets.healthCrate && presets.powerUp);
   const H = rigHealthCrateExample();
   const P = rigPowerUpExample();
-  assert.equal(H.object, 'example-health-crate');
-  assert.equal(P.object, 'example-power-cell');
+  assert.equal(H.object, 'props/pickups/health-crate');
+  assert.equal(P.object, 'props/pickups/power-cell');
   const due = dueRigEvents(H, { keys: ['E'] });
   assert.equal(due.length, 1);
   assert.equal(due[0].animation.clip, 'pickup');
@@ -77,7 +77,7 @@ test('health crate and power upgrade presets: E or walking in plays the pickup, 
 
 test('the health crate and power cell are objects of pieces, tagged pickup', async () => {
   const S = new ModelStore();
-  for (const [id, tags, pieces] of [['example-health-crate', ['health', 'pickup'], ['Crate', 'Cross']], ['example-power-cell', ['power', 'pickup'], ['Cap', 'Cell']]]) {
+  for (const [id, tags, pieces] of [['props/pickups/health-crate', ['health', 'pickup'], ['Crate', 'Cross']], ['props/pickups/power-cell', ['power', 'pickup'], ['Cap', 'Cell']]]) {
     const { entry: E } = await readObjectFile(id);
     assert.ok(tags.every((t) => E.tags.includes(t)), `${id}: ${E.tags}`);
     assert.deepEqual(E.pieces.map((p) => p.name).sort(), pieces);

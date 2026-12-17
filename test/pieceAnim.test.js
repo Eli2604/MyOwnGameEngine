@@ -56,7 +56,7 @@ test('sampleClip interpolates piece move, rotate and scale between keys (blink, 
 });
 
 test('the dog of pieces: its ears, eyes, pupils, eyelids, brows, jaw, mouth, hair and tail are pieces', async () => {
-  const { E, mesh } = await saveRecipe('example-dog');
+  const { E, mesh } = await saveRecipe('creatures/animals/dog');
   const names = E.pieces.map((p) => p.name);
   for (const n of ['Ear L', 'Ear R', 'Eye L', 'Eye R', 'Pupil L', 'Pupil R', 'Eyelid L', 'Eyelid R', 'Brow L', 'Brow R', 'Jaw', 'Mouth', 'Hair', 'Tail']) assert.ok(names.includes(n), n);
   assert.ok(E.tags.includes('emotion') && E.tags.includes('dog'));
@@ -67,7 +67,7 @@ test('the dog of pieces: its ears, eyes, pupils, eyelids, brows, jaw, mouth, hai
 });
 
 test('dog feelings: angry growling with hair up, cautious with ears up listening, happy, scared', async () => {
-  const { E } = await saveRecipe('example-dog');
+  const { E } = await saveRecipe('creatures/animals/dog');
   assert.deepEqual(Object.keys(EMOTIONS.dog), ['angry', 'cautious', 'happy', 'scared']);
   const angry = emotionClip('dog', 'angry', E.pieces);
   assert.ok(angry, 'angry clip');
@@ -92,7 +92,7 @@ test('dog feelings: angry growling with hair up, cautious with ears up listening
 });
 
 test('human feelings: happy, angry, sad, surprised and waving are clips of face and arm pieces', async () => {
-  const { E } = await saveRecipe('example-human-face');
+  const { E } = await saveRecipe('creatures/humans/human-face');
   assert.deepEqual(Object.keys(EMOTIONS.human), ['happy', 'angry', 'sad', 'surprised', 'waving']);
   assert.equal(resolveAlias(E.pieces, 'armR'), 'Arm R');
   const clip = (name) => emotionClip('human', name, E.pieces);
@@ -112,7 +112,7 @@ test('human feelings: happy, angry, sad, surprised and waving are clips of face 
 });
 
 test('poseMesh moves only the posed piece and keeps the original mesh', async () => {
-  const { E, mesh } = await saveRecipe('example-dog');
+  const { E, mesh } = await saveRecipe('creatures/animals/dog');
   const pieces = piecesOf(E, mesh);
   const before = { pos: [...mesh.pos], idx: [...mesh.idx] };
   const clip = emotionClip('dog', 'angry', pieces);
@@ -151,9 +151,9 @@ test('poseMesh moves only the posed piece and keeps the original mesh', async ()
 });
 
 test('feelings as rig events: one animation per feeling, triggered by its signal (angry, cautious, waving…)', async () => {
-  const { E } = await saveRecipe('example-dog');
-  const D = emotionRigDef('example-dog', 'dog', E.pieces);
-  assert.equal(D.object, 'example-dog');
+  const { E } = await saveRecipe('creatures/animals/dog');
+  const D = emotionRigDef('creatures/animals/dog', 'dog', E.pieces);
+  assert.equal(D.object, 'creatures/animals/dog');
   assert.deepEqual(D.animations.map((a) => a.clip), ['anim-emotion-angry', 'anim-emotion-cautious', 'anim-emotion-happy', 'anim-emotion-scared']);
   const angryAnim = D.animations.find((a) => a.clip === 'anim-emotion-angry');
   assert.ok(['Hair', 'Jaw', 'Mouth'].includes(angryAnim.target), `angry targets one of its pieces (${angryAnim.target})`);
@@ -161,10 +161,10 @@ test('feelings as rig events: one animation per feeling, triggered by its signal
   assert.equal(due.length, 1);
   assert.equal(due[0].animation.clip, 'anim-emotion-angry');
   assert.equal(dueRigEvents(D, { signals: ['cautious'] })[0].event.name, 'dog: cautious');
-  const H = await saveRecipe('example-human-face');
-  const HD = emotionRigDef('example-human-face', 'human', H.E.pieces);
+  const H = await saveRecipe('creatures/humans/human-face');
+  const HD = emotionRigDef('creatures/humans/human-face', 'human', H.E.pieces);
   assert.ok(HD.events.some((e) => e.when.signal === 'waving' && HD.animations.find((a) => a.id === e.action.animation).target === 'Arm R'));
-  assert.equal(dueRigEvents(HD, { signals: ['happy'] })[0].event.action.object, 'example-human-face');
+  assert.equal(dueRigEvents(HD, { signals: ['happy'] })[0].event.action.object, 'creatures/humans/human-face');
   // a kind's clip on an object with none of the pieces gives null, not a broken clip
   assert.equal(emotionClip('dog', 'angry', []), null);
   assert.equal(resolveEmotion({ pieces: [] }, 'dog', 'angry'), null);

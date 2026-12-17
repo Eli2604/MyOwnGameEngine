@@ -423,7 +423,7 @@ test('the cost: a pod one record far off, its dolphins only near; a step and a f
   assert.ok(dg.attributes.position.count < 4000 && wg.attributes.position.count < 6000, `${dg.attributes.position.count} and ${wg.attributes.position.count} vertices`);
 });
 
-test('their looks from their files (FEAT-200: public/library/objects/example-dolphin, example-whale, rig file cetaceans): the skin shader\'s places read from them, the whale\'s pectorals on their pivots, its levels', async () => {
+test('their looks from their files (FEAT-200: public/library/objects/creatures/sea/dolphin, creatures/sea/whale, rig file cetaceans): the skin shader\'s places read from them, the whale\'s pectorals on their pivots, its levels', async () => {
   for (const kind of ['dolphin', 'whale']) {
     const L = await cetaceanLook(kind);
     assert.ok(L.levels.length >= 2, `${kind}: ${L.levels.length} levels`);

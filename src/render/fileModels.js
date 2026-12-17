@@ -23,20 +23,21 @@
  */
 import * as THREE from 'three';
 import { readGlb } from '../objects/glb.js';
+import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 
 export const LIBRARY_PATH = 'library/objects/';
 
 const enc = encodeURIComponent;
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
 
-/** A file of an object's folder, its bytes (or its text). Node reads public/ from the disk. */
+/** A file of an object's folder (its id its path: vehicles/road/suv), its bytes (or its text). Node reads public/ from the disk. */
 async function readBytes(id, name) {
   if (isNode) {
     const fs = await import('node:fs/promises');
-    const url = new URL(`../../public/${LIBRARY_PATH}${id}/${name}`, import.meta.url);
+    const url = new URL(`../../public/${LIBRARY_PATH}${objectPath(id)}/${enc(name)}`, import.meta.url);
     return new Uint8Array(await fs.readFile(url));
   }
-  const r = await fetch(`${LIBRARY_PATH}${enc(id)}/${enc(name)}`);
+  const r = await fetch(`${LIBRARY_PATH}${objectPath(id)}/${enc(name)}`);
   if (!r.ok) throw new Error(`${id}/${name}: ${r.status}`);
   return new Uint8Array(await r.arrayBuffer());
 }
@@ -113,8 +114,9 @@ export function readGlbMesh(bytes) {
 
 const MODELS = new Map();
 
-/** An object of the library read from its files (its entry, its mesh and its levels), once. */
-export function fileModel(id) {
+/** An object of the library read from its files (its entry, its mesh and its levels), once. An old id: the one it names now. */
+export function fileModel(id0) {
+  const id = resolveObjectId(id0);
   if (!MODELS.has(id)) {
     const p = (async () => {
       let entry = JSON.parse(new TextDecoder().decode(await readBytes(id, 'entry.json')));

@@ -319,7 +319,7 @@ export const rigEventPlans = {
 
 /**
  * The door example: a door object (pieces Leaf and Handle — objects/examples.js
- * example-door) with its animations and the events that trigger it, together with the agent's
+ * buildings/parts/door) with its animations and the events that trigger it, together with the agent's
  * 'openDoor' animation: an E press on the door, or anyone entering the 2 m square in front of it.
  */
 export function rigDoorExample() {
@@ -327,7 +327,7 @@ export function rigDoorExample() {
 }
 
 /**
- * The vehicle example: the car object (objects/codeObjects.js example-car, pieces Body, Doors, Glass,
+ * The vehicle example: the car object (objects/codeObjects.js vehicles/road/car, pieces Body, Doors, Glass,
  * Wheels) with the agent's enterCar, driveCar and leaveCar animations. Events: press F to get in
  * (the doors open, the agent enters), the signal 'drive' (the agent drives, looped), the signal
  * 'leave' (the doors open and the agent gets out).
@@ -338,7 +338,7 @@ export function rigVehicleExample() {
 }
 
 /**
- * The horse example: the horse object (objects/codeObjects.js example-horse) with the agent's
+ * The horse example: the horse object (objects/codeObjects.js creatures/animals/horse) with the agent's
  * mountHorse, rideHorse and dismountHorse animations. Events: press F to mount, the signal
  * 'ride' (the agent rides, looped), the signal 'dismount' (the agent gets down).
  */
@@ -347,7 +347,7 @@ export function rigHorseExample() {
 }
 
 /**
- * The ninja example: the shuriken object (objects/kit/weapons.js example-shuriken) with the agent's
+ * The ninja example: the shuriken object (objects/kit/weapons.js kit/weapons/shuriken) with the agent's
  * throwShuriken animation (operator/rig.js). Events: press J to throw a star, the signal
  * 'throwShuriken' (the agent throws, one star at a time).
  */
@@ -357,7 +357,7 @@ export function rigNinjaExample() {
 
 /** The built-in examples a rig item can start from (the panel's presets, the files in public/examples/rigs/). */
 /**
- * A pickup example: a health crate (objects/examples.js example-health-crate) whose event, on
+ * A pickup example: a health crate (objects/examples.js props/pickups/health-crate) whose event, on
  * pressing E with the agent's use animation, makes the crate disappear and adds 25 to the agent's
  * health (capped by its maxHealth).
  */

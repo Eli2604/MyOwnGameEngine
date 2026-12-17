@@ -1042,9 +1042,9 @@ island runs a **ridge** (11 m), and behind it, in the east, a grassy **landing g
   camp and its patrol (the ridge is between: test/campIsland.test.js traces every line of sight).
   Like every place it is also a box in the overview (click it), and the jet can fly there.
 - **From their files** (FEAT-200, PLAN3 GZ): the turbine's tower, nacelle and rotor are the pieces of
-  public/library/objects/example-wind-turbine on its entry's pivots (yaw, rotor), at the drawing's level of
+  public/library/objects/machines/energy/wind-turbine on its entry's pivots (yaw, rotor), at the drawing's level of
   detail (its lod1, lod2; a piece a level dropped, the thin rotor, drawn from the level before), scaled to the
-  hub height; its foundation is the sim's voxels. The camp's radio mast is example-radio-mast's Mast piece, its
+  hub height; its foundation is the sim's voxels. The camp's radio mast is machines/comms/radio-mast's Mast piece, its
   red region the blinking beacon.
 - **Level of detail** (render/campPower.js): the rotor, the panels (one instanced mesh) and the
   camp's screens and lights by their size on the screen; frames, cables, drones and antennas go
@@ -1156,10 +1156,10 @@ a machine a step), whatever the world's clock does.
 - **The dispatcher**: a box set down under a crane to the nearest free carrier (with a stack for
   it); a crane waiting for an export box, a carrier sent to a stack for one; the rest to the queue.
 - **Drawn** (render/terminal.js, seven draw calls for all of it): the cranes' portal, boom and
-  A-frame one geometry read from the crane's 📦 file (public/library/objects/example-sts-crane: its Portal and
+  A-frame one geometry read from the crane's 📦 file (public/library/objects/machines/harbour/sts-crane: its Portal and
   Boom pieces, their colours per vertex; render/fileModels.js, FEAT-200) as instances where their gantries are;
   the trolleys with their cabs (its Trolley piece, about its joint); the spreaders on their ropes
-  (swinging with the pendulum); the carriers' frames and cabs (example-straddle-carrier's Frame and Cab) at
+  (swinging with the pendulum); the carriers' frames and cabs (machines/harbour/straddle-carrier's Frame and Cab) at
   their poses, their spreaders at their hoists' heights. The rig file (cranes.rig.json) gives each machine's
   `origin`: where its own origin (between its rails, on the quay) is in its object's frame. No code builds them:
   an edit of the object in the Objects module is what the terminal draws; every box one instance of a ribbed steel box in its line's

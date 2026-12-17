@@ -374,7 +374,7 @@ class FrigateHullDrawing extends VillageDrawing {
 
 /**
  * The 18-pounder on its carriage, the bower anchor and the capstan are files of the library (FEAT-200, PLAN3 GW:
- * public/library/objects/example-ship-gun, example-bower-anchor, example-capstan; their files their source): read
+ * public/library/objects/ships/parts/ship-gun, ships/parts/bower-anchor, ships/parts/capstan; their files their source): read
  * once for every frigate, each piece in the frame the drawing moves it in: the barrel about its trunnions (the gun's
  * pivot, its rig's 'elevation'), the carriage under it (the trunnions where the layout has them on it), the anchor
  * from its ring (its rig's 'ring'), the capstan about its axis (its rig's 'capstan'). Drawn empty till they are in
@@ -386,7 +386,7 @@ const ANCHOR_SHANK = 4.7;
 /** The stern lantern's file is the centre one's (0.75 m): the smaller ones at the quarters are it scaled. */
 const STERN_LANTERN = 0.75;
 /** The files, in the order loadParts reads them. */
-const PART_FILES = ['example-ship-gun', 'example-bower-anchor', 'example-capstan', 'example-port-lid', 'example-ship-wheel', 'example-rudder', 'example-gun-deck-lantern', 'example-stern-lantern', 'example-figurehead-lion', 'example-ships-launch'];
+const PART_FILES = ['ships/parts/ship-gun', 'ships/parts/bower-anchor', 'ships/parts/capstan', 'ships/parts/port-lid', 'ships/parts/ship-wheel', 'ships/parts/rudder', 'ships/parts/gun-deck-lantern', 'ships/parts/stern-lantern', 'ships/parts/figurehead', 'ships/boats/launch'];
 /** The launch's regions as parts of the hull: [region, the palette's material, fine detail]. */
 const LAUNCH_REGIONS = [['Hull outside', 'shipBlack', false], ['Hull inside', 'shipWood', false], ['Strakes', 'shipOchre', true], ['Transom', 'shipBlack', false], ['Thwarts', 'shipWood', false], ['Oars', 'shipWood', true]];
 let PARTS = null, PARTS_P = null, PARTS_FAILED = false;
@@ -1104,7 +1104,7 @@ export class FrigateDrawing {
 
   buildGuns() {
     const L = this.L;
-    // the barrel (an 18-pounder; the 8-pounders scaled) and its carriage: their file's (example-ship-gun), fitted
+    // the barrel (an 18-pounder; the 8-pounders scaled) and its carriage: their file's (ships/parts/ship-gun), fitted
     // once it is in (fitParts); the barrel's frame at the trunnions, the muzzle along +z
     const nG = L.guns.length;
     this.gunBarrels = instanced(noGeometry(), 'shipIron', nG, 'frigate:gun barrels');
@@ -1119,7 +1119,7 @@ export class FrigateDrawing {
       this.setGun(G.id, {});
     });
     this.rig.add(this.gunBarrels, this.gunCarriages);
-    // the port lids (the gun deck's): their file's (example-port-lid: the outer face the band's ochre, inside red),
+    // the port lids (the gun deck's): their file's (ships/parts/port-lid: the outer face the band's ochre, inside red),
     // hinged at the head (its pivot)
     this.lidGuns = L.guns.filter((G) => G.deck === 'gun');
     this.lids = instancedColoured(noGeometry(true), 'shipPaint', this.lidGuns.length, 'frigate:port lids');
@@ -1176,7 +1176,7 @@ export class FrigateDrawing {
 
   buildCapstan() {
     // its drum and head with their hoops and its bars (they turn), the pawls' rim and the pawls (they do not):
-    // its file's (example-capstan), fitted once it is in (fitParts)
+    // its file's (ships/parts/capstan), fitted once it is in (fitParts)
     this.capstan = new THREE.Group();
     this.capstan.name = 'frigate:capstan';
     this.capstan.position.set(...this.L.capstan.at);
@@ -1209,7 +1209,7 @@ export class FrigateDrawing {
 
   buildHelm() {
     // the double wheel on its drum, its stands; the rudder on its pintles with the tiller from its head forward in the
-    // cabin: their files' (example-ship-wheel, example-rudder; fitted once in: fitParts), each about its pivot
+    // cabin: their files' (ships/parts/ship-wheel, ships/parts/rudder; fitted once in: fitParts), each about its pivot
     const L = this.L;
     const mesh = (key, name) => {
       const m = new THREE.Mesh(noGeometry(true), villageMaterial(key, true));
@@ -1248,7 +1248,7 @@ export class FrigateDrawing {
 
   buildAnchors() {
     const L = this.L;
-    // an anchor in its own frame (its file's, example-bower-anchor; fitted once it is in: fitParts): the ring at the
+    // an anchor in its own frame (its file's, ships/parts/bower-anchor; fitted once it is in: fitParts): the ring at the
     // origin, the shank down -y, the arms in the x-y plane, the stock along z
     this.anchorIron = instanced(noGeometry(), 'shipIron', L.anchors.length, 'frigate:anchors');
     this.anchorStock = instanced(noGeometry(), 'shipOak', L.anchors.length, 'frigate:anchor stocks');
@@ -1364,7 +1364,7 @@ export class FrigateDrawing {
 
   buildLanterns() {
     // the gun deck's lanterns and the stern's (gilt, six-sided, on iron brackets from the taffrail): their files'
-    // (example-gun-deck-lantern, example-stern-lantern; fitted once in: fitParts), their frames with what stands
+    // (ships/parts/gun-deck-lantern, ships/parts/stern-lantern; fitted once in: fitParts), their frames with what stands
     // still, their glass one mesh
     const gm = matUnique('glass', { color: 0xffe0b0, emissive: 0xffa040, emissiveIntensity: 0.35, rough: 0.15, opacity: 0.8 });
     this.lanternGlass = new THREE.Mesh(noGeometry(), gm);

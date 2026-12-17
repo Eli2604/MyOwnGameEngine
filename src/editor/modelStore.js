@@ -18,6 +18,7 @@ import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, librar
 import { parseModel, entryFromModel, computeShape, meshParts } from '../models/meshTools.js';
 import { openDb } from '../ui/store.js';
 import { glbEngineExtras } from '../objects/glb.js';
+import { resolveObjectId } from '../objects/libraryIds.js';
 
 const STORES = ['entries', 'files', 'thumbs'];
 
@@ -76,9 +77,35 @@ export class ModelStore {
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
+  /** An entry by id (an old id of the 📦 library, PLAN3 HC: the one it names now, when this browser has no entry of that id). */
   async get(id) {
-    const e = await this.db.get('entries', id);
+    const e = (await this.db.get('entries', id)) ?? (resolveObjectId(id) !== id ? await this.db.get('entries', resolveObjectId(id)) : undefined);
     return e ? normalizeEntry(e) : null;
+  }
+  /** The ids of the entries kept. */
+  async ids() {
+    return this.db.keys('entries');
+  }
+  /**
+   * An entry kept under an old id moved to its id now (PLAN3 HC: the library in folders): its entry and files under the new
+   * id, the old gone. One already kept under the new id and as new (rev, savedAt) stays; the old one is dropped. → the entry kept.
+   */
+  async renameId(old, id) {
+    const e = await this.db.get('entries', old);
+    if (!e || old === id) return e ? normalizeEntry(e) : null;
+    const have = await this.db.get('entries', id);
+    const newer = !have || (e.rev ?? 0) > (have.rev ?? 0) || ((e.rev ?? 0) === (have.rev ?? 0) && (e.savedAt ?? '') > (have.savedAt ?? ''));
+    if (newer) {
+      for (const f of e.files ?? []) {
+        const d = await this.db.get('files', `${old}/${f.name}`);
+        if (d) await this.db.put('files', `${id}/${f.name}`, d);
+      }
+      await this.db.put('entries', id, { ...e, id });
+    }
+    for (const f of e.files ?? []) await this.db.del('files', `${old}/${f.name}`);
+    await this.db.del('entries', old);
+    unregisterEntry(old);
+    return normalizeEntry(await this.db.get('entries', id));
   }
   /**
    * Keep an entry (new, or changed in the object editor) and make it known to the world ({ register: false }:
@@ -113,7 +140,8 @@ export class ModelStore {
    * An entry's original files: [{ name, data: Uint8Array }] (those kept; those not kept here fetched from
    * the remote source when it has the entry, then kept).
    */
-  async files(id) {
+  async files(id0) {
+    const id = (await this.db.get('entries', id0)) || resolveObjectId(id0) === id0 ? id0 : resolveObjectId(id0);
     const e = await this.db.get('entries', id);
     const got = new Map();
     const missing = [];

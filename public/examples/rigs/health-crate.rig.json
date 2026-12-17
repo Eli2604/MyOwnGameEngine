@@ -1,18 +1,18 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "A pickup: the 📦 object example-health-crate (pieces Crate and Cross). On E or someone entering its area the agent plays pickup, the crate disappears and the agent's health goes up by 25 (capped by maxHealth) (rig/rigEvents.js rigHealthCrateExample).",
+  "note": "A pickup: the 📦 object props/pickups/health-crate (pieces Crate and Cross). On E or someone entering its area the agent plays pickup, the crate disappears and the agent's health goes up by 25 (capped by maxHealth) (rig/rigEvents.js rigHealthCrateExample).",
   "rigs": {
     "healthCrate": {
       "id": "healthCrate",
       "label": "Health crate pickup",
-      "object": "example-health-crate",
+      "object": "props/pickups/health-crate",
       "animations": [
         { "id": "anim-pickup", "name": "Agent picks it up", "target": "agent", "clip": "pickup", "length": 0.9, "loop": false, "speed": 1 }
       ],
       "events": [
-        { "id": "event-pickup", "name": "Pick up the health crate (E)", "trigger": "press", "when": { "key": "E", "agent": "user" }, "action": { "animation": "anim-pickup", "object": "example-health-crate" }, "result": { "hideSelf": true, "target": "agent", "updates": { "health": 25 } }, "enabled": true },
-        { "id": "event-pickup-touch", "name": "Walk into the health crate", "trigger": "enterArea", "when": { "area": { "center": [0, 0.3, 0], "size": [1.2, 1.2, 1.2] } }, "action": { "animation": "anim-pickup", "object": "example-health-crate" }, "result": { "hideSelf": true, "target": "agent", "updates": { "health": 25 } }, "enabled": true }
+        { "id": "event-pickup", "name": "Pick up the health crate (E)", "trigger": "press", "when": { "key": "E", "agent": "user" }, "action": { "animation": "anim-pickup", "object": "props/pickups/health-crate" }, "result": { "hideSelf": true, "target": "agent", "updates": { "health": 25 } }, "enabled": true },
+        { "id": "event-pickup-touch", "name": "Walk into the health crate", "trigger": "enterArea", "when": { "area": { "center": [0, 0.3, 0], "size": [1.2, 1.2, 1.2] } }, "action": { "animation": "anim-pickup", "object": "props/pickups/health-crate" }, "result": { "hideSelf": true, "target": "agent", "updates": { "health": 25 } }, "enabled": true }
       ]
     }
   }

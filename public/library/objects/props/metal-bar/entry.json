@@ -1,0 +1,416 @@
+{
+ "id": "props/metal-bar",
+ "name": "Metal bar on bricks",
+ "tags": [
+  "metal",
+  "bar",
+  "heat",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5424
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 4092
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3028
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / Steel",
+   "color": "#bfc0c4",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steel 2",
+   "color": "#898990",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Brick",
+   "color": "#ce8e7c",
+   "material": "brick",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 20,
+ "shape": {
+  "min": [
+   -0.5,
+   0,
+   -0.05999999865889549
+  ],
+  "max": [
+   0.5,
+   0.28999999165534973,
+   0.05999999865889549
+  ],
+  "size": [
+   1,
+   0.28999999487400063,
+   0.11999999731779099
+  ],
+  "cell": 0.03,
+  "origin": [
+   -0.51,
+   -0.005000004172325129,
+   -0.06
+  ],
+  "n": [
+   34,
+   10,
+   4
+  ],
+  "cells": "BwADAxEAAwMLAAMDEQADAwsAAwMRAAMDCwADAxEAAwMLAAMDEQADAwsAAwMRAAMDCwADAxEAAwMLAAMDEQADAwsAAwMRAAMDKAACAgMAAwMRAAMDBgACAgMAAwMRAAMDBgACAgMAAwMRAAMDBgACAgMAAwMRAAMDBgACAgMAAwMRAAMDCwADAxEAAwMLAAMDEQADAwsAAwMRAAMDBABEAQIAAgIDAAMDEQADAwYAAgIDAAMDEQADAwYAAgIDAAMDEQADAwYAAgIDAAMDEQADAwYAAgIDAAMDEQADAwsAAwMRAAMDCwADAxEAAwMLAAMDEQADAwQARAEHAAMDEQADAwsAAwMRAAMDCwADAxEAAwMLAAMDEQADAwsAAwMRAAMDCwADAxEAAwMLAAMDEQADAwsAAwMRAAMDCwADAxEAAwMmAA==",
+  "count": 360,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.06
+   ],
+   [
+    0,
+    0,
+    1,
+    0.06
+   ],
+   [
+    0.34174,
+    0,
+    0.93979,
+    0.18967
+   ],
+   [
+    0.91532,
+    -0.40274,
+    0,
+    0.35697
+   ],
+   [
+    0.34174,
+    0,
+    -0.93979,
+    0.18967
+   ],
+   [
+    1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    0,
+    0.7027,
+    -0.71148,
+    0.21801
+   ],
+   [
+    0,
+    1,
+    0,
+    0.29
+   ],
+   [
+    -0.18711,
+    0,
+    -0.98234,
+    0.1132
+   ],
+   [
+    0,
+    0.7027,
+    0.71148,
+    0.21801
+   ],
+   [
+    -0.18711,
+    0,
+    0.98234,
+    0.1132
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    -0.49372,
+    -0.15799,
+    -0.85515,
+    0.22447
+   ],
+   [
+    -0.29279,
+    -0.09369,
+    -0.95157,
+    0.142
+   ],
+   [
+    -0.96998,
+    -0.24319,
+    0,
+    0.42419
+   ],
+   [
+    -0.29279,
+    -0.09369,
+    0.95157,
+    0.142
+   ],
+   [
+    -0.49372,
+    -0.15799,
+    0.85515,
+    0.22447
+   ]
+  ],
+  "tris": 60
+ },
+ "thumb": null,
+ "category": "From the code: props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Steel",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steel 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Brick",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-brick",
+   "name": "Brick",
+   "shape": "box",
+   "center": [
+    0.05,
+    0.125,
+    0
+   ],
+   "size": [
+    0.68,
+    0.25,
+    0.12
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "none",
+   "linkedPart": "Brick"
+  },
+  {
+   "id": "zone-steel",
+   "name": "Steel",
+   "shape": "box",
+   "center": [
+    0,
+    0.145,
+    0
+   ],
+   "size": [
+    1,
+    0.29,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "none",
+   "linkedPart": "Steel"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 24,
+    "vertices": 20,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 8,
+    "vertices": 12,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-steel",
+   "name": "Steel",
+   "regions": [
+    0,
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-brick",
+   "name": "Brick",
+   "regions": [
+    2
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.944Z"
+}

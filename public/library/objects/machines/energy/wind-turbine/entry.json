@@ -1,0 +1,856 @@
+{
+ "id": "machines/energy/wind-turbine",
+ "name": "Wind turbine",
+ "tags": [
+  "wind",
+  "turbine",
+  "power",
+  "rigged"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 23916
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 16520
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6276
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Foundation",
+   "color": "#cecdc8",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tower",
+   "color": "#e9ebea",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tower 2",
+   "color": "#8d9296",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Nacelle",
+   "color": "#e9ebea",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Nacelle 2",
+   "color": "#8d9296",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rotor",
+   "color": "#e9ebea",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 30000,
+ "shape": {
+  "min": [
+   -2.3499999046325684,
+   0,
+   -5.937722682952881
+  ],
+  "max": [
+   2.3499999046325684,
+   23.05000114440918,
+   5.937722682952881
+  ],
+  "size": [
+   4.700000047683716,
+   23.050001168251036,
+   11.875445365905762
+  ],
+  "cell": 0.36015626788139343,
+  "origin": [
+   -2.521093875169754,
+   0,
+   -5.942578420042992
+  ],
+  "n": [
+   14,
+   64,
+   33
+  ],
+  "cells": "9AMAAgYMAAIG8QYAAQYMAAIGDAACBvAGAAIGDAACBv4GAAIGDAACBvEGAAEGDAACBv4GAAIGDAACBvEGAAEGDAACBgwAAgbjBgABBgwAAgYMAAIGDQABBuMGAAEGDAACBgwAAgbjBgABBg0AAQYMAAIGDAACBqgCAAwBAgAMAQIADAGTBAABBgwAAgYMAAIGqAIADAECAAwBAgAMAaEEAAEGDAACBgwAAgaaAgAMAQIADAECAAwBoQQAAQYMAAIGDAACBgwAAgaMAgAMAQIADAECAAwBrwQAAQYMAAIGDAACBowCAAwBAgAMAQIADAEGAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCwADAgsAAgIMAAICDAACAgwAAgIMAAICDAACAgwAAgIMAAICDAACAgwAAgIMAAICDAACAgwAAgIMAAICDAACAgwAAgKQAQABBgQACAQCBgMACgQBBgMACgQBBgQACQTxAQAMAQIADAECAAwBBgAFAgkABAIBAwkABAIBAwkABAIBAwkABAIBAwkABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCBwADBAQCAwQBBgMAAwQGAgIEAQYCAAMEBgICBAEGAgADBAQCBAQFAAcEAQABBg0AAQYNAAEGDQABBg0AAQYNAAEGDQABBg0AAQYNAAEGDQABBg0AAQYNAAEGSAAMAQIADAECAAwBBQAEAgEDAQIIAAYCCQAFAgkABQIJAAUCCQAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIHAAMEAQICBAECBAQDAAMEAQICAAMCAQYBBAIGAQADBAECAgADAgEGAQQCBgEAAwQEAgQEBAAJBAEGBAACBQYAAgYMAAIGDAACBgwAAgYMAAIGDAACBgwAAgYMAAIGDAACBgwAAgYMAAIGDAACBgwAAgYMAAIGDAACBgwAAgYCAAwBAgAMAQIADAEGAAUCCQAEAgEDCQAEAgEDCQAEAgEDCQAEAgEDCQAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIHAAMEBAIDBAEGAwADBAYCAgQBBgIAAwQGAgIEAQYCAAMEBAIEBAUABwQCBgwAAgYMAAIGDAACBgwAAgYMAAIGDAACBgwAAgYMAAIGDAACBgwAAgYMAAIGSAAMAQIADAECAAwBBgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgoABAIKAAQCCgAEAgsAAwILAAICDAACAgwAAgIMAAICDAACAgwAAgIMAAICDAACAgwAAgIMAAICDAACAgwAAgIMAAICDAACAgwAAgIMAAICjwEAAgYEAAgEAgYDAAoEAQYDAAoEAQYEAAkE8QEADAECAAwBAgAMAa4EAAIGDAACBg0AAQaMAgAMAQIADAECAAwBoAQAAgYMAAIGDQABBg0AAQaMAgAMAQIADAECAAwBoAQAAgYMAAIGDQABBpoCAAwBAgAMAQIADAGSBAACBgwAAgYNAAEG1QYAAQYMAAIGDAACBg0AAQbUBgACBgwAAgYNAAEG1QYAAQYMAAIGDAACBg0AAQbUBgACBgwAAgYNAAEG4gYAAgYNAAEG4gYAAgYMAAIG8AYAAgYNAAEG4gYAAgYMAAIG4gYAAgYMAAIGDQABBuIGAAIGDQABBvwCAA==",
+  "count": 1587,
+  "hull": [
+   [
+    0,
+    -0.29124,
+    0.95665,
+    1.9133
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.29124,
+    -0.95665,
+    1.9133
+   ],
+   [
+    0.99907,
+    -0.04304,
+    0,
+    1.64847
+   ],
+   [
+    0.99282,
+    -0.02847,
+    0.1162,
+    1.87054
+   ],
+   [
+    0.97525,
+    0.11056,
+    0.19149,
+    4.08836
+   ],
+   [
+    0,
+    0.5,
+    0.86603,
+    11.60944
+   ],
+   [
+    0.99282,
+    -0.02847,
+    -0.1162,
+    1.87054
+   ],
+   [
+    -0.72049,
+    0,
+    0.69346,
+    3.08008
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.35
+   ],
+   [
+    -0.98008,
+    0.03805,
+    0.19495,
+    2.72541
+   ],
+   [
+    -0.99992,
+    0.01299,
+    0,
+    2.36084
+   ],
+   [
+    -0.72049,
+    0,
+    -0.69346,
+    3.08008
+   ],
+   [
+    -0.79152,
+    0.15818,
+    0.59032,
+    4.41132
+   ],
+   [
+    -0.8291,
+    0.07546,
+    0.55399,
+    3.1205
+   ],
+   [
+    -0.82463,
+    0.07597,
+    0.56055,
+    3.12355
+   ],
+   [
+    -0.79152,
+    0.15818,
+    -0.59032,
+    4.41132
+   ],
+   [
+    -0.82463,
+    0.07597,
+    -0.56055,
+    3.12355
+   ],
+   [
+    -0.8291,
+    0.07546,
+    -0.55399,
+    3.1205
+   ],
+   [
+    -0.98008,
+    0.03805,
+    -0.19495,
+    2.72541
+   ],
+   [
+    0,
+    0.5,
+    -0.86603,
+    11.60944
+   ],
+   [
+    -0.65914,
+    0.37601,
+    -0.65126,
+    7.78131
+   ],
+   [
+    -0.8271,
+    0.36496,
+    0.42744,
+    7.82033
+   ],
+   [
+    -0.86154,
+    0.359,
+    0.35899,
+    7.77758
+   ],
+   [
+    -0.97945,
+    0.14262,
+    0.14262,
+    4.42342
+   ],
+   [
+    -0.97945,
+    0.0522,
+    0.19482,
+    2.95411
+   ],
+   [
+    -0.82241,
+    0.14724,
+    0.54952,
+    4.27161
+   ],
+   [
+    -0.82241,
+    0.14724,
+    0.54952,
+    4.27162
+   ],
+   [
+    -0.93409,
+    0.34487,
+    0.09241,
+    7.65813
+   ],
+   [
+    -0.97945,
+    0.19482,
+    -0.0522,
+    5.27171
+   ],
+   [
+    -0.97945,
+    0.19482,
+    0.0522,
+    5.27171
+   ],
+   [
+    -0.82241,
+    0.14724,
+    -0.54952,
+    4.27162
+   ],
+   [
+    -0.82241,
+    0.14724,
+    -0.54952,
+    4.27161
+   ],
+   [
+    -0.97945,
+    0.0522,
+    -0.19482,
+    2.95411
+   ],
+   [
+    -0.97945,
+    0.14262,
+    -0.14262,
+    4.42342
+   ],
+   [
+    0,
+    1,
+    0,
+    23.05
+   ],
+   [
+    0.99332,
+    0.1154,
+    0,
+    4.20955
+   ],
+   [
+    0.97525,
+    0.11056,
+    -0.19149,
+    4.08836
+   ],
+   [
+    -0.87029,
+    0.49253,
+    0,
+    10.09966
+   ],
+   [
+    -0.73723,
+    0.40996,
+    -0.53705,
+    8.44028
+   ],
+   [
+    -0.8271,
+    0.36496,
+    -0.42744,
+    7.82033
+   ],
+   [
+    -0.86154,
+    0.359,
+    -0.35899,
+    7.77758
+   ],
+   [
+    -0.93409,
+    0.34487,
+    -0.09241,
+    7.65813
+   ],
+   [
+    -0.93734,
+    0.34842,
+    0,
+    7.72367
+   ],
+   [
+    -0.73723,
+    0.40996,
+    0.53705,
+    8.44028
+   ],
+   [
+    -0.65914,
+    0.37601,
+    0.65126,
+    7.78131
+   ]
+  ],
+  "tris": 520
+ },
+ "thumb": null,
+ "category": "From the code: props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 23.05,
+  "length": 4.7,
+  "width": 11.88,
+  "body": [
+   0,
+   11.525,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "yaw",
+    "label": "Nacelle (yaw)",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     -0.35,
+     16.6,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -3.141592653589793,
+    "max": 3.141592653589793,
+    "parts": [
+     "Nacelle",
+     "Rotor"
+    ]
+   },
+   {
+    "name": "rotor",
+    "label": "Rotor",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     1.5,
+     16.25,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Rotor"
+    ]
+   }
+  ]
+ },
+ "kind": "thing",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Foundation",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tower",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tower 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Nacelle",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Nacelle 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rotor",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 23.05,
+   "length": 4.7,
+   "width": 11.88,
+   "body": [
+    0,
+    11.525,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "yaw",
+     "label": "Nacelle (yaw)",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      -0.35,
+      16.6,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -3.141592653589793,
+     "max": 3.141592653589793,
+     "parts": [
+      "Nacelle",
+      "Rotor"
+     ]
+    },
+    {
+     "name": "rotor",
+     "label": "Rotor",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      1.5,
+      16.25,
+      0
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Rotor"
+     ]
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-rotor",
+   "name": "Rotor",
+   "shape": "box",
+   "center": [
+    1.83,
+    17.908,
+    0
+   ],
+   "size": [
+    1.04,
+    10.284,
+    11.875
+   ],
+   "multiplier": 1,
+   "hp": 3000,
+   "effect": "none",
+   "linkedPart": "Rotor"
+  },
+  {
+   "id": "zone-tower",
+   "name": "Tower",
+   "shape": "box",
+   "center": [
+    -0.345,
+    8.725,
+    0
+   ],
+   "size": [
+    1.51,
+    15.75,
+    1.5
+   ],
+   "multiplier": 1.2,
+   "hp": 1500,
+   "effect": "none",
+   "linkedPart": "Tower"
+  },
+  {
+   "id": "zone-foundation",
+   "name": "Foundation",
+   "shape": "box",
+   "center": [
+    -0.35,
+    0.425,
+    0
+   ],
+   "size": [
+    4,
+    0.85,
+    4
+   ],
+   "multiplier": 1.2,
+   "hp": 1500,
+   "effect": "none",
+   "linkedPart": "Foundation"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 208,
+    "vertices": 122,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 60,
+    "vertices": 46,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-foundation",
+   "name": "Foundation",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tower",
+   "name": "Tower",
+   "regions": [
+    1,
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-nacelle",
+   "name": "Nacelle",
+   "regions": [
+    3,
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rotor",
+   "name": "Rotor",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:54.090Z",
+ "notes": "The camp island’s wind turbine (models/windTurbine.js) as the world draws it (render/campPower.js TurbineDrawing): tower, nacelle on its yaw pivot, the rotor’s three blades on theirs."
+}
