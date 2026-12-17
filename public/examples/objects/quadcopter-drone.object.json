@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Quadcopter drone",
- "description": "The drone camp’s quadcopter (render/campPower.js CampDrawing): body, arms, skids and its four rotors on pivots.",
+ "description": "The drone camp’s quadcopter (render/campPower.js CampDrawing draws one on each pad), its file its source (FEAT-200): body, arms and skids, its four rotors on pivots and its status light (piece Light, switched with the camp’s power).",
  "objects": [
   {
    "id": "example-drone",
@@ -21,8 +21,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 17816,
+     "size": 22868,
      "url": "library/objects/example-drone/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 14616,
+     "url": "library/objects/example-drone/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 7260,
+     "url": "library/objects/example-drone/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -43,12 +55,24 @@
    },
    "parts": [
     {
-     "name": "object / Body",
+     "name": "object / Light",
      "color": "#2beb58",
      "material": "plastic",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#30ff60",
+      "draw": {
+       "color": "#30ff60",
+       "rough": 0.4,
+       "metal": 0,
+       "emissive": "#30ff60",
+       "emissiveIntensity": 2
+      }
+     },
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -61,12 +85,22 @@
      }
     },
     {
-     "name": "object / Body 2",
+     "name": "object / Body",
      "color": "#3b3f3a",
      "material": "plastic",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "plasticMatte",
+      "kind": "plasticMatte",
+      "color": "#3b3f3a",
+      "draw": {
+       "color": "#3b3f3a",
+       "rough": 0.55,
+       "metal": 0.3
+      }
+     },
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -85,6 +119,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#111111",
+      "draw": {
+       "color": "#111111",
+       "opacity": 0.55,
+       "depthWrite": true,
+       "rough": 0.5
+      }
+     },
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -103,6 +148,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#111111",
+      "draw": {
+       "color": "#111111",
+       "opacity": 0.55,
+       "depthWrite": true,
+       "rough": 0.5
+      }
+     },
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -121,6 +177,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#111111",
+      "draw": {
+       "color": "#111111",
+       "opacity": 0.55,
+       "depthWrite": true,
+       "rough": 0.5
+      }
+     },
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -139,6 +206,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#111111",
+      "draw": {
+       "color": "#111111",
+       "opacity": 0.55,
+       "depthWrite": true,
+       "rough": 0.5
+      }
+     },
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -490,7 +568,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "drone",
@@ -597,7 +675,7 @@
     "model": "creature",
     "parts": [
      {
-      "name": "Body",
+      "name": "Light",
       "phys": {
        "role": "body",
        "body": "rigid",
@@ -610,7 +688,7 @@
       }
      },
      {
-      "name": "Body 2",
+      "name": "Body",
       "phys": {
        "role": "body",
        "body": "rigid",
@@ -823,12 +901,64 @@
      "linkedPart": "Rotor RF"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 130,
+      "vertices": 154,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 48,
+      "vertices": 69,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
+    {
+     "id": "piece-light",
+     "name": "Light",
+     "regions": [
+      0
+     ],
+     "material": "plastic",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
     {
      "id": "piece-body",
      "name": "Body",
      "regions": [
-      0,
       1
      ],
      "material": "plastic",

@@ -1,0 +1,388 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Drone controller",
+ "description": "The operator’s drone controller (operator/rig.js, held in front of his chest while he flies), its file its source (FEAT-200): its case, sticks and antenna.",
+ "objects": [
+  {
+   "id": "example-drone-controller",
+   "name": "Drone controller",
+   "tags": [
+    "controller",
+    "fpv",
+    "drone",
+    "prop"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 8392,
+     "url": "library/objects/example-drone-controller/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 5440,
+     "url": "library/objects/example-drone-controller/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 3436,
+     "url": "library/objects/example-drone-controller/lod2.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.01
+   },
+   "parts": [
+    {
+     "name": "object / Controller",
+     "color": "#3a3d40",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plasticMatte",
+      "kind": "plasticMatte",
+      "color": "#3a3d40",
+      "draw": {
+       "color": "#3a3d40",
+       "rough": 0.6
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Controller 2",
+     "color": "#2b2d30",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#2b2d30",
+      "draw": {
+       "color": "#2b2d30",
+       "rough": 0.45
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 0.4,
+   "shape": {
+    "min": [
+     -0.08802029490470886,
+     0,
+     -0.05000000074505806
+    ],
+    "max": [
+     0.08802029490470886,
+     0.1358439028263092,
+     0.05000000074505806
+    ],
+    "size": [
+     0.17604059725999832,
+     0.13584389723837376,
+     0.10000000149011612
+    ],
+    "cell": 0.01,
+    "origin": [
+     -0.09,
+     -0.0020780485868454046,
+     -0.055
+    ],
+    "n": [
+     18,
+     14,
+     11
+    ],
+    "cells": "SAG0AQAxAQQCEwEOAAICEAACAhAAAgIRAAECEQACAhAAAgIRAAECEQACAhAAAgIQAAICSAG0AQBIAbQBAEgBBAABAggAAQIIAAECCAABAgcAAgIHAAICggEASAEDAAICBwACAgcAAgIHAAICBwACAgcAAgKCAQBIAQQAAQIIAAECCAABAggAAQIHAAICBwACAoIBAEgBtAEASAG0AQBIAbQBAEgBtAEA",
+    "count": 838,
+    "hull": [
+     [
+      0.99898,
+      -0.0451,
+      0,
+      0.0819
+     ],
+     [
+      0,
+      0,
+      -1,
+      0.05
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      -1,
+      0,
+      0,
+      0.08802
+     ],
+     [
+      0,
+      0,
+      1,
+      0.05
+     ],
+     [
+      0.99765,
+      0,
+      0.06848,
+      0.08521
+     ],
+     [
+      0.29552,
+      0.95534,
+      0,
+      0.15383
+     ],
+     [
+      0,
+      0.65271,
+      0.7576,
+      0.06073
+     ],
+     [
+      0.55194,
+      0.53557,
+      0.63916,
+      0.09595
+     ],
+     [
+      -0.62887,
+      0.77751,
+      0,
+      0.08257
+     ],
+     [
+      -0.13668,
+      0.77168,
+      0.62116,
+      0.0701
+     ],
+     [
+      0.52518,
+      0.03673,
+      -0.8502,
+      0.08685
+     ],
+     [
+      0.79805,
+      0,
+      -0.60259,
+      0.09555
+     ],
+     [
+      0,
+      0.06,
+      -0.9982,
+      0.05201
+     ],
+     [
+      -0.50277,
+      0.85485,
+      -0.12828,
+      0.08059
+     ],
+     [
+      -0.47624,
+      0.87932,
+      0,
+      0.08068
+     ],
+     [
+      -0.29573,
+      0.55833,
+      -0.77512,
+      0.08433
+     ],
+     [
+      -0.42124,
+      0.88413,
+      0.20218,
+      0.07813
+     ],
+     [
+      -0.42956,
+      0.88533,
+      0.17793,
+      0.07854
+     ],
+     [
+      -0.44153,
+      0.87841,
+      0.18289,
+      0.07875
+     ]
+    ],
+    "tris": 100
+   },
+   "thumb": null,
+   "category": "From the code: vehicles",
+   "design": {
+    "from": "example"
+   },
+   "rev": 2,
+   "kind": "thing",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Controller",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Controller 2",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 0
+   },
+   "hitZones": [
+    {
+     "id": "zone-controller",
+     "name": "Controller",
+     "shape": "box",
+     "center": [
+      0.003,
+      0.05,
+      0
+     ],
+     "size": [
+      0.176,
+      0.136,
+      0.1
+     ],
+     "multiplier": 1,
+     "hp": 10,
+     "effect": "none",
+     "linkedPart": "Controller"
+    }
+   ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 40,
+      "vertices": 66,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 12,
+      "vertices": 23,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
+   "pieces": [
+    {
+     "id": "piece-controller",
+     "name": "Controller",
+     "regions": [
+      0,
+      1
+     ],
+     "material": "stone",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

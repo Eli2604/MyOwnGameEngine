@@ -98,39 +98,6 @@ function tint(m, uses) {
   m.material = bakeMaterial({ color: 0xffffff, vertexColors: true, metalness: M?.metalness ?? 0, transparent: !!M?.transparent, opacity: M?.opacity ?? 1 });
 }
 
-/** A mesh split into meshes by where its triangles are (key(centre) → a name, its parent's child). → Map name → Mesh. */
-function splitMesh(m, key) {
-  const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
-  const P = g.getAttribute('position'), C = g.getAttribute('color');
-  const by = new Map();
-  const v = new THREE.Vector3();
-  for (let t = 0; t < P.count / 3; t++) {
-    v.set(0, 0, 0);
-    for (let k = 0; k < 3; k++) v.x += P.getX(t * 3 + k) / 3, v.y += P.getY(t * 3 + k) / 3, v.z += P.getZ(t * 3 + k) / 3;
-    const name = key(v);
-    if (!by.has(name)) by.set(name, []);
-    by.get(name).push(t);
-  }
-  const out = new Map();
-  for (const [name, tris] of by) {
-    const pos = new Float32Array(tris.length * 9), col = C ? new Float32Array(tris.length * 9) : null;
-    tris.forEach((t, j) => {
-      for (let k = 0; k < 9; k++) pos[j * 9 + k] = P.array[t * 9 + k];
-      if (col) for (let k = 0; k < 9; k++) col[j * 9 + k] = C.array[t * 9 + k];
-    });
-    const G = new THREE.BufferGeometry();
-    G.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    if (col) G.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const s = new THREE.Mesh(G, m.material);
-    s.name = name;
-    s.position.copy(m.position), s.quaternion.copy(m.quaternion), s.scale.copy(m.scale);
-    m.parent.add(s);
-    out.set(name, s);
-  }
-  m.parent.remove(m);
-  return out;
-}
-
 /** A point of a pivot (an Object3D at `at`, in root's frame), for bakeObject's pivots. */
 function at(root, p, axis = null) {
   const o = new THREE.Object3D();
@@ -409,8 +376,8 @@ async function campPiece(which) {
     ...pr,
     monitors: which === 'desk' ? pr.monitors : 0,
     lamps: [],
-    pads: which === 'drone' ? [[0, 0, 0]] : [],
-    drones: which === 'drone' ? 1 : 0,
+    pads: [],
+    drones: 0,
     jammers: which === 'jammer' ? [{ ...pr.jammers[0], p: [0, 0, 0] }] : [],
     mast: which === 'mast' ? [0, 0, 0] : pr.mast,
     desk: which === 'desk' ? [0, 0, 0] : pr.desk,
@@ -424,25 +391,6 @@ async function campPiece(which) {
     return m && Math.hypot(m[0] - c[0], m[1] - c[2]) < r;
   };
   const shift = (P, c) => (P.root.position.set(-c[0], 0, -c[2]), P);
-  if (which === 'drone') {
-    // (its four rotors: the merged rotor discs split by their corner)
-    plain(drones);
-    let rotors = null;
-    drones.traverse((m) => m.isMesh && m.material?.opacity < 0.9 && !rotors && (rotors = m));
-    const named = rotors ? splitMesh(rotors, (v) => `Rotor ${v.z < 0 ? 'L' : 'R'}${v.x > 0 ? 'F' : 'B'}`) : new Map();
-    const d = drones.children[0] ?? drones;
-    d.updateMatrixWorld(true);
-    const parts = [...named].map(([n, m]) => [n, m]);
-    const T = { root: drones, parts: [...parts, ['Body', drones]], material: { Body: 'plastic', ...Object.fromEntries(parts.map(([n]) => [n, 'plastic'])) } };
-    const pivots = [...named.keys()].map((n) => {
-      const x = n.endsWith('F') ? 0.28 : -0.28, z = n.includes(' L') ? -0.28 : 0.28;
-      const o = new THREE.Object3D();
-      o.position.set(x, 0.1, z);
-      d.add(o);
-      return { name: n.replace(' ', '').replace(/^./, (c) => c.toLowerCase()), label: n, role: 'rotor', of: o, axis: [0, 1, 0], parts: [n] };
-    });
-    return bake(T, { like: 'drone', pivots, physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 }, hp: 20, zones: 2 });
-  }
   if (which === 'desk') {
     const P = shift(primsObject(prims.filter((p) => near(p, pr.desk ? [2.6, 0, 0] : [0, 0, 0], 1.7) && /wood|steel/.test(p.material) && !p.hidden), { partOf: (p) => (p.material === 'wood' ? 'Desk' : 'Desk frame') }), [2.6, 0, 0]);
     const skip = [mast, ...(jams ? [jams] : []), ...(drones ? [drones] : [])];
@@ -611,7 +559,6 @@ export const BAKED_MODEL_RECIPES = [
     build: M('cityBuilding', { kind: k, detail: 'shell', ...p }, { hp: 20000, zones: 4 }),
   })),
   // ship, camp and port
-  { id: 'example-drone', name: 'Quadcopter drone', tags: ['drone', 'quadcopter', 'camp', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2, notes: 'The drone camp’s quadcopter (render/campPower.js CampDrawing): body, arms, skids and its four rotors on pivots.', build: () => campPiece('drone') },
   { id: 'example-operator-desk', name: 'Drone operator desk', tags: ['desk', 'monitors', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 80, notes: 'The drone camp’s operator desk (models/droneCamp.js) with its monitors, map and chair as the world draws them (render/campPower.js CampDrawing).', build: () => campPiece('desk') },
   { id: 'example-jammer', name: 'Jammer', tags: ['jammer', 'radio', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'The drone camp’s jammer (render/campPower.js CampDrawing): its case and its array of whip antennas.', build: () => campPiece('jammer') },
   ...[[0, '40'], [1, '20']].map(([tw, ft]) => ({

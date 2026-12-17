@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { textTexture, panel } from './railKit.js';
 import { TRAIN, carOf, trainColliders, carDoors } from '../rail/trainData.js';
 import { RigPointLight } from './lightRig.js';
-import { drawsFrom, objectModel, loadObjectFiles } from './objectFiles.js';
+import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from './objectFiles.js';
 
 /**
  * The Port city railway's electric multiple unit, drawn from its files (FEAT-200, PLAN3 GX; src/rail/trainData.js
@@ -125,7 +125,7 @@ export function buildTrain(cars = TRAIN.cars, o = {}) {
   const list = [];
   for (let k = 0; k < n; k++) {
     const car = carOf(k, n);
-    const built = objectModel(TRAIN_DOOR_OBJECT) ? buildCar(car, o) : null;
+    const built = objectFileReady(TRAIN_DOOR_OBJECT) ? buildCar(car, o) : null;
     if (!built) {
       trainFiles();
       return null;

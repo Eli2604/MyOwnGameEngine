@@ -495,6 +495,28 @@
    ]
   },
   {
+   "id": "example-catapult-arm",
+   "name": "Catapult arm",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:46:48.844Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-catapult-bolt",
+   "name": "Catapult bolt",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:46:49.043Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-cenote",
    "name": "Cenote",
    "rev": 2,
@@ -851,6 +873,17 @@
    ]
   },
   {
+   "id": "example-drone-controller",
+   "name": "Drone controller",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:46:49.295Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-operator-desk",
    "name": "Drone operator desk",
    "rev": 2,
@@ -1036,6 +1069,28 @@
    "name": "Forge",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.700Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-fpv-goggles",
+   "name": "FPV goggles",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:46:49.168Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-drone-fpv",
+   "name": "FPV quadcopter",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:46:49.123Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2042,7 +2097,7 @@
    "id": "example-drone",
    "name": "Quadcopter drone",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.327Z",
+   "savedAt": "2026-12-17T17:46:49.337Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2873,6 +2928,17 @@
    "name": "Torch",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.155Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-catapult-torch",
+   "name": "Torch (carried)",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:46:49.094Z",
    "files": [
     "object.glb",
     "lod1.glb",

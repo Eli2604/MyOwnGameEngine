@@ -1980,15 +1980,6 @@
    "bytes": 27152
   },
   {
-   "id": "quadcopter-drone",
-   "title": "Quadcopter drone",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/quadcopter-drone.svg",
-   "file": "objects/quadcopter-drone.object.json",
-   "summary": "The drone camp’s quadcopter (render/campPower.js CampDrawing): body, arms, skids and its four rotors on pivots.",
-   "bytes": 15125
-  },
-  {
    "id": "drone-operator-desk",
    "title": "Drone operator desk",
    "category": "From the code: props",
@@ -2140,6 +2131,69 @@
    "file": "objects/catapult.object.json",
    "summary": "The catapult, its file its source (FEAT-200): frame, its wheels and its throwing arm (bucket and rope) on their pivots, and hit zones.",
    "bytes": 16655
+  },
+  {
+   "id": "catapult-arm",
+   "title": "Catapult arm",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/catapult-arm.svg",
+   "file": "objects/catapult-arm.object.json",
+   "summary": "The catapult’s throwing arm as the world draws it (render/catapult.js), its file its source (FEAT-200): the oak beam, the iron cup at its end and the axle, made for an arm of 4 m (the axle at the…",
+   "bytes": 11496
+  },
+  {
+   "id": "catapult-bolt",
+   "title": "Catapult bolt",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/catapult-bolt.svg",
+   "file": "objects/catapult-bolt.object.json",
+   "summary": "The catapult’s fire bolt (render/catapult.js: in the cup, in the pile, in the loader’s hands), its file its source (FEAT-200): its oak shaft, its iron head and the tow behind it (its own material,…",
+   "bytes": 9901
+  },
+  {
+   "id": "torch-carried",
+   "title": "Torch (carried)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/torch-carried.svg",
+   "file": "objects/torch-carried.object.json",
+   "summary": "The torch the catapult’s torch man carries (render/catapult.js), its file its source (FEAT-200): its handle; its flame the fire’s glow.",
+   "bytes": 4661
+  },
+  {
+   "id": "quadcopter-drone",
+   "title": "Quadcopter drone",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/quadcopter-drone.svg",
+   "file": "objects/quadcopter-drone.object.json",
+   "summary": "The drone camp’s quadcopter (render/campPower.js CampDrawing draws one on each pad), its file its source (FEAT-200): body, arms and skids, its four rotors on pivots and its status light (piece…",
+   "bytes": 17761
+  },
+  {
+   "id": "fpv-quadcopter",
+   "title": "FPV quadcopter",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/fpv-quadcopter.svg",
+   "file": "objects/fpv-quadcopter.object.json",
+   "summary": "The operator’s small FPV quadcopter (operator/rig.js: taken out of his pack and flown), its file its source (FEAT-200): its body, arms, motors, camera and skids, its four props on their pivots…",
+   "bytes": 17581
+  },
+  {
+   "id": "fpv-goggles",
+   "title": "FPV goggles",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/fpv-goggles.svg",
+   "file": "objects/fpv-goggles.object.json",
+   "summary": "The operator’s FPV goggles (operator/rig.js, worn while he flies the drone), its file its source (FEAT-200): in the head’s frame, over his glasses, the strap round his helmet.",
+   "bytes": 12256
+  },
+  {
+   "id": "drone-controller",
+   "title": "Drone controller",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/drone-controller.svg",
+   "file": "objects/drone-controller.object.json",
+   "summary": "The operator’s drone controller (operator/rig.js, held in front of his chest while he flies), its file its source (FEAT-200): its case, sticks and antenna.",
+   "bytes": 6418
   },
   {
    "id": "fighter-jet",

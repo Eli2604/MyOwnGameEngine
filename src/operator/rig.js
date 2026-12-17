@@ -44,6 +44,7 @@
  *    multiplier each, for picking; they can be shown.
  */
 import { LIVE } from '../render/quality.js';
+import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from '../render/objectFiles.js';
 import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
@@ -4817,7 +4818,7 @@ function assemble(R) {
   A.grenadeFuse = new THREE.CylinderGeometry(0.008, 0.01, 0.025, 8).translate(0, 0.05, 0);
   A.grenadeMat = mat('paint', { color: 0x3d4a2a, rough: 0.6, wear: 0.2 });
   A.flashTex = flashTexture();
-  Object.assign(A, secondaryAndTorch(A), droneKit(), weaponKit());
+  Object.assign(A, secondaryAndTorch(A), weaponKit());
   A.clips = operatorClips();
   A.tris = [...A.person, A.carrier, A.pack, A.helmet, A.rifle, A.mag].reduce((s, g) => s + g.index.count / 3, 0);
   return A;
@@ -4892,60 +4893,11 @@ function secondaryAndTorch(A) {
   const sl2 = solve(Object.assign(pose0(), { sling2: 1 }));
   return { secondary: g, slungPos: sl.weaponPos.clone(), slungQ: sl.weapon.clone(), slung2Pos: sl2.weaponPos.clone(), slung2Q: sl2.weapon.clone(), torchGun: torch, torchTanks: tanks, nozzle: rl2w(1.0, 0.03, 0) };
 }
-/** A small quadcopter (in drone-bone space, ~0.3 m across), FPV goggles (head frame) and a controller. */
-function droneKit() {
-  const body = mat('plastic', { color: '#2b2d30', rough: 0.45 });
-  const accent = mat('plastic', { color: '#d8742a', rough: 0.5, emissive: '#3a1a05' });
-  const propM = mat('plastic', { color: '#111', rough: 0.6, opacity: 0.85 });
-  const glass = mat('glass', { color: '#0c1a26', rough: 0.05, metal: 0.8, opacity: 1, transparent: false });
-  const drone = new THREE.Group();
-  const add = (g, m, x, y, z, ry = 0) => {
-    const o = new THREE.Mesh(g, m);
-    o.position.set(x, y, z);
-    o.rotation.y = ry;
-    o.castShadow = true;
-    drone.add(o);
-    return o;
-  };
-  add(new THREE.BoxGeometry(0.1, 0.045, 0.15), body, 0, 0.06, 0);
-  add(new THREE.BoxGeometry(0.06, 0.02, 0.1), accent, 0, 0.088, -0.01);
-  add(new THREE.SphereGeometry(0.018, 12, 8), glass, 0, 0.06, 0.08);
-  for (const a of [Math.PI / 4, -Math.PI / 4]) add(new THREE.BoxGeometry(0.27, 0.014, 0.02), body, 0, 0.06, 0, a);
-  const props = [];
-  for (const [x, z] of [[0.095, 0.095], [-0.095, 0.095], [0.095, -0.095], [-0.095, -0.095]]) {
-    add(new THREE.CylinderGeometry(0.017, 0.017, 0.026, 12), body, x, 0.07, z);
-    const pr = add(new THREE.BoxGeometry(0.13, 0.002, 0.014), propM, x, 0.086, z);
-    props.push(pr);
-  }
-  for (const x of [0.04, -0.04]) add(new THREE.BoxGeometry(0.008, 0.04, 0.12), body, x, 0.02, 0);
-  // goggles in the head frame, over the glasses; a strap round the back of the helmet
-  const goggles = new THREE.Group();
-  const gb = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.068, 0.075), body);
-  gb.position.set(0, 0.024, 0.122);
-  const gf = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.004), glass);
-  gf.position.set(0, 0.024, 0.161);
-  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.008, 6, 28), mat('fabric', { color: '#1b1b1b', maps: false }));
-  strap.rotation.x = Math.PI / 2;
-  strap.position.set(0, 0.026, 0.0);
-  strap.scale.set(1, 1.18, 1);
-  goggles.add(gb, gf, strap);
-  // the controller, held in front of the chest (chest-bone space)
-  const ctrl = new THREE.Group();
-  const cb = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.1), mat('plasticMatte', { color: '#3a3d40', rough: 0.6 }));
-  ctrl.add(cb);
-  for (const x of [0.045, -0.045]) {
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8), body);
-    st.position.set(x, 0.03, 0);
-    ctrl.add(st);
-  }
-  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.12, 6), body);
-  ant.position.set(0.07, 0.06, -0.04);
-  ant.rotation.z = -0.3;
-  ctrl.add(ant);
-  ctrl.position.set(0, 1.12 - REST.chest.y, 0.3);
-  ctrl.rotation.x = -0.5;
-  return { drone, droneProps: props.length, goggles, ctrl };
-}
+/** The drone kit from its files (FEAT-200, PLAN3 GX): the small quadcopter (drone-bone space, ~0.3 m across, its four
+ * props on their pivots), the FPV goggles (head frame, over the glasses; the strap round the helmet) and the controller
+ * (chest-bone space, held in front of the chest). */
+const DRONE_KIT = { drone: 'example-drone-fpv', goggles: 'example-fpv-goggles', ctrl: 'example-drone-controller' };
+drawsFrom(...Object.values(DRONE_KIT));
 /**
  * The combat knife (knife-local: the grip's centre at the origin, the blade along +y, the edge
  * towards +x, the flats facing z): a clip-point blade with a fuller, a guard, a ribbed black grip
@@ -5894,16 +5846,28 @@ export class OperatorFigure {
     hf.add(foam);
     this.parts.mic = hf; // (the headset's boom mic: with a radio only, setLoadout; PLAN3 ET: a civilian's face had a soldier's mic before it)
     // the drone kit: the quadcopter (in the pack until taken out), goggles, controller
-    this.drone = A.drone.clone();
+    // (from their files, DRONE_KIT: filled in once read; each in the frame it is shown in)
+    this.drone = new THREE.Group();
     this.drone.visible = false;
     bones.drone.add(this.drone);
-    this.props = this.drone.children.filter((c) => c.geometry?.parameters?.width === 0.13);
-    this.goggles = A.goggles.clone();
+    this.props = [];
+    this.goggles = new THREE.Group();
     this.goggles.visible = false;
     hf.add(this.goggles);
-    this.ctrl = A.ctrl.clone();
+    this.ctrl = new THREE.Group();
+    this.ctrl.position.set(0, 1.12 - REST.chest.y, 0.3);
+    this.ctrl.rotation.x = -0.5;
     this.ctrl.visible = false;
     bones.chest.add(this.ctrl);
+    const kit = () => {
+      const D = objectModel(DRONE_KIT.drone);
+      this.drone.add(D.group);
+      this.props = [...D.nodes.values()];
+      this.goggles.add(objectModel(DRONE_KIT.goggles, { shadows: false }).group);
+      this.ctrl.add(objectModel(DRONE_KIT.ctrl, { shadows: false }).group);
+    };
+    if (Object.values(DRONE_KIT).every(objectFileReady)) kit();
+    else loadObjectFiles(Object.values(DRONE_KIT)).then(kit);
     // thermal monocular (flipped down over the right eye) and the weapon light
     const thermal = (this.thermal = new THREE.Group());
     const tm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.07, 12), A.black);

@@ -1,0 +1,775 @@
+{
+ "id": "example-fpv-goggles",
+ "name": "FPV goggles",
+ "tags": [
+  "goggles",
+  "fpv",
+  "drone",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 19612
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 12324
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6484
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Goggles",
+   "color": "#2b2d30",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#2b2d30",
+    "draw": {
+     "color": "#2b2d30",
+     "rough": 0.45
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Goggles 2",
+   "color": "#0c1a26",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "glass",
+    "kind": "glass",
+    "color": "#0c1a26",
+    "draw": {
+     "color": "#0c1a26",
+     "rough": 0.05,
+     "metal": 0.8,
+     "opacity": 1,
+     "transparent": false
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Goggles 3",
+   "color": "#1b1b1b",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#1b1b1b",
+    "draw": {
+     "color": "#1b1b1b",
+     "maps": false
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.3,
+ "shape": {
+  "min": [
+   -0.11299999803304672,
+   0,
+   -0.14816999435424805
+  ],
+  "max": [
+   0.11299999803304672,
+   0.06800000369548798,
+   0.14816999435424805
+  ],
+  "size": [
+   0.22599999606609344,
+   0.06800000369548798,
+   0.2963400036096573
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.115,
+   -0.0009999981522560153,
+   -0.15
+  ],
+  "n": [
+   23,
+   7,
+   30
+  ],
+  "cells": "TQAHAxAABwOBAQALAwwACwN9AA8DCQAFAwMABQN7AAUDBwAFAwcAAwMJAAQDeAAFAwkABQMFAAMDCwADA3gAAwMNAAMDBAADAw0AAwN2AAQDDQAEAwIAAwMPAAIDdgADAw8AAwMCAAMDDwADA3QAAwMRAAMDAQACAxEAAgN0AAMDEQAGAxEAAwNzAAMDEQAGAxEAAwNzAAMDEQAFAxMAAgNzAAIDEwAEAxMAAgNzAAIDEwAEAxMAAgNzAAIDEwAEAxMAAgNzAAMDEQAFAxMAAgNzAAMDEQAGAxEAAwNzAAMDEQAGAxEAAwNzAAMDEQADAwEAAgMRAAIDdQADAw8AAwMCAAMDDwADA3UABAMNAAQDAgADAw8AAwMxABMBBAATAQQAEwEEABMBBAATAQQAEwEEABMBBAATAQQAEwEEABMBBAABAREDAQEEAAEBAwMLAQMDAQEEABMBBAATAQQAEwEEABMBBAATAQQAAQERAwEBBAABAQQDCQEDAwIBBAATAQQAEwEEABMBBAATAQQAEwEEAAIBEAMBAQQAAgEGAwMBBgMCAQQAEwEEABMBBAATAQQAEwEEABMBBAADAQ8DAQEEAAQBCwMEAQQAEwEEABMBBAATAQQAEwEEABMBBAAFAQ0DAQEEAAYBBwMGAQQAEwEEABMBBAATAQQAEwEEABMBBAATAQQAEwEEABMBBAATAQQAEwEEABMBBAATAQQAEwEEABMBBAATAQQAEwEEABMBBAATAQQAEwEEABMBBAATAQQAEwEEABMBAgA=",
+  "count": 1466,
+  "hull": [
+   [
+    -0.33035,
+    0,
+    0.94386,
+    0.16463
+   ],
+   [
+    0,
+    1,
+    0,
+    0.068
+   ],
+   [
+    0,
+    0.36244,
+    0.93201,
+    0.15948
+   ],
+   [
+    0.33035,
+    0,
+    0.94386,
+    0.16463
+   ],
+   [
+    0,
+    0,
+    1,
+    0.14817
+   ],
+   [
+    0,
+    -0.36244,
+    0.93201,
+    0.13483
+   ],
+   [
+    -0.98173,
+    0,
+    0.1903,
+    0.11098
+   ],
+   [
+    0,
+    0.99315,
+    -0.11684,
+    0.05939
+   ],
+   [
+    0,
+    -0.99082,
+    -0.13516,
+    -0.00942
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.77117,
+    -0.63663,
+    0,
+    0.06555
+   ],
+   [
+    -0.72238,
+    0.6915,
+    0,
+    0.10842
+   ],
+   [
+    -0.10922,
+    0.55966,
+    -0.82149,
+    0.14187
+   ],
+   [
+    -0.01639,
+    0.99224,
+    -0.12326,
+    0.06028
+   ],
+   [
+    0.05542,
+    0.9894,
+    -0.13422,
+    0.06264
+   ],
+   [
+    0.10922,
+    0.55966,
+    -0.82149,
+    0.14187
+   ],
+   [
+    0.01639,
+    0.99224,
+    -0.12326,
+    0.06028
+   ],
+   [
+    0.98173,
+    0,
+    0.1903,
+    0.11098
+   ],
+   [
+    0.93867,
+    -0.33297,
+    0.08963,
+    0.09275
+   ],
+   [
+    0.92514,
+    0.36919,
+    0.08834,
+    0.11652
+   ],
+   [
+    -0.92514,
+    0.36919,
+    0.08834,
+    0.11652
+   ],
+   [
+    -0.86487,
+    0.49933,
+    0.05165,
+    0.11494
+   ],
+   [
+    -0.86308,
+    0.4983,
+    -0.08241,
+    0.11669
+   ],
+   [
+    -0.86308,
+    -0.4983,
+    -0.08241,
+    0.08081
+   ],
+   [
+    -0.86536,
+    -0.49962,
+    0.03915,
+    0.07922
+   ],
+   [
+    -0.93867,
+    -0.33297,
+    0.08963,
+    0.09275
+   ],
+   [
+    0.61486,
+    0.78645,
+    -0.05871,
+    0.10165
+   ],
+   [
+    0.72238,
+    0.6915,
+    0,
+    0.10842
+   ],
+   [
+    0.86487,
+    0.49933,
+    0.05165,
+    0.11494
+   ],
+   [
+    0.67027,
+    -0.73936,
+    -0.064,
+    0.05251
+   ],
+   [
+    0.86536,
+    -0.49962,
+    0.03915,
+    0.07922
+   ],
+   [
+    0.77117,
+    -0.63663,
+    0,
+    0.06555
+   ],
+   [
+    0.86308,
+    -0.4983,
+    -0.08241,
+    0.08081
+   ],
+   [
+    0.86308,
+    0.4983,
+    -0.08241,
+    0.11669
+   ],
+   [
+    0.31809,
+    0.55255,
+    -0.77039,
+    0.13946
+   ],
+   [
+    0.20065,
+    -0.96479,
+    -0.17004,
+    0.00521
+   ],
+   [
+    -0.06403,
+    -0.98583,
+    -0.15507,
+    -0.00536
+   ],
+   [
+    -0.31809,
+    -0.55255,
+    -0.77039,
+    0.09968
+   ],
+   [
+    -0.10922,
+    -0.55966,
+    -0.82149,
+    0.10157
+   ],
+   [
+    -0.01895,
+    -0.98961,
+    -0.14255,
+    -0.00832
+   ],
+   [
+    -0.50114,
+    -0.5404,
+    -0.67589,
+    0.09634
+   ],
+   [
+    -0.67027,
+    -0.73936,
+    -0.064,
+    0.05251
+   ],
+   [
+    -0.12235,
+    -0.97867,
+    -0.16501,
+    -0.0011
+   ],
+   [
+    -0.20065,
+    -0.96479,
+    -0.17004,
+    0.00521
+   ],
+   [
+    -0.64868,
+    -0.52632,
+    -0.54973,
+    0.09222
+   ],
+   [
+    -0.64868,
+    0.52632,
+    -0.54973,
+    0.13011
+   ],
+   [
+    -0.61486,
+    0.78645,
+    -0.05871,
+    0.10165
+   ],
+   [
+    -0.31809,
+    0.55255,
+    -0.77039,
+    0.13946
+   ],
+   [
+    -0.50114,
+    0.5404,
+    -0.67589,
+    0.13525
+   ],
+   [
+    -0.05542,
+    0.9894,
+    -0.13422,
+    0.06264
+   ],
+   [
+    0.17459,
+    0.97346,
+    -0.14796,
+    0.07073
+   ],
+   [
+    0.10609,
+    0.98401,
+    -0.14308,
+    0.06596
+   ],
+   [
+    0.82835,
+    0.50349,
+    -0.24564,
+    0.12031
+   ],
+   [
+    0.75752,
+    0.51328,
+    -0.40337,
+    0.12492
+   ],
+   [
+    0.27136,
+    0.95157,
+    -0.1445,
+    0.07771
+   ],
+   [
+    0.41284,
+    0.90254,
+    -0.12242,
+    0.08793
+   ],
+   [
+    0.10922,
+    -0.55966,
+    -0.82149,
+    0.10157
+   ],
+   [
+    0.01895,
+    -0.98961,
+    -0.14255,
+    -0.00832
+   ],
+   [
+    0.30965,
+    -0.93644,
+    -0.16489,
+    0.01483
+   ],
+   [
+    0.75752,
+    -0.51328,
+    -0.40337,
+    0.08796
+   ],
+   [
+    0.82835,
+    -0.50349,
+    -0.24564,
+    0.08406
+   ],
+   [
+    0.46411,
+    -0.87502,
+    -0.13763,
+    0.02986
+   ],
+   [
+    -0.30965,
+    -0.93644,
+    -0.16489,
+    0.01483
+   ],
+   [
+    -0.46411,
+    -0.87502,
+    -0.13763,
+    0.02986
+   ],
+   [
+    -0.82835,
+    -0.50349,
+    -0.24564,
+    0.08406
+   ],
+   [
+    -0.82835,
+    0.50349,
+    -0.24564,
+    0.12031
+   ],
+   [
+    -0.41284,
+    0.90254,
+    -0.12242,
+    0.08793
+   ],
+   [
+    -0.27136,
+    0.95157,
+    -0.1445,
+    0.07771
+   ],
+   [
+    -0.17459,
+    0.97346,
+    -0.14796,
+    0.07073
+   ],
+   [
+    -0.10609,
+    0.98401,
+    -0.14308,
+    0.06596
+   ],
+   [
+    0.64868,
+    0.52632,
+    -0.54973,
+    0.13011
+   ],
+   [
+    0.64868,
+    -0.52632,
+    -0.54973,
+    0.09222
+   ],
+   [
+    0.50114,
+    0.5404,
+    -0.67589,
+    0.13525
+   ],
+   [
+    0.50114,
+    -0.5404,
+    -0.67589,
+    0.09634
+   ],
+   [
+    0.12235,
+    -0.97867,
+    -0.16501,
+    -0.0011
+   ],
+   [
+    0.06403,
+    -0.98583,
+    -0.15507,
+    -0.00536
+   ],
+   [
+    0.31809,
+    -0.55255,
+    -0.77039,
+    0.09968
+   ],
+   [
+    -0.75752,
+    -0.51328,
+    -0.40337,
+    0.08796
+   ],
+   [
+    -0.75752,
+    0.51328,
+    -0.40337,
+    0.12492
+   ]
+  ],
+  "tris": 360
+ },
+ "thumb": null,
+ "category": "From the code: vehicles",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Goggles",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Goggles 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Goggles 3",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-goggles",
+   "name": "Goggles",
+   "shape": "box",
+   "center": [
+    0,
+    0.024,
+    0.015
+   ],
+   "size": [
+    0.226,
+    0.068,
+    0.296
+   ],
+   "multiplier": 1,
+   "hp": 10,
+   "effect": "none",
+   "linkedPart": "Goggles"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 144,
+    "vertices": 132,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 42,
+    "vertices": 51,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-goggles",
+   "name": "Goggles",
+   "regions": [
+    0,
+    1,
+    2
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T17:46:49.168Z"
+}

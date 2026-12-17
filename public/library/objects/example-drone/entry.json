@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 17816
+   "size": 22868
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 10940
+   "size": 14616
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 5372
+   "size": 7260
   }
  ],
  "main": "object.glb",
@@ -45,12 +45,24 @@
  },
  "parts": [
   {
-   "name": "object / Body",
+   "name": "object / Light",
    "color": "#2beb58",
    "material": "plastic",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#30ff60",
+    "draw": {
+     "color": "#30ff60",
+     "rough": 0.4,
+     "metal": 0,
+     "emissive": "#30ff60",
+     "emissiveIntensity": 2
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -63,12 +75,22 @@
    }
   },
   {
-   "name": "object / Body 2",
+   "name": "object / Body",
    "color": "#3b3f3a",
    "material": "plastic",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "plasticMatte",
+    "kind": "plasticMatte",
+    "color": "#3b3f3a",
+    "draw": {
+     "color": "#3b3f3a",
+     "rough": 0.55,
+     "metal": 0.3
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -87,6 +109,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#111111",
+    "draw": {
+     "color": "#111111",
+     "opacity": 0.55,
+     "depthWrite": true,
+     "rough": 0.5
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -105,6 +138,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#111111",
+    "draw": {
+     "color": "#111111",
+     "opacity": 0.55,
+     "depthWrite": true,
+     "rough": 0.5
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -123,6 +167,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#111111",
+    "draw": {
+     "color": "#111111",
+     "opacity": 0.55,
+     "depthWrite": true,
+     "rough": 0.5
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -141,6 +196,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#111111",
+    "draw": {
+     "color": "#111111",
+     "opacity": 0.55,
+     "depthWrite": true,
+     "rough": 0.5
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -599,7 +665,7 @@
   "model": "creature",
   "parts": [
    {
-    "name": "Body",
+    "name": "Light",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -612,7 +678,7 @@
     }
    },
    {
-    "name": "Body 2",
+    "name": "Body",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -834,7 +900,7 @@
    {
     "file": "lod1.glb",
     "triangles": 130,
-    "vertices": 78,
+    "vertices": 154,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -847,7 +913,7 @@
    {
     "file": "lod2.glb",
     "triangles": 48,
-    "vertices": 37,
+    "vertices": 69,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -861,10 +927,28 @@
  },
  "pieces": [
   {
+   "id": "piece-light",
+   "name": "Light",
+   "regions": [
+    0
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
    "id": "piece-body",
    "name": "Body",
    "regions": [
-    0,
     1
    ],
    "material": "plastic",
@@ -957,5 +1041,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.327Z"
+ "savedAt": "2026-12-17T17:46:49.337Z"
 }
