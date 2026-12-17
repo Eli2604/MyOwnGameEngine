@@ -1,10 +1,12 @@
 /**
  * More code-built objects as library files (FEAT-177): what the world draws with its own builders (render/*:
- * the creatures' figures, the detailed helicopter and jet, the train, the shaped cars, the village's houses and
+ * the creatures' figures, the detailed helicopter, the train, the shaped cars, the village's houses and
  * props, the docks' boat and sheers, the dolphin and the whale) baked as they are built, not rewritten: the
  * builder's Object3D (or its villageKit Parts) read into a design mesh (objects/design.js' form), a region
  * per part and colour, a piece per part, its moving groups as pivots, hit zones round its biggest pieces.
- * objects/codeObjects.js adds these recipes to CODE_OBJECT_EXAMPLES; scripts/codeObjects.mjs writes them.
+ * objects/codeObjects.js adds these recipes to CODE_OBJECT_EXAMPLES; scripts/codeObjects.mjs writes them. (FEAT-200: an
+ * object whose builder is gone is its file, objects/fileObjects.js: the jet, the rocket truck, the tank.)
+ * o.looks keeps each region's look (its render/materials.js kind and options), o.frame 'own' the builder's frame.
  *
  * Node or a browser (the builders lazily imported, each only when its object is made).
  */

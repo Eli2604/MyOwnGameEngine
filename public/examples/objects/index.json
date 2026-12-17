@@ -781,15 +781,6 @@
    "bytes": 27836
   },
   {
-   "id": "helicopter",
-   "title": "Helicopter",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/helicopter.svg",
-   "file": "objects/helicopter.object.json",
-   "summary": "The helicopter in code (models/helicopter.js) baked as an object: fuselage, glass, tail, skids, and main and tail rotors on pivots that turn.",
-   "bytes": 15125
-  },
-  {
    "id": "rowing-boat",
    "title": "Rowing boat",
    "category": "From the code: vehicles",
@@ -824,15 +815,6 @@
    "file": "objects/canoe.object.json",
    "summary": "A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.",
    "bytes": 17904
-  },
-  {
-   "id": "catapult",
-   "title": "Catapult",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/catapult.svg",
-   "file": "objects/catapult.object.json",
-   "summary": "The catapult in code (models/catapult.js) baked as an object: timber frame, wheels, throwing arm, bucket and rope; wheels and arm on pivots, with hit zones.",
-   "bytes": 15816
   },
   {
    "id": "horse",
@@ -2480,6 +2462,24 @@
    "file": "objects/main-battle-tank.object.json",
    "summary": "The main battle tank the world drives, its file its source (FEAT-200): drawn by rig/tankMesh.js and moved by its rig file (public/examples/rigs/tank.rig.json; its hatches parts.rig.json, its crew…",
    "bytes": 71342
+  },
+  {
+   "id": "helicopter",
+   "title": "Helicopter",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/helicopter.svg",
+   "file": "objects/helicopter.object.json",
+   "summary": "A plain helicopter, its file its source (FEAT-200): fuselage, glass, tail, skids, its main and tail rotors on pivots, and hit zones.",
+   "bytes": 15981
+  },
+  {
+   "id": "catapult",
+   "title": "Catapult",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/catapult.svg",
+   "file": "objects/catapult.object.json",
+   "summary": "The catapult, its file its source (FEAT-200): frame, its wheels and its throwing arm (bucket and rope) on their pivots, and hit zones.",
+   "bytes": 16655
   },
   {
    "id": "fighter-jet",
