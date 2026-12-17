@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Helicopter",
- "description": "The helicopter in code (models/helicopter.js) baked as an object: fuselage, glass, tail, skids, and main and tail rotors on pivots that turn.",
+ "description": "A plain helicopter, its file its source (FEAT-200): fuselage, glass, tail, skids, its main and tail rotors on pivots, and hit zones.",
  "objects": [
   {
    "id": "example-helicopter",
@@ -22,6 +22,18 @@
      "type": "model/gltf-binary",
      "size": 33400,
      "url": "library/objects/example-helicopter/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 20492,
+     "url": "library/objects/example-helicopter/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 7808,
+     "url": "library/objects/example-helicopter/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -466,7 +478,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "helicopter",
@@ -754,6 +766,40 @@
      "linkedPart": "Tail"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 272,
+      "vertices": 165,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 80,
+      "vertices": 67,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-fuselage",

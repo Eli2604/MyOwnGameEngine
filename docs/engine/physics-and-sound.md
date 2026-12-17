@@ -2028,6 +2028,13 @@ code did in the same scenes (a charge through a garden wall and one stopped by c
 slams, 18 strikes and kicks: what broke, the cracks, the dragon's hurt, the men's injuries with their kN) and the
 test compares.
 
+**The vehicles' rams** are on it too (sim/vehicleForces.js, PLAN3 GX): vehicle.rig.json's `bumper` contact and
+`ram` clip for a car driving into a wall (sim/cars.js `rammed`); tank.rig.json's `hull` and `ram`, and its `glacis`
+and `crush` clip, its tracks' 450 kN push through what gives (sim/tankCrush.js). Each gives the share of its energy
+into the structure and the face it presses with, landed as one `ramStructure` with the vehicles' own voxels skipped.
+test/fixtures/vehicleForcesGolden.json (recorded by test/vehicleForcesGolden.mjs) holds what the hand-coded rams did in
+four scenes; test/vehicleForces.test.js compares.
+
 **The terminal's hoists** (PLAN3 GZ): cranes.rig.json's `stsCrane` has the clips `hoistEmpty` (2.2 m/s) and
 `hoistLoaded` (1.2 m/s), the `straddleCarrier` `hoist` (0.45 m/s): a motor track on the hoist joint each (its drum's
 arm 0.5 m, keyed rad/s, maxTorque 368 kN·m: 65 t under the spreader; 221 kN·m: 40 t), the spreader's mass the machine's

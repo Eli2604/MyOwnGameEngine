@@ -844,33 +844,6 @@
    "bytes": 27836
   },
   {
-   "id": "main-battle-tank",
-   "title": "Main battle tank",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/main-battle-tank.svg",
-   "file": "objects/main-battle-tank.object.json",
-   "summary": "The tank in code (models/tank.js) baked as an object: armoured hull and tracks, its turret and gun on pivots, and hit zones for the hull, tracks, turret and gun.",
-   "bytes": 14366
-  },
-  {
-   "id": "helicopter",
-   "title": "Helicopter",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/helicopter.svg",
-   "file": "objects/helicopter.object.json",
-   "summary": "The helicopter in code (models/helicopter.js) baked as an object: fuselage, glass, tail, skids, and main and tail rotors on pivots that turn.",
-   "bytes": 15125
-  },
-  {
-   "id": "fighter-jet",
-   "title": "Fighter jet",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/fighter-jet.svg",
-   "file": "objects/fighter-jet.object.json",
-   "summary": "The fighter jet in code (models/jetFlight.js) baked as an object: fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones.",
-   "bytes": 22250
-  },
-  {
    "id": "rowing-boat",
    "title": "Rowing boat",
    "category": "From the code: vehicles",
@@ -905,15 +878,6 @@
    "file": "objects/canoe.object.json",
    "summary": "A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.",
    "bytes": 17904
-  },
-  {
-   "id": "catapult",
-   "title": "Catapult",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/catapult.svg",
-   "file": "objects/catapult.object.json",
-   "summary": "The catapult in code (models/catapult.js) baked as an object: timber frame, wheels, throwing arm, bucket and rope; wheels and arm on pivots, with hit zones.",
-   "bytes": 15816
   },
   {
    "id": "horse",
@@ -1508,15 +1472,6 @@
    "file": "objects/helicopter-detailed.object.json",
    "summary": "The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.",
    "bytes": 38214
-  },
-  {
-   "id": "fighter-jet-detailed",
-   "title": "Fighter jet (detailed)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/fighter-jet-detailed.svg",
-   "file": "objects/fighter-jet-detailed.object.json",
-   "summary": "The fighter jet the world flies (render/jetMesh.js buildJetMesh) baked as an object: fuselage, canopy, wings, tail, fins, engine, gear and its rockets as pieces.",
-   "bytes": 27199
   },
   {
    "id": "train-car",
@@ -2302,15 +2257,6 @@
    "bytes": 35990
   },
   {
-   "id": "rocket-launcher-truck",
-   "title": "Rocket launcher truck",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/rocket-launcher-truck.svg",
-   "file": "objects/rocket-launcher-truck.object.json",
-   "summary": "The rocket launcher truck (rig/rocketTruckMesh.js) baked as an object: its turntable and the pod’s cradle on pivots, six wheels on theirs.",
-   "bytes": 32431
-  },
-  {
    "id": "submarine",
    "title": "Submarine",
    "category": "From the code: vehicles",
@@ -2516,6 +2462,60 @@
    "file": "objects/shipping-container-20-ft.object.json",
    "summary": "A 20 ft box of the container terminal (models/port.js containerBlock, one box) baked as an object.",
    "bytes": 3269
+  },
+  {
+   "id": "fighter-jet-detailed",
+   "title": "Fighter jet (detailed)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/fighter-jet-detailed.svg",
+   "file": "objects/fighter-jet-detailed.object.json",
+   "summary": "The fighter jet the world flies, its file its source (FEAT-200): drawn by render/jetMesh.js and moved by its rig file (public/examples/rigs/jet.rig.json). Fuselage, canopy on its hinge, wings with…",
+   "bytes": 55360
+  },
+  {
+   "id": "rocket-launcher-truck",
+   "title": "Rocket launcher truck",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/rocket-launcher-truck.svg",
+   "file": "objects/rocket-launcher-truck.object.json",
+   "summary": "The rocket launcher truck the world drives, its file its source (FEAT-200): drawn by rig/rocketTruckMesh.js and moved by its rig file (public/examples/rigs/rocket-truck.rig.json). Truck, the…",
+   "bytes": 43253
+  },
+  {
+   "id": "main-battle-tank",
+   "title": "Main battle tank",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/main-battle-tank.svg",
+   "file": "objects/main-battle-tank.object.json",
+   "summary": "The main battle tank the world drives, its file its source (FEAT-200): drawn by rig/tankMesh.js and moved by its rig file (public/examples/rigs/tank.rig.json; its hatches parts.rig.json, its crew…",
+   "bytes": 71342
+  },
+  {
+   "id": "helicopter",
+   "title": "Helicopter",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/helicopter.svg",
+   "file": "objects/helicopter.object.json",
+   "summary": "A plain helicopter, its file its source (FEAT-200): fuselage, glass, tail, skids, its main and tail rotors on pivots, and hit zones.",
+   "bytes": 15981
+  },
+  {
+   "id": "catapult",
+   "title": "Catapult",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/catapult.svg",
+   "file": "objects/catapult.object.json",
+   "summary": "The catapult, its file its source (FEAT-200): frame, its wheels and its throwing arm (bucket and rope) on their pivots, and hit zones.",
+   "bytes": 16655
+  },
+  {
+   "id": "fighter-jet",
+   "title": "Fighter jet",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/fighter-jet.svg",
+   "file": "objects/fighter-jet.object.json",
+   "summary": "A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it…",
+   "bytes": 23164
   },
   {
    "id": "wooden-chair-scan",

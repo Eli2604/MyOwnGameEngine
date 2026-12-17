@@ -196,15 +196,8 @@ export class PartsRig {
     if (node === 'car' && (name === 'doorFL' || name === 'doorFR')) o = m.doors?.[name === 'doorFL' ? 0 : 1];
     else if (node === 'suv') o = m.parts?.[name];
     else if (node === 'heli') o = m.doors?.[name];
-    else if (node === 'jet' && m.canopy) {
-      // the canopy on a hinge at its back edge
-      const c = m.canopy, piv = new THREE.Group();
-      piv.position.set(c.position.x - 1.1, c.position.y, c.position.z);
-      c.parent.add(piv);
-      c.position.set(1.1, 0, 0);
-      piv.add(c);
-      o = piv;
-    }
+    // (the jet's canopy on its hinge at its back edge: a pivot of its 📦 object's file, FEAT-200)
+    else if (node === 'jet') o = m.model?.nodes.get(name) ?? null;
     if (o) {
       base = { pos: o.position.clone(), rot: o.rotation.clone() };
       return { o, base, P, own: true };
