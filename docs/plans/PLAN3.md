@@ -9908,6 +9908,9 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   rotors turn and its blades hide at every distance: 15398 triangles in 41 regions near (the builder's 15630 in
   101 meshes, its discs and guns among them), 6045 and 1811 farther. Its builder (the loft, the panels' texture, the parts' shapes, 846 → 354
   lines) and its bake recipe deleted; the quality tier no longer rebuilds it (its detail is its levels).
+  heliBattle (four helicopters over the carrier, its jets), before and after back to back on a shared machine: frame
+  116.5 → 101.5 ms, CPU 104.3 → 103.3 ms, GPU 35.0 → 36.2 ms, draw calls (most) 1331 → 1067, geometries 1070 → 278,
+  load 40.1 → 54.9 s (the machine busy with other agents' browsers: a second pair could not run); no page or shader errors.
 - **The car and the station objects** (example-car, example-station): their crude builders in codeObjects.js deleted,
   their files the source (objects/fileObjects.js); the car's wheel pivots fixed in its file (each turns its rim and
   tyre: they named a `Wheels` piece it has not, objects/fileCheck.js' warning). The tests that built them
