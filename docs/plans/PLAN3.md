@@ -10064,6 +10064,22 @@ checks the files. Started with the kraken.
   ropes-work/shots); the whale's fluke tip catches a little more sheen (the baked file's normals: 165 of its fins'
   714 points turn more than 18° from the lofted ones, at their welded edges and tips).
 
+- **The torpedo from its file.** The world's torpedo (render/submarine.js `torpedoGeometry`: the lathe of its body,
+  the warhead's ogive, the tail cone, two crossed fins) baked once into example-torpedo (regions Body and Fins, its
+  hit zones and buoyancy kept), replacing the separate code design that had been the library's (codeObjects.js
+  `torpedo`, a warhead, motor and propeller of blocks the world never drew): the library has one torpedo, the one
+  the submarines fire and rack. Both builders deleted; it is listed in objects/fileObjects.js FILE_OBJECT_RECIPES
+  (its file the source). `torpedoLook` reads it once (centred, faceted as it always was: each triangle its own
+  normal) for the running and the racked torpedoes (instanced, the same grey steel, no new material; drawn empty
+  till it is in, the scene waiting on it). Checked against the deleted code: its 472 triangles the same, each one's
+  normal the same.
+- **The frigate's golden, before she moves.** test/frigateDrawingGolden.mjs recorded from the old code (two runs, the
+  same bytes): GN's sea battle on the seeded stream, every 100 steps each frigate's place, roll and damage (her holes
+  and where, marks, water, each sail's tear, each mast's hits), and her drawing's state (shot holes and stove-in
+  planks placed on her planking facing out, a sail torn, shot away and mended, a mast lost, draw calls and triangles
+  per level). test/frigateDrawingGolden.test.js compares the battle exactly and the drawing by what it does (holes
+  within 0.12 m, no more draw calls, no more than a tenth more triangles).
+
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
 degenerate pole triangles), its update 0.8 → 1.1 ms (noise: the code that runs a frame is the same); the kraken
@@ -10083,5 +10099,5 @@ kept docks).
 frigateDamage.js, models/frigate.js, objects/shipObject.js: their hull over voxels that char, the sails on the
 cloth, the breaches of GN; the file's pieces to give the part physics), the row boat, canoe, motor boat, sailing
 dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
-submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the torpedo, the ship gun, bower
-anchor and capstan, the shipyard and docks.
+submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the ship gun, bower anchor and
+capstan (built inside render/frigate.js: with the frigate), the shipyard and docks.

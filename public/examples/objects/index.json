@@ -1017,15 +1017,6 @@
    "bytes": 12785
   },
   {
-   "id": "torpedo",
-   "title": "Torpedo",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/torpedo.svg",
-   "file": "objects/torpedo.object.json",
-   "summary": "A torpedo as an object: warhead, body, fins, motor and propeller as pieces, its propeller on a pivot that turns; it floats (buoyancy 1). Warhead, body and motor hit zones.",
-   "bytes": 16387
-  },
-  {
    "id": "couch",
    "title": "Couch",
    "category": "From the code: buildings and props",
@@ -2275,6 +2266,15 @@
    "file": "objects/fighter-jet.object.json",
    "summary": "A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it…",
    "bytes": 23164
+  },
+  {
+   "id": "torpedo",
+   "title": "Torpedo",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/torpedo.svg",
+   "file": "objects/torpedo.object.json",
+   "summary": "The torpedo the submarines fire and rack, its file its source (FEAT-200): drawn by render/submarine.js (faceted, instanced, every torpedo running or racked). Its body (the warhead’s ogive, the tail…",
+   "bytes": 18115
   },
   {
    "id": "wooden-chair-scan",

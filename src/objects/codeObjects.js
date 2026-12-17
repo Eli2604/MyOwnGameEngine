@@ -840,46 +840,8 @@ function trafficSignal() {
 
 /* ------------------------------------------------------------------ the named places and kit, as objects */
 
-/** The torpedo (models/navalLauncher.js in the sim, WEAPONS) as an object: warhead, body, fins and propeller, the prop on a pivot. */
-function torpedo() {
-  const M = new MeshBuild();
-  const war = M.region('Warhead', '#8a8d92', 'steel', { phys: { role: 'armour', hit: 'normal' } });
-  const body = M.region('Body', '#5a5d62', 'steel', { phys: { role: 'body', hit: 'normal' } });
-  const fins = M.region('Fins', '#3a3d40', 'steel', { phys: { role: 'metal part', hit: 'weak' } });
-  const prop = M.region('Propeller', '#c9a24a', 'brass', { phys: { role: 'metal part', hit: 'weak' } });
-  const motor = M.region('Motor', '#2b2d2f', 'steel', { phys: { role: 'engine', hit: 'normal' } });
-  ell(M, war, [1.1, 0.53, 0.53], [2.2, 0.35, 0]);
-  M.geometry(bar([-1.9, 0.35, 0], [1.9, 0.35, 0], 0.27, 0.27, 12), body);
-  for (const s of [1, -1]) {
-    M.geometry(block([0.55, 0.5, 0.05], [-2.05, 0.35 + s * 0.3, 0]), fins);
-    M.geometry(block([0.55, 0.05, 0.5], [-2.05, 0.35, s * 0.3]), fins);
-  }
-  M.geometry(bar([-2.1, 0.35, 0], [-2.45, 0.35, 0], 0.16, 0.12, 10), motor);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * TAU;
-    M.geometry(block([0.05, 0.42, 0.16], [-2.55, 0.35 + Math.cos(a) * 0.18, Math.sin(a) * 0.18]), prop);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'torpedo', height: 0.9, length: 5.4, width: 0.9, body: [0, 0.35, 0], pivots: [
-      { name: 'propeller', label: 'Propeller', role: 'other', at: [-2.55, 0.35, 0], axis: [1, 0, 0], min: 0, max: TAU, parts: ['Propeller'] },
-    ] }, d),
-    pieces: piecesOf(m, [
-      ['Warhead', ['Warhead'], 'steel', { role: 'armour', hit: 'normal' }, ['weapon', 'explosive']],
-      ['Body', ['Body'], 'steel', { role: 'body', hit: 'normal' }],
-      ['Fins', ['Fins'], 'steel', { role: 'metal part', hit: 'weak' }, ['gear']],
-      ['Motor', ['Motor'], 'steel', { role: 'engine', hit: 'normal' }, ['gear']],
-      ['Propeller', ['Propeller'], 'brass', { role: 'metal part', hit: 'weak' }, ['gear']],
-    ]),
-    hitZones: [
-      { id: 'zone-warhead', name: 'Warhead', shape: 'sphere', center: [2.2, 0.35, 0], size: [1.1, 0.6, 0.6], multiplier: 2.0, hp: 60, effect: 'fire', linkedPart: 'Warhead' },
-      { id: 'zone-body', name: 'Body', shape: 'box', center: [0, 0.35, 0], size: [4.4, 0.6, 0.6], multiplier: 1.2, hp: 140, effect: 'break', linkedPart: 'Body' },
-      { id: 'zone-motor', name: 'Motor', shape: 'sphere', center: [-2.3, 0.35, 0], size: [0.7, 0.5, 0.5], multiplier: 1.5, hp: 80, effect: 'slow', linkedPart: 'Motor' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0 },
-  };
-}
+// (the torpedo: its file the source, FEAT-200: objects/fileObjects.js FILE_OBJECT_RECIPES, drawn by render/submarine.js)
+
 
 /** The couch (models/couch.js) as an object: wooden frame and legs, foam base, back and arms, cushions and a plaid, all pieces. */
 function couch() {
@@ -1156,7 +1118,6 @@ const recipes = [
 /** The shipyard, terminal, couch, torpedo, cenote and climbing gym: named things the engine builds,
  * baked as objects with pieces, pivots and hit zones, so they are files, not scripts, in the editor. */
 recipes.push(
-  { id: 'example-torpedo', name: 'Torpedo', tags: ['torpedo', 'weapon', 'sea', 'rigged'], category: V, kind: 'vehicle', kg: 1600, notes: 'A torpedo as an object: warhead, body, fins, motor and propeller as pieces, its propeller on a pivot that turns; it floats (buoyancy 1). Warhead, body and motor hit zones.', build: torpedo },
   { id: 'example-couch', name: 'Couch', tags: ['couch', 'sofa', 'furniture', 'prop'], category: B, kind: 'thing', kg: 45, notes: 'The couch of models/couch.js baked as an object: wooden frame and legs, foam upholstery (soft, burns), seat and back cushions, and a wool plaid over one arm; each a piece.', build: couch },
   { id: 'example-shipyard', name: 'Shipyard', tags: ['shipyard', 'docks', 'port', 'crane', 'rigged'], category: B, kind: 'building', kg: 180000, notes: 'The shipyard of models/docks.js and models/port.js baked as an object: quay and water, twin slipways, a timber shed, a crane whose jib slews on a pivot, stacked timber and barrels; quay, slipway, shed, crane, cable, timber and barrels as pieces.', build: shipyard },
   { id: 'example-terminal', name: 'Terminal', tags: ['terminal', 'building', 'airport', 'port', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'A terminal hall baked as an object: the glazed hall and its roof, a control tower with its cab, desks, lit screens and a front door on a hinge pivot; hall, glazing, roof, tower, desks, screens and door as pieces.', build: terminal },
