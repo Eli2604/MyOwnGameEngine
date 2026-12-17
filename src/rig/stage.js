@@ -676,6 +676,10 @@ export function mountRig(root, opts = {}) {
           ownPane: (sec) => ownPaneFor(sec),
           // (an attach point moved in Skeleton & IK: what the figures wear there moves with it, FEAT-198)
           onAttach: (T) => useAttachPoints(T),
+          // (PLAN3 HH, R3: the Layout section's frames, points, boxes, spaces and placed parts drawn over the model, moved by the gizmo)
+          onLayout: (L, ctx, P) => showLayoutGizmos(L, ctx, P),
+          onLayoutMode: (m) => globalThis.__rigLayoutGizmos?.mode(m),
+          onLayoutPick: (ref) => globalThis.__rigLayoutGizmos?.select(ref),
           // (an act of the item's rig file played on the stage: the dragon's, the phoenix's, the helicopter's)
           onAct: (id) => {
             const R = [dragonRig, phoenixRig, heliRig].find((r) => r?.active);
@@ -686,6 +690,8 @@ export function mountRig(root, opts = {}) {
         });
         benchKey = null;
         if (qs.get('rigDebug')) globalThis.__rigBench = () => bench;
+        // (?wb=<section>&wbItem=<item>: the workbench opened at a section, e.g. the train's layout: wb=layout&wbItem=vehicles/rail/train-car)
+        if (qs.get('wb')) globalThis.__rigWorkbenchPanel.show(qs.get('wb'), qs.get('wbItem') ?? null);
       }).catch((e) => console.warn('rig: the workbench pane not made', e));
     }
     // the multi-frame overlay pane: several moments of a piece clip in one picture (rig/overlayPanel.js)
@@ -740,6 +746,42 @@ export function mountRig(root, opts = {}) {
   const controls = stageOrbit(camera, renderer.domElement, { min: 1, max: 300 });
   camera.position.set(4.4, 2.5, 6.6);
   controls.target.set(-0.7, 0.95, 0.3);
+  /**
+   * The workbench's Layout drawn over the model (PLAN3 HH, R3: rig/layoutGizmos.js): its parts as their library
+   * objects' models (read when first asked), a click picks one, the gizmo moves or turns it, Delete removes it.
+   */
+  function showLayoutGizmos(L, ctx, P) {
+    if (!L && !globalThis.__rigLayoutGizmos) return;
+    Promise.all([import('./layoutGizmos.js'), import('../render/objectFiles.js')]).then(([{ layoutGizmos }, OF]) => {
+      let G = globalThis.__rigLayoutGizmos;
+      if (!G) {
+        const panel = () => globalThis.__rigWorkbenchPanel;
+        G = globalThis.__rigLayoutGizmos = layoutGizmos({
+          scene, camera, dom: renderer.domElement, controls,
+          models: (id) => (OF.objectFileReady(id) ? OF.objectModel(id).group : null),
+          onMove: (ref, move) => panel()?.moveLayout(ref, move),
+          onDelete: (ref) => panel()?.removeLayoutRef(ref),
+          onSelect: (ref) => panel() && panel().layoutPicked !== ref && panel().pickLayout(ref),
+        });
+        // (a click, not a drag: what it hits picked; Delete removes the picked one)
+        let down = null;
+        renderer.domElement.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
+        renderer.domElement.addEventListener('pointerup', (e) => {
+          if (!G.group.visible || G.dragging || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+          const r = renderer.domElement.getBoundingClientRect();
+          G.pickAt([((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1]);
+        });
+        addEventListener('keydown', (e) => {
+          if (G.group.visible && G.picked && (e.key === 'Delete' || e.key === 'Backspace') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '')) G.deleteSelected();
+        });
+      }
+      if (!L) return G.hide();
+      G.show(L, ctx);
+      // (the parts' files not read yet: drawn again when they are)
+      const want = [...new Set((L.parts ?? []).map((p) => p.object ?? p.id).filter((id) => id && !OF.objectFileReady(id)))];
+      if (want.length) OF.loadObjectFiles(want).then(() => P?.section === 'layout' && P.open && G.show(P.layout(), P.layoutCtx())).catch(() => {});
+    }).catch((e) => console.warn('rig: the layout gizmos not made', e));
+  }
   {
     const c = document.createElement('canvas');
     c.width = c.height = 512;
@@ -3814,6 +3856,7 @@ export function mountRig(root, opts = {}) {
   listRigged();
   const offRigged = onRegistered(listRigged);
   objSel.onchange = () => {
+    wbPin = null;
     const v = objSel.value;
     if (v.startsWith('obj:')) {
       const T = rigTargetForEntry(getEntry(v.slice(4)));
@@ -3914,7 +3957,10 @@ export function mountRig(root, opts = {}) {
     for (const s of soldiers) if (s.fig) s.fig.detailRig = R;
   }
   /** The rig item on the stage: its zones' and its rig definition's id. */
+  // (?wbItem=<item>: the workbench kept on that item until another kind is picked)
+  var wbPin = qs.get('wb') ? qs.get('wbItem') : null;
   function benchItem() {
+    if (wbPin) return wbPin;
     const man = kind === 'human' || kind === 'squad';
     if (man && standInFor && standInAgent) {
       const S = standInAgent;

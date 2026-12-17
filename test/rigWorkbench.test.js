@@ -18,7 +18,7 @@ const memStorage = () => {
 };
 
 test('FEAT-170: one section order for every kind; a section says when it does not apply', () => {
-  assert.deepEqual(RIG_SECTION_IDS, ['animations', 'events', 'hitZones', 'view', 'hit', 'skeleton', 'physics', 'tuning']);
+  assert.deepEqual(RIG_SECTION_IDS, ['animations', 'events', 'hitZones', 'view', 'hit', 'skeleton', 'physics', 'tuning', 'layout']);
   for (const k of ['human', 'dog', 'animal', 'dragon', 'car', 'tank', 'jet', 'boat', 'ship', 'plant']) {
     for (const s of RIG_SECTION_IDS) assert.equal(typeof sectionApplies(s, k), 'boolean', `${s} ${k}`);
     assert.equal(sectionApplies('view', k), true);
