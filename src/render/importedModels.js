@@ -7,11 +7,44 @@
  * material's kind in its colour), as the Objects module draws them.
  */
 import { getEntry } from '../models/modelLibrary.js';
+import { objectVariant } from '../objects/libraryIds.js';
 import { placedModel } from '../models/meshTools.js';
 import { modelStore } from '../editor/modelStore.js';
 import { createAnimatedTexture, rectangle } from './animTextures.js';
 
 const cache = new Map();
+/** The objects whose figure has variants an old id may name (PLAN3 GY): their creature pick's kind (objects/creatures.js). */
+const VARIANT_PICKS = { 'creatures/animals/dog-shepherd': 'dog', 'creatures/animals/cat': 'sp' };
+/**
+ * A creature in one look as an object's mesh: its figure built in its variant (its coat its fur's: render/dogs.js,
+ * render/animals.js), standing, in the object's frame as objects/creatures.js creatureMesh makes it (centred on x
+ * and z, its feet at 0, its head towards +z).
+ */
+async function variantModel(pick) {
+  const THREE = await import('three');
+  const [kind, k] = pick.split(':');
+  let F;
+  if (kind === 'dog') {
+    const D = await import('./dogs.js');
+    await D.dogFigureReady();
+    F = D.buildDog(k, 1);
+    D.poseDog(F, { anim: 'stand', speed: 0 }, 0, 1 / 60);
+  } else {
+    const A = await import('./animals.js');
+    await A.animalFiguresReady([k]);
+    F = A.buildAnimal(k, undefined, 1);
+    A.poseAnimal(F, { species: k, anim: 'stand', speed: 0, p: [0, 0, 0], yaw: 0 }, 0, 1 / 60);
+  }
+  if (!F) throw new Error(`no figure for ${pick}`);
+  F.root.updateMatrixWorld(true);
+  const b = new THREE.Box3();
+  F.root.traverse((o) => o.isMesh && o.visible && b.union(new THREE.Box3().setFromObject(o)));
+  const g = new THREE.Group();
+  g.name = pick;
+  F.root.position.sub(new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2));
+  g.add(F.root);
+  return g;
+}
 // (an entry's animated textures, by entry and file: created once, played while the world runs)
 const ANIMS = new Map();
 
@@ -24,6 +57,15 @@ export function loadImportedModel(id, level = 0) {
   return (async () => {
     const e = getEntry(id) ?? (await S.get(id));
     if (!e) throw new Error(`model ${id} is not in the library`);
+    // (one look of a shared figure: an old breed's or species' id, FEAT-200: built from the figure in its variant)
+    const variant = objectVariant(id);
+    if (variant && VARIANT_PICKS[e.id]) {
+      const key = `${e.id}#${variant}:${e.rev ?? 0}:${JSON.stringify(e.transform)}`;
+      if (!cache.has(key)) cache.set(key, variantModel(`${VARIANT_PICKS[e.id]}:${variant}`).then((root) => placedModel(root, e)));
+      const p = cache.get(key);
+      p.catch(() => cache.delete(key));
+      return p;
+    }
     const lv = level > 0 ? e.lod?.levels?.[level - 1] : null;
     if (level > 0 && !lv) return loadImportedModel(id, 0);
     const file = lv?.file ?? null;

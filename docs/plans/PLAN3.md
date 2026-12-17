@@ -10421,13 +10421,16 @@ The user's rule for every conversion: no geometry stored once per variant or pos
 - **The dogs** (render/dogs.js `buildDog`): one figure (creatures/animals/dog-shepherd/figure.glb, 95.5 KB), a variant a breed: the
   shepherd, the Malinois, the husky (its tail curled: the carriage, not the shape) and the grey wolf are one shape, the
   Labrador's drop ear its one part of its own (21 geometries for all five). Drawn at its withers × its size; its coat
-  and fur its breed's look (models/dog.js BREEDS). creatures/animals/dog-husky, -malinois and -wolf deleted from the library (each
+  and fur its breed's look (models/dog.js BREEDS). The husky's, Malinois's and wolf's objects deleted from the library (each
   the shepherd's mesh at another scale, 3 969 vertices each); creatures/animals/dog-shepherd and -labrador kept (their shapes).
 - **The cats and the small furred ones** (render/animals.js `buildParted`, `PARTS_FIGURES`): creatures/animals/cat/figure.glb
   every cat's (the house cat; the tiger and the leopard one shape, their coats and sizes their own; the lion his mane:
   31 geometries, 134.5 KB), creatures/animals/squirrel (a red one's ear tufts its variant), -rabbit, -mouse; a variant a species
   and coat where the coat changes the shape or its plain parts' colours (a house cat's eyes), and one for a coat it has
-  not. creatures/animals/leopard deleted (the tiger's shape at 0.65 of its size).
+  not. The leopard's object deleted (the tiger's shape at 0.65 of its size). Their old ids (the husky's, the Malinois's, the wolf's and
+  the leopard's, flat and HC) name the figure and its variant now (layout.json: `creatures/animals/dog-shepherd#husky`,
+  `creatures/animals/cat#leopard`; objects/libraryIds.js `objectVariant`): an old save's placed husky opens as a husky
+  (render/importedModels.js: the object of a variant built from its figure, objects/creatures.js creatureMesh).
 - **Checked against the code it replaces**, before it was deleted: every breed at three sizes in five acts, every cat,
   squirrel, rabbit and mouse in each coat (and a coat it has not) at three sizes in nine acts: every part's every
   vertex where the old code put it within 6e-8 m, its material's colour, fur length, part, scale, density and pattern
