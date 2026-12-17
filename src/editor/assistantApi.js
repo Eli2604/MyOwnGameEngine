@@ -864,8 +864,36 @@ AssistantApi.prototype.plans = {
   async paintTerrain(a, T) {
     const { node, k } = this.terrainIn(T.scene, a.id);
     const r = a.radius ?? 3;
-    await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? 0.6, falloff: 0.6, surface: a.surface ?? 'grass' });
+    const done = await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? 0.6, falloff: 0.6, surface: a.surface ?? 'grass' });
+    if (done?.refused === 'land') throw new Error('A reef goes only under water: there is land there (paint it where the sea or a lake is; placeReef finds the water off the beach).');
     return { summary: `${a.tool} with a ${r} m brush over ${a.points.length} point${a.points.length > 1 ? 's' : ''} of terrain ${k}${a.tool === 'paint' ? ` (${a.surface ?? 'grass'})` : ''}`, ghost: { rings: a.points.map(([x, z]) => [x, z, r]) }, select: node };
+  },
+  /** A reef (PLAN3 HG): the Reef brush at a point, or off the beach (models/reef.js reefSpot), only under water. */
+  async placeReef(a, T) {
+    const { node, k } = this.terrainIn(T.scene, a.id);
+    const [{ terrainField }, { reefSpot }, { groundSampler, waterSampler }] = await Promise.all([import('../models/terrain.js'), import('../models/reef.js'), import('./terrainMode.js')]);
+    const p = resolveParams(MODELS.terrain, node.params);
+    const h = this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2;
+    const r = Math.max(2, Math.min(60, a.radius ?? 10));
+    const len = a.length ?? 2 * r;
+    let pts;
+    if (a.x != null && a.z != null) {
+      const [cx, cz] = this.toTerrain(node, a.x, a.z);
+      pts = [[cx, cz]];
+    } else {
+      // (off the beach: the shallows nearest the shore, a strip along it)
+      const F = terrainField(p, Math.max(h, 0.5));
+      const spot = reefSpot(F, groundSampler(F), waterSampler(F, p), { radius: r, depth: a.depth ?? 2.5 });
+      if (!spot) throw new Error('No water on this terrain to put a reef in: give it the sea (its sea parameter) or a lake first.');
+      const half = Math.max(0, len / 2 - r);
+      pts = half > 0 ? [[spot.x - spot.along[0] * half, spot.z - spot.along[1] * half], [spot.x + spot.along[0] * half, spot.z + spot.along[1] * half]] : [[spot.x, spot.z]];
+    }
+    const done = await this.strokeOn(node, { tool: 'reef', points: pts.map(([x, z]) => [r2(x), r2(z)]), radius: r, falloff: 0.6, depth: a.depth, crest: a.crest, life: a.life, seed: (Math.round(pts[0][0] * 7 + pts[0][1] * 13) % 997) + 1 });
+    if (done?.refused === 'land') throw new Error('A reef goes only under water: there is land there (no x, z: off the beach).');
+    // (the points back in the world, for the ghost)
+    const R = rotationMatrix(node.rotation ?? 0, 0, 0);
+    const world = pts.map(([x, z]) => [r2((node.x ?? 0) + R[0] * x + R[2] * z), r2((node.z ?? 0) + R[6] * x + R[8] * z)]);
+    return { summary: `A reef ${r} m across${pts.length > 1 ? `, ${r2(len)} m along the shore` : ''} on terrain ${k} at ${world[0].join(', ')}: ${done.size} cells under water${done.land ? ` (${done.land} on land left)` : ''}, its sea life with it`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0xff7a8a }, select: node };
   },
   async placeForest(a, T) {
     const kind = FORESTS.includes(a.forest) ? a.forest : 'broadleaf';
@@ -1040,12 +1068,16 @@ Object.assign(AssistantApi.prototype, {
   },
   /** A brush stroke into a terrain's brush layer (as the Terrain mode's stroke: models/terrainLayer.js). */
   async strokeOn(node, stroke) {
-    const [{ layerFor, applyStroke, encodeLayer, layerEmpty }, { terrainField }, { groundSampler }] = await Promise.all([import('../models/terrainLayer.js'), import('../models/terrain.js'), import('./terrainMode.js')]);
+    const [{ layerFor, applyStroke, encodeLayer, layerEmpty }, { terrainField }, { groundSampler, waterSampler }] = await Promise.all([import('../models/terrainLayer.js'), import('../models/terrain.js'), import('./terrainMode.js')]);
     const p = resolveParams(MODELS.terrain, node.params);
     const h = this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2;
     const D = layerFor(p);
-    applyStroke(D, stroke, groundSampler(terrainField(p, h)));
+    const F = terrainField(p, h);
+    const done = applyStroke(D, stroke, groundSampler(F), waterSampler(F, p));
+    // (a reef on land: refused, the layer as it was)
+    if (done?.refused) return done;
     node.params.layer = layerEmpty(D) ? null : encodeLayer(D);
+    return done;
   },
   async agentField(a, T, field) {
     const { normalizeAgent } = await import('../ai/agents.js');
