@@ -2024,7 +2024,14 @@ On it now: **the dragon's walls** (ai/dragonWalls.js reads public/examples/rigs/
 contact and the `charge` ram, the `belly` and the `slam`, the tail's six parts swung by the `sweep` motor, the kg
 behind a blow on a man) and **the close combat's strikes and kicks** (sim/closeCombat.js `landClose` lands each
 blow by its limb's contact in human.rig.json (the human figure's file, with his attach points): fist 3 kg, foot 8 kg, body 5 kg; the file's strike clips carry each
-move's moment and speed, checked against ai/martialArts.js). test/fixtures/rigForcesGolden.json holds what the old
+move's moment and speed, checked against ai/martialArts.js), and **the kraken's grip** (sim/kraken.js reads
+public/examples/rigs/kraken.rig.json, PLAN3 GW: the `sucker` contact's pull in the `grip`, `gripMast` and `drag` clips,
+each a spring of the track's `stiffness` and `damping` on the arm's stretch to the track's cap, landed on her hull's
+own integrator; the `bulk` contact's push in `crush` (rising over 5 s) and `dragLean`, her impulse at her near rail;
+the `squeeze` contact's strike in `crush`, ½ m v² into her hull through shipDamage.hullStruck with the contact's
+area for its hole, `every` s give or take its `jitter`; test/krakenForces.test.js against
+test/fixtures/krakenForcesGolden.json, recorded from the old numbers: the forces exactly, and the scenes step for step, each on a seeded stream
+(sim/rng.js `seedRandom(1)`: simRandom() is otherwise seeded from Math.random as its module loads)). test/fixtures/rigForcesGolden.json holds what the old
 code did in the same scenes (a charge through a garden wall and one stopped by concrete, a sweep with two men, three
 slams, 18 strikes and kicks: what broke, the cracks, the dragon's hurt, the men's injuries with their kN) and the
 test compares.

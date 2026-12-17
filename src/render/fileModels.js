@@ -98,7 +98,7 @@ export function fileModel(id) {
       let entry = JSON.parse(new TextDecoder().decode(await readBytes(id, 'entry.json')));
       let read = (n) => readBytes(id, n);
       // (edited in this page's 📦 Objects after the project's was saved: that one, as the user left it; as
-      // objects/seaFiles.js objectFiles does)
+      // the kraken's look reads it so too: render/kraken.js)
       if (!isNode)
         try {
           const { modelStore } = await import('../editor/modelStore.js');

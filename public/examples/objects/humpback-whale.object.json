@@ -3,7 +3,6 @@
  "version": 1,
  "kind": "object",
  "name": "Humpback whale",
- "description": "The humpback of render/cetaceans.js (whaleGeometry, humpbackPec) baked as an object, 14 m: its body and its two pectorals on pivots.",
  "objects": [
   {
    "id": "example-whale",
@@ -21,8 +20,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 238812,
+     "size": 239748,
      "url": "library/objects/example-whale/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 101156,
+     "url": "library/objects/example-whale/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 34752,
+     "url": "library/objects/example-whale/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -44,6 +55,42 @@
    "parts": [
     {
      "name": "object / Body",
+     "color": "#3c434a",
+     "material": "skin",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Dorsal fin",
+     "color": "#3c434a",
+     "material": "skin",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Fluke",
      "color": "#3c434a",
      "material": "skin",
      "tags": [
@@ -125,7 +172,7 @@
      18,
      58
     ],
-    "cells": "nwMAFAEOABQBrgQAFAEOABQBrwQAEgEQABIBswQADAEWAAwBmQQAAgEfAAQBHQAGAR4AAgH8AwACAR8ABAEeAAQBHwACAfwDAAIBHwAEAR4ABAEfAAIB/AMAAgEfAAQBHgAEAR8AAgH8AwACAR8ABAEeAAQBHwACAfsDAAQBHgAEAR4ABAEeAAQB+gMABAEeAAQBHgAEAR4ABAH6AwAEAR4ABAEeAAQBHgAEAR8AAgG4AwACAR8ABAEdAAYBHAAGAR0ABAEfAAIBuAMAAgEeAAYBHAAGARwABgEcAAYBHQAEAbYDAAQBHQAGARwABgEcAAYBHAAGAR0ABAG2AwAEAR0ABgEcAAYBHAAGARwABgEdAAQBtgMABAEdAAYBHAAGARwABgEcAAYBHAAGAR4AAgGUAwAGARwABgEbAAgBGgAIARsABgEcAAYBHQAEAfMCAAIBHgAGARsACAEaAAgBGgAIARoACAEbAAYBHQAEAfICAAQBHQAGARsACAEaAAgBGgAIARoACAEbAAYBHQAEAR8AAgHRAgAEAR0ABgEbAAgBGgAIARoACAEaAAgBGwAGARwABgEeAAIB0AIABgEbAAgBGgAIARoACAEaAAgBGgAIARoACAEbAAYBHgACAdACAAYBGwAIARoACAEZAAoBGAAKARkACAEaAAgBGwAGAR4AAgGwAgACAR4ABgEbAAgBGQAKARgACgEYAAoBGAAKARkACAEbAAYBHQAEAa4CAAQBHAAIARoACAEZAAoBGAAKARgACgEYAAoBGQAIARoACAEcAAQBrgIABAEcAAgBGQAKARgACgEYAAoBGAAKARgACgEYAAoBGQAIARwABAGtAgAGARsACAEZAAoBGAAKARgACgEYAAoBGAAKARgACgEZAAgBGwAGAawCAAYBGwAIARkACgEYAAoBGAAKARgACgEYAAoBGAAKARkACAEbAAYBrAIABgEbAAgBGQAKARgACgEXAAwBFgAMARcACgEYAAoBGQAIARsABgGsAgAGARsACAEZAAoBGAAKARcADAEWAAwBFwAKARgACgEZAAgBGwAGAYwCAAIBHQAIARkACgEYAAoBFwAMARYADAEWAAwBFwAKARgACgEZAAgBGwAGAYsCAAQBHAAIARkACgEYAAoBFwAMARYADAEWAAwBFgAMARcACgEZAAgBGwAGAYsCAAQBHAAIARkACgEYAAoBFwAMARYADAEWAAwBFgAMARcACgEYAAoBGgAGAYsCAAQBHAAIARkACgEYAAoBFwAMARYADAEWAAwBFgAMARcACgEYAAoBGgAGAQ4AAgMeAAICAgABAxwAAQK6AQAGARsACAEZAAoBFwAMARYADAEWAAwBFgAMARYADAEXAAoBGAAKARoABgEOAAIDHgACAgEAAwMaAAMCBAACAxgAAgKZAQAGARsACAEZAAoBFwAMARYADAEWAAwBFgAMARYADAEXAAoBGAAKARoABgEPAAEDHgABAgIAAwMaAAMCAwADAxgAAwIFAAMDFgADAggAAgMUAAICVwAGARsACAEZAAoBFwAMARYADAEWAAwBFgAMARYADAEXAAoBGAAKARoABgFUAAMDGAADAgUAAwMWAAMCCAACAxQAAgIMAAIDEAACAjcABgEbAAgBGQAKARcADAEWAAwBFgAMARYADAEWAAwBFwAKARgACgEaAAYBeAACAxYAAgIIAAMDFAADAgoAAwMQAAMCDQADAw4AAwIVAAYBGwAIARkACgEXAAwBFgAMARYADAEWAAwBFgAMARcACgEYAAoBGgAGAZsBAAIDFAACAgoABAMQAAQCDAADAw4AAwIPAAQDAgAGAQIABAITAAEDAQAIAQEAAQIXAAoBFwAMARYADAEWAAwBFgAMARYADAEXAAoBGAAKARoABgG/AQABAxIAAQIOAAMDDgADAg8ABAMCAAYBAgAEAhIAAwMIAQMCFgAKARcADAEWAAwBFgAMARYADAEWAAwBFwAKARgACgEaAAYB4gEAAQMQAAECEAADAwMABgEDAAMCEQAEAwgBBAIUAAEDAgEGAwIBAQIWAAwBFgAMARYADAEWAAwBFgAMARcACgEZAAgBGwAGAYUCAAIDAwAGAQMAAgITAAMDCAEDAhUAAQMCAQYDAgEBAhcACgEXAAwBFgAMARYADAEWAAwBFwAKARkACAEbAAYBigIABgEbAAgBGAABAwoBAQIXAAoBFwAMARYADAEWAAwBFgAMARcACgEZAAgBHAAEAYsCAAYBGwAIARkACgEYAAoBFwAMARYADAEWAAwBFwAKARgACgEZAAgBHAAEAYsCAAYBGwAIARkACgEYAAoBFwAMARYADAEWAAwBFwAKARgACgEZAAgBqwIABgEbAAgBGQAKARgACgEYAAoBGAAKARgACgEYAAoBGAAKARoABgGtAgAEARwACAEZAAoBGAAKARgACgEYAAoBGAAKARgACgEZAAgBGwAGAa0CAAQBHAAIARoACAEZAAoBGAAKARgACgEYAAoBGAAKARkACAEcAAQBrgIABAEcAAgBGgAIARkACgEYAAoBGAAKARgACgEYAAoBGQAIAR0AAgGvAgAEAR0ABgEbAAgBGQAKARgACgEYAAoBGAAKARkACAEbAAYB8AIABgEbAAgBGgAIARkACgEYAAoBGAAKARkACAEbAAYB8AIABgEbAAgBGgAIARoACAEaAAgBGgAIARoACAEcAAQB8gIABAEdAAYBGwAIARoACAEaAAgBGgAIARsABgEeAAIB9AIAAgEeAAYBHAAGARsACAEaAAgBGgAIARsABgG1AwAEAR0ABgEbAAgBGgAIARsABgEdAAQBtwMAAgEeAAYBHAAGARwABgEcAAYBHgACAdoDAAIBHwAEAR4ABAEeAAQBlwEA",
+    "cells": "nwMAFAMOABQDrgQACQMCAQkDDgAJAwIBCQOvBAAIAwIBCAMQAAgDAgEIA7MEAAUDAgEFAxYABQMCAQUDmQQAAgEfAAEDAgEBAx0AAgMCAQIDHgACAfwDAAIBHwAEAR4ABAEfAAIB/AMAAgEfAAQBHgAEAR8AAgH8AwACAR8ABAEeAAQBHwACAfwDAAIBHwAEAR4ABAEfAAIB+wMABAEeAAQBHgAEAR4ABAH6AwAEAR4ABAEeAAQBHgAEAfoDAAQBHgAEAR4ABAEeAAQBHwACAbgDAAIBHwAEAR0ABgEcAAYBHQAEAR8AAgG4AwACAR4ABgEcAAYBHAAGARwABgEdAAQBtgMABAEdAAYBHAAGARwABgEcAAYBHQAEAbYDAAQBHQAGARwABgEcAAYBHAAGAR0ABAG2AwAEAR0ABgEcAAYBHAAGARwABgEcAAYBHgACAZQDAAYBHAAGARsACAEaAAgBGwAGARwABgEdAAQB8wIAAgEeAAYBGwAIARoACAEaAAgBGgAIARsABgEdAAQB8gIABAEdAAYBGwAIARoACAEaAAgBGgAIARsABgEdAAQBHwACAtECAAQBHQAGARsACAEaAAgBGgAIARoACAEbAAYBHAAGAR4AAgLQAgAGARsACAEaAAgBGgAIARoACAEaAAgBGgAIARsABgEeAAIC0AIABgEbAAgBGgAIARkACgEYAAoBGQAIARoACAEbAAYBHgACAbACAAIBHgAGARsACAEZAAoBGAAKARgACgEYAAoBGQAIARsABgEdAAQBrgIABAEcAAgBGgAIARkACgEYAAoBGAAKARgACgEZAAgBGgAIARwABAGuAgAEARwACAEZAAoBGAAKARgACgEYAAoBGAAKARgACgEZAAgBHAAEAa0CAAYBGwAIARkACgEYAAoBGAAKARgACgEYAAoBGAAKARkACAEbAAYBrAIABgEbAAgBGQAKARgACgEYAAoBGAAKARgACgEYAAoBGQAIARsABgGsAgAGARsACAEZAAoBGAAKARcADAEWAAwBFwAKARgACgEZAAgBGwAGAawCAAYBGwAIARkACgEYAAoBFwAMARYADAEXAAoBGAAKARkACAEbAAYBjAIAAgEdAAgBGQAKARgACgEXAAwBFgAMARYADAEXAAoBGAAKARkACAEbAAYBiwIABAEcAAgBGQAKARgACgEXAAwBFgAMARYADAEWAAwBFwAKARkACAEbAAYBiwIABAEcAAgBGQAKARgACgEXAAwBFgAMARYADAEWAAwBFwAKARgACgEaAAYBiwIABAEcAAgBGQAKARgACgEXAAwBFgAMARYADAEWAAwBFwAKARgACgEaAAYBDgACBR4AAgQCAAEFHAABBLoBAAYBGwAIARkACgEXAAwBFgAMARYADAEWAAwBFgAMARcACgEYAAoBGgAGAQ4AAgUeAAIEAQADBRoAAwQEAAIFGAACBJkBAAYBGwAIARkACgEXAAwBFgAMARYADAEWAAwBFgAMARcACgEYAAoBGgAGAQ8AAQUeAAEEAgADBRoAAwQDAAMFGAADBAUAAwUWAAMECAACBRQAAgRXAAYBGwAIARkACgEXAAwBFgAMARYADAEWAAwBFgAMARcACgEYAAoBGgAGAVQAAwUYAAMEBQADBRYAAwQIAAIFFAACBAwAAgUQAAIENwAGARsACAEZAAoBFwAMARYADAEWAAwBFgAMARYADAEXAAoBGAAKARoABgF4AAIFFgACBAgAAwUUAAMECgADBRAAAwQNAAMFDgADBBUABgEbAAgBGQAKARcADAEWAAwBFgAMARYADAEWAAwBFwAKARgACgEaAAYBmwEAAgUUAAIECgAEBRAABAQMAAMFDgADBA8ABAUCAAYBAgAEBBMAAQUBAAgBAQABBBcACgEXAAwBFgAMARYADAEWAAwBFgAMARcACgEYAAoBGgAGAb8BAAEFEgABBA4AAwUOAAMEDwAEBQIABgECAAQEEgADBQgBAwQWAAoBFwAMARYADAEWAAwBFgAMARYADAEXAAoBGAAKARoABgHiAQABBRAAAQQQAAMFAwAGAQMAAwQRAAQFCAEEBBQAAQUCAQYFAgEBBBYADAEWAAwBFgAMARYADAEWAAwBFwAKARkACAEbAAYBhQIAAgUDAAYBAwACBBMAAwUIAQMEFQABBQIBBgUCAQEEFwAKARcADAEWAAwBFgAMARYADAEXAAoBGQAIARsABgGKAgAGARsACAEYAAEFCgEBBBcACgEXAAwBFgAMARYADAEWAAwBFwAKARkACAEcAAQBiwIABgEbAAgBGQAKARgACgEXAAwBFgAMARYADAEXAAoBGAAKARkACAEcAAQBiwIABgEbAAgBGQAKARgACgEXAAwBFgAMARYADAEXAAoBGAAKARkACAGrAgAGARsACAEZAAoBGAAKARgACgEYAAoBGAAKARgACgEYAAoBGgAGAa0CAAQBHAAIARkACgEYAAoBGAAKARgACgEYAAoBGAAKARkACAEbAAYBrQIABAEcAAgBGgAIARkACgEYAAoBGAAKARgACgEYAAoBGQAIARwABAGuAgAEARwACAEaAAgBGQAKARgACgEYAAoBGAAKARgACgEZAAgBHQACAa8CAAQBHQAGARsACAEZAAoBGAAKARgACgEYAAoBGQAIARsABgHwAgAGARsACAEaAAgBGQAKARgACgEYAAoBGQAIARsABgHwAgAGARsACAEaAAgBGgAIARoACAEaAAgBGgAIARwABAHyAgAEAR0ABgEbAAgBGgAIARoACAEaAAgBGwAGAR4AAgH0AgACAR4ABgEcAAYBGwAIARoACAEaAAgBGwAGAbUDAAQBHQAGARsACAEaAAgBGwAGAR0ABAG3AwACAR4ABgEcAAYBHAAGARwABgEeAAIB2gMAAgEfAAQBHgAEAR4ABAGXAQA=",
     "count": 3914,
     "hull": [
      [
@@ -6106,7 +6153,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T10:39:19.922Z",
    "rig": {
     "kind": "pivots",
     "like": "whale",
@@ -6172,6 +6220,32 @@
     "parts": [
      {
       "name": "Body",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Dorsal fin",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Fluke",
       "phys": {
        "role": "body",
        "body": "rigid",
@@ -6284,12 +6358,12 @@
      "center": [
       0,
       3.12,
-      0
+      0.209
      ],
      "size": [
-      4.62,
+      2.72,
       2.66,
-      14.417
+      14
      ],
      "multiplier": 1,
      "hp": 3000,
@@ -6335,6 +6409,40 @@
      "linkedPart": "Pectoral R"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 3738,
+      "vertices": 1898,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 1121,
+      "vertices": 580,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-body",
@@ -6356,10 +6464,48 @@
      "tags": []
     },
     {
+     "id": "piece-dorsal-fin",
+     "name": "Dorsal fin",
+     "regions": [
+      1
+     ],
+     "material": "skin",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-fluke",
+     "name": "Fluke",
+     "regions": [
+      2
+     ],
+     "material": "skin",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
      "id": "piece-pectoral-l",
      "name": "Pectoral L",
      "regions": [
-      1
+      3
      ],
      "material": "skin",
      "phys": {
@@ -6378,7 +6524,7 @@
      "id": "piece-pectoral-r",
      "name": "Pectoral R",
      "regions": [
-      2
+      4
      ],
      "material": "skin",
      "phys": {

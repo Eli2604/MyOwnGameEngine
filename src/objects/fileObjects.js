@@ -28,6 +28,8 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'example-car-plain', file: true, rig: 'car', notes: 'The plain car the world drives (and its jeep, truck and cart: one file, sized by its rig), its file its source (FEAT-200): drawn by rig/vehicleMeshes.js buildCarMesh and sized and moved by its rig file (public/examples/rigs/car.rig.json). Body, glasshouse and roof, seats, fuel tank, bumpers and lights as pieces (a crash tears the bumpers and headlights off); the doors and the four wheels (a spin in a steer) on their pivots; the roof gun (MG or HMG) and the electric pack shown by its parameters; its levels of detail.' },
   // (with the vehicles: the train's station)
   { id: 'example-station', file: true, notes: 'The train station, its file its source (FEAT-200), 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.' },
+  // the ships and the sea (PLAN3 GW)
+  { id: 'example-torpedo', file: true, notes: 'The torpedo the submarines fire and rack, its file its source (FEAT-200): drawn by render/submarine.js (faceted, instanced, every torpedo running or racked). Its body (the warhead’s ogive, the tail cone) and its fins, 7.2 m; warhead, body and motor hit zones; it floats.' },
 ].map((R) => ({ ...R, file: true }));
 
 const BASE = 'library/objects/';

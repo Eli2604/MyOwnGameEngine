@@ -5,15 +5,15 @@
  * scripts/scenes.mjs writes them to public/examples/objects/ as .object.json files
  * (editor/libraryFiles.js); the Open dialog's Examples for 📦 Objects lists them.
  *
- * And the intro movie's kraken and frigates (OBJECT_EXAMPLES' build: baked from the code that builds them,
- * objects/krakenObject.js, objects/shipObject.js) under *From the intro movie (rigged)*: the kraken rigged as an
- * octopus (its arms in chains), the frigate and the pirate with their moving parts on pivots (objects/rigFit.js).
+ * And the intro movie's frigates (OBJECT_EXAMPLES' build: baked from the code that builds them, objects/shipObject.js)
+ * under *From the intro movie (rigged)*: the frigate and the pirate with their moving parts on pivots
+ * (objects/rigFit.js). The kraken is not made here: its files are the source (FEAT-200, objects/fileCheck.js
+ * checks them: public/library/objects/example-kraken/, rigged as an octopus, its arms in chains).
  *
  * exampleObjects(store) → [{ id, entry }] saved into store (a ModelStore: in memory for the script);
  * their ids and dates fixed (the files the same on every export).
  */
 import { saveDesign } from './library.js';
-import { KRAKEN } from '../sim/kraken.js';
 import { CODE_OBJECT_EXAMPLES } from './codeObjects.js';
 import { KIT_EXAMPLES, KIT_CATEGORY } from './kit/index.js';
 import { SCAN_OBJECT_EXAMPLES, SCANS, glbWithoutImages } from './scanObjects.js';
@@ -27,11 +27,6 @@ export const OBJECT_EXAMPLES = [
   // extracted from ai/agentKit.js + operator/kitGear.js, the rifle and tunic included)
   ...KIT_EXAMPLES.map((X) => ({ ...X, category: X.category ?? KIT_CATEGORY })),
   // the intro movie's (src/intro/): baked from the code that builds them, rigged (build → { mesh, rig })
-  {
-    id: 'example-kraken', name: 'Kraken', tags: ['kraken', 'octopus', 'sea monster', 'rigged', 'movie'], category: MOVIE, kind: 'creature', kg: KRAKEN.mass,
-    notes: 'The intro movie’s kraken (sim/kraken.js, render/kraken.js): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its tip), its head and mantle; in the Rig it idles, swims, grabs and strikes.',
-    build: async () => (await import('./krakenObject.js')).krakenExample(),
-  },
   {
     id: 'example-shipobject', name: 'Ship (generic frigate hull)', tags: ['shipobject', 'ship', 'frigate hull', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
     notes: 'The ship object (objects/shipObject.js shipMesh) baked as one ship made from the frigate layout: hull banded copper, wales, ochre strake and bulwarks; masts, yards and sails (a mast’s square sails one piece), ensign and pennant, 36 guns on pivots, rudder, wheel and capstan on pivots. The generic ship object, separate from the named frigates below.',

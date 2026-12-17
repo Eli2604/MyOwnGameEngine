@@ -669,91 +669,10 @@ function furnitureObject(kind) {
   return { mesh: m, pieces, kind: 'thing', physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 } };
 }
 
-/** The traffic lights in code (render/cityLife.js trafficLights) baked as an object: a pole, its housing
- *  and back board, visor hoods, and the three lamps as light pieces (rig/pieceLights.js), each keeping
- *  its colour by its name (red, amber, green): switch, pulse, cycle, beacon. */
-function trafficSignal() {
-  const M = new MeshBuild();
-  const pole = M.region('Pole', '#2f3338', 'steel', { phys: { role: 'metal part' } });
-  const housing = M.region('Housing', '#1c1e21', 'plastic', { phys: { role: 'body', hit: 'normal' } });
-  const board = M.region('Back board', '#22242a', 'plastic', { phys: { role: 'body' } });
-  const visors = M.region('Visors', '#1c1e21', 'plastic', { phys: { role: 'body' } });
-  const colours = [['Red', '#ff2a1a', 2.68], ['Amber', '#ffb020', 2.35], ['Green', '#20e060', 2.02]];
-  const red = M.region('Red Light', '#ff2a1a', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const amber = M.region('Amber Light', '#ffb020', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const green = M.region('Green Light', '#20e060', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const lamp = { Red: red, Amber: amber, Green: green };
-  M.geometry(bar([0, 0, 0], [0, 3.0, 0], 0.06, 0.05, 8), pole);
-  M.geometry(block([0.45, 1.15, 0.1], [0, 2.35, -0.14]), board);
-  M.geometry(block([0.38, 0.95, 0.3], [0, 2.35, 0]), housing);
-  for (const [name, , y] of colours) {
-    M.geometry(block([0.3, 0.28, 0.06], [0, y, 0.16]), lamp[name]);
-    M.geometry(block([0.34, 0.08, 0.3], [0, y + 0.17, 0.28]), visors);
-    M.geometry(block([0.34, 0.3, 0.08], [-0.19, y, 0.16]), visors);
-    M.geometry(block([0.34, 0.3, 0.08], [0.19, y, 0.16]), visors);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    pieces: piecesOf(m, [
-      ['Pole', ['Pole'], 'steel', { role: 'metal part' }, ['street']],
-      ['Housing', ['Housing'], 'plastic', { role: 'body', hit: 'normal' }],
-      ['Back board', ['Back board'], 'plastic', { role: 'body' }],
-      ['Visors', ['Visors'], 'plastic', { role: 'body' }],
-      ['Red Light', ['Red Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-      ['Amber Light', ['Amber Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-      ['Green Light', ['Green Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-    ]),
-    hitZones: [
-      { id: 'zone-housing', name: 'Housing', shape: 'box', center: [0, 2.35, 0], size: [0.45, 1.15, 0.35], multiplier: 1.4, hp: 45, effect: 'break', linkedPart: 'Housing' },
-      { id: 'zone-pole', name: 'Pole', shape: 'box', center: [0, 1.5, 0], size: [0.16, 3.0, 0.16], multiplier: 1.2, hp: 80, effect: 'break', linkedPart: 'Pole' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
 /* ------------------------------------------------------------------ the named places and kit, as objects */
 
-/** The torpedo (models/navalLauncher.js in the sim, WEAPONS) as an object: warhead, body, fins and propeller, the prop on a pivot. */
-function torpedo() {
-  const M = new MeshBuild();
-  const war = M.region('Warhead', '#8a8d92', 'steel', { phys: { role: 'armour', hit: 'normal' } });
-  const body = M.region('Body', '#5a5d62', 'steel', { phys: { role: 'body', hit: 'normal' } });
-  const fins = M.region('Fins', '#3a3d40', 'steel', { phys: { role: 'metal part', hit: 'weak' } });
-  const prop = M.region('Propeller', '#c9a24a', 'brass', { phys: { role: 'metal part', hit: 'weak' } });
-  const motor = M.region('Motor', '#2b2d2f', 'steel', { phys: { role: 'engine', hit: 'normal' } });
-  ell(M, war, [1.1, 0.53, 0.53], [2.2, 0.35, 0]);
-  M.geometry(bar([-1.9, 0.35, 0], [1.9, 0.35, 0], 0.27, 0.27, 12), body);
-  for (const s of [1, -1]) {
-    M.geometry(block([0.55, 0.5, 0.05], [-2.05, 0.35 + s * 0.3, 0]), fins);
-    M.geometry(block([0.55, 0.05, 0.5], [-2.05, 0.35, s * 0.3]), fins);
-  }
-  M.geometry(bar([-2.1, 0.35, 0], [-2.45, 0.35, 0], 0.16, 0.12, 10), motor);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * TAU;
-    M.geometry(block([0.05, 0.42, 0.16], [-2.55, 0.35 + Math.cos(a) * 0.18, Math.sin(a) * 0.18]), prop);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'torpedo', height: 0.9, length: 5.4, width: 0.9, body: [0, 0.35, 0], pivots: [
-      { name: 'propeller', label: 'Propeller', role: 'other', at: [-2.55, 0.35, 0], axis: [1, 0, 0], min: 0, max: TAU, parts: ['Propeller'] },
-    ] }, d),
-    pieces: piecesOf(m, [
-      ['Warhead', ['Warhead'], 'steel', { role: 'armour', hit: 'normal' }, ['weapon', 'explosive']],
-      ['Body', ['Body'], 'steel', { role: 'body', hit: 'normal' }],
-      ['Fins', ['Fins'], 'steel', { role: 'metal part', hit: 'weak' }, ['gear']],
-      ['Motor', ['Motor'], 'steel', { role: 'engine', hit: 'normal' }, ['gear']],
-      ['Propeller', ['Propeller'], 'brass', { role: 'metal part', hit: 'weak' }, ['gear']],
-    ]),
-    hitZones: [
-      { id: 'zone-warhead', name: 'Warhead', shape: 'sphere', center: [2.2, 0.35, 0], size: [1.1, 0.6, 0.6], multiplier: 2.0, hp: 60, effect: 'fire', linkedPart: 'Warhead' },
-      { id: 'zone-body', name: 'Body', shape: 'box', center: [0, 0.35, 0], size: [4.4, 0.6, 0.6], multiplier: 1.2, hp: 140, effect: 'break', linkedPart: 'Body' },
-      { id: 'zone-motor', name: 'Motor', shape: 'sphere', center: [-2.3, 0.35, 0], size: [0.7, 0.5, 0.5], multiplier: 1.5, hp: 80, effect: 'slow', linkedPart: 'Motor' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0 },
-  };
-}
+// (the torpedo: its file the source, FEAT-200: objects/fileObjects.js FILE_OBJECT_RECIPES, drawn by render/submarine.js)
+
 
 /** The couch (models/couch.js) as an object: wooden frame and legs, foam base, back and arms, cushions and a plaid, all pieces. */
 function couch() {
@@ -1022,13 +941,11 @@ const recipes = [
     { id: 'example-fence', name: 'Wooden fence', tags: ['fence', 'wood', 'prop'], category: B, kind: 'thing', kg: 38, notes: 'The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.', build: fence },
   { id: 'example-brick-house', name: 'Brick house', tags: ['house', 'building', 'brick', 'rigged', 'furnished'], category: B, kind: 'building', kg: 85000, notes: 'A brick house in the manner of models/furnishedHouse.js baked as an object: brick walls, plaster skin, flat concrete roof, chimney, framed windows, hinged front door and kitchen units inside; every part a piece.', build: brickHouse },
   ...[['chair','Chair',12],['armchair','Armchair',14],['sofa','Sofa',35],['coffeeTable','Coffee table',14],['diningTable','Dining table',28],['desk','Desk',22],['wardrobe','Wardrobe',45],['bookshelf','Bookshelf',30],['bed','Bed',40],['floorLamp','Floor lamp',6],['tableLamp','Table lamp',3]].map(([fk, name, kg]) => ({ id: `example-${fk.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}`, name, tags: ['furniture', fk, 'prop'], category: B, kind: 'thing', kg, notes: `The ${name.toLowerCase()} of models/furniturePieces.js baked as an object: its parts grouped by material into pieces${fk.includes('Lamp') ? ', its bulb a light piece' : ''}.`, build: () => furnitureObject(fk) })),
-  { id: 'example-traffic-signal', name: 'Traffic signal', tags: ['traffic', 'signal', 'light', 'street', 'rigged'], category: B, kind: 'thing', kg: 18, notes: 'The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.', build: trafficSignal },
 ];
 
 /** The shipyard, terminal, couch, torpedo, cenote and climbing gym: named things the engine builds,
  * baked as objects with pieces, pivots and hit zones, so they are files, not scripts, in the editor. */
 recipes.push(
-  { id: 'example-torpedo', name: 'Torpedo', tags: ['torpedo', 'weapon', 'sea', 'rigged'], category: V, kind: 'vehicle', kg: 1600, notes: 'A torpedo as an object: warhead, body, fins, motor and propeller as pieces, its propeller on a pivot that turns; it floats (buoyancy 1). Warhead, body and motor hit zones.', build: torpedo },
   { id: 'example-couch', name: 'Couch', tags: ['couch', 'sofa', 'furniture', 'prop'], category: B, kind: 'thing', kg: 45, notes: 'The couch of models/couch.js baked as an object: wooden frame and legs, foam upholstery (soft, burns), seat and back cushions, and a wool plaid over one arm; each a piece.', build: couch },
   { id: 'example-shipyard', name: 'Shipyard', tags: ['shipyard', 'docks', 'port', 'crane', 'rigged'], category: B, kind: 'building', kg: 180000, notes: 'The shipyard of models/docks.js and models/port.js baked as an object: quay and water, twin slipways, a timber shed, a crane whose jib slews on a pivot, stacked timber and barrels; quay, slipway, shed, crane, cable, timber and barrels as pieces.', build: shipyard },
   { id: 'example-terminal', name: 'Terminal', tags: ['terminal', 'building', 'airport', 'port', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'A terminal hall baked as an object: the glazed hall and its roof, a control tower with its cab, desks, lit screens and a front door on a hinge pivot; hall, glazing, roof, tower, desks, screens and door as pieces.', build: terminal },

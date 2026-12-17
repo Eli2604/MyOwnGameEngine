@@ -809,7 +809,7 @@
    "id": "example-dolphin",
    "name": "Dolphin",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.531Z",
+   "savedAt": "2026-12-17T10:39:19.871Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1408,7 +1408,7 @@
    "id": "example-whale",
    "name": "Humpback whale",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.541Z",
+   "savedAt": "2026-12-17T10:39:19.922Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1522,11 +1522,9 @@
    "id": "example-kraken",
    "name": "Kraken",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.201Z",
+   "savedAt": "2026-12-17T08:05:41.894Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -2857,7 +2855,7 @@
    "id": "example-torpedo",
    "name": "Torpedo",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.344Z",
+   "savedAt": "2026-12-17T12:24:51.773Z",
    "files": [
     "object.glb",
     "lod1.glb",

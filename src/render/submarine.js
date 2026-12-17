@@ -318,34 +318,40 @@ function buildSail(C) {
   }
 }
 
-/** A torpedo (axis along x, nose +x, 7.2 m): its body, the warhead's ogive, the tail cone, the screws' crosses. */
-export function torpedoGeometry() {
-  const L = TORPEDO.length, r = TORPEDO.radius;
-  const prof = [];
-  prof.push(new THREE.Vector2(0.001, -L / 2));
-  for (let k = 0; k <= 6; k++) prof.push(new THREE.Vector2(0.06 + (r - 0.06) * (k / 6) ** 0.7, -L / 2 + 0.25 + (k / 6) * 1.2));
-  prof.push(new THREE.Vector2(r, L / 2 - 1.0));
-  for (let k = 1; k <= 8; k++) {
-    const a = (k / 8) * (Math.PI / 2);
-    prof.push(new THREE.Vector2(Math.max(0.001, r * Math.cos(a)), L / 2 - 1.0 + Math.sin(a) * 1.0));
-  }
-  const body = new THREE.LatheGeometry(prof, 14);
-  body.rotateZ(-Math.PI / 2);
-  const parts = [body];
-  for (const a of [0, Math.PI / 2]) {
-    const f = new THREE.BoxGeometry(0.4, 0.02, 0.62);
-    f.rotateX(a);
-    f.translate(-L / 2 + 0.35, 0, 0);
-    parts.push(f);
-  }
-  for (const g of parts) {
-    if (g.index) continue;
-  }
-  const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)).map((p) => {
-    for (const k of Object.keys(p.attributes)) if (!['position', 'normal', 'uv'].includes(k)) p.deleteAttribute(k);
-    return p;
-  }), false);
+/**
+ * The torpedo's look from its file (FEAT-200): the 📦 library object example-torpedo (its body: the warhead's ogive,
+ * the tail cone; its fins), centred, its axis along x, 7.2 m; faceted as it always was drawn (each triangle its own
+ * normal). Loaded once for every torpedo, running or racked; until then they are drawn empty, and the scene waits on it
+ * (SubmarineFx.filesReady).
+ */
+let TORP = null, TORP_P = null, TORP_FAILED = false;
+const NO_TORPEDO = new THREE.BufferGeometry();
+export function torpedoLook() {
+  return (TORP_P ??= loadTorpedo().then(
+    (g) => (TORP = g),
+    (e) => {
+      console.warn('submarine: the torpedo\'s file', e);
+      TORP_P = null;
+      TORP_FAILED = true;
+      return null;
+    },
+  ));
+}
+/** The torpedo's geometry if it is loaded, else null (and its load started). */
+export function torpedoLookNow() {
+  if (!TORP) torpedoLook();
+  return TORP;
+}
+async function loadTorpedo() {
+  const { fileModel, pieceGeometry } = await import('./fileModels.js');
+  const M = await fileModel('example-torpedo');
+  const p0 = pieceGeometry(M, null, {}), g = p0.index ? p0.toNonIndexed() : p0;
+  for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+  g.computeBoundingBox();
+  const c = g.boundingBox.getCenter(new THREE.Vector3());
+  g.translate(-c.x, -c.y, -c.z);
   g.computeVertexNormals();
+  g.computeBoundingSphere();
   return g;
 }
 
@@ -681,7 +687,7 @@ export class SubmarineDrawing {
     const Mi = { ...M, lampLit: this.lampMat };
     for (const m of C.meshes(Mi, 'submarine:inside', { shadow: false })) this.insideGroup.add(m);
     // the reloads on their racks and in the tubes' way (instanced torpedoes)
-    this.racked = new THREE.InstancedMesh(torpedoGeometry(), M.grey, 12);
+    this.racked = new THREE.InstancedMesh(torpedoLookNow() ?? NO_TORPEDO, M.grey, 12);
     this.racked.name = 'submarine:reloads';
     cullDynamic(this.racked);
     this.insideGroup.add(this.racked);
@@ -905,7 +911,8 @@ export class SubmarineDrawing {
 
   dispose() {
     this.group.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
+      // (the torpedoes' geometry is their file's, shared: kept)
+      if (o.geometry && o.geometry !== TORP) o.geometry.dispose();
     });
     this.group.removeFromParent();
   }
@@ -1151,7 +1158,7 @@ export class SubmarineFx {
     parent.add(this.group);
     this.drawings = new Map();
     this.items = this.drawings;
-    this.torps = new THREE.InstancedMesh(torpedoGeometry(), mats().grey, 32);
+    this.torps = new THREE.InstancedMesh(torpedoLookNow() ?? NO_TORPEDO, mats().grey, 32);
     this.torps.name = 'submarine:torpedoes';
     this.torps.count = 0;
     cullDynamic(this.torps, { pad: 0.5 });
@@ -1174,7 +1181,17 @@ export class SubmarineFx {
     this.under = null;
   }
 
+  /** The torpedo's file in (the scene's readiness waits on it, main.js figuresStatus): true when none are about. */
+  filesReady(world) {
+    if (!world?.subs?.length && !world?.torpedoes?.length) return true;
+    return !!torpedoLookNow() || TORP_FAILED;
+  }
+
   update(world, time, dt, camera, o = {}) {
+    // (the torpedoes drawn from their file once it is in)
+    const T = torpedoLookNow();
+    if (T && this.torps.geometry !== T) this.torps.geometry = T;
+    if (T) for (const D of this.drawings.values()) if (D.racked && D.racked.geometry !== T) D.racked.geometry = T;
     const w = world;
     const subs = w?.subs ?? [];
     this.active = subs.length > 0 || (w?.torpedoes?.length ?? 0) > 0;

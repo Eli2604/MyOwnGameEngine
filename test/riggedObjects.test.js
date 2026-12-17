@@ -1,5 +1,5 @@
-// The intro movie's kraken and frigates as objects of the 📦 Objects library, rigged (objects/krakenObject.js,
-// objects/shipObject.js): the octopus's rig (objects/rigFit.js fitOctopus: its arms in chains) and a rig of pivots (a
+// The intro movie's kraken and frigates as objects of the 📦 Objects library, rigged (the kraken from its file,
+// public/library/objects/example-kraken, FEAT-200; objects/shipObject.js): the octopus's rig (objects/rigFit.js fitOctopus: its arms in chains) and a rig of pivots (a
 // ship's moving parts), their skin weights, the figure that moves them (render/riggedObject.js), the Rig's keys and
 // IK on it (rig/beastClips.js), its stand-in's pure parts (rig/standIn.js 'rigged'), and the example files.
 import test from 'node:test';
@@ -9,9 +9,9 @@ import * as THREE from 'three';
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const RF = await import('../src/objects/rigFit.js');
-const { krakenMesh, krakenExample } = await import('../src/objects/krakenObject.js');
+const { parseModel } = await import('../src/models/meshTools.js');
+const { fromObject3D, weldExact } = await import('../src/objects/design.js');
 const { shipMesh, sailGrid } = await import('../src/objects/shipObject.js');
-const { centreOnBase } = await import('../src/objects/meshBuild.js');
 const { designRoot } = await import('../src/objects/library.js');
 const { buildRiggedFigure, poseRigged } = await import('../src/render/riggedObject.js');
 const BC = await import('../src/rig/beastClips.js');
@@ -23,33 +23,38 @@ const { sectionsFor } = await import('../src/rig/agentPanel.js');
 const { readItemFile, objectOfRecord, resolveItemFiles } = await import('../src/editor/libraryFiles.js');
 const { frigateLayout } = await import('../src/ship/frigateLayout.js');
 
-const K = krakenMesh();
-const KX = await krakenExample();
+// (the kraken as its file has it: its mesh, its regions named as its parts, its rig its entry's)
+const KDIR = new URL('../public/library/objects/example-kraken/', import.meta.url);
+const KF = { entry: JSON.parse(await readFile(new URL('entry.json', KDIR), 'utf8')) };
+KF.files = [{ name: 'object.glb', data: new Uint8Array(await readFile(new URL('object.glb', KDIR))) }];
+const KX = { mesh: weldExact(fromObject3D(await parseModel([KF.files[0]]))), rig: KF.entry.rig };
+KX.mesh.regions = KX.mesh.regions.map((r) => ({ ...r, name: r.name.split(' / ').pop(), material: 'skin' }));
 const SHIP = shipMesh({ nation: 'spain' });
 const w3 = (o) => o.getWorldPosition(new THREE.Vector3());
 
-test('the kraken baked: its body, eyes and eight arms, of skin; its octopus skeleton found from its vertices', () => {
-  const names = K.mesh.regions.map((r) => r.name);
+test('the kraken from its file: its body, eyes and eight arms, of skin; its octopus skeleton the one found from its vertices', () => {
+  const names = KX.mesh.regions.map((r) => r.name);
   for (const n of ['Head', 'Mantle', 'Underside', 'Eyes', 'Arms', 'Arm undersides (suckers)']) assert.ok(names.includes(n), n);
-  assert.ok(K.mesh.regions.every((r) => r.material === 'skin'), 'all of it skin');
-  assert.ok(K.mesh.idx.length / 3 > 3000 && K.mesh.idx.length / 3 < 12000, `${K.mesh.idx.length / 3} triangles`);
+  assert.ok(KF.entry.parts.every((p) => p.material === 'skin'), 'all of it skin');
+  assert.ok(KX.mesh.idx.length / 3 > 3000 && KX.mesh.idx.length / 3 < 20000, `${KX.mesh.idx.length / 3} triangles`);
   const rig = KX.rig;
   assert.equal(rig.kind, 'octopus');
   assert.equal(rig.arms, 8);
   assert.equal(rig.segs, 6);
   assert.equal(rig.forward, '+z', 'it looks where its eyes do (its mantle leans back)');
   assert.deepEqual(Object.keys(rig.bones), RF.octopusBoneNames(8, 6));
-  // each arm's tip where the arm built ends (the same, base-centred): every built arm found once
-  const d = centreOnBase(krakenMesh().mesh);
+  // its skeleton the one fitted to its vertices (objects/rigFit.js fitOctopus), each arm's tip at the end of an arm of
+  // the mesh, eight apart
+  const fit = RF.fitOctopus(KX.mesh.pos);
   const len = 2.1 * 30;
-  const used = new Set();
-  for (const line of K.arms) {
-    const tip = line.at(-1).map((v, a) => v + d[a]);
-    const j = rig.tips.map((t) => Math.hypot(t[0] - tip[0], t[2] - tip[2])).reduce((b, v, k, A) => (v < A[b] ? k : b), 0);
-    assert.ok(Math.hypot(rig.tips[j][0] - tip[0], rig.tips[j][2] - tip[2]) < 0.04 * len, `arm ${j}: its tip found`);
-    used.add(j);
+  for (const [b, p] of Object.entries(rig.bones)) assert.ok(Math.hypot(...p.map((v, a) => v - fit.bones[b][a])) < 0.02 * len, `${b} as fitted`);
+  const P = KX.mesh.pos;
+  for (const [j, t] of rig.tips.entries()) {
+    let bd = Infinity;
+    for (let i = 0; i < P.length; i += 3) bd = Math.min(bd, Math.hypot(P[i] - t[0], P[i + 1] - t[1], P[i + 2] - t[2]));
+    assert.ok(bd < 0.04 * len, `arm ${j}: its tip on the mesh (${bd.toFixed(2)} m)`);
+    for (const u of rig.tips.slice(j + 1)) assert.ok(Math.hypot(u[0] - t[0], u[2] - t[2]) > 0.2 * len, 'each arm its own chain');
   }
-  assert.equal(used.size, 8, 'each arm its own chain');
   // its head over its body, its mantle higher and behind its head (it leans back)
   const B = rig.bones;
   assert.ok(B.head[1] > B.body[1] && B.mantle[1] > B.head[1] && B.mantle1[1] > B.mantle[1]);
@@ -65,7 +70,7 @@ test('the kraken baked: its body, eyes and eight arms, of skin; its octopus skel
   assert.throws(() => RF.fitOctopus(new Float32Array(12)), /Too few/);
 });
 
-test('the kraken’s skin weights: each vertex with its nearest bone, never two arms; arms most of it', () => {
+test('the kraken’s skin weights: each vertex with its nearest bone, never two arms; arms a good share of it', () => {
   const rig = KX.rig, pos = KX.mesh.pos;
   const w = RF.rigWeights(pos, rig);
   const names = RF.rigBoneList(rig).map((b) => b.name);
@@ -77,7 +82,8 @@ test('the kraken’s skin weights: each vertex with its nearest bone, never two 
     assert.ok(arms.size <= 1, 'never two arms');
   }
   const share = RF.rigSummary(w, rig);
-  assert.ok(share.arms > 0.5 && share.head > 0.05 && share.mantle > 0.05, JSON.stringify(share));
+  // (its body is the file's at the film's own detail, 72 by 48: its arms a third of its vertices)
+  assert.ok(share.arms > 0.3 && share.head > 0.05 && share.mantle > 0.05, JSON.stringify(share));
   // the vertex furthest out along each arm goes with its last bone; the top of its mantle with the mantle
   for (let i = 0; i < 8; i++) {
     const t = rig.tips[i];
@@ -258,7 +264,7 @@ test('in the Rig: a rigged octopus or ship opens on its own stand-in, with its m
   assert.match(rigListLabel(S.standIn.rigged.entry ? { rig: RF.normalizeRig(SHIP.rig) } : null), /pivots: a ship/);
 });
 
-test('the example files: the kraken, the frigate and the pirate under the movie’s heading, rigged, read back whole', async () => {
+test('the example files: the kraken (its library file referenced, FEAT-200), the frigate and the pirate under the movie’s heading, rigged, read back whole', async () => {
   const index = JSON.parse(await readFile(new URL('../public/examples/objects/index.json', import.meta.url), 'utf8'));
   const movie = index.items.filter((x) => x.category === 'From the intro movie (rigged)');
   for (const id of ['frigate', 'kraken', 'pirate-frigate']) assert.ok(movie.some((x) => x.id === id), id);

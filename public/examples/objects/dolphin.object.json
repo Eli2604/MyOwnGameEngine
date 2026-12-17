@@ -3,7 +3,6 @@
  "version": 1,
  "kind": "object",
  "name": "Dolphin",
- "description": "The bottlenose dolphin of render/cetaceans.js (dolphinGeometry) baked as an object, 2.6 m long.",
  "objects": [
   {
    "id": "example-dolphin",
@@ -20,8 +19,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 119544,
+     "size": 120944,
      "url": "library/objects/example-dolphin/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 52120,
+     "url": "library/objects/example-dolphin/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 19588,
+     "url": "library/objects/example-dolphin/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -43,6 +54,60 @@
    "parts": [
     {
      "name": "object / Body",
+     "color": "#6f7c87",
+     "material": "skin",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Dorsal fin",
+     "color": "#6f7c87",
+     "material": "skin",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Flippers",
+     "color": "#6f7c87",
+     "material": "skin",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Fluke",
      "color": "#6f7c87",
      "material": "skin",
      "tags": [
@@ -88,7 +153,7 @@
      9,
      34
     ],
-    "cells": "IgAJAVsABwFdAAUBCAABAUwAAQEKAAEBCgABAUwAAQEJAAMBCQABAUwAAQEJAAMBCQABAUsAAwEIAAMBCAADAUoAAwEIAAMBCAADAUoAAwEIAAMBCAADAUAAAQEJAAMBCAADAQgAAwEJAAEBNQADAQgAAwEHAAUBBwADAQgAAwE0AAMBBwAFAQYABQEGAAUBBwADATQAAwEHAAUBBgAFAQYABQEHAAMBMwAFAQYABQEGAAUBBgAFAQYABQEpAAEBCAAFAQYABQEGAAUBBgAFAQYABQEIAAEBHwADAQcABQEGAAUBBgAFAQYABQEGAAUBCAABAQoAAQEUAAMBBwAFAQYABQEGAAUBBgAFAQYABQEHAAMBCQABAQoAAQEJAAMBBwAFAQUABwEEAAcBBQAFAQYABQEHAAMBCQABAQoAAQEJAAMBBwAFAQUABwEEAAcBBAAHAQUABQEHAAMBCQABARMABQEGAAUBBQAHAQQABwEEAAcBBQAFAQcAAwEdAAUBBgAFAQUABwEEAAcBBAAHAQUABQEHAAMBHQAFAQYABQEFAAcBBAAHAQQABwEFAAUBBwADAR0ABQEGAAUBBQAHAQQABwEEAAcBBQAFAQcAAwEaAAEBAwADAQMAAQEBAAEBAQAFAQEAAQEDAAcBBAAHAQQABwEFAAUBBwADARoAAgECAAMBAgANAQIABwEEAAcBBAAHAQUABQEHAAMBGwABAQIAAwECAAEBAgAJAQQABQEFAAcBBQAFAQYABQEHAAMBHgADAQYABwEFAAUBBgAFAQYABQEGAAUBBwADASgABQEGAAUBBgAFAQYABQEGAAUBBwADASgABQEGAAUBBgAFAQYABQEHAAMBNAADAQcABQEGAAUBBwADAQgAAwE0AAMBCAADAQgAAwEIAAMBPwADAQgAAwEIAAMBSwABAQkAAwEJAAEBTAABAQkAAwEJAAEBPAA=",
+    "cells": "IgAJBFsAAwQBAQMEXQACBAEBAgQIAAEBTAABAQoAAQEKAAEBTAABAQkAAwEJAAEBTAABAQkAAwEJAAEBSwADAQgAAwEIAAMBSgADAQgAAwEIAAMBSgADAQgAAwEIAAMBQAABAQkAAwEIAAMBCAADAQkAAQE1AAMBCAADAQcABQEHAAMBCAADATQAAwEHAAUBBgAFAQYABQEHAAMBNAADAQcABQEGAAUBBgAFAQcAAwEzAAUBBgAFAQYABQEGAAUBBgAFASkAAQEIAAUBBgAFAQYABQEGAAUBBgAFAQgAAQIfAAMBBwAFAQYABQEGAAUBBgAFAQYABQEIAAEBCgABAhQAAwEHAAUBBgAFAQYABQEGAAUBBgAFAQcAAwEJAAECCgABAgkAAwEHAAUBBQAHAQQABwEFAAUBBgAFAQcAAwEJAAECCgABAgkAAwEHAAUBBQAHAQQABwEEAAcBBQAFAQcAAwEJAAECEwAFAQYABQEFAAcBBAAHAQQABwEFAAUBBwADAR0ABQEGAAUBBQAHAQQABwEEAAcBBQAFAQcAAwEdAAUBBgAFAQUABwEEAAcBBAAHAQUABQEHAAMBHQAFAQYABQEFAAcBBAAHAQQABwEFAAUBBwADARoAAQMDAAMBAwABAwEAAQMBAAUBAQABAwMABwEEAAcBBAAHAQUABQEHAAMBGgACAwIAAwECAAUDBQEDAwIABwEEAAcBBAAHAQUABQEHAAMBGwABAwIAAwECAAEDAgACAwUBAgMEAAUBBQAHAQUABQEGAAUBBwADAR4AAwEGAAEDBQEBAwUABQEGAAUBBgAFAQYABQEHAAMBKAAFAQYABQEGAAUBBgAFAQYABQEHAAMBKAAFAQYABQEGAAUBBgAFAQcAAwE0AAMBBwAFAQYABQEHAAMBCAADATQAAwEIAAMBCAADAQgAAwE/AAMBCAADAQgAAwFLAAEBCQADAQkAAQFMAAEBCQADAQkAAQE8AA==",
     "count": 739,
     "hull": [
      [
@@ -1911,13 +1976,53 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T10:39:19.871Z",
    "kind": "creature",
    "motion": {
     "model": "creature",
     "parts": [
      {
       "name": "Body",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Dorsal fin",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Flippers",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Fluke",
       "phys": {
        "role": "body",
        "body": "rigid",
@@ -1944,26 +2049,155 @@
      "shape": "box",
      "center": [
       0,
-      0.327,
-      0
+      0.243,
+      0.052
      ],
      "size": [
-      0.874,
-      0.654,
-      2.704
+      0.437,
+      0.486,
+      2.6
      ],
      "multiplier": 1,
      "hp": 300,
      "effect": "blood",
      "linkedPart": "Body"
+    },
+    {
+     "id": "zone-flippers",
+     "name": "Flippers",
+     "shape": "box",
+     "center": [
+      0,
+      0.077,
+      0.678
+     ],
+     "size": [
+      0.874,
+      0.128,
+      0.309
+     ],
+     "multiplier": 1.2,
+     "hp": 150,
+     "effect": "blood",
+     "linkedPart": "Flippers"
+    },
+    {
+     "id": "zone-dorsal-fin",
+     "name": "Dorsal fin",
+     "shape": "box",
+     "center": [
+      0,
+      0.552,
+      0.013
+     ],
+     "size": [
+      0.07,
+      0.203,
+      0.442
+     ],
+     "multiplier": 1.2,
+     "hp": 150,
+     "effect": "blood",
+     "linkedPart": "Dorsal fin"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 1806,
+      "vertices": 944,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 541,
+      "vertices": 294,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-body",
      "name": "Body",
      "regions": [
       0
+     ],
+     "material": "skin",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-dorsal-fin",
+     "name": "Dorsal fin",
+     "regions": [
+      1
+     ],
+     "material": "skin",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-flippers",
+     "name": "Flippers",
+     "regions": [
+      2
+     ],
+     "material": "skin",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-fluke",
+     "name": "Fluke",
+     "regions": [
+      3
      ],
      "material": "skin",
      "phys": {

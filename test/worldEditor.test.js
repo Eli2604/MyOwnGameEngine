@@ -17,7 +17,7 @@ import {
   addRigEvent, updateRigEvent, removeRigEvent, dueRigEvents, rigDoorExample, rigVehicleExample, rigHorseExample, rigEventPresets, loadRigEvents, saveRigEvents,
 } from '../src/rig/rigEvents.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
-import { FILE_OBJECT_RECIPES, readObjectFiles } from '../src/objects/fileObjects.js';
+import { FILE_OBJECT_RECIPES } from '../src/objects/fileObjects.js';
 import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { mountRigEventsPanel } from '../src/rig/rigEventsPanel.js';
 import { installFakeDom } from './fakeDom.js';
@@ -326,7 +326,7 @@ test('rig events: vehicle and horse presets match their files; F / signals trigg
   assert.equal(dueRigEvents(H, { signals: ['dismount'] })[0].animation.clip, 'dismountHorse');
 
   // the car is an object of pieces (its file, FEAT-200: no code builds it)
-  const { entry: E } = await readObjectFiles('example-car');
+  const { entry: E } = await readObjectFile('example-car');
   assert.ok(FILE_OBJECT_RECIPES.some((r) => r.id === 'example-car'), 'example-car is a file');
   // (each wheel's pivot turns its rim and its tyre, pieces of the file)
   for (const P of E.rig.pivots) for (const n of P.parts) assert.ok(E.pieces.some((p) => p.name === n), `${P.name}: ${n}`);

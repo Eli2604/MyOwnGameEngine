@@ -6,7 +6,7 @@ import { shipFoamOf, frigateWaterline, SHIP_FOAM, waterlineOut } from '../src/re
 import { wetBandGeometry, WET_BAND } from '../src/render/frigateHull.js';
 import { halfBreadth } from '../src/ship/frigateLayout.js';
 import { HOLES } from '../src/render/frigateDamage.js';
-import { SubmarineFx, TRACK } from '../src/render/submarine.js';
+import { SubmarineFx, TRACK, torpedoLook } from '../src/render/submarine.js';
 
 test("the ships' orders panels: only the nearest ship's within 180 m shows (two drew one over the other)", () => {
   const A = {}, B = {};
@@ -171,4 +171,19 @@ test("the foam at her side: the wet band's shader draws white where the sea's wa
   assert.equal(sh.uniforms.uSeaOn, SEA_WAVES.uSeaOn);
   assert.match(sh.fragmentShader, /oceanRise\(vWbP\.xz\)/);
   assert.match(sh.vertexShader, /vWbP = /);
+});
+
+test('the torpedo from its file (FEAT-200: public/library/objects/example-torpedo, no code builds it): 7.2 m along x, centred, faceted, every torpedo drawn with it once it is in', async () => {
+  const g = await torpedoLook();
+  g.computeBoundingBox();
+  const b = g.boundingBox;
+  assert.ok(Math.abs(b.max.x - b.min.x - 7.2) < 0.01 && Math.abs(b.max.x + b.min.x) < 1e-3, `${b.min.x.toFixed(3)} .. ${b.max.x.toFixed(3)}`);
+  assert.ok(Math.abs(b.max.y + b.min.y) < 1e-3 && Math.abs(b.max.z + b.min.z) < 1e-3 && b.max.y < 0.35, 'round its axis');
+  assert.equal(g.index, null, 'faceted: each triangle its own normal');
+  assert.equal(g.attributes.position.count / 3, 472);
+  const fx = new SubmarineFx(new THREE.Group());
+  const w = { subs: [], torpedoes: [{}] };
+  assert.equal(fx.filesReady(w), true);
+  fx.update({ subs: [], torpedoes: [] }, 0, 0.016, new THREE.PerspectiveCamera());
+  assert.equal(fx.torps.geometry, g, 'the running torpedoes drawn from it');
 });

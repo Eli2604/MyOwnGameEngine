@@ -220,6 +220,8 @@ test('sceneStatus: ready only once the figures, the world surface and every prog
   assert.equal(s.compiling, 3);
   assert.equal(sceneStatus({ figures, asyncCompile: null, surface }).ready, true, 'no background compile: programs compiled when drawn');
   assert.equal(sceneStatus({ figures, asyncCompile: ac, surface, baking: true }).ready, false, 'the library still baking');
+  assert.equal(sceneStatus({ figures, asyncCompile: ac, surface, files: { ready: false } }).ready, false, 'a library file (the kraken\'s) still loading');
+  assert.equal(sceneStatus({ figures, asyncCompile: ac, surface, files: { ready: true } }).files, true);
 });
 
 test('only the view\'s scene held back: a one-off render (the sky into the environment map, the material bake) drawn as it is', () => {

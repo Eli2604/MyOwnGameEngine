@@ -648,15 +648,6 @@
    "bytes": 7106
   },
   {
-   "id": "kraken",
-   "title": "Kraken",
-   "category": "From the intro movie (rigged)",
-   "thumbnail": "objects/kraken.svg",
-   "file": "objects/kraken.object.json",
-   "summary": "The intro movie’s kraken (sim/kraken.js, render/kraken.js): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its tip), its head and mantle;…",
-   "bytes": 34049
-  },
-  {
    "id": "ship-generic-frigate-hull",
    "title": "Ship (generic frigate hull)",
    "category": "From the intro movie (rigged)",
@@ -999,24 +990,6 @@
    "bytes": 8952
   },
   {
-   "id": "traffic-signal",
-   "title": "Traffic signal",
-   "category": "From the code: buildings and props",
-   "thumbnail": "objects/traffic-signal.svg",
-   "file": "objects/traffic-signal.object.json",
-   "summary": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.",
-   "bytes": 12785
-  },
-  {
-   "id": "torpedo",
-   "title": "Torpedo",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/torpedo.svg",
-   "file": "objects/torpedo.object.json",
-   "summary": "A torpedo as an object: warhead, body, fins, motor and propeller as pieces, its propeller on a pivot that turns; it floats (buoyancy 1). Warhead, body and motor hit zones.",
-   "bytes": 16387
-  },
-  {
    "id": "couch",
    "title": "Couch",
    "category": "From the code: buildings and props",
@@ -1294,24 +1267,6 @@
    "file": "objects/langur.object.json",
    "summary": "A langur as the world sculpts it (render/creatureSculpt.js monkeySculpt, render/monkeyAnatomy.js langur) at its skeleton’s rest, its tail straight out behind: its skin in its coat’s colours, its…",
    "bytes": 66531
-  },
-  {
-   "id": "dolphin",
-   "title": "Dolphin",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/dolphin.svg",
-   "file": "objects/dolphin.object.json",
-   "summary": "The bottlenose dolphin of render/cetaceans.js (dolphinGeometry) baked as an object, 2.6 m long.",
-   "bytes": 26401
-  },
-  {
-   "id": "humpback-whale",
-   "title": "Humpback whale",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/humpback-whale.svg",
-   "file": "objects/humpback-whale.object.json",
-   "summary": "The humpback of render/cetaceans.js (whaleGeometry, humpbackPec) baked as an object, 14 m: its body and its two pectorals on pivots.",
-   "bytes": 84050
   },
   {
    "id": "train-car",
@@ -2313,6 +2268,15 @@
    "bytes": 17670
   },
   {
+   "id": "torpedo",
+   "title": "Torpedo",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/torpedo.svg",
+   "file": "objects/torpedo.object.json",
+   "summary": "The torpedo the submarines fire and rack, its file its source (FEAT-200): drawn by render/submarine.js (faceted, instanced, every torpedo running or racked). Its body (the warhead’s ogive, the tail…",
+   "bytes": 18115
+  },
+  {
    "id": "wooden-chair-scan",
    "title": "Wooden chair (scan)",
    "category": "Scans (CC0, Poly Haven)",
@@ -2493,6 +2457,15 @@
    "bytes": 2837
   },
   {
+   "id": "dolphin",
+   "title": "Dolphin",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/dolphin.svg",
+   "file": "objects/dolphin.object.json",
+   "summary": "0.87 × 0.65 × 2.70 m · dolphin, sea, animal, creature",
+   "bytes": 30605
+  },
+  {
    "id": "door",
    "title": "Door",
    "category": "Designed",
@@ -2545,6 +2518,15 @@
    "file": "objects/health-crate.object.json",
    "summary": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and…",
    "bytes": 5193
+  },
+  {
+   "id": "kraken",
+   "title": "Kraken",
+   "category": "From the intro movie (rigged)",
+   "thumbnail": "objects/kraken.svg",
+   "file": "objects/kraken.object.json",
+   "summary": "122.50 × 29.09 × 123.08 m · kraken, octopus, sea monster, rigged, movie",
+   "bytes": 37921
   },
   {
    "id": "crate-loose",
@@ -2653,6 +2635,24 @@
    "file": "objects/traffic-light.object.json",
    "summary": "A traffic light whose three lamps are light pieces: Pole, Housing, Red Light, Amber Light, Green Light. Light clips (rig/pieceLights.js): pulse, redAlert, colourCycle, beacon, switchOn/off, dim;…",
    "bytes": 8880
+  },
+  {
+   "id": "traffic-signal",
+   "title": "Traffic signal",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/traffic-signal.svg",
+   "file": "objects/traffic-signal.object.json",
+   "summary": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.",
+   "bytes": 13698
+  },
+  {
+   "id": "humpback-whale",
+   "title": "Humpback whale",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/humpback-whale.svg",
+   "file": "objects/humpback-whale.object.json",
+   "summary": "8.31 × 4.45 × 14.42 m · whale, humpback, sea, animal, creature",
+   "bytes": 86696
   },
   {
    "id": "wind-turbine",

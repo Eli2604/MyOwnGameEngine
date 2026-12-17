@@ -51,6 +51,8 @@ import NINJA from '../../public/examples/rigs/ninja.rig.json' with { type: 'json
 import HEALTH from '../../public/examples/rigs/health-crate.rig.json' with { type: 'json' };
 import POWER from '../../public/examples/rigs/power-up.rig.json' with { type: 'json' };
 import PALM from '../../public/examples/rigs/palm-tree.rig.json' with { type: 'json' };
+import KRAKEN from '../../public/examples/rigs/kraken.rig.json' with { type: 'json' };
+import CETACEANS from '../../public/examples/rigs/cetaceans.rig.json' with { type: 'json' };
 import JET from '../../public/examples/rigs/jet.rig.json' with { type: 'json' };
 import CAR from '../../public/examples/rigs/car.rig.json' with { type: 'json' };
 import HUMAN from '../../public/examples/rigs/human.rig.json' with { type: 'json' };
@@ -84,6 +86,10 @@ export const BUILTIN_RIG_FILES = {
   'power-up': POWER,
   // (FEAT-181: an object prepared for rigging from its parts in the 📦 Objects editor, objects/rigPrep.js)
   'palm-tree': PALM,
+  // (FEAT-200, GW: the kraken drawn from its library object, its body's frame and sizes here)
+  kraken: KRAKEN,
+  // (FEAT-200, GW: the dolphins and the whale drawn from their library objects, their bodies' frames and fins' shading here)
+  cetaceans: CETACEANS,
   // (FEAT-200, PLAN3 GX: the vehicles drawn from their files, moved by these)
   jet: JET,
   car: CAR,
