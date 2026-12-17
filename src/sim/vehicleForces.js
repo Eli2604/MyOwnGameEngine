@@ -1,6 +1,6 @@
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
-import { compileRigForces, rigTrack, rigContact, keyValue, contactFace } from './rigForces.js';
-import { ramStructure } from './crush.js';
+import { compileRigForces, rigTrack, rigContact, keyValue } from './rigForces.js';
+import { rigRam } from './rigRam.js';
 
 /**
  * The vehicles' rams from their rig files (FEAT-201, PLAN3 GX): what a vehicle pushes on what it drives into is
@@ -14,9 +14,7 @@ import { ramStructure } from './crush.js';
  *   vehicleRam(tracked)            → { track, contact } of the ram
  *   TANK_CRUSH                     { track, contact, push } of the tank's push through what gives
  *   ramFace(C, S, front)           → { lo, hi, width } of a contact on a vehicle of spec S (front: it hit with its front)
- *   landRam(sim, C, q, n, E, o)    what sim/rigForceSinks.js rigRam does (one ramStructure over the contact's face),
- *                                  the vehicles' own voxels skipped (o.skip); not through the sinks' module, which
- *                                  imports what imports sim/cars.js (an import cycle)
+ *   landRam(sim, C, q, n, E, o)    the sinks' rigRam (sim/rigRam.js, as the dragon's), the vehicles' own voxels skipped (o.skip)
  */
 const forcesOf = (file, id, has) => {
   const r = rigOf(file, id);
@@ -41,7 +39,4 @@ export function ramFace(C, S, front) {
   return { lo: C.lo ?? 0, hi, width };
 }
 
-export function landRam(sim, C, q, n, E, o = {}) {
-  const face = contactFace(C, 1, sim.world.h, 0, o);
-  return ramStructure(sim, q, n, E, { width: face.width, height: face.height, depth: face.depth, speed: o.speed, skip: o.skip });
-}
+export const landRam = (sim, C, q, n, E, o) => rigRam(sim, C, 1, q, n, E, o);

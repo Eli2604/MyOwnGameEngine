@@ -1980,7 +1980,8 @@ track, test/rigForces.test.js):
 | `normalizeRigForces(rig)` | a rig's tables checked (a track on a missing contact throws with the reason) |
 
 Where they land (sim/rigForceSinks.js, the shared paths): `rigRam(sim, contact, k, q, dir, E, { into, speed,
-width, height })` is one sim/crush.js `ramStructure` over the contact's face (the voxels broken out nearest first by
+width, height, skip })` (sim/rigRam.js, re-exported here: it imports only sim/crush.js, so sim/cars.js and
+sim/tankCrush.js land through it without the cycle through sim/flung.js; `skip` the voxels left whole, a vehicle's own) is one sim/crush.js `ramStructure` over the contact's face (the voxels broken out nearest first by
 their work, the rest cracked, the debris, dust and load check of DC); `rigBlow(sim, man, contact, { part, v, at,
 name })` is a blow through the anatomy (sim/flung.js `flungHit`) by the contact's mass. A grip or a push on a free
 body: `answerBody` with its mass and friction, its acceleration given to that body's own integrator (a rigid
@@ -1998,7 +1999,7 @@ test compares.
 **The vehicles' rams** are on it too (sim/vehicleForces.js, PLAN3 GX): vehicle.rig.json's `bumper` contact and
 `ram` clip for a car driving into a wall (sim/cars.js `rammed`); tank.rig.json's `hull` and `ram`, and its `glacis`
 and `crush` clip, its tracks' 450 kN push through what gives (sim/tankCrush.js). Each gives the share of its energy
-into the structure and the face it presses with, landed as one `ramStructure` with the vehicles' own voxels skipped.
+into the structure and the face it presses with, landed through `rigRam` (the dragon's path) with the vehicles' own voxels skipped.
 test/fixtures/vehicleForcesGolden.json (recorded by test/vehicleForcesGolden.mjs) holds what the hand-coded rams did in
 four scenes; test/vehicleForces.test.js compares.
 
