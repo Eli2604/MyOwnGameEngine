@@ -347,9 +347,16 @@ export class RigBench {
     people.force = this.lodForce;
     const fig = this.T?.fig?.();
     if (fig) {
-      // (the figure and crowd rungs: his low meshes)
-      if (this.lodForce != null && this.lodForce >= RUNG.FIGURE) (fig.autoDetail = false), fig.setDetail?.(false);
-      else (fig.autoDetail = true), fig.setDetail?.(true);
+      // (forced: his meshes held at the rung's, the figure and crowd rungs his low ones; let go: his own way back)
+      if (this.lodForce != null) {
+        if (!this.detailWas || this.detailWas.fig !== fig) this.detailWas = { fig, auto: fig.autoDetail, detail: fig.detail };
+        fig.autoDetail = false;
+        fig.setDetail?.(this.lodForce < RUNG.FIGURE);
+      } else if (this.detailWas?.fig === fig) {
+        fig.autoDetail = this.detailWas.auto;
+        fig.setDetail?.(this.detailWas.detail);
+        this.detailWas = null;
+      }
     }
     return this.lodForce;
   }

@@ -7373,6 +7373,8 @@ export class OperatorFigure {
       d = Math.hypot(e[12] + e[4] * 1.6 - faceView.x, e[13] + e[5] * 1.6 - faceView.y, e[14] + e[6] * 1.6 - faceView.z) / k;
       close = this.detail && (this.faceCloseUp ? people.close(this, 0) || true : people.close(this, d / (faceView.zoom || 1), faceView.near));
     }
+    // (a rung forced (the Rig's View › LOD preview: people.force) over a close-up too)
+    if (people.force != null) close = this.detail && people.force === RUNG.CLOSE;
     const rung = !this.detail ? RUNG.FIGURE : close ? RUNG.CLOSE : RUNG.NEAR;
     // (eyes of his own to move: a seaman's bare head, or anyone drawn bare under clothes by patterns (operator/clothFigure.js:
     // the bare body's face has the rig's eyes); a soldier's are behind his glasses)

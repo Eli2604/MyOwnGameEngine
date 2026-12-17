@@ -383,6 +383,8 @@ export function detailStep(fig, dt) {
   const on = onAt(S, rung, caps());
   if (!on.digits.length && !on.whole.length && !on.muscles.length && !S.attached && !S.wholeOn && !S.musLive) return;
   const t0 = performance.now();
+  // (time held (a frame shown in the Rig, a paused stage: dt 0): what he would settle into, at once)
+  if (!(dt > 0)) dt = 1;
   trackMeshes(fig, S);
   if (on.digits.length) {
     attach(fig, S);
@@ -549,6 +551,11 @@ function muscleStep(fig, S, ids, dt) {
     }
     return;
   }
+  // (15 times a second: the loads are smoothed over a sixth of a second anyway, the uniforms kept between)
+  S.musDt = (S.musDt ?? 1) + dt;
+  if (S.musLive && S.musDt < 1 / 15) return;
+  dt = S.musDt;
+  S.musDt = 0;
   const G = fig.group.matrixWorld.elements, k = Math.hypot(G[0], G[1], G[2]) || 1;
   const F = forcesNow(fig);
   massOf(fig);
