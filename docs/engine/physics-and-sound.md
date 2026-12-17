@@ -2029,8 +2029,8 @@ each a spring of the track's `stiffness` and `damping` on the arm's stretch to t
 own integrator; the `bulk` contact's push in `crush` (rising over 5 s) and `dragLean`, her impulse at her near rail;
 the `squeeze` contact's strike in `crush`, ½ m v² into her hull through shipDamage.hullStruck with the contact's
 area for its hole, `every` s give or take its `jitter`; test/krakenForces.test.js against
-test/fixtures/krakenForcesGolden.json, recorded from the old numbers: the forces exactly, the scenes by what happened,
-since the coupled ship and kraken step drifts in the last digits from run to run). test/fixtures/rigForcesGolden.json holds what the old
+test/fixtures/krakenForcesGolden.json, recorded from the old numbers: the forces exactly, and the scenes step for step, each on a seeded stream
+(sim/rng.js `seedRandom(1)`: simRandom() is otherwise seeded from Math.random as its module loads)). test/fixtures/rigForcesGolden.json holds what the old
 code did in the same scenes (a charge through a garden wall and one stopped by concrete, a sweep with two men, three
 slams, 18 strikes and kicks: what broke, the cracks, the dragon's hurt, the men's injuries with their kN) and the
 test compares.

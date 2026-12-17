@@ -1,7 +1,7 @@
 // The kraken's grip and pull from its rig file (FEAT-201, PLAN3 GW): the contacts (its suckers, its bulk, a hull
 // arm's squeeze) and the force clips (grip, gripMast, drag, crush, dragLean) of public/examples/rigs/kraken.rig.json,
 // compiled and sampled by sim/rigForces.js; the forces the same as the old hand-coded numbers, and the scenes doing
-// what they did (test/krakenForcesGolden.mjs, test/fixtures/krakenForcesGolden.json, recorded before the move).
+// what they did, step for step (test/krakenForcesGolden.mjs, test/fixtures/krakenForcesGolden.json, recorded before the move).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -35,25 +35,20 @@ test('the forces are the old code’s: the pulls’ caps and spring, the lean ov
   assert.deepEqual(CRACK_R.map(krakenSqueezeEvery), F.crack.every);
 });
 
-const upTo = (states, s) => states.slice(0, states.indexOf(s) + 1);
-
-test('the frigate taken as the old code took her: seized, crushed, her masts gone, stove in, foundered, dragged under', () => {
+// (each on the seeded stream: the same bit for bit from run to run, so compared exactly, its track step by step)
+test('the frigate taken as the old code took her, step for step: seized, crushed, her masts gone, stove in, foundered, dragged under', () => {
   const G = GOLD.frigate, N = frigateAttack();
-  assert.deepEqual(upTo(N.states, 'drag'), upTo(G.states, 'drag'));
+  assert.deepEqual(N.states, G.states);
   assert.deepEqual(N.masts, G.masts);
+  assert.equal(N.cracks, G.cracks);
   assert.equal(N.sunk, G.sunk);
   assert.equal(N.under, G.under);
-  assert.equal(N.maxT, G.maxT, 'an arm at its drag cap');
-  assert.ok(Math.abs(N.cracks - G.cracks) <= Math.max(3, 0.2 * G.cracks), `${N.cracks} cracks (${G.cracks})`);
-  assert.ok(Math.abs(N.maxRoll - G.maxRoll) < 0.15 * G.maxRoll, `heeled ${N.maxRoll.toFixed(3)} (${G.maxRoll.toFixed(3)})`);
+  assert.equal(N.maxT, G.maxT);
+  assert.equal(N.maxRoll, G.maxRoll);
   assert.deepEqual(N.kinds, G.kinds);
+  assert.deepEqual(N.track, G.track);
 });
 
-test('a boat taken as the old code took it', () => {
-  const G = GOLD.boat, N = boatAttack();
-  assert.deepEqual(upTo(N.states, 'drag'), upTo(G.states, 'drag'));
-  assert.equal(N.stove, G.stove);
-  assert.equal(N.flooded, G.flooded);
-  assert.deepEqual(N.caps, G.caps, 'its arms capped by what the boat can take');
-  assert.ok(Math.abs(N.cracks - G.cracks) <= Math.max(3, 0.2 * G.cracks), `${N.cracks} cracks (${G.cracks})`);
+test('a boat taken as the old code took it, step for step', () => {
+  assert.deepEqual(boatAttack(), GOLD.boat);
 });

@@ -10034,8 +10034,10 @@ checks the files. Started with the kraken.
   before; KRAKEN lost Tmax, Tmast, k, crackEvery, crushE, crushHole, Tdrag and lean. The old code's results were
   recorded first (test/krakenForcesGolden.mjs → test/fixtures/krakenForcesGolden.json, as rigForcesGolden.mjs does):
   the forces exactly (each cap, the spring, the lean's rise, every squeeze's energy and hole), the frigate's and the
-  rowing boat's fights by what happened (the coupled ship and kraken step drifts in its last digits from run to run,
-  the clock frozen and no Math.random: so states, masts lost, sunk, cracks within a fifth, the roll within 15 %).
+  rowing boat's fights step for step: each on a seeded stream (sim/rng.js `seedRandom(1)` … `restore()`; simRandom()
+  is otherwise seeded from Math.random as its module loads, which is why the first recording drifted from run to
+  run), re-recorded from the old sim/kraken.js (two runs, the same bytes) and equal to the new code's exactly: every
+  25 steps the kraken's state, place and arms' pulls, her roll, the cracks.
 - **Ready once its file is in.** main.js `figuresStatus` asks the renderers for their files (render/kraken.js and
   render/cetaceans.js `filesReady(world)`: none in the world, or loaded, or unreadable) through
   render/sceneReady.js `sceneStatus`'s new `files`; a kraken scene's start no longer races its 0.35 MB file.
