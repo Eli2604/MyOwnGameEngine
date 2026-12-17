@@ -1,6 +1,6 @@
 // A pivot that slides (objects/rigFit.js joint 'slide'): a hoist, a spreader. Kept by the rig, moved by the
 // rigged figure's hoist clip (render/riggedObject.js), its way from rest kept in 🦴 Keys (rig/beastClips.js), and
-// the straddle carrier's spreader on one (objects/bakedModels.js).
+// the straddle carrier's spreader on one (its file: public/library/objects/example-straddle-carrier).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -87,9 +87,9 @@ test('🦴 Keys keep a slide: keyPose, the clip normalized, sampled between keys
 });
 
 test('the straddle carrier: its spreader and the box on a hoist that slides from the ground to the top of its legs', async () => {
-  const { BAKED_MODEL_RECIPES } = await import('../src/objects/bakedModels.js');
-  const X = BAKED_MODEL_RECIPES.find((r) => r.id === 'example-straddle-carrier');
-  const B = await X.build();
+  // (its file is the source, FEAT-200: public/library/objects/example-straddle-carrier)
+  const { fileModel } = await import('../src/render/fileModels.js');
+  const B = (await fileModel('example-straddle-carrier')).entry;
   const q = B.rig.pivots.find((p) => p.name === 'hoist');
   assert.equal(q.joint, 'slide');
   assert.deepEqual(q.parts, ['Spreader', 'Container']);

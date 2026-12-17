@@ -1,12 +1,13 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The container terminal's machines (src/harbour/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers).",
+  "note": "Each machine's origin: where its own origin (between its rails, on the quay) is in its 📦 object's frame (render/terminal.js draws the object's file there). The container terminal's machines (src/harbour/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers).",
   "rigs": {
     "stsCrane": {
       "id": "stsCrane",
       "label": "Ship-to-shore gantry crane",
       "object": "example-sts-crane",
+      "origin": [0,0,-11.8],
       "driver": "harbour/terminal.js",
       "joints": {
         "gantry": {
@@ -151,6 +152,7 @@
       "id": "straddleCarrier",
       "label": "Straddle carrier",
       "object": "example-straddle-carrier",
+      "origin": [0,0,-0.45],
       "driver": "harbour/terminal.js",
       "joints": {
         "travelX": {
