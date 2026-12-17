@@ -322,7 +322,7 @@
    "id": "example-cap",
    "name": "Cap",
    "rev": 2,
-   "savedAt": "2026-12-17T07:11:11.409Z",
+   "savedAt": "2026-12-17T07:57:19.338Z",
    "files": [
     "object.glb",
     "lod1.glb"
@@ -710,7 +710,7 @@
    "id": "example-earrings",
    "name": "Earrings",
    "rev": 1,
-   "savedAt": "2026-12-17T07:11:11.533Z",
+   "savedAt": "2026-12-17T07:57:19.450Z",
    "files": [
     "object.glb"
    ]
@@ -728,7 +728,7 @@
    "id": "example-hat",
    "name": "Felt hat",
    "rev": 2,
-   "savedAt": "2026-12-17T07:11:11.412Z",
+   "savedAt": "2026-12-17T07:57:19.342Z",
    "files": [
     "object.glb",
     "lod1.glb"
@@ -927,7 +927,7 @@
    "id": "example-glasses",
    "name": "Glasses (clear)",
    "rev": 1,
-   "savedAt": "2026-12-17T07:11:11.508Z",
+   "savedAt": "2026-12-17T07:57:19.426Z",
    "files": [
     "object.glb"
    ]
@@ -1479,7 +1479,7 @@
    "id": "example-nasal-helm",
    "name": "Nasal helm",
    "rev": 2,
-   "savedAt": "2026-12-17T07:11:11.385Z",
+   "savedAt": "2026-12-17T07:57:19.322Z",
    "files": [
     "object.glb",
     "lod1.glb"
@@ -1489,7 +1489,7 @@
    "id": "example-necklace",
    "name": "Necklace",
    "rev": 1,
-   "savedAt": "2026-12-17T07:11:11.529Z",
+   "savedAt": "2026-12-17T07:57:19.446Z",
    "files": [
     "object.glb"
    ]
@@ -1709,7 +1709,7 @@
    "id": "example-reading-glasses",
    "name": "Reading glasses",
    "rev": 1,
-   "savedAt": "2026-12-17T07:11:11.517Z",
+   "savedAt": "2026-12-17T07:57:19.435Z",
    "files": [
     "object.glb"
    ]
@@ -1745,7 +1745,7 @@
    "id": "example-ring",
    "name": "Ring",
    "rev": 1,
-   "savedAt": "2026-12-17T07:11:11.526Z",
+   "savedAt": "2026-12-17T07:57:19.441Z",
    "files": [
     "object.glb"
    ]
@@ -2213,7 +2213,7 @@
    "id": "example-sunglasses",
    "name": "Sunglasses",
    "rev": 1,
-   "savedAt": "2026-12-17T07:11:11.513Z",
+   "savedAt": "2026-12-17T07:57:19.431Z",
    "files": [
     "object.glb"
    ]
@@ -2656,7 +2656,7 @@
    "id": "example-watch",
    "name": "Wristwatch",
    "rev": 1,
-   "savedAt": "2026-12-17T07:11:11.522Z",
+   "savedAt": "2026-12-17T07:57:19.438Z",
    "files": [
     "object.glb"
    ]

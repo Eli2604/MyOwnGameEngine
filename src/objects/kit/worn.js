@@ -67,7 +67,9 @@ export function lensGeometry(s, { k = 1, dy: lower = 0 } = {}) {
 
 /** A piece from a three.js geometry: one region (its name, colour, sim material, physics, look). */
 export const gpiece = (name, geo, color, material, phys = { role: 'body' }, look = null) => {
-  const m = paint(fromGeometry(geo), { name, color, material, phys, ...(look ? { look } : {}) });
+  // (a look needs its name: render/materialLibrary.js normalizeLibMaterial keeps none without one, and the region then
+  // falls back to its simulated stuff's look: a sunglass lens clear glass)
+  const m = paint(fromGeometry(geo), { name, color, material, phys, ...(look ? { look: { name, ...look } } : {}) });
   geo.dispose();
   return m;
 };

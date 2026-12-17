@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 56780
+   "size": 56812
   }
  ],
  "main": "object.glb",
@@ -41,6 +41,7 @@
     "physics:rigid"
    ],
    "look": {
+    "name": "Lens",
     "kind": "glass",
     "color": "#d4dde0",
     "rough": 0.04
@@ -65,6 +66,7 @@
     "physics:rigid"
    ],
    "look": {
+    "name": "Frame",
     "kind": "plastic",
     "color": "#17191b",
     "rough": 0.3
@@ -2922,5 +2924,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:11:11.508Z"
+ "savedAt": "2026-12-17T07:57:19.426Z"
 }

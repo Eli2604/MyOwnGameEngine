@@ -13,12 +13,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 19708
+   "size": 19748
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 8204
+   "size": 8216
   }
  ],
  "main": "object.glb",
@@ -46,6 +46,7 @@
     "physics:cloth"
    ],
    "look": {
+    "name": "Crown",
     "kind": "fabric",
     "color": "#2a2420",
     "rough": 0.95
@@ -69,6 +70,7 @@
     "physics:cloth"
    ],
    "look": {
+    "name": "Brim",
     "kind": "fabric",
     "color": "#2a2420",
     "rough": 0.95
@@ -92,6 +94,7 @@
     "physics:cloth"
    ],
    "look": {
+    "name": "Band",
     "kind": "leather",
     "color": "#120c08",
     "rough": 0.55
@@ -1511,5 +1514,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:11:11.412Z"
+ "savedAt": "2026-12-17T07:57:19.342Z"
 }

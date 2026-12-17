@@ -292,7 +292,7 @@
    "thumbnail": "objects/nasal-helm.svg",
    "file": "objects/nasal-helm.object.json",
    "summary": "A conical nasal helm as an object of pieces: Dome, Skirt and a Nasal bar down the face.",
-   "bytes": 22791
+   "bytes": 22859
   },
   {
    "id": "cap",
@@ -301,7 +301,7 @@
    "thumbnail": "objects/cap.svg",
    "file": "objects/cap.object.json",
    "summary": "A peaked cap as an object of pieces: Crown, Peak and Band (cloth, no protection).",
-   "bytes": 28632
+   "bytes": 28699
   },
   {
    "id": "felt-hat",
@@ -310,7 +310,7 @@
    "thumbnail": "objects/felt-hat.svg",
    "file": "objects/felt-hat.object.json",
    "summary": "A brimmed felt hat as an object of pieces: Crown, Brim and Band.",
-   "bytes": 22197
+   "bytes": 22264
   },
   {
    "id": "hood",
@@ -643,7 +643,7 @@
    "thumbnail": "objects/glasses-clear.svg",
    "file": "objects/glasses-clear.object.json",
    "summary": "Clear glasses worn at the eyes (the nose’s bridge its origin): two Lenses on a shell round the face and the Frame. What is thrown at him beads and runs on the lenses (FEAT-197).",
-   "bytes": 37776
+   "bytes": 37821
   },
   {
    "id": "sunglasses",
@@ -652,7 +652,7 @@
    "thumbnail": "objects/sunglasses.svg",
    "file": "objects/sunglasses.object.json",
    "summary": "Dark sunglasses worn at the eyes: the soldier’s, once sculpted into his head (operator/sculpt.js), now an object he wears.",
-   "bytes": 31475
+   "bytes": 31520
   },
   {
    "id": "reading-glasses",
@@ -661,7 +661,7 @@
    "thumbnail": "objects/reading-glasses.svg",
    "file": "objects/reading-glasses.object.json",
    "summary": "Half-moon reading glasses low on the nose, a thin gold wire frame.",
-   "bytes": 31848
+   "bytes": 31893
   },
   {
    "id": "wristwatch",
@@ -670,7 +670,7 @@
    "thumbnail": "objects/wristwatch.svg",
    "file": "objects/wristwatch.object.json",
    "summary": "A wristwatch worn at the left wrist (y along the forearm, its face on the back of the wrist): a leather Strap, a steel Case, the Dial, Hands and Crystal.",
-   "bytes": 19211
+   "bytes": 19349
   },
   {
    "id": "ring",
@@ -679,7 +679,7 @@
    "thumbnail": "objects/ring.svg",
    "file": "objects/ring.object.json",
    "summary": "A gold ring with a red stone, worn on a ring finger (y along it).",
-   "bytes": 13632
+   "bytes": 13677
   },
   {
    "id": "necklace",
@@ -688,7 +688,7 @@
    "thumbnail": "objects/necklace.svg",
    "file": "objects/necklace.object.json",
    "summary": "A gold chain round the neck’s base with a pendant at the front.",
-   "bytes": 20594
+   "bytes": 20642
   },
   {
    "id": "earrings",
@@ -697,7 +697,7 @@
    "thumbnail": "objects/earrings.svg",
    "file": "objects/earrings.object.json",
    "summary": "A pair of gold hoops, one at each lobe (the origin between the ears).",
-   "bytes": 7084
+   "bytes": 7106
   },
   {
    "id": "street-lamp",

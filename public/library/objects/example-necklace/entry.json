@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 30784
+   "size": 30816
   }
  ],
  "main": "object.glb",
@@ -41,6 +41,7 @@
     "physics:rigid"
    ],
    "look": {
+    "name": "Chain",
     "kind": "gold",
     "color": "#ffcc6a",
     "rough": 0.22,
@@ -65,6 +66,7 @@
     "physics:rigid"
    ],
    "look": {
+    "name": "Pendant",
     "kind": "gold",
     "color": "#ffcc6a",
     "rough": 0.22,
@@ -1549,5 +1551,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:11:11.529Z"
+ "savedAt": "2026-12-17T07:57:19.446Z"
 }

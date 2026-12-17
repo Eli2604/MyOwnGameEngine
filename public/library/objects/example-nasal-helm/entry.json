@@ -13,12 +13,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 11460
+   "size": 11504
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 6952
+   "size": 6964
   }
  ],
  "main": "object.glb",
@@ -46,6 +46,7 @@
     "physics:rigid"
    ],
    "look": {
+    "name": "Dome",
     "kind": "steel",
     "color": "#a9adb2",
     "rough": 0.3,
@@ -70,6 +71,7 @@
     "physics:rigid"
    ],
    "look": {
+    "name": "Skirt",
     "kind": "steel",
     "color": "#a9adb2",
     "rough": 0.3,
@@ -94,6 +96,7 @@
     "physics:rigid"
    ],
    "look": {
+    "name": "Nasal",
     "kind": "steel",
     "color": "#a9adb2",
     "rough": 0.3,
@@ -1500,5 +1503,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:11:11.385Z"
+ "savedAt": "2026-12-17T07:57:19.322Z"
 }

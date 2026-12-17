@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 30784,
+     "size": 30816,
      "url": "library/objects/example-necklace/object.glb"
     }
    ],
@@ -49,6 +49,7 @@
       "physics:rigid"
      ],
      "look": {
+      "name": "Chain",
       "kind": "gold",
       "color": "#ffcc6a",
       "rough": 0.22,
@@ -73,6 +74,7 @@
       "physics:rigid"
      ],
      "look": {
+      "name": "Pendant",
       "kind": "gold",
       "color": "#ffcc6a",
       "rough": 0.22,

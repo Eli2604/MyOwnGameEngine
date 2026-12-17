@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 11460,
+     "size": 11504,
      "url": "library/objects/example-nasal-helm/object.glb"
     }
    ],
@@ -49,6 +49,7 @@
       "physics:rigid"
      ],
      "look": {
+      "name": "Dome",
       "kind": "steel",
       "color": "#a9adb2",
       "rough": 0.3,
@@ -73,6 +74,7 @@
       "physics:rigid"
      ],
      "look": {
+      "name": "Skirt",
       "kind": "steel",
       "color": "#a9adb2",
       "rough": 0.3,
@@ -97,6 +99,7 @@
       "physics:rigid"
      ],
      "look": {
+      "name": "Nasal",
       "kind": "steel",
       "color": "#a9adb2",
       "rough": 0.3,

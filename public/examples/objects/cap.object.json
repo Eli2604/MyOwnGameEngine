@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 18320,
+     "size": 18364,
      "url": "library/objects/example-cap/object.glb"
     }
    ],
@@ -49,6 +49,7 @@
       "physics:cloth"
      ],
      "look": {
+      "name": "Crown",
       "kind": "fabric",
       "color": "#3a3d42",
       "rough": 0.9
@@ -72,6 +73,7 @@
       "physics:cloth"
      ],
      "look": {
+      "name": "Band",
       "kind": "fabric",
       "color": "#3a3d42",
       "rough": 0.9
@@ -95,6 +97,7 @@
       "physics:cloth"
      ],
      "look": {
+      "name": "Peak",
       "kind": "fabric",
       "color": "#202226",
       "rough": 0.9

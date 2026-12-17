@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 56780,
+     "size": 56808,
      "url": "library/objects/example-sunglasses/object.glb"
     }
    ],
@@ -49,6 +49,7 @@
       "physics:rigid"
      ],
      "look": {
+      "name": "Lens",
       "kind": "plastic",
       "color": "#0d0b08",
       "rough": 0.05
@@ -73,6 +74,7 @@
       "physics:rigid"
      ],
      "look": {
+      "name": "Frame",
       "kind": "plastic",
       "color": "#151618",
       "rough": 0.55

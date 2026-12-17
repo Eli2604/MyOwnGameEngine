@@ -13,12 +13,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 18320
+   "size": 18364
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 7636
+   "size": 7652
   }
  ],
  "main": "object.glb",
@@ -46,6 +46,7 @@
     "physics:cloth"
    ],
    "look": {
+    "name": "Crown",
     "kind": "fabric",
     "color": "#3a3d42",
     "rough": 0.9
@@ -69,6 +70,7 @@
     "physics:cloth"
    ],
    "look": {
+    "name": "Band",
     "kind": "fabric",
     "color": "#3a3d42",
     "rough": 0.9
@@ -92,6 +94,7 @@
     "physics:cloth"
    ],
    "look": {
+    "name": "Peak",
     "kind": "fabric",
     "color": "#202226",
     "rough": 0.9
@@ -2084,5 +2087,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:11:11.409Z"
+ "savedAt": "2026-12-17T07:57:19.338Z"
 }

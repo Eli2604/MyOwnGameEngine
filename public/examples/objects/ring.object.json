@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 27280,
+     "size": 27308,
      "url": "library/objects/example-ring/object.glb"
     }
    ],
@@ -49,6 +49,7 @@
       "physics:soft"
      ],
      "look": {
+      "name": "Band",
       "kind": "gold",
       "color": "#ffcc6a",
       "rough": 0.22,
@@ -73,6 +74,7 @@
       "physics:rigid"
      ],
      "look": {
+      "name": "Stone",
       "kind": "glass",
       "color": "#9a1426",
       "rough": 0.05

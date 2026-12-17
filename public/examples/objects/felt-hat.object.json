@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 19708,
+     "size": 19748,
      "url": "library/objects/example-hat/object.glb"
     }
    ],
@@ -49,6 +49,7 @@
       "physics:cloth"
      ],
      "look": {
+      "name": "Crown",
       "kind": "fabric",
       "color": "#2a2420",
       "rough": 0.95
@@ -72,6 +73,7 @@
       "physics:cloth"
      ],
      "look": {
+      "name": "Brim",
       "kind": "fabric",
       "color": "#2a2420",
       "rough": 0.95
@@ -95,6 +97,7 @@
       "physics:cloth"
      ],
      "look": {
+      "name": "Band",
       "kind": "leather",
       "color": "#120c08",
       "rough": 0.55
