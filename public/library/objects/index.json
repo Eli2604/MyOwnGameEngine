@@ -1983,6 +1983,17 @@
    ]
   },
   {
+   "id": "example-pirate",
+   "name": "Pirate",
+   "rev": 2,
+   "savedAt": "2026-12-17T11:19:54.380Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-pirate-frigate",
    "name": "Pirate frigate",
    "rev": 2,

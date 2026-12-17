@@ -213,7 +213,7 @@ export function bodyMaps(body) {
 export const drapesPending = () => PENDING.size;
 
 /** A drape's geometry, skinned for a skeleton of these bones (its indices mapped by name). */
-function drapeGeometry(D, skel) {
+export function drapeGeometry(D, skel) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(D.pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(D.nrm, 3));

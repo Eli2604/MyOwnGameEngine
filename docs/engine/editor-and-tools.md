@@ -2645,6 +2645,10 @@ regions, welded; `centreOnBase`). Tests: test/riggedObjects.test.js.
   the agent. The Agent tab's Kit › **Worn objects** lists them (the point changed, ✕ off) and adds any library object
   at a point; its Head and face › **Face** has *Auto* (his own: the soldier's sunglasses), *None (bare-faced)*,
   clear, sun and reading glasses.
+  **A figure's piece as a garment** (FEAT-204, PLAN3 HD): the **👕** of a piece (Pieces) saves it as its own object
+  tagged as a garment (its kind by its name or place: a hat headwear, a jacket a top, boots footwear; the panel's
+  👕 Garment row changes the kind and the fit), with its levels of detail; dropped on a man in the Rig the chooser
+  says **👕 Wear**, and he wears it fitted to his body (people-and-ai.md, *Garments of other figures*).
 - **The Story**: a choice's condition **An object (📦 Objects) or an item**: `{ object: 'Strongbox',
   state: 'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }` (story/story.js `objectState`,
   fed by story/runner.js: the placed objects of that name, their voxels, those alight, destroyed when

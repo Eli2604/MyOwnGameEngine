@@ -16,6 +16,7 @@
 import { saveDesign } from './library.js';
 import { CODE_OBJECT_EXAMPLES } from './codeObjects.js';
 import { KIT_EXAMPLES, KIT_CATEGORY } from './kit/index.js';
+import { FIGURE_EXAMPLES } from './kit/figures.js';
 import { SCAN_OBJECT_EXAMPLES, SCANS, glbWithoutImages } from './scanObjects.js';
 
 /** The heading of the intro movie's objects in the Open dialog and the picker. */
@@ -26,6 +27,8 @@ export const OBJECT_EXAMPLES = [
   // the kit as real piece objects (objects/kit/: weapons, shields, headgear, armour, garments, tools;
   // extracted from ai/agentKit.js + operator/kitGear.js, the rifle and tunic included)
   ...KIT_EXAMPLES.map((X) => ({ ...X, category: X.category ?? KIT_CATEGORY })),
+  // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204)
+  ...FIGURE_EXAMPLES,
   // the intro movie's (src/intro/): baked from the code that builds them, rigged (build → { mesh, rig })
   {
     id: 'example-shipobject', name: 'Ship (generic frigate hull)', tags: ['shipobject', 'ship', 'frigate hull', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,

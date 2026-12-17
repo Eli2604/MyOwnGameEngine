@@ -1,7 +1,7 @@
 import { mk } from '../ui/dom.js';
 import {
   HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, WANDS,
-  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
@@ -222,6 +222,12 @@ export function mountKitSection(el, o) {
     d.append(field("Loadout's vest", sel([['none', 'None'], ['soft', 'Soft vest'], ['plates', 'Plate carrier'], ['heavy', 'Heavy armour']], K.armour ?? 'plates', (v) => setKitField({ armour: v }), 'vest')));
     if (o.openTab) d.append(button('👕 Garments by pattern… (shirts, trousers, coats, robes, dresses, uniforms)', () => o.openTab('looks'), 'His clothes cut from patterns, layered: the Looks tab', 'garments'));
 
+    /* what he has on that comes off (his glasses, his pack): a toggle each, saved in kit.gear (FEAT-204) */
+    d = group('items', '🕶 On him (on and off)');
+    const items = mk('div', 'agKitGrid');
+    for (const [k, I] of Object.entries(KIT_ITEMS)) items.append(field(I.label, check(I.on(K), (v) => (o.setKit(setKitItem(kit(), k, v)), refresh()), `kitItem:${k}`), `${I.label}: on him or taken off (the assistant: kitItem)`));
+    d.append(items);
+
     /* head and face */
     d = group('head', '⛑ Head and face');
     const headNow = G.head ?? (K.helmet ? 'military' : 'auto');
@@ -254,6 +260,26 @@ export function mountKitSection(el, o) {
       d.append(r);
     }
     d.append(mk('p', 'hint', 'Or drag an object from the Objects list onto the figure in the Rig. The points are the human rig file’s (Skeleton & IK: Attach points).'));
+
+    /* garments of other figures (FEAT-204): a piece saved as a garment in Objects (the pirate's hat, jacket, boots) */
+    d = group('garments', '👕 Garments of other figures');
+    const garments = G.garments ?? [];
+    garments.forEach((w, i) => {
+      const E = getEntry(w.object);
+      const r = mk('div', 'agKitRow');
+      r.append(mk('span', 'lab', `${E?.name ?? w.name ?? w.object}${E?.garment ? ` · ${E.garment.kind}, ${E.garment.fit === 'rigid' ? 'rigid' : 'fitted as cloth'}` : ''}`));
+      r.append(button('✕', () => setGear({ garments: garments.filter((_, j) => j !== i) }), 'Take it off', `garmentOff:${i}`));
+      d.append(r);
+    });
+    const gObjs = libraryEntries().filter((e) => e.garment && !garments.some((g) => g.object === e.id)).sort((a, b) => a.name.localeCompare(b.name)).map((e) => [e.id, `${e.name} (${e.garment.kind})`]);
+    if (gObjs.length && garments.length < 8) {
+      let pick = gObjs[0][0];
+      const r = mk('div', 'agKitRow');
+      r.append(sel(gObjs, pick, (v) => (pick = v), 'garmentPick'));
+      r.append(button('Wear', () => setGear({ garments: [...garments, { object: pick, name: getEntry(pick)?.name }] }), 'Put it on him: a hat at his head, a jacket or boots fitted to his body as cloth (it replaces what he wore there)', 'garmentAdd'));
+      d.append(r);
+    }
+    d.append(mk('p', 'hint', 'In Objects, a piece of a figure (Pieces › 👕) is saved as a garment another can wear; or drop it on him in the Rig.'));
 
     /* footwear, equipment, wand */
     d = group('feet', '🥾 Footwear');

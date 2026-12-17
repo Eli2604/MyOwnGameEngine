@@ -367,7 +367,7 @@ export const objectPlans = {
   },
   promotePiece(a, T) {
     const [piece] = findPiece(piecesOf(T.obj.entry, T.obj.mesh), a.piece);
-    return { summary: `${T.obj.name}: piece “${piece.name}” becomes an object of the library${a.name ? ` “${a.name}”` : ''}.`, result: { piece: piece.name } };
+    return { summary: `${T.obj.name}: piece “${piece.name}” becomes an object of the library${a.name ? ` “${a.name}”` : ''}${a.garment ? `, a garment (${a.garment === 'auto' ? 'its kind by its name and place' : a.garment}) another figure can wear: wearGarment` : ''}.`, result: { piece: piece.name } };
   },
   async absorbObject(a, T) {
     const all = (await T.obj.P.store.list?.()) ?? [];
@@ -467,9 +467,9 @@ export async function applyObject(api, T, args) {
     r.children = result.children;
     afterEntry = await P.store.get(entryId);
   } else if (T.name === 'promotePiece') {
-    const res = await promotePiece(P.store, entryId, args.piece, { name: args.name ?? null });
+    const res = await promotePiece(P.store, entryId, args.piece, { name: args.name ?? null, garment: args.garment ? (args.garment === 'auto' ? true : args.garment) : null });
     afterEntry = res.parent;
-    r.result = { ...(r.result ?? {}), child: { id: res.child.id, name: res.child.name } };
+    r.result = { ...(r.result ?? {}), child: { id: res.child.id, name: res.child.name, ...(res.child.garment ? { garment: res.child.garment.kind } : {}) } };
     await P.select(entryId);
   } else if (T.name === 'absorbObject') {
     const all = (await P.store.list()) ?? [];

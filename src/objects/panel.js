@@ -52,6 +52,7 @@ import { normalizeLod, LOD_METHODS, LOD_METHOD_KEYS, LOD_MAX_LEVELS } from './lo
 import { remeshAsync, remapPieces, REMESH_METHODS } from './remesh.js';
 import { voxelFaces, voxelForFaces } from './voxelRemesh.js';
 import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
+import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -518,6 +519,41 @@ export function mountObjectsPanel(root, o = {}) {
       );
       list.append(splitRow);
       // (its pieces: named parts of this object, not objects of the library; objects/pieces.js)
+      // (a garment taken off a figure, FEAT-204: its kind and how it is worn, the user's to change)
+      if (E.garment) {
+        const G = normalizeGarment(E.garment);
+        const grow = mk('div', 'row');
+        grow.dataset.id = 'objGarment';
+        const kind = mk('select', 'use');
+        kind.dataset.id = 'objGarmentKind';
+        kind.title = 'What this garment is (what it covers and replaces on whoever wears it)';
+        for (const k of GARMENT_KIND_KEYS) {
+          const op = mk('option', '', GARMENT_KINDS[k].label);
+          op.value = k;
+          if (k === G.kind) op.selected = true;
+          kind.append(op);
+        }
+        const fit = mk('select', 'use');
+        fit.dataset.id = 'objGarmentFit';
+        fit.title = 'Rigid at its attach point (a hat), or fitted to his body and skinned as cloth (a jacket, boots)';
+        for (const [v, l] of [['rigid', 'rigid (at its point)'], ['cloth', 'cloth (fitted, skinned)']]) {
+          const op = mk('option', '', l);
+          op.value = v;
+          if (v === G.fit) op.selected = true;
+          fit.append(op);
+        }
+        const save = async (patch) => {
+          const K = GARMENT_KINDS[patch.kind ?? G.kind];
+          const g = normalizeGarment({ ...G, ...(patch.kind ? { covers: K.covers, fit: K.fit, layer: K.layer } : {}), ...patch });
+          await store.save(normalizeEntry({ ...await store.get(E.id), garment: g, tags: [...new Set([...(E.tags ?? []).filter((t) => !GARMENT_KIND_KEYS.includes(t)), 'garment', g.kind])] }));
+          say(`${E.name}: a garment, ${GARMENT_KINDS[g.kind].label.toLowerCase()}, ${g.fit === 'rigid' ? 'rigid at its point' : 'fitted as cloth'} (covers ${g.covers.join(', ')}).`);
+          draw();
+        };
+        kind.addEventListener('change', () => save({ kind: kind.value }));
+        fit.addEventListener('change', () => save({ fit: fit.value }));
+        grow.append(mk('span', '', `👕 Garment${G.source?.from ? ` (from ${G.source.piece ?? 'a piece'})` : ''}:`), kind, fit);
+        list.append(grow);
+      }
       list.append(mk('h4', null, 'Pieces'));
       const pieces = piecesOf(E, D.mesh);
       const pieceBox = mk('div', 'list');
@@ -555,7 +591,19 @@ export function mountObjectsPanel(root, o = {}) {
           if (!r.made.length) return say(`${p.name} is one connected part: nothing to separate (pick faces in Edit and give them to a part).`);
           setPieces(r.pieces, `${p.name} separated into ${r.made.length} parts.`);
         }, 'Separate this piece into its connected parts (the guns into each gun, the masts into each mast)', 'x', 'objPieceSeparate');
-        row.append(b, use, sep, toObj);
+        // (FEAT-204: saved as a garment another figure can wear: tagged by its name and place on this one)
+        const toGarment = btn('👕', async () => {
+          try {
+            const r = await promotePiece(store, E.id, p.id, { garment: true });
+            await store.save(normalizeEntry({ ...await store.get(E.id), children: [...new Set([...(E.children ?? []), r.child.id])] }));
+            const g = r.child.garment;
+            say(`Saved “${r.child.name}” as a garment: ${GARMENT_KINDS[g.kind].label.toLowerCase()}, ${g.fit === 'rigid' ? 'rigid at its point' : 'fitted as cloth'}, covers ${g.covers.join(', ')}. Wear it in the Rig (drop it on a man, or Agent › Kit).`);
+            draw();
+          } catch (err) {
+            say(`Not saved as a garment: ${err.message}`);
+          }
+        }, `Save this piece as a garment another figure can wear${garmentTagFor(p.name) ? ` (${garmentTagFor(p.name).kind})` : ''}`, 'x', 'objPieceGarment');
+        row.append(b, use, sep, toGarment, toObj);
         pieceBox.append(row);
       }
       list.append(pieceBox);
