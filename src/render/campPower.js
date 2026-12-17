@@ -4,11 +4,13 @@ import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
 import { RigPointLight } from './lightRig.js';
 import { mat, matUnique } from './materials.js';
 import { mergeByMaterial } from './mergeStatic.js';
+import { fileModel, cachedPieceGeometry } from './fileModels.js';
 
 /**
  * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
  * droneCamp.js; their state from sim/power.js on the world): the turbine's tower, nacelle and
- * rotor, turning with the wind and yawing into it; the solar park's panels on their frames (one
+ * rotor from its 📦 object's file (public/library/objects/example-wind-turbine, FEAT-200: its pieces
+ * on its rig's pivots, its levels of detail), turning with the wind and yawing into it; the solar park's panels on their frames (one
  * instanced mesh: a panel blown away is gone from it); the camp's monitors, map, floodlights,
  * drones on their pads, radio mast and jammers, lit while the camp has power and dark when it
  * has none. The cables from the turbine and the park run along the ground to the camp.
@@ -104,67 +106,61 @@ class Drawing {
   }
 }
 
-/** The wind turbine: tower, nacelle (yawing), hub and three blades (turning). */
+/**
+ * The wind turbine from its file: its Tower, its Nacelle on its yaw pivot and its Rotor on its rotor pivot (the
+ * entry's rig), each a mesh of the file's geometry at the drawing's level (its levels: lod1, lod2). Its Foundation
+ * is the sim's voxels, drawn as they are. The file at its hub height; another hub height scales it.
+ */
+const TURBINE_FILE = { id: 'example-wind-turbine', ground: 0.6 }; // (its foundation goes 0.6 m into the ground: models/windTurbine.js)
 export class TurbineDrawing extends Drawing {
   constructor(pr, world) {
     super(pr, world, TURBINE_LOD);
-    const H = pr.hub;
-    const R = pr.R;
-    const white = std(0xe9ebea, 0.45, 0.1, { dirt: 0.15 });
-    const grey = std(0x8d9296, 0.5, 0.4, { wear: 0.15 });
-    // the tower: a tapering tube
-    const tower = mesh(new THREE.CylinderGeometry(pr.r1 ?? 0.45, pr.r0 ?? 0.75, H - 0.25, 20), white, this.group, 0, 0.25 + (H - 0.25) / 2, 0);
-    void tower;
-    const door = mesh(new THREE.BoxGeometry(0.06, 1.9, 0.7), grey, this.group, (pr.r0 ?? 0.75) - 0.02, 1.25, 0);
-    this.detail.push(door);
-    // the nacelle on its yaw bearing (its rotor towards +x in its own frame)
+    const paint = mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.45, metal: 0.1, dirt: 0.15 });
+    const none = new THREE.BufferGeometry();
+    this.body = new THREE.Group();
+    this.group.add(this.body);
+    this.tower = mesh(none, paint, this.body);
+    // the nacelle on its yaw bearing (its rotor towards +x in its own frame), the rotor turning about x
     this.nacelle = new THREE.Group();
-    this.nacelle.position.y = H;
-    this.group.add(this.nacelle);
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.75, 2.3, 4, 12), white);
-    body.rotation.z = Math.PI / 2;
-    body.position.set(0.1, -0.35, 0);
-    this.nacelle.add(body);
-    const vane = mesh(new THREE.BoxGeometry(0.5, 0.35, 0.04), grey, this.nacelle, -1.2, 0.55, 0); // the anemometer and vane on top
-    this.detail.push(vane);
-    // the rotor: a spinner and three blades, turning about x
+    this.body.add(this.nacelle);
+    this.nacelleMesh = mesh(none, paint, this.nacelle);
     this.rotor = new THREE.Group();
-    this.rotor.position.set(1.85, -0.35, 0);
     this.nacelle.add(this.rotor);
-    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.0, 16), white);
-    spinner.rotation.z = -Math.PI / 2;
-    spinner.position.x = 0.35;
-    this.rotor.add(spinner);
-    // a blade: tapered (root chord ~0.12 R, tip ~0.03 R), a little twisted, along +y
-    const bg = new THREE.BoxGeometry(0.12, R, 1, 1, 6, 1);
-    bg.translate(0, R / 2 + 0.3, 0);
-    const pos = bg.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i);
-      const t = Math.min(1, Math.max(0, (y - 0.3) / R));
-      const chord = R * (0.12 - 0.09 * t);
-      const tw = (1 - t) * 0.35; // twist (rad), more at the root
-      const z = pos.getZ(i) * chord;
-      const x = pos.getX(i);
-      pos.setX(i, x * Math.cos(tw) - z * Math.sin(tw));
-      pos.setZ(i, x * Math.sin(tw) + z * Math.cos(tw));
-    }
-    bg.computeVertexNormals();
-    for (let k = 0; k < 3; k++) {
-      const b = new THREE.Mesh(bg, white);
-      b.rotation.x = (k * 2 * Math.PI) / 3;
-      this.rotor.add(b);
-    }
-    // the blades' tips red (aviation marking)
+    this.rotorMesh = mesh(none, paint, this.rotor);
+    this.body.visible = false;
+    this.ready = fileModel(TURBINE_FILE.id)
+      .then((m) => {
+        const pv = (n) => m.entry.rig?.pivots?.find((q) => q.name === n)?.at ?? [0, 0, 0];
+        const yaw = pv('yaw'), rot = pv('rotor');
+        const o = [yaw[0], TURBINE_FILE.ground, yaw[2]];
+        const s = pr.hub / Math.max(1, yaw[1] - o[1]);
+        this.body.scale.setScalar(s);
+        this.body.position.set(-o[0] * s, -o[1] * s, -o[2] * s);
+        this.nacelle.position.set(...yaw);
+        this.rotor.position.set(rot[0] - yaw[0], rot[1] - yaw[1], rot[2] - yaw[2]);
+        this.geo = (lv) => [cachedPieceGeometry(m, 'Tower', { level: lv }), cachedPieceGeometry(m, 'Nacelle', { level: lv, at: yaw }), cachedPieceGeometry(m, 'Rotor', { level: lv, at: rot })];
+        this.shown = -1;
+        this.showLevel();
+        this.body.visible = true;
+      })
+      .catch((e) => console.warn('wind turbine: its file', e));
     // (the cable to the camp, along the ground)
     if (pr.cable) this.detail.push(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0, {}, 'rubber')));
     this.update(0);
+  }
+
+  /** Its meshes at the level it is drawn at (the file's levels: shared by every turbine). */
+  showLevel() {
+    if (!this.geo || this.shown === this.level) return;
+    this.shown = this.level;
+    [this.tower.geometry, this.nacelleMesh.geometry, this.rotorMesh.geometry] = this.geo(this.level);
   }
 
   update(dt) {
     const g = generatorOf(this.world, this.pr, 'wind');
     const H = this.pr.hub;
     const go = this.pickLevel([0, H * 0.6, 0], Math.max(this.pr.R, H * 0.6));
+    this.showLevel();
     if (!g) return;
     // the rotor turns at the simulation's speed (smoothly, frame by frame; on the frames it is
     // updated at its level of detail, by all the time since)
@@ -380,20 +376,21 @@ export class CampDrawing extends Drawing {
     });
     this.group.add(drones);
     this.detail.push(drones);
-    // the radio mast: a lattice to 9 m, whips, a red light at the top
+    // the radio mast from its file (public/library/objects/example-radio-mast, FEAT-200): its lattice to 9 m and
+    // its whips (its Mast piece, on its base: the camp's voxels), its beacon (the file's red region) lit on its own
     const mast = new THREE.Group();
-    mast.position.set(pr.mast[0], 0.5, pr.mast[2]);
-    const mh = 8.5;
-    for (let k = 0; k < 6; k++) {
-      const y0 = (mh * k) / 6, y1 = (mh * (k + 1)) / 6;
-      const a = 0.32 - 0.18 * (k / 6), b = 0.32 - 0.18 * ((k + 1) / 6);
-      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        strut(mast, [sx * a, y0, sz * a], [sx * b, y1, sz * b], 0.025, metal, 4);
-        if (sx > 0) strut(mast, [sx * a, y0, sz * a], [-sx * b, y1, sz * b], 0.015, metal, 4);
-      }
-    }
-    for (const s of [-1, 1]) strut(mast, [0, mh, s * 0.3], [0, mh + 1.6, s * 0.3], 0.012, dark, 4);
-    this.beacon = mesh(new THREE.SphereGeometry(0.08, 8, 6), std(0xff2020, 0.4, 0, { emissive: 0xff2020, emissiveIntensity: 2 }), mast, 0, mh + 0.1, 0);
+    mast.position.set(pr.mast[0], 0, pr.mast[2]);
+    const none = new THREE.BufferGeometry();
+    const lattice = mesh(none, mat('gunmetal', { color: 0xffffff, vertexColors: true, rough: 0.5, metal: 0.7 }), mast);
+    this.beacon = mesh(none, std(0xff2020, 0.4, 0, { emissive: 0xff2020, emissiveIntensity: 2 }), mast);
+    mast.visible = false;
+    this.ready = fileModel('example-radio-mast')
+      .then((m) => {
+        lattice.geometry = cachedPieceGeometry(m, 'Mast', { except: ['Mast'] });
+        this.beacon.geometry = cachedPieceGeometry(m, 'Mast', { only: ['Mast'] });
+        mast.visible = this.level < 2;
+      })
+      .catch((e) => console.warn('radio mast: its file', e));
     this.group.add(mast);
     this.fine.push(mast);
     // the jammers: a case with an array of whip antennas, a light (cyan GNSS, violet radio link)

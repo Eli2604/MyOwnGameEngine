@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-198 in progress in GU; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first; FEAT-200 in progress in GX; FEAT-202 (the human's rig by the LOD: fingers, toes, face, muscle) added 2026-12-17, P0, after them.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-198 in progress in GU; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first; FEAT-200 in progress in GX; FEAT-202 (the human's rig by the LOD: fingers, toes, face, muscle) added 2026-12-17, P0, after them; FEAT-203 (a ragdoll from the rig file, for any rigged thing) added 2026-12-17, P0.)
 
 ## Critical: first to fix (P0)
 
@@ -205,7 +205,13 @@ item and into a group.
   levels made) instead of comparing them with code. Engine code that only lived beside the models moves to its
   domain (objects/vehicleParts.js: a vehicle's running gear from its pieces, to src/sim). Measured per domain:
   load time, draw calls, frame time before and after.
-- **FEAT-201** · in progress ([GV](PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces), `rigForces`: the format, the engine, the Rig's Forces, the dragon's walls and the strikes and kicks moved; the kraken's grip, the cranes' lifts and a vehicle's push next, by their domains) · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
+  *In progress, buildings, props, trees and machines (PLAN3 GZ, `filesProps`)*: render/fileModels.js reads an
+  object's files (its .glb and levels, in node too) and makes its pieces' geometries; the terminal's STS crane and
+  straddle carrier, the camp's wind turbine and radio mast are drawn from their files (their builders and recipes
+  gone), and `codeObjects.mjs --check` checks an object no code makes as a file (objects/fileCheck.js). Left: the
+  trees and plants, the voxel buildings, the village and city kits, furniture, lamps and the other props (GZ's
+  "Left" says why each is not a straight swap).
+- **FEAT-201** · in progress ([GV](PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces), `rigForces`: the format, the engine, the Rig's Forces, the dragon's walls and the strikes and kicks moved; the cranes' and carriers' lifts moved in GZ (`filesProps`: hoist motors in cranes.rig.json, golden-tested); the kraken's grip and a vehicle's push next, by their domains) · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
   simulation moves the joints (FEAT-176), and where an animation pushes on something it is coded by hand per
   creature or machine: the kraken's arms gripping and pulling the ship (sim/kraken.js, 2 MN of muscle), the dragon
   breaking walls, the close-combat strikes, the cranes lifting. Wanted: (a) **contacts** on a bone or hit zone, each
@@ -243,6 +249,20 @@ item and into a group.
   the rig file** (a `lod` field: the furthest rung it is simulated and drawn at), editable in the Rig workbench's
   Skeleton & IK and by the assistant's rig tools; the human's file the defaults above; the quality setting can
   only lower it.
+
+- **FEAT-203** · open · P0 · M — **A ragdoll is the rig file's, for any rigged thing**. physics/ragdoll.js is already
+  generic (createRagdoll: capsules on bones, ball and hinge joints with limits, mass shares), but each kind's spec
+  is built in code: physics/dragonRagdoll.js builds the dragon's (its spine, legs and wing plates, their joints,
+  limits and masses, the wings' air drag) from ai/dragon.js PLAN, and humanRagdollSpec (physics/ragdoll.js, used by
+  operator/ragdoll.js and sim/bodyRagdoll.js) the human's; no other creature can go limp. Wanted: a `ragdoll` section
+  in the rig file (per bone: its body's shape and size, its mass share, the joint to its parent with its type and
+  limits; drag plates for wings, fins, sails of skin), edited in the Rig workbench (Skeleton & IK, Physics) and shown
+  in View (FEAT-173: the bodies and the joints' cones); one loader building the ragdoll from it; the dragon's and
+  the human's specs moved into their files with the same results (a golden test: the same fall, the same pose
+  after it), then physics/dragonRagdoll.js and humanRagdollSpec deleted; any rigged creature (an animal, the
+  phoenix, an alien) going limp from its own file. By the LOD (FEAT-202): far off, fewer bodies (a limb one
+  capsule). The same for the vehicles' and boats' cores where their shapes are code (physics/carCore.js,
+  heliCore.js, boatCore.js): their bodies from the object's pieces and rig file (with FEAT-200).
 
 ## Open requests
 

@@ -411,20 +411,6 @@ async function campDrawing(type, params, edit = (pr) => pr) {
   return { D, pr };
 }
 
-async function windTurbine() {
-  const { D } = await campDrawing('windTurbine', {});
-  const P = await primsOf('windTurbine', {}, { partOf: () => 'Foundation' });
-  const T = together(P, { root: D.group, parts: [['Rotor', D.rotor], ['Nacelle', D.nacelle], ['Tower', D.group]], material: { Rotor: 'steel', Nacelle: 'steel', Tower: 'steel' } });
-  return bake(T, {
-    like: 'other',
-    pivots: [
-      { name: 'yaw', label: 'Nacelle (yaw)', of: D.nacelle, axis: [0, 1, 0], min: -Math.PI, max: Math.PI, parts: ['Nacelle', 'Rotor'] },
-      { name: 'rotor', label: 'Rotor', of: D.rotor, axis: [1, 0, 0], parts: ['Rotor'] },
-    ],
-    hp: 3000, zones: 3,
-  });
-}
-
 async function solarRow() {
   const { D } = await campDrawing('solarPark', { rows: 1, columns: 8 });
   const T = { root: D.group, parts: [['Panels', D.panels], ['Frames', D.frames], ['Rack', D.group]], material: { Panels: 'glass', Frames: 'aluminium', Rack: 'steel' } };
@@ -484,9 +470,8 @@ async function campPiece(which) {
     void J;
     return bake(together(P, { root: jams, parts: [['Antennas', jams]], material: { Antennas: 'steel' } }), { hp: 40, zones: 2 });
   }
-  const m0 = b.props?.[0]?.mast ?? [-6.8, 0, 1.6];
-  const P = shift(primsObject(prims.filter((p) => p.material === 'concrete' && near(p, m0, 0.7)), { partOf: () => 'Base' }), m0);
-  return bake(together(P, { root: mast, parts: [['Mast', mast]], material: { Mast: 'steel' } }), { hp: 300, zones: 2 });
+  // (the radio mast: no code makes it, its file is the source: public/library/objects/example-radio-mast, FEAT-200)
+  throw new Error(`campPiece: no ${which}`);
 }
 
 async function filmCamera() {
@@ -680,10 +665,8 @@ function treeRecipes() {
 
 const M = (type, params, o) => () => model(type, params, o);
 
-// (the straddle carrier's spreader at its default lift (0.3 of its 14 m: 0.5 + 9.5 × 0.3 m), sliding from the ground to
-// the top of its legs: models/port.js straddleCarrier)
-const STRADDLE_YS = 0.5 + (14 - 4.5) * 0.3;
-const STRADDLE_HOIST = { name: 'hoist', label: 'Spreader hoist', role: 'hoist', joint: 'slide', at: [0, STRADDLE_YS + 2.9, 0], axis: [0, 1, 0], min: 0.5 - STRADDLE_YS, max: 14 - 4.5 + 0.5 - STRADDLE_YS, parts: ['Spreader', 'Container'] };
+// (the terminal's ship-to-shore crane and straddle carrier: no code makes them any more, their files are the
+// source (public/library/objects/example-sts-crane, example-straddle-carrier; render/terminal.js draws them), FEAT-200)
 
 export const BAKED_MODEL_RECIPES = [
   // nature
@@ -726,7 +709,6 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
   { id: 'example-loose-drum', name: 'Steel drum (loose)', tags: ['drum', 'barrel', 'steel', 'loose', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.', build: () => looseProp('drum') },
   { id: 'example-loose-crate', name: 'Crate (loose)', tags: ['crate', 'box', 'wood', 'loose', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A loose crate as the world draws it (models/looseProps.js crate, render/loose.js).', build: () => looseProp('crate') },
-  { id: 'example-wind-turbine', name: 'Wind turbine', tags: ['wind', 'turbine', 'power', 'rigged'], category: P, kind: 'thing', kg: 30000, notes: 'The camp island’s wind turbine (models/windTurbine.js) as the world draws it (render/campPower.js TurbineDrawing): tower, nacelle on its yaw pivot, the rotor’s three blades on theirs.', build: windTurbine },
   { id: 'example-solar-row', name: 'Solar panel row', tags: ['solar', 'panel', 'power'], category: P, kind: 'thing', kg: 800, notes: 'A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.', build: solarRow },
   // vehicles
   { id: 'example-motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
@@ -756,30 +738,12 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-drone', name: 'Quadcopter drone', tags: ['drone', 'quadcopter', 'camp', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2, notes: 'The drone camp’s quadcopter (render/campPower.js CampDrawing): body, arms, skids and its four rotors on pivots.', build: () => campPiece('drone') },
   { id: 'example-operator-desk', name: 'Drone operator desk', tags: ['desk', 'monitors', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 80, notes: 'The drone camp’s operator desk (models/droneCamp.js) with its monitors, map and chair as the world draws them (render/campPower.js CampDrawing).', build: () => campPiece('desk') },
   { id: 'example-jammer', name: 'Jammer', tags: ['jammer', 'radio', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'The drone camp’s jammer (render/campPower.js CampDrawing): its case and its array of whip antennas.', build: () => campPiece('jammer') },
-  { id: 'example-radio-mast', name: 'Radio mast', tags: ['mast', 'radio', 'antenna', 'camp', 'prop'], category: P, kind: 'thing', kg: 150, notes: 'The drone camp’s radio mast (render/campPower.js CampDrawing): a lattice to 9 m on its concrete base, whips and its beacon.', build: () => campPiece('mast') },
   ...[[0, '40'], [1, '20']].map(([tw, ft]) => ({
     id: `example-container-${ft}`, name: `Shipping container (${ft} ft)`, tags: ['container', 'shipping', 'port', 'steel'], category: S, kind: 'thing', kg: ft === '40' ? 3700 : 2200,
     notes: `A ${ft} ft box of the container terminal (models/port.js containerBlock, one box) baked as an object.`,
     build: M('containerBlock', { bays: 1, rows: 1, tiers: 1, fill: 1, twenty: tw, seed: 2 }, { keep: (p, i) => i === 0, partOf: () => 'Container', hp: 3000, zones: 1 }),
   })),
-  { id: 'example-sts-crane', name: 'Ship-to-shore gantry crane', tags: ['crane', 'gantry', 'port', 'rigged'], category: S, kind: 'thing', kg: 1500000, notes: 'The terminal’s ship-to-shore gantry crane (models/port.js stsCrane, as render/terminal.js draws it): portal, its boom raised on a pivot at the seaward legs, the trolley and spreader as pieces.', build: stsCrane },
-  { id: 'example-straddle-carrier', name: 'Straddle carrier', tags: ['straddle', 'carrier', 'port', 'vehicle'], category: S, kind: 'vehicle', kg: 70000, notes: 'The terminal’s straddle carrier (models/port.js straddleCarrier) baked as an object: its frame, cab, spreader and the box it carries; the spreader (its hoist ropes and the box with it) slides up and down its legs on a slide joint (objects/rigFit.js joint slide: the Rig’s hoist clip).', build: M('straddleCarrier', {}, { partOf: (p, i) => (i >= 12 ? (i === 15 ? 'Container' : 'Spreader') : i === 10 ? 'Cab' : 'Frame'), like: 'vehicle', pivots: [STRADDLE_HOIST], hp: 5000, zones: 3 }) },
 ];
-
-/** The crane's boom split at its hinge over the seaward legs (z 13.8), so its outer half lifts on its pivot. */
-async function stsCrane() {
-  const b = await buildModel('stsCrane', {});
-  const Z = 13.8;
-  const prims = [];
-  b.prims.forEach((p, i) => {
-    if ((i === 12 || i === 13) && p.min[2] < Z && p.max[2] > Z) {
-      prims.push({ ...p, max: [p.max[0], p.max[1], Z], _i: i }, { ...p, min: [p.min[0], p.min[1], Z], _i: i, _boom: true });
-    } else prims.push({ ...p, _i: i, _boom: i >= 12 && i <= 23 && p.min[2] >= Z - 0.5 });
-  });
-  const partOf = (p) => (p._i >= 34 && p._i <= 35 ? 'Trolley' : p._i >= 36 ? 'Spreader' : p._boom ? 'Boom' : 'Portal');
-  const T = primsObject(prims, { partOf });
-  return bake(T, { pivots: [{ name: 'boom', label: 'Boom', at: [0, 31.2, Z], axis: [-1, 0, 0], min: 0, max: 1.4, parts: ['Boom', 'Trolley', 'Spreader'] }], hp: 20000, zones: 4 });
-}
 
 /** The tree recipes (every kind) and these, for objects/codeObjects.js. */
 export const TREE_RECIPES = treeRecipes();

@@ -47,7 +47,6 @@ export const stsCrane = {
     load: { value: true, label: 'A container on the spreader' },
     liftFloor: { value: 6, min: -10, max: 30, step: 0.5, label: 'Lowest the spreader goes (m above the quay)' },
     color: { value: '#3d78c2', color: true, label: 'Colour' },
-    bare: { value: false, label: 'Without its trolley and spreader (drawn moving: src/harbour/terminal.js)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed' },
   },
   build(p, { rng }) {
@@ -86,7 +85,6 @@ export const stsCrane = {
     }
     // the machinery house on the backreach
     prims.push(box([-4, H + 2.4, zBack + 1], [4, H + 6.4, zl - 2], white));
-    if (p.bare) return { prims };
     // the trolley on the boom, the operator's cab under it, the spreader on its ropes
     const zt = zw + p.trolley;
     prims.push(box([-3.6, H - 1, zt - 3], [3.6, H + 0.2, zt + 3], white));
@@ -252,7 +250,6 @@ export const straddleCarrier = {
     load: { value: true, label: 'A container on the spreader' },
     lift: { value: 0.3, min: 0, max: 1, step: 0.01, label: 'Spreader height (0 down … 1 up)' },
     color: { value: '#d9a21b', color: true, label: 'Colour' },
-    bare: { value: false, label: 'Without its spreader (drawn moving: src/harbour/terminal.js)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed' },
   },
   build(p, { rng }) {
@@ -269,7 +266,6 @@ export const straddleCarrier = {
     for (const x of [-Lx, Lx]) prims.push(box([x - 0.5, H - 1.4, -W], [x + 0.5, H, W], c));
     prims.push(box([-2.5, H, -W], [1, H + 1.5, W], '#e6e7e8')); // engine house
     prims.push(box([Lx - 1.6, H - 3.2, W - 0.6], [Lx + 0.6, H - 1, W + 1.4], '#23303a')); // cab
-    if (p.bare) return { prims };
     const ys = 0.5 + (H - 4.5) * p.lift;
     prims.push(box([-FT40 / 2 + 0.3, ys + CH, -CW / 2], [FT40 / 2 - 0.3, ys + CH + 0.5, CW / 2], '#e0b52a'));
     for (const x of [-3, 3]) prims.push({ shape: 'cylinder', a: [x, ys + CH + 0.5, 0], b: [x, H - 1.4, 0], r: 0.07, ...steel('#404040') });
