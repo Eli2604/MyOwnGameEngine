@@ -9987,6 +9987,8 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   heliBattle (four helicopters over the carrier, its jets), before and after back to back on a shared machine: frame
   116.5 → 101.5 ms, CPU 104.3 → 103.3 ms, GPU 35.0 → 36.2 ms, draw calls (most) 1331 → 1067, geometries 1070 → 278,
   load 40.1 → 54.9 s (the machine busy with other agents' browsers: a second pair could not run); no page or shader errors.
+  Re-measured alone at the end of GX (its helicopter in both, the train, spaceship and catapult after): GPU 28.8 → 28.7 ms,
+  frame 83.4 → 83.5 ms, draw calls (most) 1067 → 1067, geometries 279 → 281, load 34.1 → 33.6 s.
 - **The car and the station objects** (vehicles/road/car, buildings/station): their crude builders in codeObjects.js deleted,
   their files the source (objects/fileObjects.js); the car's wheel pivots fixed in its file (each turns its rim and
   tyre: they named a `Wheels` piece it has not, objects/fileCheck.js' warning). The tests that built them
