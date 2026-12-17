@@ -1,4 +1,8 @@
 import { shoot } from './wounds.js';
+import { tuned } from '../rig/rigTuning.js';
+
+/** The kind's numbers (its rig file's tuning: public/examples/rigs/gun-rest.rig.json); a placed one's own as it was built (G.tune). */
+export const GUN_REST = tuned('gun-rest#gunRest');
 
 /**
  * The firing points on a range (models/gunRest.js; w.gunRests): each fires a round at its next
@@ -10,7 +14,8 @@ export function stepGunRests(sim, dt) {
   const w = sim.world;
   for (const G of w.gunRests ?? []) {
     if (!(G.every > 0) || !G.aims?.length) continue;
-    G.t = (G.t ?? -1.5) + dt;
+    const T = G.tune ?? GUN_REST;
+    G.t = (G.t ?? -T.firstShot) + dt;
     if (G.t < G.every) continue;
     G.t = 0;
     const k = (G.next = ((G.next ?? -1) + 1) % G.aims.length);
@@ -20,8 +25,8 @@ export function stepGunRests(sim, dt) {
     const s = G.spread ?? 0;
     const dir = [d[0] / l + (sim.rand() - 0.5) * 2 * s, d[1] / l + (sim.rand() - 0.5) * 2 * s, d[2] / l + (sim.rand() - 0.5) * 2 * s];
     // (out of the muzzle, past the bench's own voxels)
-    const from = [G.p[0] + (dir[0] * 0.75) / 1, G.p[1] + dir[1] * 0.75, G.p[2] + dir[2] * 0.75];
-    G.last = shoot(sim, from, dir, { weapon: G.weapon ?? 'rifle', range: 120 });
+    const from = [G.p[0] + dir[0] * T.muzzleOut, G.p[1] + dir[1] * T.muzzleOut, G.p[2] + dir[2] * T.muzzleOut];
+    G.last = shoot(sim, from, dir, { weapon: G.weapon ?? 'rifle', range: T.range });
     G.shots = (G.shots ?? 0) + 1;
   }
 }

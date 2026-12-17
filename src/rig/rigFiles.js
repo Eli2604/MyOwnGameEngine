@@ -19,7 +19,8 @@ import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
  *                    rig/rigDetail.js), grip: { radius } on a held object's rig,
  *                    … the driver's own tables: acts, params, parts, joints, boarding, clips, … } } }
  *
- * The built-in files are bundled (imported below, so the page and the tests read the same); a file opened
+ * The built-in files are read by the folder's index (public/examples/rigs/index.json, PLAN3 HH; the page fetches
+ * them before its drivers start, node reads them from the disk, so the page and the tests read the same); a file opened
  * and saved in the editor (the Rig's 🎬 Rig events: Open rig file / Save rig file) is kept in this browser
  * (fireSim.rigFiles) and read in its place the next time the page loads, until it is reset.
  *
@@ -32,75 +33,81 @@ import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
  *
  * Pure: no three.js, no DOM (the storage is passed or the page's).
  */
-import DRAGON from '../../public/examples/rigs/dragon.rig.json' with { type: 'json' };
-import PHOENIX from '../../public/examples/rigs/phoenix.rig.json' with { type: 'json' };
-import HELI from '../../public/examples/rigs/heli.rig.json' with { type: 'json' };
-import VEHICLES from '../../public/examples/rigs/vehicles.rig.json' with { type: 'json' };
-import PARTS from '../../public/examples/rigs/parts.rig.json' with { type: 'json' };
-import DOORS from '../../public/examples/rigs/doors.rig.json' with { type: 'json' };
-import VEHICLE from '../../public/examples/rigs/vehicle.rig.json' with { type: 'json' };
-import BEASTS from '../../public/examples/rigs/beasts.rig.json' with { type: 'json' };
-import MOTORCYCLE from '../../public/examples/rigs/motorcycle.rig.json' with { type: 'json' };
-import SUV from '../../public/examples/rigs/suv.rig.json' with { type: 'json' };
-import TANK from '../../public/examples/rigs/tank.rig.json' with { type: 'json' };
-import ROCKET_TRUCK from '../../public/examples/rigs/rocket-truck.rig.json' with { type: 'json' };
-import CRANES from '../../public/examples/rigs/cranes.rig.json' with { type: 'json' };
-import FILM_CAMERA from '../../public/examples/rigs/film-camera.rig.json' with { type: 'json' };
-import DOOR from '../../public/examples/rigs/door.rig.json' with { type: 'json' };
-import HORSE from '../../public/examples/rigs/horse.rig.json' with { type: 'json' };
-import NINJA from '../../public/examples/rigs/ninja.rig.json' with { type: 'json' };
-import HEALTH from '../../public/examples/rigs/health-crate.rig.json' with { type: 'json' };
-import POWER from '../../public/examples/rigs/power-up.rig.json' with { type: 'json' };
-import PALM from '../../public/examples/rigs/palm-tree.rig.json' with { type: 'json' };
-import KRAKEN from '../../public/examples/rigs/kraken.rig.json' with { type: 'json' };
-import CETACEANS from '../../public/examples/rigs/cetaceans.rig.json' with { type: 'json' };
-import JET from '../../public/examples/rigs/jet.rig.json' with { type: 'json' };
-import CAR from '../../public/examples/rigs/car.rig.json' with { type: 'json' };
-import SHAPED_CARS from '../../public/examples/rigs/shaped-cars.rig.json' with { type: 'json' };
-import HUMAN from '../../public/examples/rigs/human.rig.json' with { type: 'json' };
-
 export const RIG_FILE_KIND = 'fireSim.rigEvents';
 export const RIG_FILE_VERSION = 1;
 export const RIG_FILE_EXT = '.rig.json';
 /** The folder they are served from (public/examples/rigs/). */
 export const RIG_FILES_DIR = 'examples/rigs/';
+/** The folder's index (PLAN3 HH, R2): { kind: 'fireSim.rigIndex', version, files: [name], items: { itemId: 'file#rig' } }. */
+export const RIG_INDEX_FILE = 'index.json';
+export const RIG_INDEX_KIND = 'fireSim.rigIndex';
 
-/** The built-in rig files by name (<name>.rig.json), in the order the editor lists them. */
-export const BUILTIN_RIG_FILES = {
-  dragon: DRAGON,
-  phoenix: PHOENIX,
-  heli: HELI,
-  vehicles: VEHICLES,
-  parts: PARTS,
-  suv: SUV,
-  tank: TANK,
-  motorcycle: MOTORCYCLE,
-  'rocket-truck': ROCKET_TRUCK,
-  vehicle: VEHICLE,
-  doors: DOORS,
-  beasts: BEASTS,
-  cranes: CRANES,
-  'film-camera': FILM_CAMERA,
-  door: DOOR,
-  horse: HORSE,
-  ninja: NINJA,
-  'health-crate': HEALTH,
-  'power-up': POWER,
-  // (FEAT-181: an object prepared for rigging from its parts in the 📦 Objects editor, objects/rigPrep.js)
-  'palm-tree': PALM,
-  // (FEAT-200, GW: the kraken drawn from its library object, its body's frame and sizes here)
-  kraken: KRAKEN,
-  // (FEAT-200, GW: the dolphins and the whale drawn from their library objects, their bodies' frames and fins' shading here)
-  cetaceans: CETACEANS,
-  // (FEAT-200, PLAN3 GX: the vehicles drawn from their files, moved by these)
-  jet: JET,
-  car: CAR,
-  'shaped-cars': SHAPED_CARS,
-  // (FEAT-198: the human figure's attach points, where what he wears goes: rig/attachPoints.js; FEAT-201: his contacts and
-  // the force clips of his strikes and kicks, sim/rigForces.js)
-  human: HUMAN,
-};
-export const RIG_FILE_NAMES = Object.keys(BUILTIN_RIG_FILES);
+// (node, a fake DOM installed or not: tests install one; the page has no process)
+const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
+/**
+ * Where the page is served from: the document's base; in a module worker (sim/prebuild.worker.js) its own
+ * address less /src/… (the dev server) or /assets/… (the build), the page's folder either way.
+ */
+export const servedBase = (href) => String(href ?? '').replace(/\/(src|assets)\/[^?#]*(?:[?#].*)?$/, '/');
+const pageBase = () => globalThis.document?.baseURI ?? servedBase(globalThis.location?.href);
+/** A file of the rigs' folder read as JSON: from the disk in node (tests, scripts), else fetched. */
+async function readRigJson(name) {
+  if (isNode) {
+    const fs = process.getBuiltinModule('node:fs');
+    return JSON.parse(fs.readFileSync(new URL(`../../public/${RIG_FILES_DIR}${name}`, import.meta.url), 'utf8'));
+  }
+  const r = await fetch(new URL(`${RIG_FILES_DIR}${name}`, pageBase()));
+  if (!r.ok) throw new Error(`${RIG_FILES_DIR}${name}: ${r.status}`);
+  return r.json();
+}
+/** The index read and checked: → { files: [name], items: { id: [file, rig] } }. Throws with the reason. */
+export function readRigIndex(d) {
+  if (!d || typeof d !== 'object' || d.kind !== RIG_INDEX_KIND) throw new Error(`Not a rig index (kind ${JSON.stringify(d?.kind ?? null)}, not ${RIG_INDEX_KIND})`);
+  if (!Array.isArray(d.files) || !d.files.every((f) => typeof f === 'string' && f)) throw new Error('A rig index lists its files (files: [name])');
+  const items = {};
+  for (const [k, v] of Object.entries(d.items ?? {})) {
+    const [file, rig] = String(v).split('#');
+    if (!file || !rig) throw new Error(`Rig index item “${k}”: ${JSON.stringify(v)} is not file#rig`);
+    items[k] = [file, rig];
+  }
+  return { files: d.files.slice(), items };
+}
+
+/** The built-in rig files by name (<name>.rig.json), in the order the editor lists them (the index's). */
+export const BUILTIN_RIG_FILES = {};
+/** Their names, in that order. */
+export const RIG_FILE_NAMES = [];
+/**
+ * Which rig file (and which rig in it) an item of the Rig is in, by the workbench's item id (rig/stage.js
+ * benchItem): the dragon's, a vehicle's parts, the tank's turret… [file, rig id]. From the index's items.
+ */
+export const ITEM_RIG_FILES = {};
+
+/**
+ * The folder's files read by its index (PLAN3 HH, R2: no file is imported by the code, a new kind needs no code
+ * edit), before any driver reads them (this module waits for them at its end, so its importers do). A file the
+ * index names that will not read is left out with a warning (its driver then throws when it asks for it).
+ */
+export async function loadRigFiles() {
+  const I = readRigIndex(await readRigJson(RIG_INDEX_FILE));
+  const read = await Promise.all(
+    I.files.map(async (name) => {
+      try {
+        return [name, await readRigJson(`${name}${RIG_FILE_EXT}`)];
+      } catch (e) {
+        console.warn(`[rig] ${name}${RIG_FILE_EXT} not read:`, e?.message ?? e);
+        return null;
+      }
+    }),
+  );
+  for (const k of Object.keys(BUILTIN_RIG_FILES)) delete BUILTIN_RIG_FILES[k];
+  RIG_FILE_NAMES.length = 0;
+  for (const r of read) if (r) (BUILTIN_RIG_FILES[r[0]] = r[1]), RIG_FILE_NAMES.push(r[0]);
+  for (const k of Object.keys(ITEM_RIG_FILES)) delete ITEM_RIG_FILES[k];
+  Object.assign(ITEM_RIG_FILES, I.items);
+  CACHE.clear();
+  return RIG_FILE_NAMES;
+}
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
@@ -233,37 +240,6 @@ export function rigsOfObject(objectId0) {
   return out;
 }
 
-/**
- * Which rig file (and which rig in it) an item of the Rig is in, by the workbench's item id (rig/stage.js
- * benchItem): the dragon's, a vehicle's parts, the tank's turret… [file, rig id].
- */
-export const ITEM_RIG_FILES = {
-  dragon: ['dragon', 'dragon'],
-  phoenix: ['phoenix', 'phoenix'],
-  helicopter: ['heli', 'heli'],
-  heli: ['heli', 'heli'],
-  car: ['parts', 'car'],
-  suv: ['suv', 'suv'],
-  van: ['parts', 'van'],
-  tank: ['tank', 'tank'],
-  jet: ['parts', 'jet'],
-  boat: ['parts', 'boat'],
-  rowBoat: ['vehicle', 'boatEnter'],
-  motorcycle: ['motorcycle', 'motorcycle'],
-  bicycle: ['motorcycle', 'motorcycle'],
-  rocketTruck: ['rocket-truck', 'rocketTruck'],
-  door: ['door', 'door'],
-  doorSliding: ['parts', 'doorSliding'],
-  doorDouble: ['parts', 'doorDouble'],
-  gate: ['parts', 'gate'],
-  horse: ['horse', 'horse'],
-  dog: ['beasts', 'beasts'],
-  animal: ['beasts', 'beasts'],
-  stsCrane: ['cranes', 'stsCrane'],
-  straddleCarrier: ['cranes', 'straddleCarrier'],
-  camera: ['film-camera', 'filmCamera'],
-  human: ['human', 'human'],
-};
 /** The rig file of an item: { file, id, rig } by its item id, else by its 📦 object (its id, or its plain name: objects/libraryIds.js libraryId); null: none. */
 export function rigFileOfItem(item) {
   const k = String(item ?? '');
@@ -272,8 +248,51 @@ export function rigFileOfItem(item) {
   const hit = rigsOfObject(k)[0] ?? rigsOfObject(libraryId(k))[0];
   return hit ?? null;
 }
+
+/* ---------------------------------------------------------------- a rig named by data (PLAN3 HH, R2) */
+/**
+ * A rig named by a reference: 'file#rig', 'file' (its first rig), { file, rig | id, driver } or a rig itself (an
+ * object with no file: as it is) → { file, id, rig, driver } (driver: the reference's, else the rig's); null when
+ * the file or the rig is not there.
+ */
+export function rigRef(ref) {
+  if (ref == null || ref === '') return null;
+  let file, id, driver;
+  if (typeof ref === 'string') [file, id] = ref.split('#');
+  else if (typeof ref === 'object' && !Array.isArray(ref)) {
+    if (ref.file == null) return { file: null, id: ref.id ?? null, rig: ref, driver: ref.driver ?? null };
+    ({ file, driver } = ref);
+    id = ref.rig ?? ref.id;
+  } else return null;
+  const f = rigFile(file);
+  if (!f) return null;
+  const rid = id || Object.keys(f.rigs)[0];
+  const rig = f.rigs[rid];
+  return rig ? { file, id: rid, rig, driver: driver ?? rig.driver ?? null } : null;
+}
+/**
+ * The rig a scene object plays: its own (`rig: 'file#rig'`, `driver`: a scene object names them), else its model's
+ * (MODELS[type].rig, the kind's default). → rigRef's answer, or null (the object has none).
+ */
+export function sceneObjectRig(obj, model = null) {
+  const ref = obj?.rig ?? model?.rig ?? null;
+  if (ref == null) return null;
+  const R = rigRef(ref);
+  if (R && obj?.driver) R.driver = obj.driver;
+  return R;
+}
+/** The drivers by name (the code that plays a rig: a module registers its own, registerRigDriver). */
+export const RIG_DRIVERS = {};
+/** A driver registered under name (its rigs' `driver`): { step?, build?, … }, as the driver's module has it. */
+export function registerRigDriver(name, impl) {
+  if (!name || typeof name !== 'string') throw new Error('A rig driver has a name');
+  RIG_DRIVERS[name] = impl;
+  return impl;
+}
+/** The driver a rig (or a rigRef's answer) names, or null when none is registered under it. */
+export const rigDriver = (r) => RIG_DRIVERS[typeof r === 'string' ? r : r?.driver ?? r?.rig?.driver] ?? null;
 /** What the editor changes on a rig (the rest is the file's own tables, kept as they are). */
-export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'attach', 'contacts', 'forces', 'ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles'];
+export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'attach', 'contacts', 'forces', 'ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions'];
 /**
  * A rig file with the editor's changes laid over it: edits { rigId: def } (the 🎬 Rig events' or the workbench's
  * store), only the rigs the file has and only RIG_EDIT_KEYS. → a new file (checked).
@@ -343,3 +362,6 @@ export function jointsPose(list, state) {
 }
 /** A joint's pivot ([x, y, z] in its parent's frame), or the fallback. */
 export const jointPivot = (rig, id, fallback = [0, 0, 0]) => rig?.joints?.[id]?.pivot ?? fallback;
+
+// (the files read before this module's importers run: PLAN3 HH, R2)
+await loadRigFiles();
