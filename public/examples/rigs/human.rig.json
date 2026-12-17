@@ -1,0 +1,131 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The human figure (operator/rig.js OperatorFigure): where what he wears goes (FEAT-198, rig/attachPoints.js). Each attach point is a bone of his skeleton (or headFrame: the sculpted head's frame, x his left, y up, z ahead) and an offset in its bind frame (m), turned by rot (degrees, x y z): a worn object is placed in that frame (operator/kitGear.js), fitted to his body by the bone's map and to his head by its frame. Edited in the Rig's Skeleton & IK (the human on the bench).",
+  "rigs": {
+    "human": {
+      "id": "human",
+      "label": "Human: what he wears and where",
+      "object": null,
+      "driver": "operator/rig.js",
+      "animations": [],
+      "events": [],
+      "attach": {
+        "head": {
+          "label": "Head (a hat's seat on the crown)",
+          "bone": "headFrame",
+          "at": [0,0.064,-0.012],
+          "rot": [0,0,0]
+        },
+        "eyes": {
+          "label": "Eyes (glasses: the nose's bridge)",
+          "bone": "headFrame",
+          "at": [0,0.0285,0.1097],
+          "rot": [0,0,0]
+        },
+        "face": {
+          "label": "Face (a mask)",
+          "bone": "headFrame",
+          "at": [0,0,0.1],
+          "rot": [0,0,0]
+        },
+        "ears": {
+          "label": "Ears (between them: earrings, ear defenders)",
+          "bone": "headFrame",
+          "at": [0,-0.026,-0.004],
+          "rot": [0,0,0]
+        },
+        "neck": {
+          "label": "Neck (a necklace, a scarf: round its base)",
+          "bone": "chest",
+          "at": [0,0.162,0.018],
+          "rot": [20,0,0]
+        },
+        "chest": {
+          "label": "Chest (front)",
+          "bone": "chest",
+          "at": [0,0.02,0.165],
+          "rot": [0,0,0]
+        },
+        "back": {
+          "label": "Back",
+          "bone": "chest",
+          "at": [0,0.03,-0.19],
+          "rot": [0,0,0]
+        },
+        "belt": {
+          "label": "Belt (round the waist)",
+          "bone": "hips",
+          "at": [0,0.015,0.002],
+          "rot": [0,0,0]
+        },
+        "hips": {
+          "label": "Hips (the pelvis)",
+          "bone": "hips",
+          "at": [0,-0.07,0],
+          "rot": [0,0,0]
+        },
+        "wristL": {
+          "label": "Left wrist (a watch)",
+          "bone": "foreArmL",
+          "at": [-0.1467,-0.1106,0.1375],
+          "rot": [-34,19,137]
+        },
+        "wristR": {
+          "label": "Right wrist",
+          "bone": "foreArmR",
+          "at": [0.1916,0.0162,0.1253],
+          "rot": [-68,-18,-119]
+        },
+        "handL": {
+          "label": "Left hand",
+          "bone": "handL",
+          "at": [0,-0.06,0.02],
+          "rot": [0,0,0]
+        },
+        "handR": {
+          "label": "Right hand",
+          "bone": "handR",
+          "at": [0,-0.06,0.02],
+          "rot": [0,0,0]
+        },
+        "fingerL": {
+          "label": "Left ring finger",
+          "bone": "handL",
+          "at": [0.03,-0.0711,0.0116],
+          "rot": [13,-34,-139]
+        },
+        "fingerR": {
+          "label": "Right ring finger",
+          "bone": "handR",
+          "at": [0.0028,-0.076,0.0252],
+          "rot": [150,-43,-12]
+        },
+        "thighL": {
+          "label": "Left thigh (outside)",
+          "bone": "thighL",
+          "at": [0.081,-0.172,0.018],
+          "rot": [0,0,0]
+        },
+        "thighR": {
+          "label": "Right thigh (outside)",
+          "bone": "thighR",
+          "at": [-0.081,-0.172,0.018],
+          "rot": [0,0,0]
+        },
+        "footL": {
+          "label": "Left foot",
+          "bone": "footL",
+          "at": [0,-0.04,0.06],
+          "rot": [0,0,0]
+        },
+        "footR": {
+          "label": "Right foot",
+          "bone": "footR",
+          "at": [0,-0.04,0.06],
+          "rot": [0,0,0]
+        }
+      }
+    }
+  }
+}

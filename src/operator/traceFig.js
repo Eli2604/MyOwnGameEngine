@@ -107,6 +107,8 @@ function materialsOf(fig) {
   const H = fig.hair;
   for (const M of [H?.shellMat, H?.cardMat]) if (M?.userData?.hair?.uTr) out.push(M.userData.hair);
   for (const U of fig.kitGear?.traceMats ?? []) out.push(U);
+  // (his default sunglasses: operator/kitGear.js wearDefaultFace)
+  for (const U of fig.faceWorn?.traceMats ?? []) out.push(U);
   return out;
 }
 function bind(fig, tex, N) {
