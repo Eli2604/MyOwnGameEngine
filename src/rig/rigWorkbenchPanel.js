@@ -32,6 +32,7 @@ import {
 } from './rigEvents.js';
 import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
+import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalizeAttachPoints, ATTACH_BONES, pointLabel } from './attachPoints.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 
 const CSS = `
@@ -159,7 +160,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const r = F.rig;
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}) });
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}) });
       this.saveRig();
       this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
       this.render();
@@ -230,6 +231,27 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       o.onPlay?.(a, T, this.id);
       return T;
+    },
+    /* ---------- attach points (FEAT-198): where worn objects hang on the human, each a bone and an offset ---------- */
+    /** The item's points: the ones edited here, else its rig file's (only the human has them: {} for others). */
+    attachPoints() {
+      if (this.fileOf()?.file !== 'human') return {};
+      const D = this.curRig();
+      return D.attach ? normalizeAttachPoints(D.attach) : fileAttachPoints();
+    },
+    /** One point changed (bone, at [m], rot [deg], label): on the figure at once, saved with the rig (and its file on 💾). */
+    setAttachPoint(key, patch = {}) {
+      try {
+        const T = setPoint(this.attachPoints(), key, patch);
+        this.rigs[this.id] = { ...this.curRig(), attach: T };
+        this.saveRig();
+        o.onAttach?.(T, this.id);
+        this.status = `Attach point “${pointLabel(T, key)}” changed${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.render();
+        return T;
+      } catch (e) {
+        return this.fail(e.message);
+      }
     },
     /* ---------- skeleton & IK (FEAT-175; FEAT-176: a rig file's joints) ---------- */
     /** The item's skeleton: the one edited here, else its rig file's joints, else its 📦 entry's pivots. */
@@ -649,6 +671,17 @@ export function mountRigWorkbenchPanel(o = {}) {
         }
         if (!S.bones.length) {
           B.append(el('p', { class: 'wbSmall' }, 'Bones and IK: a parts rig (a car, a tank, a ship, a door) gets one bone per pivot with its IK target, limits and clips (wheel spin and steer, turret traverse, gun elevation, rudder, hinge). Other kinds show their skeleton in View › Skeleton; ＋ Bone makes one here.'));
+        }
+        const AP = this.attachPoints();
+        if (Object.keys(AP).length) {
+          B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Attach points'), el('span', { class: 'wbSmall' }, 'where worn objects hang: a bone, an offset (m, in its frame), a turn (°); glasses at his eyes, a watch at his wrist')));
+          for (const [k, p] of Object.entries(AP)) {
+            B.append(el('div', { class: 'wbRow', 'data-attach': k },
+              el('span', { style: 'width:110px', title: k }, p.label || k),
+              el('select', { title: 'The bone it hangs from', onchange: (e) => this.setAttachPoint(k, { bone: e.target.value }) }, ...ATTACH_BONES.map((n) => el('option', { value: n, selected: n === p.bone }, n))),
+              ...[0, 1, 2].map((j) => el('input', { type: 'number', step: 0.005, value: p.at[j], style: 'width:62px', title: `Offset ${'xyz'[j]} (m)`, onchange: (e) => this.setAttachPoint(k, { at: p.at.map((v, i) => (i === j ? +e.target.value : v)) }) })),
+              ...[0, 1, 2].map((j) => el('input', { type: 'number', step: 5, value: p.rot[j], style: 'width:52px', title: `Turn about ${'xyz'[j]} (°)`, onchange: (e) => this.setAttachPoint(k, { rot: p.rot.map((v, i) => (i === j ? +e.target.value : v)) }) }))));
+          }
         }
         void pivotSkeleton;
       } else if (sec === 'physics') {
