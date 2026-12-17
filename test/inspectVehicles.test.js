@@ -15,6 +15,11 @@ import { CarRenderer } from '../src/render/cars.js';
 import { vehiclePicker } from '../src/render/pickVehicles.js';
 import { describeThing } from '../src/sim/inspectThings.js';
 import { toBodyLocal, fromBodyLocal, boatPose, carPose, nearestBodyVoxel, bodyVoxelState, boatVoxelAt, personAt, rayBox, vehicleOfVoxel } from '../src/sim/inspectVehicles.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 // "Voxel inspect doesn't work on the boat": a boat's (and a moving car's) voxels are a moving body
 // (sim/movingBody.js) hidden under a mesh of its own, or moved on from where the mesh is drawn, so

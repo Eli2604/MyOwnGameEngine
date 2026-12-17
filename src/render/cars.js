@@ -21,7 +21,7 @@ import { ownerCells } from '../sim/carBody.js';
 import { carRot } from '../sim/carPhysics.js';
 import { F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
-import { buildShapedCar } from './carShape.js';
+import { buildShapedCar, shapedObjectOf } from './carShape.js';
 import { carShapeOf } from '../sim/carShape.js';
 import { wheelPhase } from '../sim/carPhysics.js';
 import { wearDents, paintDents } from './hailDents.js';
@@ -317,6 +317,12 @@ export class CarRenderer {
       }
       if (!m && shaped) {
         m = buildShapedCar(c, { detail: this.detail });
+        // (its family's file not read yet, FEAT-200: main.js reads it before a scene opens)
+        if (!m) {
+          wantObjectFile(shapedObjectOf(c)).catch((e) => console.warn('shaped car file', e?.message ?? e));
+          live.delete(c);
+          continue;
+        }
         m.group.rotation.order = 'YZX';
         m.body.rotation.order = 'ZXY';
         // (behind a wall or a hill it is left out of the eye's draws: render/culling.js)

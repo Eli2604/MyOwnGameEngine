@@ -1,36 +1,78 @@
 import * as THREE from 'three';
-import { loft, merge, part, wheel, box } from './carBodies.js';
-import { DASH } from '../models/car.js';
-import { carShapeOf, lerpKeys } from '../sim/carShape.js';
+import { carShapeOf, shapeFor } from '../sim/carShape.js';
 import { wearRain } from './glassRain.js';
 import { patchShader } from './shaderPatch.js';
-import { mat, matUnique } from './materials.js';
+import { matUnique } from './materials.js';
+import { drawsFrom, objectFile, objectModel } from './objectFiles.js';
+import { rigOf, BUILTIN_RIG_FILES } from '../rig/rigFiles.js';
+import { DASH } from '../models/car.js';
 
 /**
  * A plain car of the world (sim/cars.js world.cars: the car model, its voxels doing the physics)
- * drawn as a shaped body (sim/carShape.js: its family and lines from its size) instead of the
- * model's boxes: the body lofted from rounded sections along its length (the bonnet, the belt, the
- * boot; its wheel arches cut over its axles), the glasshouse (a raked windscreen, side windows
- * leaning in, the rear window) and its roof, the lamps, the grille, plates, mirrors, the seats'
- * backs and the dash seen through the glass, the four wheels on their own (each in a steer group
- * and a spin group, as rig/vehicleMeshes.js buildCarMesh has them: render/cars.js turns them).
+ * drawn as a shaped body instead of the model's boxes, from the 📦 object of its family (FEAT-200,
+ * PLAN3 GX: example-sedan, example-suv, example-van, example-truck; sim/carShape.js familyOf picks it
+ * by its size): the lofted body (the bonnet, the belt, the boot; its wheel arches over its axles),
+ * the glasshouse, the lamps, the grille, plates, mirrors, the seats and the dash seen through the
+ * glass, the four wheels on their own (each in a steer group and a spin group, as
+ * rig/vehicleMeshes.js buildCarMesh has them: render/cars.js turns them). Its rig file
+ * (public/examples/rigs/shaped-cars.rig.json) says what each piece is and the size its file was made at.
  *
- * The paint is clear-coated (a MeshPhysicalMaterial on the better tiers), vertex coloured: white
- * where it is paint (the material's colour: the car's), dark where it is trim; its colours are
- * kept (userData.base) so the voxels' char can burn them per vertex (render/cars.js). Its rime
- * (uniforms.uRime: the frost on its paint after a clear night, sim/carWinter.js bodyFrost) is drawn
- * in its shader on what faces the sky.
+ * Its file is fitted to the car's size along its family's lines (fitShape): each line of the shape
+ * at the file's size (sim/carShape.js shapeFor: the belt, the windscreen's foot and top, the glass's
+ * stations, the arches, the roof …) moved to where it is at the car's, between them stretched; so the
+ * winter's sheets (sim/carWinter.js), the windscreen that cracks (sim/crashGlass.js) and the mirrors lie
+ * on it as they lie on the car's shape. The wheels keep their size, at the car's axles.
  *
- *   const m = buildShapedCar(c, { detail })  // detail: render/quality.js carBody (0..2)
- *   m: { group, body, wheels: [{ steer, spin, front, side, r, x }], glass: [mesh], paint, paintMat, shape, shaped: true, dispose }
+ * The paint is clear-coated (its look in the file; on the lowest tier the rig's coarse look),
+ * vertex coloured: white where it is paint (the material's colour: the car's), dark where it is trim;
+ * its colours are kept (userData.base) so the voxels' char can burn them per vertex (render/cars.js).
+ * Its rime (uniforms.uRime: the frost on its paint after a clear night, sim/carWinter.js bodyFrost) is
+ * drawn in its shader on what faces the sky.
+ *
+ *   await loadObjectFiles(SHAPED_OBJECTS)       (main.js reads them before a scene opens: drawsFrom)
+ *   const m = buildShapedCar(c, { detail })     // detail: render/quality.js carBody (0..2: the file's level 2..0)
+ *   m: { group, body, wheels: [{ steer, spin, front, side, r, x }], glass: [mesh], paint, paintMat, lamps, shape, shaped: true, dispose }
+ *   shapedGeometry(S, detail)                   the body's geometries fitted to shape S: { paint, glass, detail, heads, tails }
  */
 
-const TRIM = [0.06, 0.06, 0.065], LAMP = [1.0, 0.97, 0.88], TAIL = [0.62, 0.04, 0.03], PLATE = [0.9, 0.9, 0.86], AMBER = [0.95, 0.5, 0.08];
-const SEAT = [0.09, 0.09, 0.1];
+const RIG_FILE = 'shaped-cars';
+// (each family one file or more, made at sizes of its own: rigs with `family`, else the rig's id is the family)
+const ALL = Object.keys(BUILTIN_RIG_FILES[RIG_FILE].rigs).map((id) => rigOf(RIG_FILE, id));
+const RIGS = {};
+for (const R of ALL) (RIGS[R.family ?? R.id] ??= []).push(R);
+/** The objects the shaped cars are drawn from (one per family). */
+export const SHAPED_OBJECTS = ALL.map((R) => R.object);
+drawsFrom(...SHAPED_OBJECTS);
+/** The object a car's shaped body is drawn from. */
+export const shapedObjectOf = (c) => rigFor(carShapeOf(c)).object;
+
+/**
+ * The file a shape is drawn from: of its family's, the one whose lines lie most nearly in the order of the shape's
+ * (fitted along them, a pair that crosses is lost: a long truck's front arch reaches behind its cab, the 7.5 m one's
+ * does not), the nearest in length among those as near. Cached per shape.
+ */
+const rigCache = new WeakMap();
+function rigFor(S) {
+  if (rigCache.has(S)) return rigCache.get(S);
+  // (lines that meet at one size may part at the other: compared to a millimetre)
+  const q = (X) => X.map((x) => Math.round(x * 1000) / 1000);
+  const X1 = q(shapeLines(S)[0]);
+  // (how many pairs of lines lie the other way round at the file's size)
+  const crossed = (R) => {
+    const X0 = q(shapeLines(shapeFor(S.family, ...R.made))[0]);
+    let n = 0;
+    for (let i = 0; i < X0.length; i++) for (let j = i + 1; j < X0.length; j++) if (Math.sign(X0[j] - X0[i]) * Math.sign(X1[j] - X1[i]) < 0) n++;
+    return n;
+  };
+  const R = RIGS[S.family].map((R) => [R, crossed(R), Math.abs(R.made[0] - S.L)]).sort((a, b) => a[1] - b[1] || a[2] - b[2])[0][0];
+  rigCache.set(S, R);
+  return R;
+}
 
 /** The paint's rime and the clear coat (a patch of its shader: uRime, uUpView). */
-function paintMaterial(color, detail) {
-  const M = detail >= 1 ? matUnique('carPaint', { vertexColors: true, color, rough: 0.32, metal: 0.4, side: THREE.DoubleSide }) : matUnique('paint', { vertexColors: true, color, rough: 0.36, metal: 0.4, side: THREE.DoubleSide });
+function paintMaterial(color, detail, look, coarse) {
+  const L = detail >= 1 ? look : coarse;
+  const M = matUnique(L.kind, { ...(look.draw ?? {}), ...(detail >= 1 ? {} : coarse.draw ?? {}), vertexColors: true, color, side: THREE.DoubleSide });
   const U = { uRime: { value: 0 }, uUpView: { value: new THREE.Vector3(0, 1, 0) } };
   M.userData.rime = U;
   patchShader(M, 'carShape:35', (sh) => {
@@ -57,249 +99,162 @@ float rimeH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.
   return M;
 }
 
-/** A bar from p0 to p1 (car frame), w wide along wv (squared to its run), t thick: a pillar. */
-function bar(p0, p1, wv, w, t, rgb = [1, 1, 1]) {
-  const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1);
-  const ex = b.clone().sub(a);
-  const len = ex.length();
-  ex.normalize();
-  const ez = new THREE.Vector3(...wv);
-  ez.addScaledVector(ex, -ez.dot(ex)).normalize();
-  const ey = new THREE.Vector3().crossVectors(ez, ex);
-  const g = new THREE.BoxGeometry(1, 1, 1);
-  g.applyMatrix4(new THREE.Matrix4().makeBasis(ex.multiplyScalar(len + 0.04), ey.multiplyScalar(t), ez.multiplyScalar(w)).setPosition(a.add(b).multiplyScalar(0.5)));
-  return part(g, rgb);
+/**
+ * A shape's lines as three lists (along x, up y, across |z|): the same lines, in the same order, for
+ * every shape of a family (sim/carShape.js shapeFor), so a shape's and another's pair up; soft: the places along x
+ * that give way where they cross the body's lines (the arches over the axles, the seats: a long truck's arch
+ * reaches behind its cab at one size and not at another; the cab's back wall is kept where it is).
+ */
+function shapeLines(S) {
+  const X = [], Y = [], Z = [], soft = new Set();
+  const xy = (p) => (X.push(p[0]), Y.push(p[1]));
+  const xyz = (p) => (X.push(p[0]), Y.push(p[1]), Z.push(p[2]));
+  S.top.forEach(xy);
+  S.foot.forEach(xy);
+  for (const p of S.hw) X.push(p[0]), Z.push(p[1]);
+  for (const g of S.glass ?? []) X.push(g.x), Y.push(g.y0, g.y1), Z.push(g.hw0, g.hw1);
+  if (S.roofLine) X.push(S.roofLine.x0, S.roofLine.x1), Y.push(S.roofLine.y0, S.roofLine.y1), Z.push(S.roofLine.hw0, S.roofLine.hw1);
+  for (const G of [S.ws, S.rear]) xy(G.foot), xy(G.top), Z.push(G.hf, G.ht);
+  const D = S.side;
+  X.push(D.x0f, D.x1f, D.x0t, D.x1t), Y.push(D.y0, D.y1), Z.push(D.zf, D.zt);
+  for (const k of ['roof', 'bonnet', 'boot']) X.push(S[k].x0, S[k].x1), S[k].line.forEach(xyz);
+  const soft0 = X.length;
+  for (const a of S.axles) X.push(a - S.arch, a, a + S.arch);
+  for (let i = soft0; i < X.length; i++) soft.add(i);
+  if (S.cab) X.push(S.cab.x0), Y.push(S.cab.H);
+  // (inside: the seats where the sim seats its people, sim/cars.js carSeats: the front seats' backs 0.85 m
+  // behind the firewall at 0.2 L, the rear bench, the dash; a van's cab its bulkhead and steering wheel)
+  const fx = 0.2 * S.L - DASH.seatBack;
+  const soft1 = X.length;
+  if (S.glass) {
+    const sx = Math.min(S.ws.foot[0] - 0.95, fx - 0.17);
+    X.push(sx, Math.max(S.rear.top[0] + 0.25, sx - 0.95), S.ws.foot[0] - 0.22);
+  } else if (S.family === 'van') X.push(Math.min(S.side.x0f - 0.12, fx - 0.55), fx - 0.22, fx + 0.55, S.ws.foot[0] - 0.35);
+  for (let i = soft1; i < X.length; i++) soft.add(i);
+  // (the seats' heights: not a truck's, whose windscreen would bend at them; it has none drawn)
+  if (S.family !== 'truck') Y.push(S.belt + 0.1, S.belt + 0.42);
+  X.push(-S.L / 2, S.L / 2), Y.push(0, S.wr, S.arch, S.belt, S.H), Z.push(0, S.W / 2 - S.ww, S.W / 2);
+  return [X, Y, Z, soft];
 }
 
 /**
- * The glasshouse's pillars (a shaped car with S.glass): the A pillars up the windscreen's sides,
- * the B pillars between the doors, the wide C pillars down the rear window's sides; without them
- * the roof stood on its glass alone (a plate over a clear wedge).
+ * A map along one axis through the pairs (from → to): piecewise linear, steady past its ends; the pairs that would
+ * turn it back dropped, the soft ones (indices) first. → { at(v), slope(v) }
  */
-function pillars(S) {
-  const out = [];
-  const ws = S.ws, rr = S.rear, sd = S.side;
-  const xB = (sd.x0f + sd.x1f) / 2 + 0.12, xBt = (sd.x0t + sd.x1t) / 2 + 0.08;
-  for (const s of [-1, 1]) {
-    out.push(bar([ws.foot[0], ws.foot[1] - 0.02, s * (ws.hf + 0.0)], [ws.top[0], ws.top[1] + 0.02, s * (ws.ht + 0.0)], [0, 0, 1], 0.11, 0.06));
-    out.push(bar([rr.foot[0], rr.foot[1] - 0.02, s * (rr.hf - 0.02)], [rr.top[0], rr.top[1] + 0.02, s * (rr.ht - 0.02)], [0, 0, 1], 0.2, 0.06));
-    out.push(bar([xB, sd.y0 - 0.03, s * (sd.zf - 0.01)], [xBt, sd.y1 + 0.04, s * (sd.zt - 0.01)], [1, 0, 0], 0.09, 0.05, [0.08, 0.08, 0.085]));
+function lineMap(from, to, soft = null) {
+  const P = from.map((a, i) => [a, to[i], !soft?.has(i)]).sort((p, q) => p[0] - q[0]);
+  // (lines that meet at the file's size: where they meet, their mean; hard if one of them is)
+  const G = [];
+  for (let i = 0; i < P.length; ) {
+    let j = i, s = 0, hard = false;
+    for (; j < P.length && P[j][0] - P[i][0] < 1e-4; j++) (s += P[j][1]), (hard = hard || P[j][2]);
+    G.push([P[i][0], s / (j - i), hard]);
+    i = j;
   }
+  const xs = [], ys = [];
+  // (the body's lines first, in order; then the soft ones where they fit between them)
+  for (const [x, y] of G.filter((g) => g[2])) if (!ys.length || y > ys[ys.length - 1] + 1e-4) xs.push(x), ys.push(y);
+  for (const [x, y] of G.filter((g) => !g[2])) {
+    let k = 0;
+    while (k < xs.length && xs[k] < x) k++;
+    if ((k === 0 || y > ys[k - 1] + 1e-4) && (k === xs.length || y < ys[k] - 1e-4)) xs.splice(k, 0, x), ys.splice(k, 0, y);
+  }
+  const seg = (v) => {
+    let lo = 0, hi = xs.length - 1;
+    if (v <= xs[0] || v >= xs[hi]) return -1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (xs[m] <= v) lo = m;
+      else hi = m;
+    }
+    return lo;
+  };
+  return {
+    at(v) {
+      if (v <= xs[0]) return ys[0] + v - xs[0];
+      const n = xs.length - 1;
+      if (v >= xs[n]) return ys[n] + v - xs[n];
+      const k = seg(v);
+      return ys[k] + ((ys[k + 1] - ys[k]) * (v - xs[k])) / (xs[k + 1] - xs[k]);
+    },
+    slope(v) {
+      const k = seg(v);
+      return k < 0 ? 1 : (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]);
+    },
+  };
+}
+
+/** A geometry of the file's (shape S0) moved onto shape S (its points along the maps, its normals turned with them). */
+function fitGeometry(g, M) {
+  const out = g.clone();
+  const p = out.attributes.position, n = out.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const az = Math.abs(z);
+    p.setXYZ(i, M.x.at(x), M.y.at(y), Math.sign(z) * M.z.at(az));
+    if (n) {
+      const nx = n.getX(i) / M.x.slope(x), ny = n.getY(i) / M.y.slope(y), nz = n.getZ(i) / M.z.slope(az);
+      const l = Math.hypot(nx, ny, nz) || 1;
+      n.setXYZ(i, nx / l, ny / l, nz / l);
+    }
+  }
+  out.computeBoundingBox();
+  out.computeBoundingSphere();
   return out;
 }
 
-/** The body's stations along x: every ~0.2 m, the shape's keys, dense over the arches. */
-function stations(S, step) {
-  const xs = new Set();
-  const L = S.L;
-  for (let x = -L / 2; x <= L / 2 + 1e-6; x += step) xs.add(+x.toFixed(4));
-  for (const [x] of S.top) xs.add(x);
-  for (const [x] of S.hw) xs.add(x);
-  for (const [x] of S.foot) xs.add(x);
-  for (const c of S.axles) for (let k = -6; k <= 6; k++) xs.add(+(c + (k / 6) * S.arch * 0.995).toFixed(4));
-  return [...xs].filter((x) => x >= -L / 2 - 1e-6 && x <= L / 2 + 1e-6).sort((a, b) => a - b);
-}
+/** The file's level for a tier's body (render/quality.js carBody 2, 1, 0 → its levels 0, 1, 2). */
+const levelOf = (F, detail) => Math.max(0, Math.min(F.levels.length - 1, 2 - Math.round(detail)));
 
-/** The geometry of a shape (cached by family and size). */
-const geoCache = new Map();
-export function shapeGeometry(S, detail = 1) {
-  const key = `${S.family}:${S.L}:${S.W}:${S.H}:${detail}`;
-  if (geoCache.has(key)) return geoCache.get(key);
-  const arc = detail >= 2 ? 6 : detail >= 1 ? 5 : 3;
-  const { L, W, axles, wr, arch } = S;
-  const box1 = S.family === 'van' || S.family === 'truck';
-  const foot = (x) => {
-    let y = lerpKeys(S.foot, x);
-    for (const c of axles) if (Math.abs(x - c) < arch) y = Math.max(y, wr + Math.sqrt(arch * arch - (x - c) ** 2) * 0.92);
-    return y;
+const fitCache = new Map();
+/**
+ * The body's geometries fitted to shape S (cached per family, size and level): { paint, glass, detail, heads, tails }
+ * (the file's Body, Glass, Trim, Head lamps, Tail lamps). null: its file not read yet (render/objectFiles.js).
+ */
+export function shapedGeometry(S, detail = 1) {
+  const R = rigFor(S);
+  const F = objectFile(R.object);
+  if (!F) return null;
+  const lv = levelOf(F, detail);
+  const key = `${R.object}:${S.L}:${S.W}:${S.H}:${lv}`;
+  if (fitCache.has(key)) return fitCache.get(key);
+  const S0 = shapeFor(S.family, ...R.made);
+  const [X0, Y0, Z0, soft] = shapeLines(S0), [X1, Y1, Z1] = shapeLines(S);
+  const M = { x: lineMap(X0, X1, soft), y: lineMap(Y0, Y1), z: lineMap(Z0, Z1) };
+  const piece = (name) => {
+    const gs = F.levels[lv].regions.filter((r) => F.pieceOf.get(r.name) === name).map((r) => r.geometry);
+    return gs.length ? fitGeometry(gs[0], M) : null;
   };
-  const top = (x) => lerpKeys(S.top, x);
-  const hw = (x) => lerpKeys(S.hw, x);
-  const lowBand = S.family === 'sedan' ? 0.46 : 0.55;
-  const paintCol = (x, y, z) => {
-    if (Math.abs(x) > L / 2 - 0.25 && y < lowBand) return TRIM; // (the bumpers' lower band)
-    if (y < (box1 ? 0.42 : 0.36)) return [0.12, 0.12, 0.12]; // (the sills)
-    for (const c of axles) if (Math.abs(x - c) < arch && y < foot(x) + 0.03 && Math.abs(z) < W / 2 - 0.04) return [0.03, 0.03, 0.03];
-    return [1, 1, 1];
-  };
-  const xs = stations(S, detail >= 2 ? 0.14 : detail >= 1 ? 0.2 : 0.35);
-  // (a van's cab open inside behind its glass: the body up to the windows' sill from the bulkhead
-  // behind the front seats forward, its roof, pillars and the panels round the side windows apart;
-  // the driver and his mate seen through the windscreen. Its load space behind stays a box.)
-  const cab = S.family === 'van' && !S.glass ? vanCab(S, top, hw) : null;
-  const xsB = cab ? [...new Set([...xs, cab.xc - 0.004, cab.xc])].sort((a, b) => a - b) : xs;
-  const body = loft(xsB.map((x) => ({ x, y0: foot(x), y1: cab && x >= cab.xc ? Math.min(top(x), cab.sill) : top(x), hw0: hw(x) - 0.04, hw1: hw(x) - (box1 ? 0.02 : 0), r: box1 ? 0.22 : 0.45 })), paintCol, arc);
-  const paints = [body];
-  if (cab) paints.push(...cab.paint(arc));
-  let glass;
-  if (S.glass) {
-    const R = S.roofLine;
-    const roofX = [R.x0, R.x0 + 0.1, (R.x0 + R.x1) / 2, R.x1 - 0.1, R.x1];
-    // (the roof a panel with an edge to it: its drip rails; a plate 5 cm thick read as floating)
-    paints.push(loft(roofX.map((x, k) => ({ x, y0: R.y0 - 0.05, y1: k === 0 || k === roofX.length - 1 ? R.y0 + 0.02 : R.y1, hw0: R.hw0 + 0.01, hw1: R.hw1, r: 0.6 })), () => [1, 1, 1], arc));
-    paints.push(...pillars(S));
-    glass = loft(S.glass.map((s) => ({ ...s, r: 0.25 })), () => [1, 1, 1], arc);
-  } else {
-    // a box to the roof: its glass panes just proud of it
-    const quads = [];
-    const ws = S.ws, sd = S.side, rr = S.rear;
-    const off = 0.008;
-    const raked = (G, s) => {
-      const dx = G.top[0] - G.foot[0], dy = G.top[1] - G.foot[1], l = Math.hypot(dx, dy);
-      const n = s > 0 ? [dy / l, -dx / l] : [-dy / l, dx / l];
-      quads.push([[G.foot[0] + n[0] * off, G.foot[1] + n[1] * off, -G.hf], [G.foot[0] + n[0] * off, G.foot[1] + n[1] * off, G.hf], [G.top[0] + n[0] * off, G.top[1] + n[1] * off, G.ht], [G.top[0] + n[0] * off, G.top[1] + n[1] * off, -G.ht]]);
-    };
-    raked(ws, 1);
-    raked(rr, -1);
-    for (const s of [-1, 1]) quads.push([[sd.x0f, sd.y0, s * sd.zf], [sd.x1f, sd.y0, s * sd.zf], [sd.x1t, sd.y1, s * sd.zt], [sd.x0t, sd.y1, s * sd.zt]]);
-    const pos = [], idx = [];
-    for (const q of quads) {
-      const b = pos.length / 3;
-      for (const p of q) pos.push(...p);
-      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
-    }
-    glass = new THREE.BufferGeometry();
-    glass.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    glass.setAttribute('color', new THREE.Float32BufferAttribute(new Array(pos.length).fill(1), 3));
-    glass.setIndex(idx);
-    glass.computeVertexNormals();
-  }
-  // the detail: lamps, grille, plates, the handles' line, the seats and the dash behind the glass
-  const det = [];
-  const nose = top(L / 2 - 0.08), tail = top(-L / 2 + 0.08);
-  const hwF = hw(L / 2 - 0.05), hwR = hw(-L / 2 + 0.05);
-  for (const s of [-1, 1]) {
-    det.push(box(0.06, 0.11, Math.min(0.34, hwF * 0.36), LAMP, [L / 2 - 0.04, nose - 0.08, s * hwF * 0.66]));
-    det.push(box(0.05, 0.05, 0.08, AMBER, [L / 2 - 0.05, nose - 0.16, s * hwF * 0.86]));
-    det.push(box(0.06, box1 ? 0.3 : 0.12, box1 ? 0.14 : Math.min(0.36, hwR * 0.4), TAIL, [-L / 2 + 0.03, box1 ? S.belt : tail - 0.08, s * hwR * (box1 ? 0.9 : 0.64)]));
-    // (the door mirrors: render/carMirrors.js, shaped, aimed, folding and broken by sim/carMirrors.js)
-    det.push(box(Math.max(0.5, S.side.x1f - S.side.x0f - 0.2), 0.008, 0.006, [0.2, 0.2, 0.21], [(S.side.x0f + S.side.x1f) / 2, S.belt - 0.09, s * (hw((S.side.x0f + S.side.x1f) / 2) + 0.003)]));
-    for (const hx of [S.side.x1f - 0.35, (S.side.x0f + S.side.x1f) / 2 - 0.2]) det.push(box(0.14, 0.025, 0.025, [0.5, 0.51, 0.53], [hx, S.belt - 0.13, s * (hw(hx) + 0.008)]));
-  }
-  det.push(box(0.04, 0.16, Math.min(0.8, hwF * 0.85), TRIM, [L / 2 - 0.025, nose - 0.22, 0]));
-  det.push(box(0.03, 0.11, 0.5, PLATE, [L / 2 + 0.005, 0.42, 0]));
-  det.push(box(0.03, 0.11, 0.5, PLATE, [-L / 2 - 0.005, box1 ? 0.58 : 0.58, 0]));
-  if (cab) det.push(...cab.inside());
-  if (S.glass) {
-    // (seen through the glass: the front seats' backs and head rests, the rear bench, the dash)
-    const cabF = S.ws.foot[0], cabR = S.rear.top[0];
-    // (the front seats' backs behind where the front seats are, sim/cars.js carSeats: the cushion 0.85 m behind
-    // the firewall at 0.2 L; drawn ahead of it the head rests stood where the driver's eyes are)
-    const sx = Math.min(cabF - 0.95, 0.2 * L - 0.85 - 0.17), rx = Math.max(cabR + 0.25, sx - 0.95);
-    for (const s of [-1, 1]) {
-      det.push(box(0.1, 0.55, 0.46, SEAT, [sx, S.belt + 0.05, s * (W / 2 - 0.45)]));
-      det.push(box(0.09, 0.16, 0.24, SEAT, [sx - 0.02, S.belt + 0.42, s * (W / 2 - 0.45)]));
-    }
-    det.push(box(0.1, 0.5, W - 0.4, SEAT, [rx, S.belt + 0.02, 0]));
-    det.push(box(0.35, 0.12, W - 0.3, [0.07, 0.07, 0.075], [cabF - 0.22, S.belt - 0.02, 0]));
-  }
-  // the lamps' glow (drawn while the engine runs: render/cars.js): just proud of the lamps, the
-  // headlights warm white, the tail lights red (with the bloom they read at dusk, in the rain)
-  const heads = [], tails = [];
-  for (const s of [-1, 1]) {
-    heads.push(box(0.012, 0.1, Math.min(0.32, hwF * 0.34), [1, 1, 1], [L / 2 - 0.005, nose - 0.08, s * hwF * 0.66]));
-    tails.push(box(0.012, box1 ? 0.28 : 0.11, box1 ? 0.12 : Math.min(0.34, hwR * 0.38), [1, 1, 1], [-L / 2 + 0.005, box1 ? S.belt : tail - 0.08, s * hwR * (box1 ? 0.9 : 0.64)]));
-  }
-  const G = { paint: merge(paints), glass, detail: merge(det), heads: merge(heads), tails: merge(tails) };
-  geoCache.set(key, G);
+  const G = { paint: piece(R.paint.pieces[0]), glass: piece(R.glass.pieces[0]), detail: piece(R.trim.pieces[0]), heads: piece(R.lamps.head.pieces[0]), tails: piece(R.lamps.tail.pieces[0]) };
+  fitCache.set(key, G);
   return G;
 }
 
-/**
- * A van's cab drawn open (shapeGeometry): where its bulkhead is (xc: behind the front seats, sim/cars.js
- * carSeats), the sill the body stops at under the windows; paint(arc): its roof, the panels between the
- * bulkhead and the side windows and over them, the A pillars down the windscreen's edges, the cowl under
- * it; inside(): the dash, the steering wheel (the driver's side: left, -z), the seats' backs and head rests.
- */
-function vanCab(S, top, hw) {
-  const L = S.L, W = S.W;
-  const fx = 0.2 * L - DASH.seatBack; // (the front seats' x: sim/cars.js carSeats)
-  const xc = Math.min(S.side.x0f - 0.12, fx - 0.55);
-  const sill = S.belt + 0.1;
-  const roofTop = (x) => top(x);
-  const xr = S.ws.top[0];
-  const cabH = top(xr - 0.2);
-  const white = [1, 1, 1];
-  return {
-    xc,
-    sill,
-    paint(arc) {
-      const out = [];
-      // the roof over the cab (its front edge on the windscreen's top), as thick as the body's skin and a lining
-      const rx = [];
-      for (let x = xc - 0.02; x < xr; x += 0.15) rx.push(+x.toFixed(3));
-      rx.push(xr);
-      out.push(loft(rx.map((x) => ({ x, y0: roofTop(x) - 0.09, y1: roofTop(x), hw0: hw(x) - 0.03, hw1: hw(x) - 0.03, r: 0.4 })), () => white, arc));
-      for (const s of [-1, 1]) {
-        const z = s * (hw(xc) - 0.035);
-        // between the bulkhead and the side window (the door's back), and over the window (its header)
-        const h0 = cabH - 0.09 - sill;
-        out.push(part(new THREE.BoxGeometry(S.side.x0f - xc + 0.02, h0, 0.05), white, [(xc + S.side.x0f) / 2, sill + h0 / 2, z]));
-        const hh = cabH - 0.09 - S.side.y1;
-        if (hh > 0.01) out.push(part(new THREE.BoxGeometry(S.side.x1t - S.side.x0f + 0.04, hh + 0.02, 0.05), white, [(S.side.x0f + S.side.x1t) / 2, S.side.y1 + hh / 2, z]));
-        out.push(part(new THREE.BoxGeometry(S.side.x1f - S.side.x0f, S.side.y0 - sill + 0.02, 0.05), white, [(S.side.x0f + S.side.x1f) / 2, (sill + S.side.y0) / 2, z]));
-        // the A pillar: along the windscreen's edge, from its foot to the roof, the side's front corner with it
-        const a = [S.ws.foot[0] - 0.04, sill], b = [xr + 0.02, cabH - 0.06];
-        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const g = new THREE.BoxGeometry(len, 0.16, 0.16);
-        out.push(part(g, white, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s * (hw((a[0] + b[0]) / 2) - 0.08)], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]));
-      }
-      // the cowl under the windscreen, across
-      out.push(part(new THREE.BoxGeometry(0.12, 0.07, 2 * hw(S.ws.foot[0]) - 0.12), white, [S.ws.foot[0] - 0.02, sill + 0.03, 0]));
-      return out;
-    },
-    inside() {
-      const out = [];
-      const dashX = S.ws.foot[0] - 0.35;
-      out.push(box(0.5, 0.16, W - 0.3, [0.06, 0.06, 0.065], [dashX, sill - 0.02, 0])); // the dash
-      out.push(box(0.3, 0.05, W - 0.4, [0.04, 0.04, 0.045], [dashX + 0.12, sill + 0.07, 0])); // its top, under the screen
-      const zd = -Math.max(0.3, W * 0.24);
-      out.push(part(new THREE.TorusGeometry(0.19, 0.025, 6, 18), [0.04, 0.04, 0.045], [fx + 0.55, sill + 0.06, zd], [0, Math.PI / 2, -0.45]));
-      out.push(box(0.3, 0.05, 0.05, [0.05, 0.05, 0.05], [fx + 0.7, sill - 0.02, zd]));
-      for (const s of [-1, 1]) {
-        const z = s * Math.max(0.3, W * 0.24);
-        out.push(box(0.12, 0.62, 0.48, SEAT, [fx - 0.22, sill + 0.05, z]));
-        out.push(box(0.1, 0.18, 0.26, SEAT, [fx - 0.24, sill + 0.46, z]));
-      }
-      return out;
-    },
-  };
-}
+let glassMat = null;
+const lampMats = new Map();
+const lampMat = (L) => {
+  const k = `${L.color}:${L.gain}`;
+  if (!lampMats.has(k)) lampMats.set(k, new THREE.MeshBasicMaterial({ color: new THREE.Color(...L.color).multiplyScalar(L.gain ?? 1) }));
+  return lampMats.get(k);
+};
 
-/** A wheel's geometry about its own centre (its axis along z, its face out on side s). Cached. */
-const wheelCache = new Map();
-function wheelGeometry(r, w, s) {
-  const key = `${r}:${w}:${s}`;
-  if (!wheelCache.has(key)) {
-    const g = merge(wheel(0, s * 1e-3, r, w));
-    g.translate(0, -r, -s * 1e-3);
-    wheelCache.set(key, g);
-  }
-  return wheelCache.get(key);
-}
-
-let glassMat = null, detailMat = null, wheelMat = null, headMat = null, tailMat = null;
-function shared() {
-  // (glass, not a mirror: metalness 0, its reflection the Fresnel's; a metal-like 0.7 threw the bright
-  // sky of a dusk in the rain back off the windscreen white, the cab behind it lost)
-  glassMat ??= wearRain(matUnique('glass', { color: 0x18242b, rough: 0.06, opacity: 0.56, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
-  detailMat ??= mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25 });
-  wheelMat ??= mat('rubber', { color: 0xffffff, vertexColors: true, rough: 0.7, metal: 0.3 });
-  headMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(1.4) });
-  tailMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(1.1) });
-  return { glassMat, detailMat, wheelMat, headMat, tailMat };
-}
-
-/** The shaped body of car c (in its frame: the group at its pose, the body on its springs). */
+/** The shaped body of car c (in its frame: the group at its pose, the body on its springs). null: its file not read yet. */
 export function buildShapedCar(c, { detail = 1 } = {}) {
   const S = carShapeOf(c);
-  const G = shapeGeometry(S, detail);
-  const { glassMat, detailMat, wheelMat, headMat, tailMat } = shared();
-  const group = new THREE.Group();
+  const R = rigFor(S);
+  const G = shapedGeometry(S, detail);
+  if (!G) return null;
+  const F = objectFile(R.object);
+  const lv = levelOf(F, detail);
+  const model = objectModel(R.object, { level: lv });
+  const group = model.group;
   const body = new THREE.Group();
+  body.name = 'car:body';
   group.add(body);
-  const paintMat = paintMaterial(c.params?.bodyColor ?? '#2f5fa8', detail);
-  // (the paint's geometry its own: the char burns it per vertex, the dents move it)
+  const meshOf = (name) => model.meshesOf(name).find((m) => m.visible) ?? null;
+  const look = (name) => F.levels[0].regions.find((r) => F.pieceOf.get(r.name) === name)?.look ?? {};
+  // the paint: its own (the char burns it per vertex, the dents move it), the car's colour, the rime
+  const paintMat = paintMaterial(c.params?.bodyColor ?? '#2f5fa8', detail, look(R.paint.pieces[0]), R.paint.coarse);
   const paintGeo = G.paint.clone();
   const paint = new THREE.Mesh(paintGeo, paintMat);
   paint.castShadow = paint.receiveShadow = true;
@@ -307,10 +262,13 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   paint.userData.base = paintGeo.attributes.color.array.slice();
   paint.userData.ownGeo = true;
   paint.userData.rest = paintGeo.attributes.position.array.slice();
+  // the glass: its own (cut where it broke), the rain on it
+  glassMat ??= wearRain(matUnique('glass', { ...look(R.glass.pieces[0]).draw, side: THREE.DoubleSide }));
   const glass = new THREE.Mesh(G.glass.clone(), glassMat);
   glass.name = 'car:glass';
   glass.renderOrder = 1;
-  const det = new THREE.Mesh(G.detail, detailMat);
+  // the trim: the file's look, shared by the cars of its size
+  const det = new THREE.Mesh(G.detail, meshOf(R.trim.pieces[0])?.material);
   det.castShadow = true;
   det.name = 'car:detail';
   det.userData.shared = true;
@@ -318,34 +276,35 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   // (the lamps lit: render/cars.js shows them while its engine runs)
   const lamps = new THREE.Group();
   lamps.name = 'car:lamps';
-  for (const [g, m] of [[G.heads, headMat], [G.tails, tailMat]]) {
-    const L = new THREE.Mesh(g, m);
-    L.userData.shared = true;
-    L.userData.noDent = true;
-    lamps.add(L);
+  for (const [g, L] of [[G.heads, R.lamps.head], [G.tails, R.lamps.tail]]) {
+    if (!g) continue;
+    const m = new THREE.Mesh(g, lampMat(L));
+    m.userData.shared = true;
+    m.userData.noDent = true;
+    lamps.add(m);
   }
   lamps.visible = false;
   body.add(lamps);
+  // (the file's own pieces of the body: drawn fitted above)
+  for (const name of [R.paint.pieces[0], R.glass.pieces[0], R.trim.pieces[0], R.lamps.head.pieces[0], R.lamps.tail.pieces[0]]) model.pieces.get(name)?.removeFromParent();
+  // the wheels: their own size, at the car's axles (a spin in a steer)
   const wheels = [];
-  for (const x of S.axles)
-    for (const s of [-1, 1]) {
-      const steer = new THREE.Group();
-      steer.position.set(x, S.wr, s * (S.W / 2 - S.ww / 2));
-      const spin = new THREE.Group();
-      const m = new THREE.Mesh(wheelGeometry(S.wr, S.ww, s), wheelMat);
-      m.castShadow = true;
-      m.userData.noDent = true;
-      spin.add(m);
-      steer.add(spin);
-      group.add(steer);
-      wheels.push({ steer, spin, front: x > 0, side: s, r: S.wr, x });
-    }
+  for (const [jn, J] of Object.entries(R.joints)) {
+    if (!J.wheel) continue;
+    const steer = model.nodes.get(jn), spin = model.nodes.get(J.wheel);
+    const at = steer.userData.at;
+    const front = at[0] > 0, side = Math.sign(at[2]);
+    const x = S.axles[front ? 0 : 1];
+    steer.position.set(x, S.wr, side * (S.W / 2 - S.ww / 2));
+    for (const m of model.meshesOf(R.joints[J.wheel].pieces[0])) m.userData.noDent = true;
+    wheels.push({ steer, spin, front, side, r: S.wr, x });
+  }
   return {
-    group, body, wheels, glass: [glass], paint, paintMat, lamps, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
+    group, body, wheels, glass: [glass], paint, paintMat, lamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
     dispose() {
       // (what is its own: the paint's and the glass's geometry, the paint; a crash's clones of the rest)
       body.traverse((o) => {
-        if (o.isMesh && o.geometry !== G.detail && !o.userData.noDent && !o.userData.shared) o.geometry?.dispose();
+        if (o.isMesh && !o.userData.noDent && !o.userData.shared) o.geometry?.dispose();
       });
       paintMat.dispose();
     },

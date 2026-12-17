@@ -393,7 +393,18 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
   `spawn` / `remove` (the 📦 Objects library, as the Story's actions), `effect` (explosion, fire, spell),
   `weather` (any of the weather's fields), `time` (the time of day), `sound` / `music` (audio/cues.js
   CUE_SOUNDS through the soundtrack's sink), `wait` (until a condition, then actions), `later` (after s),
-  `flag`, `mark`, `hook` (a film's code by name, with its arguments).
+  `flag`, `mark`, `hook` (a film's code by name, with its arguments). The generic ones (PLAN3 HE):
+  `pose` (a cast member's animation), `kill`, `strike` (a blow at a man, `move`, `power`, `damage`),
+  `vessel` (a ship placed aboard or beside another, `heading`, `speed`; sailed; her crew drilled; ordered:
+  a captain's order, a broadside, stand down), `damage` (refit, batter, dismast, lean), `creature`
+  (the kraken raised at a vessel), `effect` kind `lightning` (`near`, `off`), `rig` (a car's or a ship's
+  rig control set, a signal sent); the condition `{ vessel, is: aground | wrecked | sunk | boarded }`.
+  The vessel ones are src/cinema/vesselActions.js, registered on cinema/filmScript.js
+  (`registerFilmActions`).
+- **Spots** (a point as data, where a walk, a put, a shot's `pos`, `look` or `at` take one):
+  `{ spot: 'aboard', vessel, at }` (a point in a ship's frame), `{ spot: 'near', of }` (a cast member,
+  a named point, a vehicle), `{ spot: 'car', of }`, `{ spot: 'between', of: [a, b] }`; `set` (fixes
+  some axes), `add` (an offset) and `or` (the fallback point or spot when the subject is gone).
 - **The player**: one step for all (filmScript.js `stepBeat`: each cue once when it is due, the beat's
   own step, the timers, the waits), used by the intro's and the office's directors and by
   src/cinema/scriptPlayer.js `ScriptPlayer`, which plays a sequence's script on the place's running
@@ -407,8 +418,7 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
 
 **The films are files now.** The intro's and the office raid's beats, cues and shots are in
 public/examples/scenes/intro/intro.scene.json and public/examples/scenes/officeMovie/officeMovie.scene.json (`scene.film`); what stays code
-is named there (`{ hook: 'roof.step' }`, `{ act: 'hook', name: 'carPark.cue4' }`, the intro's
-`lightning` with `{ near, off }`) and lives in introScript.js `INTRO_HOOKS` and officeScript.js
+is named there (`{ hook: 'roof.step' }`, `{ act: 'hook', name: 'carPark.cue4' }`) and lives in introScript.js `INTRO_HOOKS` and officeScript.js
 `OFFICE_HOOKS` (the films' setups, the rope work, the broadsides: the world's own systems driven
 step by step). The lines, captions, marks, timings, fades, weathers, looks and nearly every shot are
 plain data. `introScript(film)` / `officeScript(film)` (cinema/filmScript.js `hydrateFilm`) turn a file's film
@@ -445,8 +455,13 @@ Limits: the agents of a place's script walk straight lines (through what is in t
 does not rewind (it plays with ▶ Play movie, not under the Edit world's scrubbed playhead); a film's
 beats played from the pane start the film there (its setup), not a scrub of the running world; the
 film pane edits a film's beats and cues but not its shots (they stay in the file); the intro and the
-office raid keep much of their working in hooks (a beat's setup, the fights, the rope work), named but
-code.
+office raid keep some of their working in hooks (a beat's setup, the fights, the rope work), named but
+code: since PLAN3 HE 37 of the intro's and 44 of the office raid's hooks are the generic actions and spots
+above (98 → 54 office hooks, 70 → 47 intro ones). The films are one path: src/cinema/films.js `filmOf(scene)`
+(the film's kind by its flags or its hooks: intro, office, spell hall; its script, its director, its end
+title) for main.js, and src/cinema/filmStage.js `makeFilmStage` / `runFilm` for the headless stages
+(introStage.js and officeStage.js are thin over it; test/filmGolden.test.js holds all 14 beats to their
+recordings from before the change).
 
 ### Film looks, drawn styles and lens effects (PLAN3 EL)
 
@@ -706,7 +721,7 @@ view (✎ Draw path / area; click the ground; drag the points; Del deletes the p
   to place it* and click where it should go (on the ground, a deck or a roof). Edits restart
   the simulation. Scenes can be exported and imported as JSON.
 
-**Deep links** open a scene directly: `?scenario=catacombs` (a key of src/scenarios.js),
+**Deep links** open a scene directly: `?scenario=catacombs` (an example's key: its scene file, public/examples/scenes/; a variant opens its world at its place, PLAN3 HE),
 `&zone=…` (a zone of it), `&walk=1` (in the walk-through), `&at=x,y,z,yaw,pitch` (standing
 there, degrees), `&lamp=0` (helmet lamp off), `&freeze=1` (paused), `&shot=1` (only the 3D
 view, for screenshots), `&wind=12&winddir=90&rain=8&fog=0.3` (the weather: m/s, degrees,
@@ -1012,8 +1027,8 @@ is built as ever (re-bake to have it quick again). Not baked: the renderer's mes
 `&scene=<id>` another of its scenes), `?scene=suvTrack` (an old link: the example project that holds that
 scene, a project's id or a place of a world's: `?scene=temple` opens the `temple` project, its base from
 `fantasy`'s), `?scene=examples/scenes/x/my.scene.json` (an address), each with `&as=environment|movie|edit` and
-`&walk=1`. `?scenario=<key>` still builds the scene from the code (src/scenarios.js) with the code's own
-parameters (`&cam=`, `&beat=`, `&wind=`…), and the films (`?scenario=intro`, `officeMovie`, `spellHall`)
+`&walk=1`. `?scenario=<key>` opens the key's scene file (editor/sceneKeys.js: the index, the file, a variant's base;
+read once each) with the link's own parameters (`&cam=`, `&beat=`, `&wind=`…), and the films (`?scenario=intro`, `officeMovie`, `spellHall`)
 open that way as pages of their own. The showcase's cards link to the projects (`./?project=<id>`,
 `&walk=1`, `&as=movie|edit`), opened in its frame by ui/showcaseHost.js as the editor opens them.
 
@@ -1076,11 +1091,23 @@ cone, a rubber ball, a clay pot cut by a boolean) and, under *From the intro mov
 and the pirate frigate (objects/shipObject.js: below, in 📦 Objects; the kraken is in the project library as its file, FEAT-200), the two stories of story/examples.js (their generated ids made
 stable). Tests: test/libraryFiles.test.js, test/libraryFileMenu.test.js.
 
-**Adding an example:** write the scene in src/scenarios.js as before (and give it a card in
-showcase.html: its section is its category), then `node scripts/scenes.mjs export` writes its project
-(`public/examples/scenes/<id>/`: project.json, the scene file, the thumbnail) and the list (`scenes/index.json`);
-`node scripts/scenes.mjs check` (and test/sceneFiles.test.js, test/projects.test.js) says when a scene in
-code and its project differ (a folder no longer an example included). A film's script (`scene.film`: the intro's, the office raid's)
+**The files are the source (PLAN3 HE, FEAT-205).** The page, the editor (the story's scene list), the film stages
+(intro/introStage.js, office/officeStage.js, spellHall/spellStage.js: their files' JSON) and the scripts (bench, headless,
+profile, trace: scripts/sceneFiles.mjs `sceneOf(key)`) open a scene from its file, not from src/scenarios.js:
+`src/editor/sceneKeys.js` `sceneFiles(read)` (`index()`, `entry(key)`, `file(key)`, `open(key)` → `{ key, id, scene,
+entry, base, zone, page }`; the page's `pageScenes()` fetches `examples/scenes/`, node's reads the folder). The scene
+helpers live there too (`cloneScene`, `zoneScene`, `placeOrigin`, `surroundingsOf`, `placeBoxes`, `SCENARIO_ALIASES`,
+`resolveKey`/`openKey` over a table), and the named weathers are a data file (src/data/weathers.json, `WEATHERS`).
+src/scenarios.js re-exports them and keeps `SCENARIOS` only as what the files were written from, until the scenes-out
+work deletes it.
+
+**Adding an example:** write its project (`public/examples/scenes/<id>/`: project.json, the scene file, the
+thumbnail; or save it from the editor) and list it in `scenes/index.json` (and give it a card in showcase.html: its
+section is its category). For the scenes still in src/scenarios.js, `node scripts/scenes.mjs export` writes them as
+before. `node scripts/scenes.mjs check` checks the files as files (the index and each project read, its objects of
+types the engine knows, a variant's base and place there, the index's entries as the files say, no stray folder, the
+library files read as their kind: exit 1 on any) and then says the drift from the code without failing;
+`node scripts/scenes.mjs drift` fails on it (test/sceneFiles.test.js, test/projects.test.js, test/sceneKeys.test.js). A film's script (`scene.film`: the intro's, the office raid's)
 is its file's own: export keeps it as the file has it, never writes it from code (PLAN3 DO). `node scripts/scenes.mjs bake [id …] [--all-places]` bakes
 examples to `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor
 uses a served bake when it still fits. `node scripts/scenes.mjs list` lists them.

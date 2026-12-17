@@ -7,6 +7,11 @@ import { carToWorld, startEngine } from '../src/sim/carPhysics.js';
 import {
   carWinter, stepOneCar, paneClear, sightOf, scrape, pourWater, washer, setWipers, setHeater, setRearHeat, blindSpeed, WINTER_GRID,
 } from '../src/sim/carWinter.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 const NIGHT = { Tamb: -4, RH: 0.85, wind: 1, clear: 1, sunEl: -20, solar: 0, snowRate: 0 };
 const MORNING = { ...NIGHT, sunEl: 4 };

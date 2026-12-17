@@ -7,11 +7,15 @@ import { F_BURNING, F_HIDDEN } from '../src/sim/world.js';
 import { familyOf, carShapeOf, shapeFor, shapePanels } from '../src/sim/carShape.js';
 import { winterPanels, carWinter } from '../src/sim/carWinter.js';
 import { windscreenOf } from '../src/sim/crashGlass.js';
-import { buildShapedCar, shapeGeometry } from '../src/render/carShape.js';
+import { buildShapedCar, shapedGeometry, SHAPED_OBJECTS } from '../src/render/carShape.js';
+import { loadObjectFiles } from '../src/render/objectFiles.js';
 import { CarRenderer } from '../src/render/cars.js';
 import { CarWinterRenderer, paneSheet, snowCushion } from '../src/render/carWinter.js';
 import { frostCrystals } from '../src/render/frostCrystals.js';
 import { startEngine, pedals } from '../src/sim/carPhysics.js';
+
+// (the shaped cars drawn from their families' files, FEAT-200: read first, as main.js does)
+await loadObjectFiles(SHAPED_OBJECTS);
 
 /** A car standing on a street of its own (h = 0.2 m voxels). */
 function street(params = {}) {
@@ -49,9 +53,9 @@ test('the family is picked from the car model\'s size: a car a sedan, a jeep an 
     assert.ok(Math.abs(bb.max.x - bb.min.x - L) < 0.02 && Math.abs(bb.max.z - bb.min.z - W) < 0.05 && Math.abs(bb.max.y - H) < 0.03, `${m.shape.family}: its size the car's`);
     m.dispose();
   }
-  // a better GPU: finer sections (render/quality.js carBody)
+  // a better GPU: finer sections (render/quality.js carBody: the file's levels)
   const S = shapeFor('sedan', 4.2, 1.8, 1.45);
-  assert.ok(shapeGeometry(S, 2).paint.attributes.position.count > 1.4 * shapeGeometry(S, 0).paint.attributes.position.count);
+  assert.ok(shapedGeometry(S, 2).paint.attributes.position.count > 1.4 * shapedGeometry(S, 0).paint.attributes.position.count);
 });
 
 test('a parked car is drawn as its shaped body over its hidden voxels; on the move it follows its pose, its wheels turn and steer', () => {
