@@ -10243,7 +10243,8 @@ body as cloth and skinned to his bones. [Features plan](features-plan.md): FEAT-
   figures** (add, ✕ off). The assistant: `promotePiece { garment: 'auto' | kind }`, `wearGarment { name, object,
   remove }` (groups agents and body): "give the soldier the pirate's hat".
 - **Tests**: test/garmentTransfer.test.js (7: the tags, the source frame, the jacket's fit and its sleeves round his
-  bent arms, the hat, the pirate saved in pieces with its levels, the soldier wearing the three, the assistant).
+  bent arms, the boots, the breeches down into the boots' tops, the hat, the pirate saved in pieces with its levels,
+  the soldier wearing the four, the assistant).
 - **Measured** (Chrome headless, the Rig at high, a machine shared with other agents' runs): the soldier before and
   after wearing the three: visible meshes 216 → 218, skinned 9 → 11, materials 58 → 61 (the jacket's and boots'
   fabric, one a part and level drawn, made by clothFigure.js's `clothMaterial`), shader programs 17 → 19, triangles 1.36 M → 1.13 M (his

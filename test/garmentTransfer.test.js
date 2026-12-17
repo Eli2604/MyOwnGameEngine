@@ -152,6 +152,19 @@ test('the pirate\'s jacket fitted to the soldier: out of his skin, taken in to i
   const feet = new Set(['footL', 'footR'].map((b) => BONE_NAMES.indexOf(b)));
   for (let i = 0; i < B.n; i++) if (B.pos[i * 3 + 1] < 0.08) assert.ok(feet.has(B.si[i * 4]) && B.sw[i * 4] === 1);
   assert.ok(B.stats.inside < B.n * 0.05);
+  // the trousers (breeches): on his legs' bones, down past his knees into the boots' tops (no gap between them)
+  const tr = regionMesh(PIRATE, ['Trousers']);
+  const Tg = garmentTagFor('Trousers', boxOf(tr.pos), FIG_BOX);
+  assert.equal(Tg.kind, 'trousers');
+  const T = fitGarment(tr, Tg);
+  const legs = new Set(['hips', 'pelvis', 'thighL', 'thighR', 'shinL', 'shinR'].map((b) => BONE_NAMES.indexOf(b)).filter((k) => k >= 0));
+  let onLegs = 0;
+  for (let i = 0; i < T.n; i++) if (legs.has(T.si[i * 4])) onLegs++;
+  assert.ok(onLegs > T.n * 0.95, `on his legs: ${onLegs} of ${T.n}`);
+  assert.ok(T.stats.inside < T.n * 0.05);
+  const tb = boxOf(T.pos), bb = boxOf(B.pos);
+  assert.ok(tb[0][1] < bb[1][1] - 0.02, `the breeches (to ${tb[0][1].toFixed(2)} m) into the boots (to ${bb[1][1].toFixed(2)} m)`);
+  assert.ok(tb[0][1] < 0.52, 'past his knees');
 });
 
 test('the pirate\'s hat rigid at the head\'s point: his head\'s place on it kept, lifted off a crown it would sink into', () => {
@@ -200,7 +213,7 @@ async function savedPirate() {
   const store = new ModelStore();
   const E = await saveDesign(store, pirateMesh(), { name: 'Pirate', source: 'photo', tags: ['figure'] });
   const out = {};
-  for (const p of ['Hat', 'Jacket', 'Boots']) out[p] = (await promotePiece(store, E.id, p, { garment: true })).child;
+  for (const p of ['Hat', 'Jacket', 'Boots', 'Trousers']) out[p] = (await promotePiece(store, E.id, p, { garment: true })).child;
   return { store, E, out };
 }
 const toObject = (m) => {
@@ -214,6 +227,7 @@ test('saved from the pirate in Objects: each piece an object tagged as a garment
   assert.equal(out.Hat.garment.kind, 'headwear');
   assert.equal(out.Jacket.garment.kind, 'top');
   assert.equal(out.Boots.garment.kind, 'footwear');
+  assert.equal(out.Trousers.garment.kind, 'trousers');
   for (const c of Object.values(out)) {
     assert.ok(c.tags.includes('garment') && c.tags.includes(c.garment.kind), c.tags.join());
     assert.equal(c.parentId, E.id);
@@ -244,12 +258,12 @@ test('the soldier wears the pirate\'s hat, jacket and boots: fitted, skinned to 
     const gear = { garments: Object.values(out).map((e) => ({ object: e.id, name: e.name })) };
     const fig = new OperatorFigure(assets(), { zones: false, loadout: 'unarmed' });
     fig.setLoadout(fullKit(undefined, { primary: 'none', gear }));
-    const done = (f) => (f.kitGear?.garments?.length ?? 0) === 3 && f.kitGear.revs.includes('f;');
+    const done = (f) => (f.kitGear?.garments?.length ?? 0) === 4 && f.kitGear.revs.includes('f;');
     for (let i = 0; i < 100 && !done(fig); i++) await new Promise((r) => setTimeout(r, 10));
     const K = fig.kitGear;
-    assert.equal(K.garments.length, 3, K.revs);
+    assert.equal(K.garments.length, 4, K.revs);
     const cloth = K.garments.filter((g) => g.fit === 'cloth');
-    assert.deepEqual(cloth.map((g) => g.kind).sort(), ['footwear', 'top']);
+    assert.deepEqual(cloth.map((g) => g.kind).sort(), ['footwear', 'top', 'trousers']);
     // skinned to his skeleton, his bones not the pirate's
     for (const g of cloth) for (const m of g.near) {
       assert.ok(m.isSkinnedMesh && m.skeleton === fig.skel);
