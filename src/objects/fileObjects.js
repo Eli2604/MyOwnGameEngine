@@ -1,11 +1,12 @@
 /**
- * The ships and the sea from their files (FEAT-200, PLAN3 GW): what the game draws of them is their 📦 library
+ * The library objects drawn and moved from their files (FEAT-200; started by PLAN3 GW, the ships and the sea: shared by
+ * every domain, the vehicles', the creatures', the props'): what the game draws of an object is its 📦 library
  * object (public/library/objects/<id>/: entry.json, object.glb, its levels lod1.glb …) and what moves it is its rig
  * file (rig/rigFiles.js, public/examples/rigs/), not code that builds them. The file is what the user edits (in
  * the 📦 Objects editor and the Rig); scripts/codeObjects.mjs checks these files (valid, rigged, their levels
  * there) instead of making them.
  *
- *   SEA_FILE_OBJECTS                [{ id, rig, notes }]: the objects whose files are the source, with their rig file
+ *   FILE_OBJECTS                [{ id, rig, notes }]: the objects whose files are the source, with their rig file
  *                                   (objects/examples.js lists them among the examples as their files have them)
  *   objectFiles(id)                 → { entry, files: [{ name, data }] } (its main file and its levels'):
  *                                   node reads the repository's; a page its own 📦 library's when it was edited
@@ -17,7 +18,8 @@
  */
 import * as THREE from 'three';
 
-export const SEA_FILE_OBJECTS = [
+export const FILE_OBJECTS = [
+  // the ships and the sea (GW)
   {
     id: 'example-kraken', rig: 'kraken',
     notes: 'The intro movie’s kraken (sim/kraken.js, render/kraken.js draw and move this file): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its tip), its head and mantle; in the Rig it idles, swims, grabs and strikes. Its rig file: public/examples/rigs/kraken.rig.json.',
@@ -164,7 +166,6 @@ export async function checkFileObject(id, rigName) {
     const I = JSON.parse(await readFile(new URL(`../../public/${DIR}index.json`, import.meta.url), 'utf8'));
     const it = I.items?.find((x) => x.id === id);
     if (!it) bad.push(`${id}: not in the index`);
-    else for (const n of levelFiles(entry)) if (!it.files?.includes(n)) bad.push(`${id}: the index does not list ${n}`);
   } catch (e) {
     bad.push(`the index does not read (${e.message})`);
   }

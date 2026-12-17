@@ -64,7 +64,7 @@ const sm = (a, b, x) => {
  * aS (along it, 0 the arms' roots .. 1 the mantle's end), aUp (round it: 1 its back, −1 its belly), aSkin (the
  * place), and each eye's own frame (aEye: x along the body, y up, z out of it).
  */
-let MODEL = null, MODEL_P = null;
+let MODEL = null, MODEL_P = null, FAILED = false;
 /** The kraken's look, loaded (a promise; once). */
 export function krakenModel() {
   return (MODEL_P ??= loadModel().then(
@@ -72,6 +72,7 @@ export function krakenModel() {
     (e) => {
       console.warn('kraken: its file', e);
       MODEL_P = null;
+      FAILED = true;
       return null;
     },
   ));
@@ -84,7 +85,7 @@ export function krakenModelNow() {
 
 async function loadModel() {
   const { rigOf } = await import('../rig/rigFiles.js');
-  const { objectLevels, pickRegions } = await import('../objects/seaFiles.js');
+  const { objectLevels, pickRegions } = await import('../objects/fileObjects.js');
   const R = rigOf('kraken');
   const { levels } = await objectLevels(R.object);
   const inv = new THREE.Matrix4().fromArray(R.frame).invert();
@@ -977,6 +978,15 @@ export class KrakenRenderer {
       st.triangles += it.stats.triangles;
       st.ms += it.stats.ms;
     }
+  }
+
+  /**
+   * Its file in (the scene's readiness waits on it, main.js figuresStatus): true when the world has no kraken, or its
+   * look is loaded (or its file could not be read: nothing to wait for then). Starts the load.
+   */
+  filesReady(world) {
+    if (!world?.krakens?.length) return true;
+    return !!krakenModelNow() || FAILED;
   }
 
   /** The white water round its arms and its mantle where they break the sea's surface: [[x, z, r, s]]. */

@@ -1251,7 +1251,7 @@ rig file (public/examples/rigs/kraken.rig.json: `frame`, where its body's own fr
 object; `parts`, the regions that are its body, its eyes and its arms; `body`, its mantle's length,
 its arms' length and radii, the points of an arm, its mass, which sim/kraken.js `KRAKEN` reads).
 `krakenModel()` loads it once for every kraken (in a page from its own 📦 library when the user
-edited it there, else the project's; in node from the repository: objects/seaFiles.js) and finds
+edited it there, else the project's; in node from the repository: objects/fileObjects.js) and finds
 what the skin's shader reads from the places (aS, aUp, aSkin; each eye's own frame, aEye). Until it
 is loaded no kraken is drawn. The body: the ring of the arms' roots, the head
 with its brow ridges, the neck, the sack of the mantle with its folds (it breathes); two eyes (a

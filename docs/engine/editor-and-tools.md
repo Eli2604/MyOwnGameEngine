@@ -2552,7 +2552,7 @@ objects/examples.js `build()`):
   lying out round it with their tips curled; regions Head, Mantle, Underside, Eyes, Arms, Arm undersides (suckers),
   all of skin; about 12 600 triangles (its levels 4 851 and 1 395), 123 × 29 × 123 m. Rigged by `fitOctopus` from
   its own vertices when it was made; edited as any object (📦 Objects, the Rig). `node scripts/codeObjects.mjs
-  --check` checks its files (objects/seaFiles.js `checkFileObject`: they read, its levels are there, its rig is
+  --check` checks its files (objects/fileObjects.js `checkFileObject`: they read, its levels are there, its rig is
   whole, its rig file names it and finds its body and eyes, its weight is the rig file's, the index lists it).
 - **Frigate** and **Pirate frigate** (objects/shipObject.js `shipMesh({ nation })`): the frigate's hull lofted
   from ship/frigateLayout.js (render/frigateHull.js `hullPoint`; copper, the wales, the ochre strake, oak),

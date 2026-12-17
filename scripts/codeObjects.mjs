@@ -13,7 +13,7 @@
  *
  * Their levels of detail (FEAT-199): objects/exampleLevels.js, made by their recipes (lod1.glb, … beside object.glb).
  *
- * The objects whose files are the source (FEAT-200: no model built in code; objects/seaFiles.js SEA_FILE_OBJECTS, the
+ * The objects whose files are the source (FEAT-200: no model built in code; objects/fileObjects.js FILE_OBJECTS, the
  * kraken …) are not made here: their files are checked (valid, rigged, their levels there, their rig file naming
  * them), both ways, and left as they are.
  */
@@ -93,9 +93,9 @@ for (const { id, entry } of made.filter((x) => want.has(x.id))) {
   index.items = [...index.items.filter((x) => x.id !== id), item].sort((a, b) => a.name.localeCompare(b.name));
   list.push({ id, files: written });
 }
-// (the objects whose files are the source: checked, never written; objects/seaFiles.js)
-const { SEA_FILE_OBJECTS, checkFileObject } = await import('../src/objects/seaFiles.js');
-const fromFiles = SEA_FILE_OBJECTS;
+// (the objects whose files are the source: checked, never written; objects/fileObjects.js)
+const { FILE_OBJECTS, checkFileObject } = await import('../src/objects/fileObjects.js');
+const fromFiles = FILE_OBJECTS;
 for (const { id, rig } of fromFiles) {
   const bad = await checkFileObject(id, rig);
   for (const b of bad) console.error(`code objects: ${b}`);

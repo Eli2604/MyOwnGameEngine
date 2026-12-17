@@ -9,7 +9,7 @@ import * as THREE from 'three';
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const RF = await import('../src/objects/rigFit.js');
-const { objectFiles } = await import('../src/objects/seaFiles.js');
+const { objectFiles } = await import('../src/objects/fileObjects.js');
 const { parseModel } = await import('../src/models/meshTools.js');
 const { fromObject3D, weldExact } = await import('../src/objects/design.js');
 const { shipMesh, sailGrid } = await import('../src/objects/shipObject.js');

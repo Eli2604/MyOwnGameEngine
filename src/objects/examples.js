@@ -7,8 +7,8 @@
  *
  * And the intro movie's frigates (OBJECT_EXAMPLES' build: baked from the code that builds them, objects/shipObject.js)
  * under *From the intro movie (rigged)*: the frigate and the pirate with their moving parts on pivots
- * (objects/rigFit.js). The kraken is not made here: its files are the source (FEAT-200, objects/seaFiles.js
- * SEA_FILE_OBJECTS: public/library/objects/example-kraken/, rigged as an octopus, its arms in chains).
+ * (objects/rigFit.js). The kraken is not made here: its files are the source (FEAT-200, objects/fileObjects.js
+ * FILE_OBJECTS: public/library/objects/example-kraken/, rigged as an octopus, its arms in chains).
  *
  * exampleObjects(store) → [{ id, entry }] saved into store (a ModelStore: in memory for the script);
  * their ids and dates fixed (the files the same on every export).
@@ -211,8 +211,8 @@ export async function exampleObjects(store) {
     out.push({ id: X.id, entry: E, notes: X.notes });
   }
   // (the objects whose files are the source, FEAT-200: as their files have them, not made)
-  const { SEA_FILE_OBJECTS, objectFiles } = await import('./seaFiles.js');
-  for (const X of SEA_FILE_OBJECTS) {
+  const { FILE_OBJECTS, objectFiles } = await import('./fileObjects.js');
+  for (const X of FILE_OBJECTS) {
     const { entry, files } = await objectFiles(X.id);
     await store.putFiles(X.id, files);
     out.push({ id: X.id, entry: await store.save(entry), notes: X.notes, fromFile: true });
