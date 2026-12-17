@@ -301,25 +301,6 @@ const bakeParts = (B, o = {}) => {
 
 /* ------------------------------------------------------------------ the builders */
 
-async function creature(pick) {
-  const { creatureMesh, creatureLike } = await import('./creatures.js');
-  const mesh = await creatureMesh(pick);
-  const like = creatureLike(pick);
-  let rig = null;
-  if (like) {
-    try {
-      const { fitQuadruped } = await import('./rigFit.js');
-      rig = fitQuadruped(mesh.pos, { forward: '+z', like });
-    } catch {
-      rig = null; // (a fit that fails: kept unrigged, as saveCreatureObject does)
-    }
-  }
-  // (creatureMesh: centred on its base already, its regions by part; finish() keeps them, adds pieces and zones)
-  mesh.regions = mesh.regions.map((r) => ({ ...r, name: `${r.name.replace(/ \d+$/, '').replace(/ \(bone\)$/, '')} / ${r.name}` }));
-  const B = finish(mesh, null, { rig, effect: 'blood', hp: 60, zones: 4 });
-  return B;
-}
-
 async function village(kind, p, o = {}) {
   if (kind === 'house') {
     const { buildHouse } = await import('../render/villageHouse.js');
@@ -517,25 +498,11 @@ const V = 'From the code: vehicles';
 const C = 'From the code: creatures';
 const B = 'From the code: buildings and props';
 
-const SPECIES_NAMES = {
-  cat: 'Cat', tiger: 'Tiger', leopard: 'Leopard', lion: 'Lion', squirrel: 'Squirrel', rabbit: 'Rabbit', mouse: 'Mouse', adder: 'Adder', grassSnake: 'Grass snake',
-  songbird: 'Songbird', starling: 'Starling', owl: 'Owl', bat: 'Bat', swallow: 'Swallow', chicken: 'Chicken',
-};
-const SPECIES_KG = { cat: 4.5, tiger: 220, leopard: 60, lion: 190, squirrel: 0.4, rabbit: 2, mouse: 0.03, adder: 0.15, grassSnake: 0.25, songbird: 0.03, starling: 0.08, owl: 0.6, bat: 0.02, swallow: 0.02, chicken: 2.5 };
-const BREED_NAMES = { shepherd: 'German shepherd', malinois: 'Malinois', labrador: 'Labrador', husky: 'Husky', wolf: 'Wolf' };
-const BIRDS = new Set(['songbird', 'starling', 'owl', 'bat', 'swallow', 'chicken']);
-
 export const BAKED_RECIPES = [
-  ...Object.entries(SPECIES_NAMES).map(([sp, name]) => ({
-    id: libraryId(sp.replace(/([A-Z])/g, '-$1').toLowerCase()), name, tags: [sp, BIRDS.has(sp) ? 'bird' : 'animal', 'animal', 'creature', 'rigged'].filter((t, i, a) => a.indexOf(t) === i), category: C, kind: 'creature', kg: SPECIES_KG[sp],
-    notes: `The ${name.toLowerCase()} as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged (objects/rigFit.js fitQuadruped).`,
-    build: () => creature(`sp:${sp}`),
-  })),
-  ...Object.entries(BREED_NAMES).map(([k, name]) => ({
-    id: libraryId(`dog-${k}`), name, tags: [k, 'dog', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: k === 'wolf' ? 40 : 30,
-    notes: `The ${name} as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).`,
-    build: () => creature(`dog:${k}`),
-  })),
+  // (the cats, the small furred ones, the birds and the snakes: their files the source, FEAT-200 (PLAN3 GY): each drawn from
+  // its figure.glb, render/partFigures.js; creatures/animals/cat every cat's body, the leopard the tiger's shape in its coat)
+  // (the dogs: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/dog-shepherd (its figure.glb every breed's body) and
+  // creatures/animals/dog-labrador (its drop ears); the Malinois, the husky and the wolf are the shepherd's shape in their coats)
   { id: 'creatures/fantasy/giant-spider', name: 'Giant spider', tags: ['spider', 'giant', 'monster', 'creature', 'rigged'], category: C, kind: 'creature', kg: 60, notes: 'The giant spider (sim/giantSpider.js, drawn by render/giantSpider.js) at a neutral rest written from the sim’s own leg layout (spawned on flat ground: its feet where it plants them, its joints by its IK), its chitin under its hair: carapace, abdomen, chelicerae, fangs, eyes, and each leg’s coxa, femur, tibia and metatarsus a piece on a pivot, each the child of the one before, the palps too.', build: giantSpider },
   { id: 'creatures/animals/gorilla-silverback', name: 'Gorilla (silverback)', tags: ['gorilla', 'silverback', 'ape', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: 170, notes: 'A silverback gorilla as the world sculpts him (render/creatureSculpt.js apeSculpt, render/apeAnatomy.js silverback, the medium preset’s grid) at his skeleton’s rest: his skin in his coat’s colours (the silver saddle), his limbs as pieces on pivots (neck, shoulders, elbows, wrists, hips, knees, ankles). His hair is not in it: the world draws it as shells by its own shader (render/apes.js coatMaterial).', build: () => primate('ape', 'silverback') },
   { id: 'creatures/animals/chimpanzee', name: 'Chimpanzee', tags: ['chimpanzee', 'chimp', 'ape', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: 55, notes: 'A chimpanzee as the world sculpts him (render/creatureSculpt.js apeSculpt, render/apeAnatomy.js chimpanzee, 0.92 of a gorilla as render/apes.js draws him) at his skeleton’s rest: his skin in his coat’s colours, his pale face, his limbs as pieces on pivots. His hair: the world’s shells (render/apes.js), not in it.', build: () => primate('ape', 'chimpanzee', 0.92) },

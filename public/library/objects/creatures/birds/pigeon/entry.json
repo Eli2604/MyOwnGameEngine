@@ -17,6 +17,11 @@
    "size": 18820
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 44124
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 13848
@@ -137,7 +142,7 @@
   {
    "name": "object / Legs",
    "color": "#d6a875",
-   "material": "steel",
+   "material": "skin",
    "tags": [
     "physics:rigid"
    ],
@@ -1182,7 +1187,7 @@
    "regions": [
     5
    ],
-   "material": "steel",
+   "material": "skin",
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -1196,5 +1201,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.281Z"
+ "savedAt": "2026-12-17T07:09:53.281Z",
+ "notes": "The pigeon, its file its source (FEAT-200): a simple stand-in of the pigeon at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the pigeon from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js)."
 }

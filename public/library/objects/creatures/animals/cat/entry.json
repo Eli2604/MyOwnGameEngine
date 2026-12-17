@@ -16,6 +16,11 @@
    "size": 184844
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 134512
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 117624
@@ -136,7 +141,7 @@
   {
    "name": "object / Eyes",
    "color": "#9ab832",
-   "material": "skin",
+   "material": "glass",
    "tags": [
     "physics:rigid"
    ],
@@ -154,7 +159,7 @@
   {
    "name": "object / Pupils",
    "color": "#0a0807",
-   "material": "skin",
+   "material": "glass",
    "tags": [
     "physics:rigid"
    ],
@@ -2619,7 +2624,7 @@
    "regions": [
     5
    ],
-   "material": "skin",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2638,7 +2643,7 @@
    "regions": [
     6
    ],
-   "material": "skin",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2690,5 +2695,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.362Z"
+ "savedAt": "2026-12-17T07:09:53.362Z",
+ "notes": "The house cat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every cat’s body (render/partFigures.js): each part once at the unit size (its shoulder), each species and coat a variant of it — the house cat (its big head, pointed ears), the tiger and the leopard (one shape: their coats and their size their own), the lion (his mane); its fur’s pattern and colours by its coat (models/animal.js COATS), its eyes by its coat."
 }
