@@ -278,6 +278,44 @@ export const TATTOOS = { anchor: 'An anchor', rose: 'A rose', tribal: 'Tribal ba
 /** Piercings and jewellery (his looks' jewellery: operator/rig.js jewelMeshes draws them at the close rung). */
 export const JEWELLERY = { necklace: 'Necklace', chain: 'Chain', earrings: 'Earrings (hoops)', studs: 'Studs', ring: 'Ring (left)', ringR: 'Ring (right)', bracelet: 'Bracelet', nose: 'Nose ring', brow: 'Brow bar', lip: 'Lip ring' };
 
+/**
+ * What a soldier wears that goes on and off at a word (FEAT-204, the Rig's Kit › On him, the assistant's kitItem):
+ * his glasses (a library object at his eyes: FEAT-198's example-sunglasses; off: bare-faced) and his pack (on his
+ * back: the assault pack; off: none). His headset's ear cups and his scarf are part of his sculpted head and body,
+ * not pieces (operator/sculpt.js: the sailor's bare set is the same body without them). → { item: { label, on(kit) } }.
+ */
+export const KIT_ITEMS = {
+  glasses: { label: 'Glasses', words: /glass|shades|sunglass|goggle|spectacle/i, on: (k) => (k?.gear?.face ?? 'auto') !== 'none' },
+  pack: { label: 'Backpack', words: /pack|ruck|bag/i, on: (k) => (k?.pack ?? 'assault') !== 'none' },
+};
+/** The item a word names ("his glasses", "the backpack"). → key or null. */
+export function kitItemOf(word) {
+  if (KIT_ITEMS[word]) return word;
+  for (const [k, I] of Object.entries(KIT_ITEMS)) if (I.words.test(String(word ?? ''))) return k;
+  return null;
+}
+/** His kit with an item put on or taken off (on: true/false; the pack he had back on, else the assault pack). → kit. */
+export function setKitItem(kit, item, on) {
+  const k = { ...(kit ?? {}) };
+  const gear = { ...(k.gear ?? {}) };
+  if (item === 'glasses') {
+    if (on) gear.face = gear.face && gear.face !== 'none' ? gear.face : undefined;
+    else gear.face = 'none';
+    k.gear = normalizeGear(gear) ?? undefined;
+  } else if (item === 'pack') {
+    if (on) {
+      k.pack = gear.packWas && gear.packWas !== 'none' ? gear.packWas : 'assault';
+      delete gear.packWas;
+    } else {
+      if ((k.pack ?? 'assault') !== 'none') gear.packWas = k.pack ?? 'assault';
+      k.pack = 'none';
+    }
+    k.gear = normalizeGear(gear) ?? undefined;
+  } else throw new Error(`No item "${item}" (${Object.keys(KIT_ITEMS).join(', ')}).`);
+  if (!k.gear) delete k.gear;
+  return k;
+}
+
 /* ---------------------------------------------------------------- normalized */
 
 const hexOk = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null);
@@ -340,6 +378,8 @@ export function normalizeGear(g) {
   if (worn) o.worn = worn;
   const garments = normalizeGarments(g.garments);
   if (garments) o.garments = garments;
+  // (the pack he took off: put back on as it was, setKitItem)
+  if (g.packWas === 'assault' || g.packWas === 'rucksack') o.packWas = g.packWas;
   const limbs = {};
   for (const k of Object.keys(LIMBS)) if (g.limbs?.[k] === 'weak' || g.limbs?.[k] === 'paralysed') limbs[k] = g.limbs[k];
   if (Object.keys(limbs).length) o.limbs = limbs;

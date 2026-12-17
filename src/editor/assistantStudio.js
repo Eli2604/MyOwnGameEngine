@@ -24,7 +24,7 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
 
 /** The libraries these edit (their own undo entries). */
-export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', wearGarment: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
+export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', wearGarment: 'agents', kitItem: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
 
 /** The movie last recorded: { bytes, mime, seconds, frames, mode } (getRecording reads it). */
 let lastMovie = null;
@@ -580,6 +580,18 @@ export const studioPlans = {
    * A garment of another figure on a human (FEAT-204): the 📦 object found by its id, its name, or its figure and piece
    * ("the pirate's hat": a garment whose source figure is the pirate), put in his kit's garments (or taken off).
    */
+  async kitItem(a, T) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const { KIT_ITEMS, kitItemOf, setKitItem } = await import('../ai/agentKit.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    const item = kitItemOf(a.item);
+    if (!item) throw new Error(`No kit piece "${a.item}" (${Object.keys(KIT_ITEMS).join(', ')}).`);
+    const was = KIT_ITEMS[item].on(A.kit);
+    const on = a.on ?? !was;
+    T.lib[i] = normalizeAgent({ ...A, kit: setKitItem(A.kit ?? {}, item, on) });
+    const what = KIT_ITEMS[item].label.toLowerCase();
+    return { summary: on === was ? `${name} has his ${what} ${on ? 'on' : 'off'} already` : `${name} ${on ? 'puts on' : 'takes off'} his ${what}`, result: { item, on } };
+  },
   async wearGarment(a, T) {
     const { normalizeAgent } = await import('../ai/agents.js');
     const { normalizeGear, MAX_GARMENTS } = await import('../ai/agentKit.js');

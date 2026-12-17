@@ -1,7 +1,7 @@
 import { mk } from '../ui/dom.js';
 import {
   HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, WANDS,
-  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
@@ -221,6 +221,12 @@ export function mountKitSection(el, o) {
     if (G.over) d.append(field('Its colour', colour(G.overColour ?? '#5a3a24', (v) => setGear({ overColour: v }), 'overColour')));
     d.append(field("Loadout's vest", sel([['none', 'None'], ['soft', 'Soft vest'], ['plates', 'Plate carrier'], ['heavy', 'Heavy armour']], K.armour ?? 'plates', (v) => setKitField({ armour: v }), 'vest')));
     if (o.openTab) d.append(button('👕 Garments by pattern… (shirts, trousers, coats, robes, dresses, uniforms)', () => o.openTab('looks'), 'His clothes cut from patterns, layered: the Looks tab', 'garments'));
+
+    /* what he has on that comes off (his glasses, his pack): a toggle each, saved in kit.gear (FEAT-204) */
+    d = group('items', '🕶 On him (on and off)');
+    const items = mk('div', 'agKitGrid');
+    for (const [k, I] of Object.entries(KIT_ITEMS)) items.append(field(I.label, check(I.on(K), (v) => (o.setKit(setKitItem(kit(), k, v)), refresh()), `kitItem:${k}`), `${I.label}: on him or taken off (the assistant: kitItem)`));
+    d.append(items);
 
     /* head and face */
     d = group('head', '⛑ Head and face');

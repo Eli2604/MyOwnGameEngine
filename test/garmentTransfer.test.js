@@ -24,7 +24,7 @@ import { GARMENT_STATS, clearGarmentFits } from '../src/operator/garmentWear.js'
 import { applyClothCuts } from '../src/operator/clothFigure.js';
 import { attachTraces } from '../src/operator/traceFig.js';
 import { fullKit } from '../src/ai/loadout.js';
-import { normalizeGear, normalizeGarments, MAX_GARMENTS } from '../src/ai/agentKit.js';
+import { normalizeGear, normalizeGarments, MAX_GARMENTS, KIT_ITEMS, kitItemOf, setKitItem } from '../src/ai/agentKit.js';
 import { normalizeAgent } from '../src/ai/agents.js';
 import { studioPlans } from '../src/editor/assistantStudio.js';
 
@@ -380,4 +380,45 @@ test('the assistant: "give the soldier the pirate\'s hat" finds the garment and 
   } finally {
     for (const e of [E, ...Object.values(out)]) unregisterEntry(e.id);
   }
+});
+
+test('his glasses and his pack on and off: a toggle each in kit.gear, the assistant ("take off his glasses", "drop the backpack"), his figure', async () => {
+  assert.equal(kitItemOf('his sunglasses'), 'glasses');
+  assert.equal(kitItemOf('the backpack'), 'pack');
+  assert.equal(kitItemOf('rucksack'), 'pack');
+  assert.equal(kitItemOf('helmet'), null);
+  let k = fullKit(undefined, { primary: 'none', pack: 'rucksack' });
+  assert.ok(KIT_ITEMS.glasses.on(k) && KIT_ITEMS.pack.on(k));
+  k = setKitItem(k, 'glasses', false);
+  assert.equal(k.gear.face, 'none');
+  k = setKitItem(k, 'pack', false);
+  assert.equal(k.pack, 'none');
+  assert.equal(normalizeGear(k.gear).packWas, 'rucksack', 'the pack he had kept');
+  assert.ok(!KIT_ITEMS.glasses.on(k) && !KIT_ITEMS.pack.on(k));
+  k = setKitItem(setKitItem(k, 'glasses', true), 'pack', true);
+  assert.equal(k.pack, 'rucksack', 'his rucksack back, not the assault pack');
+  assert.ok(!k.gear?.face && !k.gear?.packWas);
+  // (a face chosen stays when he puts his glasses back on)
+  assert.equal(setKitItem({ gear: { face: 'glasses' } }, 'glasses', true).gear.face, 'glasses');
+  // the assistant
+  const T = { lib: [normalizeAgent({ name: 'Soldier', kit: fullKit(undefined, { primary: 'none' }) })] };
+  const api = { ed: {} };
+  let r = await studioPlans.kitItem.call(api, { name: 'Soldier', item: 'his glasses', on: false }, T);
+  assert.match(r.summary, /Soldier takes off his glasses/);
+  assert.equal(T.lib[0].kit.gear.face, 'none');
+  r = await studioPlans.kitItem.call(api, { name: 'Soldier', item: 'the backpack' }, T);
+  assert.match(r.summary, /takes off his backpack/);
+  assert.equal(T.lib[0].kit.pack, 'none');
+  r = await studioPlans.kitItem.call(api, { name: 'Soldier', item: 'backpack', on: false }, T);
+  assert.match(r.summary, /off already/);
+  await assert.rejects(studioPlans.kitItem.call(api, { name: 'Soldier', item: 'helmet' }, T), /No kit piece/);
+  // his figure: no pack on his back, no glasses at his eyes; back on: both
+  const fig = new OperatorFigure(assets(), { zones: false, loadout: 'unarmed' });
+  fig.setLoadout(fullKit(undefined, T.lib[0].kit));
+  kitLadder(fig);
+  assert.equal(fig.parts.pack.visible, false);
+  assert.ok(!fig.glasses);
+  fig.setLoadout(fullKit(undefined, setKitItem(setKitItem(T.lib[0].kit, 'pack', true), 'glasses', true)));
+  kitLadder(fig);
+  assert.equal(fig.parts.pack.visible, true);
 });
