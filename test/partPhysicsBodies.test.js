@@ -7,7 +7,7 @@ import { installFakeDom } from './fakeDom.js';
 import {
   BODY_TYPES, BODY_KEYS, BODY_TAGS, BODY_DEFAULTS, bodyOfName, bodyFromTags, physTags, physicsTags, normalizePhys,
 } from '../src/objects/partPhysics.js';
-import { vehicleModel, damageVehiclePart, vehicleSteer } from '../src/objects/vehicleParts.js';
+import { vehicleModel, damageVehiclePart, vehicleSteer } from '../src/sim/vehicleGear.js';
 import { CODE_OBJECT_EXAMPLES } from '../src/objects/codeObjects.js';
 import { saveDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';
