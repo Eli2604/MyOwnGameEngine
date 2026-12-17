@@ -216,6 +216,7 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
   for (const [set, tag, level] of WF?.parts?.length ? [[W, 'near', 0], [WF, 'far', far]] : [[W, null, 0]]) {
     const fits = fitFor(fig, id, garment, set, level);
     made.stats ??= fits.stats;
+    if (tag !== 'far') coverOf(K, garment, fits);
     fits.forEach(({ geo }, k) => {
       const pm = set.parts[k].material;
       let mat;
@@ -243,6 +244,37 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
   return true;
 }
 
+/**
+ * What a cloth garment covers of him (his bind pose, m): his own drawn clothes are cut away there (operator/shader.js
+ * coverCut), not left to show through (his boots' toes through the boots, his knees between coat and boots). Boots:
+ * all below their tops; trousers: his legs between their hem and waist; a coat or shirt with sleeves: his uniform
+ * between its hem and collar, his arms too. A little inside its edges, where it overlaps him.
+ */
+function coverOf(K, garment, fits) {
+  let lo = Infinity, hi = -Infinity;
+  for (const { geo } of fits) {
+    const P = geo.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i);
+      if (y < lo) lo = y;
+      if (y > hi) hi = y;
+    }
+  }
+  if (!(hi > lo)) return;
+  const C = (K.cover ??= { feet: 0, legs: null, torso: null });
+  const k = garment.kind;
+  if (k === 'footwear') C.feet = Math.max(C.feet, hi - 0.04);
+  else if (k === 'trousers' || k === 'skirt') C.legs = C.legs ? [Math.min(C.legs[0], lo + 0.03), Math.max(C.legs[1], hi - 0.03)] : [lo + 0.03, hi - 0.03];
+  else if (GARMENT_KINDS[k]?.covers?.includes('arms')) C.torso = C.torso ? [Math.min(C.torso[0], lo + 0.04), Math.max(C.torso[1], hi - 0.05)] : [lo + 0.04, hi - 0.05];
+}
+/** His cover cut set on his material (each frame: a new material keeps it), 0 where nothing is worn. */
+function setCover(fig, C) {
+  const U = fig.mat?.userData;
+  if (!U?.uCover) return;
+  U.uCover.value.set(C?.feet ?? 0, C?.legs?.[0] ?? 0, C?.legs?.[1] ?? 0, 0);
+  U.uCover2.value.set(C?.torso?.[0] ?? 0, C?.torso?.[1] ?? 0, 0, 0);
+}
+
 /** (the weather's regions each body part covers: operator/clothFigure.js PART_WX) */
 const KIND_WX = { top: [2, 3, 4, 5, 6, 7, 8, 9], shirt: [2, 3, 4, 5, 6, 7, 8, 9], vest: [2, 3, 4, 5], cloak: [2, 3, 4, 5], dress: [2, 3, 4, 5, 12, 13], trousers: [12, 13, 14, 15], skirt: [12, 13], footwear: [16, 17], handwear: [8, 9], belt: [4, 5], scarf: [1] };
 /**
@@ -261,6 +293,7 @@ export function garmentFrame(fig) {
     K.helmetWasG ??= true;
     fig.parts.helmet.visible = false;
   }
+  setCover(fig, K.cover);
   // his own garments of the same slot (fig.cloth: cut by patterns) hidden under them
   const slots = K.garmentSlots;
   for (const it of fig.cloth?.items ?? []) {
@@ -290,6 +323,7 @@ export function unwearGarments(fig, K) {
   if (K.carrierWas && fig.parts?.carrier && fig.armour) fig.parts.carrier.visible = true;
   if (K.helmetWasG && fig.parts?.helmet) fig.parts.helmet.visible = true;
   for (const g of K.garments ?? []) for (const m of g.mats ?? []) m.dispose();
+  setCover(fig, null);
 }
 /** Forget the fits (a test). */
 export function clearGarmentFits() {

@@ -238,6 +238,8 @@ test('saved from the pirate in Objects: each piece an object tagged as a garment
   // his frame without his hat: his height is his own
   const H = out.Jacket.garment.source.box[1][1] - out.Jacket.garment.source.box[0][1];
   assert.ok(Math.abs(H - 1.86) < 0.02, `his height ${H.toFixed(3)}`);
+  // the same frame for a piece saved after his boots left his pieces (his feet still his)
+  for (const c of Object.values(out)) assert.ok(Math.abs(c.garment.source.box[0][1]) < 0.01 && Math.abs(c.garment.source.box[1][1] - 1.86) < 0.02, `${c.name}: ${JSON.stringify(c.garment.source.box)}`);
   const D = await loadDesign(store, E.id);
   assert.ok(Math.abs(figureBox(D.mesh, piecesOf(await store.get(E.id), D.mesh))[1][1] - 1.86) < 0.02);
   // the figure is an example object of the library (written to public/library by scripts/codeObjects.mjs)
@@ -279,6 +281,11 @@ test('the soldier wears the pirate\'s hat, jacket and boots: fitted, skinned to 
     assert.equal(fig.parts.carrier.visible, false);
     if (fig.parts.helmet) assert.equal(fig.parts.helmet.visible, false);
     assert.ok(K.coverHead);
+    // his own drawn clothes cut where they cover him (not a stand-off: his boots' toes, his knees, his sleeves)
+    const cov = fig.mat.userData.uCover.value, cov2 = fig.mat.userData.uCover2.value;
+    assert.ok(cov.x > 0.3 && cov.x < 0.6, `his feet under the boots, to ${cov.x.toFixed(2)} m`);
+    assert.ok(cov.y > 0.3 && cov.y < cov.x && cov.z > 0.8 && cov.z < 1.05, `his legs under the breeches ${cov.y.toFixed(2)}–${cov.z.toFixed(2)} m, into the boots`);
+    assert.ok(cov2.x > 0.4 && cov2.x < 0.7 && cov2.y > 1.3 && cov2.y < 1.55, `his uniform under the coat ${cov2.x.toFixed(2)}–${cov2.y.toFixed(2)} m`);
     // his stains (FEAT-197): the garments' cloth reads his trace map
     assert.ok(cloth.every((g) => g.mats.every((m) => K.traceMats.includes(m.userData.cloth))));
     attachTraces(fig);
@@ -338,6 +345,7 @@ test('the soldier wears the pirate\'s hat, jacket and boots: fitted, skinned to 
     // taken off: his carrier back
     fig.setLoadout(fullKit(undefined, { primary: 'none' }));
     assert.ok(!fig.kitGear?.garments?.length);
+    assert.equal(fig.mat.userData.uCover.value.x + fig.mat.userData.uCover2.value.y, 0, 'nothing cut');
   } finally {
     setWornLoader(null);
     for (const e of Object.values(out)) unregisterEntry(e.id);

@@ -556,15 +556,16 @@ export async function deleteObject(store, id) {
 export const GARMENT_LEVELS = { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 } }] };
 
 /**
- * The figure a piece is taken from, as a box: the triangles of all its pieces but its headwear (a hat makes him no
- * taller), its mesh's whole box when that leaves nothing. → [[min], [max]].
+ * The figure a piece is taken from, as a box: all his mesh's triangles (the pieces already saved apart are still in it)
+ * but his headwear's (a hat's piece or region: a hat makes him no taller), its whole box when that leaves nothing.
+ * → [[min], [max]].
  */
 export function figureBox(mesh, pieces) {
+  const hat = new Set();
+  for (const p of pieces) if (garmentTagFor(p.name)?.kind === 'headwear') for (const t of pieceFaces(mesh, p)) hat.add(t);
+  const hatRegion = new Set((mesh.regions ?? []).map((r, k) => (garmentTagFor(r.name)?.kind === 'headwear' ? k : -1)).filter((k) => k >= 0));
   const tris = new Set();
-  for (const p of pieces) {
-    if (garmentTagFor(p.name)?.kind === 'headwear') continue;
-    for (const t of pieceFaces(mesh, p)) tris.add(t);
-  }
+  for (let t = 0; t < mesh.idx.length / 3; t++) if (!hat.has(t) && !hatRegion.has(mesh.reg?.[t])) tris.add(t);
   if (!tris.size) return boxOf(mesh.pos);
   const pos = [];
   for (const t of tris) for (let k = 0; k < 3; k++) {
