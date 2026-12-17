@@ -543,9 +543,19 @@ black-faced; a ram with curled horns).
   boar, curly clumps of lumpy wool on a sheep, long streaks in a mane and a tail). The plain parts
   are one more draw: hooves, eyes, noses (a horse's nostrils, a cow's wet nose, a boar's disc), a
   stag's antlers (beam and tines), horns, a ram's spiral, tusks, a horse's saddle cloth, saddle,
-  girth, stirrups, bridle, bit and reins. Each species' geometry is built once per coat and sex and
-  shared (each animal its own skeleton): two draws a creature, fewer shells and no shadow far off,
-  none past 240 m (a fox 110 m).
+  girth, stirrups, bridle, bit and reins. Each species’ geometry is read once per coat, sex and
+  tack and shared (each animal its own skeleton): two draws a creature, fewer shells and no shadow far
+  off, none past 240 m (a fox 110 m).
+- **The bodies are files** (FEAT-200, PLAN3 GY): no code builds them. Each species’ figure is
+  `public/library/objects/example-<species>/figure.glb` beside its 📦 library object (objects/figureFile.js: a
+  glTF binary, its skeleton as nodes, a mesh a variant — `hide|<coat>|<male 0/1>|<tack>` and `plain|…` — skinned to
+  it, its own attributes kept as the renderer reads them: `_AHAIR`, `_APLAIN`; what the variants share, the hide’s
+  shape, written once; its look in the scene’s extras: shells, density, roughness, sheen, curl, bump, the legs’
+  fold). render/beasts.js reads it when the first of a species is in the world (render/animals.js asks for every
+  species there at once; till it has come that species is not drawn, a frame or two) and in node at once. The
+  object’s own mesh (object.glb and its levels) is made from the figure’s default variant (objects/figureObjects.js
+  `beastObject`), so the Objects module opens the creature the world draws; `node scripts/codeObjects.mjs --check`
+  checks the figure files (`checkFigure`: they read, every variant’s geometries are there, skinned whole).
 - **Their gaits** (gaitOf): walk (four beats), trot (diagonal pairs), canter (three beats,
   rocking), gallop (rotary; the spine flexing on a deer, a fox, a boar; a moment of suspension),
   the fore knee and the hind hock folding as each leg swings. **Their acts**: grazing (head down,

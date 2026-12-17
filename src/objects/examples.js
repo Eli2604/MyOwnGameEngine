@@ -210,9 +210,15 @@ export async function exampleObjects(store) {
     // (a recipe that builds its mesh and its rig: the movie's, rigged; its heading, kind and weight kept)
     const B = X.build ? await X.build() : { mesh: X.mesh() };
     const { id, name, tags, notes, build, mesh, ...meta } = X;
-    const built = Object.fromEntries(Object.entries(B).filter(([k]) => k !== 'mesh'));
+    const built = Object.fromEntries(Object.entries(B).filter(([k]) => k !== 'mesh' && k !== 'files'));
     const entry = { ...meta, ...built, id, name, tags, created: T0, rev: 0 };
-    const E = await saveDesign(store, B.mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: X.name, design: { from: 'example' } });
+    let E = await saveDesign(store, B.mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: X.name, design: { from: 'example' } });
+    // (files of its own beside its mesh: a creature's figure, the source the world draws it from, objects/figureFile.js)
+    if (B.files?.length) {
+      await store.putFiles(X.id, B.files);
+      const own = new Set(B.files.map((f) => f.name));
+      E = await store.save({ ...E, files: [...E.files.filter((f) => !own.has(f.name)), ...B.files.map((f) => ({ name: f.name, type: f.type ?? 'model/gltf-binary', size: f.data.length }))] });
+    }
     out.push({ id: X.id, entry: E, notes: X.notes });
   }
   return out;

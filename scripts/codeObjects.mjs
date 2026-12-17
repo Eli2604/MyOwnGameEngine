@@ -11,6 +11,10 @@
  *   node scripts/codeObjects.mjs          write them and update the index
  *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it
  *
+ * A creature whose figure file is its source (FEAT-200: figure.glb beside it, recipes marked figure: the hoofed ones,
+ * the fox; objects/figureFile.js) is not made from code: its figure is checked (it reads, its variants and their
+ * geometries are there, skinned whole to its skeleton: checkFigure) and its object's mesh made from it.
+ *
  * Their levels of detail (FEAT-199): objects/exampleLevels.js, made by their recipes (lod1.glb, … beside object.glb).
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -26,6 +30,17 @@ const checkOnly = process.argv.includes('--check');
 const { ModelStore } = await import('../src/editor/modelStore.js');
 const { exampleObjects } = await import('../src/objects/examples.js');
 const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
+
+// (the creatures whose figure file is their source, FEAT-200: the file checked as it is, never made again from code;
+// their object's mesh is made from it: objects/figureObjects.js)
+const { checkFigure } = await import('../src/objects/figureFile.js');
+let badFigures = 0;
+for (const R of CODE_OBJECT_EXAMPLES.filter((r) => r.figure)) {
+  const bytes = await readFile(base(R.id, 'figure.glb')).catch(() => null);
+  const why = bytes ? checkFigure(new Uint8Array(bytes)) : ['no figure.glb'];
+  if (why.length) (badFigures++, console.error(`code objects: ${R.id}/figure.glb: ${why.join('; ')}`));
+}
+if (badFigures) process.exit(1);
 
 const store = new ModelStore();
 const made = await exampleObjects(store);
