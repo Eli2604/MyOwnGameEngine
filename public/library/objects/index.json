@@ -923,7 +923,7 @@
    "id": "example-jet-detailed",
    "name": "Fighter jet (detailed)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.559Z",
+   "savedAt": "2026-12-17T08:09:44.784Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2110,7 +2110,7 @@
    "id": "example-rocket-truck",
    "name": "Rocket launcher truck",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.147Z",
+   "savedAt": "2026-12-17T08:39:34.244Z",
    "files": [
     "object.glb",
     "lod1.glb",

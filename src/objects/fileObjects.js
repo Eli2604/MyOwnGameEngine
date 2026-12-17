@@ -22,6 +22,7 @@ import { readGlb } from './glb.js';
 export const FILE_OBJECT_RECIPES = [
   // the vehicles and aircraft (PLAN3 GX)
   { id: 'example-jet-detailed', file: true, notes: 'The fighter jet the world flies, its file its source (FEAT-200): drawn by render/jetMesh.js and moved by its rig file (public/examples/rigs/jet.rig.json). Fuselage, canopy on its hinge, wings with their flaps on theirs, tail, fins, engine, gear and eight rockets on their rails as pieces; its levels of detail.' },
+  { id: 'example-rocket-truck', file: true, notes: 'The rocket launcher truck the world drives, its file its source (FEAT-200): drawn by rig/rocketTruckMesh.js and moved by its rig file (public/examples/rigs/rocket-truck.rig.json). Truck, the turntable and the pod’s cradle on their pivots, six tubes, six wheels on theirs; its levels of detail.' },
   { id: 'example-jet', file: true, notes: 'A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it (public/examples/rigs/vehicles.rig.json).' },
 ].map((R) => ({ ...R, file: true }));
 

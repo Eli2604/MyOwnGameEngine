@@ -543,25 +543,6 @@ async function bike(kind) {
   });
 }
 
-async function rocketTruck() {
-  const { buildRocketTruckMesh } = await import('../rig/rocketTruckMesh.js');
-  const T = buildRocketTruckMesh({});
-  const turntable = T.body.children.find((c) => c.isGroup);
-  const cradle = turntable.children.find((c) => c.isGroup);
-  const wheels = T.group.children.filter((c) => c.isGroup && c !== T.body);
-  const names = wheels.map((w, k) => `Wheel ${Math.floor(k / 2) + 1}${k % 2 ? 'R' : 'L'}`);
-  const parts = [['Launcher pod', cradle], ['Turntable', turntable], ...wheels.map((w, k) => [names[k], w]), ['Truck', T.group]];
-  return bake({ root: T.group, parts, material: { 'Launcher pod': 'steel', Turntable: 'steel', Truck: 'steel', ...Object.fromEntries(names.map((n) => [n, 'rubber'])) } }, {
-    like: 'truck',
-    pivots: [
-      { name: 'turntable', label: 'Turntable', of: turntable, axis: [0, 1, 0], min: -Math.PI, max: Math.PI, parts: ['Turntable', 'Launcher pod'] },
-      { name: 'elevation', label: 'Launcher elevation', of: cradle, axis: [0, 0, 1], min: 0, max: 1.1, parts: ['Launcher pod'] },
-      ...wheels.map((w, k) => ({ name: `wheel${k}`, label: names[k], role: 'wheel', of: w, axis: [0, 0, 1], min: -4, max: 4, parts: [names[k]] })),
-    ],
-    hp: 900,
-  });
-}
-
 async function submarine() {
   const { Submarine } = await import('../sub/subSim.js');
   const { SubmarineDrawing } = await import('../render/submarine.js');
@@ -750,7 +731,6 @@ export const BAKED_MODEL_RECIPES = [
   // vehicles
   { id: 'example-motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
   { id: 'example-bicycle', name: 'Bicycle', tags: ['bicycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 13, notes: 'The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.', build: () => bike('bicycle') },
-  { id: 'example-rocket-truck', name: 'Rocket launcher truck', tags: ['rocket', 'launcher', 'truck', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 16000, notes: 'The rocket launcher truck (rig/rocketTruckMesh.js) baked as an object: its turntable and the pod’s cradle on pivots, six wheels on theirs.', build: rocketTruck },
   { id: 'example-submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
   { id: 'example-spaceship', name: 'Spaceship', tags: ['spaceship', 'ship', 'space', 'vehicle'], category: V, kind: 'vehicle', kg: 90000, notes: 'The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.', build: M('spaceship', {}, { skip: (p) => !p.material || p.material === 'gasoline' || p.vessel, hp: 9000, zones: 5, physics: { environment: 'air', gravity: 0, buoyancy: 0, wind: 0 } }) },
   // buildings

@@ -799,15 +799,6 @@
    "bytes": 15125
   },
   {
-   "id": "fighter-jet",
-   "title": "Fighter jet",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/fighter-jet.svg",
-   "file": "objects/fighter-jet.object.json",
-   "summary": "The fighter jet in code (models/jetFlight.js) baked as an object: fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones.",
-   "bytes": 22250
-  },
-  {
    "id": "rowing-boat",
    "title": "Rowing boat",
    "category": "From the code: vehicles",
@@ -1445,15 +1436,6 @@
    "file": "objects/helicopter-detailed.object.json",
    "summary": "The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.",
    "bytes": 38214
-  },
-  {
-   "id": "fighter-jet-detailed",
-   "title": "Fighter jet (detailed)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/fighter-jet-detailed.svg",
-   "file": "objects/fighter-jet-detailed.object.json",
-   "summary": "The fighter jet the world flies (render/jetMesh.js buildJetMesh) baked as an object: fuselage, canopy, wings, tail, fins, engine, gear and its rockets as pieces.",
-   "bytes": 27199
   },
   {
    "id": "train-car",
@@ -2248,15 +2230,6 @@
    "bytes": 35990
   },
   {
-   "id": "rocket-launcher-truck",
-   "title": "Rocket launcher truck",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/rocket-launcher-truck.svg",
-   "file": "objects/rocket-launcher-truck.object.json",
-   "summary": "The rocket launcher truck (rig/rocketTruckMesh.js) baked as an object: its turntable and the pod’s cradle on pivots, six wheels on theirs.",
-   "bytes": 32431
-  },
-  {
    "id": "submarine",
    "title": "Submarine",
    "category": "From the code: vehicles",
@@ -2489,6 +2462,33 @@
    "file": "objects/straddle-carrier.object.json",
    "summary": "The terminal’s straddle carrier (models/port.js straddleCarrier) baked as an object: its frame, cab, spreader and the box it carries; the spreader (its hoist ropes and the box with it) slides up…",
    "bytes": 18958
+  },
+  {
+   "id": "fighter-jet-detailed",
+   "title": "Fighter jet (detailed)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/fighter-jet-detailed.svg",
+   "file": "objects/fighter-jet-detailed.object.json",
+   "summary": "The fighter jet the world flies, its file its source (FEAT-200): drawn by render/jetMesh.js and moved by its rig file (public/examples/rigs/jet.rig.json). Fuselage, canopy on its hinge, wings with…",
+   "bytes": 55360
+  },
+  {
+   "id": "rocket-launcher-truck",
+   "title": "Rocket launcher truck",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/rocket-launcher-truck.svg",
+   "file": "objects/rocket-launcher-truck.object.json",
+   "summary": "The rocket launcher truck the world drives, its file its source (FEAT-200): drawn by rig/rocketTruckMesh.js and moved by its rig file (public/examples/rigs/rocket-truck.rig.json). Truck, the…",
+   "bytes": 43253
+  },
+  {
+   "id": "fighter-jet",
+   "title": "Fighter jet",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/fighter-jet.svg",
+   "file": "objects/fighter-jet.object.json",
+   "summary": "A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it…",
+   "bytes": 23164
   },
   {
    "id": "wooden-chair-scan",

@@ -8,7 +8,7 @@ import { rigsOfObject } from '../src/rig/rigFiles.js';
 import { readFileSync } from 'node:fs';
 
 const JET = 'example-jet-detailed';
-await loadObjectFiles([JET]);
+await loadObjectFiles([JET, 'example-rocket-truck']);
 
 test('a file read once: a geometry a region (its own points and bounds), its look; its pieces by name', () => {
   const F = objectFile(JET);
@@ -76,6 +76,26 @@ test('the jet as the world draws it: its parts, rockets, flaps and canopy from t
   j.parts.wingL.visible = false;
   assert.equal(j.model.pieces.get('Flap L').visible, false, 'its flap goes with it');
   j.dispose();
+});
+
+test('the rocket truck as the world draws it: the pod round and up on the file’s pivots, its tubes emptied, its wheels', async () => {
+  const { buildRocketTruckMesh } = await import('../src/rig/rocketTruckMesh.js');
+  const m = buildRocketTruckMesh({ bodyColor: '#806040' });
+  const turntable = m.model.nodes.get('turntable'), cradle = m.model.nodes.get('cradle');
+  assert.equal(cradle.parent, turntable, 'the cradle rides the turntable');
+  assert.deepEqual(turntable.position.toArray(), [-1.9, 1.4, 0]);
+  const box = new THREE.Box3().setFromObject(m.group);
+  assert.ok(box.max.x - box.min.x > 6.5 && box.max.x - box.min.x < 7.5 && box.min.y > -0.05, 'in the car frame, on its wheels');
+  m.animate({ rl: { pod: 0.5, el: 0.8, rockets: 4 }, spinR: 1, x: 0, y: 0, z: 5 }, 0);
+  assert.deepEqual([turntable.rotation.y, cradle.rotation.z], [0.5, 0.8]);
+  const tube = (k) => m.model.meshesOf(`Tube ${k}`)[0].material;
+  assert.notEqual(tube(1), tube(3), 'two fired: their tubes emptied');
+  assert.equal(tube(3), tube(6));
+  const wheels = m.group.children.filter((n) => /^wheel/.test(n.name));
+  assert.equal(wheels.length, 6);
+  assert.ok(wheels.every((w) => w.rotation.z === -1));
+  assert.ok(m.paint && m.paint.color.getHexString() !== '5e6448', 'its paint tinted');
+  m.dispose();
 });
 
 test('the files that are their own source are good: valid, rigged, their levels made, in the index', async () => {
