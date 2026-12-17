@@ -319,7 +319,7 @@ function buildSail(C) {
 }
 
 /**
- * The torpedo's look from its file (FEAT-200): the 📦 library object example-torpedo (its body: the warhead's ogive,
+ * The torpedo's look from its file (FEAT-200): the 📦 library object vehicles/military/torpedo (its body: the warhead's ogive,
  * the tail cone; its fins), centred, its axis along x, 7.2 m; faceted as it always was drawn (each triangle its own
  * normal). Loaded once for every torpedo, running or racked; until then they are drawn empty, and the scene waits on it
  * (SubmarineFx.filesReady).
@@ -344,7 +344,7 @@ export function torpedoLookNow() {
 }
 async function loadTorpedo() {
   const { fileModel, pieceGeometry } = await import('./fileModels.js');
-  const M = await fileModel('example-torpedo');
+  const M = await fileModel('vehicles/military/torpedo');
   const p0 = pieceGeometry(M, null, {}), g = p0.index ? p0.toNonIndexed() : p0;
   for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
   g.computeBoundingBox();

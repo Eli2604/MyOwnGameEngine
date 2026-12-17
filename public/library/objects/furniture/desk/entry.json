@@ -1,0 +1,238 @@
+{
+ "id": "furniture/desk",
+ "name": "Desk",
+ "tags": [
+  "furniture",
+  "desk",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 3272
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 2220
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 2220
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.04
+ },
+ "parts": [
+  {
+   "name": "object / wood",
+   "color": "#8c6642",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 22,
+ "shape": {
+  "min": [
+   -0.6000000238418579,
+   0,
+   -0.30000001192092896
+  ],
+  "max": [
+   0.6000000238418579,
+   0.75,
+   0.30000001192092896
+  ],
+  "size": [
+   1.2000000476837158,
+   0.7499999892711635,
+   0.6000000238418579
+  ],
+  "cell": 0.04,
+  "origin": [
+   -0.62,
+   -0.0050000000000000044,
+   -0.32
+  ],
+  "n": [
+   31,
+   19,
+   16
+  ],
+  "cells": "AgESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgBLARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAEsBEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIASwESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgBLARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAEsBEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIASwESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgBLARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAEsBEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIASwESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgBLARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAEsBEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIASwESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgBLARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAEsBEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIASwESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgANARIADQESAA0BEgBJAQ==",
+  "count": 4528,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.6
+   ],
+   [
+    0,
+    0,
+    1,
+    0.3
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.3
+   ],
+   [
+    0,
+    1,
+    0,
+    0.75
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.6
+   ]
+  ],
+  "tris": 36
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "wood",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 14,
+    "vertices": 9,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 14,
+    "vertices": 9,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-wood-parts",
+   "name": "Wood parts",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "desk"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.322Z"
+}

@@ -37,12 +37,12 @@ const CARD_TAGS = new Set(['tree', 'nature', 'hedge', 'grass', 'tuft', 'flowers'
 export const EXAMPLE_LEVELS = {
   // (worn on the head at every distance, FEAT-198: far off, the figure rung, a third of its faces in one material,
   // operator/kitGear.js its far level)
-  'example-hat': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
-  'example-cap': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
-  'example-nasal-helm': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
+  'kit/headgear/hat': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
+  'kit/headgear/cap': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
+  'kit/headgear/nasal-helm': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
   // (its rotors turn, its blades hide in their blur, its doors slide and its boom breaks off at every distance: its
   // far level keeps its pieces, render/heliMesh.js)
-  'example-helicopter-detailed': { thresholds: [80, 20], levels: [{ method: 'decimate', params: { ratio: 0.4 } }, { method: 'decimate', params: { ratio: 0.3 }, from: 1, drop: 0.03 }] },
+  'vehicles/air/helicopter-detailed': { thresholds: [80, 20], levels: [{ method: 'decimate', params: { ratio: 0.4 } }, { method: 'decimate', params: { ratio: 0.3 }, from: 1, drop: 0.03 }] },
 };
 
 /** An example object's levels ({ thresholds, levels }), or null. */

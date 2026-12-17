@@ -7,8 +7,8 @@ import { readObjectFiles, FILE_OBJECT_RECIPES } from '../src/objects/fileObjects
 import { checkObjectFiles } from '../src/objects/fileCheck.js';
 import { readFileSync } from 'node:fs';
 
-const JET = 'example-jet-detailed';
-await loadObjectFiles([JET, 'example-rocket-truck', 'example-tank']);
+const JET = 'vehicles/air/jet-detailed';
+await loadObjectFiles([JET, 'vehicles/military/rocket-truck', 'vehicles/military/tank']);
 
 test('a file read once: a geometry a region (its own points and bounds), its look; its pieces by name', () => {
   const F = objectFile(JET);

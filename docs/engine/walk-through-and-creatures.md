@@ -1084,7 +1084,7 @@ cetaceanSplashSound: the thump or the whump of the body and the air it drags dow
 the crash, the drops hissing back, the bubbles at their Minnaert pitch; blowSound: a dolphin's
 chuff, a whale's roaring whoosh) and a 'splash' noise that the fish and the sharks hear.
 
-**The look.** Their files are the source (FEAT-200): the 📦 library objects example-dolphin and example-whale,
+**The look.** Their files are the source (FEAT-200): the 📦 library objects creatures/sea/dolphin and creatures/sea/whale,
 drawn by render/cetaceans.js `cetaceanLook` with their rig file public/examples/rigs/cetaceans.rig.json (`frame`:
 the body's own frame in the object, 1 long, the nose at +0.5; `parts`: the regions that are the body, the fins and
 the pale fins; `fins`: each fin's shade on its top and its underside; `pecs`: the whale's pectoral pivots), which
@@ -1270,7 +1270,7 @@ The same events go to `world.events` (`type: 'kraken'`, `kind` the event). Place
 `KRAKEN` (crushTime, reach, under, …); its grip, pull, lean and squeeze are its rig file's contacts and force clips (FEAT-201: `krakenPull`, `krakenLean`, `krakenSqueeze`).
 
 **Drawn** (render/kraken.js) from its file (FEAT-200, PLAN3 GW: no model built in code): its body
-and eyes are its 📦 library object's, example-kraken (object.glb, lod1.glb, lod2.glb), placed by its
+and eyes are its 📦 library object's, creatures/fantasy/kraken (object.glb, lod1.glb, lod2.glb), placed by its
 rig file (public/examples/rigs/kraken.rig.json: `frame`, where its body's own frame lies in the
 object; `parts`, the regions that are its body, its eyes and its arms; `body`, its mantle's length,
 its arms' length and radii, the points of an arm, its mass, which sim/kraken.js `KRAKEN` reads).

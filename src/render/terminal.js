@@ -18,10 +18,10 @@ function machinePose(rig) {
  * instanced meshes for all of it, whatever moves.
  *
  *  - the gantry cranes: each crane's portal and boom one geometry, read from its 📦 object's file
- *    (public/library/objects/example-sts-crane: its Portal and Boom pieces in their colours, FEAT-200),
+ *    (public/library/objects/machines/harbour/sts-crane: its Portal and Boom pieces in their colours, FEAT-200),
  *    drawn as instances where their gantries have them; the trolleys with their cabs (its Trolley
  *    piece); the spreaders swinging on their ropes;
- *  - the straddle carriers: their frames and cabs (example-straddle-carrier's Frame and Cab pieces)
+ *  - the straddle carriers: their frames and cabs (machines/harbour/straddle-carrier's Frame and Cab pieces)
  *    at their poses, their spreaders on their ropes at their hoists' heights;
  *  - the boxes: one instanced box, its ribbed steel (a texture of the corrugation) in each line's
  *    colour, on the ship's deck, in the working blocks, on the apron, on a spreader.

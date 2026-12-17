@@ -1,0 +1,174 @@
+{
+ "id": "props/containers/crate",
+ "name": "Wooden crate",
+ "tags": [
+  "crate",
+  "box",
+  "wood"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7036
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 4092
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 2192
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Boards",
+   "color": "#a87b4f",
+   "material": "pine"
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.30000001192092896,
+   0,
+   -0.30000001192092896
+  ],
+  "max": [
+   0.30000001192092896,
+   0.6000000238418579,
+   0.30000001192092896
+  ],
+  "size": [
+   0.6000000238418579,
+   0.6000000238418579,
+   0.6000000238418579
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.31,
+   -0.009999988079071043,
+   -0.31
+  ],
+  "n": [
+   31,
+   31,
+   31
+  ],
+  "cells": "3+gBAQ==",
+  "count": 29791,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.3
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.3
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.3
+   ],
+   [
+    0,
+    1,
+    0,
+    0.6
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.3
+   ]
+  ],
+  "tris": 192
+ },
+ "thumb": null,
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 76,
+    "vertices": 40,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 22,
+    "vertices": 13,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Boards",
+   "regions": [
+    0
+   ],
+   "material": "pine",
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:52.975Z",
+ "notes": "A box of pine boards, 60 cm a side: it burns, it splinters."
+}

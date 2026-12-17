@@ -1,0 +1,291 @@
+{
+ "id": "kit/weapons/scabbard",
+ "name": "Scabbard",
+ "tags": [
+  "gear",
+  "scabbard",
+  "sword"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8844
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 5252
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3328
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Scabbard",
+   "color": "#4a3220",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Throat",
+   "color": "#c9a24a",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.4,
+ "shape": {
+  "min": [
+   -0.3400000035762787,
+   0,
+   -0.014999999664723873
+  ],
+  "max": [
+   0.3400000035762787,
+   0.07000000029802322,
+   0.014999999664723873
+  ],
+  "size": [
+   0.6800000071525574,
+   0.07000000029802322,
+   0.029999999329447746
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.35000000000000003,
+   -0.004999999850988389,
+   -0.02
+  ],
+  "n": [
+   35,
+   4,
+   2
+  ],
+  "cells": "AwIgAQMCIAEDAiABAwIgAQMCIAEDAiABAwIgAQMCIAE=",
+  "count": 280,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.34
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.34
+   ],
+   [
+    0.00833,
+    -0.99997,
+    0,
+    -0.00217
+   ],
+   [
+    0.00833,
+    0,
+    0.99997,
+    0.01283
+   ],
+   [
+    0,
+    0,
+    1,
+    0.015
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0.07
+   ],
+   [
+    0.00833,
+    0.99997,
+    0,
+    0.06783
+   ],
+   [
+    0.00833,
+    0,
+    -0.99997,
+    0.01283
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.015
+   ]
+  ],
+  "tris": 216
+ },
+ "thumb": null,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Scabbard",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Throat",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 86,
+    "vertices": 47,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 26,
+    "vertices": 17,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Scabbard",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  },
+  {
+   "id": "piece-1",
+   "name": "Throat",
+   "regions": [
+    1
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.175Z"
+}

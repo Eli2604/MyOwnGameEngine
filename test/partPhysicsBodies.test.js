@@ -16,9 +16,9 @@ import { AssistantApi } from '../src/editor/assistantApi.js';
 import { OBJECT_VIEWS } from '../src/editor/assistantTools.js';
 
 const add = (a, b) => a + b;
-/** The car example (its file: public/library/objects/example-car, FEAT-200) copied with its pieces, rig and physics. */
+/** The car example (its file: public/library/objects/vehicles/road/car, FEAT-200) copied with its pieces, rig and physics. */
 async function saveCar(S, name = 'Car', tags = ['vehicle', 'gear']) {
-  const { entry, files } = await readObjectFiles('example-car');
+  const { entry, files } = await readObjectFiles('vehicles/road/car');
   const { savedAt: _s, ...E } = entry;
   const id = `car-${Math.random().toString(36).slice(2, 8)}`;
   await S.putFiles(id, files);

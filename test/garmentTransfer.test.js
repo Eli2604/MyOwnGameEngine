@@ -243,7 +243,7 @@ test('saved from the pirate in Objects: each piece an object tagged as a garment
   const D = await loadDesign(store, E.id);
   assert.ok(Math.abs(figureBox(D.mesh, piecesOf(await store.get(E.id), D.mesh))[1][1] - 1.86) < 0.02);
   // the figure is an example object of the library (written to public/library by scripts/codeObjects.mjs)
-  assert.equal(FIGURE_EXAMPLES[0].id, 'example-pirate');
+  assert.equal(FIGURE_EXAMPLES[0].id, 'creatures/humans/pirate');
   // the parent keeps its other pieces
   assert.ok(!(await store.get(E.id)).pieces?.some((p) => p.name === 'Hat'));
 });
@@ -354,7 +354,7 @@ test('the soldier wears the pirate\'s hat, jacket and boots: fitted, skinned to 
 
 test('the assistant: "give the soldier the pirate\'s hat" finds the garment and puts it in his kit (wearGarment)', async () => {
   const { out, E } = await savedPirate();
-  const list = [E, ...Object.values(out), { id: 'example-hat', name: 'Hat', tags: ['garment'] }];
+  const list = [E, ...Object.values(out), { id: 'kit/headgear/hat', name: 'Hat', tags: ['garment'] }];
   assert.equal(findGarment(list, "the pirate's hat")?.id, out.Hat.id, 'his hat, not the kit\'s');
   assert.equal(findGarment(list, 'pirate jacket')?.id, out.Jacket.id);
   assert.equal(findGarment(list, out.Boots.id)?.id, out.Boots.id);

@@ -17,13 +17,13 @@ function parts() {
 }
 
 /**
- * Their shapes are their files (FEAT-200, PLAN3 GZ): the flood light's Head and Lens (example-flood-light-pole, level,
- * aimed along +z), the siren's Box and Beacon (example-alarm-siren), the bell's Dome, Box and Beacon
- * (example-alarm-bell), the gate camera the security camera's Body and Lens (example-cctv, its body a little
+ * Their shapes are their files (FEAT-200, PLAN3 GZ): the flood light's Head and Lens (props/lights/flood-light-pole, level,
+ * aimed along +z), the siren's Box and Beacon (props/city/alarm-siren), the bell's Dome, Box and Beacon
+ * (props/city/alarm-bell), the gate camera the security camera's Body and Lens (props/city/cctv, its body a little
  * bigger), each region at its file's head pivot. The poles and brackets are the sim's (models/floodLight.js,
  * models/alarm.js). Shared, never disposed.
  */
-export const LAMP_FILES = { lamp: 'example-flood-light-pole', siren: 'example-alarm-siren', bell: 'example-alarm-bell', camera: 'example-cctv' };
+export const LAMP_FILES = { lamp: 'props/lights/flood-light-pole', siren: 'props/city/alarm-siren', bell: 'props/city/alarm-bell', camera: 'props/city/cctv' };
 const _shapes = {};
 function lampShapes(kind) {
   return (_shapes[kind] ??= fileModel(LAMP_FILES[kind]).then((M) => {

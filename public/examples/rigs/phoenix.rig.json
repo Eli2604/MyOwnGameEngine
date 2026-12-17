@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The phoenix's rig: the 📦 object example-phoenix, its acts (rig/phoenixStage.js plays them; sitting: on the perch or the ground), its tunables (the sliders: label, min, max, value) and the damage of a hit by weapon.",
+  "note": "The phoenix's rig: the 📦 object creatures/fantasy/phoenix, its acts (rig/phoenixStage.js plays them; sitting: on the perch or the ground), its tunables (the sliders: label, min, max, value) and the damage of a hit by weapon.",
   "rigs": {
     "phoenix": {
       "id": "phoenix",
       "label": "Phoenix",
-      "object": "example-phoenix",
+      "object": "creatures/fantasy/phoenix",
       "driver": "rig/phoenixStage.js",
       "acts": [
         {

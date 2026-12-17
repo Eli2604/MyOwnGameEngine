@@ -59,7 +59,7 @@ test('the drivers read their tables from the files: dragon, phoenix, helicopter,
   const { DOOR_PRESETS, doorRigDef } = await import('../src/rig/doors.js');
   assert.deepEqual(Object.keys(DOOR_PRESETS), ['castleGate', 'drawbridge', 'portcullis', 'glassDoor', 'slidingDoor']);
   assert.equal(DOOR_PRESETS.glassDoor.key, 'brass-key');
-  assert.equal(doorRigDef('drawbridge').object, 'example-drawbridge');
+  assert.equal(doorRigDef('drawbridge').object, 'buildings/parts/drawbridge');
   const { VEHICLE_INTERACTION_PRESETS, vehicleInteractionDef } = await import('../src/rig/vehicleInteractions.js');
   assert.deepEqual(Object.keys(VEHICLE_INTERACTION_PRESETS), ['car', 'tank', 'boat']);
   assert.equal(vehicleInteractionDef('tank').id, 'tankEnter');
@@ -84,9 +84,9 @@ test('a rig file kept in this browser is read in place of the built-in; forgotte
   forgetRigFile('door', S);
   assert.equal(rigFile('door', S).rigs.door.label, 'Door');
   // (the rigs of a library object, the rig file of a Rig item)
-  assert.deepEqual(rigsOfObject('example-tank').map((r) => `${r.file}/${r.id}`).sort(), ['parts/tank', 'tank/tank', 'vehicle/tankEnter']);
+  assert.deepEqual(rigsOfObject('vehicles/military/tank').map((r) => `${r.file}/${r.id}`).sort(), ['parts/tank', 'tank/tank', 'vehicle/tankEnter']);
   assert.equal(rigFileOfItem('dragon').file, 'dragon');
-  assert.deepEqual([rigFileOfItem('example-suv').file, rigFileOfItem('example-suv').id], ['parts', 'suv'], 'by its library object');
+  assert.deepEqual([rigFileOfItem('vehicles/road/suv').file, rigFileOfItem('vehicles/road/suv').id], ['parts', 'suv'], 'by its library object');
   assert.equal(rigFileOfItem('nothing-at-all'), null);
 });
 
@@ -234,7 +234,7 @@ test('the Rig events panel opens a rig file, saves it back, imports one, and res
 test('walk: a placed 📦 object operated through its rig file (the door swings, the crate is picked up, the glass door wants its key)', async () => {
   const { initRigObjects, rigObjectNear, operateRigObject, stepRigObjects } = await import('../src/walk/rigOperate.js');
   const at = (id, x, z) => ({ rec: { type: 'imported', params: { id }, x, z } });
-  const w = { h: 0.25, objectTree: [at('example-door', 5, 5), at('example-health-crate', 20, 5), at('example-glass-door', 40, 5), { rec: { type: 'wall', x: 0, z: 0 } }] };
+  const w = { h: 0.25, objectTree: [at('buildings/parts/door', 5, 5), at('props/pickups/health-crate', 20, 5), at('buildings/parts/glass-door', 40, 5), { rec: { type: 'wall', x: 0, z: 0 } }] };
   const L = initRigObjects(w);
   assert.deepEqual(L.map((o) => `${o.file}/${o.id}`), ['door/door', 'health-crate/healthCrate', 'doors/glassDoor']);
   assert.equal(rigObjectNear(w, [30, 0.25, 5]), null, 'none within reach');

@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "heliMesh: the helicopter as the world draws it (FEAT-200, PLAN3 GX): the 📦 object example-helicopter-detailed (its pieces, its levels, its pivots — the rotors', the blades' flaps, the sliding doors' — are the object's file), moved by this rig (render/heliMesh.js plays it): its joints driven by the state given (rotorAngle, tailAngle, droop, doors.L/R: open 0..1), its blades, the pieces its paint is (tinted from the file's colour) and those that fall with the tail boom, where the blur discs are. heli: the helicopter's rig on the Rig's stage: the 📦 object example-helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
+  "note": "heliMesh: the helicopter as the world draws it (FEAT-200, PLAN3 GX): the 📦 object vehicles/air/helicopter-detailed (its pieces, its levels, its pivots — the rotors', the blades' flaps, the sliding doors' — are the object's file), moved by this rig (render/heliMesh.js plays it): its joints driven by the state given (rotorAngle, tailAngle, droop, doors.L/R: open 0..1), its blades, the pieces its paint is (tinted from the file's colour) and those that fall with the tail boom, where the blur discs are. heli: the helicopter's rig on the Rig's stage: the 📦 object vehicles/air/helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
   "rigs": {
     "heli": {
       "id": "heli",
       "label": "Helicopter",
-      "object": "example-helicopter",
+      "object": "vehicles/air/helicopter",
       "driver": "rig/heliStage.js",
       "acts": [
         {
@@ -86,7 +86,7 @@
     "heliMesh": {
       "id": "heliMesh",
       "label": "Helicopter (its file's pieces)",
-      "object": "example-helicopter-detailed",
+      "object": "vehicles/air/helicopter-detailed",
       "driver": "render/heliMesh.js",
       "joints": {
         "mainRotor": { "label": "Main rotor", "axis": "y", "drive": "rotorAngle" },

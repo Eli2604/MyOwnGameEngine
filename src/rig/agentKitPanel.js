@@ -232,7 +232,7 @@ export function mountKitSection(el, o) {
     d = group('head', '⛑ Head and face');
     const headNow = G.head ?? (K.helmet ? 'military' : 'auto');
     d.append(field('Head', sel(Object.entries(HEADGEAR).map(([k, H]) => [k, H.label]), headNow, (v) => (v === 'military' ? setKitField({ helmet: true, gear: normalizeGear({ ...(K.gear ?? {}), head: 'military' }) }) : v === 'auto' ? setGear({ head: undefined }) : (o.setKit({ ...kit(), helmet: false, gear: normalizeGear({ ...(kit().gear ?? {}), head: v }) ?? undefined }), refresh())), 'head')));
-    d.append(field('Face', sel(Object.entries(FACEGEAR).map(([k, F]) => [k, F.label]), G.face ?? 'auto', (v) => setGear({ face: v === 'auto' ? undefined : v }), 'face'), 'Glasses are library objects (Objects: example-glasses, example-sunglasses, example-reading-glasses) worn at his eyes; the soldier wears his sunglasses unless you choose'));
+    d.append(field('Face', sel(Object.entries(FACEGEAR).map(([k, F]) => [k, F.label]), G.face ?? 'auto', (v) => setGear({ face: v === 'auto' ? undefined : v }), 'face'), 'Glasses are library objects (Objects: kit/headgear/glasses, kit/headgear/sunglasses, kit/headgear/reading-glasses) worn at his eyes; the soldier wears his sunglasses unless you choose'));
 
     /* worn objects: any library object at an attach point of the human's rig (FEAT-198) */
     d = group('worn', '🎒 Worn objects (any object from Objects)');

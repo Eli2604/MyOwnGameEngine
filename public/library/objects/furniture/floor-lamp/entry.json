@@ -1,0 +1,536 @@
+{
+ "id": "furniture/floor-lamp",
+ "name": "Floor lamp",
+ "tags": [
+  "furniture",
+  "floorlamp",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 9560
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 6008
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3576
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / steel",
+   "color": "#333336",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / fabric",
+   "color": "#ebdbb3",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bulb",
+   "color": "#ffd9a0",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "light",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 6,
+ "shape": {
+  "min": [
+   -0.38042259216308594,
+   0,
+   -0.4000000059604645
+  ],
+  "max": [
+   0.38042259216308594,
+   1.6935317516326904,
+   0.4000000059604645
+  ],
+  "size": [
+   0.7608451843261719,
+   1.6935317618772388,
+   0.800000011920929
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.4,
+   -0.003234124183654874,
+   -0.42500000000000004
+  ],
+  "n": [
+   16,
+   34,
+   17
+  ],
+  "cells": "tgMABAIMAAQCDAAEAgwABAIMAAQCDAAEAgwABAK5AwAKAgYACgIGAAoCBgAKAgYACgIGAAoCBgAKArUDAAwCBAAMAgQADAIEAAwCBAAMAgQADAIEAAwCtAMADAIEAAwCBAAMAgQADAIEAAwCBAAMAgQADAKzAwAOAgIADgICAA4CAgAOAgIADgICAA4CAgAOArEDAHACsAMAcAIEAAgBCwACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEHAAcCAgEOAgIBDgIIAwgCCAMIAgIDJwIEAAgBCAAIAQsAAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEHAAcCAgEOAgIBDQIJAwcCCQMHAgQDJgIEAAgBCwACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEOAAIBDgACAQ4AAgEHAAcCAgEOAgIBDgICAw4CAgMOAgIDJwKwAwBwArADAHACsQMADgICAA4CAgAOAgIADgICAA4CAgAOAgIADgKzAwAMAgQADAIEAAwCBAAMAgQADAIEAAwCBAAMArQDAAwCBAAMAgQADAIEAAwCBAAMAgQADAIEAAwCtQMACgIGAAoCBgAKAgYACgIGAAoCBgAKAgYACgK5AwAEAgwABAIMAAQCDAAEAgwABAIMAAQCDAAEAgYA",
+  "count": 1698,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    1.69353
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.38042
+   ],
+   [
+    -0.80902,
+    0,
+    -0.58779,
+    0.38042
+   ],
+   [
+    -0.80902,
+    0,
+    0.58779,
+    0.38042
+   ],
+   [
+    0,
+    -0.30902,
+    0.95106,
+    0.01971
+   ],
+   [
+    0,
+    -0.80902,
+    0.58779,
+    0.00545
+   ],
+   [
+    -0.30902,
+    0,
+    -0.95106,
+    0.38042
+   ],
+   [
+    0.30902,
+    0,
+    -0.95106,
+    0.38042
+   ],
+   [
+    0.80902,
+    0,
+    -0.58779,
+    0.38042
+   ],
+   [
+    -0.30902,
+    0,
+    0.95106,
+    0.38042
+   ],
+   [
+    0.3017,
+    -0.21633,
+    0.92854,
+    0.06996
+   ],
+   [
+    0.30902,
+    0,
+    0.95106,
+    0.38042
+   ],
+   [
+    0.79745,
+    -0.16851,
+    0.57938,
+    0.14017
+   ],
+   [
+    0.8337,
+    -0.17064,
+    0.52519,
+    0.14428
+   ],
+   [
+    0.97906,
+    -0.16468,
+    0.11965,
+    0.15776
+   ],
+   [
+    0.98772,
+    -0.15623,
+    0,
+    0.15804
+   ],
+   [
+    -0.79745,
+    -0.16851,
+    -0.57938,
+    0.14017
+   ],
+   [
+    -0.3017,
+    -0.21633,
+    -0.92854,
+    0.06996
+   ],
+   [
+    0,
+    -0.30902,
+    -0.95106,
+    0.01971
+   ],
+   [
+    0,
+    -0.26162,
+    -0.96517,
+    0.02149
+   ],
+   [
+    0.3017,
+    -0.21633,
+    -0.92854,
+    0.06996
+   ],
+   [
+    0,
+    -0.26162,
+    0.96517,
+    0.02149
+   ],
+   [
+    -0.3017,
+    -0.21633,
+    0.92854,
+    0.06996
+   ],
+   [
+    -0.79745,
+    -0.16851,
+    0.57938,
+    0.14017
+   ],
+   [
+    -0.8337,
+    -0.17064,
+    0.52519,
+    0.14428
+   ],
+   [
+    0.80902,
+    0,
+    0.58779,
+    0.38042
+   ],
+   [
+    1,
+    0,
+    0,
+    0.38042
+   ],
+   [
+    0.8337,
+    -0.17064,
+    -0.52519,
+    0.14428
+   ],
+   [
+    0.79745,
+    -0.16851,
+    -0.57938,
+    0.14017
+   ],
+   [
+    0.97906,
+    -0.16468,
+    -0.11965,
+    0.15776
+   ],
+   [
+    0,
+    -0.80902,
+    -0.58779,
+    0.00545
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.98772,
+    -0.15623,
+    0,
+    0.15804
+   ],
+   [
+    -0.97906,
+    -0.16468,
+    -0.11965,
+    0.15776
+   ],
+   [
+    -0.8337,
+    -0.17064,
+    -0.52519,
+    0.14428
+   ],
+   [
+    -0.97906,
+    -0.16468,
+    0.11965,
+    0.15776
+   ]
+  ],
+  "tris": 152
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "steel",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "fabric",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bulb",
+    "phys": {
+     "role": "light",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steel parts",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fabric parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 60,
+    "vertices": 38,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 18,
+    "vertices": 17,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-steel-parts",
+   "name": "Steel parts",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "floorlamp"
+   ]
+  },
+  {
+   "id": "piece-fabric-parts",
+   "name": "Fabric parts",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "floorlamp"
+   ]
+  },
+  {
+   "id": "piece-bulb",
+   "name": "Bulb",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "light",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "light"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.332Z"
+}

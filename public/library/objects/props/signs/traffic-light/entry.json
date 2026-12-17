@@ -1,0 +1,486 @@
+{
+ "id": "props/signs/traffic-light",
+ "name": "Traffic light",
+ "tags": [
+  "light",
+  "traffic",
+  "street",
+  "rigged"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 20952
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 12312
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6116
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.09
+ },
+ "parts": [
+  {
+   "name": "object / Pole",
+   "color": "#2f3338",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Housing",
+   "color": "#1c1e21",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Red Light",
+   "color": "#ff2a1a",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Amber Light",
+   "color": "#ffae00",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Green Light",
+   "color": "#2aff6a",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.20999999344348907,
+   0,
+   -0.1899999976158142
+  ],
+  "max": [
+   0.20999999344348907,
+   2.9000000953674316,
+   0.1899999976158142
+  ],
+  "size": [
+   0.41999998688697815,
+   2.9000000953674316,
+   0.3799999952316284
+  ],
+  "cell": 0.09,
+  "origin": [
+   -0.22499999999999998,
+   -0.034999952316284055,
+   -0.22499999999999998
+  ],
+  "n": [
+   5,
+   33,
+   5
+  ],
+  "cells": "ZABBAgEAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAQABAgMBAgIDAQICAwECAgMBAgIDAQICAwECAgMBAgIDAQICAwECAgMBEAIBAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQEAAQIDAQICAwECAgMBAgIDAQICAwECAgMBAgIDAQICAwECAgMBAgIDARACZABBAmoAAwUCAAMFAgADBQIAAwUCAAMEAgADBAIAAwQCAAMDAgADAwIAAwMCAAMDBgA=",
+  "count": 413,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    2.9
+   ],
+   [
+    1,
+    0,
+    0,
+    0.21
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.19
+   ],
+   [
+    0.99607,
+    -0.08854,
+    0,
+    0.0498
+   ],
+   [
+    0,
+    -0.061,
+    -0.99814,
+    0.07985
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.21
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.99607,
+    -0.08854,
+    0,
+    0.0498
+   ],
+   [
+    0.6,
+    0,
+    0.8,
+    0.23
+   ],
+   [
+    -0.52397,
+    -0.09828,
+    0.84605,
+    0.04312
+   ],
+   [
+    0,
+    -0.08959,
+    0.99598,
+    0.01992
+   ],
+   [
+    -0.6,
+    0,
+    0.8,
+    0.23
+   ],
+   [
+    0,
+    0,
+    1,
+    0.19
+   ],
+   [
+    0,
+    0.5547,
+    0.83205,
+    1.7168
+   ],
+   [
+    0.52397,
+    -0.09828,
+    0.84605,
+    0.04312
+   ]
+  ],
+  "tris": 540
+ },
+ "thumb": null,
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Pole",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Housing",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Red Light",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Amber Light",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Green Light",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 216,
+    "vertices": 118,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 64,
+    "vertices": 42,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Pole",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Housing",
+   "regions": [
+    1
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-2",
+   "name": "Red Light",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": [
+    "light"
+   ]
+  },
+  {
+   "id": "piece-3",
+   "name": "Amber Light",
+   "regions": [
+    3
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": [
+    "light"
+   ]
+  },
+  {
+   "id": "piece-4",
+   "name": "Green Light",
+   "regions": [
+    4
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": [
+    "light"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.180Z",
+ "notes": "A traffic light whose three lamps are light pieces: Pole, Housing, Red Light, Amber Light, Green Light. Light clips (rig/pieceLights.js): pulse, redAlert, colourCycle, beacon, switchOn/off, dim; each lamp keeps its own colour by its name (red, amber, green)."
+}

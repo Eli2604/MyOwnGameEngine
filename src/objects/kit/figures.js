@@ -100,7 +100,7 @@ export function pirateMesh() {
 
 export const FIGURE_EXAMPLES = [
   {
-    id: 'example-pirate', name: 'Pirate', tags: ['figure', 'pirate', 'person', 'character'], kind: 'character', category: 'Figures (as a picture makes them)',
+    id: 'creatures/humans/pirate', name: 'Pirate', tags: ['figure', 'pirate', 'person', 'character'], kind: 'character', category: 'Figures (as a picture makes them)',
     notes: 'A pirate as a picture makes a figure (TRELLIS: one standing shell, no skeleton), split into pieces: Head, Hands, Hat (a tricorne), Jacket (a long red coat), Shirt collar, Belt, Trousers and Boots. Save a piece as a garment (📦 Objects › Pieces › 👕) and another figure wears it (FEAT-204): the hat at his head, the jacket and boots fitted to his body and skinned to his bones.',
     mesh: pirateMesh,
   },

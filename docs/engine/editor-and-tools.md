@@ -651,7 +651,7 @@ view (✎ Draw path / area; click the ground; drag the points; Del deletes the p
       a stiffening frame and dog levers; framed glass doors. They swing open on their hinges,
       darken as they char, lose their glass when it breaks, and give way to the voxels once
       mostly burnt or blown away.
-    - **The jet** (render/jetMesh.js; since PLAN3 GX drawn from its library file example-jet-detailed and moved by
+    - **The jet** (render/jetMesh.js; since PLAN3 GX drawn from its library file vehicles/air/jet-detailed and moved by
       jet.rig.json, FEAT-200) is a twin-engine fighter in the manner of the MiG-29/35
       "Fulcrum": pointed nose with a darker radome, bubble canopy, flat centre body between
       widely spaced nacelles, wedge intakes under the wing-root extensions, swept wings,
@@ -959,10 +959,11 @@ my-range/
 - `showcase` (an example's): its card in showcase.html.
 
 **The examples' folder** (`public/examples/`, its README.md says the same): `scenes/` (the example projects
-and their `index.json`), `agents/`, `groups/`, `objects/`, `stories/` (each kind's examples and its `index.json`),
+and their `index.json`), `agents/`, `groups/`, `stories/` (each kind's examples and its `index.json`),
 all written by `node scripts/scenes.mjs export`, and `rigs/` (rig event files, written by hand: rig/rigEvents.js);
-nothing else (`check` says of anything else that it is not an example). The objects' examples name their `.glb`
-in the project's object library, `public/library/objects/<id>/` (📦 Objects, below), instead of carrying it. The
+nothing else (`check` says of anything else that it is not an example). The objects' examples are the project's
+object library itself, `public/library/objects/` (📦 Objects, below: *The library in folders*; its `objects/` of
+copies was dropped, PLAN3 HC). The
 example projects were at `public/examples/<id>/` before (FEAT-177's third pass moved them): an index or a file not
 found under `scenes/` is read from there, and an old address (`?scene=examples/<id>/<id>.scene.json`) from `scenes/`
 (editor/project.js exampleUrls, movedExampleUrl; editor/fileMenu.js fetchFirst).
@@ -1549,7 +1550,7 @@ through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the p
   "defaults": { "openTime": { "hinge": 0.9, "slide": 1.1 } },
   "rigs": {
     "tank": {
-      "id": "tankMesh", "label": "Tank (turret and gun)", "object": "example-tank", "driver": "rig/tankMesh.js",
+      "id": "tankMesh", "label": "Tank (turret and gun)", "object": "vehicles/military/tank", "driver": "rig/tankMesh.js",
       "joints": {
         "turret": { "label": "Turret (traverse)", "parent": "body", "pivot": [-0.35, 1.78, 0], "axis": "y", "drive": "td.turret", "rate": 0.698 },
         "gun": { "parent": "turret", "pivot": [1.2, 0.4, 0], "axis": "z", "drive": "td.gunEl" }
@@ -2348,6 +2349,28 @@ before.
 
 **The files are the source** (FEAT-200, PLAN3 GZ): an object no code makes any more is its folder (public/library/objects/<id>/), edited in the Objects module and saved to the project; the world reads it with render/fileModels.js (`fileModel(id)`: its entry, its .glb and levels read without three.js' loader, so node reads them too; `pieceGeometry(model, pieces, { level, at, only, except })`: its pieces' triangles in their colours per vertex, about a joint, a region a level dropped taken from the level before; `cachedPieceGeometry` shared by every drawing). `node scripts/codeObjects.mjs --check` checks such an object as a file (objects/fileCheck.js: its entry reads, its files are there, its main file a mesh, its pieces' regions and its rig's parts real, each level's file a mesh, in the index) instead of comparing it with code; `node scripts/codeObjects.mjs` leaves it as it is. So far: the STS crane, the straddle carrier, the wind turbine and the radio mast.
 
+**The library in folders** (PLAN3 HC): `public/library/objects/<category>/[<subcategory>/]<name>/`, each object's id
+its path there (`vehicles/road/suv`, `kit/headgear/hat`, `nature/trees/oak`, `creatures/animals/dog-husky`), two deep
+at most: vehicles (road, military, air, rail, two-wheel, siege), ships (ships, boats, parts), creatures (animals,
+birds, sea, insects, fantasy, humans), buildings (and parts: doors, gates, walls), furniture, props (lights, signs,
+containers, village, city, range, pickups), machines (harbour, energy, comms), nature (trees, plants, rocks), kit
+(weapons, shields, armour, garments, headgear, jewellery, tools), scans and imported (the user's own).
+`public/library/layout.json` is the one source: the folders and their names, and every old id (the flat
+`example-<thing>` ones, a user's own with its random end) with its id now. `node scripts/libraryLayout.mjs` (`--dry`,
+`--check`) places every object by it (one it does not know, by its entry's tags: `folderFor`), moves the folders
+(git mv), rewrites the old ids in the repo's text files, the entries and the index, writes
+src/objects/libraryAliases.js and removes `public/examples/objects/`; it does nothing when it is done, so it is run
+again after a merge that brings objects or ids of the old kind. src/objects/libraryIds.js: `resolveObjectId` (an old
+id → its id now), `libraryId(name)` (code names an object by its plain name: `libraryId('hat')`, the kit's, the
+animals', the trees'), `renameObjectIds` (a scene file's), `objectFolder`, `folderLabel` (Vehicles › Road). An old id
+still works: the registry (models/modelLibrary.js `getEntry`), the files (render/fileModels.js `fileModel`), this
+browser's library (editor/modelStore.js `get`, `files`; objects/projectLibrary.js `migrateOldIds` moves the objects
+it kept under an old id to their ids, as edited, before the project's are loaded), a scene file
+(editor/sceneFile.js `readSceneFile`) and the rig files (rig/rigFiles.js `rigsOfObject`). File › **Open…** shows
+the objects as a tree: a heading per top folder, folding its sub-folders' headings, a chip per top folder
+(editor/openDialog.js); its *Examples* are the project's library itself (editor/libraryFileMenu.js `libraryIndex`:
+an object opened from there is its entry as a file, its `.glb` named by url).
+
 **Creatures as objects** (src/objects/creatures.js). File › **Open…** › *yours* (and the picker's **🐾
 Creatures: dogs, animals, a human…**) lists, after your objects and read-only, every dog breed, every animal
 species and a human under *Creatures: dogs / animals / people* (editor/libraryFileMenu.js `objectCreatures`,
@@ -2594,7 +2617,7 @@ as any object's); their moves play in the Rig (below and in the Rig's section).
 **The movie's kraken and frigates as examples** (File › Open… › Examples › *From the intro movie (rigged)*;
 objects/examples.js `build()`):
 
-- **Kraken** (its file is the source, FEAT-200: public/library/objects/example-kraken/, no longer made by code; the
+- **Kraken** (its file is the source, FEAT-200: public/library/objects/creatures/fantasy/kraken/, no longer made by code; the
   game draws its body and eyes from it, render/kraken.js, with its rig file public/examples/rigs/kraken.rig.json):
   the film's body and eyes at the film's own detail (its body 72 × 48), its mantle leaning back, eight tapered arms
   lying out round it with their tips curled; regions Head, Mantle, Underside, Eyes, Arms, Arm undersides (suckers),
@@ -2640,7 +2663,7 @@ regions, welded; `centreOnBase`). Tests: test/riggedObjects.test.js.
   the scene's man `props`) and carried in the world by his full figure (render/enemies.js).
   **Worn, not carried** (FEAT-198, PLAN3 GU): drag an object from this list onto a man on the stage (or **🧥 Wear**):
   a small chooser asks at which **attach point** (the one nearest where it was dropped, else the point its
-  `worn:<point>` tag names: example-glasses `worn:eyes`, example-watch `worn:wristL`), **🧥 Wear** puts it in his
+  `worn:<point>` tag names: kit/headgear/glasses `worn:eyes`, kit/jewellery/watch `worn:wristL`), **🧥 Wear** puts it in his
   kit's worn objects (`kit.gear.worn`: object, point, offset, turn, size; up to 8), on him at once and saved with
   the agent. The Agent tab's Kit › **Worn objects** lists them (the point changed, ✕ off) and adds any library object
   at a point; its Head and face › **Face** has *Auto* (his own: the soldier's sunglasses), *None (bare-faced)*,

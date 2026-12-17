@@ -12,7 +12,7 @@
     "car": {
       "id": "car",
       "label": "Car",
-      "object": "example-car",
+      "object": "vehicles/road/car",
       "driver": "rig/rigParts.js",
       "dims": [4.4,1.45,1.8],
       "seat": [0.12,0.48,-0.43],
@@ -201,7 +201,7 @@
     "suv": {
       "id": "suv",
       "label": "SUV",
-      "object": "example-suv",
+      "object": "vehicles/road/suv",
       "driver": "rig/rigParts.js",
       "dims": [4.6,1.8,1.95],
       "seat": [0.2,0.6,-0.45],
@@ -369,7 +369,7 @@
     "van": {
       "id": "van",
       "label": "Van",
-      "object": "example-van",
+      "object": "vehicles/road/van",
       "driver": "rig/rigParts.js",
       "dims": [5.2,2.3,2],
       "seat": [1.2,0.85,-0.45],
@@ -539,7 +539,7 @@
     "tank": {
       "id": "tank",
       "label": "Tank",
-      "object": "example-tank",
+      "object": "vehicles/military/tank",
       "driver": "rig/rigParts.js",
       "dims": [7.7,2.6,3.7],
       "seat": [-0.65,1.15,-0.65],
@@ -679,7 +679,7 @@
     "helicopter": {
       "id": "helicopter",
       "label": "Helicopter",
-      "object": "example-helicopter",
+      "object": "vehicles/air/helicopter",
       "driver": "rig/rigParts.js",
       "dims": [12,3.6,2.4],
       "seat": [0.6,0.75,-0.55],
@@ -797,7 +797,7 @@
     "boat": {
       "id": "boat",
       "label": "Boat",
-      "object": "example-motorboat",
+      "object": "ships/boats/motorboat",
       "driver": "rig/rigParts.js",
       "dims": [4.8,1.4,1.84],
       "seat": [-0.9,0.3,0.45],
@@ -952,7 +952,7 @@
     "jet": {
       "id": "jet",
       "label": "Jet",
-      "object": "example-jet",
+      "object": "vehicles/air/jet",
       "driver": "rig/rigParts.js",
       "dims": [17.4,4.5,11.2],
       "seat": [3,1.4,0],
@@ -975,7 +975,7 @@
     "door": {
       "id": "door",
       "label": "Door (hinged)",
-      "object": "example-door",
+      "object": "buildings/parts/door",
       "driver": "rig/rigParts.js",
       "world": true,
       "dims": [1,2.1,0.06],
@@ -999,7 +999,7 @@
     "doorSliding": {
       "id": "doorSliding",
       "label": "Door (sliding)",
-      "object": "example-sliding-door",
+      "object": "buildings/parts/sliding-door",
       "driver": "rig/rigParts.js",
       "world": true,
       "dims": [1.2,2.1,0.06],

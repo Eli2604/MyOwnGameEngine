@@ -35,7 +35,7 @@ const diskFetch = async (url) => {
 };
 /** The TRELLIS palm's mesh: its .glb's geometry (its WebP texture is not decoded in node: the editor's mesh without it). */
 function palmMesh() {
-  const b = fs.readFileSync(new URL('palm-tree-kjkfv9/Palm tree.glb', LIB));
+  const b = fs.readFileSync(new URL('imported/palm-tree/Palm tree.glb', LIB));
   const L = b.readUInt32LE(12), J = JSON.parse(b.subarray(20, 20 + L).toString()), bin = 20 + L + 8;
   const acc = (i, C) => {
     const A = J.accessors[i], V = J.bufferViews[A.bufferView];
@@ -196,7 +196,7 @@ async function throughTheEditor(id, separate = []) {
 }
 
 test('FEAT-181 acceptance: the tank from the movie, its turret and gun on pivots, to a rig file and a platoon', async () => {
-  const T = await throughTheEditor('example-tank');
+  const T = await throughTheEditor('vehicles/military/tank');
   const S = T.rig.skeleton;
   const turret = bone(S, 'turret'), gun = bone(S, 'gun');
   assert.ok(turret && gun, S.bones.map((b) => b.name).join(', '));
@@ -213,11 +213,11 @@ test('FEAT-181 acceptance: the tank from the movie, its turret and gun on pivots
   assert.equal(T.lines.length, 0, 'no masts: no rigging');
   // the platoon
   assert.equal(memberList(T.group).length, 2);
-  assert.equal(groupVehicles(T.group)[0].params.id, 'example-tank');
+  assert.equal(groupVehicles(T.group)[0].params.id, 'vehicles/military/tank');
 });
 
 test('FEAT-181 acceptance: the ship from the movie — her guns each on a pivot, her sails cloth, her cords lines — to a rig file and a squadron', async () => {
-  const F = await throughTheEditor('example-frigate', ['Guns', 'Masts and bowsprit', 'Fore yards', 'Main yards', 'Mizzen yards', 'Fore sails', 'Main sails', 'Staysails and jibs']);
+  const F = await throughTheEditor('ships/ships/frigate', ['Guns', 'Masts and bowsprit', 'Fore yards', 'Main yards', 'Mizzen yards', 'Fore sails', 'Main sails', 'Staysails and jibs']);
   assert.ok(F.made.Guns >= 30, `her guns separated (${F.made.Guns})`);
   assert.ok(F.made['Masts and bowsprit'] >= 3, `her masts (${F.made['Masts and bowsprit']})`);
   const P = F.prep.parts;
@@ -256,8 +256,8 @@ test('FEAT-181 acceptance: the ship from the movie — her guns each on a pivot,
 
 test('groups of rigged objects: the kind, members kept, placed in formation', () => {
   assert.ok(GROUP_KINDS.objects);
-  const g = normalizeGroup({ kind: 'objects', name: 'Grove', members: [{ object: 'palm-tree-kjkfv9', rig: 'palm-tree#palmTree', count: 5 }, { species: 'cow', count: 2 }] });
-  assert.equal(g.members[0].object, 'palm-tree-kjkfv9');
+  const g = normalizeGroup({ kind: 'objects', name: 'Grove', members: [{ object: 'imported/palm-tree', rig: 'palm-tree#palmTree', count: 5 }, { species: 'cow', count: 2 }] });
+  assert.equal(g.members[0].object, 'imported/palm-tree');
   assert.equal(g.members[0].count, 5);
   const L = placeMembers(g);
   assert.equal(L.filter((m) => m.as === 'object').length, 5);
@@ -270,8 +270,8 @@ test('the palm’s example rig file: the TRELLIS palm’s, bundled and found by 
   const F = rigFile('palm-tree');
   assert.ok(F, 'public/examples/rigs/palm-tree.rig.json');
   const R = Object.values(F.rigs)[0];
-  assert.equal(R.object, 'palm-tree-kjkfv9');
-  assert.ok(rigsOfObject('palm-tree-kjkfv9').length >= 1);
+  assert.equal(R.object, 'imported/palm-tree');
+  assert.ok(rigsOfObject('imported/palm-tree').length >= 1);
   assert.ok(R.skeleton.bones.length >= 9 && R.joints.trunk_0);
   assert.ok(fs.existsSync(new URL('../public/examples/groups/palm-grove.group.json', import.meta.url)));
 });

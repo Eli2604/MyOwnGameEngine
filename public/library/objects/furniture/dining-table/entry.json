@@ -1,0 +1,262 @@
+{
+ "id": "furniture/dining-table",
+ "name": "Dining table",
+ "tags": [
+  "furniture",
+  "diningtable",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 4748
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 2884
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1480
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.04
+ },
+ "parts": [
+  {
+   "name": "object / wood",
+   "color": "#805c38",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 28,
+ "shape": {
+  "min": [
+   -0.699999988079071,
+   0,
+   -0.42500001192092896
+  ],
+  "max": [
+   0.699999988079071,
+   0.7599999904632568,
+   0.42500001192092896
+  ],
+  "size": [
+   1.399999976158142,
+   0.7600000047683713,
+   0.8500000238418579
+  ],
+  "cell": 0.04,
+  "origin": [
+   -0.7000000000000001,
+   -4.768371586472142e-9,
+   -0.44
+  ],
+  "n": [
+   35,
+   19,
+   22
+  ],
+  "cells": "9gQAJgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0AKQEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0AJgH2BAAjAfYEACMB9gQAIwH2BAAjAfYEACMB9gQAIwH2BAAjAfYEACMB9gQAIwH2BAAjAfYEACMB9gQAIwH2BAAjAfYEACMB9gQAIwH2BAAmAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQApAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAGAR0ABgEdAAYBHQAmAfYEACMB",
+  "count": 1202,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0.76
+   ],
+   [
+    0,
+    -0.05547,
+    0.99846,
+    0.38441
+   ],
+   [
+    0.99846,
+    -0.05547,
+    0,
+    0.65898
+   ],
+   [
+    1,
+    0,
+    0,
+    0.7
+   ],
+   [
+    0,
+    0,
+    1,
+    0.425
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.425
+   ],
+   [
+    0,
+    -0.05547,
+    -0.99846,
+    0.38441
+   ],
+   [
+    -0.99846,
+    -0.05547,
+    0,
+    0.65898
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.7
+   ]
+  ],
+  "tris": 60
+ },
+ "thumb": null,
+ "category": "From the code: buildings and props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "wood",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood parts",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 24,
+    "vertices": 22,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-wood-parts",
+   "name": "Wood parts",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "furniture",
+    "diningtable"
+   ]
+  }
+ ],
+ "savedAt": "2026-12-17T07:09:53.319Z"
+}

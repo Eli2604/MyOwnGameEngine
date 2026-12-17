@@ -209,11 +209,11 @@ export const ACCESSORIES = {
  * What is not listed is still drawn from code (operator/kitGear.js).
  */
 export const KIT_OBJECTS = {
-  head: { hat: { object: 'example-hat', at: 'head' }, cap: { object: 'example-cap', at: 'head' }, nasal: { object: 'example-nasal-helm', at: 'head' } },
-  face: { glasses: { object: 'example-glasses', at: 'eyes', small: true }, sunglasses: { object: 'example-sunglasses', at: 'eyes', small: true }, reading: { object: 'example-reading-glasses', at: 'eyes', small: true } },
+  head: { hat: { object: 'kit/headgear/hat', at: 'head' }, cap: { object: 'kit/headgear/cap', at: 'head' }, nasal: { object: 'kit/headgear/nasal-helm', at: 'head' } },
+  face: { glasses: { object: 'kit/headgear/glasses', at: 'eyes', small: true }, sunglasses: { object: 'kit/headgear/sunglasses', at: 'eyes', small: true }, reading: { object: 'kit/headgear/reading-glasses', at: 'eyes', small: true } },
   acc: {
-    watch: { object: 'example-watch', at: 'wristL', small: true }, ringL: { object: 'example-ring', at: 'fingerL', small: true }, ringR: { object: 'example-ring', at: 'fingerR', small: true },
-    necklace: { object: 'example-necklace', at: 'neck', small: true }, earrings: { object: 'example-earrings', at: 'ears', small: true },
+    watch: { object: 'kit/jewellery/watch', at: 'wristL', small: true }, ringL: { object: 'kit/jewellery/ring', at: 'fingerL', small: true }, ringR: { object: 'kit/jewellery/ring', at: 'fingerR', small: true },
+    necklace: { object: 'kit/jewellery/necklace', at: 'neck', small: true }, earrings: { object: 'kit/jewellery/earrings', at: 'ears', small: true },
   },
 };
 /** The face a figure deployed as a soldier wears when none is chosen (his sculpted head's were these). */
@@ -280,7 +280,7 @@ export const JEWELLERY = { necklace: 'Necklace', chain: 'Chain', earrings: 'Earr
 
 /**
  * What a soldier wears that goes on and off at a word (FEAT-204, the Rig's Kit › On him, the assistant's kitItem):
- * his glasses (a library object at his eyes: FEAT-198's example-sunglasses; off: bare-faced) and his pack (on his
+ * his glasses (a library object at his eyes: FEAT-198's kit/headgear/sunglasses; off: bare-faced) and his pack (on his
  * back: the assault pack; off: none). His headset's ear cups and his scarf are part of his sculpted head and body,
  * not pieces (operator/sculpt.js: the sailor's bare set is the same body without them). → { item: { label, on(kit) } }.
  */

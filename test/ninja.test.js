@@ -43,7 +43,7 @@ test('the shuriken drawn: a flat four-point star with a hole, small on the hand'
   assert.ok(w, 'drawn');
   assert.equal(w.userData.kind, 'shuriken');
   assert.ok(tris(w) < 1500, `${tris(w)} triangles`);
-  const ex = OBJECT_EXAMPLES.find((e) => e.id === 'example-shuriken');
+  const ex = OBJECT_EXAMPLES.find((e) => e.id === 'kit/weapons/shuriken');
   assert.ok(ex, 'a piece object of it (objects/kit/weapons.js)');
   assert.equal(ex.name, 'Shuriken (throwing star)');
   // (an example object is a designed mesh now: its regions are its parts)
@@ -107,7 +107,7 @@ test('the throw animation: a 0.7 s flick, plays once, is labelled, the star leav
 test('the ninja rig preset matches ninja.rig.json; J and the signal throw the star', () => {
   const N = rigEventPresets().ninja;
   assert.ok(N, 'the preset');
-  assert.equal(N.object, 'example-shuriken');
+  assert.equal(N.object, 'kit/weapons/shuriken');
   const file = JSON.parse(readFileSync(new URL('../public/examples/rigs/ninja.rig.json', import.meta.url), 'utf8'));
   assert.deepEqual(normalizeRigDef(file.rigs.ninja), N);
   const hit = N.animations.find((a) => a.id === 'anim-ninja-throw');

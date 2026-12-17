@@ -1,3 +1,4 @@
+import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
 /**
  * The rigs as files (PLAN3 GR, `rigFiles`): each item's rig — what it does (its acts), its moving parts
  * and their pivots, its clips, its tunables, its animations and the events that trigger them — is a rig
@@ -220,13 +221,14 @@ export const actsWith = (acts = [], flag) => new Set(acts.filter((a) => a[flag])
 /** { id: act[field] } of the acts that have it. */
 export const actField = (acts = [], field) => Object.fromEntries(acts.filter((a) => a[field] !== undefined).map((a) => [a.id, a[field]]));
 
-/** Every rig of every file (built-in or kept) attached to library object id: [{ file, id, rig }]. */
-export function rigsOfObject(objectId) {
+/** Every rig of every file (built-in or kept) attached to library object id: [{ file, id, rig }]. An old id (a kept file's, PLAN3 HC) names the object it is now. */
+export function rigsOfObject(objectId0) {
+  const objectId = resolveObjectId(objectId0);
   const out = [];
   // (the built-in files, and those made and kept in this browser: an object rigged in the Objects editor)
   for (const name of new Set([...RIG_FILE_NAMES, ...keptRigFileNames()])) {
     const f = rigFile(name);
-    for (const [id, r] of Object.entries(f?.rigs ?? {})) if (r.object === objectId) out.push({ file: name, id, rig: r });
+    for (const [id, r] of Object.entries(f?.rigs ?? {})) if (resolveObjectId(r.object) === objectId) out.push({ file: name, id, rig: r });
   }
   return out;
 }
@@ -262,12 +264,12 @@ export const ITEM_RIG_FILES = {
   camera: ['film-camera', 'filmCamera'],
   human: ['human', 'human'],
 };
-/** The rig file of an item: { file, id, rig } by its item id, else by its 📦 object (id or example-<id>); null: none. */
+/** The rig file of an item: { file, id, rig } by its item id, else by its 📦 object (its id, or its plain name: objects/libraryIds.js libraryId); null: none. */
 export function rigFileOfItem(item) {
   const k = String(item ?? '');
   const m = ITEM_RIG_FILES[k];
   if (m && rigFile(m[0])?.rigs?.[m[1]]) return { file: m[0], id: m[1], rig: rigFile(m[0]).rigs[m[1]] };
-  const hit = rigsOfObject(k)[0] ?? rigsOfObject(`example-${k}`)[0];
+  const hit = rigsOfObject(k)[0] ?? rigsOfObject(libraryId(k))[0];
   return hit ?? null;
 }
 /** What the editor changes on a rig (the rest is the file's own tables, kept as they are). */
