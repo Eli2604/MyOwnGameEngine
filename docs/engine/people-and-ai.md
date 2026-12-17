@@ -3252,6 +3252,20 @@ assistant's `promotePiece { garment: 'auto' }`), then worn by a human of the Rig
   walks and falls limp with him (FEAT-203). The fits are cached and shared between men wearing the same.
 - **What it replaces** (operator/garmentWear.js `garmentFrame`): a top hides the soldier's plate carrier, headwear his
   helmet, any garment his pattern-cut clothes of the same slot (`garmentSlot`, `slotOfTemplate`).
+- **His own clothes cut where covered** (operator/shader.js `coverCut`, set by garmentWear.js `coverOf` / `setCover`):
+  not a stand-off. Each wear measures the fitted garments' height range on his bind pose; his own figure's material
+  discards there, on his skinned meshes only (a mesh hung on a bone, his pack, rifle or helmet, is not cut): under footwear's top his own boots and feet (so no tan toe or sole shows through the pirate's
+  boots), within trousers' range his legs' own cloth (not his skin), within a top's range his uniform's cloth. It is
+  his bind-pose height (`vObj`), so it holds when he walks, crouches and falls limp; the far rung's lite material
+  shares the same uniforms; a garment taken off clears it.
+- **On and off** (ai/agentKit.js `KIT_ITEMS`, `kitItemOf`, `setKitItem`): his glasses (a library object at his eyes,
+  FEAT-198: `gear.face` 'none' off) and his backpack (`kit.pack` 'none' off, the one he had kept in
+  `gear.packWas` and put back on), his headset and his scarf (`gear.headset` / `gear.scarf` false: baked in his sculpt,
+  so off his head and body are drawn bare: operator/rig.js `setBare` swaps his head and body meshes for the seaman's
+  bare ones at his sculpt level, `BARE.load`, sculpted once and shared, his far meshes too; the boom mic goes with the
+  headset; the bare head is shaven, so his sculpted stubble goes with it). The Rig: Agent › Kit › 🕶 On him, a toggle
+  each; the assistant: `kitItem { name, item, on }` ("take off his glasses", "drop the backpack"; without `on`
+  toggled).
 - **His weather and traces**: the garments' cloth takes his wet and snow by the regions it covers and the stains,
   mud and sand of FEAT-197 (`K.traceMats`: traceFig.js `materialsOf`).
 - **By the ladder**: near the object's own file, far its coarsest level (its LOD made when saved: `GARMENT_LEVELS`).
@@ -3262,11 +3276,13 @@ assistant's `promotePiece { garment: 'auto' }`), then worn by a human of the Rig
 API: objects/garmentTag.js `GARMENT_KINDS`, `garmentTagFor`, `normalizeGarment`, `kindByPlace`, `findGarment`,
 `garmentSlot`, `slotOfTemplate`; sim/garmentFit.js `sourceFrame`, `mapPoint`, `fitGarment`, `rigidFit`,
 `splitFitted`; operator/garmentWear.js `wearGarment`, `garmentFrame`, `unwearGarments`, `GARMENT_STATS`,
-`clearGarmentFits`; ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`; objects/library.js `promotePiece`
+`clearGarmentFits`; ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`, `KIT_ITEMS`, `kitItemOf`, `setKitItem`; operator/rig.js `setBare`, `BARE`; objects/library.js `promotePiece`
 (`garment`), `figureBox`; objects/kit/figures.js `pirateMesh`. Tests: test/garmentTransfer.test.js.
 
 Limits: fitted to the average man's body, not the wearer's sculpted shape; skinned cloth, not simulated close up;
-what it covers of his own clothes hidden by slot, not cut; the source figure read as standing straight.
+his own clothes cut by height bands (a garment lower or higher on one side than the other cuts by its range);
+the headset and the shemagh come off as his head and body drawn bare, not as objects of their own; the pack is
+his kit's own sculpted pack (its drop, pick-up, the dive's stowage and the antenna hang on it), not a library object; the source figure read as standing straight.
 
 ## Historic battle formations (ai/formations.js, sim/formations.js; PLAN3 EM)
 

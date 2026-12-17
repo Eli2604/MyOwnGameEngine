@@ -287,6 +287,8 @@ export const JEWELLERY = { necklace: 'Necklace', chain: 'Chain', earrings: 'Earr
 export const KIT_ITEMS = {
   glasses: { label: 'Glasses', words: /glass|shades|sunglass|goggle|spectacle/i, on: (k) => (k?.gear?.face ?? 'auto') !== 'none' },
   pack: { label: 'Backpack', words: /pack|ruck|bag/i, on: (k) => (k?.pack ?? 'assault') !== 'none' },
+  headset: { label: 'Headset', words: /head ?set|ear ?(cup|defender|muff|phone)|earpiece|comms/i, on: (k) => k?.gear?.headset !== false },
+  scarf: { label: 'Scarf', words: /scarf|shemagh|keffiyeh|neck ?(wrap|cloth)/i, on: (k) => k?.gear?.scarf !== false },
 };
 /** The item a word names ("his glasses", "the backpack"). → key or null. */
 export function kitItemOf(word) {
@@ -310,6 +312,10 @@ export function setKitItem(kit, item, on) {
       if ((k.pack ?? 'assault') !== 'none') gear.packWas = k.pack ?? 'assault';
       k.pack = 'none';
     }
+    k.gear = normalizeGear(gear) ?? undefined;
+  } else if (item === 'headset' || item === 'scarf') {
+    if (on) delete gear[item];
+    else gear[item] = false;
     k.gear = normalizeGear(gear) ?? undefined;
   } else throw new Error(`No item "${item}" (${Object.keys(KIT_ITEMS).join(', ')}).`);
   if (!k.gear) delete k.gear;
@@ -378,6 +384,9 @@ export function normalizeGear(g) {
   if (worn) o.worn = worn;
   const garments = normalizeGarments(g.garments);
   if (garments) o.garments = garments;
+  // (his headset and his scarf taken off: his head and body drawn bare, operator/rig.js setBare)
+  if (g.headset === false) o.headset = false;
+  if (g.scarf === false) o.scarf = false;
   // (the pack he took off: put back on as it was, setKitItem)
   if (g.packWas === 'assault' || g.packWas === 'rucksack') o.packWas = g.packWas;
   const limbs = {};

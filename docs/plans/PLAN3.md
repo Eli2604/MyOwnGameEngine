@@ -10238,6 +10238,22 @@ body as cloth and skinned to his bones. [Features plan](features-plan.md): FEAT-
   pattern-cut clothes of the same slot), his wet and snow carried onto them. By the LOD ladder: near the object's own
   file, far its coarsest level (`kitLadder`'s K.near / K.far). Limp (FEAT-203): skinned to his bones, they fall with
   him.
+- **His own clothes cut where covered** (the user's review of the after-shot: his tan boot toes showed through the
+  pirate's boots): not a stand-off. garmentWear.js `coverOf` measures the fitted garments' height range on his bind
+  pose each wear; operator/shader.js `coverCut` discards there, on his skinned meshes only (`vSk`: a mesh hung on a
+  bone, his pack, rifle and helmet, is in the bone's frame and is not cut): under footwear's top his own boots and
+  feet, within trousers' range his legs' own cloth (not skin), within a top's range his uniform's cloth. Bind-pose
+  height, so it holds walking, crouched and limp; the far rung's lite shader shares the uniforms; cleared when the
+  garment comes off. Close-ups at the feet from the front, side and back and limp, the cut held off (before) and on.
+- **On and off** (ai/agentKit.js `KIT_ITEMS`, `kitItemOf`, `setKitItem`): his glasses (the FEAT-198 library object,
+  `gear.face` 'none'), his backpack (`kit.pack` 'none', the one he had kept in `gear.packWas`), his headset and his
+  scarf (`gear.headset` / `gear.scarf` false). The headset's ear cups and the shemagh are baked in his sculpt, so off
+  they are drawn bare: operator/rig.js `setBare` swaps his head and body meshes for the seaman's bare ones at his
+  sculpt level (`BARE.load`: loadSailorAssets, sculpted once, shared), his far meshes too, his muscle bake and beard
+  made for them; the boom mic goes with the headset. The Rig: Agent › Kit › 🕶 On him, a toggle each; the assistant:
+  `kitItem { name, item, on }` ("take off his glasses", "drop the backpack"; without `on` toggled). The Rig's
+  autosave no longer writes an agent's old kit back over the assistant's edit when two come in a row
+  (rig/agentPanel.js: an edit taken by `reload` is not saved over by the select that follows).
 - **The editor**: 📦 Objects › Pieces › **👕** saves a piece as a garment; the object's panel shows its kind and fit
   (changeable). The Rig: drop it on him (the chooser says 👕 Wear), or Agent › Kit › **👕 Garments of other
   figures** (add, ✕ off). The assistant: `promotePiece { garment: 'auto' | kind }`, `wearGarment { name, object,
@@ -10256,6 +10272,8 @@ body as cloth and skinned to his bones. [Features plan](features-plan.md): FEAT-
   -objects-jacket-garment, -soldier-before, -soldier-after, -soldier-after-upper, -soldier-after-back, -soldier-limp,
   -soldier-reloaded.
 **Left**: the fit's body is the average man's (`bodyDistance`), not the wearer's sculpted shape; a garment is cloth
-skinned to his bones, not simulated close up (LiveCloth is ready for it); his own pattern-cut clothes are hidden by
-slot, not cut where they are covered; a figure from a picture is read as standing straight (a sitting or turned one
+skinned to his bones, not simulated close up (LiveCloth is ready for it); his own clothes are cut by height bands (a
+garment much lower on one side cuts by its whole range); the pack is his kit's sculpted pack, not a library object
+(its drop, pick-up, the dive's stowage and the antenna hang on it); the headset off takes his sculpted stubble with it
+(the bare head is shaven; a looks beard stays); a figure from a picture is read as standing straight (a sitting or turned one
 is not); a rigid garment other than headwear and eyewear (a breastplate) has no point of its own yet.

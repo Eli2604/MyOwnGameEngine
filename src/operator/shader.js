@@ -63,7 +63,7 @@ export function makeOperatorMaterial() {
   U.cov2 = { value: new THREE.Vector4() };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v18';
+  m.customProgramCacheKey = () => 'operator-v20';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -96,7 +96,7 @@ export function makeOperatorLite(U) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
   m.name = 'standIn:operator';
   patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-lite-3';
+  m.customProgramCacheKey = () => 'operator-lite-5';
   m.userData.isStandIn = true;
   return m;
 }
@@ -164,13 +164,16 @@ const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
 // (his vertices: the id, the uv, the occlusion, the garments' thickness and the jiggle; his program's and his stand-in's)
 function operatorVertex(sh) {
   sh.vertexShader=sh.vertexShader
-   .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL)
+   .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;'+GARMENT_VERT+JIGGLE_VERT);
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;\n#ifdef USE_SKINNING\nvSk=1.;\n#else\nvSk=0.;\n#endif\n'+GARMENT_VERT+JIGGLE_VERT);
 }
-/** (his own clothes cut where a worn garment covers them: uCov, uCov2 above; vObj his bind pose, vId the part) */
-const COVER_FRAG = `uniform vec4 uCov,uCov2;
-void coverCut(){int cid=int(vId+.5);
+/**
+ * (his own clothes cut where a worn garment covers them: uCov, uCov2 above; vObj his bind pose, vId the part; his
+ * skinned meshes only (vSk): what hangs on a bone (his pack, rifle, helmet) is in that bone's frame, not cut)
+ */
+const COVER_FRAG = `uniform vec4 uCov,uCov2;varying float vSk;
+void coverCut(){if(vSk<.5)return;int cid=int(vId+.5);
  if(uCov.x>0.&&vObj.y<uCov.x)discard;
  if(uCov.z>0.&&vObj.y>uCov.y&&vObj.y<uCov.z&&abs(vObj.x)<.3&&cid!=1&&cid!=20)discard;
  if(uCov2.y>0.&&vObj.y>uCov2.x&&vObj.y<uCov2.y&&(cid==0||cid==17||cid==18))discard;

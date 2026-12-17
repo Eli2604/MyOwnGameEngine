@@ -18,7 +18,7 @@ import { piecesOf } from '../src/objects/pieces.js';
 import { toGeometry } from '../src/objects/design.js';
 import { normalizeEntry, registerEntries, unregisterEntry, getEntry } from '../src/models/modelLibrary.js';
 import { setWornLoader } from '../src/operator/wornObjects.js';
-import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI } from '../src/operator/rig.js';
+import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, BARE } from '../src/operator/rig.js';
 import { kitLadder } from '../src/operator/kitGear.js';
 import { GARMENT_STATS, clearGarmentFits } from '../src/operator/garmentWear.js';
 import { applyClothCuts } from '../src/operator/clothFigure.js';
@@ -421,4 +421,43 @@ test('his glasses and his pack on and off: a toggle each in kit.gear, the assist
   fig.setLoadout(fullKit(undefined, setKitItem(setKitItem(T.lib[0].kit, 'pack', true), 'glasses', true)));
   kitLadder(fig);
   assert.equal(fig.parts.pack.visible, true);
+  // his headset and his scarf: baked in his sculpt, off by his head and body drawn bare (the seaman's set)
+  assert.equal(kitItemOf('his headset'), 'headset');
+  assert.equal(kitItemOf('the shemagh'), 'scarf');
+  let h = setKitItem(setKitItem({}, 'headset', false), 'scarf', false);
+  assert.deepEqual(normalizeGear(h.gear), { headset: false, scarf: false });
+  assert.ok(!KIT_ITEMS.headset.on(h) && !KIT_ITEMS.scarf.on(h));
+  r = await studioPlans.kitItem.call(api, { name: 'Soldier', item: 'headset', on: false }, T);
+  assert.match(r.summary, /takes off his headset/);
+  assert.equal(T.lib[0].kit.gear.headset, false);
+  const bare = [0, 1, 2, 3].map(() => new THREE.BufferGeometry());
+  const was = BARE.load;
+  BARE.load = async () => ({ person: bare });
+  try {
+    const A0 = fig.A;
+    A0.lod = 'game';
+    const own = fig.lod.filter(([, k]) => k === 'person').map(([m]) => m.geometry);
+    fig.setLoadout(fullKit(undefined, { ...T.lib[0].kit, gear: { ...T.lib[0].kit.gear, scarf: false } }));
+    await new Promise((res) => setTimeout(res, 10));
+    const now = () => fig.lod.filter(([, k]) => k === 'person').map(([m]) => m.geometry);
+    assert.equal(now()[0], bare[0], 'his body bare (no shemagh)');
+    assert.equal(now()[2], bare[2], 'his head bare (no ear cups)');
+    assert.equal(now()[1], own[1], 'his legs his own');
+    assert.equal(fig.parts.mic?.visible ?? false, false, 'no boom mic without the headset');
+    fig.setLoadout(fullKit(undefined, { primary: 'none' }));
+    await new Promise((res) => setTimeout(res, 10));
+    assert.deepEqual(now(), own, 'his own again');
+    assert.equal(fig.A, A0);
+    delete A0.lod;
+  } finally {
+    BARE.load = was;
+  }
+  void h;
+});
+
+test('his own clothes cut where a garment covers them: his skinned meshes only, not what hangs on a bone (his pack, rifle, helmet)', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/operator/shader.js', import.meta.url), 'utf8');
+  assert.match(src, /#ifdef USE_SKINNING\\nvSk=1\.;/, 'the skinned flag from the vertex shader');
+  assert.match(src, /void coverCut\(\)\{if\(vSk<\.5\)return;/, 'a mesh on a bone (its own frame) not cut');
 });

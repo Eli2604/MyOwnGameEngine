@@ -265,7 +265,7 @@ item and into a group.
   capsule). The same for the vehicles' and boats' cores where their shapes are code (physics/carCore.js,
   heliCore.js, boatCore.js): their bodies from the object's pieces and rig file (with FEAT-200).
 
-- **FEAT-204** · in progress (HD: a piece saved as a tagged garment in Objects, the soldier wearing the pirate's hat, jacket, breeches and boots: rigid at the head, cloth fitted and skinned to his bones, what they replace hidden, his weather, stains, LOD and ragdoll, the Rig and the assistant; left: the fit to his sculpted shape, the cloth simulated close up, his own clothes cut where covered) · P0 · L — **A piece taken off one figure and worn by another**. An object split into pieces
+- **FEAT-204** · in progress (HD: a piece saved as a tagged garment in Objects, the soldier wearing the pirate's hat, jacket, breeches and boots: rigid at the head, cloth fitted and skinned to his bones, what they replace hidden, his weather, stains, LOD and ragdoll, the Rig and the assistant; his own boots, legs and uniform cut where covered; his glasses, pack, headset and scarf on and off (Rig toggles, the assistant's kitItem; the headset and scarf by his head and body drawn bare); left: the fit to his sculpted shape, the cloth simulated close up, the pack as a library object) · P0 · L — **A piece taken off one figure and worn by another**. An object split into pieces
   (FEAT-181), such as the pirate made from a picture, has his hat, jacket, trousers and boots as pieces. A piece can
   already be saved as its own object (objects/library.js promotePiece), and FEAT-198 lets a figure wear any object
   at an attach point, but rigid on one bone: a jacket taken from the pirate would not fit the soldier, bend with his
