@@ -18,7 +18,7 @@ import { loadObjectFiles } from '../src/render/objectFiles.js';
 import { fileModel } from '../src/render/fileModels.js';
 import { pngSize } from '../src/objects/materialLayers.js';
 import { DOOR, HELI } from '../src/ai/helicopter.js';
-import { shapeGeometry } from '../src/render/carShape.js';
+import { shapedGeometry, SHAPED_OBJECTS } from '../src/render/carShape.js';
 import { carShapeOf } from '../src/sim/carShape.js';
 import { simSource } from '../src/sim/rng.js';
 
@@ -246,10 +246,11 @@ test('the helicopter is its file’s pieces: a lofted fuselage open at its doors
   m.dispose();
 });
 
-test('the van’s cab is open behind its glass: no paint across it between its sill and its roof, the dash, the wheel and the seats in it', () => {
+test('the van’s cab is open behind its glass: no paint across it between its sill and its roof, the dash, the wheel and the seats in it', async () => {
+  await loadObjectFiles(SHAPED_OBJECTS);
   const S = carShapeOf({ spec: { L: 5.4, W: 2.0, H: 2.3 } });
   assert.equal(S.family, 'van');
-  const G = shapeGeometry(S, 1);
+  const G = shapedGeometry(S, 1);
   const p = G.paint.attributes.position.array;
   const sill = S.belt + 0.1;
   let across = 0;

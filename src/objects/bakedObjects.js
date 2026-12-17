@@ -319,19 +319,6 @@ async function train() {
   return bakeObject(T.group, [['Doors', doors], ['Car', car.group]], { physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 }, hp: 1500, like: 'train', zones: 3 });
 }
 
-async function shapedCar(spec, color) {
-  const { buildShapedCar } = await import('../render/carShape.js');
-  const C = buildShapedCar({ spec, params: { bodyColor: color } });
-  const parts = [['Glass', C.glass], ...C.wheels.map((w, k) => [`Wheel ${['FL', 'FR', 'RL', 'RR'][k] ?? k}`, w.steer]), ['Body', C.body]];
-  return bakeObject(C.group, parts, {
-    skip: [C.lamps],
-    material: { Glass: 'glass', Body: 'steel', ...Object.fromEntries(C.wheels.map((w, k) => [`Wheel ${['FL', 'FR', 'RL', 'RR'][k] ?? k}`, 'rubber'])) },
-    like: 'car',
-    pivots: C.wheels.map((w, k) => ({ name: `wheel${['FL', 'FR', 'RL', 'RR'][k] ?? k}`, label: `Wheel ${['FL', 'FR', 'RL', 'RR'][k] ?? k}`, role: 'wheel', of: w.spin, axis: [0, 0, 1], min: -4, max: 4, parts: [`Wheel ${['FL', 'FR', 'RL', 'RR'][k] ?? k}`] })),
-    hp: 420,
-  });
-}
-
 async function rowBoatDetailed() {
   const { buildRowBoatMesh } = await import('../render/rowBoatMesh.js');
   const R = buildRowBoatMesh();
@@ -569,10 +556,6 @@ export const BAKED_RECIPES = [
     build: () => primate('monkey', k),
   })),
   { id: 'example-train-car', name: 'Train car', tags: ['train', 'rail', 'vehicle'], category: V, kind: 'vehicle', kg: 45000, notes: 'A car of the train (render/railTrain.js buildTrain) baked as an object (its doors shut, as it stands at a platform).', build: train },
-  { id: 'example-sedan', name: 'Sedan (shaped)', tags: ['car', 'sedan', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 1300, notes: 'The shaped sedan the city drives (render/carShape.js buildShapedCar) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 4.4, W: 1.8, H: 1.45 }, '#2f5fa8') },
-  { id: 'example-suv', name: 'SUV (shaped)', tags: ['car', 'suv', 'jeep', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2100, notes: 'The shaped SUV (render/carShape.js buildShapedCar, family suv) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 4.7, W: 1.9, H: 1.75 }, '#4a5a3a') },
-  { id: 'example-van', name: 'Van (shaped)', tags: ['car', 'van', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2600, notes: 'The shaped van (render/carShape.js buildShapedCar, family van) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 5.2, W: 2.0, H: 2.1 }, '#d8d8d2') },
-  { id: 'example-truck', name: 'Truck (shaped)', tags: ['truck', 'lorry', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 9000, notes: 'The shaped truck (render/carShape.js buildShapedCar, family truck) baked as an object: body, glass and wheels on pivots.', build: () => shapedCar({ L: 7.5, W: 2.4, H: 3.0 }, '#a8322a') },
   { id: 'example-rowboat-detailed', name: 'Rowing boat (detailed)', tags: ['boat', 'rowboat', 'vehicle'], category: V, kind: 'vehicle', kg: 180, notes: 'The rowing boat the world floats (render/rowBoatMesh.js buildRowBoatMesh) baked as an object: hull, thwarts and oars.', build: rowBoatDetailed },
   { id: 'example-dock-launch', name: 'Shipyard launch', tags: ['boat', 'launch', 'docks', 'vehicle'], category: V, kind: 'vehicle', kg: 400, notes: 'The shipyard’s boat (render/docks.js buildDockPiece launch): thwarts and oars.', build: () => dockPiece('launch', {}, { physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 } }) },
   { id: 'example-dock-sheers', name: 'Sheer legs', tags: ['sheers', 'crane', 'docks', 'prop'], category: B, kind: 'thing', kg: 600, notes: 'The shipyard’s sheer legs (render/docks.js buildDockPiece sheers): two spars lashed at the head, a tackle hanging from it.', build: () => dockPiece('sheers', { h: 9 }) },

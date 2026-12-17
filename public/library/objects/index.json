@@ -2330,7 +2330,7 @@
    "id": "example-sedan",
    "name": "Sedan (shaped)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.582Z",
+   "savedAt": "2026-12-17T14:19:10.555Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2751,7 +2751,7 @@
    "id": "example-suv",
    "name": "SUV (shaped)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.593Z",
+   "savedAt": "2026-12-17T14:19:10.587Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2995,7 +2995,7 @@
    "id": "example-truck",
    "name": "Truck (shaped)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.610Z",
+   "savedAt": "2026-12-17T14:19:10.611Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3017,7 +3017,7 @@
    "id": "example-van",
    "name": "Van (shaped)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.602Z",
+   "savedAt": "2026-12-17T14:19:10.599Z",
    "files": [
     "object.glb",
     "lod1.glb",

@@ -1215,42 +1215,6 @@
    "bytes": 17644
   },
   {
-   "id": "sedan-shaped",
-   "title": "Sedan (shaped)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/sedan-shaped.svg",
-   "file": "objects/sedan-shaped.object.json",
-   "summary": "The shaped sedan the city drives (render/carShape.js buildShapedCar) baked as an object: body, glass and four wheels on pivots.",
-   "bytes": 45913
-  },
-  {
-   "id": "suv-shaped",
-   "title": "SUV (shaped)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/suv-shaped.svg",
-   "file": "objects/suv-shaped.object.json",
-   "summary": "The shaped SUV (render/carShape.js buildShapedCar, family suv) baked as an object: body, glass and four wheels on pivots.",
-   "bytes": 37268
-  },
-  {
-   "id": "van-shaped",
-   "title": "Van (shaped)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/van-shaped.svg",
-   "file": "objects/van-shaped.object.json",
-   "summary": "The shaped van (render/carShape.js buildShapedCar, family van) baked as an object: body, glass and four wheels on pivots.",
-   "bytes": 37585
-  },
-  {
-   "id": "truck-shaped",
-   "title": "Truck (shaped)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/truck-shaped.svg",
-   "file": "objects/truck-shaped.object.json",
-   "summary": "The shaped truck (render/carShape.js buildShapedCar, family truck) baked as an object: body, glass and wheels on pivots.",
-   "bytes": 36827
-  },
-  {
    "id": "rowing-boat-detailed",
    "title": "Rowing boat (detailed)",
    "category": "From the code: vehicles",
@@ -2203,6 +2167,42 @@
    "file": "objects/suv-luxury.object.json",
    "summary": "The luxury SUV the world drives (models/suv.js: per-wheel dynamics, its parts dented, sprung open and torn off), its file its source (FEAT-200): drawn by rig/suvMesh.js and moved by its rig file…",
    "bytes": 73972
+  },
+  {
+   "id": "sedan-shaped",
+   "title": "Sedan (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/sedan-shaped.svg",
+   "file": "objects/sedan-shaped.object.json",
+   "summary": "The shaped sedan the world drives (a plain car of its size: sim/carShape.js familyOf), its file its source (FEAT-200): drawn by render/carShape.js buildShapedCar, fitted to each car's size along…",
+   "bytes": 54360
+  },
+  {
+   "id": "suv-shaped",
+   "title": "SUV (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/suv-shaped.svg",
+   "file": "objects/suv-shaped.object.json",
+   "summary": "The shaped SUV the world drives (a plain car of its size: sim/carShape.js familyOf), its file its source (FEAT-200): drawn by render/carShape.js buildShapedCar, fitted to each car's size along its…",
+   "bytes": 46165
+  },
+  {
+   "id": "van-shaped",
+   "title": "Van (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/van-shaped.svg",
+   "file": "objects/van-shaped.object.json",
+   "summary": "The shaped van the world drives (a plain car of its size: sim/carShape.js familyOf), its file its source (FEAT-200): drawn by render/carShape.js buildShapedCar, fitted to each car's size along its…",
+   "bytes": 47370
+  },
+  {
+   "id": "truck-shaped",
+   "title": "Truck (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/truck-shaped.svg",
+   "file": "objects/truck-shaped.object.json",
+   "summary": "The shaped truck the world drives (a plain car of its size: sim/carShape.js familyOf), its file its source (FEAT-200): drawn by render/carShape.js buildShapedCar, fitted to each car's size along…",
+   "bytes": 48564
   },
   {
    "id": "train-station",

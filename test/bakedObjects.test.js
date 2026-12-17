@@ -15,17 +15,16 @@ test('the baked recipes are code object examples, with ids of their own', () => 
   }
 });
 
-test('a shaped car: its body, glass and four wheels as pieces, the wheels on pivots, on its base', async () => {
-  const B = await recipe('example-sedan').build();
-  const names = B.pieces.map((p) => p.name);
-  for (const n of ['Body', 'Glass', 'Wheel FL', 'Wheel RR']) assert.ok(names.includes(n), n);
-  assert.equal(B.rig.kind, 'pivots');
-  assert.equal(B.rig.pivots.length, 4);
-  for (const P of B.rig.pivots) assert.ok(Math.abs(P.at[1] - 0.33) < 0.05, `${P.name} at its axle: ${P.at}`);
-  let lo = Infinity;
-  for (let i = 1; i < B.mesh.pos.length; i += 3) lo = Math.min(lo, B.mesh.pos[i]);
-  assert.ok(Math.abs(lo) < 1e-4, 'its lowest point on the ground');
-  assert.ok(B.hitZones.length > 0 && B.hitZones.every((z) => B.pieces.some((p) => p.name === z.linkedPart)));
+test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps and four wheels as pieces, each wheel a spin in a steer, on the ground', async () => {
+  const E = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/example-sedan/entry.json', import.meta.url), 'utf8'));
+  const names = E.pieces.map((p) => p.name);
+  for (const n of ['Body', 'Glass', 'Trim', 'Head lamps', 'Tail lamps', 'Wheel FL', 'Wheel RR']) assert.ok(names.includes(n), n);
+  assert.equal(E.rig.kind, 'pivots');
+  assert.equal(E.rig.pivots.length, 8);
+  for (const P of E.rig.pivots) assert.ok(Math.abs(P.at[1] - 0.33) < 0.05, `${P.name} at its axle: ${P.at}`);
+  assert.ok(E.rig.pivots.filter((P) => P.role === 'wheel').every((P) => P.parent === P.name.replace('wheel', 'steer')));
+  assert.ok(Math.abs(E.shape.min[1]) < 1e-4, 'its lowest point on the ground');
+  assert.ok(E.hitZones.length > 0 && E.hitZones.every((z) => E.pieces.some((p) => p.name === z.linkedPart)));
 });
 
 test('a village prop from its Parts and a creature from its figure', async () => {
