@@ -545,5 +545,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.185Z"
+ "savedAt": "2026-12-17T07:09:53.185Z",
+ "notes": "A wooden drawbridge deck on chains with pulleys and a winch. Its rig (rig/doors.js drawbridge): the winch turns, the chains and pulleys move, the deck lowers; pieces Deck, Chain L, Chain R, Pulley, Winch."
 }

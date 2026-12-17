@@ -941,5 +941,6 @@
    },
    "tags": []
   }
- ]
+ ],
+ "notes": "The terminal’s ship-to-shore gantry crane (models/port.js stsCrane, as render/terminal.js draws it): portal, its boom raised on a pivot at the seaward legs, the trolley and spreader as pieces."
 }

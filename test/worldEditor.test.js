@@ -17,6 +17,7 @@ import {
   addRigEvent, updateRigEvent, removeRigEvent, dueRigEvents, rigDoorExample, rigVehicleExample, rigHorseExample, rigEventPresets, loadRigEvents, saveRigEvents,
 } from '../src/rig/rigEvents.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
+import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { CODE_OBJECT_EXAMPLES } from '../src/objects/codeObjects.js';
 import { mountRigEventsPanel } from '../src/rig/rigEventsPanel.js';
 import { installFakeDom } from './fakeDom.js';
@@ -286,8 +287,8 @@ test('example objects: the door, the rifle (gear) and the tunic (garment) save w
   const S = new ModelStore();
   const save = async (id, tags) => {
     const X = OBJECT_EXAMPLES.find((e) => e.id === id);
-    const m = X.mesh();
-    const E = await saveDesign(S, m, { name: X.name, tags: X.tags });
+    // (the door's file is its source, FEAT-200; the kit's still made by its code)
+    const { mesh: m, entry: E } = X ? { mesh: X.mesh(), entry: await saveDesign(S, X.mesh(), { name: X.name, tags: X.tags }) } : await readObjectFile(id);
     assert.ok(tags.every((t) => E.tags.includes(t)), `${id}: tags ${E.tags}`);
     assert.ok(E.pieces?.length >= 2, `${id}: pieces ${E.pieces?.length}`);
     return { E, m };

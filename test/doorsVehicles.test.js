@@ -11,6 +11,7 @@ import {
 } from '../src/rig/vehicleInteractions.js';
 import { normalizeRigDef, dueRigEvents, rigVehicleExample, rigEventPresets } from '../src/rig/rigEvents.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
+import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { saveDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { mountRigEventsPanel } from '../src/rig/rigEventsPanel.js';
@@ -35,9 +36,7 @@ test('five rigged door presets: animations, events and the example objects of pi
     assert.ok(dueRigEvents(D, { keys: ['E'] }).length >= 1, `${id}: E does something`);
     assert.ok(doorHelp(id).actions.length >= 3, id);
     // the object exists, is saved with its pieces and their names match the door preset
-    const X = OBJECT_EXAMPLES.find((e) => e.id === P.object);
-    assert.ok(X, P.object);
-    const E = await saveDesign(S, X.mesh(), { name: X.name, tags: X.tags });
+    const { entry: E } = await readObjectFile(P.object);
     assert.deepEqual(E.pieces.map((p) => p.name).sort(), [...P.pieces].sort(), id);
   }
   assert.equal(Object.keys(doorEventPresets()).length, 5);

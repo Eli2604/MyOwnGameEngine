@@ -10,6 +10,7 @@ import {
   rigHealthCrateExample, rigPowerUpExample, rigEventPresets, dueRigEvents, loadRigEvents,
 } from '../src/rig/rigEvents.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
+import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { saveDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { mountRigEventsPanel } from '../src/rig/rigEventsPanel.js';
@@ -77,9 +78,7 @@ test('health crate and power upgrade presets: E or walking in plays the pickup, 
 test('the health crate and power cell are objects of pieces, tagged pickup', async () => {
   const S = new ModelStore();
   for (const [id, tags, pieces] of [['example-health-crate', ['health', 'pickup'], ['Crate', 'Cross']], ['example-power-cell', ['power', 'pickup'], ['Cap', 'Cell']]]) {
-    const X = OBJECT_EXAMPLES.find((e) => e.id === id);
-    assert.ok(X, id);
-    const E = await saveDesign(S, X.mesh(), { name: X.name, tags: X.tags });
+    const { entry: E } = await readObjectFile(id);
     assert.ok(tags.every((t) => E.tags.includes(t)), `${id}: ${E.tags}`);
     assert.deepEqual(E.pieces.map((p) => p.name).sort(), pieces);
   }

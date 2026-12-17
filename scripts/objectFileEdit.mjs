@@ -16,9 +16,10 @@ import { LIBRARY_DIR, writeObject } from './devObjects.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export async function editObjectFile(id, edit, { root = ROOT } = {}) {
+/** An object's files read into a ModelStore in memory, its design loaded: → { store, mesh, entry }. */
+export async function readObjectFile(id, { root = ROOT } = {}) {
   const { ModelStore } = await import('../src/editor/modelStore.js');
-  const { loadDesign, saveDesign, saveLod } = await import('../src/objects/library.js');
+  const { loadDesign } = await import('../src/objects/library.js');
   const dir = join(root, ...LIBRARY_DIR, id);
   const entry = JSON.parse(await readFile(join(dir, 'entry.json'), 'utf8'));
   const store = new ModelStore();
@@ -26,6 +27,12 @@ export async function editObjectFile(id, edit, { root = ROOT } = {}) {
   await store.putFiles(id, await Promise.all(entry.files.map(async (f) => ({ name: f.name, data: new Uint8Array(await readFile(join(dir, f.name))) }))));
   const L = await loadDesign(store, id);
   if (!L) throw new Error(`${id}: its mesh does not read`);
+  return { store, mesh: L.mesh, entry: L.entry };
+}
+
+export async function editObjectFile(id, edit, { root = ROOT } = {}) {
+  const { saveDesign, saveLod } = await import('../src/objects/library.js');
+  const { store, ...L } = await readObjectFile(id, { root });
   const out = (await edit(L.mesh, L.entry)) ?? {};
   const E1 = await saveDesign(store, out.mesh ?? L.mesh, { entry: out.entry ?? L.entry });
   const E2 = E1.lod?.levels?.length ? await saveLod(store, id, { remake: true }) : E1;

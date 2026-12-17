@@ -367,10 +367,12 @@
   {
    "id": "example-castle-gate",
    "name": "Castle gate",
-   "rev": 1,
-   "savedAt": "2026-12-16T10:47:00.789Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:19:42.647Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {
@@ -664,10 +666,12 @@
   {
    "id": "example-door",
    "name": "Door",
-   "rev": 1,
-   "savedAt": "2026-12-16T10:47:00.376Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:19:42.406Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {
@@ -1437,10 +1441,12 @@
   {
    "id": "example-glass-door",
    "name": "Modern glass door",
-   "rev": 1,
-   "savedAt": "2026-12-16T10:47:00.804Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:19:42.758Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {
@@ -2206,10 +2212,12 @@
   {
    "id": "example-street-lamp",
    "name": "Street lamp",
-   "rev": 1,
-   "savedAt": "2026-12-16T10:47:00.780Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:18:22.868Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {

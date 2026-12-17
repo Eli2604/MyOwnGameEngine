@@ -545,5 +545,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.188Z"
+ "savedAt": "2026-12-17T07:09:53.188Z",
+ "notes": "A lowering iron fence on chains, with a winch and pulley. Its rig (rig/doors.js portcullis): the winch turns, the chains move, the fence rises and falls; pieces Fence, Chain L, Chain R, Winch, Pulley."
 }
