@@ -2412,7 +2412,7 @@ before.
 **The files are the source** (FEAT-200, PLAN3 GZ): an object no code makes any more is its folder (public/library/objects/<id>/), edited in the Objects module and saved to the project; the world reads it with render/fileModels.js (`fileModel(id)`: its entry, its .glb and levels read without three.js' loader, so node reads them too; `pieceGeometry(model, pieces, { level, at, only, except })`: its pieces' triangles in their colours per vertex, about a joint, a region a level dropped taken from the level before; `cachedPieceGeometry` shared by every drawing). `node scripts/codeObjects.mjs --check` checks such an object as a file (objects/fileCheck.js: its entry reads, its files are there, its main file a mesh, its pieces' regions and its rig's parts real, each level's file a mesh, in the index) instead of comparing it with code; `node scripts/codeObjects.mjs` leaves it as it is. So far: the STS crane, the straddle carrier, the wind turbine and the radio mast.
 
 **The library in folders** (PLAN3 HC): `public/library/objects/<category>/[<subcategory>/]<name>/`, each object's id
-its path there (`vehicles/road/suv`, `kit/headgear/hat`, `nature/trees/oak`, `creatures/animals/dog-husky`), two deep
+its path there (`vehicles/road/suv`, `kit/headgear/hat`, `nature/trees/oak`, `creatures/animals/dog-shepherd`), two deep
 at most: vehicles (road, military, air, rail, two-wheel, siege), ships (ships, boats, parts), creatures (animals,
 birds, sea, insects, fantasy, humans), buildings (and parts: doors, gates, walls), furniture, props (lights, signs,
 containers, village, city, range, pickups), machines (harbour, energy, comms), nature (trees, plants, rocks), kit

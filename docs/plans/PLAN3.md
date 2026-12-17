@@ -10457,13 +10457,16 @@ The user's rule for every conversion: no geometry stored once per variant or pos
 - **The dogs** (render/dogs.js `buildDog`): one figure (creatures/animals/dog-shepherd/figure.glb, 95.5 KB), a variant a breed: the
   shepherd, the Malinois, the husky (its tail curled: the carriage, not the shape) and the grey wolf are one shape, the
   Labrador's drop ear its one part of its own (21 geometries for all five). Drawn at its withers × its size; its coat
-  and fur its breed's look (models/dog.js BREEDS). creatures/animals/dog-husky, -malinois and -wolf deleted from the library (each
+  and fur its breed's look (models/dog.js BREEDS). The husky's, Malinois's and wolf's objects deleted from the library (each
   the shepherd's mesh at another scale, 3 969 vertices each); creatures/animals/dog-shepherd and -labrador kept (their shapes).
 - **The cats and the small furred ones** (render/animals.js `buildParted`, `PARTS_FIGURES`): creatures/animals/cat/figure.glb
   every cat's (the house cat; the tiger and the leopard one shape, their coats and sizes their own; the lion his mane:
   31 geometries, 134.5 KB), creatures/animals/squirrel (a red one's ear tufts its variant), -rabbit, -mouse; a variant a species
   and coat where the coat changes the shape or its plain parts' colours (a house cat's eyes), and one for a coat it has
-  not. creatures/animals/leopard deleted (the tiger's shape at 0.65 of its size).
+  not. The leopard's object deleted (the tiger's shape at 0.65 of its size). Their old ids (the husky's, the Malinois's, the wolf's and
+  the leopard's, flat and HC) name the figure and its variant now (layout.json: `creatures/animals/dog-shepherd#husky`,
+  `creatures/animals/cat#leopard`; objects/libraryIds.js `objectVariant`): an old save's placed husky opens as a husky
+  (render/importedModels.js: the object of a variant built from its figure, objects/creatures.js creatureMesh).
 - **Checked against the code it replaces**, before it was deleted: every breed at three sizes in five acts, every cat,
   squirrel, rabbit and mouse in each coat (and a coat it has not) at three sizes in nine acts: every part's every
   vertex where the old code put it within 6e-8 m, its material's colour, fur length, part, scale, density and pattern
@@ -10478,14 +10481,18 @@ The user's rule for every conversion: no geometry stored once per variant or pos
   buzzard and eagle's stand-ins) and bakedObjects.js `creature` deleted: those objects are files now. Checked as the
   others: every bird in each coat, male and female, at three sizes in eleven acts, every vertex within 6e-8 m.
   Sizes: the thirteen folders 1 338 KB → 1 914 KB (thirteen figures, 22 to 65 KB, added; no copy to delete).
+- **The phoenix** (render/phoenix.js `build`, `PHOENIX_FIGURE`): creatures/fantasy/phoenix/figure.glb (67.8 KB, 27
+  geometries): its body, beak, eyes and legs, its 70 feathers of fire (a feather's shape once a length and width,
+  each feather its place, turn and seed: the flicker's phase, made by a seeded generator in place of Math.random, the
+  file the same each time it is made), the heap of ash a variant. Its light, glow and flames the renderer's.
+  codeObjects.js `phoenix` deleted (its object a file). The same as the old build within 5e-10 m in four acts.
 - **The parts' sim materials**: a creature's eyes glass (not skin), teeth bone; fur and hide skin (the sim has no fur);
   a bird's feathered parts cotton (they burn as down does), its bare legs skin, its beak, eyes and toes bone.
 
 **Left** (the creatures still built in code, each needing its own file form): the apes and
 monkeys (sculpted at the quality tier's grid in a worker: files a tier and a level each, MBs); the giant spider (its
-parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame) and the
-phoenix (models/phoenixPerch.js). Their library objects are still made from their code (bakedObjects.js
-`giantSpider`, `primate`; codeObjects.js `dragon`, `phoenix`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (bakedObjects.js
+`giantSpider`, `primate`; codeObjects.js `dragon`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 
 **Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no
