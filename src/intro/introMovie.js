@@ -31,14 +31,15 @@ import { MODELS } from '../models/index.js';
 import { evalCamera, smoothTowards } from '../cinema/rig.js';
 import { ease } from '../cinema/keyframes.js';
 import { carryFrigate, getUnderWay } from '../ship/frigateWorld.js';
-import { makeHullBody } from '../ship/hullDynamics.js';
-import { Pilot } from '../ship/frigatePilot.js';
 import { SHIP_SPOTS } from '../ship/shipyard.js';
-import { cut, endBoarding } from '../ship/tactics.js';
-import { damageOf, rigStruck, repair } from '../ship/shipDamage.js';
-import { spawnKraken } from '../sim/kraken.js';
-import { elevate } from '../ship/guns.js';
-import { layFor, sideOf } from '../ship/battle.js';
+import { cut } from '../ship/tactics.js';
+// (the vessels' and the kraken's helpers and actions: the film script's generic ones now, PLAN3 HE)
+import { placeShip, headingOfCourse, sailOn, standDown, batter, dismast, refit, wrecked, clearKrakens as clearKrakensIn, raiseKraken as raiseKrakenIn, broadside } from '../cinema/vesselActions.js';
+export { placeShip, headingOfCourse, sailOn, standDown, batter, dismast, refit, wrecked, broadside };
+/** The film's krakens gone from the open sea (a jump back: the one it raises next is the only one). */
+export const clearKrakens = (I) => clearKrakensIn(I, I.stage.sim(SEA_PLACE).world);
+/** The film's kraken, risen in the open sea near a ship (its far side from `from`), after it. */
+export const raiseKraken = (I, prey, from, o = {}) => raiseKrakenIn(I, prey, from, { ...o, world: I.stage.sim(SEA_PLACE).world });
 import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
 import { stepBeat } from '../cinema/filmScript.js';
 import { lookOf } from '../cinema/filmLook.js';
@@ -83,21 +84,7 @@ export function groundY(w, x, z, fallback = 0) {
 }
 const FIRST = { through: 'none', liquid: true, sea: false, ice: false, bodies: false };
 
-/** A ship put at (x, z) heading `heading` (rad, as her yaw) at `speed` m/s ahead, upright, held by nothing. */
-export function placeShip(F, x, z, heading, speed = 0) {
-  const s = F.ship;
-  const b = makeHullBody(s.H, { x, z, level: F.level ?? s.level, yaw: heading });
-  Object.assign(s.body, { X: b.X, Y: b.Y, Z: b.Z, yaw: b.yaw, roll: 0, pitch: 0, R: b.R, wr: 0, wy: 0, wp: 0, vy: 0 });
-  s.body.vx = Math.cos(heading) * speed;
-  s.body.vz = -Math.sin(heading) * speed;
-  s.hold = null;
-  s.tow = null;
-  for (const a of Object.values(s.anchors)) if (a.state === 'stowed' && a.p) a.p = s.toWorld(a.def?.cathead ?? [20, 6, 0]);
-  return F;
-}
 
-/** A heading (rad) from a course in degrees as the wind's (0: +x, 90: +z). */
-export const headingOfCourse = (deg) => -deg * DEG;
 /** The figure's yaw (atan2 of its forward x, z) of a ship's heading. */
 const figYaw = (heading) => Math.atan2(Math.cos(heading), -Math.sin(heading));
 
@@ -558,113 +545,4 @@ export class IntroDirector {
 
 // ------------------------------------------------------------------ the beats' helpers (introScript.js)
 
-/** Our ship's sailing master: a Pilot of hers steering for marks (place frame), all plain sail drawing. */
-export function sailOn(F, marks, { set = true } = {}) {
-  const P = new Pilot(F.ship, { route: marks.map((m) => m.slice()), anchorAt: null, crew: F.crew, phase: 'sail' });
-  F.voyage = P;
-  F.demo = null;
-  if (set) {
-    F.ship.setAll(1);
-    F.ship.trim(1);
-  }
-  return P;
-}
-/** Every fight of hers over: no enemy, her guns' crews stood down. */
-export function standDown(sim, F) {
-  for (const B of [...(sim.world.boardings ?? [])]) if (B.att === F || B.def === F) ((B.state = 'repelled'), endBoarding(sim, B));
-  if (F.lashedTo) cut(sim.world, F, F.lashedTo), (F.lashedTo.lashedTo = null), (F.lashedTo = null);
-  F.battle = null;
-  F.fleeing = null;
-  F.crew?.order('secure');
-}
-/** Her damage as a long fight and a night's gale leave it (if it is not already worse): her hull, the mizzen gone, sails torn, water in her. */
-export function batter(sim, F, { hull = 0.42, water = 140, mast = 'mizzen', masts = [mast] } = {}) {
-  const D = damageOf(F);
-  D.hull = Math.min(D.hull, hull);
-  D.water = Math.max(D.water, water);
-  dismast(sim, F, masts);
-  for (const q of Object.values(F.ship.sails)) if (!q.lost) q.torn = Math.max(q.torn ?? 0, 0.35);
-  return D;
-}
-/** Her masts over the side (src/ship/shipDamage.js rigStruck: three strikes each; drawn as stumps, render/frigate.js setMastLost). */
-export function dismast(sim, F, masts) {
-  for (const id of masts) {
-    const x = { fore: 15.5, main: 1, mizzen: -14 }[id];
-    for (let k = 0; k < 3 && !F.ship.mastLost?.[id]; k++) rigStruck(sim, F, [x, 20, -6], [x, 20, 6]);
-  }
-}
-/**
- * A ship made whole again (a beat jumped back to, after the film has wrecked or sunk her): afloat,
- * off the rocks, her hull, masts, sails and lines as new, the water out of her, no one holding her.
- * As berthAtOnce does for the dock: a jump finds the world as the beat wants it, not as it was left.
- */
-export function refit(sim, F) {
-  standDown(sim, F);
-  const s = F.ship;
-  const D = damageOf(F);
-  repair(F, 'masts', true);
-  repair(F, 'sails', 1);
-  repair(F, 'lines', 1e3);
-  Object.assign(D, { hull: 1, rig: 1, water: 0, leaks: [], marks: [], hits: 0, rigHits: 0, inflow: 0, sunk: false, sinkT: 0, down: 0 });
-  for (const id of Object.keys(D.masts)) D.masts[id] = 0;
-  repair(F, 'water', 0);
-  s.loads = [];
-  F.wreck = null;
-  F.aground = null;
-  F.lean = null;
-  F.struck = false;
-  F.prize = null;
-  F.seizedBy = null;
-  F.fleeing = null;
-  s.hold = null;
-  return F;
-}
-/** Whether the film has left her past what a beat before it wants: on the rocks, sunk, held, or (masts) a mast by the board. */
-export function wrecked(F, masts = true) {
-  const D = F.damage;
-  return !!(F.wreck || F.aground || D?.sunk || F.seizedBy || (masts && F.ship.mastLost && (F.ship.mastLost.fore || F.ship.mastLost.main)));
-}
-/** The film's krakens gone from the sea (a jump back: the one it raises next is the only one). */
-export function clearKrakens(I) {
-  const w = I.stage.sim(SEA_PLACE).world;
-  for (const K of w.krakens ?? []) K.letGo?.();
-  if (w.krakens) w.krakens.length = 0;
-  I.kraken = null;
-}
-/** The kraken of the film, risen near a ship (its far side from `from`), after it. */
-export function raiseKraken(I, prey, from, { dist = 150, depth = 22, size = 30, seed = 7 } = {}) {
-  const w = I.stage.sim(SEA_PLACE).world;
-  const p = prey.ship.toWorld([0, 0, 0]);
-  const q = from.ship.toWorld([0, 0, 0]);
-  const d = [p[0] - q[0], p[2] - q[2]];
-  const L = Math.hypot(d[0], d[1]) || 1;
-  const at = [p[0] + (d[0] / L) * dist, p[2] + (d[1] / L) * dist];
-  const K = spawnKraken(w, { at, depth, size, seed, roam: 40 });
-  K.noAbandon = true;
-  // (the film's kraken shrugs off the shot and the blasts: it does not let go before she is under)
-  K.flinch = () => K;
-  // (the side of her away from our ship: it takes her from the far side)
-  const side = prey.ship.toShip([at[0], 0, at[1]])[2] >= 0 ? 'port' : 'starboard';
-  K.attack(prey, { side, approach: 'surface' });
-  I.kraken = K;
-  return K;
-}
-/**
- * A broadside (the film's: on its cue, not when the drill has the guns ready): every gun of F's side that
- * faces G cleared away, laid for the range and fired, one after another down her side (gap s apart).
- */
-export function broadside(I, F, G, { gap = 0.14 } = {}) {
-  const s = F.ship;
-  const side = sideOf(F, G);
-  const p = s.toWorld([0, 0, 0]), q = G.ship.toWorld([0, 0, 0]);
-  const lay = layFor(Math.hypot(q[0] - p[0], q[2] - p[2]));
-  const ids = Object.keys(s.guns).filter((id) => id.includes(side)).sort((a, b) => s.guns[b].def.muzzle[0] - s.guns[a].def.muzzle[0]);
-  ids.forEach((id, k) => {
-    s.readyGun(id);
-    elevate(s.guns[id], lay);
-    I.later(k * gap, () => s.fire(id, { lit: true, by: 'gunner', at: s.vent(id) }));
-  });
-  I.mark('broadside', { again: true, by: F.nation, guns: ids.length });
-  return ids;
-}
 export { SHIP_SPOTS, getUnderWay, cut };

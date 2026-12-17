@@ -415,7 +415,6 @@ export const OFFICE_HOOKS = {
     if (d < 150) I.mark('heliSeen', { d: +d.toFixed(0) });
     if (d < 6 && h.mode !== 'transit') I.mark('heliOverRoof', { mode: h.mode });
   },
-  'heliCall.shot1.lookTo': (I) => I.point('heli') ?? [0, 30, -40],
   'roof.enter': function (I) {
     I.roof = { picks: westPicks(I), phase: 'fastrope', t: 0 };
     if (I.jumped) {
@@ -540,9 +539,7 @@ export const OFFICE_HOOKS = {
     // the helicopter, its men down, climbs away and circles (its own mission)
   },
   'roof.until': (I) => I.roof?.inside != null && I.t - I.roof.inside > 3,
-  'roof.shot0.look': (I) => I.point('heli') ?? ROOFP.lz,
   'roof.shot1.look': (I) => { const e = hawkMen(I).find((m) => m.rope) ?? hawkMen(I)[0]; return e ? [e.p[0], e.p[1] + 1.2, e.p[2]] : ROOFP.lz; },
-  'roof.shot3.look': (I) => I.point('a1') ?? [16, 6, 13],
   'upstairs.enter': function (I) {
     hawkAt(I, [[18.4, U, 12.0], [18.4, U, 22.3], [17.6, U, 14.4], [17.6, U, 19.6]]);
     // a loose board in the corridor, by the north office's door (it creaks every time)
@@ -551,21 +548,8 @@ export const OFFICE_HOOKS = {
     I.walk('hallUp', [[22.6, U, 17.1]], { speed: 1.0, anim: 'aim', face: [19, U + 1.2, 17], gait: 'aimWalk' });
     I.up = {};
   },
-  'upstairs.cue0': (I) => (I.walk('a1', [[19.4, U, 14.6], [19.9, U, 15.6]], { speed: 1.1, anim: 'crouchAim', face: [22, U + 1.2, 17], gait: 'aimWalk' }), I.walk('a2', [[19.4, U, 19.4], [19.9, U, 18.4]], { speed: 1.1, anim: 'crouchAim', face: [22, U + 1.2, 17], gait: 'aimWalk' })),
-  'upstairs.cue1': (I) => I.fire('hallUp', 'a1', { rounds: 6, gap: 0.11, miss: true }),
-  'upstairs.cue2': (I) => I.fire('a1', 'hallUp', { rounds: 3, gap: 0.1 }),
-  'upstairs.cue3': (I) => I.fire('a2', 'hallUp', { rounds: 2, gap: 0.1 }),
-  'upstairs.cue4': (I) => I.kill('hallUp'),
-  'upstairs.cue6': (I) => (I.walk('a1', [[20.6, U, 16.7], [23.0, U, 17.0], [26.2, U, 16.9]], { speed: 1.0, anim: 'crouchAim', face: [30, U + 1.2, 17], gait: 'aimWalk' }), I.walk('a2', [[20.6, U, 17.4], [22.8, U, 17.5]], { speed: 1.0, anim: 'crouchAim', face: [30, U + 1.2, 17.6], gait: 'aimWalk' })),
-  'upstairs.cue7': (I) => (I.walk('a3', [[19.6, U, 14.8], [20.2, U, 16.4]], { speed: 1.2, anim: 'crouchAim', face: [16, U + 1.2, 17] }), I.walk('a4', [[19.6, U, 19.2], [20.2, U, 17.8]], { speed: 1.2, anim: 'crouchAim', face: [16, U + 1.2, 17] })),
   'upstairs.cue8.at': (I) => !!I.saw('creak') && I.bt > 9,
-  'upstairs.cue8': (I) => (I.mark('creakHeard'), I.walk('roomN', [[27.8, U, 15.0]], { speed: 1.6, anim: 'guard', face: 'a1' })),
-  'upstairs.cue9': (I) => (I.put('roomN', [27.0, U, 16.4], { anim: 'guard', face: 'a1' }), I.strike('roomN', 'a1', 'cross', { damage: false })),
-  'upstairs.cue10': (I) => I.strike('a1', 'roomN', 'hook'),
-  'upstairs.cue11': (I) => I.strike('a1', 'roomN', 'shoulderThrow', { power: 1.0 }),
-  'upstairs.cue12': (I) => (I.fire('a2', 'roomN', { rounds: 2, gap: 0.12 }), I.later(0.3, () => I.kill('roomN'))),
   'upstairs.cue13.at': (I) => !!I.saw('down:roomN') && I.since('down:roomN') > 2,
-  'upstairs.cue13': (I) => I.walk('a2', [[30.5, U, 17.4], [34.8, U, 17.2]], { speed: 1.2, anim: 'crouchAim', face: [40, U + 1.2, 17], gait: 'aimWalk' }),
   'upstairs.cue14.at': (I) => I.saw('down:roomN') && I.arrived('a2') && I.since('down:roomN') > 4,
   'upstairs.cue14': (I) => {
     const sq = I.squad('Hawk') ?? I.squad('Bravo');
@@ -577,14 +561,8 @@ export const OFFICE_HOOKS = {
     I.mark('blocked', { by: 'a2', marked: !!B });
     I.line({ who: 'a2', name: 'Hawk two', text: 'Corridor’s barricaded at the east end. No way through. Going round by the rooms.' });
   },
-  'upstairs.cue15': (I) => (I.walk('a3', [[26.5, U, 17.6], [27.4, U, 18.1]], { speed: 1.3, anim: 'crouchAim', face: [29, U + 1.2, 20], gait: 'aimWalk' }), I.walk('a4', [[25.8, U, 17.2], [26.6, U, 17.9]], { speed: 1.3, anim: 'crouchAim', face: [29, U + 1.2, 20], gait: 'aimWalk' })),
-  'upstairs.cue16': (I) => (I.walk('a3', [[28.1, U, 18.9]], { speed: 1.6, anim: 'aim', face: 'roomS', gait: 'aimWalk' }), I.fire('roomS', 'a3', { rounds: 3, gap: 0.3, miss: true })),
-  'upstairs.cue17': (I) => (I.fire('a3', 'roomS', { rounds: 3, gap: 0.1 }), I.later(0.35, () => I.kill('roomS'))),
   'upstairs.cue18.at': (I) => !!I.saw('down:roomS') && I.since('down:roomS') > 1.5,
-  'upstairs.shot0.look': (I) => I.point('hallUp') ?? [22, U + 1.4, 17],
-  'upstairs.shot2.look': (I) => I.point('a1') ?? [22, U + 1, 17],
   'upstairs.shot3.look': (I) => { const a = I.point('a1'), b = I.point('roomN'); return a && b ? [(a[0] + b[0]) / 2, U + 1.0, (a[2] + b[2]) / 2] : [26.6, U + 1.0, 16.6]; },
-  'upstairs.shot5.look': (I) => I.point('a3') ?? [28, U + 1.4, 19],
   'carPark.enter': function (I) {
     if (I.jumped) {
       vanAt(I, 'stop');
@@ -599,7 +577,6 @@ export const OFFICE_HOOKS = {
     if (h && h.mission === 'insert' && h.mode !== 'orbit') h.mission = 'overwatch';
     I.cp = {};
   },
-  'carPark.cue0': (I) => BRAVO.forEach((id, k) => I.walk(id, [[31 - k * 0.9, OFFICE.ground, 35.5 - k * 0.2], [34.8 - k * 1.2, OFFICE.ground, 34.6]], { speed: 2.2, anim: 'crouchAim', face: [36, U + 1, 23], delay: k * 0.4, gait: 'aimWalk' })),
   'carPark.cue1': (I) => {
     const sim = I.sim();
     const wi = windowNear(I.w, [36, U + 1, 23.9]);
@@ -607,8 +584,6 @@ export const OFFICE_HOOKS = {
     I.fire('gunner', 'b2', { rounds: 8, gap: 0.12, miss: true });
     I.mark('underFire');
   },
-  'carPark.cue2': (I) => (BRAVO.forEach((id, k) => I.walk(id, [[33.4 + k * 1.1, OFFICE.ground, 34.4]], { speed: 3.0, anim: 'crouch', face: [36, U + 1, 23] })), I.line({ who: 'b2', name: 'Bravo two', text: 'Contact! Window, second floor, east end!' })),
-  'carPark.cue3': (I) => I.fire('gunner', 'b3', { rounds: 6, gap: 0.14, miss: true }),
   'carPark.cue4': (I) => {
     const sim = I.sim();
     const sq = I.squad('Bravo');
@@ -647,7 +622,6 @@ export const OFFICE_HOOKS = {
     I.mark('gunRun');
   },
   'carPark.cue7': (I) => { const D = I.cp.laser; if (D) D.on = false; I.line({ who: 'b1', name: 'Bravo one', text: 'Good hits. Move.' }); },
-  'carPark.cue8': (I) => (I.line(null), BRAVO.forEach((id, k) => I.walk(id, [[38.5, OFFICE.ground, 28 - k * 0.5], k === 2 ? LABDOOR.cabinet : k === 1 ? [41.2, OFFICE.ground, 18.6] : k === 0 ? LABDOOR.stackS : [40.9, OFFICE.ground, 20.6]], { speed: 2.8, anim: 'crouchAim', face: k === 2 ? [40, 1, 20.2] : [40, 1, 17], delay: k * 0.35, gait: 'aimWalk' }))),
   'carPark.cue9.at': (I) => I.bt > 27 && I.arrived('b3'),
   'carPark.cue9': (I) => {
     const sim = I.sim();
@@ -677,11 +651,6 @@ export const OFFICE_HOOKS = {
     I.walk('b3', [[41.4, OFFICE.ground, 24.8]], { speed: 1.6, anim: 'crouchAim', face: [40, 1, 17] });
   },
   'carPark.cue11.at': (I) => I.w.charges?.length > 0 && !I.saw('chargeSet'),
-  'carPark.cue12': (I) => {
-    I.line({ who: 'b1', name: 'Bravo one', text: 'Go, go, go!' });
-    BRAVO.forEach((id, k) => I.walk(id, [[41.0, OFFICE.ground, 17.4 - (k % 2) * 0.6], [39.0, G, 17 + (k % 2 ? 0.5 : -0.5)], [37.6 - k * 0.7, G, 17 + (k % 2 ? 0.5 : -0.5)]], { speed: 2.4, anim: 'crouchAim', face: [30, G + 1.2, 17], delay: k * 0.5, gait: 'aimWalk' }));
-    I.later(3, () => I.mark('entered'));
-  },
   'carPark.step': function (I) {
     const D = I.cp?.laser;
     if (D?.film && D.on) {
@@ -693,8 +662,6 @@ export const OFFICE_HOOKS = {
   },
   'carPark.shot0.look': (I) => I.point('b1'),
   'carPark.shot2.look': (I) => [I.man('b1').p[0], 1.2, I.man('b1').p[2]],
-  'carPark.shot4.look': (I) => I.point('b3') ?? [40, 1, 20],
-  'carPark.shot5.look': (I) => I.point('b3') ?? LABDOOR.cabinet,
   'carPark.shot6.when': (I) => !!I.saw('powerCut'),
   'lab.enter': function (I) {
     if (I.jumped) {
@@ -708,19 +675,10 @@ export const OFFICE_HOOKS = {
     for (const id of BRAVO) Object.assign(I.man(id), { maskOn: false, maskAt: null, gasDose: 0 });
     I.lab = { gasT: null };
   },
-  'lab.cue0': (I) => I.fire('labHall', 'b1', { rounds: 4, gap: 0.13, miss: true }),
-  'lab.cue1': (I) => (I.fire('b1', 'labHall', { rounds: 3, gap: 0.1 }), I.later(0.3, () => I.kill('labHall'))),
-  'lab.cue2': (I) => (I.put('labOffice', [38.4, G, 19.0], { anim: 'guard', face: [37, G, 18] }), I.walk('b3', [[37.0, G, 18.4], [37.0, G, 20.45]], { speed: 1.3, anim: 'crouchAim', face: [37, G + 1, 22.8], gait: 'aimWalk' })),
   'lab.cue3.at': (I) => I.bt > 5 && I.arrived('b3'),
-  'lab.cue3': (I) => (I.walk('labOffice', [[37.05, G, 19.75]], { speed: 2.6, anim: 'guard', face: 'b3' }), I.later(0.5, () => I.strike('labOffice', 'b3', 'jab', { damage: false }))),
-  'lab.cue4': (I) => (I.put('b3', [37.0, G, 20.45], { anim: 'guard', face: 'labOffice' }), I.strike('b3', 'labOffice', 'hipThrow', { power: 1.45 })),
   'lab.cue5': (I) => { const d = (I.w.furniture ?? []).find((Pc) => Pc.kind === 'desk' && Math.hypot(Pc.body.pos[0] - 37, Pc.body.pos[2] - 21.4) < 0.8); if (d) pushPiece(I.sim(), d, [0, -300, 900], [37, G + 0.74, 21.2], 0.08); for (const Pc of piecesNear(I.w, [37, G + 0.8, 21.4], 1.2, (q) => q.def.breaks === 'glass' || q.def.screen != null)) { Pc.body.vel = [0.4, 1.2, 2.6]; if (Pc.def.breaks === 'glass') I.later(0.3, () => breakPiece(I.sim(), Pc, 'knocked')); else Pc.crack = true; } },
-  'lab.cue6': (I) => I.walk('b1', [[33.5, G, 16.9], [32.0, G, 15.6]], { speed: 1.4, anim: 'crouchAim', face: [32, G + 1.2, 12], gait: 'aimWalk' }),
-  'lab.cue7': (I) => I.walk('b2', [[34.5, G, 17.2], [33.0, G, 16.3]], { speed: 1.4, anim: 'crouchAim', face: [32, G + 1.2, 12], gait: 'aimWalk' }),
   'lab.cue8': (I) => { I.fire('lab', 'b1', { rounds: 7, gap: 0.12, miss: true }); const g = I.man('lab'); smashAlong(I, [g.p[0], G + 1.3, g.p[2]], [32, G + 1.1, 15.6], 0.5); },
   'lab.cue9': (I) => { I.fire('b1', 'lab', { rounds: 4, gap: 0.1 }); const m = I.man('b1'); smashAlong(I, [m.p[0], G + 1.3, m.p[2]], [36.5, G + 1.0, 11.2], 0.45); },
-  'lab.cue10': (I) => I.kill('lab'),
-  'lab.cue11': (I) => (I.walk('b1', [[33.2, G, 14.6]], { speed: 1.2, anim: 'crouchAim', face: [37, G + 1.2, 11.6], gait: 'aimWalk' }), I.walk('b2', [[32.6, G, 15.4], [34.4, G, 15.3]], { speed: 1.2, anim: 'crouchAim', face: [37, G + 1.2, 11.6], gait: 'aimWalk' }), I.walk('b4', [[34.2, G, 17.0], [32.4, G, 16.4], [33.0, G, 13.4]], { speed: 1.3, anim: 'crouchAim', face: [37, G + 1.2, 11.6], gait: 'aimWalk' })),
   'lab.cue12': (I) => {
     const m = I.man('hood');
     m.anim = 'pickupOne';
@@ -731,7 +689,6 @@ export const OFFICE_HOOKS = {
     I.mark('gasReleased');
   },
   'lab.cue14': (I) => { const m = I.man('b4'); m.kit = { ...(m.kit ?? {}), mask: true }; m.maskAt = I.w.time + 2.5; I.walk('b3', [[m.p[0] + 0.6, G, m.p[2] + 0.4]], { speed: 1.8, anim: 'crouch', face: 'b4' }); I.line({ who: 'b3', name: 'Bravo three', text: 'Four! Here, take mine — the spare — breathe!' }); },
-  'lab.cue15': (I) => I.walk('b1', [[39.2, G, 17.0], [41.6, OFFICE.ground, 17.2]], { speed: 2.4, anim: 'idle', face: [48, 20, 17] }),
   'lab.cue16.at': (I) => I.bt > 40 && I.arrived('b1'),
   'lab.cue16': (I) => {
     const m = I.man('b1');
@@ -740,9 +697,6 @@ export const OFFICE_HOOKS = {
     I.mark('flare', { ok: !!F });
     I.line({ who: 'b1', name: 'Bravo one', text: 'Hawk, Bravo! Red star over the east door: gas in the lab, we need you down here!' });
   },
-  'lab.cue17': (I) => (I.put('monitors', [25.5, G, 17.3], { anim: 'aim', face: [20, G + 1.2, 17] }), HAWK.forEach((id, k) => I.walk(id, [[24 + k * 0.4, G, 16.8 + (k % 2) * 0.6]], { speed: 1.5, anim: 'crouchAim', face: [34, G + 1.2, 17], delay: k * 0.4, gait: 'aimWalk' }))),
-  'lab.cue18': (I) => (I.fire('a1', 'monitors', { rounds: 3, gap: 0.1 }), I.later(0.3, () => I.kill('monitors'))),
-  'lab.cue19': (I) => HAWK.forEach((id, k) => I.walk(id, [[30 + k * 0.8, G, 16.8 + (k % 2) * 0.5]], { speed: 1.5, anim: 'crouchAim', face: [34, G + 1.2, 13], delay: k * 0.3, gait: 'aimWalk' })),
   'lab.ownStep': function (I, dt) {
     const L = I.lab;
     if (L.gasT != null && I.t - L.gasT < GAS.dur) ventGas(I, dt);
@@ -787,10 +741,8 @@ export const OFFICE_HOOKS = {
       I.walk('b3', [[37.4, G, 21.9]], { speed: 1.2, anim: 'crouchAim', face: 'labOffice', delay: 0.8 });
     }
   },
-  'lab.shot1.look': (I) => I.point('b3') ?? [37, G + 1, 20],
   'lab.shot6.pos': (I) => { const m = I.man('b4'); return [m.p[0] - 1.6, G + 1.2, m.p[2] + 1.2]; },
   'lab.shot7.look': (I) => { const F = I.w.signalFlares?.at(-1); return F ? F.p : [42, 12, 17]; },
-  'lab.shot8.look': (I) => I.point('a1') ?? [24, G + 1.3, 17],
   'setup': function (I, B) {
     if (B.place !== OFFICE_PLACE) return;
     castOffice(I);
