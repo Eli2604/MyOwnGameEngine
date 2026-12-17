@@ -56,6 +56,7 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'ships/parts/canoe-paddle', file: true, notes: 'A canoe’s paddle, its file its source (FEAT-200): from the paddler’s grip (its pivot); render/rowBoatMesh.js sweeps it.' },
   { id: 'ships/parts/dinghy-spars', file: true, notes: 'A sailing dinghy’s mast, boom and tiller, their file their source (FEAT-200): the boom on its gooseneck, the tiller at the rudder head (their pivots); render/rowBoatMesh.js sizes the mast and boom to its rig, the sail between them its own (it fills and flogs).' },
   { id: 'ships/boats/launch', file: true, notes: 'The frigate’s launch on the booms, its file its source (FEAT-200): its shell black outside with an ochre strake, oiled inside, its transom, thwarts and oars; render/frigateHull.js sets it on its chocks (its mount), its regions parts of her hull.' },
+  { id: 'ships/ships/submarine', file: true, notes: 'The submarine the world sails, her file her source (FEAT-200): hull, casing and sail, her bow and stern planes, rudder, screws and hatches on their pivots. render/submarine.js draws her moving parts from it (each about its pivot; the fins ahead of the stern planes from a stern plane\'s foil); her hull, with the holes torpedoes and shells make in it, her inside and her crew are still drawn by that code.' },
 ].map((R) => ({ ...R, file: true }));
 
 const BASE = 'library/objects/';

@@ -274,3 +274,69 @@ test('the submarine against her file: each of its pivots where the drawing turns
     for (const P of F.rig?.pivots ?? []) for (const n of P.parts ?? []) assert.ok(F.parts.some((e) => e.name === `object / ${n}` || e.name === n), `${id}: ${P.name}'s part ${n} is in the file`);
   }
 });
+
+test('the submarine’s moving parts from her file (FEAT-200: no code builds them): empty and drawn unculled till it is in, then each where her file has it, the fins a stern plane’s foil sized', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { Submarine } = await import('../src/sub/subSim.js');
+  const { SubmarineDrawing, subParts } = await import('../src/render/submarine.js');
+  const { SUB } = await import('../src/sub/subLayout.js');
+  const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
+  const screw = D.props[0];
+  if (!screw.geometry.attributes.position) assert.equal(screw.frustumCulled, false, 'waiting: drawn so its program compiles');
+  assert.ok(await subParts(), 'her parts read');
+  D.fitParts();
+  assert.ok(D.partsFitted);
+  assert.equal(screw.frustumCulled, true, 'culled again once fitted');
+  const E = JSON.parse(await readFile(new URL('../public/library/objects/ships/ships/submarine/entry.json', import.meta.url), 'utf8'));
+  const piv = (n) => E.rig.pivots.find((p) => p.name === n).at;
+  // (the file's frame: hers shifted by one offset, the bow plane's pivot to hers)
+  D.group.updateMatrixWorld(true);
+  const shift = piv('bowPlane1').map((v, j) => v - D.bowPlanes[0].getWorldPosition(new THREE.Vector3()).getComponent(j));
+  const tris = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const one = (o) => o.isMesh ? o : o.children.find((c) => c.isMesh);
+  assert.equal(tris(one(D.bowPlanes[0])), 80);
+  assert.equal(tris(one(D.rudder)), 80);
+  assert.equal(tris(screw), 84);
+  assert.equal(tris(one(Object.values(D.hatches)[0])), 72);
+  // each part's box in her frame is where the file's region is (its world box less the shift)
+  const { fileModel, pieceGeometry } = await import('../src/render/fileModels.js');
+  const M = await fileModel('ships/ships/submarine');
+  for (const [m, region] of [[one(D.bowPlanes[1]), 'Bow plane 2'], [one(D.sternPlanes[0]), 'Stern plane 1'], [one(D.rudder), 'Rudder'], [D.props[1], 'Screw 2'], [one(Object.values(D.hatches)[2]), 'Hatch 3']]) {
+    const b = new THREE.Box3().setFromObject(m), f = pieceGeometry(M, null, { only: [region] });
+    f.computeBoundingBox();
+    for (const k of ['min', 'max']) for (let j = 0; j < 3; j++) assert.ok(Math.abs(b[k].getComponent(j) + shift[j] - f.boundingBox[k].getComponent(j)) < 1e-3, `${region} ${k}[${j}]`);
+  }
+  const fin = D.group.children.find((c) => c.name === 'submarine:fin');
+  fin.geometry.computeBoundingBox();
+  const s = fin.geometry.boundingBox.getSize(new THREE.Vector3());
+  assert.ok(Math.abs(s.x - 1.6) < 1e-3 && Math.abs(s.z - SUB.sternPlanes.span * 0.9) < 1e-3 && Math.abs(s.y - 0.14) < 1e-3, `the fin ${s.toArray()}`);
+  const c = fin.geometry.boundingBox.getCenter(new THREE.Vector3());
+  assert.ok(c.length() < 0.05, 'the fin centred');
+  D.dispose();
+  assert.ok(screw.geometry.attributes.position.count > 0, 'her parts kept for the others');
+});
+
+test('the submarines’ bubbles, spray, torpedoes and tracks drawn once, empty, their first frame (their programs compiled with the scene’s), then culled as before', () => {
+  const F = new SubmarineFx(new THREE.Group());
+  const all = [F.torps, F.bubbles.points, F.spray.points, F.track.mesh];
+  for (const o of all) assert.equal(o.frustumCulled, false, `${o.name}: drawn the first frame`);
+  for (const o of all) o.onBeforeRender();
+  for (const o of all) assert.equal(o.frustumCulled, true, `${o.name}: culled again`);
+});
+
+test('the submarine scene not ready before her sim and her drawing are made (her prop’s sim at the first step, her drawing the next frame)', async () => {
+  const F = new SubmarineFx(new THREE.Group());
+  await torpedoLook();
+  const pr = { type: 'submarine' };
+  const w = { props: [pr], subs: null };
+  assert.equal(F.filesReady(w), false, 'her prop, no sim yet');
+  const S = { pr };
+  pr.sub = {};
+  w.subs = [S];
+  assert.equal(F.filesReady(w), false, 'her sim, no drawing yet');
+  F.drawings.set(S, {});
+  const { subParts } = await import('../src/render/submarine.js');
+  await subParts();
+  assert.equal(F.filesReady(w), true);
+  assert.equal(F.filesReady({ props: [] }), true, 'no submarine: nothing to wait for');
+});

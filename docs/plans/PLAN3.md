@@ -10276,6 +10276,26 @@ checks the files. Started with the kraken.
   part their file lacks too: the alarm bell and siren, the two flood lights, the two cameras.) The hull spray's points
   (render/waveSpray.js) are drawn empty, not culled, the first frame they are in the scene: their program compiled
   with the scene's, not at the first spray ~10 s after the scene said ready (test/frigateFx.test.js).
+- **The submarine's moving parts from her file.** ships/ships/submarine is now a file of its own (objects/fileObjects.js;
+  its bake from the drawing, objects/bakedModels.js `submarine`, deleted: the drawing now reads it). render/submarine.js
+  `subParts` takes from it the bow and stern planes, the rudder, the two screws and the three hatches' lids, each
+  about its pivot (`pieceGeometry` at the pivot's `at`), and the fixed fins ahead of the stern planes from a stern
+  plane's foil (centred, 1.6 m by 0.9 of its span: what foilGeometry made them); `foilGeometry`, `propGeometry` and
+  the lids' cylinders deleted. The same pattern as the frigate's fittings: the meshes made empty with their materials
+  (none made later), the file asked for as the module loads, the parts fitted when it is in, drawn unculled till then
+  (fileWait.js), the scene ready once it is (`SubmarineFx.filesReady`), the shared shapes not disposed with a
+  drawing. The same triangles (80 a plane or the rudder, 84 a screw, 72 a lid) and each part's box where the file has
+  it to 1 mm (test/shipLooks.test.js). In the browser (submarine scene, medium): ready, no page errors; 660 607
+  triangles in a frame without the shadow pass, 780 944 with it (769 004 before, the scene at another moment); the bow
+  plane, the hatches, periscopes and ensign as they were. Her bubbles, spray, torpedoes and tracks (first drawn 4 to
+  22 s after the scene said ready) are drawn once, empty, their first frame, as the hull spray is (fileWait.js
+  `drawnFirstFrame`, which render/waveSpray.js now uses too). Her scene said ready ~3 s in with nothing of hers drawn
+  (ropes-work/ready-probe.mjs, what the world had at that moment: no submarines yet): her sim is made from her prop at the
+  first step (sub/subWorld.js stepSubs), her drawing the frame after, and before any frame was drawn the programs' idle
+  is true; the latch kept that early ready. Now `SubmarineFx.filesReady` waits while a submarine prop has no sim or a
+  sim no drawing, and main.js `sceneReady` is not ready before the view has drawn the world twice (`drawn`). Left of her: the hull (170 stations, the holes torpedoes and
+  shells make, the water's colour over what is under the sea), the casing, sail and fittings, the tubes' doors, the
+  periscopes, her inside and crew, all still this code's; their format with the frigate hull's.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
@@ -10298,8 +10318,8 @@ planking and fitting parts lofted on the layout over voxels that char, each boun
 and instanced lines, blocks and deadeyes; the sails' cloth; the flags; the hull's format (per-part ranges bound to
 voxels) to be decided with WP-2's `layout`; the library's ships/ships/frigate is a separate 9 000-triangle bake of shipObject.js, not what the world draws (375 000)); the row boat, canoe, motor boat, sailing
 dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
-submarine (drawn by render/submarine.js; her file's pivots agree with it, her hull with its holes, inside and crew not
-yet from it), the shipyard and docks.
+submarine's hull with its holes, casing, sail, tubes' doors, periscopes, inside and crew (her moving parts are from her file),
+the shipyard and docks.
 
 
 ## Phase GY — The creatures from their files (`filesCreatures`)

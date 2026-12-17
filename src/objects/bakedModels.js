@@ -514,28 +514,8 @@ async function bike(kind) {
   });
 }
 
-async function submarine() {
-  const { Submarine } = await import('../sub/subSim.js');
-  const { SubmarineDrawing } = await import('../render/submarine.js');
-  const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
-  const G = D.group;
-  const list = (x) => (Array.isArray(x) ? x : x ? Object.values(x) : []).map((o) => o?.group ?? o?.pivot ?? o).filter((o) => o?.isObject3D);
-  const bow = list(D.bowPlanes), stern = list(D.sternPlanes), props = list(D.props), hatches = list(D.hatches), scopes = list(D.scopes);
-  const rudder = [D.rudder].flat().map((o) => o?.group ?? o?.pivot ?? o).filter((o) => o?.isObject3D);
-  const parts = [...bow.map((o, k) => [`Bow plane ${k + 1}`, o]), ...stern.map((o, k) => [`Stern plane ${k + 1}`, o]), ...rudder.map((o, k) => [`Rudder${k ? ` ${k + 1}` : ''}`, o]), ...props.map((o, k) => [`Screw ${k + 1}`, o]), ...hatches.map((o, k) => [`Hatch ${k + 1}`, o]), ...scopes.map((o, k) => [`Periscope ${k + 1}`, o]), ['Hull', G]];
-  const P = (name, objs, axis, min, max, role = 'other') => objs.map((o, k) => ({ name: `${name}${k + 1}`, label: `${title(name)} ${k + 1}`, role, of: o, axis, min, max, parts: [parts.find((p) => p[1] === o)?.[0]].filter(Boolean) }));
-  const skip = [];
-  // (her crew and the wires' lines left out; whole names: /crew/ took the screws, s-crew, and their pivots named no part)
-  G.traverse((o) => /^submarine:(crew|jumping wires)$/.test(o.name) && skip.push(o));
-  return bake({ root: G, parts, material: Object.fromEntries(parts.map(([n]) => [n, 'steel'])) }, {
-    skip,
-    like: 'boat',
-    pivots: [...P('bowPlane', bow, [0, 0, 1], -0.4, 0.4), ...P('sternPlane', stern, [0, 0, 1], -0.4, 0.4), ...P('rudder', rudder, [0, 1, 0], -0.6, 0.6), ...P('screw', props, [1, 0, 0], -TAU, TAU, 'wheel'), ...P('hatch', hatches, [0, 0, 1], 0, 1.8)],
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0 },
-    hp: 6000, zones: 4,
-  });
-}
-const title = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+// (the submarine: her file the source, FEAT-200: objects/fileObjects.js FILE_OBJECT_RECIPES, her parts drawn from it by
+// render/submarine.js)
 
 /* ------------------------------------------------------------------ the mill's wheel */
 
@@ -623,7 +603,6 @@ export const BAKED_MODEL_RECIPES = [
   // vehicles
   { id: 'vehicles/two-wheel/motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
   { id: 'vehicles/two-wheel/bicycle', name: 'Bicycle', tags: ['bicycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 13, notes: 'The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.', build: () => bike('bicycle') },
-  { id: 'ships/ships/submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
   { id: 'vehicles/air/spaceship', name: 'Spaceship', tags: ['spaceship', 'ship', 'space', 'vehicle'], category: V, kind: 'vehicle', kg: 90000, notes: 'The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.', build: M('spaceship', {}, { skip: (p) => !p.material || p.material === 'gasoline' || p.vessel, hp: 9000, zones: 5, physics: { environment: 'air', gravity: 0, buoyancy: 0, wind: 0 } }) },
   // buildings
   { id: 'buildings/garage', name: 'Garage', tags: ['garage', 'building', 'rigged'], category: B, kind: 'building', kg: 30000, notes: 'The garage of models/garage.js baked as an object: walls and roof, its up-and-over door on a pivot at its head.', build: M('garage', {}, { partOf: (p) => (p.material === 'steel' ? 'Door' : 'Garage'), pivots: [{ name: 'door', label: 'Door', role: 'door', at: [2.9, 2.05, 0], axis: [0, 0, 1], min: 0, max: 1.5, parts: ['Door'] }], hp: 3000, zones: 3 }) },

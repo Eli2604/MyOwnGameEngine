@@ -5,6 +5,7 @@ import { windAt } from '../sim/wind.js';
 import { waveHeight } from '../sim/buoyancy.js';
 import { HULL } from '../sim/hullSpray.js';
 import { cullDynamic } from './culling.js';
+import { drawnFirstFrame } from './fileWait.js';
 
 /**
  * The spray the waves throw off what stands in the sea (sim/waveSpray.js), drawn as a living
@@ -180,13 +181,7 @@ export class WaveSprayRenderer {
     cullDynamic(this.points, { pad: 10 }); // (the sphere round the spray alive; a breaker's sheets are metres across)
     // (its program compiled with the scene's, not at the first spray after the scene said ready: drawn empty once,
     // not culled, the first frame it is in the scene; then culled by its sphere again)
-    if (this.points.frustumCulled) {
-      this.points.frustumCulled = false;
-      this.points.onBeforeRender = () => {
-        this.points.frustumCulled = true;
-        this.points.onBeforeRender = THREE.Object3D.prototype.onBeforeRender;
-      };
-    }
+    drawnFirstFrame(this.points);
     this.points.renderOrder = 4;
     root.add(this.points);
     this.lastId = 0;

@@ -2539,12 +2539,19 @@ function loadWatch() {
  * again) compile their programs then, and the scene said ready, then not, then ready again: a capture or the films'
  * hold taking that for a scene still loading (PLAN3 GW).
  */
+// (and not before the view has drawn this world: nothing drawn, no program is new, and the programs' idle said
+// ready before her first frame; latched so, the submarine scene stayed ready while all she is made of compiled after)
 const READY_SEEN = new WeakSet();
+const FRAME_AT = new WeakMap(); // world -> the renderer's frame when first asked about it
 const sceneReady = () => {
   const s = figuresStatus();
   const w = sim?.world;
-  if (s.ready && w) READY_SEEN.add(w);
-  return { ...s, readyNow: s.ready, ready: s.ready || (!!w && READY_SEEN.has(w)) };
+  const f = view.renderer?.info?.render?.frame ?? 0;
+  if (w && !FRAME_AT.has(w)) FRAME_AT.set(w, f);
+  const drawn = !w || f - FRAME_AT.get(w) >= 2;
+  const now = s.ready && drawn;
+  if (now && w) READY_SEEN.add(w);
+  return { ...s, drawn, readyNow: now, ready: now || (!!w && READY_SEEN.has(w)) };
 };
 /**
  * The loading screen held till the scene is in: the world's surface meshed and every shader program

@@ -92,5 +92,5 @@ test('the spray’s program compiled with the scene’s: its points drawn empty 
   assert.equal(P.geometry.drawRange.count, 0, 'empty');
   P.onBeforeRender();
   assert.equal(P.frustumCulled, true, 'culled again once drawn');
-  assert.equal(P.onBeforeRender, THREE.Object3D.prototype.onBeforeRender);
+  assert.equal(P.onBeforeRender, THREE.Object3D.prototype.onBeforeRender, 'its own again');
 });
