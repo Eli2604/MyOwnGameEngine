@@ -2002,7 +2002,15 @@ code did in the same scenes (a charge through a garden wall and one stopped by c
 slams, 18 strikes and kicks: what broke, the cracks, the dragon's hurt, the men's injuries with their kN) and the
 test compares.
 
-To move a case onto it (the kraken's grip, the cranes' lifts, a vehicle's push): record the old code's results first
+**The terminal's hoists** (PLAN3 GZ): cranes.rig.json's `stsCrane` has the clips `hoistEmpty` (2.2 m/s) and
+`hoistLoaded` (1.2 m/s), the `straddleCarrier` `hoist` (0.45 m/s): a motor track on the hoist joint each (its drum's
+arm 0.5 m, keyed rad/s, maxTorque 368 kN·m: 65 t under the spreader; 221 kN·m: 40 t), the spreader's mass the machine's
+`spreaderKg`. harbour/terminal.js `hoistSpeed` asks `answerMotor` with the box's `kg` (4 to 28 t, `boxKg`) and the
+spreader's weight at the arm going up: a box over it is held under the hook (a `hoistStalled` event), lowering is free.
+test/terminalLifts.test.js runs an hour of the terminal against test/fixtures/terminalLiftsGolden.json (recorded from the
+hand-coded speeds by test/terminalLiftsGolden.mjs) and stalls 80 t boxes.
+
+To move a case onto it (the kraken's grip, a vehicle's push): record the old code's results first
 (test/rigForcesGolden.mjs shows how), put its contacts and a clip in its rig file, compile once at load
 (`compileRigForces`, falling back to the built-in file when a kept copy lacks them), replace the hand-coded numbers
 with the track's (`rigTrack`) and the contact's (`contactAt`), and land them through `rigRam` / `rigBlow` /

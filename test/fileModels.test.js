@@ -1,0 +1,86 @@
+// The library's objects drawn from their files (FEAT-200, PLAN3 GZ): render/fileModels.js reads an object's
+// .glb and levels as the browser does, its pieces as geometries; objects/fileCheck.js checks a file-sourced object.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileModel, pieceGeometry, regionsOf, levelFor } from '../src/render/fileModels.js';
+import { checkObjectFiles } from '../src/objects/fileCheck.js';
+import { rigOf } from '../src/rig/rigFiles.js';
+
+const box = (g) => (g.computeBoundingBox(), g.boundingBox);
+
+test('an object read from its files: its mesh, its levels, its regions by piece', async () => {
+  const m = await fileModel('example-sts-crane');
+  assert.equal(m.entry.id, 'example-sts-crane');
+  assert.equal(m.levels.length, 1 + m.entry.lod.levels.length, 'its full mesh and each level');
+  assert.ok(m.levels[1].pos.length < m.levels[0].pos.length, 'a level is lighter');
+  assert.deepEqual(regionsOf(m, 'Trolley'), m.entry.pieces.find((p) => p.name === 'Trolley').regions);
+  assert.equal(regionsOf(m).length, m.levels[0].regions.length);
+  assert.equal(await fileModel('example-sts-crane'), m, 'read once, shared');
+  assert.equal(levelFor(m, 5), 0);
+  assert.ok(levelFor(m, 5000) > 0, 'far off: a lighter level');
+});
+
+test('the terminal crane from its file, put in the machine frame by its rig: the portal on the quay, the trolley at its joint', async () => {
+  const m = await fileModel('example-sts-crane');
+  const R = rigOf('cranes', 'stsCrane');
+  assert.equal(R.object, 'example-sts-crane');
+  const P = box(pieceGeometry(m, ['Portal', 'Boom'], { at: R.origin }));
+  // (the rails 26 m apart round the machine's origin, the boom 36 m out past the waterside one, 12 m back past the landside one)
+  assert.ok(Math.abs(P.min.y) < 1e-3, 'on the quay');
+  assert.ok(Math.abs(P.max.z - (13 + 36)) < 0.5, `the boom's tip ${P.max.z}`);
+  assert.ok(Math.abs(P.min.z - (-13 - 12)) < 0.6, `the backreach ${P.min.z}`);
+  const T = pieceGeometry(m, 'Trolley');
+  const tb = box(T);
+  const t = box(pieceGeometry(m, 'Trolley', { at: [0, 0, (tb.min.z + tb.max.z) / 2] }));
+  assert.ok(Math.abs(t.min.z + t.max.z) < 1e-3, 'the trolley about its joint');
+  assert.ok(t.max.y > 29 && t.max.y < 31, 'under the boom');
+  const g = pieceGeometry(m, null);
+  assert.ok(g.getAttribute('color') && g.getAttribute('normal') && g.index.count % 3 === 0, 'coloured, lit, triangles');
+});
+
+test('the straddle carrier from its file: its frame on its wheels about its origin', async () => {
+  const m = await fileModel('example-straddle-carrier');
+  const b = box(pieceGeometry(m, ['Frame', 'Cab'], { at: rigOf('cranes', 'straddleCarrier').origin }));
+  assert.ok(Math.abs(b.min.y) < 1e-3 && b.max.y > 15);
+  assert.ok(Math.abs(b.min.z + 2.65) < 0.05 && Math.abs(b.max.z - 3.55) < 0.05, `${b.min.z} … ${b.max.z}`);
+});
+
+test('a file-sourced object checked whole: its entry, mesh, pieces, rig and levels; a broken one is caught', async () => {
+  const read = (id, n) => readFile(new URL(`../public/library/objects/${id}/${n}`, import.meta.url)).then((b) => new Uint8Array(b)).catch(() => null);
+  const index = JSON.parse(await readFile(new URL('../public/library/objects/index.json', import.meta.url), 'utf8'));
+  for (const id of ['example-sts-crane', 'example-straddle-carrier']) assert.deepEqual(await checkObjectFiles(read, id, index), [], id);
+  const E = JSON.parse(new TextDecoder().decode(await read('example-sts-crane', 'entry.json')));
+  const broken = { ...E, pieces: [...E.pieces, { name: 'Ghost', regions: [99] }], lod: { ...E.lod, levels: [...E.lod.levels, { file: 'lod9.glb' }] } };
+  const read2 = (id, n) => (n === 'entry.json' ? new TextEncoder().encode(JSON.stringify(broken)) : read('example-sts-crane', n));
+  const bad = await checkObjectFiles(read2, 'example-sts-crane', index);
+  assert.ok(bad.some((b) => /Ghost/.test(b)), 'a piece past its regions');
+  assert.ok(bad.some((b) => /lod9/.test(b)), 'a level without its file');
+  assert.deepEqual(await checkObjectFiles(async () => null, 'example-nothing'), ['example-nothing: no entry.json']);
+});
+
+test('the wind turbine drawn from its file: the tower on the ground, the nacelle at the hub on its yaw, the rotor on its pivot; its levels', async () => {
+  const { TurbineDrawing } = await import('../src/render/campPower.js');
+  const THREE = await import('three');
+  const pr = { type: 'windTurbine', p: [0, 0, 0], hub: 16, R: 6.5, r0: 0.75, r1: 0.45, cable: null };
+  const D = new TurbineDrawing(pr, null);
+  await D.ready;
+  assert.ok(D.body.visible);
+  D.group.updateMatrixWorld(true);
+  const B = new THREE.Box3().setFromObject(D.tower);
+  assert.ok(Math.abs(B.min.y - 0.25) < 0.02, `the tower from its plinth: ${B.min.y}`);
+  assert.ok(Math.abs((B.min.x + B.max.x) / 2) < 0.05 && Math.abs((B.min.z + B.max.z) / 2) < 0.05, 'about its axis');
+  const n = new THREE.Vector3().setFromMatrixPosition(D.nacelle.matrixWorld);
+  assert.ok(n.distanceTo(new THREE.Vector3(0, 16, 0)) < 0.02, `the yaw bearing at the hub: ${n.toArray()}`);
+  const R = new THREE.Box3().setFromObject(D.rotorMesh);
+  assert.ok(R.max.y - R.min.y > 9 && R.max.z - R.min.z > 11, 'its three blades');
+  const full = D.rotorMesh.geometry;
+  D.level = 2;
+  D.showLevel();
+  assert.notEqual(D.tower.geometry, full);
+  assert.ok(D.rotorMesh.geometry.index.count > 0, 'far off, still its rotor (a level that dropped it: the level before)');
+  const D2 = new TurbineDrawing({ ...pr, hub: 24 }, null);
+  await D2.ready;
+  D2.group.updateMatrixWorld(true);
+  assert.ok(Math.abs(new THREE.Vector3().setFromMatrixPosition(D2.nacelle.matrixWorld).y - 24) < 0.05, 'another hub height: scaled to it');
+});

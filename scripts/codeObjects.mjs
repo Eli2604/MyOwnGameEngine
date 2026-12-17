@@ -9,13 +9,10 @@
  * cenote, climb gym and animals, the dragon and the rest.
  *
  *   node scripts/codeObjects.mjs          write them and update the index
- *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it
+ *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it, or an object
+ *                                         no code makes (its files the source, FEAT-200) is not whole
  *
  * Their levels of detail (FEAT-199): objects/exampleLevels.js, made by their recipes (lod1.glb, … beside object.glb).
- *
- * The objects whose files are the source (FEAT-200: no model built in code; objects/fileObjects.js FILE_OBJECTS, the
- * kraken …) are not made here: their files are checked (valid, rigged, their levels there, their rig file naming
- * them), both ways, and left as they are.
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -32,8 +29,7 @@ const { exampleObjects } = await import('../src/objects/examples.js');
 const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
 
 const store = new ModelStore();
-// (those whose files are the source are read, not made: checked below, never written)
-const made = (await exampleObjects(store)).filter((x) => !x.fromFile);
+const made = await exampleObjects(store);
 // (their levels of detail, defined up front: objects/exampleLevels.js, made by their recipes, FEAT-199)
 const { saveLod } = await import('../src/objects/library.js');
 const { exampleLevelsOf } = await import('../src/objects/exampleLevels.js');
@@ -93,13 +89,14 @@ for (const { id, entry } of made.filter((x) => want.has(x.id))) {
   index.items = [...index.items.filter((x) => x.id !== id), item].sort((a, b) => a.name.localeCompare(b.name));
   list.push({ id, files: written });
 }
-// (the objects whose files are the source: checked, never written; objects/fileObjects.js)
-const { FILE_OBJECTS, checkFileObject } = await import('../src/objects/fileObjects.js');
-const fromFiles = FILE_OBJECTS;
-for (const { id, rig } of fromFiles) {
-  const bad = await checkFileObject(id, rig);
-  for (const b of bad) console.error(`code objects: ${b}`);
-  if (bad.length) differ++;
+// (the objects no code makes: their files are the source (FEAT-200), checked as files: objects/fileCheck.js)
+const { checkObjectFiles } = await import('../src/objects/fileCheck.js');
+const readF = (id, n) => readFile(base(id, n)).then((b) => new Uint8Array(b)).catch(() => null);
+const asFiles = index.items.filter((x) => !want.has(x.id));
+for (const it of asFiles) {
+  const bad = await checkObjectFiles(readF, it.id, index);
+  for (const b of bad) console.error('code objects: ' + b);
+  differ += bad.length;
 }
 if (!checkOnly) {
   await writeFile(base('index.json') + '.tmp', JSON.stringify(index, null, 1) + '\n');
@@ -107,8 +104,8 @@ if (!checkOnly) {
   console.log(`code objects: wrote ${list.length} to ${LIBRARY_DIR.join('/')}/`);
 } else {
   if (differ) {
-    console.error(`code objects: ${differ} differ from the code (run node scripts/codeObjects.mjs)`);
+    console.error(`code objects: ${differ} differ from the code (run node scripts/codeObjects.mjs) or are not whole`);
     process.exit(1);
   }
-  console.log(`code objects: ${want.size} match the code, ${fromFiles.length} from their files are good`);
+  console.log(`code objects: ${want.size} match the code, ${asFiles.length} are files (whole)`);
 }
