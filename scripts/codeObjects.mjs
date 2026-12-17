@@ -9,7 +9,8 @@
  * cenote, climb gym and animals, the dragon and the rest.
  *
  *   node scripts/codeObjects.mjs          write them and update the index
- *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it
+ *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it, or an object
+ *                                         no code makes (its files the source, FEAT-200) is not whole
  *
  * Their levels of detail (FEAT-199): objects/exampleLevels.js, made by their recipes (lod1.glb, … beside object.glb).
  */
@@ -88,14 +89,23 @@ for (const { id, entry } of made.filter((x) => want.has(x.id))) {
   index.items = [...index.items.filter((x) => x.id !== id), item].sort((a, b) => a.name.localeCompare(b.name));
   list.push({ id, files: written });
 }
+// (the objects no code makes: their files are the source (FEAT-200), checked as files: objects/fileCheck.js)
+const { checkObjectFiles } = await import('../src/objects/fileCheck.js');
+const readF = (id, n) => readFile(base(id, n)).then((b) => new Uint8Array(b)).catch(() => null);
+const asFiles = index.items.filter((x) => !want.has(x.id));
+for (const it of asFiles) {
+  const bad = await checkObjectFiles(readF, it.id, index);
+  for (const b of bad) console.error('code objects: ' + b);
+  differ += bad.length;
+}
 if (!checkOnly) {
   await writeFile(base('index.json') + '.tmp', JSON.stringify(index, null, 1) + '\n');
   await rename(base('index.json') + '.tmp', base('index.json'));
   console.log(`code objects: wrote ${list.length} to ${LIBRARY_DIR.join('/')}/`);
 } else {
   if (differ) {
-    console.error(`code objects: ${differ} differ from the code (run node scripts/codeObjects.mjs)`);
+    console.error(`code objects: ${differ} differ from the code (run node scripts/codeObjects.mjs) or are not whole`);
     process.exit(1);
   }
-  console.log(`code objects: ${want.size} match the code`);
+  console.log(`code objects: ${want.size} match the code, ${asFiles.length} are files (whole)`);
 }

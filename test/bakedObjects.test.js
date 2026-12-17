@@ -67,7 +67,8 @@ test('a garage door, a mill wheel and a turbine on their pivots; a drawn prop (t
   assert.equal(G.rig.pivots[0].parts[0], 'Door');
   const M = await model('example-mill').build();
   assert.ok(M.pieces.some((p) => p.name === 'Water wheel') && M.rig.pivots.some((p) => p.name === 'wheel'));
-  const W = await model('example-wind-turbine').build();
+  // (the turbine: no code makes it, its file is the source, FEAT-200)
+  const W = (await (await import('../src/render/fileModels.js')).fileModel('example-wind-turbine')).entry;
   assert.deepEqual(W.rig.pivots.map((p) => p.name), ['yaw', 'rotor']);
   const C = await model('example-tea-cup').build();
   assert.ok(C.mesh.idx.length / 3 > 200, 'its lathe, handle and saucer');

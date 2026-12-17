@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
-import { stsCrane, straddleCarrier, FT40, CH, CW } from '../models/port.js';
+import { FT40, CH, CW } from '../models/port.js';
+import { fileModel, pieceGeometry } from './fileModels.js';
 import { TERMINAL, swayOf } from '../harbour/terminal.js';
 import { mat } from './materials.js';
 import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
@@ -16,73 +17,24 @@ function machinePose(rig) {
  * The container terminal at work drawn (src/harbour/terminal.js, world.terminal), batched: a few
  * instanced meshes for all of it, whatever moves.
  *
- *  - the gantry cranes: each crane's portal, boom and A-frame one geometry (its model's own prims,
- *    models/port.js stsCrane bare, with their colours) drawn as instances where their gantries
- *    have them; the trolleys with their cabs; the spreaders swinging on their ropes;
- *  - the straddle carriers: their frames (straddleCarrier bare) at their poses, their spreaders
- *    on their ropes at their hoists' heights;
+ *  - the gantry cranes: each crane's portal and boom one geometry, read from its 📦 object's file
+ *    (public/library/objects/example-sts-crane: its Portal and Boom pieces in their colours, FEAT-200),
+ *    drawn as instances where their gantries have them; the trolleys with their cabs (its Trolley
+ *    piece); the spreaders swinging on their ropes;
+ *  - the straddle carriers: their frames and cabs (example-straddle-carrier's Frame and Cab pieces)
+ *    at their poses, their spreaders on their ropes at their hoists' heights;
  *  - the boxes: one instanced box, its ribbed steel (a texture of the corrugation) in each line's
  *    colour, on the ship's deck, in the working blocks, on the apron, on a spreader.
  *
  * Each machine is posed by its rig file's joints (public/examples/rigs/cranes.rig.json: a crane's gantry, trolley
- * and hoist, a carrier's travel, heading and hoist) from its state in the scheduler (src/harbour/terminal.js).
+ * and hoist, a carrier's travel, heading and hoist) from its state in the scheduler (src/harbour/terminal.js); its
+ * rig's origin is where the machine's own origin (between its rails, on the quay) is in its object's frame. The
+ * files are read when the terminal is first drawn (render/fileModels.js); the machines are drawn once they are in.
  *
  * Seven draw calls for three cranes, six carriers and a few hundred boxes.
  */
 const MAXBOX = 600;
 const CRANE = rigOf('cranes', 'stsCrane'), CARRIER = rigOf('cranes', 'straddleCarrier');
-
-/** A geometry of a model's prims (boxes and cylinders), its colours per vertex. */
-export function primsGeometry(prims) {
-  const parts = [];
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
-  for (const P of prims) {
-    if (P.mode === 'carve' || P.mode === 'replace') continue;
-    let g = null;
-    if (P.shape === 'box') {
-      const sx = P.max[0] - P.min[0], sy = P.max[1] - P.min[1], sz = P.max[2] - P.min[2];
-      g = new THREE.BoxGeometry(sx, sy, sz).translate((P.min[0] + P.max[0]) / 2, (P.min[1] + P.max[1]) / 2, (P.min[2] + P.max[2]) / 2);
-    } else if (P.shape === 'cylinder') {
-      d.set(P.b[0] - P.a[0], P.b[1] - P.a[1], P.b[2] - P.a[2]);
-      const len = d.length();
-      if (len < 1e-4) continue;
-      g = new THREE.CylinderGeometry(P.r, P.r, len, 8);
-      q.setFromUnitVectors(up, d.normalize());
-      m.compose(new THREE.Vector3((P.a[0] + P.b[0]) / 2, (P.a[1] + P.b[1]) / 2, (P.a[2] + P.b[2]) / 2), q, new THREE.Vector3(1, 1, 1));
-      g.applyMatrix4(m);
-    } else continue;
-    g = g.toNonIndexed();
-    const n = g.attributes.position.count;
-    const col = new Float32Array(n * 3);
-    const c = P.color ?? [0.6, 0.6, 0.6];
-    for (let i = 0; i < n; i++) col.set(c, i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.deleteAttribute('uv');
-    parts.push(g);
-  }
-  return merge(parts);
-}
-function merge(parts) {
-  let n = 0;
-  for (const g of parts) n += g.attributes.position.count;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  let o = 0;
-  for (const g of parts) {
-    pos.set(g.attributes.position.array, o * 3);
-    nor.set(g.attributes.normal.array, o * 3);
-    col.set(g.attributes.color.array, o * 3);
-    o += g.attributes.position.count;
-    g.dispose();
-  }
-  const G = new THREE.BufferGeometry();
-  G.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  G.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  G.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  G.computeBoundingSphere();
-  return G;
-}
-const defaults = (M, o = {}) => ({ ...Object.fromEntries(Object.entries(M.params).map(([k, v]) => [k, v.value])), ...o });
-const fixedRng = () => 0.5;
 
 /** The corrugated side of a box: light and dark ribs (multiplied by its colour), a darker frame at its ends. */
 function ribTexture() {
@@ -127,7 +79,6 @@ export class TerminalRenderer {
 
   make() {
     this.made = true;
-    const C = TERMINAL.crane, K = TERMINAL.carrier;
     const vc = (o = {}) => mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: o.metalness ?? 0.45, wear: 0.2, dirt: 0.25 });
     const inst = (geo, mat, n, shadow = true) => {
       const m = new THREE.InstancedMesh(geo, mat, n);
@@ -138,21 +89,29 @@ export class TerminalRenderer {
       this.group.add(m);
       return m;
     };
-    const crane = stsCrane.build(defaults(stsCrane, { bare: true }), { rng: fixedRng, h: 1 });
-    this.cranes = inst(primsGeometry(crane.prims), vc(), 8);
-    // the trolley and its cab (its frame: y up from the trolley's rail level, z along the boom)
-    const H = C.height;
-    this.trolleys = inst(primsGeometry([
-      { shape: 'box', min: [-3.6, H - 1, -3], max: [3.6, H + 0.2, 3], color: [0.9, 0.9, 0.91] },
-      { shape: 'box', min: [1, H - 3.4, -1.2], max: [3.2, H - 1, 1.2], color: [0.13, 0.19, 0.24] },
-      { shape: 'box', min: [1.05, H - 3, 1.21], max: [3.15, H - 1.5, 1.25], color: [0.35, 0.5, 0.6] },
-    ]), vc({ metalness: 0.3 }), 8);
-    const car = straddleCarrier.build(defaults(straddleCarrier, { bare: true }), { rng: fixedRng, h: 1 });
-    this.carriers = inst(primsGeometry(car.prims), vc(), 16);
+    // (the machines from their files, once read: the same three instanced meshes)
+    const none = new THREE.BufferGeometry();
+    this.cranes = inst(none, vc(), 8);
+    this.trolleys = inst(none, vc({ metalness: 0.3 }), 8);
+    this.carriers = inst(none, vc(), 16);
+    for (const m of [this.cranes, this.trolleys, this.carriers]) m.visible = false;
+    this.machines = Promise.all([fileModel(CRANE.object), fileModel(CARRIER.object)])
+      .then(([crane, car]) => {
+        const o = CRANE.origin ?? [0, 0, 0];
+        this.cranes.geometry = pieceGeometry(crane, ['Portal', 'Boom'], { at: o });
+        // (the trolley at its rest along the boom put at its joint's origin: the scheduler's tz is where it is)
+        const T = pieceGeometry(crane, 'Trolley');
+        T.computeBoundingBox();
+        this.trolleys.geometry = pieceGeometry(crane, 'Trolley', { at: [o[0], o[1], (T.boundingBox.min.z + T.boundingBox.max.z) / 2] });
+        T.dispose();
+        this.carriers.geometry = pieceGeometry(car, ['Frame', 'Cab'], { at: CARRIER.origin ?? [0, 0, 0] });
+        for (const m of [this.cranes, this.trolleys, this.carriers]) m.visible = true;
+        none.dispose();
+      })
+      .catch((e) => console.warn('terminal: its machines’ files', e));
     this.spreaders = inst(new THREE.BoxGeometry(1, 1, 1), mat('paint', { color: 0xe0b52a, rough: 0.5, metal: 0.4, wear: 0.25, dirt: 0.2 }), 32);
     this.ropes = inst(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0), mat('iron', { color: 0x303030, rough: 0.6, metal: 0.6, maps: false }), 96, false);
     this.boxes = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), mat('paint', { color: 0xffffff, map: ribTexture(), rough: 0.62, metal: 0.35, wear: 0.2, dirt: 0.2 }), MAXBOX);
-    void K;
   }
 
   setWorld(world) {
