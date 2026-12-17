@@ -12,7 +12,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 19356
+   "size": 19360
   },
   {
    "name": "lod1.glb",
@@ -45,16 +45,16 @@
   {
    "name": "object / Post",
    "color": "#523c28",
-   "material": "wood",
+   "material": "bark",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
+    "role": "trunk",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -655,16 +655,16 @@
  "rev": 2,
  "kind": "thing",
  "motion": {
-  "model": "rigid",
+  "model": "plant",
   "parts": [
    {
     "name": "Post",
     "phys": {
-     "role": "body",
+     "role": "trunk",
      "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -804,13 +804,13 @@
    "regions": [
     0
    ],
-   "material": "wood",
+   "material": "bark",
    "phys": {
-    "role": "body",
+    "role": "trunk",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -856,5 +856,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.668Z"
+ "savedAt": "2026-12-17T19:11:39.974Z"
 }

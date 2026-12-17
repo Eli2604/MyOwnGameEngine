@@ -44,6 +44,7 @@ import { normalizePhys, normalizeKind, normalizeHitZone } from '../objects/partP
 import { normalizePieces } from '../objects/pieces.js';
 import { normalizeMotion } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
+import { PART_MATERIAL_NAMES } from '../objects/partMaterials.js';
 import { normalizeGarment } from '../objects/garmentTag.js';
 import { resolveObjectId } from '../objects/libraryIds.js';
 
@@ -51,7 +52,8 @@ export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
 
 /** The sim materials a part may be, with what they are (the object editor's choice). */
-export const PART_MATERIALS = ['wood', 'oak', 'pine', 'plastic', 'rubber', 'foam', 'fabric', 'cotton', 'polyester', 'paper', 'wax', 'steel', 'aluminium', 'copper', 'brass', 'glass', 'ceramic', 'stone', 'sandstone', 'concrete', 'brick', 'plaster', 'skin', 'bone'].filter((m) => MAT[m] != null);
+// (objects/partMaterials.js: the solids, the sim's vegetation and fine fuels, the roofs' coverings)
+export const PART_MATERIALS = PART_MATERIAL_NAMES.filter((m) => MAT[m] != null);
 
 export const COLLISION_MODES = { box: 'A box (its mesh drawn over it)', hull: 'Its convex hull', voxels: 'Voxelised from the mesh' };
 export const UP_AXES = ['y', 'z', 'x', '-y', '-z', '-x'];
@@ -65,17 +67,35 @@ const BY_NAME = [
   [/brass|bronze|gold/, 'brass'],
   [/steel|iron|metal|chrome|bolt|screw|nail|hinge|blade|wire|pipe|rim\b|barrel_metal|drum/, 'steel'],
   [/rubber|tyre|tire/, 'rubber'],
+  // (the plants and fine fuels: a tree's foliage burns as leaves or needles, not as timber; sim/materials.js)
+  [/needle|conifer|spruce|\bfir\b/, 'needles'],
+  [/leaf|leaves|foliage|frond|petal|blossom|flower|moss|ivy|fern/, 'leaves'],
+  [/grass|tussock|sedge|fescue|reed|\bhay\b|straw|thatch/, 'grass'],
+  [/twig|kindling|brushwood/, 'twigs'],
+  [/dead ?wood/, 'deadWood'],
+  [/\bbark\b/, 'bark'],
+  [/seaweed|wrack/, 'seaweed'],
+  [/kelp/, 'kelp'],
+  [/seagrass/, 'seagrass'],
+  [/beeswax|honeycomb/, 'beeswax'],
+  [/shingle/, 'shingles'],
+  [/roof ?tiles?|pantile/, 'tiles'],
+  [/ashlar/, 'ashlar'],
+  [/marble/, 'marble'],
+  [/\bfur\b|wool/, 'fabric'],
   [/\bskin|flesh|\bhide\b/, 'skin'], // (not 'body', 'leg', 'arm': a car's body, a table's legs)
   [/\bbone|skull|skeleton|rib\b/, 'bone'],
   [/foam|sponge|mattress/, 'foam'],
   [/cotton|towel|sheet|linen/, 'cotton'],
   [/fabric|cloth|cushion|curtain|sofa|couch|pillow|textile|upholst|carpet|rug/, 'fabric'],
-  [/paper|cardboard|carton|book/, 'paper'],
+  [/\bbooks?\b|bookshelf/, 'books'],
+  [/\bpages?\b/, 'pages'],
+  [/paper|cardboard|carton/, 'paper'],
   [/candle|wax/, 'wax'],
-  [/wood|oak|pine|plank|timber|log\b|board|crate|bark|walnut|birch|maple|bamboo/, 'wood'],
+  [/wood|oak|pine|plank|timber|log\b|board|crate|walnut|birch|maple|bamboo/, 'wood'],
   [/plastic|pvc|vinyl|acrylic|nylon/, 'plastic'],
   [/sandstone/, 'sandstone'],
-  [/marble|granite|stone|rock|slate/, 'stone'],
+  [/granite|stone|rock|slate/, 'stone'],
   [/concrete|cement/, 'concrete'],
   [/brick/, 'brick'],
   [/plaster|stucco/, 'plaster'],
@@ -118,6 +138,20 @@ export function newId(name = 'model') {
   return `${slug}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/**
+ * A building's layout table (models/buildingFile.js): the pieces stored once that it places, each
+ * { id, at [x, y, z], rot [x, y, z] (radians), scale [x, y, z], part (the building's part it is) } (null: none).
+ */
+export function normalizeLayout(L) {
+  if (!Array.isArray(L)) return null;
+  const v3 = (a) => (Array.isArray(a) && a.length === 3 && a.every((x) => Number.isFinite(+x)) ? a.map((x) => Math.round(+x * 1e4) / 1e4) : null);
+  const out = L.filter((x) => x && typeof x.id === 'string' && x.id).map((x) => {
+    const rot = v3(x.rot), scale = v3(x.scale);
+    return { id: x.id.slice(0, 160), at: v3(x.at) ?? [0, 0, 0], ...(rot && rot.some((v) => v) ? { rot } : {}), ...(scale && scale.some((v) => v !== 1) ? { scale } : {}), ...(typeof x.part === 'string' && x.part ? { part: x.part.slice(0, 80) } : {}) };
+  });
+  return out.length ? out : null;
+}
+
 /** An entry with every field there (the defaults for what it does not say). */
 export function normalizeEntry(e = {}) {
   const t = e.transform ?? {};
@@ -153,6 +187,7 @@ export function normalizeEntry(e = {}) {
     ...(normalizeRig(e.rig) ? { rig: normalizeRig(e.rig) } : {}),
     // (what it is: a plant, a vehicle…; its parts' roles and forces, objects/partPhysics.js)
     ...(normalizeKind(e.kind) ? { kind: e.kind } : {}),
+    ...(normalizeLayout(e.layout) ? { layout: normalizeLayout(e.layout) } : {}),
     // (it sways in the wind: objects/wind.js)
     ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
     // (its one motion map: what it physically is, parts and forces; rig and wind read into it; objects/motionMap.js)

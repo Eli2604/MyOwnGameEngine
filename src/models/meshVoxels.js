@@ -1,0 +1,227 @@
+/**
+ * A model's voxels from its file's mesh (FEAT-200, PLAN3 GZ, package V of docs/plans/code-to-files.md): each part a
+ * closed mesh of its own material, filled at the world's voxel size, so a building read from its file burns, falls
+ * and smokes by what each of its parts is made of (a timber frame burns, the brick stands, the glass breaks, the
+ * tiles fall), as the prims of the code that built it did.
+ *
+ *   meshParts(mesh, parts, h)  → { prims, bounds, claim } the prims (models/voxelizer.js 'custom' shapes, one a part)
+ *                                  that fill the world's voxels from the mesh, in the mesh's frame
+ *
+ * mesh: { pos (x, y, z a point), regions: [{ index (its triangles' points) }] } (render/fileModels.js readGlbMesh);
+ * parts: [{ material, color ([r, g, b] 0..1), variation, regions (its regions' numbers), cover (a covering: see
+ * below) … }] — the rest of a part's fields (anchored, moisture, finish, door …) go to its prim as they are.
+ *
+ * A voxel is a part's where its middle is inside that part's closed mesh (the winding of its triangles about it, so
+ * overlapping shells of one part are one solid), as a prim's box is (a face on the middle takes it). A part thinner
+ * than a voxel (a 1.2 mm steel door, a 4 mm pane, a 2 cm board) still makes the line of voxels its middle is in, its
+ * density the share of the voxel it fills (its thickness over the voxel's: the code's `thin(m) = m / h`), as a prim
+ * box thinner than a voxel did. The thickness is measured along the three axes, a ray down each line of voxels: a
+ * sheet is thin across itself, and along it a ray runs inside it only when it is in the sheet.
+ * Where parts share a voxel: a covering (a roof's tiles, shingles: `cover`) has it if it is in it at all, else the part
+ * that fills more of it; its density is their shares together (at most 1), so the layers' mass stays.
+ *
+ * The voxels are worked out once, on a grid of the world's voxel size laid through the first voxel asked (so a model
+ * placed square to the world is filled exactly; turned, each voxel takes the grid's nearest).
+ */
+const AXES = [
+  [0, 1, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+]; // [along, u, v]
+// (a ray never through an edge or a point of the mesh's grid-aligned shapes: nudged off by these)
+const NUDGE_U = 1.37e-6, NUDGE_V = 0.71e-6;
+// (a face on a voxel's middle takes it, as a prim's box does: models/voxelizer.js insideFn)
+const EPS = 1e-5;
+
+/** One axis's buckets: the triangles over each cell of the plane across it. */
+function bucketsFor(T, axis, lo, hi, cell) {
+  const [, U, V] = AXES[axis];
+  const nu = Math.max(1, Math.ceil((hi[U] - lo[U]) / cell) + 1), nv = Math.max(1, Math.ceil((hi[V] - lo[V]) / cell) + 1);
+  const B = new Map();
+  for (let t = 0; t < T.n; t++) {
+    const o = t * 9;
+    const u0 = Math.min(T.p[o + U], T.p[o + 3 + U], T.p[o + 6 + U]), u1 = Math.max(T.p[o + U], T.p[o + 3 + U], T.p[o + 6 + U]);
+    const v0 = Math.min(T.p[o + V], T.p[o + 3 + V], T.p[o + 6 + V]), v1 = Math.max(T.p[o + V], T.p[o + 3 + V], T.p[o + 6 + V]);
+    const i0 = Math.floor((u0 - lo[U]) / cell), i1 = Math.floor((u1 - lo[U]) / cell);
+    const j0 = Math.floor((v0 - lo[V]) / cell), j1 = Math.floor((v1 - lo[V]) / cell);
+    for (let i = Math.max(0, i0); i <= Math.min(nu - 1, i1); i++)
+      for (let j = Math.max(0, j0); j <= Math.min(nv - 1, j1); j++) {
+        const k = i + nu * j;
+        let L = B.get(k);
+        if (!L) B.set(k, (L = []));
+        L.push(t);
+      }
+  }
+  return { B, nu, nv, cell, lo, U, V };
+}
+
+/** Where the line through (u, v) along the axis crosses the triangles: [[t, sign, part], …], by t. */
+function crossings(T, K, axis, u, v) {
+  const { U, V } = K;
+  u += NUDGE_U;
+  v += NUDGE_V;
+  const i = Math.floor((u - K.lo[U]) / K.cell), j = Math.floor((v - K.lo[V]) / K.cell);
+  if (i < 0 || j < 0 || i >= K.nu || j >= K.nv) return [];
+  const L = K.B.get(i + K.nu * j);
+  if (!L) return [];
+  const out = [];
+  const p = T.p;
+  for (const t of L) {
+    const o = t * 9;
+    const au = p[o + U] - u, av = p[o + V] - v, bu = p[o + 3 + U] - u, bv = p[o + 3 + V] - v, cu = p[o + 6 + U] - u, cv = p[o + 6 + V] - v;
+    // (the line's point in the triangle's projection: its three edges' signs alike)
+    const e0 = au * bv - av * bu, e1 = bu * cv - bv * cu, e2 = cu * av - cv * au;
+    const pos = e0 > 0 && e1 > 0 && e2 > 0, neg = e0 < 0 && e1 < 0 && e2 < 0;
+    if (!pos && !neg) continue;
+    const s = e0 + e1 + e2;
+    out.push([(e1 * p[o + axis] + e2 * p[o + 3 + axis] + e0 * p[o + 6 + axis]) / s, pos ? 1 : -1, T.part[t]]);
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  return out;
+}
+
+/** Each part's spans along the line (where its winding is not 0): Map part → [[t0, t1], …]. */
+function spans(X) {
+  const w = new Map(), from = new Map(), out = new Map();
+  for (const [t, s, q] of X) {
+    const a = w.get(q) ?? 0, b = a + s;
+    w.set(q, b);
+    if (a === 0 && b !== 0) from.set(q, t);
+    else if (a !== 0 && b === 0) {
+      let L = out.get(q);
+      if (!L) out.set(q, (L = []));
+      L.push([from.get(q), t]);
+    }
+  }
+  return out;
+}
+
+/** The triangles of the parts' regions: { n, p (9 a triangle), part }, the bounds of all and of each part. */
+function triangles(mesh, parts) {
+  const regionPart = new Map();
+  parts.forEach((P, k) => (P.regions ?? []).forEach((r) => regionPart.set(r, k)));
+  let n = 0;
+  mesh.regions.forEach((R, r) => regionPart.has(r) && (n += R.index.length / 3));
+  const T = { n, p: new Float32Array(n * 9), part: new Int32Array(n) };
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  const pb = parts.map(() => [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]);
+  let t = 0;
+  mesh.regions.forEach((R, r) => {
+    if (!regionPart.has(r)) return;
+    const q = regionPart.get(r);
+    for (let k = 0; k < R.index.length; k += 3, t++) {
+      T.part[t] = q;
+      for (let c = 0; c < 3; c++) {
+        const j = R.index[k + c];
+        for (let a = 0; a < 3; a++) {
+          const v = mesh.pos[j * 3 + a];
+          T.p[t * 9 + c * 3 + a] = v;
+          lo[a] = Math.min(lo[a], v), hi[a] = Math.max(hi[a], v);
+          pb[q][0][a] = Math.min(pb[q][0][a], v), pb[q][1][a] = Math.max(pb[q][1][a], v);
+        }
+      }
+    }
+  });
+  return { T, lo, hi, pb };
+}
+
+/**
+ * The grid of claims, its voxels' middles at g0 + k h: for each voxel the part that has it (+1; 0 none) and its density.
+ * f along an axis: 1 inside a span as thick as a voxel; its thickness over the voxel's in a thinner span it is in, or
+ * whose middle is within it. A part's share: the least of its axes' that are not 0.
+ */
+function claimGrid(T, lo, hi, parts, h, g0) {
+  const P = parts.length;
+  const i0 = [0, 1, 2].map((a) => Math.floor((lo[a] - g0[a]) / h) - 1);
+  const n = [0, 1, 2].map((a) => Math.floor((hi[a] - g0[a]) / h) + 2 - i0[a]);
+  const N = n[0] * n[1] * n[2];
+  const at = (i, j, k) => i + n[0] * (j + n[1] * k);
+  const F = parts.map(() => new Float32Array(N)); // (0: no axis has it; else the least share an axis gave)
+  const cell = Math.max(h, Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 96);
+  const g = new Float32Array(P * Math.max(...n));
+  for (let a = 0; a < 3; a++) {
+    const [, U, V] = AXES[a];
+    const K = bucketsFor(T, a, lo, hi, cell);
+    const na = n[a];
+    for (let iu = 0; iu < n[U]; iu++)
+      for (let iv = 0; iv < n[V]; iv++) {
+        const u = g0[U] + (i0[U] + iu) * h, v = g0[V] + (i0[V] + iv) * h;
+        const X = crossings(T, K, a, u, v);
+        if (!X.length) continue;
+        g.fill(0);
+        for (const [q, L] of spans(X))
+          for (const [t0, t1] of L) {
+            const len = t1 - t0;
+            // the voxels along this line, k: their middles at c(k) = g0 + (i0 + k) h
+            const kOf = (t) => (t - g0[a]) / h - i0[a];
+            if (len >= h - 1e-9) {
+              for (let k = Math.max(0, Math.ceil(kOf(t0 - EPS))); k <= Math.min(na - 1, Math.floor(kOf(t1 + EPS))); k++) g[q * na + k] = Math.max(g[q * na + k], 1);
+            } else {
+              // (a thin span: the voxels whose middle it covers, else the one its middle is in)
+              let any = false;
+              for (let k = Math.max(0, Math.ceil(kOf(t0 - EPS))); k <= Math.min(na - 1, Math.floor(kOf(t1 + EPS))); k++) (g[q * na + k] += len / h), (any = true);
+              if (!any) {
+                const k = Math.floor(kOf((t0 + t1) / 2) + 0.5);
+                if (k >= 0 && k < na) g[q * na + k] += len / h;
+              }
+            }
+          }
+        for (let q = 0; q < P; q++)
+          for (let k = 0; k < na; k++) {
+            const x = g[q * na + k];
+            if (x <= 0) continue;
+            const idx = a === 0 ? at(k, iu, iv) : a === 1 ? at(iv, k, iu) : at(iu, iv, k);
+            const was = F[q][idx], y = Math.min(1, x);
+            F[q][idx] = was === 0 ? y : Math.min(was, y);
+          }
+      }
+  }
+  // each voxel: the part that has it, its density
+  const who = new Uint16Array(N), dens = new Float32Array(N);
+  const cover = parts.map((q) => !!q.cover);
+  for (let i = 0; i < N; i++) {
+    let best = -1, bf = 0, sum = 0, cov = false;
+    for (let q = 0; q < P; q++) {
+      const f = F[q][i];
+      if (f <= 0) continue;
+      sum += f;
+      const better = cover[q] && !cov ? true : cov && !cover[q] ? false : f > bf + 1e-9;
+      if (better) (best = q), (bf = f), (cov = cover[q]);
+    }
+    if (best >= 0) (who[i] = best + 1), (dens[i] = Math.min(1, sum));
+  }
+  return { who, dens, i0, n, g0 };
+}
+
+export function meshParts(mesh, parts, h) {
+  const { T, lo, hi, pb } = triangles(mesh, parts);
+  if (!T.n) return { prims: [], bounds: [[0, 0, 0], [0, 0, 0]], claim: () => null };
+  // (the grid laid through the first voxel asked)
+  let G = null;
+  const claim = (x, y, z) => {
+    if (!G) {
+      const P = [x, y, z];
+      G = claimGrid(T, lo, hi, parts, h, P.map((v, a) => v - Math.floor((v - lo[a]) / h) * h));
+    }
+    const i = Math.round((x - G.g0[0]) / h) - G.i0[0], j = Math.round((y - G.g0[1]) / h) - G.i0[1], k = Math.round((z - G.g0[2]) / h) - G.i0[2];
+    if (i < 0 || j < 0 || k < 0 || i >= G.n[0] || j >= G.n[1] || k >= G.n[2]) return null;
+    const c = i + G.n[0] * (j + G.n[1] * k);
+    return G.who[c] ? { part: G.who[c] - 1, f: G.dens[c] } : null;
+  };
+  const prims = parts
+    .map((P, q) => {
+      const { regions: _r, cover: _c, density, ...rest } = P;
+      const [a, b] = pb[q];
+      if (!(a[0] <= b[0])) return null;
+      return {
+        ...rest,
+        shape: 'custom',
+        // (a thin part reaches the voxel its middle is in: a voxel round it)
+        bounds: [a.map((v) => v - h), b.map((v) => v + h)],
+        test: (x, y, z) => claim(x, y, z)?.part === q,
+        densityAt: (x, y, z) => Math.max(0.004, claim(x, y, z)?.f ?? 1) * (density ?? 1),
+      };
+    })
+    .filter(Boolean);
+  return { prims, bounds: [lo, hi], claim };
+}

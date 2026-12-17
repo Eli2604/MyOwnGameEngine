@@ -506,6 +506,39 @@
    ]
   },
   {
+   "id": "vehicles/siege/catapult-arm",
+   "name": "Catapult arm",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.702Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/siege/catapult-bolt",
+   "name": "Catapult bolt",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.729Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/siege/catapult-frame",
+   "name": "Catapult frame",
+   "rev": 2,
+   "savedAt": "2026-12-17T19:53:20.814Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "nature/rocks/cenote",
    "name": "Cenote",
    "rev": 2,
@@ -588,6 +621,39 @@
    "name": "City building (town house)",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.280Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/road/city-bus",
+   "name": "City bus (traffic)",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.678Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/road/city-sedan",
+   "name": "City car (traffic)",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.454Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/road/city-van",
+   "name": "City van (traffic)",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.596Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -873,6 +939,17 @@
    ]
   },
   {
+   "id": "props/drone-controller",
+   "name": "Drone controller",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.810Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "machines/comms/operator-desk",
    "name": "Drone operator desk",
    "rev": 2,
@@ -1069,6 +1146,28 @@
    "name": "Forge",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.700Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/fpv-goggles",
+   "name": "FPV goggles",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.799Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/air/drone-fpv",
+   "name": "FPV quadcopter",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.782Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2637,10 +2736,21 @@
    ]
   },
   {
-   "id": "machines/energy/solar-row",
-   "name": "Solar panel row",
+   "id": "machines/energy/solar-panel",
+   "name": "Solar panel",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.098Z",
+   "savedAt": "2026-12-17T18:46:10.231Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "machines/energy/solar-strut",
+   "name": "Solar rack strut",
+   "rev": 2,
+   "savedAt": "2026-12-17T18:44:16.719Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2970,8 +3080,19 @@
   {
    "id": "buildings/tiled-shed",
    "name": "Tiled shed",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.199Z",
+   "rev": 11,
+   "savedAt": "2026-12-17T20:57:53.758Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/timber",
+   "name": "Timber (1 m cube, pine)",
+   "rev": 3,
+   "savedAt": "2026-12-17T20:57:53.712Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2983,6 +3104,17 @@
    "name": "Torch",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.155Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/siege/catapult-torch",
+   "name": "Torch (carried)",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.741Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3045,10 +3177,54 @@
    ]
   },
   {
+   "id": "vehicles/rail/train-cab",
+   "name": "Train cab",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:45:40.260Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "vehicles/rail/train-car",
    "name": "Train car",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.572Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/rail/train-car-body",
+   "name": "Train car body",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:45:40.089Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/rail/train-door",
+   "name": "Train door leaf",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.826Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/rail/train-pantograph",
+   "name": "Train pantograph",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:45:40.332Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3160,7 +3336,7 @@
    "id": "buildings/cottage",
    "name": "Village cottage (thatched)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.642Z",
+   "savedAt": "2026-12-17T20:56:48.816Z",
    "files": [
     "object.glb",
     "lod1.glb",

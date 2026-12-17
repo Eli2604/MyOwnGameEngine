@@ -45,7 +45,7 @@
   {
    "name": "object / Ashlar",
    "color": "#e5ded0",
-   "material": "stone",
+   "material": "ashlar",
    "tags": [
     "physics:rigid"
    ],
@@ -63,7 +63,7 @@
   {
    "name": "object / Ashlar 2",
    "color": "#eae5d7",
-   "material": "stone",
+   "material": "ashlar",
    "tags": [
     "physics:rigid"
    ],
@@ -81,7 +81,7 @@
   {
    "name": "object / Ashlar 3",
    "color": "#e7e2d4",
-   "material": "stone",
+   "material": "ashlar",
    "tags": [
     "physics:rigid"
    ],
@@ -154,7 +154,7 @@
   {
    "name": "object / Tiles",
    "color": "#898e97",
-   "material": "ceramic",
+   "material": "tiles",
    "tags": [
     "physics:rigid"
    ],
@@ -1547,7 +1547,7 @@
     1,
     2
    ],
-   "material": "stone",
+   "material": "ashlar",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1606,7 +1606,7 @@
    "regions": [
     6
    ],
-   "material": "ceramic",
+   "material": "tiles",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1640,5 +1640,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.250Z"
+ "savedAt": "2026-12-17T19:11:44.149Z"
 }

@@ -13,22 +13,22 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 610140
+   "size": 610152
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 276752
+   "size": 276768
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 82140
+   "size": 82152
   },
   {
    "name": "lod3.glb",
    "type": "model/gltf-binary",
-   "size": 1752
+   "size": 1756
   }
  ],
  "main": "object.glb",
@@ -51,7 +51,7 @@
   {
    "name": "object / Branches",
    "color": "#ada28b",
-   "material": "wood",
+   "material": "willow",
    "tags": [
     "physics:rigid"
    ],
@@ -69,7 +69,7 @@
   {
    "name": "object / Dead wood",
    "color": "#bcad99",
-   "material": "wood",
+   "material": "deadWood",
    "tags": [
     "physics:rigid"
    ],
@@ -87,19 +87,19 @@
   {
    "name": "object / Leaves",
    "color": "#ffffff",
-   "material": "wood",
+   "material": "leaves",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    }
   }
  ],
@@ -1399,7 +1399,7 @@
  "rev": 2,
  "kind": "thing",
  "motion": {
-  "model": "rigid",
+  "model": "plant",
   "parts": [
    {
     "name": "Branches",
@@ -1430,14 +1430,14 @@
    {
     "name": "Leaves",
     "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
     }
    }
   ]
@@ -1562,7 +1562,7 @@
    "regions": [
     0
    ],
-   "material": "wood",
+   "material": "willow",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1581,7 +1581,7 @@
    "regions": [
     1
    ],
-   "material": "wood",
+   "material": "deadWood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1600,19 +1600,19 @@
    "regions": [
     2
    ],
-   "material": "wood",
+   "material": "leaves",
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    },
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.848Z"
+ "savedAt": "2026-12-17T19:11:41.901Z"
 }

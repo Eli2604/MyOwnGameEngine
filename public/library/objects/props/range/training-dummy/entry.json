@@ -18,12 +18,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 8876
+   "size": 8884
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 4644
+   "size": 4652
   }
  ],
  "main": "object.glb",
@@ -82,15 +82,15 @@
   {
    "name": "object / Arms",
    "color": "#e5d4a6",
-   "material": "wood",
+   "material": "twigs",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
+    "role": "branch",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
+    "wind": "bend",
+    "stiffness": 0.35,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -746,7 +746,7 @@
  "rev": 2,
  "kind": "thing",
  "motion": {
-  "model": "rigid",
+  "model": "plant",
   "parts": [
    {
     "name": "Post",
@@ -777,10 +777,10 @@
    {
     "name": "Arms",
     "phys": {
-     "role": "body",
+     "role": "branch",
      "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
+     "wind": "bend",
+     "stiffness": 0.35,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -933,12 +933,12 @@
    "regions": [
     2
    ],
-   "material": "wood",
+   "material": "twigs",
    "phys": {
-    "role": "body",
+    "role": "branch",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
+    "wind": "bend",
+    "stiffness": 0.35,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -947,5 +947,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.988Z"
+ "savedAt": "2026-12-17T19:11:42.700Z"
 }

@@ -41,7 +41,8 @@ test('the crew\'s figures: posed every frame near, by the tier\'s rates further 
 });
 
 test('a train\'s doors shut are drawn merged, one draw a material; open, each leaf slides', async () => {
-  const { buildTrain } = await import('../src/render/railTrain.js');
+  const { buildTrain, trainFiles } = await import('../src/render/railTrain.js');
+  await trainFiles();
   const draws = (T) => {
     let n = 0;
     T.group.traverseVisible((o) => o.isMesh && n++);

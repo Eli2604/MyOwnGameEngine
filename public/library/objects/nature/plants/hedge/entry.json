@@ -12,22 +12,22 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 10444
+   "size": 10448
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 8444
+   "size": 8456
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3988
+   "size": 4000
   },
   {
    "name": "lod3.glb",
    "type": "model/gltf-binary",
-   "size": 1732
+   "size": 1740
   }
  ],
  "main": "object.glb",
@@ -50,16 +50,16 @@
   {
    "name": "object / Stems",
    "color": "#ad997c",
-   "material": "wood",
+   "material": "bark",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
+    "role": "trunk",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -68,19 +68,19 @@
   {
    "name": "object / Foliage",
    "color": "#6f9b6c",
-   "material": "wood",
+   "material": "needles",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    }
   }
  ],
@@ -828,16 +828,16 @@
  "rev": 2,
  "kind": "thing",
  "motion": {
-  "model": "rigid",
+  "model": "plant",
   "parts": [
    {
     "name": "Stems",
     "phys": {
-     "role": "body",
+     "role": "trunk",
      "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -846,14 +846,14 @@
    {
     "name": "Foliage",
     "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
     }
    }
   ]
@@ -959,13 +959,13 @@
    "regions": [
     0
    ],
-   "material": "wood",
+   "material": "bark",
    "phys": {
-    "role": "body",
+    "role": "trunk",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -978,19 +978,19 @@
    "regions": [
     1
    ],
-   "material": "wood",
+   "material": "needles",
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    },
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.857Z"
+ "savedAt": "2026-12-17T19:11:42.049Z"
 }
