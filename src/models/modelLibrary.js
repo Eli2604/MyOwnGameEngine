@@ -44,6 +44,7 @@ import { normalizePhys, normalizeKind, normalizeHitZone } from '../objects/partP
 import { normalizePieces } from '../objects/pieces.js';
 import { normalizeMotion } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
+import { normalizeGarment } from '../objects/garmentTag.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -166,6 +167,8 @@ export function normalizeEntry(e = {}) {
     ...(normalizeLod(e.lod) ? { lod: normalizeLod(e.lod) } : {}),
     // (its pieces: named parts of the object, not objects of the library; objects/pieces.js)
     ...(Array.isArray(e.pieces) && e.pieces.length ? { pieces: normalizePieces(e.pieces) } : {}),
+    // (a garment taken off a figure, for another to wear: its kind, what it covers, its source's frame; objects/garmentTag.js)
+    ...(normalizeGarment(e.garment) ? { garment: normalizeGarment(e.garment) } : {}),
   };
 }
 

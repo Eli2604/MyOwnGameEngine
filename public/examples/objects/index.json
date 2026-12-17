@@ -5,6 +5,7 @@
  "categories": [
   "Designed",
   "Kit (gear, garments, helmets, weapons)",
+  "Figures (as a picture makes them)",
   "From the intro movie (rigged)",
   "From the code: creatures",
   "From the code: vehicles",
@@ -698,6 +699,15 @@
    "file": "objects/earrings.object.json",
    "summary": "A pair of gold hoops, one at each lobe (the origin between the ears).",
    "bytes": 7106
+  },
+  {
+   "id": "pirate",
+   "title": "Pirate",
+   "category": "Figures (as a picture makes them)",
+   "thumbnail": "objects/pirate.svg",
+   "file": "objects/pirate.object.json",
+   "summary": "A pirate as a picture makes a figure (TRELLIS: one standing shell, no skeleton), split into pieces: Head, Hands, Hat (a tricorne), Jacket (a long red coat), Shirt collar, Belt, Trousers and Boots.…",
+   "bytes": 30199
   },
   {
    "id": "street-lamp",

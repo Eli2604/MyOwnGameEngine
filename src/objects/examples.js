@@ -18,6 +18,7 @@ import { saveDesign } from './library.js';
 import { KRAKEN } from '../sim/kraken.js';
 import { CODE_OBJECT_EXAMPLES } from './codeObjects.js';
 import { KIT_EXAMPLES, KIT_CATEGORY } from './kit/index.js';
+import { FIGURE_EXAMPLES } from './kit/figures.js';
 import { SCAN_OBJECT_EXAMPLES, SCANS, glbWithoutImages } from './scanObjects.js';
 
 const S = (x, y, z, tx = 0, ty = 0, tz = 0) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, tx, ty, tz, 1];
@@ -69,6 +70,8 @@ export const OBJECT_EXAMPLES = [
   // the kit as real piece objects (objects/kit/: weapons, shields, headgear, armour, garments, tools;
   // extracted from ai/agentKit.js + operator/kitGear.js, the rifle and tunic included)
   ...KIT_EXAMPLES.map((X) => ({ ...X, category: X.category ?? KIT_CATEGORY })),
+  // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204)
+  ...FIGURE_EXAMPLES,
   {
     id: 'example-street-lamp', name: 'Street lamp', tags: ['light', 'lamp', 'street', 'rigged'], kind: 'thing',
     notes: 'A street lamp with a lamp piece that is a light: Post, Hood and Light. Its rig (rig/pieceLights.js lightRigDef): the Light can switch on/off, pulse, flicker, change colour and warm glow, and piece clip lampSway swings it. Light pieces: Light.',
