@@ -58,7 +58,7 @@ export async function checkObjectFiles(read, id, index = null) {
     for (const [rid, r] of Object.entries(F.rigs ?? {})) {
       if (r.object !== id) continue;
       const at = `${file}.rig.json ${rid}`;
-      if (mesh) for (const [what, list] of Object.entries(r.parts ?? {})) if (Array.isArray(list) && !list.some((n) => mesh.regions.some((q) => q.name === n))) bad.push(`${id}: none of ${at}'s ${what} (${list.join(', ')}) in ${main}`);
+      if (mesh) for (const [what, list] of Object.entries(r.parts ?? {})) if (Array.isArray(list) && list.length && !list.some((n) => mesh.regions.some((q) => q.name === n))) bad.push(`${id}: none of ${at}'s ${what} (${list.join(', ')}) in ${main}`);
       if (r.frame && (r.frame.length !== 16 || !r.frame.every(Number.isFinite))) bad.push(`${at}: its frame is not a matrix`);
       if (r.body?.mass != null && r.body.mass !== E.kg) bad.push(`${id}: its weight ${E.kg} kg, ${at}'s ${r.body.mass}`);
     }

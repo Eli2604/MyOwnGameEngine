@@ -36,7 +36,9 @@ test('a village prop from its Parts and a creature from its figure', async () =>
   const C = await recipe('example-dog-wolf').build();
   assert.equal(C.rig?.kind, 'quadruped');
   assert.ok(C.pieces.some((p) => p.name === 'Head'));
-  const H = await recipe('example-whale').build();
+  // (the whale: its file the source now, FEAT-200: as the file has it)
+  const H = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/example-whale/entry.json', import.meta.url), 'utf8'));
+  assert.equal(recipe('example-whale'), undefined, 'no code makes it');
   assert.equal(H.physics.environment, 'sea');
   assert.equal(H.rig.pivots.length, 2, 'its pectorals on pivots');
 });

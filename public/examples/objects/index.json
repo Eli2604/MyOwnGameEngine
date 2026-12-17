@@ -1474,24 +1474,6 @@
    "bytes": 66531
   },
   {
-   "id": "dolphin",
-   "title": "Dolphin",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/dolphin.svg",
-   "file": "objects/dolphin.object.json",
-   "summary": "The bottlenose dolphin of render/cetaceans.js (dolphinGeometry) baked as an object, 2.6 m long.",
-   "bytes": 26401
-  },
-  {
-   "id": "humpback-whale",
-   "title": "Humpback whale",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/humpback-whale.svg",
-   "file": "objects/humpback-whale.object.json",
-   "summary": "The humpback of render/cetaceans.js (whaleGeometry, humpbackPec) baked as an object, 14 m: its body and its two pectorals on pivots.",
-   "bytes": 84050
-  },
-  {
    "id": "helicopter-detailed",
    "title": "Helicopter (detailed)",
    "category": "From the code: vehicles",

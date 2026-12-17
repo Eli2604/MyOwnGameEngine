@@ -1,0 +1,90 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The dolphins and the humpback of the sea (FEAT-200, PLAN3 GW): their look is their 📦 library objects (example-dolphin, example-whale: object.glb and its levels), drawn by render/cetaceans.js; they are moved by the simulation (sim/cetaceans.js), their bodies bent in the skin's shader. frame: where the body's own frame lies in the object (a matrix, by columns: a unit its length, z from its tail to its nose at +0.5, y up; the renderer works in it). parts: the object's regions that are its body, its fins and its pale fins (the shader colours them so). fins: each fin's shade on its top side and its underside (aUp: 1 a back's, −1 a belly's), its sides its points paired across it along n (the fin's own up; mirror: its x turned on the left); s: its place along the body when it is not where it lies (the pectorals read as at a quarter back). pecs: the pectorals the whale's renderer turns on their pivots (at: the pivot in the body's frame; rest: their rest turn, YXZ, from which it holds them out and slaps).",
+  "rigs": {
+    "dolphin": {
+      "id": "dolphin",
+      "label": "Dolphin",
+      "object": "example-dolphin",
+      "driver": "sim/cetaceans.js, render/cetaceans.js",
+      "frame": [2.6,0,0,0,0,2.6,0,0,0,0,2.6,0,0,0.2364,0.052,1],
+      "parts": {
+        "body": ["Body"],
+        "fins": ["Dorsal fin","Flippers","Fluke"],
+        "pale": []
+      },
+      "fins": {
+        "Dorsal fin": {
+          "up": [0.95,0.95],
+          "n": [1,0,0]
+        },
+        "Flippers": {
+          "up": [0.6,0.1],
+          "n": [0.25,1,0],
+          "mirror": true
+        },
+        "Fluke": {
+          "up": [0.9,0.3],
+          "n": [0,1,0]
+        }
+      },
+      "body": {
+        "mass": 150
+      },
+      "animations": [],
+      "events": []
+    },
+    "whale": {
+      "id": "whale",
+      "label": "Humpback whale",
+      "object": "example-whale",
+      "driver": "sim/cetaceans.js, render/cetaceans.js",
+      "frame": [14,0,0,0,0,14,0,0,0,0,14,0,0,3.1901,0.2086,1],
+      "parts": {
+        "body": ["Body"],
+        "fins": ["Dorsal fin","Fluke"],
+        "pale": ["Pectoral L","Pectoral R"]
+      },
+      "fins": {
+        "Dorsal fin": {
+          "up": [1,1],
+          "n": [1,0,0]
+        },
+        "Fluke": {
+          "up": [1,-0.95],
+          "n": [0,1,0]
+        },
+        "Pectoral L": {
+          "up": [0.2,-0.95],
+          "n": [0,1,0],
+          "s": 0.27
+        },
+        "Pectoral R": {
+          "up": [0.2,-0.95],
+          "n": [0,1,0],
+          "s": 0.27
+        }
+      },
+      "pecs": [
+        {
+          "part": "Pectoral L",
+          "sd": 1,
+          "at": [0.075,-0.055,0.23],
+          "rest": [0,0.5,-0.55]
+        },
+        {
+          "part": "Pectoral R",
+          "sd": -1,
+          "at": [-0.075,-0.055,0.23],
+          "rest": [0,-0.5,0.55]
+        }
+      ],
+      "body": {
+        "mass": 30000
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

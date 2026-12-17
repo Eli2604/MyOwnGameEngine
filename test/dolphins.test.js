@@ -6,7 +6,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea } from '../src/sim/seaLife.js';
 import { seaAt, leapNow, splashAt, whaleDo, flukeTip } from '../src/sim/cetaceans.js';
 import { emitSound } from '../src/ai/perception.js';
-import { CetaceanRenderer, SplashPool, spawnCrown, dolphinGeometry, whaleGeometry } from '../src/render/cetaceans.js';
+import { CetaceanRenderer, SplashPool, spawnCrown, cetaceanLook } from '../src/render/cetaceans.js';
 import seaLifeModel from '../src/models/seaLife.js';
 
 /**
@@ -375,7 +375,10 @@ test('the whale keeps clear of a boat: away and under it, not hit', () => {
   assert.ok(worst > wh.len * 0.5 + 3.5, `at the surface never nearer than ${worst.toFixed(1)} m`);
 });
 
-test('the cost: a pod one record far off, its dolphins only near; a step and a frame cheap', () => {
+test('the cost: a pod one record far off, its dolphins only near; a step and a frame cheap', async () => {
+  // (their looks from their files, loaded before the scene is ready: main.js figuresStatus)
+  await cetaceanLook('dolphin');
+  await cetaceanLook('whale');
   const sim = sea({ dolphins: 2, whales: 1, podSize: 8 });
   const w = sim.world;
   w.eye = [30, 20, -2000];
@@ -415,9 +418,37 @@ test('the cost: a pod one record far off, its dolphins only near; a step and a f
   }
   assert.ok(R.stats.dolphins === 16 && drops > 500, `${R.stats.dolphins} dolphins, ${drops} drops`);
   assert.ok(ms / 60 < 1.5, `${(ms / 60).toFixed(3)} ms a frame`);
-  // the meshes: smooth but not heavy
-  const dg = dolphinGeometry(), wg = whaleGeometry();
+  // the meshes (their files, FEAT-200): smooth but not heavy
+  const dg = (await cetaceanLook('dolphin')).levels[0].body, wg = (await cetaceanLook('whale')).levels[0].body;
   assert.ok(dg.attributes.position.count < 4000 && wg.attributes.position.count < 6000, `${dg.attributes.position.count} and ${wg.attributes.position.count} vertices`);
+});
+
+test('their looks from their files (FEAT-200: public/library/objects/example-dolphin, example-whale, rig file cetaceans): the skin shader\'s places read from them, the whale\'s pectorals on their pivots, its levels', async () => {
+  for (const kind of ['dolphin', 'whale']) {
+    const L = await cetaceanLook(kind);
+    assert.ok(L.levels.length >= 2, `${kind}: ${L.levels.length} levels`);
+    const g = L.levels[0].body, S = g.attributes.aS.array, U = g.attributes.aUp.array, P = g.attributes.aPart.array, X = g.attributes.position.array;
+    let zmin = Infinity, zmax = -Infinity;
+    for (let i = 2; i < X.length; i += 3) (zmin = Math.min(zmin, X[i])), (zmax = Math.max(zmax, X[i]));
+    // (its body's frame: 1 long, the nose at +0.5; the fluke a little past the tail)
+    assert.ok(Math.abs(zmax - 0.5) < 0.01 && zmin > -0.56 && zmin < -0.49, `${kind}: z ${zmin.toFixed(3)} .. ${zmax.toFixed(3)}`);
+    assert.ok(S.every((v) => v >= -0.01 && v <= 1.06) && U.every((v) => v >= -1 && v <= 1), `${kind}: aS and aUp in range`);
+    assert.ok(P.includes(0) && P.includes(1), `${kind}: its body and its fins`);
+    // countershaded: its back's points up, its belly's down
+    let back = 0, belly = 0;
+    for (let i = 0; i < U.length; i++) if (P[i] === 0) X[i * 3 + 1] > 0.03 ? (back += U[i] > 0.5) : X[i * 3 + 1] < -0.05 && (belly += U[i] < -0.5);
+    assert.ok(back > 100 && belly > 100, `${kind}: ${back} back, ${belly} belly`);
+    for (const l of L.levels) assert.ok(l.body.index.count > 300);
+  }
+  const W = await cetaceanLook('whale');
+  assert.equal(W.levels[0].pecs.length, 2);
+  for (const p of W.levels[0].pecs) {
+    p.computeBoundingBox();
+    const b = p.boundingBox;
+    // (each along its own x from its root at its pivot, a third of the length: white, the pale fins)
+    assert.ok(b.max.x - b.min.x > 0.28 && Math.min(Math.abs(b.min.x), Math.abs(b.max.x)) < 0.03, `a pectoral from ${b.min.x.toFixed(3)} to ${b.max.x.toFixed(3)}`);
+    assert.ok(p.attributes.aPart.array.every((v) => v === 2) && p.attributes.aS.array.every((v) => Math.abs(v - 0.27) < 1e-6));
+  }
 });
 
 test('the whale and the pod roam the world’s water, not past its edge into the void (?scenario=reef: the whale off at x ≈ −25)', () => {

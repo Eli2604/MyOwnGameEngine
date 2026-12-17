@@ -655,10 +655,12 @@
   {
    "id": "example-dolphin",
    "name": "Dolphin",
-   "rev": 1,
-   "savedAt": "2026-12-16T10:47:01.232Z",
+   "rev": 2,
+   "savedAt": "2026-12-17T10:39:19.871Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {
@@ -1146,10 +1148,12 @@
   {
    "id": "example-whale",
    "name": "Humpback whale",
-   "rev": 1,
-   "savedAt": "2026-12-16T10:47:01.238Z",
+   "rev": 2,
+   "savedAt": "2026-12-17T10:39:19.922Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {

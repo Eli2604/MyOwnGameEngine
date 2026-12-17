@@ -2507,8 +2507,8 @@ function figuresStatus() {
   if (people.loading) people.waiting = sc.pending.length ? 'sculpt: ' + sc.pending.map((p) => `${p.part} ${p.where} ${Math.round(p.p * 100)}% (${p.quiet} s quiet)`).join(', ') : E.opTimes?.loaded != null ? 'their program compiling' : 'the sculpt to start';
   // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
   // (and the world's surface meshed, every program in: render/sceneReady.js)
-  // (and the library files its things are drawn from: the kraken's, FEAT-200)
-  const files = { ready: view.kraken?.filesReady?.(sim?.world) ?? true };
+  // (and the library files its things are drawn from: the kraken's, the dolphins' and the whale's, FEAT-200)
+  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) };
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface, files });
   return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files };
 }

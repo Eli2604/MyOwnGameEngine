@@ -9863,8 +9863,42 @@ checks the files. Started with the kraken.
   makes), which now also checks a rig file naming the object: its parts' regions in the main file, its frame a
   matrix, its weight the rig file's. objects/seaFiles.js is gone (render/fileModels.js loads, objects/fileCheck.js
   checks), and as GZ did the Open dialog's example copy (public/examples/objects/kraken.object.json) is dropped:
-  the library's object is the one. The grip and pull forces stay hand-coded in sim/kraken.js until
-  FEAT-201's mechanism is merged.
+  the library's object is the one.
+- **Its grip from its rig file (FEAT-201).** After the merge of GV the kraken's hand-coded forces moved onto
+  kraken.rig.json: contacts `sucker` (an arm's grip, its friction), `bulk` (its weight on her rail), `squeeze` (a
+  hull arm stoving her planks in); clips `grip` (2 MN), `gripMast` (0.55 MN), `drag` (5 MN): pull tracks with the
+  spring's `stiffness` 6e5 N/m and `damping` 0.25; `crush` (the bulk's push rising over 5 s to 1.2 MN, a squeeze
+  strike every 2 s ± 0.3); `dragLean` (1.5 MN). sim/kraken.js compiles them once (sim/rigForces.js) and lands them as
+  before; KRAKEN lost Tmax, Tmast, k, crackEvery, crushE, crushHole, Tdrag and lean. The old code's results were
+  recorded first (test/krakenForcesGolden.mjs → test/fixtures/krakenForcesGolden.json, as rigForcesGolden.mjs does):
+  the forces exactly (each cap, the spring, the lean's rise, every squeeze's energy and hole), the frigate's and the
+  rowing boat's fights by what happened (the coupled ship and kraken step drifts in its last digits from run to run,
+  the clock frozen and no Math.random: so states, masts lost, sunk, cracks within a fifth, the roll within 15 %).
+- **Ready once its file is in.** main.js `figuresStatus` asks the renderers for their files (render/kraken.js and
+  render/cetaceans.js `filesReady(world)`: none in the world, or loaded, or unreadable) through
+  render/sceneReady.js `sceneStatus`'s new `files`; a kraken scene's start no longer races its 0.35 MB file.
+- **The dolphins and the whale from their files.** Their library objects (example-dolphin, example-whale) were
+  baked once more with each fin a region of its own (Body, Dorsal fin, Flippers, Fluke; Pectoral L, R), then the
+  lofting code was deleted: render/cetaceans.js `PROFILES`, `bodyGeometry`, `finGeometry`, `dolphinGeometry`,
+  `whaleGeometry`, `humpbackPec` and their helpers (about 280 lines), and objects/bakedObjects.js's `cetacean`
+  recipe. A new rig file, public/examples/rigs/cetaceans.rig.json (rigs `dolphin`, `whale`): `frame` (the body's own
+  frame, 1 long, nose at +0.5, in the object), `parts` (body, fins, pale fins), `fins` (each fin's shade on its top
+  and its underside, its own up `n`, `mirror` for the flippers, the pectorals' place along the body `s`) and
+  `pecs` (the whale's pectoral pivots and their rest turn). render/cetaceans.js `cetaceanLook(kind)` reads them and
+  finds what the skin's shader reads: aS from the place, aPart from the region, aUp round the body from its rings
+  (each ring's axis where it is widest) and on a fin from its points paired across it; a decimated level takes
+  level 0's nearest. Against the deleted code: every point of the new near meshes found among the old at 0 m, aS
+  and aPart the same, aUp the same on the dolphin's body and on every fin but at 2 + 3 tips (≤ 0.3), the humpback's
+  head off by up to 0.19 on 168 points of its knobs (its rings' widest points moved by them). The whale's far
+  meshes are now its file's levels (lod1 past 120 m, lod2 past 300 m) instead of a coarser lofting. The Open
+  dialog's example copies (dolphin, humpback-whale .object.json and .svg) dropped, as for the kraken.
+  Cost (the reef, headless GPU Chrome, medium, before served from the unchanged renderer at plan-humans-world
+  f23da5e4, after from this branch, back to back under the other agents' load): 244 → 243 calls, 870 k → 853 k
+  triangles, frame median 66.9 → 66.7 ms, the renderer's update 0.1 ms both; load to ready 30.6 → 35.3 s (noise:
+  the two files are 0.36 MB together, fetched once, and the scene waits on them). Staged side by side over the
+  water, the whale and a dolphin look the same (shots sea-before2-whale-close.png, sea-after2-whale-close.png in
+  ropes-work/shots); the whale's fluke tip catches a little more sheen (the baked file's normals: 165 of its fins'
+  714 points turn more than 18° from the lofted ones, at their welded edges and tips).
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
@@ -9885,6 +9919,5 @@ kept docks).
 frigateDamage.js, models/frigate.js, objects/shipObject.js: their hull over voxels that char, the sails on the
 cloth, the breaches of GN; the file's pieces to give the part physics), the row boat, canoe, motor boat, sailing
 dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
-submarine, the torpedo, the ship gun, bower anchor and capstan, the whale and dolphin (render/cetaceans.js), the
-shipyard and docks; moving the kraken's grip onto FEAT-201's rig forces when that is merged; a scene's readiness
-waiting for the kraken's file (today it is drawn once loaded, while it lurks deep).
+submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the torpedo, the ship gun, bower
+anchor and capstan, the shipyard and docks.

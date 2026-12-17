@@ -47,6 +47,7 @@ import HEALTH from '../../public/examples/rigs/health-crate.rig.json' with { typ
 import POWER from '../../public/examples/rigs/power-up.rig.json' with { type: 'json' };
 import PALM from '../../public/examples/rigs/palm-tree.rig.json' with { type: 'json' };
 import KRAKEN from '../../public/examples/rigs/kraken.rig.json' with { type: 'json' };
+import CETACEANS from '../../public/examples/rigs/cetaceans.rig.json' with { type: 'json' };
 import HUMAN from '../../public/examples/rigs/human.rig.json' with { type: 'json' };
 
 export const RIG_FILE_KIND = 'fireSim.rigEvents';
@@ -80,6 +81,8 @@ export const BUILTIN_RIG_FILES = {
   'palm-tree': PALM,
   // (FEAT-200, GW: the kraken drawn from its library object, its body's frame and sizes here)
   kraken: KRAKEN,
+  // (FEAT-200, GW: the dolphins and the whale drawn from their library objects, their bodies' frames and fins' shading here)
+  cetaceans: CETACEANS,
   // (FEAT-198: the human figure's attach points, where what he wears goes: rig/attachPoints.js; FEAT-201: his contacts and
   // the force clips of his strikes and kicks, sim/rigForces.js)
   human: HUMAN,

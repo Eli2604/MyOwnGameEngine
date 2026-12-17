@@ -1067,7 +1067,14 @@ cetaceanSplashSound: the thump or the whump of the body and the air it drags dow
 the crash, the drops hissing back, the bubbles at their Minnaert pitch; blowSound: a dolphin's
 chuff, a whale's roaring whoosh) and a 'splash' noise that the fish and the sharks hear.
 
-**The look.** The bodies are lofted smooth surfaces (the beak and the melon's crease, the keeled
+**The look.** Their files are the source (FEAT-200): the 📦 library objects example-dolphin and example-whale,
+drawn by render/cetaceans.js `cetaceanLook` with their rig file public/examples/rigs/cetaceans.rig.json (`frame`:
+the body's own frame in the object, 1 long, the nose at +0.5; `parts`: the regions that are the body, the fins and
+the pale fins; `fins`: each fin's shade on its top and its underside; `pecs`: the whale's pectoral pivots), which
+finds the places the shader reads (aS along it, aUp round it from the body's rings and a fin's sides, aPart by
+region); the whale's far meshes its file's levels (lod1 past 120 m, lod2 past 300 m); the scene is not ready till
+they are in (`filesReady`). Edit them in 📦 Objects and the sea draws the edit. They were lofted, and keep that
+shape: smooth surfaces (the beak and the melon's crease, the keeled
 tail stock; the humpback's knobbly head), the fins lofted from aerofoil sections (a falcate dorsal,
 the flippers, the notched fluke; the humpback's long pectorals with knobs along their leading edges,
 its fluke's scalloped trailing edge). The skin is a clear-coated physical material (a wet sheen over
