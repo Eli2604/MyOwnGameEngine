@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-198 in progress in GU.)
 
 ## Critical: first to fix (P0)
 
@@ -153,7 +153,14 @@ item and into a group.
   wet only), objects' cloth (sails, tents, flags), the hair frizzing as it dries, snow lying on hair, a Splat tool on
   the Objects editor's library objects (it works on the Rig's figure), drips coloured by their fluid.
 
-- **FEAT-198** · open · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
+- **FEAT-198** · in progress ([GU](PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear): (a) the human's attach points in
+  public/examples/rigs/human.rig.json, edited in Skeleton & IK and saved with the file; (b) kit items naming library
+  objects at points (the hat, cap, nasal helm, glasses, watch, rings, necklace, earrings), placed on his bones, fitted
+  to his body and sculpted head, merged and skinned one mesh per material, shared by figures alike, the ladder and
+  kitCover kept; (c) clear, sun and reading glasses, a watch, rings, a necklace, earrings as objects and kit choices,
+  the soldier's sunglasses an object, not his sculpt; (d) any object worn at a point, dropped onto a man in the Rig;
+  (e) weight and head protection from the object's parts. Left: weapons, shields, armour, cloaks, the great and
+  military helmets, the gas mask, tools, belt and pouches still procedural; the looks' jewellery apart) · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
   weapons, shields, armour layers, cloaks, headgear, face gear, footwear, tools, accessories) is drawn by
   operator/kitGear.js from primitives in code, while the same things are library objects (example-hat, -boots,
   -gloves, -gas-mask, -belt, -pouch, -shirt, -trousers, -cloak, -breastplate, -military-helmet, -rifle, -pistol…)
