@@ -1990,15 +1990,17 @@ On it now: **the dragon's walls** (ai/dragonWalls.js reads public/examples/rigs/
 contact and the `charge` ram, the `belly` and the `slam`, the tail's six parts swung by the `sweep` motor, the kg
 behind a blow on a man) and **the close combat's strikes and kicks** (sim/closeCombat.js `landClose` lands each
 blow by its limb's contact in human.rig.json (the human figure's file, with his attach points): fist 3 kg, foot 8 kg, body 5 kg; the file's strike clips carry each
-move's moment and speed, checked against ai/martialArts.js), and **the vehicles' rams** (sim/vehicleForces.js, PLAN3 GX:
-vehicle.rig.json's  and  clip for a car driving into a wall, sim/cars.js ; tank.rig.json's 
-and , and its  and  clip, its tracks' 450 kN push through what gives, sim/tankCrush.js: each
-the share of its energy into the structure and the face it presses with, landed as one  with the
-vehicles' own voxels skipped; test/fixtures/vehicleForcesGolden.json, recorded by test/vehicleForcesGolden.mjs, holds
-what the hand-coded rams did in four scenes and test/vehicleForces.test.js compares). test/fixtures/rigForcesGolden.json holds what the old
+move's moment and speed, checked against ai/martialArts.js). test/fixtures/rigForcesGolden.json holds what the old
 code did in the same scenes (a charge through a garden wall and one stopped by concrete, a sweep with two men, three
 slams, 18 strikes and kicks: what broke, the cracks, the dragon's hurt, the men's injuries with their kN) and the
 test compares.
+
+**The vehicles' rams** are on it too (sim/vehicleForces.js, PLAN3 GX): vehicle.rig.json's `bumper` contact and
+`ram` clip for a car driving into a wall (sim/cars.js `rammed`); tank.rig.json's `hull` and `ram`, and its `glacis`
+and `crush` clip, its tracks' 450 kN push through what gives (sim/tankCrush.js). Each gives the share of its energy
+into the structure and the face it presses with, landed as one `ramStructure` with the vehicles' own voxels skipped.
+test/fixtures/vehicleForcesGolden.json (recorded by test/vehicleForcesGolden.mjs) holds what the hand-coded rams did in
+four scenes; test/vehicleForces.test.js compares.
 
 To move a case onto it (the kraken's grip, the cranes' lifts, a vehicle's push): record the old code's results first
 (test/rigForcesGolden.mjs shows how), put its contacts and a clip in its rig file, compile once at load

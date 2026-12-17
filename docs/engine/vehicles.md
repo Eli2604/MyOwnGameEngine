@@ -2809,9 +2809,9 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   the helicopter and the catapult are deleted with it.
 - The running gear built from a vehicle's pieces moved to sim/vehicleGear.js (was objects/vehicleParts.js).
 - **Their rams are their rig files' too** (FEAT-201, sim/vehicleForces.js): what a car presses on a wall it drives
-  into (vehicle.rig.json: the  contact, its face across the side it hit with from its bumper to its bonnet;
-  the  clip: 0.4 of ½ m v² into the structure), the tank's at speed (tank.rig.json , 0.85) and its
-  tracks' push through what gives (, the  clip's 450 kN, its work × 0.85 broken out). The same
+  into (vehicle.rig.json: the `bumper` contact, its face across the side it hit with from its bumper to its bonnet;
+  the `ram` clip: 0.4 of ½ m v² into the structure), the tank's at speed (tank.rig.json `hull`, 0.85) and its
+  tracks' push through what gives (`glacis`, the `crush` clip's 450 kN, its work × 0.85 broken out). The same
   results as the hand-coded numbers in four scenes (test/vehicleForces.test.js against
   test/fixtures/vehicleForcesGolden.json).
 
