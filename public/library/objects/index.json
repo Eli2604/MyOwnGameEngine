@@ -429,6 +429,17 @@
    ]
   },
   {
+   "id": "example-car-plain",
+   "name": "Car (plain)",
+   "rev": 2,
+   "savedAt": "2026-12-17T13:17:12.451Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-drawbridge",
    "name": "Castle drawbridge",
    "rev": 2,

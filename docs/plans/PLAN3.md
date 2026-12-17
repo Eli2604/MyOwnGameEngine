@@ -9974,16 +9974,22 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   their files the source (objects/fileObjects.js); the car's wheel pivots fixed in its file (each turns its rim and
   tyre: they named a `Wheels` piece it has not, objects/fileCheck.js' warning). The tests that built them
   (partPhysicsBodies, worldEditor, extractedPieces) read the files.
+- **The plain car, the jeep, the truck and the cart** (rig/vehicleMeshes.js buildCarMesh, car.rig.json `carPlain`): one
+  file, example-car-plain, baked once from the builder at models/car.js' defaults with its pieces split out (body,
+  glasshouse, roof, seats, fuel tank, bumpers, headlights, tail lights, doors on their hinges, four wheels each a spin in a
+  steer, the roof gun MG and HMG, the electric pack), then the builder's boxes deleted. The sizes are the rig's: each piece
+  stretched to the car's length and width, the cabin to its height above the belt, the pivots placed along it and kept
+  at its sides, the wheels and the gun their own size (against the boxes at 4.2, 4.4 × 1.9 × 1.9, 5.5 × 2.2 × 2 and
+  2.8 × 1.6 × 1.1 m: every look's bounds within 4 cm at the jeep's size, the engine block under the bonnet 23 cm off at
+  the cart's). Paint, glass, seats and doors as before, the gun now drawn as a gun. A crash's fold divides a file
+  region's triangles where the blows reach (render/crashDamage.js `splitLong`): fewer triangles than the boxes' cells.
+  Draws: 31 meshes a car (the builder's 47).
 - **Tests**: officeJump 8 (the helicopter from its file), objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
   oneVehicles 7, rigStandIn 9, bakedObjects 9, partPhysicsBodies 6, sceneryPolish 8, rigobjects 7.
 
 **Left**: the shaped cars (render/carShape.js, their paint,
-winter and crash looks), the SUV (rig/suvMesh.js and its parts torn off), the plain car and the jeep (their pivots
-still in their mesh code), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
-and the catapult the world draws. The plain car the world drives and the jeep (rig/vehicleMeshes.js buildCarMesh) are drawn from models/car.js'
-primitives at the size and colour each car's parameters give (length 2.8–5.5 m, width, height: the voxels it is made
-of are built from the same parameters), so one file per car is not a straight swap: their files need the parameters
-as a rig's scales or the sizes as variants first.
+winter and crash looks), the SUV (rig/suvMesh.js and its parts torn off), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
+and the catapult the world draws.
 
 ## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)
 

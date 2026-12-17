@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildSuvMesh } from '../src/rig/suvMesh.js';
-import { buildCarMesh } from '../src/rig/vehicleMeshes.js';
+import { buildCarMesh, CAR_OBJECT } from '../src/rig/vehicleMeshes.js';
+import { loadObjectFiles } from '../src/render/objectFiles.js';
 import { crashDamage, stepCarParts } from '../src/sim/suvParts.js';
 import { crushAll, dimsOf, CRUSH_PER_DV } from '../src/sim/crashDeform.js';
 import { crashGlass, windscreenThrough, GLASS_DV } from '../src/sim/crashGlass.js';
@@ -17,6 +18,9 @@ import car from '../src/models/car.js';
  * it, the side windows burst into cubes; what came off flung with the blow; all laid on the mesh
  * once per crash, not each frame.
  */
+// (the plain car drawn from its file, FEAT-200: read first)
+await loadObjectFiles([CAR_OBJECT]);
+
 const SUV_SPEC = { L: 4.93, W: 1.98, H: 1.7, dyn: 'multibody', mass: 2100 };
 const CAR_SPEC = { L: car.params.length.value, W: car.params.width.value, H: car.params.height.value, mass: 1400 };
 

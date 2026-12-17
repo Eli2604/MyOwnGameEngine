@@ -13,7 +13,7 @@ import { riderAnim, bikeToWorld } from '../sim/bikeDynamics.js';
 import { riderIK } from './riderIK.js';
 import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
-import { buildCarMesh } from '../rig/vehicleMeshes.js';
+import { buildCarMesh, CAR_OBJECT } from '../rig/vehicleMeshes.js';
 import { mat, matUnique, isSharedMaterial } from './materials.js';
 import { bodyLeft } from '../sim/carBody.js';
 import { SEAT_DROP, SHAPE_LEFT } from '../sim/cars.js';
@@ -322,8 +322,8 @@ export class CarRenderer {
         this.items.set(c, m);
         m.tick = -1;
       }
-      // (a tank or a rocket truck drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
-      const fileOf = c.bk || c.spec?.dyn === 'multibody' ? null : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : null;
+      // (a tank, a rocket truck or a plain car drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
+      const fileOf = c.bk || c.spec?.dyn === 'multibody' ? null : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : CAR_OBJECT;
       if (!m && fileOf && !objectFileReady(fileOf)) {
         wantObjectFile(fileOf).catch((e) => console.warn('vehicle file', fileOf, e?.message ?? e));
         live.delete(c);

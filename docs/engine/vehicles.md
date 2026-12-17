@@ -2778,7 +2778,7 @@ wheel's slip on its own).
 
 ## Drawn from their files (PLAN3 GX, FEAT-200)
 
-The jet, the rocket truck, the tank and the helicopter are drawn from their 📦 library objects, not built in code: the file
+The jet, the rocket truck, the tank, the helicopter and the plain car (and the jeep, the truck, the cart) are drawn from their 📦 library objects, not built in code: the file
 (public/library/objects/<id>/: object.glb, its levels lod1.glb and lod2.glb, entry.json) is the source the
 user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
 
@@ -2813,6 +2813,21 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   pieces (no merged materials: its rotors turn and its blades hide at every distance; objects/exampleLevels.js). The
   blur discs, the door guns and an armed one's weapons stay engine effects; its detail is its levels (the quality
   tier no longer rebuilds it).
+- **The plain car** (rig/vehicleMeshes.js buildCarMesh, car.rig.json `carPlain`): one file (example-car-plain, made at
+  models/car.js' defaults, 4.2 × 1.8 × 1.45 m) for every plain car, jeep, truck and cart, sized by its rig's `sizes`:
+  its pieces stretched to the car's length and width about the file's origin (a door about its hinge, along its length
+  only), its glasshouse and roof (`cabin`) also to its height above the belt line; the doors' hinges and the wheels'
+  pivots placed along it and kept at its sides (`edge`); the wheels (a spin in a steer, the file's pivots) and the roof
+  gun (`own`) their own size, the gun at a fifth of its length behind the middle on its roof. Its paint and glass are its
+  own per car (render/cars.js chars the paint, cracks the glass), the doors a shade darker, the seats in its
+  upholstery; `show` draws the roof gun (MG or HMG: before, a gun's cylinders were taken for wheels and its receiver
+  drawn in the body's paint), the fuel tank and the electric pack only when its parameters say so. The bumpers and
+  headlights are their own pieces, so a crash tears them off (render/crashDamage.js hideTorn). A crash folds the
+  shell's pieces (`dent`): render/crashDamage.js `splitLong` divides a file region's triangles where the blows reach
+  (an edge split at its middle by its length alone, so the twins either side split alike and nothing gapes; again as
+  later blows reach further; the glass whole, its holes cut from it), as it divided the builder's boxes: 17.7k
+  triangles after a 40 km/h wall and a rear knock (the boxes': 25.6k). Its files are read before a scene opens
+  (`drawsFrom`); render/cars.js and render/cityLife.js wait for them, rig/standIn.js reads them.
 - **Textures in a baked file**: objects/bakedObjects.js `o.looks` keeps each mesh's uv and the builder's own map
   (its DataTexture), `bakedTextures(B)` makes them PNGs (rows turned over: glTF's v runs down the image); the shared
   reader (render/fileModels.js) gives a region its `image` and the level its `uv`; render/objectFiles.js decodes the

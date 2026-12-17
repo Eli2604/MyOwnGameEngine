@@ -52,6 +52,7 @@ import HEALTH from '../../public/examples/rigs/health-crate.rig.json' with { typ
 import POWER from '../../public/examples/rigs/power-up.rig.json' with { type: 'json' };
 import PALM from '../../public/examples/rigs/palm-tree.rig.json' with { type: 'json' };
 import JET from '../../public/examples/rigs/jet.rig.json' with { type: 'json' };
+import CAR from '../../public/examples/rigs/car.rig.json' with { type: 'json' };
 import HUMAN from '../../public/examples/rigs/human.rig.json' with { type: 'json' };
 
 export const RIG_FILE_KIND = 'fireSim.rigEvents';
@@ -85,6 +86,7 @@ export const BUILTIN_RIG_FILES = {
   'palm-tree': PALM,
   // (FEAT-200, PLAN3 GX: the vehicles drawn from their files, moved by these)
   jet: JET,
+  car: CAR,
   // (FEAT-198: the human figure's attach points, where what he wears goes: rig/attachPoints.js; FEAT-201: his contacts and
   // the force clips of his strikes and kicks, sim/rigForces.js)
   human: HUMAN,

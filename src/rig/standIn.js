@@ -223,7 +223,11 @@ export async function buildStandIn(A) {
     if (t === 'suv') M = (await import('./suvMesh.js')).buildSuvMesh(params);
     else if (t === 'tank') M = (await import('./tankMesh.js')).buildTankMesh(params);
     else if (t === 'motorcycle') M = (await import('./motorcycleMesh.js')).buildMotorcycleMesh(params);
-    else M = (await import('./vehicleMeshes.js')).buildCarMesh(params);
+    else {
+      const V = await import('./vehicleMeshes.js');
+      await (await import('../render/objectFiles.js')).wantObjectFile(V.CAR_OBJECT);
+      M = V.buildCarMesh(params);
+    }
     root = M.group;
     const box = new THREE.Box3().setFromObject(root);
     tall = Math.max(0.5, box.max.y - box.min.y);

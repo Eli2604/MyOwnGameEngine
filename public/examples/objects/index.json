@@ -2295,6 +2295,15 @@
    "bytes": 28947
   },
   {
+   "id": "car-plain",
+   "title": "Car (plain)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/car-plain.svg",
+   "file": "objects/car-plain.object.json",
+   "summary": "The plain car the world drives (and its jeep, truck and cart: one file, sized by its rig), its file its source (FEAT-200): drawn by rig/vehicleMeshes.js buildCarMesh and sized and moved by its rig…",
+   "bytes": 52588
+  },
+  {
    "id": "train-station",
    "title": "Train station",
    "category": "From the code: buildings and props",
