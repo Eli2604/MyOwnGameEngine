@@ -78,6 +78,7 @@ import { dragonZones } from '../ai/dragon.js';
 import { mountClipEditor } from '../editor/clipEditor.js';
 import { ADJ_BONES, setKey } from '../operator/animAdjust.js';
 import { forgetCustom, REST } from '../operator/rig.js';
+import { forcesNow, figureLodInfo, humanDetailRig } from '../operator/figureDetail.js';
 import { retarget, restLocalOf } from './videoMocap.js';
 import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/traceFig.js';
@@ -654,6 +655,9 @@ export function mountRig(root, opts = {}) {
           onHit: (r, it, force) => bench?.hit(r, force) ?? null,
           // (FEAT-201: a force clip's arrows, pressure and test object on the stage)
           onForces: (f) => bench?.drawForces(f),
+          // (FEAT-202: View › LOD's rung forced; an item's lod changed in Skeleton & IK: the figures on the stage take it)
+          onLodForce: (r) => bench?.setLodForce(r),
+          onDetail: (def) => useDetail(def),
           onSplat: (q) => globalThis.__rigSplat.throw(q),
           onSplatReset: () => globalThis.__rigSplat.reset(),
           onSplatSpeed: (v) => (globalThis.__rigSplat.speed = v),
@@ -3902,6 +3906,12 @@ export function mountRig(root, opts = {}) {
   var bench = null, benchKey = null;
   const KIND_MASS = { human: 80, dog: 30, animal: 300, dragon: 900, phoenix: 7, car: 1200, jet: 12000, boat: 650, rowBoat: 180, helicopter: 6000, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
+  /** The human's detail tables edited in Skeleton & IK (FEAT-202): every figure on the stage plays them (his rig file's, laid over). */
+  function useDetail(def) {
+    const base = humanDetailRig();
+    const R = base ? { ...base, ...Object.fromEntries(Object.entries(def ?? {}).filter(([, v]) => v)) } : null;
+    for (const s of soldiers) if (s.fig) s.fig.detailRig = R;
+  }
   /** The rig item on the stage: its zones' and its rig definition's id. */
   function benchItem() {
     const man = kind === 'human' || kind === 'squad';
@@ -3953,6 +3963,10 @@ export function mountRig(root, opts = {}) {
           };
         },
         limpApply: (B, w = 1) => B && selected?.fig && applyBones(selected.fig, B, w),
+        // (FEAT-202: View › Forces and View › LOD on the figure: operator/figureDetail.js)
+        fig: () => selected?.fig ?? null,
+        forcesNow: () => (selected?.fig ? forcesNow(selected.fig) : null),
+        lodInfo: () => (selected?.fig ? figureLodInfo(selected.fig) : null),
         ownZones: (on) => ((zonesByHand = on), showHitZones()),
         zoneAt: (k) => {
           const m = selected?.fig.zones.find((q) => q.userData.zone?.k === k);

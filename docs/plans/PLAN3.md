@@ -9450,7 +9450,9 @@ hollow skin); a few dark spots in the camel's baked colour (not looked into).
 
 
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`), FX (the TODO split into three plans: `todoPlans`), FW (library files like scenes: `libraryFiles`), FY (panes hidden and folding; the story board's menus: `panes`), FZ (Objects: views, the join, previewed operations, editing, a material browser: `objectsTools`), GA (panes resized and moved; the board's zoom; members moved; the group's first pick: `panes2`), GB (no voxel cubes after an edit: `rebuildKeep`), GC (the load time and the frame at medium: `perfLoad`), GD (a tear that widens: `sailTears`), GE (material layers and the Objects' assistant tools: `objectLayers`), GF (seamless areas, the rest: `seamless3`), GG (the assistant's tools in Continue, loaded on demand and trimmed: `continueTools`), GH (the tool groups trimmed, measured in a model's tokens, picked better: `toolsTrim`), GK (the frames after a group is placed and campNight's draws: `p1Frames`), GJ (fabric you can name, skin that takes the light: `p1Look`), GO (crews as groups: `crewGroups`), GN (the ship on the engine: `shipEngine`), GL (the frames after a group is placed, a crossing, and a boat put on the water: `p1Engine`), GM (faces at a close-up, the clothes fitted to the sculpted body: `p1Body`), GP (the Rig workbench made real: `rigDamage`), GQ (retopology and remeshing: `retopo`), GR (the rigs as files: `rigFiles`), GT (wet, mud, stains and sand on skin, cloth and hair: `wetTraces`), GS (P0 objects: parts and species: `p0Objects`), GZ (buildings, props, trees and machines from their files: `filesProps`), GV (forces from a rig's animation: `rigForces`), GU (worn gear as the library's objects: `wornGear`), GU (worn gear as the library's objects: `wornGear`), HB (ragdolls from the rig file: `rigRagdoll`), GX (the vehicles and aircraft from their files: `filesVehicles`), HD (a piece of one figure worn by another: `garmentTransfer`)
+
+
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`), FX (the TODO split into three plans: `todoPlans`), FW (library files like scenes: `libraryFiles`), FY (panes hidden and folding; the story board's menus: `panes`), FZ (Objects: views, the join, previewed operations, editing, a material browser: `objectsTools`), GA (panes resized and moved; the board's zoom; members moved; the group's first pick: `panes2`), GB (no voxel cubes after an edit: `rebuildKeep`), GC (the load time and the frame at medium: `perfLoad`), GD (a tear that widens: `sailTears`), GE (material layers and the Objects' assistant tools: `objectLayers`), GF (seamless areas, the rest: `seamless3`), GG (the assistant's tools in Continue, loaded on demand and trimmed: `continueTools`), GH (the tool groups trimmed, measured in a model's tokens, picked better: `toolsTrim`), GK (the frames after a group is placed and campNight's draws: `p1Frames`), GJ (fabric you can name, skin that takes the light: `p1Look`), GO (crews as groups: `crewGroups`), GN (the ship on the engine: `shipEngine`), GL (the frames after a group is placed, a crossing, and a boat put on the water: `p1Engine`), GM (faces at a close-up, the clothes fitted to the sculpted body: `p1Body`), GP (the Rig workbench made real: `rigDamage`), GQ (retopology and remeshing: `retopo`), GR (the rigs as files: `rigFiles`), GT (wet, mud, stains and sand on skin, cloth and hair: `wetTraces`), GS (P0 objects: parts and species: `p0Objects`), GZ (buildings, props, trees and machines from their files: `filesProps`), GV (forces from a rig's animation: `rigForces`), GU (worn gear as the library's objects: `wornGear`), GU (worn gear as the library's objects: `wornGear`), HB (ragdolls from the rig file: `rigRagdoll`), GX (the vehicles and aircraft from their files: `filesVehicles`), GU (worn gear as the library's objects: `wornGear`), HA (digits, muscles and the LOD per joint: `rigDetail`), GW (the ships and the sea from their files: `filesShips`), GY (the creatures from their files: `filesCreatures`), HD (a piece of one figure worn by another: `garmentTransfer`)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
@@ -9824,6 +9826,37 @@ Branch `filesProps`; FEAT-200 (P0, the files are the source) for this domain, in
   carrier; the turbine drawn: tower on its plinth, the yaw bearing at the hub, the rotor at lod2, another hub height;
   a broken entry caught), test/slideJoint.test.js and test/bakedObjects.test.js read the carrier and the turbine from
   their files.
+- **Small props, the straight swap** (after the merge, the coordinator's order): the crane trolley's glass pane back in
+  its file (scripts/objectFileEdit.mjs: a file edited in node as the Objects editor does, its levels remade); the
+  **tea cup** (render/tea.js: its porcelain and saucer one shared geometry from example-tea-cup, its tea's surface the
+  file's tea region moved by the level); the **loose drum and crate** (render/loose.js: example-loose-drum and
+  example-loose-crate, one shared geometry each scaled to the thing's size; the impact lab's box crate still its own
+  dentable box); the **security cameras** (render/surveil.js: example-cctv's Body, Lens and LED and a Hood region
+  added for a hardened one, example-cctv-dome's Dome, Base and LED, each at its file's new head pivot, in the code's
+  looks: housing or armour, glass, the LED lit); the **designed examples** (objects/examples.js: crate, drum, cone, ball, pot, the five doors, the
+  street lamp, the traffic light, the health crate and power cell) are files only now. Their files fixed where the
+  code's save had guessed wrong: the street lamp's Hood was fabric tagged light and garment (now steel), the doors'
+  leaves cotton (now wood or glass). Their descriptions moved into their entries (`notes`). The Open dialog's
+  examples for 📦 Objects now list every object whose file is the source (editor/libraryExamples.js reads them from
+  the library), so the crane, the turbine, the mast, the tea cup and the others' camel and palm tree are listed again.
+  Now 268 objects match their code and 26 are files. Browser (props): armourRange (its stacked crates and drums),
+  heliBattle (the tea cup) and windowEntry&mode=objects load with no page or shader errors. Tests: test/fileModels.test.js (the tea cup, the loose things),
+  pieceLights, doorsVehicles, rigPickups and worldEditor read the files (scripts/objectFileEdit.mjs readObjectFile).
+- **Lamps, alarms and traffic lights** (after merging plan-humans-world): the flood light's head (render/lamps.js:
+  example-flood-light-pole's Head and Lens, put level in the file at a new head pivot: the code aims it), the siren's
+  Box and Beacon and the bell's Dome, Box and Beacon (example-alarm-siren, example-alarm-bell, regions named, head
+  pivots), the gate camera from example-cctv; their four recipes gone. The city's traffic lights (render/cityLife.js)
+  are example-traffic-signal: pole, back board, housing and visors one instanced draw in the file's colours, each of
+  its three lamps one instanced draw lit or dim by the junction (the old drawing was a pole and one coloured box),
+  facing the cars that come in; its builder in objects/codeObjects.js gone. Now 257 objects match their code and 37
+  are files.
+- **Costs of the small props** (headless Chrome, medium, 1280×720; one session with the five renderers as they were
+  (tea, loose, surveil, lamps, cityLife at their commits' parents), one with the files; the machine shared, its frame
+  times swing ±20 % between sessions): draw calls (max a frame) city 832 → 835 (the signal's three lamps), surveilPost
+  360 → 383, armourRange 559 → 548, heliBattle 1067 → 1067; GPU median ms city 61.9 → 59.7, surveilPost 25.7 → 27.5,
+  armourRange 22.7 → 25.3, heliBattle 35.0 → 33.4; geometries city 538 → 547, surveilPost 763 → 769. Load (wall
+  to ready) varied with the machine (city 86.6 → 57.7 s, armourRange 33.6 → 52.0 s). surveilPost loads with no page
+  errors (its flood light and beam drawn).
 
 **Left** (why each is not a straight swap): the **trees and plants** are the sim's trees (sim segments that burn,
 break and fall, render/trees.js drawing them per segment, batched, swaying, with leaf cards); a file per kind is one
@@ -9935,6 +9968,240 @@ UVs or textures yet; its blur discs, weapons and sliding doors), the shaped cars
 winter and crash looks), the SUV (rig/suvMesh.js and its parts torn off), the plain car and the jeep (their pivots
 still in their mesh code), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
 and the catapult the world draws; the crude example-car and example-station builders (tests build them).
+
+## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)
+
+Branch `rigDetail`: the human's hands, feet and muscles up close, and nothing of them farther off; all of it the rig
+file's, so a rig with other digits gets the same. [Features plan](features-plan.md): FEAT-202 (P0). The API:
+[people-and-ai.md](../engine/people-and-ai.md#digits-muscles-that-work-and-the-lod-per-joint-operatorfiguredetailjs-rigrigdetailjs-plan3-ha-feat-202),
+the Rig: [editor-and-tools.md](../engine/editor-and-tools.md#rig-files-every-items-rig-as-a-file-plan3-gr-feat-171-175-176).
+
+- **The format** (rig/rigDetail.js, pure): a rig's `digits` (joints on a parent bone, an axis, limits, a thumb's or a
+  toe's), `chains` (the digits posed together, `whole`: the rung down to which the pose is baked whole), `poses` (a curl
+  per digit, or a grip round a radius), `muscles` (the joint, its maximum torque, the bulge's and veins' slots, the
+  face's strain) and `bones`, each with a `lod`; in `RIG_EDIT_KEYS`. human.rig.json has them from the sculpted hands
+  (scripts/rigDigits.mjs, `--check`): 12 digits, 32 joints, 7 poses, 9 muscles, 22 bones. `poseCurl` maps a pose to
+  whatever digits a rig has (tested on a three-fingered, two-thumbed rig and a six-joint tentacle).
+- **The figure** (operator/figureDetail.js `detailStep`, from operator/rig.js `update`): close: digit bones made once
+  under the hands and feet, his meshes on a shared skin with them (22 + 32 bones), the pose (the rifle's grip, a fist,
+  a climber's crimp, `fig.handPose`), the toes bent at the ball on tiptoe, the muscles loaded by the joint torque
+  (segments, what the hands carry, the ground, FEAT-201's clip forces, `fig.loads`): `uMus` bulges them
+  (operator/jiggleShader.js), `uVn` raises the veins (skinShader.js), FH's lumps harden, the face strains past 0.6.
+  Near: the hand pose baked into the hands' mesh once a pose, no bones, nothing a frame. Figure and crowd: nothing.
+  The quality's `figureLadder.digits` / `.muscles` only lower it (lowest: the whole pose only; low: no muscle work).
+- **The Rig**: View › Forces (arrows with N and pressure, what acts on him now) and View › LOD (bones, digit joints
+  and muscles coloured by rung, a legend, the rung from the bench camera's distance or forced: LOD preview);
+  Skeleton & IK › Level of detail (each bone's, digit's, chain's, muscle's `lod`, saved in the file); Hit it › Forces'
+  arrows labelled. The assistant: `getRigDetail`, `editRigDetail` (setLod, setPose).
+- **Cost** (Chrome headless at medium/high on this laptop; "off" is `figureLadder.digits 0, muscles 0` at run time on
+  the same build). node: `detailStep` 8.5 µs a figure for the digits, the muscles ~45 µs unthrottled, now stepped 15
+  times a second. The Rig, one figure: close 0.61 ms a frame (skinned bones 240, off 176), near 0.037 ms (176 bones:
+  the baked hands, no bones added), figure and crowd 0 (132 bones, the low meshes); draw calls and triangles the same
+  on and off at every rung. windowEntry (the squad, the game's view): no figure on the close rung, 0 ms, GPU 20.9 ms
+  on / 21.3 off, bones 792 both. bodyParade (four on the close rung): 0.95 ms a frame for the four, GPU 221.4 / 221.0
+  ms, bones 1248 / 1056. climbGym and dunes: 0 ms (none close), GPU and calls within noise.
+- **Checked in the browser**: the rifle grip, fist, point, pinch and open hands, the near rung's baked fist, toes on
+  tiptoe (−0.75 rad) and the ground's answer moving to the ball, a 25 kg load in the right hand (biceps 1.0, the neck
+  0.85, the face's strain), View › Forces and LOD at close, near (6.7 m) and forced rungs; no page or shader errors.
+  Fixed on the way: the Rig holds its frame (dt 0), so the detail settles at once there; a forced rung wins over a
+  close-up; the figure's own detail given back when the preview is let go.
+- Tests: test/rigDetail.test.js (10), rigFiles, rigWorkbench, bodyDesign, bodyDesignRig, rigForces, faceAnim,
+  assistant, qualityTiers, qualityGovernor, peopleDrawn green.
+
+**Left**: the soldier's feet are in boots (the toes bend inside them: bare feet show it on a barefoot look); the
+muscles' bulge shows on bare arms, legs and neck only (under sleeves the cloth hides it); the fingers' contacts for
+FEAT-201 (a punch's knuckles, a grip's force) are still the hand's one contact; IK for the fingers on an arbitrary
+handle is by the pose's grip radius, not a solve against the object's mesh; the crowd rung of the Rig's figure is its
+figure rung (the crowd is drawn by its own owner); other rigs (the creatures', machines') get the tables when their
+domains add them.
+
+## Phase GW — The ships and the sea from their files (`filesShips`)
+
+Branch `filesShips`, the ships-and-sea domain of [FEAT-200](features-plan.md) (P0, in progress): no models built in
+code; the game draws and moves the 📦 library object and its rig file, the file is what the user edits, and the check
+checks the files. Started with the kraken.
+
+- **The kraken from its file.** Its body and eyes are its library object's (public/library/objects/example-kraken:
+  object.glb, lod1.glb, lod2.glb), placed by a new rig file, public/examples/rigs/kraken.rig.json (bundled in
+  rig/rigFiles.js): `frame`, where its body's own frame (x its side, y its back, z head to mantle's end, a unit its
+  mantle's length) lies in the object; `parts`, the regions that are its body, eyes and arms; `body`, its mantle's
+  length, its arms' length and radii, the points of an arm and its mass, which sim/kraken.js `KRAKEN` now reads.
+  render/kraken.js `krakenModel()` loads it once for every kraken (render/fileModels.js `fileModel`, the shared loader since the merge of GZ; at first objects/seaFiles.js: in a page its own 📦 library's
+  copy when the user edited it there, newer than the project's, else the project's; in node the repository's) and
+  finds what the skin's shader reads from the places (aS, aUp, aSkin; each eye's own frame, aEye). Its levels are the
+  file's: near object.glb, mid lod1, far lod2 (its eyes dropped there: lod1's kept). Until it is loaded no kraken is
+  drawn. Its arms are simulated chains, so their shape stays the simulation's (drawn round its points, sized by the
+  rig file's body); the suckers' cups are an instanced detail of the arms.
+- **The same look.** The file was baked once more at the film's own detail (its body 72 × 48, its eyes 20: it was
+  32 × 24 and 10), then the code was deleted: objects/krakenObject.js, and render/kraken.js's `bodyGeometry`,
+  `eyeGeometry`, `bodyPoint`, `PROFILE`, `EYE`. Checked against the deleted code in node: every vertex of the old
+  near body found in the file's at 0 m, its aS and aUp the same; in the browser the close-ups match (shots
+  ships-before2-kraken-close.png, ships-after2-kraken-close.png in ropes-work/shots).
+- **The check checks files.** At first objects/seaFiles.js listed the objects whose files are the source and
+  checked them; folded since into GZ's objects/fileCheck.js `checkObjectFiles` (every object of the index no code
+  makes), which now also checks a rig file naming the object: its parts' regions in the main file, its frame a
+  matrix, its weight the rig file's. objects/seaFiles.js is gone (render/fileModels.js loads, objects/fileCheck.js
+  checks), and as GZ did the Open dialog's example copy (public/examples/objects/kraken.object.json) is dropped:
+  the library's object is the one.
+- **Its grip from its rig file (FEAT-201).** After the merge of GV the kraken's hand-coded forces moved onto
+  kraken.rig.json: contacts `sucker` (an arm's grip, its friction), `bulk` (its weight on her rail), `squeeze` (a
+  hull arm stoving her planks in); clips `grip` (2 MN), `gripMast` (0.55 MN), `drag` (5 MN): pull tracks with the
+  spring's `stiffness` 6e5 N/m and `damping` 0.25; `crush` (the bulk's push rising over 5 s to 1.2 MN, a squeeze
+  strike every 2 s ± 0.3); `dragLean` (1.5 MN). sim/kraken.js compiles them once (sim/rigForces.js) and lands them as
+  before; KRAKEN lost Tmax, Tmast, k, crackEvery, crushE, crushHole, Tdrag and lean. The old code's results were
+  recorded first (test/krakenForcesGolden.mjs → test/fixtures/krakenForcesGolden.json, as rigForcesGolden.mjs does):
+  the forces exactly (each cap, the spring, the lean's rise, every squeeze's energy and hole), the frigate's and the
+  rowing boat's fights step for step: each on a seeded stream (sim/rng.js `seedRandom(1)` … `restore()`; simRandom()
+  is otherwise seeded from Math.random as its module loads, which is why the first recording drifted from run to
+  run), re-recorded from the old sim/kraken.js (two runs, the same bytes) and equal to the new code's exactly: every
+  25 steps the kraken's state, place and arms' pulls, her roll, the cracks.
+- **Ready once its file is in.** main.js `figuresStatus` asks the renderers for their files (render/kraken.js and
+  render/cetaceans.js `filesReady(world)`: none in the world, or loaded, or unreadable) through
+  render/sceneReady.js `sceneStatus`'s new `files`; a kraken scene's start no longer races its 0.35 MB file.
+- **The dolphins and the whale from their files.** Their library objects (example-dolphin, example-whale) were
+  baked once more with each fin a region of its own (Body, Dorsal fin, Flippers, Fluke; Pectoral L, R), then the
+  lofting code was deleted: render/cetaceans.js `PROFILES`, `bodyGeometry`, `finGeometry`, `dolphinGeometry`,
+  `whaleGeometry`, `humpbackPec` and their helpers (about 280 lines), and objects/bakedObjects.js's `cetacean`
+  recipe. A new rig file, public/examples/rigs/cetaceans.rig.json (rigs `dolphin`, `whale`): `frame` (the body's own
+  frame, 1 long, nose at +0.5, in the object), `parts` (body, fins, pale fins), `fins` (each fin's shade on its top
+  and its underside, its own up `n`, `mirror` for the flippers, the pectorals' place along the body `s`) and
+  `pecs` (the whale's pectoral pivots and their rest turn). render/cetaceans.js `cetaceanLook(kind)` reads them and
+  finds what the skin's shader reads: aS from the place, aPart from the region, aUp round the body from its rings
+  (each ring's axis where it is widest) and on a fin from its points paired across it; a decimated level takes
+  level 0's nearest. Against the deleted code: every point of the new near meshes found among the old at 0 m, aS
+  and aPart the same, aUp the same on the dolphin's body and on every fin but at 2 + 3 tips (≤ 0.3), the humpback's
+  head off by up to 0.19 on 168 points of its knobs (its rings' widest points moved by them). The whale's far
+  meshes are now its file's levels (lod1 past 120 m, lod2 past 300 m) instead of a coarser lofting. The Open
+  dialog's example copies (dolphin, humpback-whale .object.json and .svg) dropped, as for the kraken.
+  Cost (the reef, headless GPU Chrome, medium, before served from the unchanged renderer at plan-humans-world
+  f23da5e4, after from this branch, back to back under the other agents' load): 244 → 243 calls, 870 k → 853 k
+  triangles, frame median 66.9 → 66.7 ms, the renderer's update 0.1 ms both; load to ready 30.6 → 35.3 s (noise:
+  the two files are 0.36 MB together, fetched once, and the scene waits on them). Staged side by side over the
+  water, the whale and a dolphin look the same (shots sea-before2-whale-close.png, sea-after2-whale-close.png in
+  ropes-work/shots); the whale's fluke tip catches a little more sheen (the baked file's normals: 165 of its fins'
+  714 points turn more than 18° from the lofted ones, at their welded edges and tips).
+
+- **The torpedo from its file.** The world's torpedo (render/submarine.js `torpedoGeometry`: the lathe of its body,
+  the warhead's ogive, the tail cone, two crossed fins) baked once into example-torpedo (regions Body and Fins, its
+  hit zones and buoyancy kept), replacing the separate code design that had been the library's (codeObjects.js
+  `torpedo`, a warhead, motor and propeller of blocks the world never drew): the library has one torpedo, the one
+  the submarines fire and rack. Both builders deleted; it is listed in objects/fileObjects.js FILE_OBJECT_RECIPES
+  (its file the source). `torpedoLook` reads it once (centred, faceted as it always was: each triangle its own
+  normal) for the running and the racked torpedoes (instanced, the same grey steel, no new material; drawn empty
+  till it is in, the scene waiting on it). Checked against the deleted code: its 472 triangles the same, each one's
+  normal the same.
+  Measured in the submarine scene (before from the main checkout, after from this branch): frame median 33.3 → 33.3 ms, draw calls 173 → 172, triangles 716k → 640k (the drop is not the torpedo, whose 472 triangles are unchanged; the two checkouts differ in other domains' work), load 17.3 → 17.6 s, no page errors.
+- **The frigate's golden, before she moves.** test/frigateDrawingGolden.mjs recorded from the old code (two runs, the
+  same bytes): GN's sea battle on the seeded stream, every 100 steps each frigate's place, roll and damage (her holes
+  and where, marks, water, each sail's tear, each mast's hits), and her drawing's state (shot holes and stove-in
+  planks placed on her planking facing out, a sail torn, shot away and mended, a mast lost, draw calls and triangles
+  per level). test/frigateDrawingGolden.test.js compares the battle exactly and the drawing by what it does (holes
+  within 0.12 m, no more draw calls, no more than a tenth more triangles).
+
+**Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
+other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
+degenerate pole triangles), its update 0.8 → 1.1 ms (noise: the code that runs a frame is the same); the kraken
+scene 161 → 160 calls, frame median 49.7 → 50 ms; krakenStorm 130 → 131 calls, 50 → 67 ms median (the machine's
+load: the kraken's own part is unchanged); seaBattle (no kraken) 147 → 146 calls, 33.4 → 33.3 ms. Load to ready:
+kraken 31.2 → 18.9 s, krakenStorm 15.8 → 16.1 s, seaBattle 12.5 → 18.7 s (noise of the shared machine; the kraken's
+file is 0.35 MB, fetched once). The library: example-kraken 320 KB → 575 KB (object.glb 347 KB, its levels 163 and
+66 KB).
+
+Tests: test/riggedObjects.test.js (the kraken from its file: regions, skin, its rig the one fitted to its vertices,
+its tips on its arms; its skin weights), test/kraken.test.js, test/krakenPrey.test.js, test/creatureLooks.test.js,
+test/sprayFoam.test.js, test/rigFiles.test.js (kraken.rig.json read and bundled), test/materials.test.js;
+test/waterLook.test.js has one failure that is not this branch's (it reads render/view.js's source for the intro's
+kept docks).
+
+**Left** (this domain): the frigates and the pirate frigate (render/frigate.js, frigateHull.js, frigateSail.js,
+frigateDamage.js, models/frigate.js, objects/shipObject.js: their hull over voxels that char, the sails on the
+cloth, the breaches of GN; the file's pieces to give the part physics), the row boat, canoe, motor boat, sailing
+dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
+submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the ship gun, bower anchor and
+capstan (built inside render/frigate.js: with the frigate), the shipyard and docks.
+
+
+## Phase GY — The creatures from their files (`filesCreatures`)
+
+Branch `filesCreatures`; the creatures' part of FEAT-200 (P0: the files are the source, no models built in code), in
+progress: the hoofed beasts and the fox done, the rest of the creatures left (below).
+
+- **A creature's figure as a file** (objects/figureFile.js): `figure.glb` beside the 📦 library object, a glTF 2.0
+  binary any reader opens — the skeleton as nodes (each bone's rest from its parent), a skinned mesh a variant (its key
+  in its extras), every attribute as the renderer reads it (POSITION, NORMAL, COLOR_0, JOINTS_0, WEIGHTS_0 and its own:
+  `aHair` → `_AHAIR`, `aPlain` → `_APLAIN`, their three.js names kept), floats as they were (the look the same to the
+  bit); an array several variants share written once and read back as one typed array (one upload); the renderer's
+  data in the scene's extras (`fireSim.creatureFigure`). Read with no DOM; in node from the project's folder at once,
+  in the browser from the 📦 library (a copy the user saved) else the project's folder. `checkFigure`: it reads, its
+  default is a variant, every variant's geometries are there, attributes as long as the positions, triangles inside,
+  weights summing to 1 on bones of the skeleton.
+- **The hoofed beasts and the fox drawn from their files** (render/beasts.js): horse (4 coats × no tack, saddle, a
+  knight's barding), red deer and boar (hind, stag or tusker), cattle (3 coats), sheep (2 coats × ewe, ram), the
+  fox, the elephant (with or without the howdah): 26 variants in 7 files (`public/library/objects/example-<species>/figure.glb`,
+  0.55–1.26 MB each, 5.8 MB in all). The lofting, the coat's painting, the tack and the antlers' building (about
+  1 100 lines, and the BODIES tables) are deleted; the materials (the fur in shells, the plain parts) and the posing
+  are kept, their look by species from the file (shells, density, roughness, sheen, curl, bump, the legs' fold). Checked
+  against the code it replaces before it was deleted: the geometry, the bones, the seats and the poses (walk, graze,
+  lie, run) of all 44 variants asked for (a nonsense coat, a cow asked to be saddled: the nearest variant) the same to
+  the bit. A variant's geometry is shared by every animal of it as before (each its own skeleton); two draws a beast;
+  its levels are its shells, as before.
+- **Read when needed**: render/animals.js asks for the figure of every beast species in the world at once and draws an
+  animal when its figure has come (a frame or two at the scene's start); the Rig's stand-in, its groom panel and
+  objects/creatures.js `creatureMesh` wait for it. A read that failed (a fetch under load) is asked for again after 5 s.
+- **The library objects are the beasts the world draws**: example-horse … example-elephant were bar models written by
+  code (codeObjects.js `quadruped` and its seven recipes, deleted); their mesh is now the figure's default variant at
+  rest, made once from it (13–20 k triangles; regions by the bone the vertices follow: body, neck, head, legs, tail,
+  trunk, and the plain parts), its colours by vertex, the four-legged skeleton fitted to it, pieces, part physics, head,
+  body and leg zones, its levels (FEAT-199); the figure listed in its entry and the index, so it goes with the object.
+  No code makes them: the library's index has them, and their item examples (public/examples/objects) are
+  exported from their files, as GZ's designed examples are.
+- **On the shared loader** (after merging GZ): a page reads a figure through render/fileModels.js `fileBytes` (the
+  page's 📦 copy when the user edited the object there after the project's was saved, else the project's; node reads
+  the disk at once), and `node scripts/codeObjects.mjs --check` checks the beasts as files with objects/fileCheck.js
+  `checkObjectFiles`, which now checks a creature's figure.glb too (`checkFigure`): 281 objects match their code, 13
+  are files (whole). The branch's own loader (objects/creatureFiles.js) folded in and deleted.
+- **The boar's gore on FEAT-201** (after merging GV): its reach (0.9 m ahead at its size), the margin (0.4 m), the harm
+  (28), the man's stun (1.2 s) and the zone of a hit on you (legs) were numbers in sim/herds.js; now beasts.rig.json's
+  `tusks` contact (a capsule on the head, 30 kg of bone) and its `gore` clip (a strike track), compiled by
+  sim/rigForces.js into herds.js `GORE`. test/beastForcesGolden.mjs recorded the old code first (seeded: a boar
+  come on at close quarters by you, by you at 1.3 its size, and by a hunter: the charge and gore events, your hits,
+  his health 100 → 72 and his stun) into test/fixtures/beastForcesGolden.json; test/beastForces.test.js matches it
+  exactly and checks the numbers are the file's. The other beasts have no hand-coded forces (they flee, kick no one).
+- **Measured** (Chrome, headless GPU, quality medium, the machine shared with other agents: ropes-work/gy-ab.mjs, the
+  pasture scene, 48 animals, the code-built beasts.js and the file-read one in one page, two sessions, each code first once (a page's second run pays: its heap doubles and its load is longer, whichever code):
+
+  | run (session, order)     | load   | frame median / p90 | CPU median | GPU median | draw calls max | geometries | heap    |
+  |--------------------------|--------|--------------------|------------|------------|----------------|------------|---------|
+  | code, 1st (old → new)    | 92.7 s | 199.8 / 233.2 ms   | 186.5 ms   | 62.8 ms    | 582            | 792        | 1631 MB |
+  | files, 2nd (old → new)   | 158.8 s| 199.9 / 249.8 ms   | 195.1 ms   | 64.7 ms    | 583            | 788        | 3196 MB |
+  | files, 1st (new → old)   | 49.5 s | 133.2 / 183.1 ms   | 123.1 ms   | 55.1 ms    | 579            | 808        | 1663 MB |
+  | code, 2nd (new → old)    | 74.3 s | 149.9 / 199.7 ms   | 145.8 ms   | 58.9 ms    | 568            | 806        | 3227 MB |
+
+  The draws, the geometries and the heap the same (within a run's noise: the herds' animals in and out of view), the
+  frame no worse; every beast drawn (7 horses, 7 deer, 5 cattle, 12 sheep, the elephant, the fox: counted in the
+  page); the look the same (shots gy-ab-old-*, gy-ab-new-*). In the page a figure comes in ~94 ms (the sheep's, 744 KB:
+  fetched) and is parsed in ~3 ms.
+  In node: the 44 variants built in 2 424 ms from code, 102 ms from the files (read and parsed).
+- Tests: test/beastFigures.test.js (new: a figure written and read back to the bit, an array shared; every species'
+  file whole with its variants and listed in its entry with its levels, checked as files by fileCheck, a broken figure caught; the renderer's geometry the file's, shared
+  by a variant, the nearest variant for one it has not; posed finite); test/beastForces.test.js (new, 2); animalsHerds (its step-cost bound once over under the shared machine's load, green on the rerun), rigForces, rigFiles, fileModels, creatureKeys, creatureZones,
+  objectCreatures, riggedGlb, rigStandIn, drawCalls, creatureLooks, bakedObjects, materials green. objectMotion's two
+  FEAT-165 failures (a plant's mapping, painted weights) are as they were before this branch (rigFit and wind, not
+  touched). In Chrome: the pasture and wildlife scenes with no page errors (shots gy-creatures-after-pasture,
+  -wildlife); windowEntry&mode=objects opens example-horse (13 716 triangles, 7 regions, its rig quadruped, its files object,
+  figure, lod1, lod2; its levels 5 485 and 1 637) and example-elephant (13 816, 8 regions); the Rig's stand-in horse
+  built from its figure (13 716 triangles), no page errors.
+
+**Left** (the creatures still built in code, each needing its own file form): the dogs and wolves (render/dogs.js) and
+the cats, rabbit, squirrel, mouse (render/animals.js) — bodies of parts whose primitives are built at each animal's
+size, the fur's shells sized with them: their file wants the parts' tree with its transforms and fur parameters, at a
+unit size scaled on the root without changing the fur's look; the birds (their wings and feathers, render/feathers.js);
+the snakes (a tube rebuilt each frame along where it lies: a file holds its rings' profile, not a mesh); the apes and
+monkeys (sculpted at the quality tier's grid in a worker: files a tier and a level each, MBs); the giant spider (its
+parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame) and the
+phoenix (models/phoenixPerch.js). Their library objects are still made from their code (bakedObjects.js `creature`,
+`giantSpider`, `primate`; codeObjects.js `bird`, `dragon`, `phoenix`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+its figure (the figure is the source; the object's mesh made from it).
 
 ## Phase HD — A piece of one figure worn by another (`garmentTransfer`)
 

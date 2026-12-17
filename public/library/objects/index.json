@@ -27,8 +27,8 @@
   {
    "id": "example-alarm-bell",
    "name": "Alarm (bell)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.921Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.657Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -38,8 +38,8 @@
   {
    "id": "example-alarm-siren",
    "name": "Alarm (siren)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.912Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.609Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -442,8 +442,8 @@
   {
    "id": "example-castle-gate",
    "name": "Castle gate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.182Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:19:42.647Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -665,9 +665,10 @@
    "id": "example-cattle",
    "name": "Cow",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.255Z",
+   "savedAt": "2026-12-17T08:14:39.555Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -798,7 +799,7 @@
    "id": "example-dolphin",
    "name": "Dolphin",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.531Z",
+   "savedAt": "2026-12-17T10:39:19.871Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -808,8 +809,8 @@
   {
    "id": "example-door",
    "name": "Door",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.999Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:19:42.406Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -876,9 +877,10 @@
    "id": "example-elephant",
    "name": "Elephant",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.273Z",
+   "savedAt": "2026-12-17T08:14:39.772Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -976,8 +978,8 @@
   {
    "id": "example-flood-light-pole",
    "name": "Flood light (pole)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.994Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.526Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -987,8 +989,8 @@
   {
    "id": "example-flood-light-wall",
    "name": "Flood light (wall bracket)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.998Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.571Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1364,9 +1366,10 @@
    "id": "example-horse",
    "name": "Horse",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.249Z",
+   "savedAt": "2026-12-17T08:14:39.440Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1397,7 +1400,7 @@
    "id": "example-whale",
    "name": "Humpback whale",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.541Z",
+   "savedAt": "2026-12-17T10:39:19.922Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1511,11 +1514,9 @@
    "id": "example-kraken",
    "name": "Kraken",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.201Z",
+   "savedAt": "2026-12-17T08:05:41.894Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -1753,8 +1754,8 @@
   {
    "id": "example-glass-door",
    "name": "Modern glass door",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.190Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:19:42.758Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2107,9 +2108,10 @@
    "id": "example-deer",
    "name": "Red deer",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.252Z",
+   "savedAt": "2026-12-17T08:14:39.514Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2118,9 +2120,10 @@
    "id": "example-fox",
    "name": "Red fox",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.266Z",
+   "savedAt": "2026-12-17T08:14:39.734Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2304,8 +2307,8 @@
   {
    "id": "example-cctv",
    "name": "Security camera",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.011Z",
+   "rev": 8,
+   "savedAt": "2026-12-17T10:46:34.942Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2315,8 +2318,8 @@
   {
    "id": "example-cctv-dome",
    "name": "Security camera (dome)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.014Z",
+   "rev": 8,
+   "savedAt": "2026-12-17T10:46:35.019Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2338,9 +2341,10 @@
    "id": "example-sheep",
    "name": "Sheep",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.258Z",
+   "savedAt": "2026-12-17T08:14:39.605Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2370,8 +2374,8 @@
   {
    "id": "example-sts-crane",
    "name": "Ship-to-shore gantry crane",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.353Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:04:15.129Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2691,8 +2695,8 @@
   {
    "id": "example-street-lamp",
    "name": "Street lamp",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.177Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:18:22.868Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2857,7 +2861,7 @@
    "id": "example-torpedo",
    "name": "Torpedo",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.344Z",
+   "savedAt": "2026-12-17T12:24:51.773Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3146,9 +3150,10 @@
    "id": "example-boar",
    "name": "Wild boar",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.261Z",
+   "savedAt": "2026-12-17T08:14:39.674Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]

@@ -2322,7 +2322,9 @@ in ~35 s; a motor boat swamps at once.
   across and run into its tube while it is being reloaded.
 - **Her crew**: the instanced figures (render/crowdFigures.js) at their stations, walking the decks,
   climbing the ladders (the climbing pose), on the bridge and the casing.
-- **The world's** (SubmarineFx, a renderer of the view's as the kraken's is): the torpedoes running;
+- **The world's** (SubmarineFx, a renderer of the view's as the kraken's is): the torpedoes running
+  (instanced, and the reloads racked inside her: their look is the 📦 library object example-torpedo, its file the
+  source since FEAT-200, read by `torpedoLook` (centred, faceted), the scene ready once it is in);
   the bubbles (the screws' wash, the tanks blown and vented, the torpedoes' trails, the launch's
   burst, a hull leaking, the blast's gas: rising, wobbling and growing, gone at the surface); an
   explosion's flash, the white dome on the sea and the column of water falling back; inside a

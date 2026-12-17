@@ -23,6 +23,8 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'example-helicopter', file: true, notes: 'A plain helicopter, its file its source (FEAT-200): fuselage, glass, tail, skids, its main and tail rotors on pivots, and hit zones.' },
   { id: 'example-catapult', file: true, notes: 'The catapult, its file its source (FEAT-200): frame, its wheels and its throwing arm (bucket and rope) on their pivots, and hit zones.' },
   { id: 'example-jet', file: true, notes: 'A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it (public/examples/rigs/vehicles.rig.json).' },
+  // the ships and the sea (PLAN3 GW)
+  { id: 'example-torpedo', file: true, notes: 'The torpedo the submarines fire and rack, its file its source (FEAT-200): drawn by render/submarine.js (faceted, instanced, every torpedo running or racked). Its body (the warhead’s ogive, the tail cone) and its fins, 7.2 m; warhead, body and motor hit zones; it floats.' },
 ].map((R) => ({ ...R, file: true }));
 
 const BASE = 'library/objects/';

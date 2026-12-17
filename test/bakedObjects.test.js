@@ -36,7 +36,9 @@ test('a village prop from its Parts and a creature from its figure', async () =>
   const C = await recipe('example-dog-wolf').build();
   assert.equal(C.rig?.kind, 'quadruped');
   assert.ok(C.pieces.some((p) => p.name === 'Head'));
-  const H = await recipe('example-whale').build();
+  // (the whale: its file the source now, FEAT-200: as the file has it)
+  const H = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/example-whale/entry.json', import.meta.url), 'utf8'));
+  assert.equal(recipe('example-whale'), undefined, 'no code makes it');
   assert.equal(H.physics.environment, 'sea');
   assert.equal(H.rig.pivots.length, 2, 'its pectorals on pivots');
 });
@@ -70,8 +72,9 @@ test('a garage door, a mill wheel and a turbine on their pivots; a drawn prop (t
   // (the turbine: no code makes it, its file is the source, FEAT-200)
   const W = (await (await import('../src/render/fileModels.js')).fileModel('example-wind-turbine')).entry;
   assert.deepEqual(W.rig.pivots.map((p) => p.name), ['yaw', 'rotor']);
-  const C = await model('example-tea-cup').build();
-  assert.ok(C.mesh.idx.length / 3 > 200, 'its lathe, handle and saucer');
+  // (the tea cup: its file is the source, FEAT-200)
+  const C = (await (await import('../src/render/fileModels.js')).fileModel('example-tea-cup')).levels[0];
+  assert.ok(C.regions.reduce((n, r) => n + r.index.length, 0) / 3 > 200, 'its lathe, handle and saucer');
   for (let i = 0; i < M.mesh.pos.length; i++) assert.ok(Number.isFinite(M.mesh.pos[i]));
 });
 

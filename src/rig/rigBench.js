@@ -5,7 +5,8 @@
  *   const bench = new RigBench({ scene, camera, renderer });
  *   bench.setTarget({ item, kind, root: () => obj3d, ownZones(on), zoneAt(k) → Vector3,
  *                     hit(k, force) → text, reset(), skeleton() → [[a, b], …], mass, floats })
- *   bench.setView({ object, skeleton, zones, ik, physics })   (rig/rigWorkbench.js normalizeView)
+ *   bench.setView({ object, skeleton, zones, ik, physics, forces, lod })   (rig/rigWorkbench.js normalizeView)
+ *   bench.setLodForce(rung | null)                              (FEAT-202: View › LOD previews a rung: the ladder forced)
  *   bench.setZones(zones)                                       (the user's: the ones added are drawn here)
  *   bench.playHit(result, at)                                   (FEAT-174: the zone's effect plays)
  *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
@@ -35,6 +36,9 @@ import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollLines } from './ragdollView.js';
 import { rigFileOfItem } from './rigFiles.js';
+import { ViewForces, ViewLod, labelSprite, forceLabel, rungByDistance } from './benchOverlays.js';
+import { people, peopleTier, RUNG } from '../render/people.js';
+import { faceView } from '../operator/faceAnim.js';
 
 const WEATHER_WIND = { clear: 3, breeze: 6, windy: 11, rain: 7, storm: 18, snow: 5 }; // m/s at wind 1
 const FX_COLOURS = { bleed: ['#8a0d0d', false], leak: ['#141210', false], fuel: ['#c9a227', false], fire: ['#ffa040', true], smoke: ['#5d5852', false], break: ['#8d8a83', false] };
@@ -137,6 +141,7 @@ export class RigBench {
     this.showObject(true);
     this.restoreBroken();
     this.drawForces(null);
+    if (this.lodOn) this.endLod();
     this.fires = [];
     this.fx.clear();
     this.T = T;
@@ -168,6 +173,9 @@ export class RigBench {
       c.dispose?.();
     }
     this.skel = this.ikPts = this.phys = this.extra = this.ragBodies = this.ragJoints = null;
+    this.vForces?.dispose();
+    this.vLod?.dispose();
+    this.vForces = this.vLod = null;
   }
   /** The object's own meshes hidden (only its skeleton, zones…) or shown again. */
   showObject(on) {
@@ -295,6 +303,77 @@ export class RigBench {
       this.extra.visible = true;
       this.extra.userData.n = extras.length;
     } else if (this.extra) this.extra.visible = false;
+    // (FEAT-202: the forces on it with their magnitudes and pressures; its bones, digits and muscles by their lod)
+    if (this.view.forces) this.drawViewForces(full);
+    else this.vForces?.hide();
+    if (this.view.lod) this.drawViewLod();
+    else if (this.lodOn) this.endLod();
+  }
+  /**
+   * View › Forces (FEAT-202): what the target says acts on it now (T.forcesNow: the human's clip tracks, the ground under
+   * each foot, the hands' loads, his loads) or, saying nothing, its weight at its centre; each with its magnitude.
+   */
+  drawViewForces(full = true) {
+    const r = this.root();
+    if (!r) return;
+    this.vForces ??= new ViewForces(this.layer);
+    let list = this.T?.forcesNow?.() ?? null;
+    if (!list) {
+      if (full || !this.centre) this.centre = new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3());
+      list = [{ kind: 'weight', label: 'its weight', at: this.centre, dir: new THREE.Vector3(0, -1, 0), F: (this.T?.mass ?? 100) * 9.81, pressure: 0 }];
+    }
+    this.vForces.draw(list, this.T?.frameScale ?? 1);
+  }
+  /**
+   * View › LOD (FEAT-202): the target's rig (T.lodInfo: { rig, boneAt, parentOf, head, rung, tier, caps }, else its rig
+   * file's tables with its bones by name) coloured by each item's lod; the rung now by this camera's distance (the ladder
+   * reads it while the view is on: people.js, faceAnim.js faceView) or the one forced (setLodForce).
+   */
+  drawViewLod() {
+    const info = this.T?.lodInfo?.() ?? this.lodOfFile();
+    if (!info?.rig) return this.vLod?.hide();
+    this.vLod ??= new ViewLod(this.layer);
+    if (!this.lodOn) (this.lodOn = true), (this.faceWas = { ...faceView });
+    // (the ladder by this camera while the view is on)
+    const c = this.camera.getWorldPosition(new THREE.Vector3());
+    Object.assign(faceView, { x: c.x, y: c.y, z: c.z, near: peopleTier().close, zoom: 1, on: true });
+    const d = info.head ? c.distanceTo(info.head) / (info.scale ?? 1) : null;
+    const rung = this.lodForce ?? info.rung ?? (d != null ? rungByDistance(d, info.tier ?? peopleTier()) : RUNG.CLOSE);
+    this.lodStats = this.vLod.draw({ ...info, rung, forced: this.lodForce != null, d });
+  }
+  /** Its rig file's detail tables, its bones found by name under it (a creature's, a machine's). */
+  lodOfFile() {
+    const r = this.root();
+    const F = rigFileOfItem(this.T?.item);
+    if (!r || !F?.rig || !(F.rig.bones || F.rig.digits || F.rig.muscles)) return null;
+    const by = new Map();
+    r.traverse((o) => o.name && by.set(o.name, o));
+    return { rig: F.rig, boneAt: (n) => (by.get(n) ? by.get(n).getWorldPosition(new THREE.Vector3()) : null), parentOf: (n) => by.get(n)?.parent?.name || null, head: new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3()) };
+  }
+  /** A rung forced for the preview (0 close … 3 crowd) or null (by the camera's distance): every figure's ladder. */
+  setLodForce(rung) {
+    this.lodForce = rung == null || rung === '' ? null : Math.max(0, Math.min(3, +rung));
+    people.force = this.lodForce;
+    const fig = this.T?.fig?.();
+    if (fig) {
+      // (forced: his meshes held at the rung's, the figure and crowd rungs his low ones; let go: his own way back)
+      if (this.lodForce != null) {
+        if (!this.detailWas || this.detailWas.fig !== fig) this.detailWas = { fig, auto: fig.autoDetail, detail: fig.detail };
+        fig.autoDetail = false;
+        fig.setDetail?.(this.lodForce < RUNG.FIGURE);
+      } else if (this.detailWas?.fig === fig) {
+        fig.autoDetail = this.detailWas.auto;
+        fig.setDetail?.(this.detailWas.detail);
+        this.detailWas = null;
+      }
+    }
+    return this.lodForce;
+  }
+  endLod() {
+    this.lodOn = false;
+    this.vLod?.hide();
+    if (this.lodForce != null) this.setLodForce(null);
+    if (this.faceWas) Object.assign(faceView, this.faceWas), (this.faceWas = null);
   }
   /** What the view draws now: { object, skeleton (segments), ik (handles), physics (boxes), zones (added, drawn) }. */
   drawn() {
@@ -307,6 +386,8 @@ export class RigBench {
       ragdoll: this.ragBodies?.visible ? this.ragBodies.userData.n : 0,
       cones: this.ragJoints?.visible ? this.ragJoints.userData.n : 0,
       limp: !!this.limp,
+      forces: this.vForces?.group.visible ? this.vForces.n : 0,
+      lod: this.vLod?.group.visible ? this.lodStats : null,
       hidden: this.hidden.size,
     };
   }
@@ -699,6 +780,7 @@ export class RigBench {
       }
       this.forceLayer = null;
       this.forceArrows = [];
+      this.forceLabels = [];
       this.forceBox = null;
       return;
     }
@@ -708,6 +790,7 @@ export class RigBench {
       this.forceLayer.renderOrder = 21;
       this.scene.add(this.forceLayer);
       this.forceArrows = [];
+      this.forceLabels = [];
     }
     const q = this._q ?? (this._q = new THREE.Quaternion());
     const r = this.root();
@@ -737,9 +820,16 @@ export class RigBench {
       A.setLength(len, Math.min(0.15, len * 0.3), Math.min(0.09, len * 0.18));
       A.setColor(col);
       A.visible = true;
+      // (its magnitude and pressure by it: FEAT-202)
+      let Lb = this.forceLabels[i];
+      if (!Lb) this.forceLayer.add((Lb = this.forceLabels[i] = labelSprite('rigBench.forceLabel')));
+      Lb.position.copy(A.position);
+      Lb.setText(`${a.contact ?? a.joint ?? a.kind}: ${forceLabel(a)}`, `#${col.getHexString()}`);
+      Lb.visible = true;
       if (!first) first = { at: at.clone(), d: d.clone() };
     });
     for (let i = f.arrows.length; i < this.forceArrows.length; i++) this.forceArrows[i].visible = false;
+    for (let i = f.arrows.length; i < this.forceLabels.length; i++) this.forceLabels[i].visible = false;
     const O = f.object;
     if (!O?.size) return;
     if (!this.forceBox || this.forceBox.userData.test !== O.test) {

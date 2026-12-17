@@ -21,8 +21,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 3676,
+     "size": 3968,
      "url": "library/objects/example-flood-light-wall/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 3204,
+     "url": "library/objects/example-flood-light-wall/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 2184,
+     "url": "library/objects/example-flood-light-wall/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -61,7 +73,7 @@
      }
     },
     {
-     "name": "object / Lamp",
+     "name": "object / Head",
      "color": "#55585c",
      "material": "aluminium",
      "tags": [
@@ -79,7 +91,7 @@
      }
     },
     {
-     "name": "object / Lamp 2",
+     "name": "object / Lens",
      "color": "#222222",
      "material": "aluminium",
      "tags": [
@@ -102,56 +114,32 @@
     "min": [
      -0.2199999988079071,
      0,
-     -0.27683013677597046
+     -0.24050000309944153
     ],
     "max": [
      0.2199999988079071,
-     0.45490360260009766,
-     0.27683013677597046
+     0.34999993443489075,
+     0.24050000309944153
     ],
     "size": [
      0.4399999976158142,
-     0.45490359663963176,
-     0.5536602735519409
+     0.34999992847442485,
+     0.48100000619888306
     ],
     "cell": 0.02,
     "origin": [
      -0.22,
-     -0.002548198699951182,
-     -0.28
+     -0.00500003278255462,
+     -0.25
     ],
     "n": [
      22,
-     23,
-     28
+     18,
+     25
     ],
-    "cells": "CAAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHaAgAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgEeAEIC+gEABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgEQAAYBCACEAQLOAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgEIAJoBArgBAAYBEAAGARAABgEQAAYBEAAGARAABgEQAAYBCAAIAgYBzgECjAEABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgEIAAgCBgH6AQJgAAYBEAAGARAABgEQAAYBEAAGARAABgEIAAgCAQEEAgEBEAIGAZACAkoABgEQAAYBEAAGARAABgEQAAYBCAABAgcABgEHAAkCAQEEAgEBEAINAbUCAh4ABgEQAAYBEAAGARAABgEQAAYBCAAIAgEBBAIBARACAQEEAAgBCQINAcsCAggABgEQAAYBEAAGARAABgEIAAgCBgEQAgYBEAINAQkCDQHLAgJYAIwDAlgAogMCWACMAwKEAQD2AgKwAQC0AgLdAQAUAwEAiAICiAIA3AECygIAmgECjAMAbgKiAwBCAoQBAA==",
-    "count": 5820,
+    "cells": "CAAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEQAAYBEAAGARAABgEQAAYBEAAGARAABgHsAQAGARAABgEIAAgCAQEEAgEBEAIBAQQCAQEQAgEBBAIBARACAQEEAgEBEAIBAQQCAQEQAgYB5AECCAAGARAABgEIAAgCAQEEAgEBEAIBAQQACAEJAgEBBAAIAQkCAQEEAAgBCQIBAQQACAEJAg0B3QECCAAGARAABgEIAAgCAQEEAgEBEAIBAQQACAEJAgEBBAAIAQkCAQEEAAgBCQIBAQQACAEJAg0B3QECCAAGARAABgEIAAgCAQEEAgEBEAIBAQQACAEJAgEBBAAIAQkCAQEEAAgBCQIBAQQACAEJAg0B3QECCAAGARAABgEIAAgCAQEEAgEBEAIBAQQACAEJAgEBBAAIAQkCAQEEAAgBCQIBAQQACAEJAg0B3QECCAAGARAABgEIAAgCAQEEAgEBEAIBAQQACAEJAgEBBAAIAQkCAQEEAAgBCQIBAQQACAEJAg0B3QECCAAGARAABgEIAAgCBgEQAg0BCQINAQkCDQEJAg0BCQINAd0BAiwA4AICLADgAgIsAOACAiwA4AICLADgAgIsAOACAiwA4AIC",
+    "count": 5460,
     "hull": [
-     [
-      0,
-      -0.63607,
-      0.77163,
-      0.05646
-     ],
-     [
-      -1,
-      0,
-      0,
-      0.22
-     ],
-     [
-      0,
-      0.86603,
-      0.5,
-      0.41979
-     ],
-     [
-      0,
-      -0.47087,
-      0.8822,
-      0.09123
-     ],
      [
       1,
       0,
@@ -159,22 +147,82 @@
       0.22
      ],
      [
+      0.79129,
+      0,
+      -0.61145,
+      0.18662
+     ],
+     [
+      0,
+      1,
+      0,
+      0.35
+     ],
+     [
+      0,
+      0.73994,
+      -0.67267,
+      0.27277
+     ],
+     [
+      0,
+      -0.03331,
+      0.99944,
+      0.2377
+     ],
+     [
+      0.28217,
+      -0.95937,
+      0,
+      0.01411
+     ],
+     [
+      0,
+      -0.93335,
+      0.35898,
+      0.03931
+     ],
+     [
+      -1,
+      0,
+      0,
+      0.22
+     ],
+     [
+      -0.03331,
+      0,
+      0.99944,
+      0.2467
+     ],
+     [
+      0,
+      0.03331,
+      0.99944,
+      0.25103
+     ],
+     [
+      0,
+      0,
+      1,
+      0.2405
+     ],
+     [
+      0.03331,
+      0,
+      0.99944,
+      0.2467
+     ],
+     [
       0,
       0,
       -1,
-      0.27683
+      0.2405
      ],
      [
+      -0.79129,
       0,
-      0.73293,
-      -0.6803,
-      0.29827
-     ],
-     [
-      -0.3576,
-      -0.93388,
-      0,
-      0.01788
+      -0.61145,
+      0.18662
      ],
      [
       0,
@@ -183,70 +231,10 @@
       0
      ],
      [
-      -0.61339,
-      0.39489,
-      -0.68397,
-      0.27925
-     ],
-     [
-      -0.72413,
+      -0.28217,
+      -0.95937,
       0,
-      -0.68967,
-      0.22713
-     ],
-     [
-      -0.83523,
-      -0.47623,
-      -0.27495,
-      0.11788
-     ],
-     [
-      0,
-      -0.52857,
-      0.84889,
-      0.07326
-     ],
-     [
-      -0.03331,
-      -0.49972,
-      0.86554,
-      0.08458
-     ],
-     [
-      0.72413,
-      0,
-      -0.68967,
-      0.22713
-     ],
-     [
-      0.83523,
-      -0.47623,
-      -0.27495,
-      0.11788
-     ],
-     [
-      0.3576,
-      -0.93388,
-      0,
-      0.01788
-     ],
-     [
-      0.61339,
-      0.39489,
-      -0.68397,
-      0.27925
-     ],
-     [
-      0,
-      -0.5,
-      0.86603,
-      0.07829
-     ],
-     [
-      0.03331,
-      -0.49972,
-      0.86554,
-      0.08458
+      0.01411
      ]
     ],
     "tris": 26
@@ -256,9 +244,49 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.571Z",
+   "rig": {
+    "kind": "pivots",
+    "like": "other",
+    "forward": "+z",
+    "yaw": 0,
+    "scale": 1,
+    "height": 0.4,
+    "length": 0.5,
+    "width": 0.5,
+    "body": [
+     0,
+     0.2,
+     0.1932
+    ],
+    "pivots": [
+     {
+      "name": "head",
+      "label": "Head",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       0,
+       0.2,
+       0.1932
+      ],
+      "axis": [
+       0,
+       1,
+       0
+      ],
+      "min": -3.141592653589793,
+      "max": 3.141592653589793,
+      "parts": [
+       "Lamp"
+      ]
+     }
+    ]
+   },
    "kind": "thing",
    "motion": {
+    "model": "creature",
     "parts": [
      {
       "name": "Bracket",
@@ -299,7 +327,45 @@
        "damping": 0
       }
      }
-    ]
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "other",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 0.4,
+     "length": 0.5,
+     "width": 0.5,
+     "body": [
+      0,
+      0.2,
+      0.1932
+     ],
+     "pivots": [
+      {
+       "name": "head",
+       "label": "Head",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0,
+        0.2,
+        0.1932
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": -3.141592653589793,
+       "max": 3.141592653589793,
+       "parts": [
+        "Lamp"
+       ]
+      }
+     ]
+    }
    },
    "physics": {
     "environment": "land",
@@ -347,6 +413,40 @@
      "linkedPart": "Bracket"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 10,
+      "vertices": 12,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 4,
+      "vertices": 6,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-bracket",

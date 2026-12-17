@@ -39,6 +39,28 @@ async function readBytes(id, name) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+/**
+ * A file of an object's folder, its bytes: the page's 📦 copy when the user edited the object there after the
+ * project's was saved (as fileModel), else the project's. (A creature's figure.glb: objects/figureFile.js.)
+ */
+export async function fileBytes(id, name) {
+  if (!isNode)
+    try {
+      const { modelStore } = await import('../editor/modelStore.js');
+      const S = modelStore(), mine = await S.get(id);
+      if (mine?.files?.some((f) => f.name === name)) {
+        const prj = await readBytes(id, 'entry.json').then((b) => JSON.parse(new TextDecoder().decode(b))).catch(() => null);
+        if (!prj || (mine.rev ?? 0) > (prj.rev ?? 0) || (mine.savedAt ?? '') > (prj.savedAt ?? '')) {
+          const f = (await S.files(id)).find((q) => q.name === name);
+          if (f?.data) return f.data;
+        }
+      }
+    } catch {
+      // (no library in this page: the project's)
+    }
+  return readBytes(id, name);
+}
+
 const ARRAY = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array };
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
@@ -83,7 +105,7 @@ export function fileModel(id) {
       let entry = JSON.parse(new TextDecoder().decode(await readBytes(id, 'entry.json')));
       let read = (n) => readBytes(id, n);
       // (edited in this page's 📦 Objects after the project's was saved: that one, as the user left it; as
-      // objects/seaFiles.js objectFiles does)
+      // the kraken's look reads it so too: render/kraken.js)
       if (!isNode)
         try {
           const { modelStore } = await import('../editor/modelStore.js');

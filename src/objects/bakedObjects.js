@@ -334,33 +334,8 @@ async function dockPiece(kind, p = {}, o = {}) {
   return bakeParts(out.parts ?? out, o);
 }
 
-async function cetacean(kind) {
-  const C = await import('../render/cetaceans.js');
-  const whale = kind === 'whale';
-  // (1 long along +z in the builder; scaled as the world scales them: a bottlenose 2.6 m, a humpback 14 m)
-  const root = new THREE.Group();
-  root.scale.setScalar(whale ? 14 : 2.6);
-  const skin = bakeMaterial({ roughness: 1, color: whale ? 0x3c434a : 0x6f7c87 });
-  const body = new THREE.Mesh(whale ? C.whaleGeometry(1) : C.dolphinGeometry(1), skin);
-  root.add(body);
-  // (a humpback's pectorals apart, on their pivots: render/cetaceans.js holds them out and down)
-  const pecs = whale ? [1, -1].map((sd) => {
-    const piv = new THREE.Group();
-    piv.position.set(sd * 0.075, -0.055, 0.5 - 0.27);
-    piv.rotation.set(0, sd * 0.5, sd * -0.55, 'YXZ');
-    piv.add(new THREE.Mesh(C.humpbackPec(sd), skin));
-    root.add(piv);
-    return piv;
-  }) : [];
-  const parts = [['Body', body], ...pecs.map((p, i) => [`Pectoral ${i ? 'R' : 'L'}`, p])];
-  return bakeObject(root, parts, {
-    material: Object.fromEntries(parts.map(([n]) => [n, 'skin'])),
-    like: kind,
-    pivots: pecs.map((p, i) => ({ name: `pec${i ? 'R' : 'L'}`, label: `Pectoral ${i ? 'R' : 'L'}`, of: p, axis: [0, 0, 1], min: -1, max: 1, parts: [`Pectoral ${i ? 'R' : 'L'}`] })),
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0 }, effect: 'blood', hp: whale ? 3000 : 300, zones: 3,
-  });
-}
-
+// (the dolphin and the humpback: no code makes them any more, their files are the source (public/library/objects/
+// example-dolphin, example-whale; render/cetaceans.js draws them with public/examples/rigs/cetaceans.rig.json), FEAT-200)
 /**
  * The giant spider (sim/giantSpider.js, drawn by render/giantSpider.js) at rest: no figure of its own, so one is written
  * from the sim's own layout: spawned on flat ground with no lair (sim/giantSpider.js spawnSpider: its legs planted where
@@ -567,8 +542,6 @@ export const BAKED_RECIPES = [
     notes: `A ${name.toLowerCase()} as the world sculpts it (render/creatureSculpt.js monkeySculpt, render/monkeyAnatomy.js ${k}) at its skeleton’s rest, its tail straight out behind: its skin in its coat’s colours, its limbs and tail as pieces on pivots. Its hair: the world’s shells (render/monkeys.js), not in it.`,
     build: () => primate('monkey', k),
   })),
-  { id: 'example-dolphin', name: 'Dolphin', tags: ['dolphin', 'sea', 'animal', 'creature'], category: C, kind: 'creature', kg: 150, notes: 'The bottlenose dolphin of render/cetaceans.js (dolphinGeometry) baked as an object, 2.6 m long.', build: () => cetacean('dolphin') },
-  { id: 'example-whale', name: 'Humpback whale', tags: ['whale', 'humpback', 'sea', 'animal', 'creature'], category: C, kind: 'creature', kg: 30000, notes: 'The humpback of render/cetaceans.js (whaleGeometry, humpbackPec) baked as an object, 14 m: its body and its two pectorals on pivots.', build: () => cetacean('whale') },
   { id: 'example-helicopter-detailed', name: 'Helicopter (detailed)', tags: ['helicopter', 'aircraft', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 6000, notes: 'The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.', build: heliDetailed },
   { id: 'example-train-car', name: 'Train car', tags: ['train', 'rail', 'vehicle'], category: V, kind: 'vehicle', kg: 45000, notes: 'A car of the train (render/railTrain.js buildTrain) baked as an object (its doors shut, as it stands at a platform).', build: train },
   { id: 'example-sedan', name: 'Sedan (shaped)', tags: ['car', 'sedan', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 1300, notes: 'The shaped sedan the city drives (render/carShape.js buildShapedCar) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 4.4, W: 1.8, H: 1.45 }, '#2f5fa8') },

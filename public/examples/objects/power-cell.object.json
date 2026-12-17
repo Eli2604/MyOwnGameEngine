@@ -21,6 +21,18 @@
      "type": "model/gltf-binary",
      "size": 11104,
      "url": "library/objects/example-power-cell/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 6460,
+     "url": "library/objects/example-power-cell/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 4172,
+     "url": "library/objects/example-power-cell/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -295,7 +307,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T07:09:53.197Z",
    "kind": "thing",
    "motion": {
     "model": "rigid",
@@ -329,6 +342,40 @@
     ]
    },
    "hitZones": [],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 134,
+      "vertices": 70,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 40,
+      "vertices": 23,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-0",

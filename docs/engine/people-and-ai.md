@@ -3010,6 +3010,54 @@ figure and crowd rungs nothing is stepped and the uniform holds age's sag alone,
 silhouette his muscle and fat bake gives them (the full bake near, the coarse one on the low meshes). Cost: 1.6–1.9 µs
 a figure a frame in node; 10–60 µs in the browser (PLAN3 FH), 0.03–0.06 ms a frame for the figures on the rung.
 
+### Digits, muscles that work and the LOD per joint (operator/figureDetail.js, rig/rigDetail.js; PLAN3 HA, FEAT-202)
+
+The fingers, the toes and the muscles are the **rig file's**, not code: a rig's `digits`, `chains`, `poses`,
+`muscles` and `bones` (public/examples/rigs/human.rig.json, written by scripts/rigDigits.mjs from the sculpted hands:
+`node scripts/rigDigits.mjs --check` says whether the file still matches). An alien with three fingers and two
+thumbs, or a tentacle of six joints, is a rig file with other digits; nothing in the engine counts to five.
+
+- `digits`: `{ id: { parent (a bone), joints: [{ name, at, axis, min, max }], thumb?, toe?, lod } }`. The human's: five
+  fingers a hand (three joints each, the thumb's base its own joint: 30) and a toe joint a foot at the ball (2).
+- `chains`: `{ handR: { digits: [...], lod: 'close', whole: 'near' } }`: a chain's `whole` is the rung down to which
+  its pose is still shown, baked into the mesh as a whole (no bones); the feet have none (no toes at near).
+- `poses`: `{ open, relaxed, fist, grip, pinch, point, crimp }`, each a curl per digit (0 straight, 1 the joint's
+  limit) or `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
+  meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`.
+- `muscles`: `{ bicepsR: { joint, maxTorque, strength, slot, vein?, face?, lod } }`: the load is the joint's torque
+  over its maximum (`jointTorque(joint, parts, g, forces)`, `muscleLoad`), from the segments' masses as posed, what the
+  hands carry, the ground's answer and FEAT-201's forces of his clip; the human's nine: biceps (60 N·m), forearms
+  (14), quads (220), calves (90), the neck (25, it strains the face).
+- `bones`: a `lod` per skeleton bone (the human's 22 all `crowd`: always there).
+
+`lod` is the lowest rung it is on at (close, near, figure, crowd); `effectiveLod(lod, cap)`, `lodOn(lod, rung, cap)`,
+`detailAt(rig, rung, caps)` say what is on. **The quality can only lower it**: `figureLadder.digits` (2 every joint
+at close and the pose whole at near; 1 the whole pose only; 0 none: 2 from ultra to low, 1 at the lowest) and
+`figureLadder.muscles` (1 ultra to medium, 0 at low and the lowest).
+
+**On the figure** (`detailStep(fig, dt)`, from `update` after `jiggleStep`; `fig.rung` from the ladder):
+
+| rung | what he has | per frame |
+|---|---|---|
+| close | the digit bones (made once, children of the hand and foot bones; his meshes swap to a shared skin with the digit bones' weights and a skeleton of 22 + 32), the pose (`handPoseOf`: `fig.handPose`, the climbing hold's `crimp`, a fist unarmed or in a fight, the rifle's grip), the toes bent at the ball when the foot is pitched on it, the muscles working | the joints posed, the torque of 9 muscles |
+| near | the hands' pose baked into the hands' mesh once per pose (cached per mesh and pose), 22 bones, no toes, no muscles | nothing (a key compared) |
+| figure, crowd | the skeleton's own bones | nothing |
+
+The working muscles: `uMus` (3 × vec4, operator/jiggleShader.js: the biceps, forearms, quads, calves and the neck
+bulging along their bone, `uMus[2].w` the switch, one branch a vertex when off) and `uVn` (operator/skinShader.js:
+the veins of the arms, the neck and the hands up with the strain); `fig.musTense` hardens FH's lumps over them;
+the neck's and the arms' strain over 0.6 gives the face `vocalExpr = { expr: 'strain' }`. `forcesNow(fig)` lists what
+acts on him now (his clip's FEAT-201 tracks, the ground under each foot or the ball of it, what each hand carries or
+holds him by, `fig.loads`) for the Rig's View › Forces; `detailStats(fig)` what he has on; `DETAIL_COST` adds up the
+figures stepped and the ms, the skins and bakes made. Tests: test/rigDetail.test.js.
+
+**Cost** (PLAN3 HA): in node 8.5 µs a figure for the digits, the muscles stepped 15 times a second; in Chrome (headless,
+this laptop) 0.61 ms a frame for a figure at close (240 skinned bones against 176 off), 0.037 ms at near (no bones
+added: the baked hands), nothing at figure and crowd; four figures close in bodyParade 0.95 ms, the GPU unchanged; the
+squad in windowEntry at the game's view has none close: 0 ms. Draw calls and triangles are the same on and off.
+
+**In the Rig** time is held (the frame shown: dt 0): the digits, toes and muscles settle at once there.
+
 ### What a design does in the simulation (`bodyPhysics`, `physOf`)
 
 `bodyPhysics(B)` → `{ stature, mass, fat, fatKg, leanKg, volume, density, lift, floats, strength, muscleK, carryKg,
