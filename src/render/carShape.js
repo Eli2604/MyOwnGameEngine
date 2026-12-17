@@ -4,7 +4,7 @@ import { wearRain } from './glassRain.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 import { drawsFrom, objectFile, objectModel } from './objectFiles.js';
-import { rigOf } from '../rig/rigFiles.js';
+import { rigOf, BUILTIN_RIG_FILES } from '../rig/rigFiles.js';
 import { DASH } from '../models/car.js';
 
 /**
@@ -36,12 +36,38 @@ import { DASH } from '../models/car.js';
  */
 
 const RIG_FILE = 'shaped-cars';
-const RIGS = Object.fromEntries(['sedan', 'suv', 'van', 'truck'].map((f) => [f, rigOf(RIG_FILE, f)]));
+// (each family one file or more, made at sizes of its own: rigs with `family`, else the rig's id is the family)
+const ALL = Object.keys(BUILTIN_RIG_FILES[RIG_FILE].rigs).map((id) => rigOf(RIG_FILE, id));
+const RIGS = {};
+for (const R of ALL) (RIGS[R.family ?? R.id] ??= []).push(R);
 /** The objects the shaped cars are drawn from (one per family). */
-export const SHAPED_OBJECTS = Object.values(RIGS).map((R) => R.object);
+export const SHAPED_OBJECTS = ALL.map((R) => R.object);
 drawsFrom(...SHAPED_OBJECTS);
 /** The object a car's shaped body is drawn from. */
-export const shapedObjectOf = (c) => RIGS[carShapeOf(c).family].object;
+export const shapedObjectOf = (c) => rigFor(carShapeOf(c)).object;
+
+/**
+ * The file a shape is drawn from: of its family's, the one whose lines lie most nearly in the order of the shape's
+ * (fitted along them, a pair that crosses is lost: a long truck's front arch reaches behind its cab, the 7.5 m one's
+ * does not), the nearest in length among those as near. Cached per shape.
+ */
+const rigCache = new WeakMap();
+function rigFor(S) {
+  if (rigCache.has(S)) return rigCache.get(S);
+  // (lines that meet at one size may part at the other: compared to a millimetre)
+  const q = (X) => X.map((x) => Math.round(x * 1000) / 1000);
+  const X1 = q(shapeLines(S)[0]);
+  // (how many pairs of lines lie the other way round at the file's size)
+  const crossed = (R) => {
+    const X0 = q(shapeLines(shapeFor(S.family, ...R.made))[0]);
+    let n = 0;
+    for (let i = 0; i < X0.length; i++) for (let j = i + 1; j < X0.length; j++) if (Math.sign(X0[j] - X0[i]) * Math.sign(X1[j] - X1[i]) < 0) n++;
+    return n;
+  };
+  const R = RIGS[S.family].map((R) => [R, crossed(R), Math.abs(R.made[0] - S.L)]).sort((a, b) => a[1] - b[1] || a[2] - b[2])[0][0];
+  rigCache.set(S, R);
+  return R;
+}
 
 /** The paint's rime and the clear coat (a patch of its shader: uRime, uUpView). */
 function paintMaterial(color, detail, look, coarse) {
@@ -75,10 +101,12 @@ float rimeH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.
 
 /**
  * A shape's lines as three lists (along x, up y, across |z|): the same lines, in the same order, for
- * every shape of a family (sim/carShape.js shapeFor), so a shape's and another's pair up.
+ * every shape of a family (sim/carShape.js shapeFor), so a shape's and another's pair up; soft: the places along x
+ * that give way where they cross the body's lines (the arches over the axles, the seats: a long truck's arch
+ * reaches behind its cab at one size and not at another; the cab's back wall is kept where it is).
  */
 function shapeLines(S) {
-  const X = [], Y = [], Z = [];
+  const X = [], Y = [], Z = [], soft = new Set();
   const xy = (p) => (X.push(p[0]), Y.push(p[1]));
   const xyz = (p) => (X.push(p[0]), Y.push(p[1]), Z.push(p[2]));
   S.top.forEach(xy);
@@ -90,31 +118,46 @@ function shapeLines(S) {
   const D = S.side;
   X.push(D.x0f, D.x1f, D.x0t, D.x1t), Y.push(D.y0, D.y1), Z.push(D.zf, D.zt);
   for (const k of ['roof', 'bonnet', 'boot']) X.push(S[k].x0, S[k].x1), S[k].line.forEach(xyz);
+  const soft0 = X.length;
   for (const a of S.axles) X.push(a - S.arch, a, a + S.arch);
+  for (let i = soft0; i < X.length; i++) soft.add(i);
   if (S.cab) X.push(S.cab.x0), Y.push(S.cab.H);
   // (inside: the seats where the sim seats its people, sim/cars.js carSeats: the front seats' backs 0.85 m
   // behind the firewall at 0.2 L, the rear bench, the dash; a van's cab its bulkhead and steering wheel)
   const fx = 0.2 * S.L - DASH.seatBack;
+  const soft1 = X.length;
   if (S.glass) {
     const sx = Math.min(S.ws.foot[0] - 0.95, fx - 0.17);
     X.push(sx, Math.max(S.rear.top[0] + 0.25, sx - 0.95), S.ws.foot[0] - 0.22);
   } else if (S.family === 'van') X.push(Math.min(S.side.x0f - 0.12, fx - 0.55), fx - 0.22, fx + 0.55, S.ws.foot[0] - 0.35);
-  Y.push(S.belt + 0.1, S.belt + 0.42);
+  for (let i = soft1; i < X.length; i++) soft.add(i);
+  // (the seats' heights: not a truck's, whose windscreen would bend at them; it has none drawn)
+  if (S.family !== 'truck') Y.push(S.belt + 0.1, S.belt + 0.42);
   X.push(-S.L / 2, S.L / 2), Y.push(0, S.wr, S.arch, S.belt, S.H), Z.push(0, S.W / 2 - S.ww, S.W / 2);
-  return [X, Y, Z];
+  return [X, Y, Z, soft];
 }
 
-/** A map along one axis through the pairs (from → to): piecewise linear, steady past its ends. → { at(v), slope(v) } */
-function lineMap(from, to) {
-  const P = from.map((a, i) => [a, to[i]]).sort((p, q) => p[0] - q[0]);
-  const xs = [], ys = [];
+/**
+ * A map along one axis through the pairs (from → to): piecewise linear, steady past its ends; the pairs that would
+ * turn it back dropped, the soft ones (indices) first. → { at(v), slope(v) }
+ */
+function lineMap(from, to, soft = null) {
+  const P = from.map((a, i) => [a, to[i], !soft?.has(i)]).sort((p, q) => p[0] - q[0]);
+  // (lines that meet at the file's size: where they meet, their mean; hard if one of them is)
+  const G = [];
   for (let i = 0; i < P.length; ) {
-    // (lines that meet at the file's size: where they meet, their mean)
-    let j = i, s = 0;
-    while (j < P.length && P[j][0] - P[i][0] < 1e-4) s += P[j++][1];
-    const y = s / (j - i);
-    if (!ys.length || y > ys[ys.length - 1] + 1e-4) xs.push(P[i][0]), ys.push(y);
+    let j = i, s = 0, hard = false;
+    for (; j < P.length && P[j][0] - P[i][0] < 1e-4; j++) (s += P[j][1]), (hard = hard || P[j][2]);
+    G.push([P[i][0], s / (j - i), hard]);
     i = j;
+  }
+  const xs = [], ys = [];
+  // (the body's lines first, in order; then the soft ones where they fit between them)
+  for (const [x, y] of G.filter((g) => g[2])) if (!ys.length || y > ys[ys.length - 1] + 1e-4) xs.push(x), ys.push(y);
+  for (const [x, y] of G.filter((g) => !g[2])) {
+    let k = 0;
+    while (k < xs.length && xs[k] < x) k++;
+    if ((k === 0 || y > ys[k - 1] + 1e-4) && (k === xs.length || y < ys[k] - 1e-4)) xs.splice(k, 0, x), ys.splice(k, 0, y);
   }
   const seg = (v) => {
     let lo = 0, hi = xs.length - 1;
@@ -169,15 +212,15 @@ const fitCache = new Map();
  * (the file's Body, Glass, Trim, Head lamps, Tail lamps). null: its file not read yet (render/objectFiles.js).
  */
 export function shapedGeometry(S, detail = 1) {
-  const R = RIGS[S.family];
+  const R = rigFor(S);
   const F = objectFile(R.object);
   if (!F) return null;
   const lv = levelOf(F, detail);
-  const key = `${S.family}:${S.L}:${S.W}:${S.H}:${lv}`;
+  const key = `${R.object}:${S.L}:${S.W}:${S.H}:${lv}`;
   if (fitCache.has(key)) return fitCache.get(key);
   const S0 = shapeFor(S.family, ...R.made);
-  const [X0, Y0, Z0] = shapeLines(S0), [X1, Y1, Z1] = shapeLines(S);
-  const M = { x: lineMap(X0, X1), y: lineMap(Y0, Y1), z: lineMap(Z0, Z1) };
+  const [X0, Y0, Z0, soft] = shapeLines(S0), [X1, Y1, Z1] = shapeLines(S);
+  const M = { x: lineMap(X0, X1, soft), y: lineMap(Y0, Y1), z: lineMap(Z0, Z1) };
   const piece = (name) => {
     const gs = F.levels[lv].regions.filter((r) => F.pieceOf.get(r.name) === name).map((r) => r.geometry);
     return gs.length ? fitGeometry(gs[0], M) : null;
@@ -198,7 +241,7 @@ const lampMat = (L) => {
 /** The shaped body of car c (in its frame: the group at its pose, the body on its springs). null: its file not read yet. */
 export function buildShapedCar(c, { detail = 1 } = {}) {
   const S = carShapeOf(c);
-  const R = RIGS[S.family];
+  const R = rigFor(S);
   const G = shapedGeometry(S, detail);
   if (!G) return null;
   const F = objectFile(R.object);

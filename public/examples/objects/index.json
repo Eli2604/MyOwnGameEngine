@@ -2205,6 +2205,15 @@
    "bytes": 48564
   },
   {
+   "id": "long-truck-shaped",
+   "title": "Long truck (shaped)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/long-truck-shaped.svg",
+   "file": "objects/long-truck-shaped.object.json",
+   "summary": "The shaped long truck the world drives (a truck of 10 m or more: its front arch reaches behind its cab, sim/carShape.js shapeFor), its file its source (FEAT-200): drawn by render/carShape.js…",
+   "bytes": 47907
+  },
+  {
    "id": "train-station",
    "title": "Train station",
    "category": "From the code: buildings and props",
