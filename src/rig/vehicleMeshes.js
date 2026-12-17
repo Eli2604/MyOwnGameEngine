@@ -11,7 +11,7 @@ import car from '../models/car.js';
 import { buildJetMesh } from '../render/jetMesh.js';
 import { RigPointLight } from '../render/lightRig.js';
 import { mat, matUnique } from '../render/materials.js';
-import { drawsFrom, objectModel } from '../render/objectFiles.js';
+import { drawsFrom, objectModel, pieceDebris } from '../render/objectFiles.js';
 import { powertrainOf, tankLiters } from '../sim/carPhysics.js';
 import { rigOf } from './rigFiles.js';
 
@@ -117,6 +117,14 @@ export function buildCarMesh(params = {}) {
     params: p,
     dispose: () => disposeTree(group, keep),
   };
+}
+
+/** What a crash tore off a plain car (world.carParts: a part's record, its id), drawn from its pieces at the car's size; null: none of its pieces. */
+export function carDebris(rec) {
+  const names = CAR_RIG.debris?.[rec.id];
+  if (!names) return null;
+  const M0 = CAR_RIG.sizes.made, P = rec.car?.params ?? {};
+  return pieceDebris(CAR_OBJECT, names, { scale: [(P.length ?? M0.length) / M0.length, 1, (P.width ?? M0.width) / M0.width] });
 }
 
 /* ---------------------------------------------------------------- the jet */

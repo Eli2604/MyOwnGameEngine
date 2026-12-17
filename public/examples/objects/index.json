@@ -2259,6 +2259,15 @@
    "bytes": 52588
   },
   {
+   "id": "suv-luxury",
+   "title": "SUV (luxury)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/suv-luxury.svg",
+   "file": "objects/suv-luxury.object.json",
+   "summary": "The luxury SUV the world drives (models/suv.js: per-wheel dynamics, its parts dented, sprung open and torn off), its file its source (FEAT-200): drawn by rig/suvMesh.js and moved by its rig file…",
+   "bytes": 73972
+  },
+  {
    "id": "train-station",
    "title": "Train station",
    "category": "From the code: buildings and props",

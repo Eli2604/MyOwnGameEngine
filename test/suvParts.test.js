@@ -130,7 +130,9 @@ test('dents at mesh level: the vertices at a dent pushed in, smoothly to its edg
 
 test('its mesh: a part each (doors, bonnet, tailgate on hinges); a sprung door swings out to its side, a part gone is not drawn', async () => {
   const THREE = await import('three');
-  const { buildSuvMesh, poseSuvParts } = await import('../src/rig/suvMesh.js');
+  const { buildSuvMesh, poseSuvParts, SUV_OBJECT } = await import('../src/rig/suvMesh.js');
+  // (drawn from its file, FEAT-200: read first)
+  await (await import('../src/render/objectFiles.js')).loadObjectFiles([SUV_OBJECT]);
   const m = buildSuvMesh({});
   for (const id of ['body', 'cabin', 'doorFL', 'doorFR', 'doorRL', 'doorRR', 'bonnet', 'tailgate', 'bumperF', 'bumperR']) assert.ok(m.parts[id], id);
   assert.equal(m.wheels.length, 4);

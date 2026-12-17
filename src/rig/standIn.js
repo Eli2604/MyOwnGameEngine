@@ -220,7 +220,11 @@ export async function buildStandIn(A) {
   } else {
     const t = A.vehicle?.type ?? 'car';
     const params = VEHICLE_TYPES[t]?.paint ? { bodyColor: A.vehicle?.paint } : {};
-    if (t === 'suv') M = (await import('./suvMesh.js')).buildSuvMesh(params);
+    if (t === 'suv') {
+      const V = await import('./suvMesh.js');
+      await (await import('../render/objectFiles.js')).wantObjectFile(V.SUV_OBJECT);
+      M = V.buildSuvMesh(params);
+    }
     else if (t === 'tank') M = (await import('./tankMesh.js')).buildTankMesh(params);
     else if (t === 'motorcycle') M = (await import('./motorcycleMesh.js')).buildMotorcycleMesh(params);
     else {

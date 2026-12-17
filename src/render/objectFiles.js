@@ -305,3 +305,33 @@ export function objectModel(id, o = {}) {
   Object.defineProperty(M, 'materials', { get: () => [...new Set(materials.values())] });
   return M;
 }
+
+/**
+ * Some of an object's pieces as one thing of their own (what came off a vehicle: world.carParts), centred on their
+ * middle: the file's geometries and looks (shared, never disposed by it). o: objectModel's (tint), scale [x, y, z]
+ * (a car sized by its rig). null: its files not read yet, or none of those pieces.
+ */
+export function pieceDebris(id, names, o = {}) {
+  const M = objectModel(id, { tint: o.tint ?? null });
+  if (!M) return null;
+  const meshes = names.flatMap((n) => M.meshesOf(n));
+  if (!meshes.length) return null;
+  const box = new THREE.Box3();
+  for (const m of meshes) {
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    box.union(m.geometry.boundingBox);
+  }
+  const c = box.getCenter(new THREE.Vector3());
+  const g = new THREE.Group();
+  g.name = `debris:${id}`;
+  const inner = new THREE.Group();
+  if (o.scale) inner.scale.set(...o.scale);
+  g.add(inner);
+  for (const m of meshes) {
+    const k = new THREE.Mesh(m.geometry, m.material);
+    k.position.set(-c.x, -c.y, -c.z);
+    k.castShadow = k.receiveShadow = true;
+    inner.add(k);
+  }
+  return g;
+}

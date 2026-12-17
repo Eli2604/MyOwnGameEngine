@@ -2731,6 +2731,17 @@
    ]
   },
   {
+   "id": "example-suv-luxury",
+   "name": "SUV (luxury)",
+   "rev": 2,
+   "savedAt": "2026-12-17T13:58:58.252Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-suv",
    "name": "SUV (shaped)",
    "rev": 2,

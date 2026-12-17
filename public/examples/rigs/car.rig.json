@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The plain car's rig (rig/vehicleMeshes.js buildCarMesh draws the 📦 object example-car-plain, FEAT-200): one file for every plain car, jeep and truck, sized by its parameters (models/car.js length, width, height). sizes: the size the file was made at; its pieces stretched to the car's length and width (cabin: its glasshouse and roof also to its height, above the belt line), the pivots' places along it (edge: kept at the side), the wheels and the gun their own size; dent: the pieces a crash folds (their triangles divided first). joints: the doors' hinges and the wheels (steer, then spin in it), as the simulation turns them (render/cars.js). paint: its own per car, from bodyColor (the doors a shade darker); glass: its own per car (the rain on it, its cracks); upholstery: the seats in the car's upholstery. show: the pieces drawn only when its parameters say so (the roof gun, the fuel tank, the electric pack).",
+  "note": "The plain car's rig (rig/vehicleMeshes.js buildCarMesh draws the 📦 object example-car-plain, FEAT-200): one file for every plain car, jeep and truck, sized by its parameters (models/car.js length, width, height). sizes: the size the file was made at; its pieces stretched to the car's length and width (cabin: its glasshouse and roof also to its height, above the belt line), the pivots' places along it (edge: kept at the side), the wheels and the gun their own size; dent: the pieces a crash folds (their triangles divided first). joints: the doors' hinges and the wheels (steer, then spin in it), as the simulation turns them (render/cars.js). paint: its own per car, from bodyColor (the doors a shade darker); glass: its own per car (the rain on it, its cracks); upholstery: the seats in the car's upholstery. show: the pieces drawn only when its parameters say so (the roof gun, the fuel tank, the electric pack). debris: what a crash tears off drawn from its pieces (a part's id: its pieces), at the car's size.",
   "rigs": {
     "carPlain": {
       "id": "carPlain",
@@ -144,6 +144,12 @@
         "Battery": {
           "powertrain": "electric"
         }
+      },
+      "debris": {
+        "bumperF": ["Bumper F"],
+        "bumperR": ["Bumper R"],
+        "headlightL": ["Headlight L"],
+        "headlightR": ["Headlight R"]
       },
       "animations": [],
       "events": []
