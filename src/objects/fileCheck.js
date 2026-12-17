@@ -7,6 +7,8 @@
  *   - its main file is a .glb with a mesh (objects/glb.js' form: render/fileModels.js reads it), or another model file;
  *   - its pieces name regions the mesh has; its rig's pivots move pieces (or parts) it has;
  *   - its levels of detail (FEAT-199): each level's file there and a mesh, its thresholds as many as its levels;
+ *   - a rig file that names it (rig/rigFiles.js: the kraken's) finds in it what it draws (its parts' regions),
+ *     its frame a matrix, its weight the rig file's (body.mass);
  *   - it is in the index.
  *
  * checkObjectFiles(read, id, index) → [problems] (none: it is whole). read(id, name) → the file's bytes, or null.
@@ -50,6 +52,16 @@ export async function checkObjectFiles(read, id, index = null) {
     else if (/\.glb$/i.test(l.file) && mesh && !readGlbMesh(b)) bad.push(`${id}: level ${k + 1} (${l.file}) has no mesh`);
   }
   if (levels.length && (E.lod?.thresholds ?? []).length < levels.length) bad.push(`${id}: ${levels.length} levels, ${(E.lod?.thresholds ?? []).length} thresholds`);
+  // (a rig file naming it: what it draws from it there, where its own frame lies, its weight)
+  const { BUILTIN_RIG_FILES } = await import('../rig/rigFiles.js');
+  for (const [file, F] of Object.entries(BUILTIN_RIG_FILES))
+    for (const [rid, r] of Object.entries(F.rigs ?? {})) {
+      if (r.object !== id) continue;
+      const at = `${file}.rig.json ${rid}`;
+      if (mesh) for (const [what, list] of Object.entries(r.parts ?? {})) if (Array.isArray(list) && !list.some((n) => mesh.regions.some((q) => q.name === n))) bad.push(`${id}: none of ${at}'s ${what} (${list.join(', ')}) in ${main}`);
+      if (r.frame && (r.frame.length !== 16 || !r.frame.every(Number.isFinite))) bad.push(`${at}: its frame is not a matrix`);
+      if (r.body?.mass != null && r.body.mass !== E.kg) bad.push(`${id}: its weight ${E.kg} kg, ${at}'s ${r.body.mass}`);
+    }
   if (index && !index.items?.some((x) => x.id === id)) bad.push(`${id}: not in the index`);
   return bad;
 }

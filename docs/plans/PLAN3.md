@@ -9847,7 +9847,7 @@ checks the files. Started with the kraken.
   rig/rigFiles.js): `frame`, where its body's own frame (x its side, y its back, z head to mantle's end, a unit its
   mantle's length) lies in the object; `parts`, the regions that are its body, eyes and arms; `body`, its mantle's
   length, its arms' length and radii, the points of an arm and its mass, which sim/kraken.js `KRAKEN` now reads.
-  render/kraken.js `krakenModel()` loads it once for every kraken (objects/seaFiles.js: in a page its own 📦 library's
+  render/kraken.js `krakenModel()` loads it once for every kraken (render/fileModels.js `fileModel`, the shared loader since the merge of GZ; at first objects/seaFiles.js: in a page its own 📦 library's
   copy when the user edited it there, newer than the project's, else the project's; in node the repository's) and
   finds what the skin's shader reads from the places (aS, aUp, aSkin; each eye's own frame, aEye). Its levels are the
   file's: near object.glb, mid lod1, far lod2 (its eyes dropped there: lod1's kept). Until it is loaded no kraken is
@@ -9858,12 +9858,12 @@ checks the files. Started with the kraken.
   `eyeGeometry`, `bodyPoint`, `PROFILE`, `EYE`. Checked against the deleted code in node: every vertex of the old
   near body found in the file's at 0 m, its aS and aUp the same; in the browser the close-ups match (shots
   ships-before2-kraken-close.png, ships-after2-kraken-close.png in ropes-work/shots).
-- **The check checks files.** objects/seaFiles.js `SEA_FILE_OBJECTS` lists the objects whose files are the source;
-  `node scripts/codeObjects.mjs --check` reads them (`checkFileObject`: its entry, its main file and levels read and
-  have regions, levels there, its rig whole, its rig file names it and finds its body and eyes in it, its frame a
-  matrix, its weight the rig file's, the index lists its files) instead of comparing them with code, and never
-  writes them. objects/examples.js lists them among the examples as their files have them (the Open dialog's
-  kraken.object.json re-exported from the file). The grip and pull forces stay hand-coded in sim/kraken.js until
+- **The check checks files.** At first objects/seaFiles.js listed the objects whose files are the source and
+  checked them; folded since into GZ's objects/fileCheck.js `checkObjectFiles` (every object of the index no code
+  makes), which now also checks a rig file naming the object: its parts' regions in the main file, its frame a
+  matrix, its weight the rig file's. objects/seaFiles.js is gone (render/fileModels.js loads, objects/fileCheck.js
+  checks), and as GZ did the Open dialog's example copy (public/examples/objects/kraken.object.json) is dropped:
+  the library's object is the one. The grip and pull forces stay hand-coded in sim/kraken.js until
   FEAT-201's mechanism is merged.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the

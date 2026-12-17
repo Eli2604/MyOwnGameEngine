@@ -9,7 +9,6 @@ import * as THREE from 'three';
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const RF = await import('../src/objects/rigFit.js');
-const { objectFiles } = await import('../src/objects/fileObjects.js');
 const { parseModel } = await import('../src/models/meshTools.js');
 const { fromObject3D, weldExact } = await import('../src/objects/design.js');
 const { shipMesh, sailGrid } = await import('../src/objects/shipObject.js');
@@ -25,7 +24,9 @@ const { readItemFile, objectOfRecord, resolveItemFiles } = await import('../src/
 const { frigateLayout } = await import('../src/ship/frigateLayout.js');
 
 // (the kraken as its file has it: its mesh, its regions named as its parts, its rig its entry's)
-const KF = await objectFiles('example-kraken');
+const KDIR = new URL('../public/library/objects/example-kraken/', import.meta.url);
+const KF = { entry: JSON.parse(await readFile(new URL('entry.json', KDIR), 'utf8')) };
+KF.files = [{ name: 'object.glb', data: new Uint8Array(await readFile(new URL('object.glb', KDIR))) }];
 const KX = { mesh: weldExact(fromObject3D(await parseModel([KF.files[0]]))), rig: KF.entry.rig };
 KX.mesh.regions = KX.mesh.regions.map((r) => ({ ...r, name: r.name.split(' / ').pop(), material: 'skin' }));
 const SHIP = shipMesh({ nation: 'spain' });
@@ -263,12 +264,13 @@ test('in the Rig: a rigged octopus or ship opens on its own stand-in, with its m
   assert.match(rigListLabel(S.standIn.rigged.entry ? { rig: RF.normalizeRig(SHIP.rig) } : null), /pivots: a ship/);
 });
 
-test('the example files: the kraken, the frigate and the pirate under the movie’s heading, rigged, read back whole', async () => {
+test('the example files: the frigate and the pirate under the movie’s heading, rigged, read back whole (the kraken: no example copy, its library object the one, FEAT-200)', async () => {
   const index = JSON.parse(await readFile(new URL('../public/examples/objects/index.json', import.meta.url), 'utf8'));
   const movie = index.items.filter((x) => x.category === 'From the intro movie (rigged)');
-  for (const id of ['frigate', 'kraken', 'pirate-frigate']) assert.ok(movie.some((x) => x.id === id), id);
+  for (const id of ['frigate', 'pirate-frigate']) assert.ok(movie.some((x) => x.id === id), id);
+  assert.ok(!index.items.some((x) => x.id === 'kraken'), 'the kraken: its library object only');
   assert.ok(index.categories.includes('Designed') && index.categories.includes('From the intro movie (rigged)'));
-  for (const [id, kind, more] of [['kraken', 'octopus', 'creature'], ['frigate', 'pivots', 'vehicle'], ['pirate-frigate', 'pivots', 'vehicle']]) {
+  for (const [id, kind, more] of [['frigate', 'pivots', 'vehicle'], ['pirate-frigate', 'pivots', 'vehicle']]) {
     const text = await readFile(new URL(`../public/examples/objects/${id}.object.json`, import.meta.url), 'utf8');
     const R = readItemFile(text);
     // (its mesh a reference to the project library's file: read from public/)

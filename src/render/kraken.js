@@ -85,14 +85,14 @@ export function krakenModelNow() {
 
 async function loadModel() {
   const { rigOf } = await import('../rig/rigFiles.js');
-  const { objectLevels, pickRegions } = await import('../objects/fileObjects.js');
+  const { fileModel } = await import('./fileModels.js');
   const R = rigOf('kraken');
-  const { levels } = await objectLevels(R.object);
+  const { levels } = await fileModel(R.object);
   const inv = new THREE.Matrix4().fromArray(R.frame).invert();
   const out = [];
   let fit = null;
   for (const L of levels) {
-    const b = pickRegions(L, R.parts.body), e = pickRegions(L, R.parts.eyes);
+    const b = regionsAsOne(L, R.parts.body), e = regionsAsOne(L, R.parts.eyes);
     const body = b ? bodyFromFile(b, inv) : out.at(-1)?.body;
     if (e && !fit) fit = eyeFit(e, inv);
     const eyes = e && fit ? eyesFromFile(e, inv, fit) : out.at(-1)?.eyes;
@@ -100,6 +100,31 @@ async function loadModel() {
   }
   if (!out.length) throw new Error(`${R.object}: no body or eyes (${R.parts.body.join(', ')}; ${R.parts.eyes.join(', ')})`);
   return { levels: out, object: R.object };
+}
+
+/**
+ * The named regions of a level (render/fileModels.js readGlbMesh: its points shared, a region its triangles) as
+ * one: { pos, nor, idx }, each region's points its own (so the seams between them stay as the file has them).
+ * null: it has none of them.
+ */
+function regionsAsOne(L, names) {
+  const list = L.regions.filter((r) => names.includes(r.name) && r.index.length);
+  if (!list.length) return null;
+  const pos = [], nor = [], idx = [];
+  for (const r of list) {
+    const map = new Map();
+    for (const j of r.index) {
+      let k = map.get(j);
+      if (k === undefined) {
+        map.set(j, (k = pos.length / 3));
+        pos.push(L.pos[j * 3], L.pos[j * 3 + 1], L.pos[j * 3 + 2]);
+        if (L.nrm) nor.push(L.nrm[j * 3], L.nrm[j * 3 + 1], L.nrm[j * 3 + 2]);
+        else nor.push(0, 1, 0);
+      }
+      idx.push(k);
+    }
+  }
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor), idx: new Uint32Array(idx) };
 }
 
 /** Its places and normals from the object's frame into its body's. */
