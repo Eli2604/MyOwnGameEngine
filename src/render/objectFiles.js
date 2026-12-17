@@ -164,7 +164,8 @@ function regionMaterial(r, o) {
   const kind = L?.kind && MATERIAL_KINDS[L.kind] ? L.kind : SIM_KIND[r.sim] ?? 'paint';
   const opts = L?.draw ? { ...L.draw } : { color: r.color };
   if (L && !L.draw && L.color) opts.color = L.color;
-  if (r.colored) (opts.vertexColors = true), (opts.color = '#ffffff');
+  // (its vertex colours, where it has no look of its own: a look's colour is the look's, the glb's colours a bake's stand-in)
+  if (r.colored && !L?.draw) (opts.vertexColors = true), (opts.color = '#ffffff');
   const T = o.tint;
   if (T && kind === T.kind && opts.color) {
     const c = new THREE.Color(opts.color);
