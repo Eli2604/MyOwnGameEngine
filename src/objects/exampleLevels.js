@@ -34,7 +34,13 @@ const CARD_TAGS = new Set(['tree', 'nature', 'hedge', 'grass', 'tuft', 'flowers'
  * measured on 2026-12-16 over the 74 MB of their full meshes): its own recipes when listed here (false: none), else
  * DEFAULT_LEVELS for trees and plants (by its tags) and SOLID_LEVELS for the rest.
  */
-export const EXAMPLE_LEVELS = {};
+export const EXAMPLE_LEVELS = {
+  // (worn on the head at every distance, FEAT-198: far off, the figure rung, a third of its faces in one material,
+  // operator/kitGear.js its far level)
+  'example-hat': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
+  'example-cap': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
+  'example-nasal-helm': { thresholds: [25], levels: [{ method: 'decimate', params: { ratio: 0.35 }, materials: 1 }] },
+};
 
 /** An example object's levels ({ thresholds, levels }), or null. */
 export function exampleLevelsOf(id, entry = null) {
