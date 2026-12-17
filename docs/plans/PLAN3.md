@@ -10010,11 +10010,22 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   the jeep with its gun, the SUV with a door and the bonnet open) the same look, but for the jeep's gun (drawn now, not
   a painted box over the roof). Tests: suvParts 6, crashDamage 7, mirrors 7, carSeat 6, bodyRagdoll 8, cars 16, rigParts 6,
   rigStandIn 9, rigFiles 9, oneVehicles 7, inspectVehicles 6.
+- **The shaped cars** (render/carShape.js, shaped-cars.rig.json): each family (example-sedan at the default car's 4.2 m,
+  example-suv, example-van, example-truck) baked once with its looks (the clear-coated paint, vertex coloured paint and
+  trim; glass; trim with the seats and dash; head and tail lamps; each wheel a spin in a steer), the builder's coarser
+  bodies (`carBody` 1 and 0) kept as its hand-made levels, then the builder deleted (353 → 269 lines, its geometry code
+  gone). A car of another size gets its family's file fitted along the family's lines (sim/carShape.js shapeFor, which
+  the sim keeps for the winter's panes, the windscreen and the seats). Against the builder at 15 sizes the scenes use:
+  0 mm at the file's size; glass within 3 cm (mostly under 5 mm); paint median 0.4–1.8 cm, 95th percentile 2–8 cm,
+  the worst points the trucks' raked nose corners (0.2 m) and the 11 m truck's front arch (0.36 m, under its cab: past
+  the family's range); the seats within 2–6 cm (the rear bench of a tall jeep 16 cm). The triangles per tier the same
+  (sedan 5,980 / 4,916 / 3,476). Side by side (a page of their own: the four families at scene sizes, a lit and a rimed
+  car, a van at tier 1) the same look; the van's cab roof now flush (the builder's showed a notch at the bulkhead).
+  Tests: carShape 6, bakedObjects 9, rigFiles 9, officeJump's van cab.
 - **Tests**: officeJump 8 (the helicopter from its file), objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
   oneVehicles 7, rigStandIn 9, bakedObjects 9, partPhysicsBodies 6, sceneryPolish 8, rigobjects 7.
 
-**Left**: the shaped cars (render/carShape.js, their paint,
-winter and crash looks), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
+**Left**: the city traffic's instanced bodies (render/carBodies.js), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
 and the catapult the world draws.
 
 ## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)
