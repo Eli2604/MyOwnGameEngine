@@ -665,9 +665,10 @@
    "id": "example-cattle",
    "name": "Cow",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.255Z",
+   "savedAt": "2026-12-17T08:14:39.555Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -876,9 +877,10 @@
    "id": "example-elephant",
    "name": "Elephant",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.273Z",
+   "savedAt": "2026-12-17T08:14:39.772Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1364,9 +1366,10 @@
    "id": "example-horse",
    "name": "Horse",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.249Z",
+   "savedAt": "2026-12-17T08:14:39.440Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2094,9 +2097,10 @@
    "id": "example-deer",
    "name": "Red deer",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.252Z",
+   "savedAt": "2026-12-17T08:14:39.514Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2105,9 +2109,10 @@
    "id": "example-fox",
    "name": "Red fox",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.266Z",
+   "savedAt": "2026-12-17T08:14:39.734Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2325,9 +2330,10 @@
    "id": "example-sheep",
    "name": "Sheep",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.258Z",
+   "savedAt": "2026-12-17T08:14:39.605Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -3133,9 +3139,10 @@
    "id": "example-boar",
    "name": "Wild boar",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.261Z",
+   "savedAt": "2026-12-17T08:14:39.674Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
