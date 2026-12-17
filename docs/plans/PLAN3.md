@@ -10617,3 +10617,38 @@ there is water, brings its sea life, dresses its bed, and the sea's plants and t
   (dolphins, fishSchools, seaLife) use `reefTerrain` (`reef: false`, or `life: 0`).
 - **(d) The assistant**: `placeReef` (x, z or none: the shallows off the nearest beach, models/reef.js `reefSpot`; radius,
   length, depth, crest, life); paintTerrain's reef brush refuses on land with the same words.
+- **(e) The mixed bed** (render/underseaDressing.js, render/seabed): on the sea grass eelgrass and turtle grass mixed
+  patch by patch, kelp on the slope, sea whips among the coral; on a reef's bed (`world.seaSpawns` with `bed`), by its
+  zones (the bed's material: coral the crest, white sand the flat, sea grass the meadow, kelp and rock the slope):
+  cowries, conches, clams, scallops, urchins' tests, coral rubble, sponges and stones, one small file a kind and one
+  instanced mesh a kind (the scale, turn and colour per instance; no copies). The Objects library has them as
+  `nature/sea/sea-bed` (folder nature/sea, "Sea bed"). Sim materials: the shells, tests and rubble calcium carbonate,
+  the sim's limestone `stone` (its `coral` is the living reef's rock); the sponge `foam`; the sea grass `seagrass`.
+  The blades lean downstream in the current (`world.sea.current` plus a river's or a whirlpool's at the eye, eased:
+  uniform `uCur`), flutter, and swing with the surge of the sea's biggest wave (render/ocean.js SEA_WAVES: `uSurge`,
+  its orbit at the bed a / sinh(k·depth)), each by its stiffness (kelp and eelgrass limp, turtle grass less, a sea whip
+  stiff); the offset reckoned in the world and turned into the blade's frame (inverse(mat3(instanceMatrix))).
+- **(f) Levels of detail** (render/coverLod.js; render/quality.js `grassLod`, `seabed` by tier): the land's grass in
+  full within near m, midFrac of the tufts a seven-blade tuft (one mesh for every kind, tinted and sized per instance)
+  to mid m, farFrac a crossed card to far m (medium 20 / 40 / 75 m, 0.4 / 0.1; it was every tuft in full to 40 m and
+  nothing after); the flowers fewer past the near band; the sea's blades as ribbons of 6, 2 and 1 rows the same way
+  (medium 18 / 36 / 70 m); the coral heads, instanced by shape (a mound, a branching clump), in full within coralNear,
+  coralFrac of them simpler to coralFar, none past it (medium 16 / 50 m, 0.5); the bed's things within `bed` (medium
+  24 m). All refilled in 8 m cells when the eye moves ~2 m (1.5 m the grass); view.js setQuality sets the tiers.
+- Tests: test/reefPaint.test.js (the brush refuses on land, a sea stroke, the population, the reef terrain, spawned near
+  the eye), test/coverLod.test.js (the tiers, the grass's bands and counts, the reef's bed by zones, the current and
+  the surge followed by the uniforms), test/undersea.test.js, test/assistant.test.js (placeReef).
+- Browser (medium, 1280×720, base = the code before HG, the two run back to back; GPU ms median, triangles median a
+  frame; "plants": the sea's plants hidden, what the rest costs):
+
+  | view | GPU before → after | of it the plants | triangles before → after | draw calls |
+  |---|---|---|---|---|
+  | reef, above | 45.9 → 38.2 | 4.0 → 1.3 | 748k → 1.00M | 224 → 163 |
+  | reef, below | 24.5 → 26.5 | 1.8 → 0.6 | 858k → 998k | 126 → 98 |
+  | reef, near the bed | 21.2 → 22.6 | — | 768k → 834k | 216 → 84 |
+  | waterWorks meadow | 29.3 → 31.2 | grass 1349 → 859 instances, 524k → 208k triangles | 2.43M → 2.11M | 305 → 278 |
+
+  The sea's plants cost a third of what they did; what is left of below's +2 ms is the painted reef's own ground (its
+  outcrops and crest: 22.7 → 26.0 ms with the plants hidden, 629k → 652k triangles). Loads: reef 20.5 → 13.9 s,
+  waterWorks 28.7 → 16.8 s back to back (the 24.4 → 31.7 s seen earlier was the machine's load: a single run each,
+  minutes apart, with other agents' sessions). Shots: ropes-work/shots/hg-hg-base3-* and hg-hg-after3-*.

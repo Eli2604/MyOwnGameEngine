@@ -155,6 +155,11 @@ export const FX_TIERS = {
  *   apes, monkeys     the sculpted creatures (render/apes.js, render/monkeys.js): cell × the sculpt's grid,
  *                     shells of hair on the nearest, lod m to the middle and far level, far m, near: how many at the finest
  *   fish              the sea's schools (render/seaLife.js): far m, frac of a school's fish drawn, detail
+ *   grassLod          the land's grass tufts by distance (render/groundCover.js, render/coverLod.js, PLAN3 HG): all in
+ *                     full within near m, midFrac of them a simpler tuft to mid m, farFrac a crossed card to far m
+ *   seabed            the sea's plants the same way (render/underseaDressing.js: kelp, sea grass, sea whips; a ribbon of
+ *                     6, 2, 1 rows), and bed: m within which the shells, rubble, sponges and stones of a reef are drawn;
+ *                     the coral heads in full within coralNear m, coralFrac of them a simpler head to coralFar m, none past it
  *   sky               the night sky (render/nightSky.js): starMag the faintest star, milky, meteors' pool, aurora, auroraSeg, twinkle
  *   marks             the ground's marks (render/groundMarks.js): radius m, tiles, prints, shadow, micro
  *   dust, dustDraw    the dust off the ground: its grid (sim/groundDust.js: cell m, n cells, hz) and its volume
@@ -260,6 +265,20 @@ export const TIER_SECTIONS = {
     low: { far: 40, frac: 0.55, detail: 0.6 },
     lowest: { far: 30, frac: 0.35, detail: 0.5 },
   }, // (was FISH_TIERS, render/seaLife.js)
+  grassLod: {
+    ultra: { near: 34, mid: 70, far: 130, midFrac: 0.5, farFrac: 0.14 },
+    high: { near: 26, mid: 52, far: 100, midFrac: 0.45, farFrac: 0.12 },
+    medium: { near: 20, mid: 40, far: 75, midFrac: 0.4, farFrac: 0.1 },
+    low: { near: 13, mid: 28, far: 50, midFrac: 0.32, farFrac: 0.07 },
+    lowest: { near: 8, mid: 18, far: 32, midFrac: 0.25, farFrac: 0.05 },
+  }, // (render/coverLod.js GRASS_TIERS, render/groundCover.js)
+  seabed: {
+    ultra: { near: 30, mid: 60, far: 110, midFrac: 0.6, farFrac: 0.2, bed: 40, coralNear: 30, coralFar: 90, coralFrac: 0.7 },
+    high: { near: 24, mid: 48, far: 90, midFrac: 0.5, farFrac: 0.16, bed: 32, coralNear: 22, coralFar: 70, coralFrac: 0.6 },
+    medium: { near: 18, mid: 36, far: 70, midFrac: 0.45, farFrac: 0.14, bed: 24, coralNear: 16, coralFar: 50, coralFrac: 0.5 },
+    low: { near: 12, mid: 26, far: 48, midFrac: 0.35, farFrac: 0.1, bed: 16, coralNear: 11, coralFar: 34, coralFrac: 0.4 },
+    lowest: { near: 8, mid: 16, far: 30, midFrac: 0.25, farFrac: 0.07, bed: 10, coralNear: 7, coralFar: 22, coralFrac: 0.3 },
+  }, // (render/coverLod.js SEABED_TIERS, render/underseaDressing.js)
   sky: {
     ultra: { starMag: 6.0, milky: 3, meteors: 10, aurora: 4, auroraSeg: 160, twinkle: 1 },
     high: { starMag: 6.0, milky: 3, meteors: 8, aurora: 3, auroraSeg: 120, twinkle: 1 },

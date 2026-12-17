@@ -366,6 +366,7 @@ export const LIBRARY_FOLDERS = {
  "nature/trees": "Trees",
  "nature/plants": "Plants",
  "nature/rocks": "Rocks",
+ "nature/sea": "Sea bed",
  "kit": "Kit",
  "kit/weapons": "Weapons",
  "kit/shields": "Shields",

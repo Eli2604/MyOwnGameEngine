@@ -3074,6 +3074,41 @@ vegetation is scattered with the areas' (models/voxelizer.js expandVegetation), 
 replacing the areas' there. A terrain made larger keeps its strokes in their place. In Edit world a
 selected terrain's properties have **⛰ Open in Terrain mode**.
 
+### A reef painted under water (PLAN3 HG)
+
+The **🪸 Reef** brush (Terrain mode's tools) and an area of character **Reef** (the *+ Reef* preset)
+make a reef where there is water, the sea's or a lake's; on land they do nothing and say so ("⚠ A
+reef goes only under water…"). Under its stroke the bed is lowered to the reef's flat (*Depth*, 2.5 m
+under the surface by default), rocky outcrops rise from it (a noise), a crest stands along its
+seaward edge (*Crest*, m over the flat, where the ground falls away deeper than the flat) and its
+edge falls to the deep water as it was. Its zones are painted as it goes: coral on the crest and the
+outcrops, white reef sand on the flat, sea-grass meadows in patches, kelp on the slope
+(models/reef.js `reefCell`). A stroke over a reef already painted adds to it (one reef, its box and
+area grown). *Life* scales its sea life: a population of kind `reef` (fish schools, a grouper, an
+octopus, crabs, jellies, rays, a shark on a big one), by its area (models/reef.js `reefLife`), saved in
+the terrain's layer (`params.layer.reefs`) or the area, laid out only when the eye (you, or the
+camera) comes within 70 m of it and taken away past 1.5 × that (sim/seaLife.js `spawnNear`). The
+Reef scene is a terrain like this now (models/reef.js `reefTerrain`; the old `reefCoast` model is
+gone). The assistant does it too: *placeReef* ("put a reef off the beach": the shallows off the
+nearest beach found, a strip along the shore; or at a point), refusing on land.
+
+**Its bed** (render/underseaDressing.js): on the sea grass eelgrass (long thin ribbons) and turtle
+grass (short broad straps) mixed patch by patch; kelp on the slope; sea whips among the coral heads;
+and on the bed, by its zones, shells (cowries, conches, clams, scallops, urchins' tests), coral
+rubble, sponges and stones: each kind one small file in render/seabed and one instanced mesh
+(the Objects library has them as *nature/sea/sea-bed*). Their sim materials: the shells, the tests
+and the rubble are calcium carbonate, the sim's `stone` (limestone); the sponges `foam`; the sea
+grass `seagrass`. The blades move with the water: they lean downstream in the current
+(`world.sea.current`, a river's or a whirlpool's where the eye is), flutter, and swing back and forth
+with the surge of the sea's biggest wave (more in shallow water), each by its own stiffness.
+
+**Levels of detail** (render/coverLod.js; the quality tier's `seabed` and `grassLod`): the sea's
+blades and the land's grass tufts in full near the eye, a share of them a simpler mesh further (a
+ribbon of two rows; a tuft of seven blades tinted by its kind), a smaller share a card further still
+(a ribbon of one row; two crossed quads), so a meadow or a sea-grass bed fades into its ground
+instead of ending at a line; the reef bed's things within `bed` m. Ultra reaches furthest and keeps
+the most; lowest the least.
+
 ## The AI assistant (🤖 Assistant: Ollama and MCP; PLAN3 FM)
 
 Ask a model about what is marked in the editor ("what is this?", "paint this wall as brick", "place a
