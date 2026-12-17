@@ -20,6 +20,7 @@ import { colossusFigure } from './colossusFigure.js';
 import { mat } from './materials.js';
 import { tickAnimatedTextures } from './animTextures.js';
 import { mergeByMaterial } from './mergeStatic.js';
+import { SpaceshipDrawing } from './spaceship.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -502,6 +503,12 @@ export class PropsRenderer {
         const d = had && had.world && had.world !== this.world ? had : new FrigateDrawing(pr, this.world);
         if (d === had) d.rehome(this.world);
         FRIGATE_DRAWN.set(pr, d);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'spaceship': {
+        // the spaceship from her file over her hidden voxels, giving way to them where she is holed (render/spaceship.js)
+        const d = new SpaceshipDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }

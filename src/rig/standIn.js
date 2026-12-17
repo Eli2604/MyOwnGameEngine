@@ -228,7 +228,11 @@ export async function buildStandIn(A) {
       M = V.buildSuvMesh(params);
     }
     else if (t === 'tank') M = (await import('./tankMesh.js')).buildTankMesh(params);
-    else if (t === 'motorcycle') M = (await import('./motorcycleMesh.js')).buildMotorcycleMesh(params);
+    else if (t === 'motorcycle') {
+      const B = await import('./motorcycleMesh.js');
+      await (await import('../render/objectFiles.js')).wantObjectFile(B.BIKE_OBJECTS[params.kind === 'bicycle' ? 'bicycle' : 'motorcycle']);
+      M = B.buildMotorcycleMesh(params);
+    }
     else {
       const V = await import('./vehicleMeshes.js');
       await (await import('../render/objectFiles.js')).wantObjectFile(V.CAR_OBJECT);

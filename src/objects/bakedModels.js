@@ -99,39 +99,6 @@ function tint(m, uses) {
   m.material = bakeMaterial({ color: 0xffffff, vertexColors: true, metalness: M?.metalness ?? 0, transparent: !!M?.transparent, opacity: M?.opacity ?? 1 });
 }
 
-/** A mesh split into meshes by where its triangles are (key(centre) → a name, its parent's child). → Map name → Mesh. */
-function splitMesh(m, key) {
-  const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
-  const P = g.getAttribute('position'), C = g.getAttribute('color');
-  const by = new Map();
-  const v = new THREE.Vector3();
-  for (let t = 0; t < P.count / 3; t++) {
-    v.set(0, 0, 0);
-    for (let k = 0; k < 3; k++) v.x += P.getX(t * 3 + k) / 3, v.y += P.getY(t * 3 + k) / 3, v.z += P.getZ(t * 3 + k) / 3;
-    const name = key(v);
-    if (!by.has(name)) by.set(name, []);
-    by.get(name).push(t);
-  }
-  const out = new Map();
-  for (const [name, tris] of by) {
-    const pos = new Float32Array(tris.length * 9), col = C ? new Float32Array(tris.length * 9) : null;
-    tris.forEach((t, j) => {
-      for (let k = 0; k < 9; k++) pos[j * 9 + k] = P.array[t * 9 + k];
-      if (col) for (let k = 0; k < 9; k++) col[j * 9 + k] = C.array[t * 9 + k];
-    });
-    const G = new THREE.BufferGeometry();
-    G.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    if (col) G.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const s = new THREE.Mesh(G, m.material);
-    s.name = name;
-    s.position.copy(m.position), s.quaternion.copy(m.quaternion), s.scale.copy(m.scale);
-    m.parent.add(s);
-    out.set(name, s);
-  }
-  m.parent.remove(m);
-  return out;
-}
-
 /** A point of a pivot (an Object3D at `at`, in root's frame), for bakeObject's pivots. */
 function at(root, p, axis = null) {
   const o = new THREE.Object3D();
@@ -405,8 +372,8 @@ async function campPiece(which) {
     ...pr,
     monitors: which === 'desk' ? pr.monitors : 0,
     lamps: [],
-    pads: which === 'drone' ? [[0, 0, 0]] : [],
-    drones: which === 'drone' ? 1 : 0,
+    pads: [],
+    drones: 0,
     jammers: which === 'jammer' ? [{ ...pr.jammers[0], p: [0, 0, 0] }] : [],
     mast: which === 'mast' ? [0, 0, 0] : pr.mast,
     desk: which === 'desk' ? [0, 0, 0] : pr.desk,
@@ -420,25 +387,6 @@ async function campPiece(which) {
     return m && Math.hypot(m[0] - c[0], m[1] - c[2]) < r;
   };
   const shift = (P, c) => (P.root.position.set(-c[0], 0, -c[2]), P);
-  if (which === 'drone') {
-    // (its four rotors: the merged rotor discs split by their corner)
-    plain(drones);
-    let rotors = null;
-    drones.traverse((m) => m.isMesh && m.material?.opacity < 0.9 && !rotors && (rotors = m));
-    const named = rotors ? splitMesh(rotors, (v) => `Rotor ${v.z < 0 ? 'L' : 'R'}${v.x > 0 ? 'F' : 'B'}`) : new Map();
-    const d = drones.children[0] ?? drones;
-    d.updateMatrixWorld(true);
-    const parts = [...named].map(([n, m]) => [n, m]);
-    const T = { root: drones, parts: [...parts, ['Body', drones]], material: { Body: 'plastic', ...Object.fromEntries(parts.map(([n]) => [n, 'plastic'])) } };
-    const pivots = [...named.keys()].map((n) => {
-      const x = n.endsWith('F') ? 0.28 : -0.28, z = n.includes(' L') ? -0.28 : 0.28;
-      const o = new THREE.Object3D();
-      o.position.set(x, 0.1, z);
-      d.add(o);
-      return { name: n.replace(' ', '').replace(/^./, (c) => c.toLowerCase()), label: n, role: 'rotor', of: o, axis: [0, 1, 0], parts: [n] };
-    });
-    return bake(T, { like: 'drone', pivots, physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 }, hp: 20, zones: 2 });
-  }
   if (which === 'desk') {
     const P = shift(primsObject(prims.filter((p) => near(p, pr.desk ? [2.6, 0, 0] : [0, 0, 0], 1.7) && /wood|steel/.test(p.material) && !p.hidden), { partOf: (p) => (p.material === 'wood' ? 'Desk' : 'Desk frame') }), [2.6, 0, 0]);
     const skip = [mast, ...(jams ? [jams] : []), ...(drones ? [drones] : [])];
@@ -483,31 +431,6 @@ async function filmCamera() {
 }
 
 /* ------------------------------------------------------------------ vehicles */
-
-async function bike(kind) {
-  const { buildMotorcycleMesh } = await import('../rig/motorcycleMesh.js');
-  const B = buildMotorcycleMesh({ kind, detail: 1 });
-  const W = B.tyreNodes;
-  const steer = W[0].spin.parent.parent;
-  const parts = [['Front wheel', W[0].spin], ['Rear wheel', W[1].spin], ['Steering', steer]];
-  if (kind === 'bicycle') {
-    let cranks = null;
-    B.group.traverse((o) => o.name === 'pedalL' && (cranks = o.parent));
-    if (cranks) parts.push(['Cranks', cranks]);
-  }
-  parts.push(['Frame', B.group]);
-  return bake({ root: B.group, parts, material: { 'Front wheel': 'rubber', 'Rear wheel': 'rubber', Steering: 'steel', Cranks: 'aluminium', Frame: kind === 'bicycle' ? 'aluminium' : 'steel' } }, {
-    skip: B.lod.far,
-    like: 'motorcycle',
-    pivots: [
-      { name: 'steer', label: 'Steering', role: 'steer', of: steer, axis: [0, 1, 0], min: -0.7, max: 0.7, parts: ['Steering', 'Front wheel'] },
-      { name: 'wheelF', label: 'Front wheel', role: 'wheel', of: W[0].spin, axis: [0, 0, 1], min: -4, max: 4, parts: ['Front wheel'] },
-      { name: 'wheelR', label: 'Rear wheel', role: 'wheel', of: W[1].spin, axis: [0, 0, 1], min: -4, max: 4, parts: ['Rear wheel'] },
-      ...(kind === 'bicycle' ? [{ name: 'cranks', label: 'Cranks', of: parts.find((p) => p[0] === 'Cranks')?.[1], axis: [0, 0, 1], parts: ['Cranks'] }] : []),
-    ],
-    hp: kind === 'bicycle' ? 60 : 200,
-  });
-}
 
 async function submarine() {
   const { Submarine } = await import('../sub/subSim.js');
@@ -614,10 +537,7 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'buildings/parts/wall-razor', name: 'Wall segment (concrete, razor wire)', tags: ['wall', 'concrete', 'wire', 'building', 'prop'], category: P, kind: 'thing', kg: 2500, notes: 'A concrete wall (models/wall.js) baked as an object.', build: M('wall', { material: 'concrete', height: 2.2 }, { partOf: () => 'Wall', hp: 4000, zones: 1 }) },
   { id: 'props/wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
   // vehicles
-  { id: 'vehicles/two-wheel/motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
-  { id: 'vehicles/two-wheel/bicycle', name: 'Bicycle', tags: ['bicycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 13, notes: 'The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.', build: () => bike('bicycle') },
   { id: 'ships/ships/submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
-  { id: 'vehicles/air/spaceship', name: 'Spaceship', tags: ['spaceship', 'ship', 'space', 'vehicle'], category: V, kind: 'vehicle', kg: 90000, notes: 'The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.', build: M('spaceship', {}, { skip: (p) => !p.material || p.material === 'gasoline' || p.vessel, hp: 9000, zones: 5, physics: { environment: 'air', gravity: 0, buoyancy: 0, wind: 0 } }) },
   // buildings
   { id: 'buildings/deck', name: 'Lookout deck', tags: ['deck', 'lookout', 'building'], category: B, kind: 'building', kg: 40000, notes: 'The raised deck of models/deck.js baked as an object: its concrete frame, stairs and glass balustrade.', build: M('deck', {}, { hp: 3000, zones: 3 }) },
   { id: 'buildings/mill', name: 'Water mill', tags: ['mill', 'water', 'wheel', 'building', 'rigged'], category: B, kind: 'building', kg: 120000, notes: 'The water mill of models/mill.js baked as an object (its voxels, windows and doors cut), with the wheel the world turns (render/waterworks.js buildWheel) on its pivot.', build: mill },
@@ -631,7 +551,6 @@ export const BAKED_MODEL_RECIPES = [
     build: M('cityBuilding', { kind: k, detail: 'shell', ...p }, { hp: 20000, zones: 4 }),
   })),
   // ship, camp and port
-  { id: 'vehicles/air/drone', name: 'Quadcopter drone', tags: ['drone', 'quadcopter', 'camp', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2, notes: 'The drone camp’s quadcopter (render/campPower.js CampDrawing): body, arms, skids and its four rotors on pivots.', build: () => campPiece('drone') },
   { id: 'machines/comms/operator-desk', name: 'Drone operator desk', tags: ['desk', 'monitors', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 80, notes: 'The drone camp’s operator desk (models/droneCamp.js) with its monitors, map and chair as the world draws them (render/campPower.js CampDrawing).', build: () => campPiece('desk') },
   { id: 'machines/comms/jammer', name: 'Jammer', tags: ['jammer', 'radio', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'The drone camp’s jammer (render/campPower.js CampDrawing): its case and its array of whip antennas.', build: () => campPiece('jammer') },
   ...[[0, '40'], [1, '20']].map(([tw, ft]) => ({
