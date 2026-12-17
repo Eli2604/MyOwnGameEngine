@@ -648,15 +648,6 @@
    "bytes": 7106
   },
   {
-   "id": "ship-generic-frigate-hull",
-   "title": "Ship (generic frigate hull)",
-   "category": "From the intro movie (rigged)",
-   "thumbnail": "objects/ship-generic-frigate-hull.svg",
-   "file": "objects/ship-generic-frigate-hull.object.json",
-   "summary": "The ship object (objects/shipObject.js shipMesh) baked as one ship made from the frigate layout: hull banded copper, wales, ochre strake and bulwarks; masts, yards and sails (a mast’s square sails…",
-   "bytes": 92473
-  },
-  {
    "id": "frigate",
    "title": "Frigate",
    "category": "From the intro movie (rigged)",
@@ -664,15 +655,6 @@
    "file": "objects/frigate.object.json",
    "summary": "The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards…",
    "bytes": 91279
-  },
-  {
-   "id": "pirate-frigate",
-   "title": "Pirate frigate",
-   "category": "From the intro movie (rigged)",
-   "thumbnail": "objects/pirate-frigate.svg",
-   "file": "objects/pirate-frigate.object.json",
-   "summary": "The pirate of the intro movie: the same frigate under the black flag (src/ship/nations.js), rigged as ours is (her rudder, wheel, capstan, yards, gaff and guns on pivots).",
-   "bytes": 91267
   },
   {
    "id": "dog-feelings",
@@ -2275,15 +2257,6 @@
    "file": "objects/canoe.object.json",
    "summary": "A canoe, its file its source (FEAT-200): the same hull long and narrow, two paddles on a pivot; it floats.",
    "bytes": 18786
-  },
-  {
-   "id": "rowing-boat-detailed",
-   "title": "Rowing boat (detailed)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/rowing-boat-detailed.svg",
-   "file": "objects/rowing-boat-detailed.object.json",
-   "summary": "The rowing boat the world floats, its file its source (FEAT-200): baked from render/rowBoatMesh.js at its defaults (hull, thwarts, oars); the world still draws its boats from their params…",
-   "bytes": 47770
   },
   {
    "id": "oar",

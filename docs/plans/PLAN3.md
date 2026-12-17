@@ -10214,7 +10214,7 @@ checks the files. Started with the kraken.
 - **The boats' objects from their files.** The library's rowing boat, motor boat, sailing dinghy and canoe
   (objects/codeObjects.js `boat()`, deleted) and the detailed rowing boat (objects/bakedObjects.js `rowBoatDetailed`,
   deleted) are their files (example-rowboat, example-motorboat, example-sailing-dinghy, example-canoe,
-  example-rowboat-detailed: objects/fileObjects.js); the files as the builders last made them (`codeObjects.mjs --check`
+  example-rowboat-detailed, since removed as a duplicate: objects/fileObjects.js); the files as the builders last made them (`codeObjects.mjs --check`
   matched them before the builders went), their examples given their levels.
 - **The world's boats' fittings from their files** (render/rowBoatMesh.js): the oars, the rowlocks, the outboard, the
   canoe's paddle and the dinghy's mast, boom and tiller are five files (example-oar with its `rowlock` and `dip` pivots,
@@ -10249,6 +10249,18 @@ checks the files. Started with the kraken.
   - what is first drawn later (the insects coming out, trees coming into view, a few shader materials) compiles then:
     main.js `sceneReady` now stays ready once it has been for a world (`readyNow`: as it is this moment).
   Before: five drops; after the first two fixes two (the insects, trees and shader materials), none of them the ships'.
+- **No geometry stored once per variant** (the user's rule). The library's frigate, pirate frigate and generic ship
+  (objects/examples.js, objects/shipObject.js `shipMesh({ nation })`) were one hull and rig three times: the same 9 077
+  points (to the last bit), the same 317 772-byte buffer, only the ensign's 768 triangles split otherwise among its
+  colours and the pennant's colour (Spain, the pirates, Britain). Kept: example-frigate; example-pirate-frigate and
+  example-shipobject removed (no scene, story or rig used them; the world's frigates take their flags from
+  ship/nations.js). The rowing boat was twice too: example-rowboat-detailed (render/rowBoatMesh.js at its defaults,
+  nothing used it, the world draws its boats from their hull and the fitting files) removed; example-rowboat (rigged,
+  the vehicle rigs' boat) kept. Sizes (object.glb and its levels): the frigates 531 260 + 529 516 + 529 416 B →
+  531 260 B; the rowing boats 57 756 + 151 368 B → 57 756 B; 1.21 MB less in all. To come back as looks of the one
+  frigate when the library has looks for an object (with the train's parts): the other nations' flags (a pattern
+  over the ensign's triangles, not a colour per region). The motor boat, dinghy and canoe are the same hull function
+  at other sizes and with other fittings (a transomless canoe): kept, ~55-61 KB each.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no

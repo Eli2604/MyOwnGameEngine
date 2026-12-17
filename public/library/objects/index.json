@@ -2027,17 +2027,6 @@
    ]
   },
   {
-   "id": "example-pirate-frigate",
-   "name": "Pirate frigate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.213Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "example-pistol",
    "name": "Pistol",
    "rev": 2,
@@ -2305,17 +2294,6 @@
    ]
   },
   {
-   "id": "example-rowboat-detailed",
-   "name": "Rowing boat (detailed)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.617Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "example-rowlock",
    "name": "Rowlock",
    "rev": 2,
@@ -2464,17 +2442,6 @@
    "name": "Sheer legs",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.628Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "example-shipobject",
-   "name": "Ship (generic frigate hull)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.205Z",
    "files": [
     "object.glb",
     "lod1.glb",
