@@ -1943,10 +1943,12 @@
   {
    "id": "example-sts-crane",
    "name": "Ship-to-shore gantry crane",
-   "rev": 1,
-   "savedAt": "2026-12-16T11:52:10.504Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T10:04:15.129Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {
