@@ -10205,6 +10205,23 @@ checks the files. Started with the kraken.
   deleted) are their files (example-rowboat, example-motorboat, example-sailing-dinghy, example-canoe,
   example-rowboat-detailed: objects/fileObjects.js); the files as the builders last made them (`codeObjects.mjs --check`
   matched them before the builders went), their examples given their levels.
+- **The world's boats' fittings from their files** (render/rowBoatMesh.js): the oars, the rowlocks, the outboard, the
+  canoe's paddle and the dinghy's mast, boom and tiller are five files (example-oar with its `rowlock` and `dip` pivots,
+  example-rowlock, example-outboard-motor with `tilt`, `steer` and `propeller`, example-canoe-paddle from its `grip`,
+  example-dinghy-spars with `mast`, `boom` and `tiller`), baked once from the old code and its boxes, cylinders and
+  tori deleted. Each boat stretches them to its size: the oar laid along the thwarts turned flat and as long as half
+  the boat, the outboard's shaft as deep as its transom with the propeller at its foot, the mast and boom to its rig.
+  The hull, stripe, strake, transom, floorboards and thwarts stay drawn from the shape the boat floats by
+  (sim/buoyancy.js rowBoatHull, thwartsOf): their format goes with the frigate's hull (WP-2 `layout`). The colours are
+  the boat's params as before (the per-instance tints on the hull's own materials). A boat drawn before the files are in
+  gets them as they come (its meshes and materials made with it), and the scene waits for them (render/floats.js
+  `filesReady`). Checked against the old code for every kind and the scenes' odd sizes (rowing boat, 3.4 m with two
+  thwarts, motor boat, the 6 m launch, dinghy, canoe): the same triangles (3 459 to 3 671 a boat), every vertex within
+  0.7 mm; 1 to 5 fewer meshes a boat (the oar's shaft and blade one, the outboard's shaft and handle one). In the
+  browser (Fantasy world, before from the main checkout, after from this branch, each checked to be its own server):
+  391 calls (393 before), 1.77 M triangles (1.75 M: the crew and the sea's moving parts), frame P90 166.7 → 166.6 ms;
+  the outboard and the oars drawn, none white. Tests: boatKinds 7 (the fittings: drawn as they come, the shaft, the
+  mast), inspectVehicles 6 (its oar picked: its file's).
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no

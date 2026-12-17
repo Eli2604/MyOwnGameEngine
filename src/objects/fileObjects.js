@@ -45,6 +45,11 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'example-sailing-dinghy', file: true, notes: 'A sailing dinghy, its file its source (FEAT-200): the same hull, 4.6 m: mast, boom and its cloth sail (the wind), the rudder on a pivot; it floats.' },
   { id: 'example-canoe', file: true, notes: 'A canoe, its file its source (FEAT-200): the same hull long and narrow, two paddles on a pivot; it floats.' },
   { id: 'example-rowboat-detailed', file: true, notes: 'The rowing boat the world floats, its file its source (FEAT-200): baked from render/rowBoatMesh.js at its defaults (hull, thwarts, oars); the world still draws its boats from their params (render/rowBoatMesh.js: the hull the shape they float by).' },
+  { id: 'example-oar', file: true, notes: 'A rowing boat’s oar, its file its source (FEAT-200): its shaft and blade about the rowlock (its pivot) and its dip; render/rowBoatMesh.js draws every boat’s oars with it, out in the rowlocks and laid along the thwarts (stretched to the boat).' },
+  { id: 'example-rowlock', file: true, notes: 'A rowlock, its file its source (FEAT-200): render/rowBoatMesh.js sets two on the gunwale by the middle thwart.' },
+  { id: 'example-outboard-motor', file: true, notes: 'An outboard motor, its file its source (FEAT-200): its head, shaft, handle and propeller, tilting on the transom, steering and the propeller spinning on their pivots; render/rowBoatMesh.js stretches its shaft to the boat’s transom.' },
+  { id: 'example-canoe-paddle', file: true, notes: 'A canoe’s paddle, its file its source (FEAT-200): from the paddler’s grip (its pivot); render/rowBoatMesh.js sweeps it.' },
+  { id: 'example-dinghy-spars', file: true, notes: 'A sailing dinghy’s mast, boom and tiller, their file their source (FEAT-200): the boom on its gooseneck, the tiller at the rudder head (their pivots); render/rowBoatMesh.js sizes the mast and boom to its rig, the sail between them its own (it fills and flogs).' },
   { id: 'example-ships-launch', file: true, notes: 'The frigate’s launch on the booms, its file its source (FEAT-200): its shell black outside with an ochre strake, oiled inside, its transom, thwarts and oars; render/frigateHull.js sets it on its chocks (its mount), its regions parts of her hull.' },
 ].map((R) => ({ ...R, file: true }));
 

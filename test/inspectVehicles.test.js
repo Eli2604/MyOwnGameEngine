@@ -132,7 +132,9 @@ test('a click on a moved and turned boat\'s hull maps to the voxel of its planki
   for (const re of [/^Moisture/, /^Char/, /^Fuel left/]) assert.ok(d.voxelRows.some((r) => re.test(r)), `${re}: ${d.voxelRows.join(' | ')}`);
 });
 
-test('its oars, a clicked crewman (a box round his seat), and an unmoved boat (no body yet) pick too', () => {
+test('its oars, a clicked crewman (a box round his seat), and an unmoved boat (no body yet) pick too', async () => {
+  // (the oars are their file's: in before the boat is drawn, as the scene waits for them)
+  await (await import('../src/render/rowBoatMesh.js')).boatFittings();
   const { sim, w, f } = boatScene('row');
   const scene = new THREE.Scene();
   const root = new THREE.Group();
@@ -161,11 +163,8 @@ test('its oars, a clicked crewman (a box round his seat), and an unmoved boat (n
   assert.ok(dm.rows.some((r) => /Health: 64 %/.test(r)) && dm.rows.some((r) => /armL/.test(r)) && dm.rows.some((r) => /at the oars/.test(r)), dm.rows.join(' | '));
   // an oar (laid along the thwarts, or out in the rowlocks): a voxel of the boat
   const m = floats.items[0].m;
-  let oar = null;
-  m.group.traverse((o) => {
-    if (!oar && o.isMesh && o.parent !== m.group && o.geometry?.type === 'CylinderGeometry') oar = o;
-  });
-  assert.ok(oar, 'an oar drawn');
+  const oar = m.oars[0]?.children.find((o) => o.isMesh && o.geometry.attributes.position.count);
+  assert.ok(oar, 'an oar drawn (its file\'s)');
   {
     const c = new THREE.Vector3();
     oar.getWorldPosition(c);

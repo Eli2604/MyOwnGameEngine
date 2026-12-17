@@ -1136,6 +1136,16 @@ too (`space: 'object'`: she may move):
   scene waits for them (render/props.js `filesReady`). Their normals are the files' (creased at the
   library's 35°): the muzzle's face and the carriage's edges flat where the old lathes smoothed them.
 
+**The boats' fittings** (render/rowBoatMesh.js): the oars, the rowlocks, the outboard, the canoe's paddle and the
+sailing dinghy's mast, boom and tiller are the library's files (FEAT-200, PLAN3 GW: example-oar, example-rowlock,
+example-outboard-motor, example-canoe-paddle, example-dinghy-spars), read once (`boatFittings`), each piece in the
+frame its group moves it in (its pivot's): the oar about its rowlock (laid along the thwarts it is turned flat and
+stretched to half the boat), the outboard in its steering frame with its shaft stretched to the transom's depth and
+the propeller at its foot, the mast and boom stretched to the rig. Their hull, stripe, strake, transom, floorboards
+and thwarts are the shape the boat floats by (sim/buoyancy.js rowBoatHull), drawn from it. A boat drawn before the
+files are in gets them as they come (its meshes and materials made with it); the scene waits for them
+(render/floats.js `filesReady`).
+
 **For the simulation** (render/frigate.js `FrigateDrawing`, its group's `userData.drawing`):
 `setYard(id, { y, brace })`, `setSpar('gaff'|'boom', { swing, peak })`, `setLine(id, points)` (a
 line's segments spread over a new polyline), `linePoints(id)`, `sailGrid(id)`, `setSail(id,

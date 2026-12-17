@@ -386,6 +386,17 @@
    ]
   },
   {
+   "id": "example-canoe-paddle",
+   "name": "Canoe paddle",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.072Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-cap",
    "name": "Cap",
    "rev": 2,
@@ -778,6 +789,17 @@
    "name": "Desk",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.322Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-dinghy-spars",
+   "name": "Dinghy mast, boom and tiller",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.089Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1874,10 +1896,32 @@
    ]
   },
   {
+   "id": "example-oar",
+   "name": "Oar",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.065Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-office-block",
    "name": "Office block",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.260Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-outboard-motor",
+   "name": "Outboard motor",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.038Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2254,6 +2298,17 @@
    "name": "Rowing boat (detailed)",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.617Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-rowlock",
+   "name": "Rowlock",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.081Z",
    "files": [
     "object.glb",
     "lod1.glb",

@@ -1,0 +1,431 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Rowlock",
+ "description": "A rowlock, its file its source (FEAT-200): render/rowBoatMesh.js sets two on the gunwale by the middle thwart.",
+ "objects": [
+  {
+   "id": "example-rowlock",
+   "name": "Rowlock",
+   "tags": [
+    "boat",
+    "rowlock",
+    "rowing"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 4920,
+     "url": "library/objects/example-rowlock/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 3488,
+     "url": "library/objects/example-rowlock/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 1880,
+     "url": "library/objects/example-rowlock/lod2.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+   },
+   "parts": [
+    {
+     "name": "object / Rowlock",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 0.4,
+   "shape": {
+    "min": [
+     -0.00570633914321661,
+     0,
+     -0.035999998450279236
+    ],
+    "max": [
+     0.00570633914321661,
+     0.035999998450279236,
+     0.035999998450279236
+    ],
+    "size": [
+     0.01141267828643322,
+     0.035999998450279236,
+     0.07199999690055847
+    ],
+    "cell": 0.05,
+    "origin": [
+     -0.025,
+     -0.0070000007748603835,
+     -0.05
+    ],
+    "n": [
+     1,
+     1,
+     2
+    ],
+    "cells": "AgE=",
+    "count": 2,
+    "hull": [
+     [
+      1,
+      0,
+      0,
+      0.00571
+     ],
+     [
+      0.58302,
+      0.1271,
+      0.80246,
+      0.02889
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      -0.58302,
+      0.1271,
+      -0.80246,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.36885,
+      0.72391,
+      0.02889
+     ],
+     [
+      -1,
+      0,
+      0,
+      0.00571
+     ],
+     [
+      -0.58302,
+      0.5745,
+      0.5745,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.5745,
+      0.5745,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.72391,
+      -0.36885,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.72391,
+      0.36885,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.80246,
+      0.1271,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.5745,
+      -0.5745,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.80246,
+      -0.1271,
+      0.02889
+     ],
+     [
+      -0.58302,
+      0.36885,
+      -0.72391,
+      0.02889
+     ],
+     [
+      -0.58302,
+      0.36885,
+      0.72391,
+      0.02889
+     ],
+     [
+      -0.58302,
+      0.1271,
+      0.80246,
+      0.02889
+     ],
+     [
+      -0.58302,
+      0.72391,
+      -0.36885,
+      0.02889
+     ],
+     [
+      -0.58302,
+      0.80246,
+      -0.1271,
+      0.02889
+     ],
+     [
+      -0.58302,
+      0.5745,
+      -0.5745,
+      0.02889
+     ],
+     [
+      -0.58302,
+      0.80246,
+      0.1271,
+      0.02889
+     ],
+     [
+      -0.58302,
+      0.72391,
+      0.36885,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.1271,
+      -0.80246,
+      0.02889
+     ],
+     [
+      0.58302,
+      0.36885,
+      -0.72391,
+      0.02889
+     ]
+    ],
+    "tris": 100
+   },
+   "thumb": null,
+   "category": "From the code: vehicles",
+   "design": {
+    "from": "example"
+   },
+   "rev": 2,
+   "rig": {
+    "kind": "pivots",
+    "like": "other",
+    "forward": "+z",
+    "yaw": 0,
+    "scale": 1,
+    "height": 0.04,
+    "length": 0.01,
+    "width": 0.07,
+    "body": [
+     0,
+     0.018,
+     0
+    ],
+    "pivots": [
+     {
+      "name": "mount",
+      "label": "Mount (on the gunwale)",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       0,
+       0,
+       0
+      ],
+      "axis": [
+       0,
+       1,
+       0
+      ],
+      "min": 0,
+      "max": 0,
+      "parts": [
+       "Rowlock"
+      ]
+     }
+    ]
+   },
+   "kind": "thing",
+   "motion": {
+    "model": "creature",
+    "parts": [
+     {
+      "name": "Rowlock",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "other",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 0.04,
+     "length": 0.01,
+     "width": 0.07,
+     "body": [
+      0,
+      0.018,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "mount",
+       "label": "Mount (on the gunwale)",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        0,
+        0,
+        0
+       ],
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "min": 0,
+       "max": 0,
+       "parts": [
+        "Rowlock"
+       ]
+      }
+     ]
+    }
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 1
+   },
+   "hitZones": [
+    {
+     "id": "zone-rowlock",
+     "name": "Rowlock",
+     "shape": "box",
+     "center": [
+      0,
+      0.018,
+      0
+     ],
+     "size": [
+      0.05,
+      0.05,
+      0.072
+     ],
+     "multiplier": 1,
+     "hp": 30,
+     "effect": "none",
+     "linkedPart": "Rowlock"
+    }
+   ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 40,
+      "vertices": 24,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 12,
+      "vertices": 9,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
+   "pieces": [
+    {
+     "id": "piece-rowlock",
+     "name": "Rowlock",
+     "regions": [
+      0
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

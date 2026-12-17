@@ -2277,6 +2277,51 @@
    "bytes": 47770
   },
   {
+   "id": "oar",
+   "title": "Oar",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/oar.svg",
+   "file": "objects/oar.object.json",
+   "summary": "A rowing boat’s oar, its file its source (FEAT-200): its shaft and blade about the rowlock (its pivot) and its dip; render/rowBoatMesh.js draws every boat’s oars with it, out in the rowlocks and…",
+   "bytes": 8424
+  },
+  {
+   "id": "rowlock",
+   "title": "Rowlock",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/rowlock.svg",
+   "file": "objects/rowlock.object.json",
+   "summary": "A rowlock, its file its source (FEAT-200): render/rowBoatMesh.js sets two on the gunwale by the middle thwart.",
+   "bytes": 6546
+  },
+  {
+   "id": "outboard-motor",
+   "title": "Outboard motor",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/outboard-motor.svg",
+   "file": "objects/outboard-motor.object.json",
+   "summary": "An outboard motor, its file its source (FEAT-200): its head, shaft, handle and propeller, tilting on the transom, steering and the propeller spinning on their pivots; render/rowBoatMesh.js…",
+   "bytes": 11608
+  },
+  {
+   "id": "canoe-paddle",
+   "title": "Canoe paddle",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/canoe-paddle.svg",
+   "file": "objects/canoe-paddle.object.json",
+   "summary": "A canoe’s paddle, its file its source (FEAT-200): from the paddler’s grip (its pivot); render/rowBoatMesh.js sweeps it.",
+   "bytes": 7363
+  },
+  {
+   "id": "dinghy-mast-boom-and-tiller",
+   "title": "Dinghy mast, boom and tiller",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/dinghy-mast-boom-and-tiller.svg",
+   "file": "objects/dinghy-mast-boom-and-tiller.object.json",
+   "summary": "A sailing dinghy’s mast, boom and tiller, their file their source (FEAT-200): the boom on its gooseneck, the tiller at the rudder head (their pivots); render/rowBoatMesh.js sizes the mast and boom…",
+   "bytes": 10421
+  },
+  {
    "id": "ship-s-launch-on-the-booms",
    "title": "Ship’s launch (on the booms)",
    "category": "From the code: ship and port",

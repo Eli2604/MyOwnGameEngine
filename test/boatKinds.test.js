@@ -243,3 +243,43 @@ test('drawn by kind: the boom swings and the sail fills, the outboard tilts up w
   }
   assert.ok(mc.rig.paddle.visible && sweeps.has(1) && sweeps.has(-1), 'the paddle on both sides in turn');
 });
+
+test("the boats' fittings from their files (FEAT-200: example-oar, -rowlock, -outboard-motor, -canoe-paddle, -dinghy-spars; no code builds them): drawn as they come in, sized by the boat", async () => {
+  const { buildRowBoatMesh, boatFittings, boatFittingsReady } = await import('../src/render/rowBoatMesh.js');
+  const count = (m) => {
+    let n = 0;
+    m.group.traverse((o) => o.isMesh && (n += o.geometry.attributes.position.count));
+    return n;
+  };
+  // one built before they are in: its hull drawn, its fittings empty, their meshes and materials made with it
+  const early = buildRowBoatMesh({ ...BOAT_PRESETS.motor, length: 6, beam: 2.1, depth: 1 });
+  const mats = [];
+  early.group.traverse((o) => o.isMesh && mats.push(o.material));
+  const n0 = count(early);
+  const F = await boatFittings();
+  assert.ok(F && boatFittingsReady());
+  assert.ok(count(early) > n0, 'given its fittings as they came');
+  const after = [];
+  early.group.traverse((o) => o.isMesh && after.push(o.material));
+  assert.deepEqual(after, mats, 'no mesh or material made late');
+  // the outboard's shaft as long as this transom is deep (the file's the motor boat's), its propeller at its foot
+  const shaft = early.rig.motor.children[1];
+  shaft.geometry.computeBoundingBox();
+  const hull = early.hull;
+  const len = hull.sheer(hull.x0) - hull.keel(hull.x0) + 0.2;
+  assert.ok(Math.abs(shaft.geometry.boundingBox.min.y - (-len + 0.06)) < 0.005, 'the shaft stretched down the transom (its handle with it, over the clamp)');
+  assert.ok(Math.abs(early.rig.motor.children[2].position.y - (-len + 0.08)) < 0.005, 'the propeller at its foot');
+  // the dinghy's mast as tall as its rig, the canoe's paddle, the rowing boat's oars and rowlocks
+  const s = buildRowBoatMesh({ ...BOAT_PRESETS.sail, sailArea: 12 });
+  const mast = s.group.children.find((o) => o.isMesh && o.material.name !== 'canvas' && o.position.y > 1);
+  mast.geometry.computeBoundingBox();
+  assert.ok(mast.geometry.boundingBox.max.y - mast.geometry.boundingBox.min.y > F.mastLen + 0.3, 'a bigger sail, a taller mast');
+  assert.ok(buildRowBoatMesh(BOAT_PRESETS.canoe).rig.paddle.children[0].geometry.attributes.position.count > 0);
+  const r = buildRowBoatMesh({});
+  assert.equal(r.oars.length, 2);
+  for (const o of r.oars) {
+    o.children[0].geometry.computeBoundingBox();
+    const b = o.children[0].geometry.boundingBox;
+    assert.ok(Math.abs(b.max.x - b.min.x - (0.51 * 4.3 / 2 + 0.24 * 4.3 + 0.27 + 0.275 + 0.015 * 4.3)) < 0.01 && b.max.z - b.min.z < 0.15, 'laid along the thwarts, flat');
+  }
+});
