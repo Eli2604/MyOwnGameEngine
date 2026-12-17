@@ -199,9 +199,17 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
   const still = new Set(d.still.mats.values());
   const hullMats = new Set(d.hull.meshes.map((m) => m.material));
   assert.ok(!d.hull.parts.list.some((p) => p.name === 'figurehead'), 'her hull built bare: no lion yet');
+  // (drawn empty meanwhile, never culled: their programs compile with the scene's, not after it said it was ready)
+  assert.ok(!d.gunBarrels.frustumCulled && !d.capstanDrum.frustumCulled && d.capstanDrum.userData.waitsFile, 'empty, not culled');
+  const R = new PropsRenderer(new THREE.Group());
+  R.drawings = [d];
+  assert.equal(R.filesReady(), false, 'not ready while she is still to be fitted');
   const P = await frigateParts();
   assert.ok(frigatePartsReady());
+  assert.equal(R.filesReady(), false, 'the files read but her parts not yet fitted: not ready (its readiness would go back)');
   d.update(0);
+  assert.equal(R.filesReady(), true, 'fitted: ready');
+  assert.ok(d.gunBarrels.frustumCulled && d.capstanDrum.frustumCulled && !d.capstanDrum.userData.waitsFile, 'culled by their bounds again');
   const tris = (g) => g.attributes.position.count / 3;
   // the shapes as the old code built them (render/frigate.js buildGuns, buildAnchors, buildCapstan): their triangles, and where
   assert.deepEqual([P.barrel, P.carriage, P.anchorIron, P.anchorStock, P.drum, P.hoops, P.bars, P.rim, P.pawls].map(tris), [648, 480, 800, 28, 1264, 240, 320, 120, 48]);
@@ -236,7 +244,5 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
   assert.ok(d.group.children.includes(d.hull.group) && d.group.children.filter((g) => /^village:/.test(g.name)).length === 1, 'the new hull in place of the bare one');
   for (const m of d.hull.meshes) assert.ok(hullMats.has(m.material), 'the hull built again with the bare one\'s materials (none made late)');
   // the scene waits for them where a frigate is drawn
-  const R = new PropsRenderer(new THREE.Group());
-  R.drawings = [d];
   assert.equal(R.filesReady(), true);
 });

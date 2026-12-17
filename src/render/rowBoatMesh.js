@@ -1,7 +1,114 @@
 import * as THREE from 'three';
 import { rowBoatHull } from '../sim/buoyancy.js';
-import { thwartsOf, sailRigOf, ROWLOCK_X } from '../models/rowBoat.js';
+import { thwartsOf, sailRigOf, ROWLOCK_X, BOAT_PRESETS } from '../models/rowBoat.js';
 import { mat, matUnique } from './materials.js';
+import { waitingForFile, unwaiting } from './fileWait.js';
+
+// ------------------------------------------------------------------ its fittings: their files
+
+/**
+ * The oars, the rowlocks, the outboard, the canoe's paddle and the dinghy's mast, boom and tiller are files of the
+ * library (FEAT-200, PLAN3 GW: ships/parts/oar, ships/parts/rowlock, ships/parts/outboard-motor, ships/parts/canoe-paddle,
+ * ships/parts/dinghy-spars; their files their source), each piece in the frame its group moves it in (its pivot's). The
+ * hull, its stripe and strake, the transom, the floorboards and the thwarts are the shape it floats by
+ * (sim/buoyancy.js rowBoatHull, models/rowBoat.js thwartsOf): drawn from it here. A boat built before the files are in
+ * is drawn without its fittings and given them as they come (its meshes and materials made with it: none made late);
+ * the scene waits for them (render/floats.js filesReady).
+ */
+const FIT_FILES = ['ships/parts/oar', 'ships/parts/rowlock', 'ships/parts/outboard-motor', 'ships/parts/canoe-paddle', 'ships/parts/dinghy-spars'];
+let FITS = null, FITS_P = null, FITS_FAILED = false;
+const WAITING = new Set();
+/** The fittings' shapes (a promise, once). */
+export function boatFittings() {
+  FITS_P ??= loadFittings().then(
+    (F) => {
+      FITS = F;
+      for (const fit of WAITING) fit(F);
+      WAITING.clear();
+      return F;
+    },
+    (e) => {
+      FITS_FAILED = true;
+      WAITING.clear();
+      console.warn('boats: their fittings\' files could not be read', e);
+      return null;
+    },
+  );
+  return FITS_P;
+}
+/** In (or never to be: drawn without them). */
+export const boatFittingsReady = () => !!FITS || FITS_FAILED;
+// (in a page, asked for as this module loads)
+if (typeof window !== 'undefined') boatFittings();
+
+async function loadFittings() {
+  const { fileModel, pieceGeometry } = await import('./fileModels.js');
+  const [O, R, M, P, S] = await Promise.all(FIT_FILES.map((id) => fileModel(id)));
+  const pivot = (F, name) => F.entry.rig?.pivots?.find((p) => p.name === name)?.at ?? [0, 0, 0];
+  const piece = (F, only, at) => {
+    const g = pieceGeometry(F, null, { only: [only].flat(), at });
+    if (!g.index) throw new Error(`${F.id}: no ${only}`);
+    const q = g.toNonIndexed();
+    q.deleteAttribute('color');
+    return q;
+  };
+  const steer = pivot(M, 'steer'), prop = pivot(M, 'propeller');
+  const motor = rowBoatHull({ ...BOAT_PRESETS.motor });
+  const sail = BOAT_PRESETS.sail, sh = rowBoatHull({ ...sail }), r = sailRigOf({ ...sail }, sh);
+  return {
+    // the oar out, about its rowlock (its starboard one); its shaft and blade apart (laid along the thwarts: re-cut)
+    oar: piece(O, ['Shaft', 'Blade'], pivot(O, 'rowlock')),
+    oarShaft: piece(O, 'Shaft', pivot(O, 'rowlock')),
+    oarBlade: piece(O, 'Blade', pivot(O, 'rowlock')),
+    rowlock: piece(R, 'Rowlock', pivot(R, 'mount')),
+    // the outboard in its steering frame (the clamp's), its shaft as long as the motor boat's transom is deep
+    motorHead: piece(M, 'Head', steer),
+    motorShaft: piece(M, 'Shaft', steer),
+    motorHandle: piece(M, 'Handle', steer),
+    motorProp: piece(M, 'Propeller', prop),
+    motorProp0: [prop[0] - steer[0], prop[1] - steer[1], prop[2] - steer[2]],
+    motorLen: motor.sheer(motor.x0) - motor.keel(motor.x0) + 0.2,
+    paddle: piece(P, ['Shaft', 'Blade'], pivot(P, 'grip')),
+    // the mast about its middle (as tall as the sailing dinghy's), the boom from its gooseneck, the tiller from its head
+    mast: piece(S, 'Mast', pivot(S, 'mast')),
+    mastLen: r.boomY + r.mast - sh.keel(r.mastX),
+    boom: piece(S, 'Boom', pivot(S, 'boom')),
+    boomLen: r.boom,
+    tiller: piece(S, 'Tiller', pivot(S, 'tiller')),
+  };
+}
+
+/** An empty shape, for a mesh drawn before its file is in. */
+const noGeometry = () => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([], 3));
+  return g;
+};
+/** A shape of the file's moved, re-centred, stretched: (g, { centre, scale: [sx, sy, sz] about it, rot(g), to }). */
+function fitted(g, { about = null, scale = null, rot = null, to = null } = {}) {
+  const q = g.clone();
+  if (about) q.translate(-about[0], -about[1], -about[2]);
+  if (rot) rot(q);
+  if (scale) q.scale(...scale);
+  if (to) q.translate(...to);
+  q.computeBoundingSphere();
+  return q;
+}
+/** Two shapes of one material one (position, normal). */
+function mergeTwo(a, b) {
+  const g = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal']) {
+    const A = a.attributes[k].array, B = b.attributes[k].array;
+    const C = new Float32Array(A.length + B.length);
+    C.set(A);
+    C.set(B, A.length);
+    g.setAttribute(k, new THREE.BufferAttribute(C, 3));
+  }
+  g.computeBoundingSphere();
+  return g;
+}
+const centreOf = (g) => (g.computeBoundingBox(), g.boundingBox.getCenter(new THREE.Vector3()).toArray());
 
 /**
  * A rowing boat drawn (models/rowBoat.js; render/floats.js puts it in its pose on the water, the
@@ -82,6 +189,9 @@ export function buildRowBoatMesh(params = {}) {
   const floor = shadow(new THREE.Mesh(new THREE.BoxGeometry(p.length * 0.6, 0.02, Math.max(0.1, fw)), wood));
   floor.position.set(-0.03 * p.length, fy, 0);
   group.add(floor);
+  // (its fittings: given their files' shapes as those come in; fit(F) below)
+  const fits = [];
+  const onFit = (fn) => fits.push(fn);
   // the thwarts, the rowlocks by the middle one
   const th = thwartsOf(p, hull);
   for (const t of th) {
@@ -94,9 +204,9 @@ export function buildRowBoatMesh(params = {}) {
     for (const sd of [-1, 1]) {
       const x = mid.x + ROWLOCK_X;
       const s = hull.sheer(x);
-      const r = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 5, 10, Math.PI), iron);
+      const r = new THREE.Mesh(noGeometry(), iron);
       r.position.set(x, s + 0.01, sd * hull.half(x, s - 0.01));
-      r.rotation.y = Math.PI / 2;
+      onFit((F) => (r.geometry = fitted(F.rowlock)));
       group.add(r);
     }
   // the oars, laid along the thwarts (blades forward)
@@ -106,11 +216,18 @@ export function buildRowBoatMesh(params = {}) {
     for (const sd of [-1, 1]) {
       const z = sd * Math.min(0.32, p.beam * 0.22);
       const o = new THREE.Group();
-      const shaft = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, p.length * 0.51, 8).rotateZ(Math.PI / 2), oarWood));
-      shaft.position.x = -0.015 * p.length;
-      const blade = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.012, 0.14), oarWood));
-      blade.position.x = p.length * 0.24 + 0.27;
-      o.add(shaft, blade);
+      // (the oar's file laid along the thwarts: its shaft as long as half the boat, its blade forward and flat)
+      const oar = shadow(new THREE.Mesh(noGeometry(), oarWood));
+      onFit((F) => {
+        const len = p.length * 0.51;
+        const a = centreOf(F.oarShaft), b = centreOf(F.oarBlade);
+        F.oarShaft.computeBoundingBox();
+        const L0 = F.oarShaft.boundingBox.max.z - F.oarShaft.boundingBox.min.z;
+        const shaft = fitted(F.oarShaft, { about: a, rot: (q) => q.rotateY(-Math.PI / 2), scale: [len / L0, 1, 1], to: [-0.015 * p.length, 0, 0] });
+        const blade = fitted(F.oarBlade, { about: b, rot: (q) => q.rotateY(-Math.PI / 2).rotateX(Math.PI / 2), scale: [0.55 / 0.5, 1, 1], to: [p.length * 0.24 + 0.27, 0, 0] });
+        oar.geometry = mergeTwo(shaft, blade);
+      });
+      o.add(oar);
       o.position.set(0, oy, z);
       group.add(o);
       oars.push(o);
@@ -127,13 +244,14 @@ export function buildRowBoatMesh(params = {}) {
       const pivot = new THREE.Group();
       pivot.position.set(x, s + 0.03, sd * hull.half(x, s - 0.01));
       const arm = new THREE.Group(); // (dips: about the boat's x axis)
-      const inb = 0.78, outb = 1.55;
-      const shaft = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, inb + outb, 8).rotateX(Math.PI / 2), oarWood));
-      shaft.position.z = sd * (outb - inb) / 2;
-      const blade = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.012, 0.5), oarWood));
-      blade.rotation.z = Math.PI / 2; // (squared: the blade upright in the water)
-      blade.position.z = sd * (outb - 0.2);
-      arm.add(shaft, blade);
+      // (the oar's file: its starboard one about its rowlock, the port one its shaft and blade as far the other way)
+      const oar = shadow(new THREE.Mesh(noGeometry(), oarWood));
+      onFit((F) => {
+        if (sd > 0) return (oar.geometry = fitted(F.oar));
+        const a = centreOf(F.oarShaft), b = centreOf(F.oarBlade);
+        oar.geometry = mergeTwo(fitted(F.oarShaft, { to: [0, 0, -2 * a[2]] }), fitted(F.oarBlade, { to: [0, 0, -2 * b[2]] }));
+      });
+      arm.add(oar);
       pivot.add(arm);
       pivot.visible = false;
       group.add(pivot);
@@ -154,7 +272,19 @@ export function buildRowBoatMesh(params = {}) {
     }
   };
   // the kind's own: a sailing dinghy's rig, an outboard, a canoe's paddle (setRig moves them)
-  const rig = buildRig(p, hull, group, { wood, oarWood, iron, shadow, mid: th[0] ? [...th].sort((a, b) => a.x - b.x)[0] : null });
+  const rig = buildRig(p, hull, group, { wood, oarWood, iron, shadow, onFit, mid: th[0] ? [...th].sort((a, b) => a.x - b.x)[0] : null });
+  // its fittings now if their files are in, else as they come
+  const fit = (F) => {
+    if (!F) return;
+    for (const fn of fits) fn(F);
+    unwaiting(group);
+  };
+  waitingForFile(group);
+  if (FITS) fit(FITS);
+  else if (!FITS_FAILED) {
+    WAITING.add(fit);
+    boatFittings();
+  }
   const hullMats = [outside, inside, stripe];
   for (const m of [outside, inside, stripe, wood, oarWood]) m.userData.base = m.color.clone();
   return {
@@ -167,12 +297,14 @@ export function buildRowBoatMesh(params = {}) {
     hullMats,
     woodMats: [wood, oarWood],
     dims: [p.length, hull.D, p.beam],
-    dispose: () =>
+    dispose: () => {
+      WAITING.delete(fit);
       group.traverse((o) => {
         if (!o.isMesh) return;
         o.geometry.dispose();
         o.material.dispose?.();
-      }),
+      });
+    },
   };
 }
 
@@ -185,7 +317,7 @@ export function buildRowBoatMesh(params = {}) {
  *                   prop spinning with the rpm, the powerhead shaking, a wash behind it with thrust
  *   canoe           the stern paddler's paddle: swept fore and aft on its side, dipped for the drive
  */
-function buildRig(p, hull, group, { wood, oarWood, iron, shadow, mid }) {
+function buildRig(p, hull, group, { wood, oarWood, iron, shadow, onFit, mid }) {
   const out = { set: () => {} };
   const kind = p.kind ?? 'row';
   if (kind === 'sail') {
@@ -193,14 +325,16 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, mid }) {
     const alu = mat('aluminium', { color: 0xc8ccd0, rough: 0.35 });
     const cloth = mat('canvas', { color: 0xf4f1e8, rough: 0.85, side: THREE.DoubleSide });
     const top = r.boomY + r.mast;
-    const mast = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, top - hull.keel(r.mastX), 8), alu));
+    // (the spars' file: the mast as tall as this rig's, the boom as long)
+    const mast = shadow(new THREE.Mesh(noGeometry(), alu));
     mast.position.set(r.mastX, (top + hull.keel(r.mastX)) / 2, 0);
+    onFit((F) => (mast.geometry = fitted(F.mast, { scale: [1, (top - hull.keel(r.mastX)) / F.mastLen, 1] })));
     group.add(mast);
     const pivot = new THREE.Group();
     pivot.position.set(r.mastX, r.boomY, 0);
     group.add(pivot);
-    const boom = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, r.boom, 8).rotateZ(Math.PI / 2), alu));
-    boom.position.x = -r.boom / 2;
+    const boom = shadow(new THREE.Mesh(noGeometry(), alu));
+    onFit((F) => (boom.geometry = fitted(F.boom, { scale: [r.boom / F.boomLen, 1, 1] })));
     pivot.add(boom);
     // the sail: rows from the foot to the head, points from the luff to the leech
     const NR = 8, NC = 6;
@@ -216,10 +350,10 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, mid }) {
     geo.setIndex(idx);
     const sail = shadow(new THREE.Mesh(geo, cloth));
     pivot.add(sail);
-    const tiller = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.03, 0.04), wood);
+    const tiller = new THREE.Mesh(noGeometry(), wood);
     const tp = new THREE.Group();
     tp.position.set(hull.x0, hull.sheer(hull.x0) + 0.05, 0);
-    tiller.position.x = 0.4;
+    onFit((F) => (tiller.geometry = fitted(F.tiller)));
     tp.add(tiller);
     group.add(tp);
     let t = 0;
@@ -260,17 +394,22 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, mid }) {
     group.add(clamp);
     const turn = new THREE.Group();
     clamp.add(turn);
-    const head = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.36, 0.26), body));
-    head.position.set(-0.12, 0.25, 0);
+    // (the outboard's file: its head (it shakes as it runs), its shaft and handle, its propeller (it spins); the shaft
+    // as long as this transom is deep, the propeller at its foot)
     const len = hull.sheer(hull.x0) - hull.keel(hull.x0) + 0.2;
-    const shaft = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, len, 0.05), body));
-    shaft.position.set(-0.12, -len / 2 + 0.06, 0);
-    const prop = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.03, 4, 3), iron);
-    prop.rotation.y = Math.PI / 2;
-    prop.position.set(-0.2, -len + 0.08, 0);
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.03, 0.03), body);
-    handle.position.set(0.22, 0.15, 0);
-    turn.add(head, shaft, prop, handle);
+    const head = shadow(new THREE.Mesh(noGeometry(), body));
+    head.position.set(0, 0.25, 0);
+    const shaft = shadow(new THREE.Mesh(noGeometry(), body));
+    const prop = new THREE.Mesh(noGeometry(), iron);
+    onFit((F) => {
+      const d = len - F.motorLen;
+      head.geometry = fitted(F.motorHead, { to: [0, -0.25, 0] });
+      // (the shaft stretched down from its top, 6 cm over the clamp)
+      shaft.geometry = mergeTwo(fitted(F.motorShaft, { about: [0, 0.06, 0], scale: [1, len / F.motorLen, 1], to: [0, 0.06, 0] }), fitted(F.motorHandle));
+      prop.position.set(F.motorProp0[0], F.motorProp0[1] - d, F.motorProp0[2]);
+      prop.geometry = fitted(F.motorProp);
+    });
+    turn.add(head, shaft, prop);
     // the wash: churned water behind the prop
     const foam = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2f6f8, transparent: true, opacity: 0, depthWrite: false }));
     foam.position.set(hull.x0 - 0.8, -0.02, 0);
@@ -297,11 +436,10 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, mid }) {
   if (kind === 'canoe' && mid) {
     const pv = new THREE.Group();
     group.add(pv);
-    const shaft = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 1.3, 6), oarWood));
-    shaft.position.y = -0.35;
-    const blade = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.48, 0.012), oarWood));
-    blade.position.y = -1.05;
-    pv.add(shaft, blade);
+    // (the paddle's file, from the paddler's grip)
+    const paddle = shadow(new THREE.Mesh(noGeometry(), oarWood));
+    onFit((F) => (paddle.geometry = fitted(F.paddle)));
+    pv.add(paddle);
     const half = hull.half(mid.x, hull.sheer(mid.x) - 0.05);
     pv.position.set(mid.x, mid.y + 0.5, 0);
     pv.visible = false;

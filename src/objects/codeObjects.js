@@ -7,7 +7,6 @@
  */
 import * as THREE from 'three';
 import { MeshBuild, bar, block, centreOnBase, hexOf } from './meshBuild.js';
-import { rowBoatHull } from '../sim/buoyancy.js';
 import { SPECIES } from '../models/animal.js';
 import { piece as furniturePiece } from '../models/furniturePieces.js';
 import { BAKED_RECIPES } from './bakedObjects.js';
@@ -157,84 +156,6 @@ function humanFace() {
 }
 
 /* ------------------------------------------------------------------ vehicles */
-
-function boat(kind) {
-  const opts = {
-    rowboat: { label: 'rowboat', H: { length: 4.3, beam: 1.45, depth: 0.62 }, color: '#7b5230', cabin: false, sail: false, motor: false },
-    motorboat: { label: 'motorboat', H: { length: 5.6, beam: 1.9, depth: 0.8 }, color: '#e4e1d8', cabin: true, sail: false, motor: true },
-    dinghy: { label: 'sailing dinghy', H: { length: 4.6, beam: 1.6, depth: 0.68 }, color: '#3b6b8c', cabin: false, sail: true, motor: false },
-    canoe: { label: 'canoe', H: { length: 4.8, beam: 0.95, depth: 0.42 }, color: '#a45a2a', cabin: false, sail: false, motor: false, canoe: true },
-  }[kind];
-  const M = new MeshBuild();
-  const H = rowBoatHull(opts.H);
-  const hullR = M.region('Hull', opts.color, 'oak', { phys: { role: 'body' } });
-  const deck = M.region('Deck', '#b08a5a', 'pine', { phys: { role: 'body' } });
-  hull(M, hullR, H);
-  const deckW = H.width(0) * 1.55;
-  M.geometry(block([H.L * 0.72, 0.07, Math.max(0.35, deckW)], [0, 0.2, 0]), deck);
-  for (const x of [-H.L * 0.24, 0, H.L * 0.24]) M.geometry(block([0.24, 0.08, Math.max(0.3, H.width(x / (H.L / 2) * 1.1) * 1.45)], [x, H.sheer(x) - 0.08, 0]), deck);
-  const parts = [['Hull', ['Hull'], 'oak', { role: 'body' }, ['vehicle body']], ['Deck', ['Deck'], 'pine', { role: 'body' }]];
-  const pivots = [];
-  let cabin = false, sail = false, motor = false;
-  if (opts.cabin) {
-    cabin = M.region('Cabin', '#d9d2c2', 'fabric', { phys: { role: 'body' } });
-    const glass = M.region('Windscreen', '#9cc4d4', 'glass', { phys: { role: 'glass' } });
-    M.geometry(block([1.7, 0.72, 1.35], [0.2, 0.84, 0]), cabin);
-    M.geometry(block([0.08, 0.42, 1.15], [1.06, 1.42, 0]), glass);
-    M.geometry(block([2.2, 0.08, 1.55], [0.1, 1.24, 0]), deck);
-    parts.push(['Cabin', ['Cabin'], 'fabric', { role: 'body' }], ['Windscreen', ['Windscreen'], 'glass', { role: 'glass' }]);
-  }
-  if (opts.motor) {
-    motor = M.region('Outboard', '#2f3236', 'steel', { phys: { role: 'engine' } });
-    M.geometry(block([0.55, 0.55, 0.4], [-H.L / 2 - 0.18, H.sheer(-H.L / 2) - 0.1, 0]), motor);
-    M.geometry(bar([-H.L / 2 - 0.18, H.sheer(-H.L / 2) - 0.2, 0], [-H.L / 2 - 0.18, 0.15, 0], 0.07, 0.05, 8), motor);
-    pivots.push({ name: 'outboard', label: 'Outboard motor (steer)', role: 'rudder', at: [-H.L / 2 - 0.18, H.sheer(-H.L / 2) - 0.1, 0], axis: [0, 1, 0], min: -0.7, max: 0.7, parts: ['Outboard'] });
-    parts.push(['Outboard', ['Outboard'], 'steel', { role: 'engine' }, ['gear']]);
-  }
-  if (opts.sail) {
-    sail = true;
-    const mast = M.region('Mast', '#a88a5c', 'pine', { phys: { role: 'mast' } });
-    const cloth = M.region('Sail', '#eae5d5', 'cotton', { phys: { role: 'sail' } });
-    const x = 0.25;
-    M.geometry(bar([x, 0.18, 0], [x, 5.2, 0], 0.065, 0.04, 8), mast);
-    M.geometry(bar([x, 1.0, 0], [x, 1.0, 1.9], 0.045, 0.035, 6), mast);
-    sheet(M, cloth, [[[x, 5.1, 0.05], [x, 1.1, 1.85], [x, 1.1, 0.08]]]);
-    const rudder = M.region('Rudder', '#6b4a2e', 'oak', { phys: { role: 'body' } });
-    M.geometry(block([0.5, 0.85, 0.08], [-H.L / 2 + 0.2, 0.28, 0]), rudder);
-    pivots.push({ name: 'sail', label: 'Sail and boom (swing)', role: 'other', at: [x, 1.0, 0], axis: [0, 1, 0], min: -0.9, max: 0.9, parts: ['Sail'] });
-    pivots.push({ name: 'rudder', label: 'Rudder', role: 'rudder', at: [-H.L / 2 + 0.2, 0.28, 0], axis: [0, 1, 0], min: -0.7, max: 0.7, parts: ['Rudder'] });
-    parts.push(['Mast', ['Mast'], 'pine', { role: 'mast' }], ['Sail', ['Sail'], 'cotton', { role: 'sail' }], ['Rudder', ['Rudder'], 'oak', { role: 'body' }]);
-  }
-  if (kind === 'rowboat') {
-    const oars = M.region('Oars', '#b58b5e', 'pine', { phys: { role: 'handle' } });
-    for (const z of [-0.56, 0.56]) {
-      M.geometry(bar([-0.4, 0.62, z], [1.9, 0.55, z * 1.45], 0.032, 0.032, 6), oars);
-      M.geometry(block([0.65, 0.035, 0.2], [1.95, 0.55, z * 1.45]), oars);
-    }
-    pivots.push({ name: 'oars', label: 'Oars (sweep)', role: 'other', at: [0.2, 0.68, 0], axis: [0, 0, 1], min: -0.45, max: 0.45, parts: ['Oars'] });
-    parts.push(['Oars', ['Oars'], 'pine', { role: 'handle' }, ['gear']]);
-  }
-  if (kind === 'canoe') {
-    const paddles = M.region('Paddles', '#c49a68', 'pine', { phys: { role: 'handle' } });
-    M.geometry(bar([-1.2, 0.42, 0.22], [1.2, 0.42, 0.38], 0.03, 0.03, 6), paddles);
-    M.geometry(block([0.55, 0.04, 0.22], [1.32, 0.42, 0.39]), paddles);
-    pivots.push({ name: 'paddles', label: 'Paddles', role: 'other', at: [0, 0.42, 0.3], axis: [0, 0, 1], min: -0.5, max: 0.5, parts: ['Paddles'] });
-    parts.push(['Paddles', ['Paddles'], 'pine', { role: 'handle' }, ['gear']]);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'boat', height: sail ? 5.3 : 1.4, length: H.L, width: H.B, body: [0, 0.4, 0], pivots }, d),
-    pieces: piecesOf(m, parts),
-    hitZones: [
-      { id: 'zone-hull', name: 'Hull', shape: 'box', center: [0, 0.42, 0], size: [H.L, 0.75, H.B], multiplier: 0.8, hp: 260, effect: 'none', linkedPart: 'Hull' },
-      ...(cabin ? [{ id: 'zone-cabin', name: 'Cabin', shape: 'box', center: [0.2, 0.95, 0], size: [1.7, 0.9, 1.35], multiplier: 1.2, hp: 90, effect: 'break', linkedPart: 'Cabin' }] : []),
-      ...(motor ? [{ id: 'zone-motor', name: 'Outboard', shape: 'box', center: [-H.L / 2 - 0.18, 0.55, 0], size: [0.6, 0.9, 0.45], multiplier: 1.5, hp: 70, effect: 'fuel', linkedPart: 'Outboard' }] : []),
-      ...(sail ? [{ id: 'zone-sail', name: 'Sail', shape: 'box', center: [0.25, 2.7, 0.8], size: [0.25, 3.8, 2.0], multiplier: 1.8, hp: 50, effect: 'break', linkedPart: 'Sail' }] : []),
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 },
-  };
-}
 
 /* ------------------------------------------------------------------ creatures: hoofed animals and birds */
 
@@ -858,10 +779,6 @@ const B = 'From the code: buildings and props';
 const recipes = [
   { id: 'creatures/animals/dog', name: 'Dog (feelings)', tags: ['dog', 'animal', 'creature', 'emotion'], category: C, kind: 'creature', kg: 30, notes: 'A dog of pieces: ears, eyes, pupils, eyelids, brows, jaw, mouth, hair and tail. Its feelings are piece animations (rig/pieceAnim.js): angry and growling with hair up, cautious with ears up listening, happy with tail wagging, scared.', build: dogFace },
   { id: 'creatures/humans/human-face', name: 'Human face (feelings)', tags: ['human', 'creature', 'emotion'], category: C, kind: 'creature', kg: 5, notes: 'A human face of pieces (with a right arm to wave): brows, eyelids, pupils, jaw, mouth and hair. Its feelings are piece animations: happy, angry, sad, surprised and waving.', build: humanFace },
-  { id: 'ships/boats/rowboat', name: 'Rowing boat', tags: ['boat', 'rowboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 180, notes: 'The rowing boat’s hull (sim/buoyancy.js rowBoatHull) baked as an object: hull, deck, thwarts and oars, the oars on a pivot; it floats (buoyancy 1).', build: () => boat('rowboat') },
-  { id: 'ships/boats/motorboat', name: 'Motor boat', tags: ['boat', 'motorboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 420, notes: 'A motor boat from the same hull with cabin, windscreen and outboard motor on a steering pivot; floats.', build: () => boat('motorboat') },
-  { id: 'ships/boats/sailing-dinghy', name: 'Sailing dinghy', tags: ['boat', 'sailboat', 'dinghy', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 260, notes: 'A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.', build: () => boat('dinghy') },
-  { id: 'ships/boats/canoe', name: 'Canoe', tags: ['boat', 'canoe', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 65, notes: 'A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.', build: () => boat('canoe') },
   // (the hoofed ones and the fox: their files are the source, FEAT-200: scripts/codeObjects.mjs checks them: objects/fileCheck.js)
   ...Object.keys(BIRD).map((sp) => {
     const P = BIRD[sp];

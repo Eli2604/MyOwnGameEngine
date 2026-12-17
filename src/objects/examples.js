@@ -29,21 +29,13 @@ export const OBJECT_EXAMPLES = [
   ...KIT_EXAMPLES.map((X) => ({ ...X, category: X.category ?? KIT_CATEGORY })),
   // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204)
   ...FIGURE_EXAMPLES,
-  // the intro movie's (src/intro/): baked from the code that builds them, rigged (build → { mesh, rig })
-  {
-    id: 'ships/ships/hull', name: 'Ship (generic frigate hull)', tags: ['shipobject', 'ship', 'frigate hull', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
-    notes: 'The ship object (objects/shipObject.js shipMesh) baked as one ship made from the frigate layout: hull banded copper, wales, ochre strake and bulwarks; masts, yards and sails (a mast’s square sails one piece), ensign and pennant, 36 guns on pivots, rudder, wheel and capstan on pivots. The generic ship object, separate from the named frigates below.',
-    build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'britain' }),
-  },
+  // the intro movie's (src/intro/): baked from the code that builds them, rigged (build → { mesh, rig }); one frigate:
+  // the pirate and the British ship were the same hull and rig under other flags, stored twice more (ship/nations.js
+  // has their flags; the world's frigates take theirs from it)
   {
     id: 'ships/ships/frigate', name: 'Frigate', tags: ['frigate', 'ship', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
     notes: 'The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards and sails, the gaff, each gun’s barrel.',
     build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'spain' }),
-  },
-  {
-    id: 'ships/ships/pirate-frigate', name: 'Pirate frigate', tags: ['frigate', 'ship', 'pirates', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
-    notes: 'The pirate of the intro movie: the same frigate under the black flag (src/ship/nations.js), rigged as ours is (her rudder, wheel, capstan, yards, gaff and guns on pivots).',
-    build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'pirates' }),
   },
   // code-built models as objects with pieces, rigs and physics (objects/codeObjects.js, FEAT-177)
   ...CODE_OBJECT_EXAMPLES,

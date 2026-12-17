@@ -386,6 +386,17 @@
    ]
   },
   {
+   "id": "ships/parts/canoe-paddle",
+   "name": "Canoe paddle",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.072Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "kit/headgear/cap",
    "name": "Cap",
    "rev": 2,
@@ -844,6 +855,17 @@
    "name": "Desk",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.322Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/dinghy-spars",
+   "name": "Dinghy mast, boom and tiller",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.089Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1984,10 +2006,32 @@
    ]
   },
   {
+   "id": "ships/parts/oar",
+   "name": "Oar",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.065Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "buildings/office-block",
    "name": "Office block",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.260Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/outboard-motor",
+   "name": "Outboard motor",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.038Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2086,17 +2130,6 @@
    "name": "Pirate",
    "rev": 2,
    "savedAt": "2026-12-17T11:19:54.380Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "ships/ships/pirate-frigate",
-   "name": "Pirate frigate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.213Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2371,10 +2404,10 @@
    ]
   },
   {
-   "id": "ships/boats/rowboat-detailed",
-   "name": "Rowing boat (detailed)",
+   "id": "ships/parts/rowlock",
+   "name": "Rowlock",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.617Z",
+   "savedAt": "2026-12-17T17:21:22.081Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2519,17 +2552,6 @@
    "name": "Sheer legs",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.628Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "ships/ships/hull",
-   "name": "Ship (generic frigate hull)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.205Z",
    "files": [
     "object.glb",
     "lod1.glb",
