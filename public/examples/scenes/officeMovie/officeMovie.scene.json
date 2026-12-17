@@ -2961,7 +2961,13 @@
        ],
        "look": "b1",
        "lookTo": {
-        "hook": "heliCall.shot1.lookTo"
+        "spot": "near",
+        "of": "heli",
+        "or": [
+         0,
+         30,
+         -40
+        ]
        },
        "dur": 5,
        "lens": {
@@ -3033,7 +3039,13 @@
         31
        ],
        "look": {
-        "hook": "roof.shot0.look"
+        "spot": "near",
+        "of": "heli",
+        "or": [
+         25,
+         7.5,
+         18
+        ]
        },
        "lookLag": 0.3,
        "lens": {
@@ -3096,7 +3108,13 @@
         9
        ],
        "look": {
-        "hook": "roof.shot3.look"
+        "spot": "near",
+        "of": "a1",
+        "or": [
+         16,
+         6,
+         13
+        ]
        },
        "lookLag": 0.3,
        "lens": {
@@ -3209,8 +3227,52 @@
        "at": 0.5,
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue0"
+         "act": "walk",
+         "who": "a1",
+         "to": [
+          [
+           19.4,
+           4,
+           14.6
+          ],
+          [
+           19.9,
+           4,
+           15.6
+          ]
+         ],
+         "speed": 1.1,
+         "anim": "crouchAim",
+         "face": [
+          22,
+          5.2,
+          17
+         ],
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a2",
+         "to": [
+          [
+           19.4,
+           4,
+           19.4
+          ],
+          [
+           19.9,
+           4,
+           18.4
+          ]
+         ],
+         "speed": 1.1,
+         "anim": "crouchAim",
+         "face": [
+          22,
+          5.2,
+          17
+         ],
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3218,8 +3280,12 @@
        "at": 3.2,
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue1"
+         "act": "fire",
+         "who": "hallUp",
+         "at": "a1",
+         "rounds": 6,
+         "gap": 0.11,
+         "miss": true
         }
        ]
       },
@@ -3227,8 +3293,11 @@
        "at": 4,
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue2"
+         "act": "fire",
+         "who": "a1",
+         "at": "hallUp",
+         "rounds": 3,
+         "gap": 0.1
         }
        ]
       },
@@ -3236,8 +3305,11 @@
        "at": 4.6,
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue3"
+         "act": "fire",
+         "who": "a2",
+         "at": "hallUp",
+         "rounds": 2,
+         "gap": 0.1
         }
        ]
       },
@@ -3245,8 +3317,8 @@
        "at": 5,
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue4"
+         "act": "kill",
+         "who": "hallUp"
         }
        ]
       },
@@ -3265,8 +3337,57 @@
        "at": 8,
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue6"
+         "act": "walk",
+         "who": "a1",
+         "to": [
+          [
+           20.6,
+           4,
+           16.7
+          ],
+          [
+           23,
+           4,
+           17
+          ],
+          [
+           26.2,
+           4,
+           16.9
+          ]
+         ],
+         "speed": 1,
+         "anim": "crouchAim",
+         "face": [
+          30,
+          5.2,
+          17
+         ],
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a2",
+         "to": [
+          [
+           20.6,
+           4,
+           17.4
+          ],
+          [
+           22.8,
+           4,
+           17.5
+          ]
+         ],
+         "speed": 1,
+         "anim": "crouchAim",
+         "face": [
+          30,
+          5.2,
+          17.6
+         ],
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3274,8 +3395,50 @@
        "at": 8.2,
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue7"
+         "act": "walk",
+         "who": "a3",
+         "to": [
+          [
+           19.6,
+           4,
+           14.8
+          ],
+          [
+           20.2,
+           4,
+           16.4
+          ]
+         ],
+         "speed": 1.2,
+         "anim": "crouchAim",
+         "face": [
+          16,
+          5.2,
+          17
+         ]
+        },
+        {
+         "act": "walk",
+         "who": "a4",
+         "to": [
+          [
+           19.6,
+           4,
+           19.2
+          ],
+          [
+           20.2,
+           4,
+           17.8
+          ]
+         ],
+         "speed": 1.2,
+         "anim": "crouchAim",
+         "face": [
+          16,
+          5.2,
+          17
+         ]
         }
        ]
       },
@@ -3285,8 +3448,22 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue8"
+         "act": "mark",
+         "kind": "creakHeard"
+        },
+        {
+         "act": "walk",
+         "who": "roomN",
+         "to": [
+          [
+           27.8,
+           4,
+           15
+          ]
+         ],
+         "speed": 1.6,
+         "anim": "guard",
+         "face": "a1"
         }
        ]
       },
@@ -3297,8 +3474,22 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue9"
+         "act": "put",
+         "who": "roomN",
+         "at": [
+          27,
+          4,
+          16.4
+         ],
+         "anim": "guard",
+         "face": "a1"
+        },
+        {
+         "act": "strike",
+         "who": "roomN",
+         "at": "a1",
+         "move": "cross",
+         "damage": false
         }
        ]
       },
@@ -3309,8 +3500,10 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue10"
+         "act": "strike",
+         "who": "a1",
+         "at": "roomN",
+         "move": "hook"
         }
        ]
       },
@@ -3321,8 +3514,11 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue11"
+         "act": "strike",
+         "who": "a1",
+         "at": "roomN",
+         "move": "shoulderThrow",
+         "power": 1
         }
        ]
       },
@@ -3333,8 +3529,21 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue12"
+         "act": "fire",
+         "who": "a2",
+         "at": "roomN",
+         "rounds": 2,
+         "gap": 0.12
+        },
+        {
+         "act": "later",
+         "after": 0.3,
+         "do": [
+          {
+           "act": "kill",
+           "who": "roomN"
+          }
+         ]
         }
        ]
       },
@@ -3344,8 +3553,28 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue13"
+         "act": "walk",
+         "who": "a2",
+         "to": [
+          [
+           30.5,
+           4,
+           17.4
+          ],
+          [
+           34.8,
+           4,
+           17.2
+          ]
+         ],
+         "speed": 1.2,
+         "anim": "crouchAim",
+         "face": [
+          40,
+          5.2,
+          17
+         ],
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3367,8 +3596,52 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue15"
+         "act": "walk",
+         "who": "a3",
+         "to": [
+          [
+           26.5,
+           4,
+           17.6
+          ],
+          [
+           27.4,
+           4,
+           18.1
+          ]
+         ],
+         "speed": 1.3,
+         "anim": "crouchAim",
+         "face": [
+          29,
+          5.2,
+          20
+         ],
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a4",
+         "to": [
+          [
+           25.8,
+           4,
+           17.2
+          ],
+          [
+           26.6,
+           4,
+           17.9
+          ]
+         ],
+         "speed": 1.3,
+         "anim": "crouchAim",
+         "face": [
+          29,
+          5.2,
+          20
+         ],
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3379,8 +3652,27 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue16"
+         "act": "walk",
+         "who": "a3",
+         "to": [
+          [
+           28.1,
+           4,
+           18.9
+          ]
+         ],
+         "speed": 1.6,
+         "anim": "aim",
+         "face": "roomS",
+         "gait": "aimWalk"
+        },
+        {
+         "act": "fire",
+         "who": "roomS",
+         "at": "a3",
+         "rounds": 3,
+         "gap": 0.3,
+         "miss": true
         }
        ]
       },
@@ -3391,8 +3683,21 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue17"
+         "act": "fire",
+         "who": "a3",
+         "at": "roomS",
+         "rounds": 3,
+         "gap": 0.1
+        },
+        {
+         "act": "later",
+         "after": 0.35,
+         "do": [
+          {
+           "act": "kill",
+           "who": "roomS"
+          }
+         ]
         }
        ]
       },
@@ -3422,7 +3727,13 @@
         17.3
        ],
        "look": {
-        "hook": "upstairs.shot0.look"
+        "spot": "near",
+        "of": "hallUp",
+        "or": [
+         22,
+         5.4,
+         17
+        ]
        },
        "lens": {
         "focal": 40,
@@ -3460,7 +3771,13 @@
         17.4
        ],
        "look": {
-        "hook": "upstairs.shot2.look"
+        "spot": "near",
+        "of": "a1",
+        "or": [
+         22,
+         5,
+         17
+        ]
        },
        "lookLag": 0.3,
        "lens": {
@@ -3518,7 +3835,13 @@
         22.6
        ],
        "look": {
-        "hook": "upstairs.shot5.look"
+        "spot": "near",
+        "of": "a3",
+        "or": [
+         28,
+         5.4,
+         19
+        ]
        },
        "lookLag": 0.25,
        "lens": {
@@ -3545,8 +3868,104 @@
        "at": 0.4,
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue0"
+         "act": "walk",
+         "who": "b1",
+         "to": [
+          [
+           31,
+           0.25,
+           35.5
+          ],
+          [
+           34.8,
+           0.25,
+           34.6
+          ]
+         ],
+         "speed": 2.2,
+         "anim": "crouchAim",
+         "face": [
+          36,
+          5,
+          23
+         ],
+         "delay": 0,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b2",
+         "to": [
+          [
+           30.1,
+           0.25,
+           35.3
+          ],
+          [
+           33.599999999999994,
+           0.25,
+           34.6
+          ]
+         ],
+         "speed": 2.2,
+         "anim": "crouchAim",
+         "face": [
+          36,
+          5,
+          23
+         ],
+         "delay": 0.4,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b3",
+         "to": [
+          [
+           29.2,
+           0.25,
+           35.1
+          ],
+          [
+           32.4,
+           0.25,
+           34.6
+          ]
+         ],
+         "speed": 2.2,
+         "anim": "crouchAim",
+         "face": [
+          36,
+          5,
+          23
+         ],
+         "delay": 0.8,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b4",
+         "to": [
+          [
+           28.3,
+           0.25,
+           34.9
+          ],
+          [
+           31.199999999999996,
+           0.25,
+           34.6
+          ]
+         ],
+         "speed": 2.2,
+         "anim": "crouchAim",
+         "face": [
+          36,
+          5,
+          23
+         ],
+         "delay": 1.2000000000000002,
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3563,8 +3982,82 @@
        "at": 5.8,
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue2"
+         "act": "walk",
+         "who": "b1",
+         "to": [
+          [
+           33.4,
+           0.25,
+           34.4
+          ]
+         ],
+         "speed": 3,
+         "anim": "crouch",
+         "face": [
+          36,
+          5,
+          23
+         ]
+        },
+        {
+         "act": "walk",
+         "who": "b2",
+         "to": [
+          [
+           34.5,
+           0.25,
+           34.4
+          ]
+         ],
+         "speed": 3,
+         "anim": "crouch",
+         "face": [
+          36,
+          5,
+          23
+         ]
+        },
+        {
+         "act": "walk",
+         "who": "b3",
+         "to": [
+          [
+           35.6,
+           0.25,
+           34.4
+          ]
+         ],
+         "speed": 3,
+         "anim": "crouch",
+         "face": [
+          36,
+          5,
+          23
+         ]
+        },
+        {
+         "act": "walk",
+         "who": "b4",
+         "to": [
+          [
+           36.699999999999996,
+           0.25,
+           34.4
+          ]
+         ],
+         "speed": 3,
+         "anim": "crouch",
+         "face": [
+          36,
+          5,
+          23
+         ]
+        },
+        {
+         "act": "say",
+         "who": "b2",
+         "name": "Bravo two",
+         "text": "Contact! Window, second floor, east end!"
         }
        ]
       },
@@ -3572,8 +4065,12 @@
        "at": 8,
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue3"
+         "act": "fire",
+         "who": "gunner",
+         "at": "b3",
+         "rounds": 6,
+         "gap": 0.14,
+         "miss": true
         }
        ]
       },
@@ -3623,8 +4120,108 @@
        "at": 22,
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue8"
+         "act": "say",
+         "text": null
+        },
+        {
+         "act": "walk",
+         "who": "b1",
+         "to": [
+          [
+           38.5,
+           0.25,
+           28
+          ],
+          [
+           40.8,
+           0.25,
+           19.6
+          ]
+         ],
+         "speed": 2.8,
+         "anim": "crouchAim",
+         "face": [
+          40,
+          1,
+          17
+         ],
+         "delay": 0,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b2",
+         "to": [
+          [
+           38.5,
+           0.25,
+           27.5
+          ],
+          [
+           41.2,
+           0.25,
+           18.6
+          ]
+         ],
+         "speed": 2.8,
+         "anim": "crouchAim",
+         "face": [
+          40,
+          1,
+          17
+         ],
+         "delay": 0.35,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b3",
+         "to": [
+          [
+           38.5,
+           0.25,
+           27
+          ],
+          [
+           41,
+           0.25,
+           20.2
+          ]
+         ],
+         "speed": 2.8,
+         "anim": "crouchAim",
+         "face": [
+          40,
+          1,
+          20.2
+         ],
+         "delay": 0.7,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b4",
+         "to": [
+          [
+           38.5,
+           0.25,
+           26.5
+          ],
+          [
+           40.9,
+           0.25,
+           20.6
+          ]
+         ],
+         "speed": 2.8,
+         "anim": "crouchAim",
+         "face": [
+          40,
+          1,
+          17
+         ],
+         "delay": 1.0499999999999998,
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3669,8 +4266,140 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue12"
+         "act": "say",
+         "who": "b1",
+         "name": "Bravo one",
+         "text": "Go, go, go!"
+        },
+        {
+         "act": "walk",
+         "who": "b1",
+         "to": [
+          [
+           41,
+           0.25,
+           17.4
+          ],
+          [
+           39,
+           0.5,
+           16.5
+          ],
+          [
+           37.6,
+           0.5,
+           16.5
+          ]
+         ],
+         "speed": 2.4,
+         "anim": "crouchAim",
+         "face": [
+          30,
+          1.7,
+          17
+         ],
+         "delay": 0,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b2",
+         "to": [
+          [
+           41,
+           0.25,
+           16.799999999999997
+          ],
+          [
+           39,
+           0.5,
+           17.5
+          ],
+          [
+           36.9,
+           0.5,
+           17.5
+          ]
+         ],
+         "speed": 2.4,
+         "anim": "crouchAim",
+         "face": [
+          30,
+          1.7,
+          17
+         ],
+         "delay": 0.5,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b3",
+         "to": [
+          [
+           41,
+           0.25,
+           17.4
+          ],
+          [
+           39,
+           0.5,
+           16.5
+          ],
+          [
+           36.2,
+           0.5,
+           16.5
+          ]
+         ],
+         "speed": 2.4,
+         "anim": "crouchAim",
+         "face": [
+          30,
+          1.7,
+          17
+         ],
+         "delay": 1,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b4",
+         "to": [
+          [
+           41,
+           0.25,
+           16.799999999999997
+          ],
+          [
+           39,
+           0.5,
+           17.5
+          ],
+          [
+           35.5,
+           0.5,
+           17.5
+          ]
+         ],
+         "speed": 2.4,
+         "anim": "crouchAim",
+         "face": [
+          30,
+          1.7,
+          17
+         ],
+         "delay": 1.5,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "later",
+         "after": 3,
+         "do": [
+          {
+           "act": "mark",
+           "kind": "entered"
+          }
+         ]
         }
        ]
       }
@@ -3759,7 +4488,13 @@
       {
        "cctv": "Lab door",
        "look": {
-        "hook": "carPark.shot4.look"
+        "spot": "near",
+        "of": "b3",
+        "or": [
+         40,
+         1,
+         20
+        ]
        },
        "at": 24
       },
@@ -3774,7 +4509,13 @@
         22.4
        ],
        "look": {
-        "hook": "carPark.shot5.look"
+        "spot": "near",
+        "of": "b3",
+        "or": [
+         41,
+         0.25,
+         20.2
+        ]
        },
        "lens": {
         "focal": 35,
@@ -3857,8 +4598,12 @@
        "at": 0.6,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue0"
+         "act": "fire",
+         "who": "labHall",
+         "at": "b1",
+         "rounds": 4,
+         "gap": 0.13,
+         "miss": true
         }
        ]
       },
@@ -3866,8 +4611,21 @@
        "at": 1.4,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue1"
+         "act": "fire",
+         "who": "b1",
+         "at": "labHall",
+         "rounds": 3,
+         "gap": 0.1
+        },
+        {
+         "act": "later",
+         "after": 0.3,
+         "do": [
+          {
+           "act": "kill",
+           "who": "labHall"
+          }
+         ]
         }
        ]
       },
@@ -3875,8 +4633,43 @@
        "at": 3.5,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue2"
+         "act": "put",
+         "who": "labOffice",
+         "at": [
+          38.4,
+          0.5,
+          19
+         ],
+         "anim": "guard",
+         "face": [
+          37,
+          0.5,
+          18
+         ]
+        },
+        {
+         "act": "walk",
+         "who": "b3",
+         "to": [
+          [
+           37,
+           0.5,
+           18.4
+          ],
+          [
+           37,
+           0.5,
+           20.45
+          ]
+         ],
+         "speed": 1.3,
+         "anim": "crouchAim",
+         "face": [
+          37,
+          1.5,
+          22.8
+         ],
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3886,8 +4679,31 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue3"
+         "act": "walk",
+         "who": "labOffice",
+         "to": [
+          [
+           37.05,
+           0.5,
+           19.75
+          ]
+         ],
+         "speed": 2.6,
+         "anim": "guard",
+         "face": "b3"
+        },
+        {
+         "act": "later",
+         "after": 0.5,
+         "do": [
+          {
+           "act": "strike",
+           "who": "labOffice",
+           "at": "b3",
+           "move": "jab",
+           "damage": false
+          }
+         ]
         }
        ]
       },
@@ -3898,8 +4714,22 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue4"
+         "act": "put",
+         "who": "b3",
+         "at": [
+          37,
+          0.5,
+          20.45
+         ],
+         "anim": "guard",
+         "face": "labOffice"
+        },
+        {
+         "act": "strike",
+         "who": "b3",
+         "at": "labOffice",
+         "move": "hipThrow",
+         "power": 1.45
         }
        ]
       },
@@ -3919,8 +4749,28 @@
        "at": 12,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue6"
+         "act": "walk",
+         "who": "b1",
+         "to": [
+          [
+           33.5,
+           0.5,
+           16.9
+          ],
+          [
+           32,
+           0.5,
+           15.6
+          ]
+         ],
+         "speed": 1.4,
+         "anim": "crouchAim",
+         "face": [
+          32,
+          1.7,
+          12
+         ],
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3928,8 +4778,28 @@
        "at": 12.4,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue7"
+         "act": "walk",
+         "who": "b2",
+         "to": [
+          [
+           34.5,
+           0.5,
+           17.2
+          ],
+          [
+           33,
+           0.5,
+           16.3
+          ]
+         ],
+         "speed": 1.4,
+         "anim": "crouchAim",
+         "face": [
+          32,
+          1.7,
+          12
+         ],
+         "gait": "aimWalk"
         }
        ]
       },
@@ -3955,8 +4825,8 @@
        "at": 17.2,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue10"
+         "act": "kill",
+         "who": "lab"
         }
        ]
       },
@@ -3964,8 +4834,76 @@
        "at": 18.2,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue11"
+         "act": "walk",
+         "who": "b1",
+         "to": [
+          [
+           33.2,
+           0.5,
+           14.6
+          ]
+         ],
+         "speed": 1.2,
+         "anim": "crouchAim",
+         "face": [
+          37,
+          1.7,
+          11.6
+         ],
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b2",
+         "to": [
+          [
+           32.6,
+           0.5,
+           15.4
+          ],
+          [
+           34.4,
+           0.5,
+           15.3
+          ]
+         ],
+         "speed": 1.2,
+         "anim": "crouchAim",
+         "face": [
+          37,
+          1.7,
+          11.6
+         ],
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "b4",
+         "to": [
+          [
+           34.2,
+           0.5,
+           17
+          ],
+          [
+           32.4,
+           0.5,
+           16.4
+          ],
+          [
+           33,
+           0.5,
+           13.4
+          ]
+         ],
+         "speed": 1.3,
+         "anim": "crouchAim",
+         "face": [
+          37,
+          1.7,
+          11.6
+         ],
+         "gait": "aimWalk"
         }
        ]
       },
@@ -4002,8 +4940,27 @@
        "at": 38,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue15"
+         "act": "walk",
+         "who": "b1",
+         "to": [
+          [
+           39.2,
+           0.5,
+           17
+          ],
+          [
+           41.6,
+           0.25,
+           17.2
+          ]
+         ],
+         "speed": 2.4,
+         "anim": "idle",
+         "face": [
+          48,
+          20,
+          17
+         ]
         }
        ]
       },
@@ -4022,8 +4979,99 @@
        "at": 44,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue17"
+         "act": "put",
+         "who": "monitors",
+         "at": [
+          25.5,
+          0.5,
+          17.3
+         ],
+         "anim": "aim",
+         "face": [
+          20,
+          1.7,
+          17
+         ]
+        },
+        {
+         "act": "walk",
+         "who": "a1",
+         "to": [
+          [
+           24,
+           0.5,
+           16.8
+          ]
+         ],
+         "speed": 1.5,
+         "anim": "crouchAim",
+         "face": [
+          34,
+          1.7,
+          17
+         ],
+         "delay": 0,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a2",
+         "to": [
+          [
+           24.4,
+           0.5,
+           17.400000000000002
+          ]
+         ],
+         "speed": 1.5,
+         "anim": "crouchAim",
+         "face": [
+          34,
+          1.7,
+          17
+         ],
+         "delay": 0.4,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a3",
+         "to": [
+          [
+           24.8,
+           0.5,
+           16.8
+          ]
+         ],
+         "speed": 1.5,
+         "anim": "crouchAim",
+         "face": [
+          34,
+          1.7,
+          17
+         ],
+         "delay": 0.8,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a4",
+         "to": [
+          [
+           25.2,
+           0.5,
+           17.400000000000002
+          ]
+         ],
+         "speed": 1.5,
+         "anim": "crouchAim",
+         "face": [
+          34,
+          1.7,
+          17
+         ],
+         "delay": 1.2000000000000002,
+         "gait": "aimWalk"
         }
        ]
       },
@@ -4031,8 +5079,21 @@
        "at": 45,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue18"
+         "act": "fire",
+         "who": "a1",
+         "at": "monitors",
+         "rounds": 3,
+         "gap": 0.1
+        },
+        {
+         "act": "later",
+         "after": 0.3,
+         "do": [
+          {
+           "act": "kill",
+           "who": "monitors"
+          }
+         ]
         }
        ]
       },
@@ -4040,8 +5101,84 @@
        "at": 47,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue19"
+         "act": "walk",
+         "who": "a1",
+         "to": [
+          [
+           30,
+           0.5,
+           16.8
+          ]
+         ],
+         "speed": 1.5,
+         "anim": "crouchAim",
+         "face": [
+          34,
+          1.7,
+          13
+         ],
+         "delay": 0,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a2",
+         "to": [
+          [
+           30.8,
+           0.5,
+           17.3
+          ]
+         ],
+         "speed": 1.5,
+         "anim": "crouchAim",
+         "face": [
+          34,
+          1.7,
+          13
+         ],
+         "delay": 0.3,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a3",
+         "to": [
+          [
+           31.6,
+           0.5,
+           16.8
+          ]
+         ],
+         "speed": 1.5,
+         "anim": "crouchAim",
+         "face": [
+          34,
+          1.7,
+          13
+         ],
+         "delay": 0.6,
+         "gait": "aimWalk"
+        },
+        {
+         "act": "walk",
+         "who": "a4",
+         "to": [
+          [
+           32.4,
+           0.5,
+           17.3
+          ]
+         ],
+         "speed": 1.5,
+         "anim": "crouchAim",
+         "face": [
+          34,
+          1.7,
+          13
+         ],
+         "delay": 0.8999999999999999,
+         "gait": "aimWalk"
         }
        ]
       },
@@ -4106,7 +5243,13 @@
         23.4
        ],
        "look": {
-        "hook": "lab.shot1.look"
+        "spot": "near",
+        "of": "b3",
+        "or": [
+         37,
+         1.5,
+         20
+        ]
        },
        "lookLag": 0.25,
        "lens": {
@@ -4237,7 +5380,13 @@
         17.4
        ],
        "look": {
-        "hook": "lab.shot8.look"
+        "spot": "near",
+        "of": "a1",
+        "or": [
+         24,
+         1.8,
+         17
+        ]
        },
        "lookLag": 0.25,
        "lens": {

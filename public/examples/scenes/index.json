@@ -887,7 +887,7 @@
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 251639
+   "bytes": 253039
   },
   {
    "id": "officeMovie",
@@ -905,7 +905,7 @@
    "movie": true,
    "summary": "The second showcase film, played with the engine’s own systems: a van with soldiers drives along a motorway in mist and rain, its wipers going; it comes to an office building at dusk and the team…",
    "showcase": "officeMovie",
-   "bytes": 78732
+   "bytes": 97809
   },
   {
    "id": "spellHall",
