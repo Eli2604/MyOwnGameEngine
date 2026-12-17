@@ -17,6 +17,7 @@
  *  3. every old id rewritten to its id now in the repo's text files (src, scripts, test, docs, public, the top's
  *     .md and .html): a whole id only (example-dog is not example-dog-husky), not in the layout, the aliases it
  *     writes, this script or test/libraryLayout.test.js, nor on a line that says libraryLayout:keep;
+ *     the examples' indexes (public/examples/<kind>/index.json) given the rewritten files' sizes again;
  *  4. each object's entry.json id its path, public/library/objects/index.json its ids now (one item an object,
  *     the newest; one for a folder it did not list);
  *  5. src/objects/libraryAliases.js written from the layout (what the loaders resolve an old id through:
@@ -262,6 +263,32 @@ export async function run({ dry = false, check = false, log = console.log } = {}
     ids += n;
     todo.push(`rewrite: ${p} (${n})`);
     if (write) await writeFile(join(ROOT, p), out);
+  }
+
+  // 3b. the examples' indexes say each file's size (scripts/scenes.mjs: its text's bytes): a file rewritten, its size again
+  const EX = join(ROOT, 'public', 'examples');
+  for (const d of await readdir(EX, { withFileTypes: true }).catch(() => [])) {
+    if (!d.isDirectory() || d.name === 'objects') continue;
+    const ip = join(EX, d.name, 'index.json');
+    const X = await readJson(ip).catch(() => null);
+    const list = X?.items ?? X?.projects;
+    if (!Array.isArray(list)) continue;
+    let changed = false;
+    for (const e of list) {
+      if (typeof e.bytes !== 'number') continue;
+      // (a kind's item: its file from examples/; a scene project's: its scene file in its folder)
+      const rel = e.file ?? (e.scene && !e.base ? `${d.name}/${e.id}/${e.scene}` : null);
+      if (!rel) continue;
+      const text = await readFile(join(EX, ...rel.split('/')), 'utf8').catch(() => null);
+      if (text == null) continue;
+      const n = Buffer.byteLength(lf(text));
+      if (n !== e.bytes) {
+        todo.push(`index: examples/${rel} is ${n} bytes (was ${e.bytes})`);
+        e.bytes = n;
+        changed = true;
+      }
+    }
+    if (changed && write) await writeFile(ip, JSON.stringify(X, null, 1) + '\n');
   }
 
   // 4. each entry's id its path; the index its ids now
