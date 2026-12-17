@@ -84,8 +84,11 @@ function toSourceFrame(A, garment) {
   };
 }
 
-/** What he wears under a garment there (m out from his skin): none (his carrier is taken off under a top). */
-const noUnder = null;
+/**
+ * What he wears under a garment there (m out from his skin, bind pose): his figure's own clothes, drawn on his body
+ * (his boots' toes and soles, bloused trousers below the knee, his shirt and trousers above; his carrier is taken off under a top).
+ */
+const UNDER = (p) => (p[1] < 0.14 ? 0.04 : p[1] < 0.56 ? 0.03 : 0.012);
 
 /** The fit of a garment's parts (one level) on a build: made once, shared. → [{ D, geo }] (null: its parts not read). */
 function fitFor(fig, id, garment, W, level) {
@@ -109,7 +112,7 @@ function fitFor(fig, id, garment, W, level) {
     v0 += a.pos.length / 3;
   }
   const t0 = performance.now();
-  const D = fitGarment({ pos, idx: Uint32Array.from(idx) }, garment, { grow: growOf(L), under: noUnder });
+  const D = fitGarment({ pos, idx: Uint32Array.from(idx) }, garment, { grow: growOf(L), under: UNDER });
   GARMENT_STATS.fits++;
   GARMENT_STATS.fitMs += performance.now() - t0;
   GARMENT_STATS.verts += D.n;
@@ -124,9 +127,44 @@ function fitFor(fig, id, garment, W, level) {
   return out;
 }
 /** The hex colour of a part's material (its look's). */
-const hexOf = (m) => (m?.color ? '#' + m.color.getHexString() : '#808080');
+/**
+ * A part's colour: the entry's own for that part (a library file's material is often white over its vertex colours),
+ * else its vertex colours' average, else its material's.
+ */
+/**
+ * A rigid garment's material: its own, or where its colour is in its vertex colours (a library file's), a copy in
+ * its colour (the kit's merged mesh keeps no vertex colours); one a garment's part, shared by every wearer.
+ */
+const RIGID_MATS = new Map();
+function rigidMaterial(id, part) {
+  const m = part.material;
+  if (!m?.vertexColors) return m;
+  const key = id + '|' + m.uuid;
+  let c = RIGID_MATS.get(key);
+  if (!c) {
+    c = m.clone();
+    c.vertexColors = false;
+    c.color.set(colourOf(id, part));
+    RIGID_MATS.set(key, c);
+  }
+  return c;
+}
+function colourOf(id, part) {
+  const m = part.material;
+  const name = String(m?.name ?? '');
+  const P = getEntry(id)?.parts?.find((q) => name && (q.look?.name === name || q.name === name || String(q.name ?? '').endsWith('/ ' + name)));
+  if (P?.color ?? P?.look?.color) return P.color ?? P.look.color;
+  const C = part.geometry?.attributes?.color;
+  if (C?.count) {
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < C.count; i++) (r += C.getX(i)), (g += C.getY(i)), (b += C.getZ(i));
+    return '#' + new THREE.Color().setRGB(r / C.count, g / C.count, b / C.count, THREE.LinearSRGBColorSpace).getHexString();
+  }
+  return m?.color ? '#' + m.color.getHexString() : '#808080';
+}
 /** A part that is not cloth (a brass buckle, a lens): its own material, not the cloth's. */
-const hardPart = (m) => !!m && ((m.metalness ?? 0) > 0.5 || (m.transparent && m.opacity < 0.9) || /glass|lens|brass|buckle|steel|gold/i.test(m.name ?? ''));
+// (by its name and see-through only: a library file's material is metal unless it says (glTF's default))
+const hardPart = (m) => !!m && ((m.transparent && m.opacity < 0.9) || /glass|lens|brass|buckle|steel|gold|iron|metal/i.test(m.name ?? ''));
 
 /**
  * A garment on him (item: { object, name }). Rigid: through put at its point (merged into his kit's skinned mesh);
@@ -163,7 +201,7 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
         g.setAttribute('position', new THREE.BufferAttribute(r.pos, 3));
         g.setIndex(new THREE.BufferAttribute(a.idx, 1));
         g.computeVertexNormals();
-        const o = new THREE.Mesh(g, a.part.material);
+        const o = new THREE.Mesh(g, rigidMaterial(id, a.part));
         o.applyMatrix4(M);
         put(o, P.bone, null, { silhouette: true, tag });
       }
@@ -183,7 +221,7 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
       let mat;
       if (hardPart(pm)) mat = pm;
       else {
-        mat = clothMaterial({ t: garment.kind, mat: garment.cloth, col: hexOf(pm), col2: hexOf(pm), print: 'plain', thick: 1.5 });
+        mat = clothMaterial({ t: garment.kind, mat: garment.cloth, col: colourOf(id, set.parts[k]), col2: colourOf(id, set.parts[k]), print: 'plain', thick: 1.5 });
         made.mats.push(mat);
         (K.traceMats ??= []).push(mat.userData.cloth);
       }
