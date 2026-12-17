@@ -124,3 +124,25 @@ test('the loose drum and crate drawn from their files, at each one’s size, the
   for (let k = 0; k < 50 && !again.items.get(drum).children[0].geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
   assert.ok(again.items.get(drum).children[0].geometry.index.count > 0, 'its shared shape not disposed with the first');
 });
+
+test('the security cameras drawn from their files: at their head pivot, the hood on a hardened one, the dome below its base', async () => {
+  const THREE = await import('three');
+  const { SurveilRenderer } = await import('../src/render/surveil.js');
+  const R = new SurveilRenderer(new THREE.Group(), null);
+  R.setWorld({ cctvs: [{ p: [0, 3, 0], kind: 'box', hardening: 'plain' }, { p: [2, 3, 0], kind: 'box', hardening: 'armoured' }, { p: [4, 3, 0], kind: 'dome', hardening: 'plain' }] });
+  if (!R.built) R.build();
+  for (let k = 0; k < 50 && R.items.some((it) => it.head.children.length < 3); k++) await new Promise((r) => setTimeout(r, 20));
+  const [plain, armoured, dome] = R.items;
+  const box = (it) => new THREE.Box3().setFromObject(it.g);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.005, `${a} ≈ ${b}`);
+  assert.equal(plain.head.children.length, 3, 'body, lens and LED');
+  assert.equal(armoured.head.children.length, 4, 'and its hood');
+  near(box(plain).min.y, 2.945);
+  near(box(plain).min.z, -0.28);
+  near(box(armoured).max.z, 0.09);
+  near(box(dome).min.y, 2.89);
+  near(box(dome).max.y, 3.04);
+  assert.ok(plain.led.geometry.index.count > 0, 'its LED the file’s');
+  R.clear();
+  assert.ok(plain.led.geometry.index.count > 0, 'the shared shapes are not disposed');
+});

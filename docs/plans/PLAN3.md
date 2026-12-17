@@ -9827,13 +9827,16 @@ Branch `filesProps`; FEAT-200 (P0, the files are the source) for this domain, in
   **tea cup** (render/tea.js: its porcelain and saucer one shared geometry from example-tea-cup, its tea's surface the
   file's tea region moved by the level); the **loose drum and crate** (render/loose.js: example-loose-drum and
   example-loose-crate, one shared geometry each scaled to the thing's size; the impact lab's box crate still its own
-  dentable box); the **designed examples** (objects/examples.js: crate, drum, cone, ball, pot, the five doors, the
+  dentable box); the **security cameras** (render/surveil.js: example-cctv's Body, Lens and LED and a Hood region
+  added for a hardened one, example-cctv-dome's Dome, Base and LED, each at its file's new head pivot, in the code's
+  looks: housing or armour, glass, the LED lit); the **designed examples** (objects/examples.js: crate, drum, cone, ball, pot, the five doors, the
   street lamp, the traffic light, the health crate and power cell) are files only now. Their files fixed where the
   code's save had guessed wrong: the street lamp's Hood was fabric tagged light and garment (now steel), the doors'
   leaves cotton (now wood or glass). Their descriptions moved into their entries (`notes`). The Open dialog's
   examples for 📦 Objects now list every object whose file is the source (editor/libraryExamples.js reads them from
   the library), so the crane, the turbine, the mast, the tea cup and the others' camel and palm tree are listed again.
-  Now 270 objects match their code and 24 are files. Tests: test/fileModels.test.js (the tea cup, the loose things),
+  Now 268 objects match their code and 26 are files. Browser (props): armourRange (its stacked crates and drums),
+  heliBattle (the tea cup) and windowEntry&mode=objects load with no page or shader errors. Tests: test/fileModels.test.js (the tea cup, the loose things),
   pieceLights, doorsVehicles, rigPickups and worldEditor read the files (scripts/objectFileEdit.mjs readObjectFile).
 
 **Left** (why each is not a straight swap): the **trees and plants** are the sim's trees (sim segments that burn,
@@ -9847,4 +9850,4 @@ cell). The **village and city kits** are parametric (sizes, storeys, seeds): a f
 house's and cottage's pieces point past their regions: their files need making again). **Furniture** is the sim's
 rigid parts (sim/furniture.js), so its files need their parts' physics read by the sim. The **solar park** draws its
 panels one instance each (the sim kills them one by one): the file is a whole row. Lamps, CCTV, traffic lights and
-the other props: small heads aimed by the sim (the CCTV's hardening variants need a hood region in its file), next.
+the other props: small heads aimed by the sim, next.

@@ -2025,24 +2025,6 @@
    "bytes": 13088
   },
   {
-   "id": "security-camera",
-   "title": "Security camera",
-   "category": "From the code: props",
-   "thumbnail": "objects/security-camera.svg",
-   "file": "objects/security-camera.object.json",
-   "summary": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).",
-   "bytes": 6711
-  },
-  {
-   "id": "security-camera-dome",
-   "title": "Security camera (dome)",
-   "category": "From the code: props",
-   "thumbnail": "objects/security-camera-dome.svg",
-   "file": "objects/security-camera-dome.object.json",
-   "summary": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js).",
-   "bytes": 14229
-  },
-  {
    "id": "side-table",
    "title": "Side table",
    "category": "From the code: props",
@@ -2113,24 +2095,6 @@
    "file": "objects/wood-pile-fire.object.json",
    "summary": "The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.",
    "bytes": 23932
-  },
-  {
-   "id": "steel-drum-loose",
-   "title": "Steel drum (loose)",
-   "category": "From the code: props",
-   "thumbnail": "objects/steel-drum-loose.svg",
-   "file": "objects/steel-drum-loose.object.json",
-   "summary": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.",
-   "bytes": 14158
-  },
-  {
-   "id": "crate-loose",
-   "title": "Crate (loose)",
-   "category": "From the code: props",
-   "thumbnail": "objects/crate-loose.svg",
-   "file": "objects/crate-loose.object.json",
-   "summary": "A loose crate as the world draws it (models/looseProps.js crate, render/loose.js).",
-   "bytes": 3227
   },
   {
    "id": "solar-panel-row",
@@ -2502,6 +2466,24 @@
    "bytes": 7683
   },
   {
+   "id": "security-camera",
+   "title": "Security camera",
+   "category": "From the code: props",
+   "thumbnail": "objects/security-camera.svg",
+   "file": "objects/security-camera.object.json",
+   "summary": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).",
+   "bytes": 9584
+  },
+  {
+   "id": "security-camera-dome",
+   "title": "Security camera (dome)",
+   "category": "From the code: props",
+   "thumbnail": "objects/security-camera-dome.svg",
+   "file": "objects/security-camera-dome.object.json",
+   "summary": "A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js).",
+   "bytes": 16275
+  },
+  {
    "id": "traffic-cone",
    "title": "Traffic cone",
    "category": "Designed",
@@ -2554,6 +2536,24 @@
    "file": "objects/health-crate.object.json",
    "summary": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and…",
    "bytes": 5193
+  },
+  {
+   "id": "crate-loose",
+   "title": "Crate (loose)",
+   "category": "From the code: props",
+   "thumbnail": "objects/crate-loose.svg",
+   "file": "objects/crate-loose.object.json",
+   "summary": "A loose crate as the world draws it (models/looseProps.js crate, render/loose.js).",
+   "bytes": 4129
+  },
+  {
+   "id": "steel-drum-loose",
+   "title": "Steel drum (loose)",
+   "category": "From the code: props",
+   "thumbnail": "objects/steel-drum-loose.svg",
+   "file": "objects/steel-drum-loose.object.json",
+   "summary": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.",
+   "bytes": 15065
   },
   {
    "id": "castle-iron-fence-portcullis",

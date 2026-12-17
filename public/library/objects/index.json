@@ -1895,19 +1895,23 @@
   {
    "id": "example-cctv",
    "name": "Security camera",
-   "rev": 1,
-   "savedAt": "2026-12-16T11:52:10.267Z",
+   "rev": 8,
+   "savedAt": "2026-12-17T10:46:34.942Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {
    "id": "example-cctv-dome",
    "name": "Security camera (dome)",
-   "rev": 1,
-   "savedAt": "2026-12-16T11:52:10.270Z",
+   "rev": 8,
+   "savedAt": "2026-12-17T10:46:35.019Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {
