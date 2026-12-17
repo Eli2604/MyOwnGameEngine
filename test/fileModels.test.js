@@ -99,3 +99,28 @@ test('the tea cup drawn from its file: its porcelain on its saucer, its tea a fl
   assert.ok(Math.abs(surf.geometry.boundingBox.max.y) < 1e-6 && Math.abs(surf.geometry.boundingBox.min.y) < 1e-6, 'flat at its own level');
   assert.equal(T.items.length, 1);
 });
+
+test('the loose drum and crate drawn from their files, at each one’s size, their middle at its place; a box crate still its own dentable box', async () => {
+  const THREE = await import('three');
+  const { LooseRenderer } = await import('../src/render/loose.js');
+  const R = new LooseRenderer(new THREE.Group());
+  const at = (o) => ({ rot: [0, 0, 0], ...o });
+  const drum = at({ kind: 'drum', p: [0, 0.44, 0], r: 0.29, half: 0.44 });
+  const big = at({ kind: 'crate', p: [3, 0.9, 0], r: 0.9, half: 0.9 });
+  const lab = at({ kind: 'crate', box: [0.3, 0.3, 0.3], look: 'wood', p: [6, 0.3, 0], r: 0.3, half: 0.3 });
+  R.update({ loose: [drum, big, lab] });
+  for (let k = 0; k < 50 && !R.items.get(big).children[0].geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
+  const box = (o) => new THREE.Box3().setFromObject(R.items.get(o));
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.02, `${a} ≈ ${b}`);
+  near(box(drum).max.y, 0.88);
+  near(box(drum).max.x, 0.302);
+  near(box(big).min.y, 0);
+  near(box(big).max.y, 1.8);
+  near(box(big).max.x, 3.9);
+  assert.ok(R.items.get(lab).userData.dentable, 'the impact lab’s crate dents');
+  R.update({ loose: [] });
+  const again = new LooseRenderer(new THREE.Group());
+  again.update({ loose: [drum] });
+  for (let k = 0; k < 50 && !again.items.get(drum).children[0].geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(again.items.get(drum).children[0].geometry.index.count > 0, 'its shared shape not disposed with the first');
+});

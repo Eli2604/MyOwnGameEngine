@@ -345,18 +345,6 @@ async function rendered(type, params, file, cls, o = {}) {
   return bake(T, o);
 }
 
-async function looseProp(kind) {
-  const { w, origin } = await placed('looseProps', { kind, count: 1 });
-  const { LooseRenderer } = await import('../render/loose.js');
-  const r = new LooseRenderer(new THREE.Group());
-  const L = w.loose[0];
-  const g = r.build(L);
-  g.position.set(L.p[0] - origin[0], L.p[1] - origin[1], L.p[2] - origin[2]);
-  const root = new THREE.Group();
-  root.add(g);
-  return bake({ root, parts: [[kind === 'drum' ? 'Drum' : 'Crate', g]], material: { Drum: 'steel', Crate: 'wood' } }, { hp: 120, zones: 1 });
-}
-
 async function candle() {
   const { w, origin } = await placed('candle', {}, { size: [2, 2, 2], h: 0.05 });
   const { TorchRenderer } = await import('../render/torches.js');
@@ -721,8 +709,6 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-wall-segment', name: 'Wall segment (brick)', tags: ['wall', 'brick', 'building', 'prop'], category: P, kind: 'thing', kg: 1800, notes: 'A brick garden wall (models/wall.js, 3 m) baked as an object.', build: M('wall', {}, { partOf: () => 'Wall', hp: 3000, zones: 1 }) },
   { id: 'example-wall-razor', name: 'Wall segment (concrete, razor wire)', tags: ['wall', 'concrete', 'wire', 'building', 'prop'], category: P, kind: 'thing', kg: 2500, notes: 'A concrete wall (models/wall.js) baked as an object.', build: M('wall', { material: 'concrete', height: 2.2 }, { partOf: () => 'Wall', hp: 4000, zones: 1 }) },
   { id: 'example-wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
-  { id: 'example-loose-drum', name: 'Steel drum (loose)', tags: ['drum', 'barrel', 'steel', 'loose', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.', build: () => looseProp('drum') },
-  { id: 'example-loose-crate', name: 'Crate (loose)', tags: ['crate', 'box', 'wood', 'loose', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A loose crate as the world draws it (models/looseProps.js crate, render/loose.js).', build: () => looseProp('crate') },
   { id: 'example-solar-row', name: 'Solar panel row', tags: ['solar', 'panel', 'power'], category: P, kind: 'thing', kg: 800, notes: 'A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.', build: solarRow },
   // vehicles
   { id: 'example-motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
