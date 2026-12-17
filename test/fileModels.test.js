@@ -168,3 +168,25 @@ test('the flood light’s head and the alarms drawn from their files, where the 
   for (let k = 0; k < 50 && !again.alarmItems[0].beacon.geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
   assert.ok(again.alarmItems[0].beacon.geometry.index.count > 0, 'the shared shapes outlive a world');
 });
+
+test('the city’s traffic lights drawn from their file: the body one draw, each lamp lit or dim, facing the cars that come in', async () => {
+  const THREE = await import('three');
+  const { CityLifeRenderer, SIGNAL_LIGHTS } = await import('../src/render/cityLife.js');
+  const R = new CityLifeRenderer(new THREE.Group());
+  for (let k = 0; k < 50 && !R.poles.geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(R.poles.geometry.index.count / 3 > 100, 'pole, board, housing and visors');
+  assert.equal(R.lamps.length, 3);
+  // a junction with lights, one road out of it along +x
+  const S = { y: 0, nodes: [{ i: 0, x: 0, z: 0, ctrl: 'signal', group: new Map([[0, 0]]), offset: 0, edges: [0], out: new Map([[0, [1, 0]]]), trim: new Map([[0, 8]]) }], edges: [{ halfW: 3 }], phases: null };
+  R.trafficLights({ S }, 0);
+  assert.equal(R.poles.count, 1);
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  R.poles.getMatrixAt(0, m);
+  m.decompose(p, q, s);
+  const face = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+  assert.ok(face.x > 0.99, 'faces along the road out, toward the cars coming in');
+  const c = new THREE.Color();
+  const lit = R.lamps.map((L) => (L.getColorAt(0, c), Math.max(c.r, c.g, c.b)));
+  assert.equal(lit.filter((v) => v > 0.5).length, 1, 'one lamp lit');
+  assert.equal(SIGNAL_LIGHTS.length, 3);
+});

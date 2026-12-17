@@ -8,6 +8,14 @@ import { people, LEVEL } from './people.js';
 import { SHUTTER, shutterDown } from '../city/riot.js';
 import { carFamily, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
 import { mat } from './materials.js';
+import { fileModel, cachedPieceGeometry } from './fileModels.js';
+
+/**
+ * The traffic lights are their file (FEAT-200, PLAN3 GZ): example-traffic-signal's pole, back board, housing and
+ * visors one instanced draw in their colours, its Red, Amber and Green Light one each, lit or dim by the junction.
+ */
+export const SIGNAL_FILE = 'example-traffic-signal';
+export const SIGNAL_LIGHTS = [['Red Light', 'red', 0xff2a20], ['Amber Light', 'amber', 0xffb020], ['Green Light', 'green', 0x20e060]];
 
 /**
  * A city's life drawn (src/city/life.js, world.city): cheaply, as instances.
@@ -65,7 +73,7 @@ export class CityLifeRenderer {
     this.beacons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.15, 0.3), new THREE.MeshBasicMaterial(), 64);
     // the police cars' band (along each side)
     this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('paint', { color: 0x1d4fb8, rough: 0.45 }), 128);
-    this.lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), new THREE.MeshBasicMaterial(), 512);
+    this.lamps = SIGNAL_LIGHTS.map(() => new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 512));
     // the buses' stops (a post with its sign) and their passengers (heads at the windows)
     this.stopPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), mat('steel', { color: 0x8a8d90, rough: 0.4, metal: 0.6, maps: false, dirt: 0.2 }), 64);
     this.stopSigns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.04), mat('paint', { color: 0xd8a21a, rough: 0.5, wear: 0.15 }), 64);
@@ -73,10 +81,23 @@ export class CityLifeRenderer {
     // the shops' roller shutters (src/city/riot.js city.shutters): the slatted curtain, its box over the front
     this.shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), mat('steel', { map: slatTexture(), color: 0xb8bcc0, metal: 0.6, rough: 0.45, dirt: 0.25 }), 128);
     this.shutterBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('steel', { color: 0x8a8e92, metal: 0.6, rough: 0.4, maps: false, dirt: 0.2 }), 128);
-    this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 6).translate(0, 1.5, 0), mat('paint', { color: 0x2a2c2e, rough: 0.5, wear: 0.2, dirt: 0.2 }), 512);
-    for (const m of [...this.bodyMeshes, this.beacons, this.bands, this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads, this.shutters, this.shutterBoxes]) {
+    this.poles = new THREE.InstancedMesh(new THREE.BufferGeometry(), mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.5, wear: 0.2, dirt: 0.2 }), 512);
+    // (their shapes from the file, the pole at its place: shared, the instances placed as they come)
+    fileModel(SIGNAL_FILE).then((M) => {
+      const pole = M.levels[0].regions.find((r) => r.name === 'Pole');
+      let cz = 0;
+      if (pole) {
+        let lo = Infinity, hi = -Infinity;
+        for (const j of pole.index) (lo = Math.min(lo, M.levels[0].pos[j * 3 + 2])), (hi = Math.max(hi, M.levels[0].pos[j * 3 + 2]));
+        cz = (lo + hi) / 2;
+      }
+      const at = [0, 0, cz];
+      this.poles.geometry = cachedPieceGeometry(M, null, { at, except: SIGNAL_LIGHTS.map((L) => L[0]) });
+      SIGNAL_LIGHTS.forEach(([name], i) => (this.lamps[i].geometry = cachedPieceGeometry(M, null, { at, only: [name] })));
+    });
+    for (const m of [...this.bodyMeshes, this.beacons, this.bands, ...this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads, this.shutters, this.shutterBoxes]) {
       m.count = 0;
-      m.castShadow = m !== this.lamps && m !== this.beacons;
+      m.castShadow = !this.lamps.includes(m) && m !== this.beacons;
       cullDynamic(m);
       this.group.add(m);
     }
@@ -283,21 +304,23 @@ export class CityLifeRenderer {
           const u = N.out.get(e); // (out of the junction; the cars come in along -u, their right is (u_z, -u_x)·-1)
           const d = N.trim.get(e) - 0.5, side = E.halfW + 0.6;
           const x = N.x + u[0] * d + u[1] * side, z = N.z + u[1] * d - u[0] * side;
-          this.lights.push({ n: N.i, e, x, z });
+          this.lights.push({ n: N.i, e, x, z, yaw: Math.atan2(u[0], u[1]) }); // (facing the cars that come in)
         }
       }
-      this.lights.forEach((L, k) => this.put(this.poles, k, L.x, S.y, L.z, 0, 1, 1, 1));
+      this.lights.forEach((L, k) => {
+        this.put(this.poles, k, L.x, S.y, L.z, L.yaw, 1, 1, 1);
+        for (const m of this.lamps) this.put(m, k, L.x, S.y, L.z, L.yaw, 1, 1, 1);
+      });
+      for (const m of this.lamps) (m.count = this.lights.length), (m.instanceMatrix.needsUpdate = true);
       this.poles.count = this.lights.length;
       this.poles.instanceMatrix.needsUpdate = true;
     }
-    const col = { green: 0x20e060, amber: 0xffb020, red: 0xff2a20 };
+    // (the lit lamp its colour, the others dim glass)
     this.lights.forEach((L, k) => {
-      this.put(this.lamps, k, L.x, S.y + 3.2, L.z, 0, 1, 1, 1);
-      this.lamps.setColorAt(k, this._c.set(col[lightOf(S, L.n, L.e, t)]));
+      const on = lightOf(S, L.n, L.e, t);
+      SIGNAL_LIGHTS.forEach(([, state, colour], i) => this.lamps[i].setColorAt(k, this._c.set(colour).multiplyScalar(on === state ? 1 : 0.12)));
     });
-    this.lamps.count = this.lights.length;
-    this.lamps.instanceMatrix.needsUpdate = true;
-    if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
+    for (const m of this.lamps) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 }
 
