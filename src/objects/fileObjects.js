@@ -11,19 +11,20 @@
  *                                rigged (its tag) with its pivots or a rig file on it (rig/rigFiles.js rigsOfObject),
  *                                its levels' files there (FEAT-199) and a .glb each, in the index
  *
- * Pure but for the reading (node:fs imported only in node).
+ * Pure but for the reading (node:fs imported only in node). Shaped like objects/seaFiles.js (PLAN3 GW: objectFiles,
+ * levelFiles, a recipe's rig), so the two fold into one loader.
  */
 import { readGlb } from './glb.js';
 
 /**
  * The recipes of the objects whose files are their source, by domain (objects/codeObjects.js lists them with the
- * others): { id, file: true, notes } — the rest (name, tags, category, kind, weight, pieces, rig, levels) is the file's.
+ * others): { id, file: true, rig (its rig file), notes } — the rest (name, tags, category, kind, weight, pieces, rig, levels) is the file's.
  */
 export const FILE_OBJECT_RECIPES = [
   // the vehicles and aircraft (PLAN3 GX)
-  { id: 'example-jet-detailed', file: true, notes: 'The fighter jet the world flies, its file its source (FEAT-200): drawn by render/jetMesh.js and moved by its rig file (public/examples/rigs/jet.rig.json). Fuselage, canopy on its hinge, wings with their flaps on theirs, tail, fins, engine, gear and eight rockets on their rails as pieces; its levels of detail.' },
-  { id: 'example-rocket-truck', file: true, notes: 'The rocket launcher truck the world drives, its file its source (FEAT-200): drawn by rig/rocketTruckMesh.js and moved by its rig file (public/examples/rigs/rocket-truck.rig.json). Truck, the turntable and the pod’s cradle on their pivots, six tubes, six wheels on theirs; its levels of detail.' },
-  { id: 'example-tank', file: true, notes: 'The main battle tank the world drives, its file its source (FEAT-200): drawn by rig/tankMesh.js and moved by its rig file (public/examples/rigs/tank.rig.json; its hatches parts.rig.json, its crew vehicle.rig.json tankEnter). Hull, turret and gun on their pivots, seven road wheels, a sprocket and an idler a side on theirs, the track; hit zones for the hull, tracks, turret and gun; its levels of detail.' },
+  { id: 'example-jet-detailed', file: true, rig: 'jet', notes: 'The fighter jet the world flies, its file its source (FEAT-200): drawn by render/jetMesh.js and moved by its rig file (public/examples/rigs/jet.rig.json). Fuselage, canopy on its hinge, wings with their flaps on theirs, tail, fins, engine, gear and eight rockets on their rails as pieces; its levels of detail.' },
+  { id: 'example-rocket-truck', file: true, rig: 'rocket-truck', notes: 'The rocket launcher truck the world drives, its file its source (FEAT-200): drawn by rig/rocketTruckMesh.js and moved by its rig file (public/examples/rigs/rocket-truck.rig.json). Truck, the turntable and the pod’s cradle on their pivots, six tubes, six wheels on theirs; its levels of detail.' },
+  { id: 'example-tank', file: true, rig: 'tank', notes: 'The main battle tank the world drives, its file its source (FEAT-200): drawn by rig/tankMesh.js and moved by its rig file (public/examples/rigs/tank.rig.json; its hatches parts.rig.json, its crew vehicle.rig.json tankEnter). Hull, turret and gun on their pivots, seven road wheels, a sprocket and an idler a side on theirs, the track; hit zones for the hull, tracks, turret and gun; its levels of detail.' },
   { id: 'example-helicopter', file: true, notes: 'A plain helicopter, its file its source (FEAT-200): fuselage, glass, tail, skids, its main and tail rotors on pivots, and hit zones.' },
   { id: 'example-catapult', file: true, notes: 'The catapult, its file its source (FEAT-200): frame, its wheels and its throwing arm (bucket and rope) on their pivots, and hit zones.' },
   { id: 'example-jet', file: true, notes: 'A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it (public/examples/rigs/vehicles.rig.json).' },
@@ -49,6 +50,11 @@ export async function readObjectFiles(id) {
   for (const name of names) files.push({ name, data: await get(name) });
   return { entry, files };
 }
+
+/** Its main file's and its levels' names, as its entry has them (objects/seaFiles.js' too). */
+export const levelFiles = (E) => [E?.main ?? 'object.glb', ...(E?.lod?.levels ?? []).map((l) => l.file).filter(Boolean)];
+/** (objects/seaFiles.js' name for it) */
+export const objectFiles = (id) => readObjectFiles(id);
 
 /** What is wrong with an object's files (none: it is good). files: [{ name, data }]; index: the library's items; rigs: its rig files' rigs. */
 export function checkObjectFile(entry, files, { index = null, rigs = [] } = {}) {
