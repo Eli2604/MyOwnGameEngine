@@ -9873,3 +9873,9 @@ is run again after each merge.
   (115 projects, 46 library examples). Tests: test/libraryLayout.test.js (the tree, the ids, the loaders by an old id,
   a browser's store moved, the script's rewrite and placing, nothing left to do); the tests that read
   public/examples/objects read the library.
+- Browser (medium, 1280×720; before = 1ed16d99, after = 489b8b2b): draw calls / triangles the same — harbour 199 /
+  1.51M, campIsland 848 / 2.11M, wineInFace 42 / 444k, the Rig 0 (its own view); windowEntry 363 → 371 is the rappel
+  caught later (ropes down, windows open). Loads: windowEntry 12.8 → 22.9 s, harbour 14.1 → 30.6, campIsland
+  36.9 → 32.7, wineInFace 26.5 → 19.1, the Rig 271 → 184 (a shared machine: noise both ways). Frame medians on vsync
+  steps (33/50/67 ms) as loaded. No page or shader errors. Open: 11 top folders, 294 cards, Vehicles' chip → its 6
+  sub-folders, the SUV opened as `vehicles/road/suv`; a browser with 292 old ids kept had them moved on load.
