@@ -1,0 +1,1824 @@
+{
+ "drawing": {
+  "levels": [
+   {
+    "calls": 59,
+    "tris": 375409
+   },
+   {
+    "calls": 51,
+    "tris": 341241
+   },
+   {
+    "calls": 44,
+    "tris": 254313
+   }
+  ],
+  "sails": {
+   "foreCourse": {
+    "nu": 15
+   },
+   "foreTopsail": {
+    "nu": 15
+   },
+   "foreTopgallant": {
+    "nu": 15
+   },
+   "mainCourse": {
+    "nu": 15
+   },
+   "mainTopsail": {
+    "nu": 15
+   },
+   "mainTopgallant": {
+    "nu": 15
+   },
+   "mizzenTopsail": {
+    "nu": 15
+   },
+   "foreTopmastStaysail": {
+    "nu": 11
+   },
+   "jib": {
+    "nu": 11
+   },
+   "flyingJib": {
+    "nu": 11
+   },
+   "mainStaysail": {
+    "nu": 11
+   },
+   "mainTopmastStaysail": {
+    "nu": 11
+   },
+   "mizzenStaysail": {
+    "nu": 11
+   },
+   "spanker": {
+    "nu": 11
+   }
+  },
+  "holes": [
+   [
+    -16,
+    0.5,
+    -5.361,
+    -0.113,
+    -0.397,
+    -0.911
+   ],
+   [
+    -14.6,
+    1.5,
+    5.688,
+    -0.035,
+    -0.068,
+    0.997
+   ],
+   [
+    -13.2,
+    2.5,
+    -5.699,
+    -0.015,
+    0.074,
+    -0.997
+   ],
+   [
+    -11.8,
+    3.5,
+    5.613,
+    -0.009,
+    0.128,
+    0.992
+   ],
+   [
+    -10.4,
+    0.5,
+    -5.731,
+    -0.024,
+    -0.133,
+    -0.991
+   ],
+   [
+    -9,
+    1.5,
+    5.781,
+    -0.003,
+    0.023,
+    1
+   ],
+   [
+    -7.6,
+    2.5,
+    -5.732,
+    0,
+    0.077,
+    -0.997
+   ],
+   [
+    -6.2,
+    3.5,
+    5.628,
+    0,
+    0.128,
+    0.992
+   ],
+   [
+    -4.8,
+    0.5,
+    -5.763,
+    0,
+    -0.102,
+    -0.995
+   ],
+   [
+    -3.4,
+    1.5,
+    5.784,
+    0,
+    0.026,
+    1
+   ],
+   [
+    -2,
+    2.5,
+    -5.732,
+    0,
+    0.077,
+    -0.997
+   ],
+   [
+    -0.6,
+    3.5,
+    5.628,
+    0,
+    0.128,
+    0.992
+   ],
+   [
+    0.8,
+    0.5,
+    -5.763,
+    0,
+    -0.102,
+    -0.995
+   ],
+   [
+    2.2,
+    1.5,
+    5.784,
+    0,
+    0.026,
+    1
+   ],
+   [
+    3.6,
+    2.5,
+    -5.731,
+    0.002,
+    0.077,
+    -0.997
+   ],
+   [
+    5,
+    3.5,
+    5.619,
+    0.011,
+    0.128,
+    0.992
+   ],
+   [
+    6.4,
+    0.5,
+    -5.712,
+    0.034,
+    -0.115,
+    -0.993
+   ],
+   [
+    7.8,
+    1.5,
+    5.693,
+    0.044,
+    0.01,
+    0.999
+   ],
+   [
+    9.2,
+    2.5,
+    -5.583,
+    0.058,
+    0.067,
+    -0.996
+   ],
+   [
+    10.6,
+    3.5,
+    5.392,
+    0.076,
+    0.121,
+    0.99
+   ],
+   [
+    12,
+    0.5,
+    -5.291,
+    0.121,
+    -0.174,
+    -0.977
+   ],
+   [
+    13.4,
+    1.5,
+    5.199,
+    0.14,
+    -0.039,
+    0.989
+   ],
+   [
+    14.8,
+    2.5,
+    -4.983,
+    0.166,
+    0.041,
+    -0.985
+   ],
+   [
+    16.2,
+    3.5,
+    4.648,
+    0.2,
+    0.096,
+    0.975
+   ]
+  ],
+  "stove": 2,
+  "torn": {
+   "tears": 8,
+   "cut": 0,
+   "flaps": 22
+  },
+  "away": {
+   "cut": 125,
+   "ribbons": 6,
+   "cells": 168
+  },
+  "mastLost": {
+   "trisDrop": 2222,
+   "stumps": [
+    "fore",
+    "main",
+    "mizzen"
+   ]
+  },
+  "box": [
+   [
+    -27,
+    -5.5,
+    -12
+   ],
+   [
+    38,
+    44,
+    12
+   ]
+  ]
+ },
+ "battle": {
+  "track": [
+   [
+    0,
+    {
+     "p": [
+      30.34133566997575,
+      30.250042360082745,
+      0.00012001635670759846
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      330.2505010505103,
+      1500.1601993439047,
+      0.00026366512786984736
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    100,
+    {
+     "p": [
+      94.27557982981217,
+      31.66120720157261,
+      -0.06537910939768957
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      338.55862920309033,
+      1442.4699276927304,
+      0.14480099640238409
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    200,
+    {
+     "p": [
+      147.84356424758627,
+      55.053069429534375,
+      0.006219070538506418
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      350.06776556175237,
+      1385.832331805192,
+      0.028307050526790136
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    300,
+    {
+     "p": [
+      181.42473432205207,
+      100.75683689346565,
+      -0.1695881299389706
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      359.0098532813332,
+      1326.125680689831,
+      0.0916487754813787
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    400,
+    {
+     "p": [
+      193.5668681354345,
+      159.9652105071196,
+      -0.14807082319420903
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      362.65316301799606,
+      1266.3872979787013,
+      0.16782732985296134
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    500,
+    {
+     "p": [
+      194.84584814134521,
+      227.07068338083715,
+      -0.034628336022962614
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      362.94440304301975,
+      1208.3489596155068,
+      0.00264431145877083
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    600,
+    {
+     "p": [
+      194.30056920312427,
+      296.300686805783,
+      -0.127553422488444
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      361.69075398647556,
+      1151.278413322153,
+      0.17721701456875869
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    700,
+    {
+     "p": [
+      194.39117246717635,
+      366.0856606876769,
+      -0.0586882015353338
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      363.21304042427596,
+      1093.8158374675224,
+      0.09034322340050994
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    800,
+    {
+     "p": [
+      192.10539666906774,
+      435.31991765848346,
+      -0.08410934432673255
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      366.0935026176037,
+      1036.310598728951,
+      0.04793758569592666
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    900,
+    {
+     "p": [
+      187.8656049384655,
+      502.99825468273633,
+      -0.03909389560782356
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      377.5957949381903,
+      976.8314678477408,
+      0.1762160655497376
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    1000,
+    {
+     "p": [
+      175.16159451774848,
+      564.3908689869438,
+      -0.15577912512023911
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      410.83351275782195,
+      924.6419879112324,
+      0.15398433069006634
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    1100,
+    {
+     "p": [
+      170.08831522550952,
+      621.9026193117205,
+      -0.018366336475294714
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      456.12823880484353,
+      878.3216553379259,
+      -0.03952466575035535
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    1200,
+    {
+     "p": [
+      176.15467283334166,
+      675.8181869706599,
+      -0.18328938401487183
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      503.6573638063522,
+      831.9071742084874,
+      0.13335742559975028
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    1300,
+    {
+     "p": [
+      188.06164081025912,
+      725.3776225714175,
+      -0.056716547827339134
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      544.5953458272543,
+      780.036559431224,
+      -0.11802313187523937
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    1400,
+    {
+     "p": [
+      199.23092982899743,
+      776.0774097187909,
+      -0.007708057165310905
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      571.3563470224145,
+      720.3131484304831,
+      -0.056754589006176456
+     ],
+     "hull": 0.7704115616844951,
+     "holes": 1,
+     "holeAt": [
+      [
+       10.02385908577436,
+       0.2078781218825858,
+       -5.343043096532138
+      ]
+     ],
+     "marks": 4,
+     "water": 0.003089243790984678,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0.6258503401360545,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 1,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 7,
+     "sunk": false,
+     "fires": 0
+    }
+   ],
+   [
+    1500,
+    {
+     "p": [
+      211.28677952495417,
+      831.4689493365572,
+      -0.01016987041725538
+     ],
+     "hull": 1,
+     "holes": 0,
+     "holeAt": [],
+     "marks": 0,
+     "water": 0,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 0,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 0,
+     "sunk": false,
+     "fires": 0
+    },
+    {
+     "p": [
+      585.6599263732073,
+      659.8832640324995,
+      -0.05426620437830855
+     ],
+     "hull": 0.7704115616844951,
+     "holes": 1,
+     "holeAt": [
+      [
+       10.02385908577436,
+       0.2078781218825858,
+       -5.343043096532138
+      ]
+     ],
+     "marks": 4,
+     "water": 0.0012840207663900993,
+     "sails": {
+      "foreCourse": 0,
+      "foreTopsail": 0,
+      "foreTopgallant": 0,
+      "mainCourse": 0,
+      "mainTopsail": 0,
+      "mainTopgallant": 0,
+      "mizzenTopsail": 0,
+      "foreTopmastStaysail": 0.6258503401360545,
+      "jib": 0,
+      "flyingJib": 0,
+      "mainStaysail": 0,
+      "mainTopmastStaysail": 0,
+      "mizzenStaysail": 0,
+      "spanker": 0
+     },
+     "masts": {
+      "fore": {
+       "hits": 1,
+       "lost": false
+      },
+      "main": {
+       "hits": 0,
+       "lost": false
+      },
+      "mizzen": {
+       "hits": 0,
+       "lost": false
+      }
+     },
+     "lines": 7,
+     "sunk": false,
+     "fires": 0
+    }
+   ]
+  ],
+  "events": [
+   "cannon:the frigate fires (gun.starboard.10)",
+   "cannon:the frigate fires (gun.starboard.11)",
+   "cannon:the frigate fires (gun.starboard.3)",
+   "cannon:the frigate fires (gun.starboard.4)",
+   "cannon:the frigate fires (gun.starboard.5)",
+   "cannon:the frigate fires (gun.starboard.6)",
+   "cannon:the frigate fires (gun.starboard.7)",
+   "cannon:the frigate fires (gun.starboard.8)",
+   "cannon:the frigate fires (gun.starboard.9)",
+   "flung:seaman 43 flung (deck)",
+   "frigate:the foreTopmastStaysail splits right across and blows out",
+   "frigate:the frigate gets under way",
+   "impact:fall",
+   "roundShot:round shot strikes (0 broken)",
+   "roundShot:round shot strikes the frigate under way (0 broken)",
+   "seaBattle:British frigate: a broadside (9 guns) at 392 m",
+   "seaBattle:British frigate: all sail: after him",
+   "seaBattle:British frigate: down to fighting sail",
+   "seaBattle:British frigate: sails sighted: the Spanish flag, beat to quarters",
+   "seaBattle:Spanish frigate: 1 gun fired as they bear at 371 m",
+   "seaBattle:Spanish frigate: a broadside (6 guns) at 364 m",
+   "seaBattle:Spanish frigate: all sail: after him",
+   "seaBattle:Spanish frigate: down to fighting sail",
+   "seaBattle:Spanish frigate: sails sighted: the British flag, beat to quarters",
+   "seaBattle:Spanish frigate: the guns' crews over to the starboard side",
+   "shipPart:buntline",
+   "shipPart:clewline",
+   "shipPart:shroud",
+   "shipPart:the foreTopmastStaysail splits right across and blows out",
+   "splash:round shot falls in",
+   "splash:round shot skips"
+  ]
+ }
+}

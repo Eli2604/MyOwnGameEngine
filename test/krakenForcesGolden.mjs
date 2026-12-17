@@ -92,7 +92,8 @@ function boatAttack0() {
   return { states, cracks: K.cracks, stove: (f.stove ?? 0) > 0, flooded: !!(f.body.sunk || f.body.swamped || f.body.water > 0.2), caps: [...caps].sort((a, b) => a - b), track };
 }
 
-if (process.argv.includes('--write')) {
+// (only when run itself: imported by another golden, its --write is not this one's)
+if (process.argv.includes('--write') && import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) {
   const { KRAKEN } = await import('../src/sim/kraken.js');
   const g = { forces: oldForces(KRAKEN), frigate: frigateAttack(), boat: boatAttack() };
   writeFileSync(new URL('./fixtures/krakenForcesGolden.json', import.meta.url), JSON.stringify(g, null, 1) + '\n');
