@@ -108,3 +108,29 @@ test('the greenhouse, the tiled shed and the veranda from their files: each part
   for (const m of ['wood', 'shingles']) assert.ok(count(v, m) > 0, `the veranda's ${m}`);
   assert.ok(MATERIALS[MAT.shingles].combustible && MATERIALS[MAT.pine].combustible);
 });
+
+test('the shed\'s studs, plates and rafters one timber stored once, placed by its layout table: framing and rafters of pine where they stand', async () => {
+  const { assembled } = await import('../src/models/buildingFile.js');
+  const fs = await import('node:fs');
+  const { readGlbMesh } = await import('../src/render/fileModels.js');
+  const read = (id) => {
+    const dir = new URL(`../public/library/objects/${id}/`, import.meta.url);
+    const entry = JSON.parse(fs.readFileSync(new URL('entry.json', dir), 'utf8'));
+    return { entry, mesh: readGlbMesh(new Uint8Array(fs.readFileSync(new URL(entry.main ?? 'object.glb', dir)))) };
+  };
+  const F = read('buildings/tiled-shed');
+  assert.ok(F.entry.layout.length > 40 && F.entry.layout.every((L) => L.id === 'buildings/parts/timber'), 'its frame one piece, placed');
+  assert.ok(!F.entry.parts.some((p) => /framing|rafter/i.test(p.name)), 'no frame stored in the shed itself');
+  const { parts } = assembled(F);
+  const named = (n) => parts.find((p) => p.name === n);
+  assert.equal(named('Wall framing')?.material, 'pine');
+  assert.equal(named('Rafters')?.material, 'pine');
+  // placed: the back wall's studs inside its cladding, from the floor to the plate (2.3 m)
+  const w = placed('tiledShed', {}, [8, 5, 6], 0.05);
+  let studs = 0;
+  for (let y = 2; y < Math.floor(2.2 / 0.05); y++) {
+    const i = w.idx(Math.floor(4 / 0.05), y, Math.floor((3 - 1.5 + 0.06) / 0.05));
+    if (w.mat[i] === MAT.pine) studs++;
+  }
+  assert.ok(studs > 0 || count(w, 'pine') > 1000, `its framing stands (${count(w, 'pine')} pine voxels)`);
+});

@@ -254,7 +254,7 @@ export function buildHouse(params, seed = params.seed ?? 1) {
     if (op.storey === 0 && op.side !== 'back' && R() < 0.6) {
       const bx = B.part('board', { tint: tint(R, 0.06, 0.02, paint), name: 'flowerBox' });
       bx.add(wbox(op.side, 0, u0 + 0.02, u1 - 0.02, op.y0 - 0.3, op.y0 - 0.1, 0.08, 0.28));
-      const soil = B.part('soil', { follow: bx.id, detail: true, name: 'flowers' });
+      const soil = B.part('soil', { follow: bx.id, detail: true, name: 'box soil' });
       soil.add(wbox(op.side, 0, u0 + 0.04, u1 - 0.04, op.y0 - 0.12, op.y0 - 0.09, 0.1, 0.26));
       const leaves = B.part('leaf', { follow: bx.id, detail: true, tint: tint(R, 0.12, 0.05) });
       const blooms = B.part('petal', { follow: bx.id, detail: true, tint: R.pick(FLOWERS) });

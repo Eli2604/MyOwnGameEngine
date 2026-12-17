@@ -208,7 +208,6 @@ export const LIBRARY_ALIASES = {
  "example-smithy": "buildings/smithy",
  "example-sofa": "furniture/sofa",
  "example-solar-panel": "machines/energy/solar-panel",
- "example-solar-row": "machines/energy/solar-row",
  "example-solar-strut": "machines/energy/solar-strut",
  "example-songbird": "creatures/birds/songbird",
  "example-spaceship": "vehicles/air/spaceship",

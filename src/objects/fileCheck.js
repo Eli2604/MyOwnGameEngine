@@ -15,7 +15,7 @@
  * checkObjectFiles(read, id, index) → [problems] (none: it is whole). read(id, name) → the file's bytes, or null.
  *
  * checkPartMaterials(entry) → [problems]: every object's (made by code or a file): a part or piece whose name says it
- * is a plant's or hair's (leaf, needle, grass, foliage, flower, moss, fur) made of wood, oak, pine, skin or plastic
+ * is a plant's or hair's (leaf, needle, grass, foliage, flower, moss, fur) made of wood, oak, pine, skin, plastic or a stone (stone, ashlar, marble, brick, concrete, ceramic, tiles)
  * (objects/partMaterials.js materialMismatch): placed in the world it would burn as timber, not as a fine fuel.
  */
 import { readGlbMesh } from '../render/fileModels.js';

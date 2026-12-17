@@ -30,7 +30,7 @@ export const partMaterial = (m) => (SET.has(m) ? m : AS_PART[m] ?? 'wood');
 
 /** Part names that say they are plants or hair, and the materials such a part must not be. */
 const FINE = /\b(leaf|leaves|needles?|grass|grasses|foliage|flowers?|moss|fur)\b|tussock|sedge|fescue/i;
-const SOLID = new Set(['wood', 'oak', 'pine', 'skin', 'plastic']);
+const SOLID = new Set(['wood', 'oak', 'pine', 'skin', 'plastic', 'stone', 'ashlar', 'marble', 'brick', 'concrete', 'ceramic', 'tiles']);
 // (what holds plants is not one: a flower box, a pot; a door's or a gate's leaf is its wing)
 const HOLDER = /\b(box|pot|planter|vase|tub|stand|press)\b/i;
 const WING = /\b(door|gate|doors|gates|window|shutter)\b/i;

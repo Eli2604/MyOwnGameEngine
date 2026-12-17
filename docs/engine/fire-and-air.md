@@ -306,7 +306,7 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   code model (objects/primsObject.js `partMaterial`) keeps its prims' sim materials; `guessMaterial` guesses a new
   import's parts from their names (leaf, needle, grass, bark, shingle, roof tile …) and colours.
   `node scripts/codeObjects.mjs --check` flags any part named leaf, needle, grass, foliage, flower, moss or fur that
-  is wood, oak, pine, skin or plastic (objects/fileCheck.js `checkPartMaterials`).
+  is wood, oak, pine, skin, plastic or a stone (stone, ashlar, marble, brick, concrete, ceramic, tiles) (objects/fileCheck.js `checkPartMaterials`).
 - **Drawn over hidden voxels.** An object's voxels are marked hidden (`F_HIDDEN`): the world surface does not draw
   them. Its mesh is drawn over them (render/statue.js for a library object or a scan; render/objectFiles.js and the
   renderers that read files, render/fileModels.js), and follows what happens to them: a voxel burnt away, blown off or
@@ -318,6 +318,9 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   door, a 4 mm pane, a 2 cm board) still makes the line of voxels it lies in, at the share of the voxel it fills, so
   its mass is the real one; where layers share a voxel a covering (`cover`: tiles, shingles) has it, else the part
   that fills more, its density the layers' together. Part tags: `anchored`, `cover`, `vary:<x>`, `finish:<name>`.
+  A piece stored once (a timber: buildings/parts/timber) is placed by the building's layout table (its entry's
+  `layout`: id, at, rot, scale, part): the tiled shed's studs, plates and rafters are that one timber, stretched and
+  turned, its part joined to the building's part of the name the table gives.
   Their voxels are the world's, drawn from the grid as below.
 - **Still drawn straight from the grid.** The terrain, and the buildings still built by code: models/house.js,
   cityBuilding.js, officeBlock.js, furnishedHouse.js, church.js, temple.js, smithy.js and the rest are voxel prims,
