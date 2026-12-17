@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first.)
 
 ## Critical: first to fix (P0)
 
@@ -185,6 +185,32 @@ item and into a group.
   made again the same way; an edit of the full mesh remakes the unlocked levels and marks the locked ones stale
   instead of dropping them; (d) the library's objects given their levels (scripts/codeObjects.mjs), checked by the
   objects check; (e) the same levels used by FEAT-197's detail and FEAT-198's small gear.
+
+- **FEAT-200** · open · P0 · L — **The files are the source: no models built in code**. FEAT-177 baked the code-built
+  models into library files (public/library/objects), but the code that builds them is still there and is still what
+  the game draws: objects/krakenObject.js copies render/kraken.js's shape, shipObject.js, creatures.js,
+  bakedObjects.js, bakedModels.js, primsObject.js, codeObjects.js do the same for the ships, animals, buildings,
+  props and machines, and `codeObjects.mjs --check` only says that the files match the code. Wanted, domain by domain
+  (the ships and the sea, the vehicles and aircraft, the creatures, the buildings, props, trees and machines; the
+  kit in FEAT-198): the renderer and the simulation load the library object and its rig file (FEAT-176, GR) and
+  draw and move that, at the same look and cost (shared geometry, instancing, its levels, FEAT-199); then the
+  building code is deleted, the file is what the user edits, and the check checks the files (valid, rigged, their
+  levels made) instead of comparing them with code. Engine code that only lived beside the models moves to its
+  domain (objects/vehicleParts.js: a vehicle's running gear from its pieces, to src/sim). Measured per domain:
+  load time, draw calls, frame time before and after.
+- **FEAT-201** · open · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
+  simulation moves the joints (FEAT-176), and where an animation pushes on something it is coded by hand per
+  creature or machine: the kraken's arms gripping and pulling the ship (sim/kraken.js, 2 MN of muscle), the dragon
+  breaking walls, the close-combat strikes, the cranes lifting. Wanted: (a) **contacts** on a bone or hit zone, each
+  with a shape and area (a fist, a sucker, a claw, a spreader, a tyre's patch); (b) in a clip, keyed over time, which
+  contact pushes, grips or pulls, its direction and force, or a joint **motor** with its maximum torque, so a load
+  resists it (an arm pushing a heavy container is held back); (c) the physics takes it from there: the pressure is
+  the force over the contact area, given to the one impact and damage model (sim/ballistics.js resolveImpact, the
+  destruction of DC, the ship's hull, sails and cloth of GN, soft bodies) as a dent, a breach, a tear, a joint
+  broken; the other object answers by its mass and friction (pushed, lifted, crushed or not moved); (d) in the Rig:
+  the forces drawn as arrows and the pressure read out while a clip plays, against a test object, as Hit it does;
+  (e) the hand-coded cases moved onto rig files: the kraken's grip, the cranes' and carriers' lifts, the dragon's
+  walls, the strikes and kicks, a vehicle's push. Tests: each case gives the same result as its code did.
 
 ## Open requests
 
