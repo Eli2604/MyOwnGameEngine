@@ -3080,8 +3080,19 @@
   {
    "id": "buildings/tiled-shed",
    "name": "Tiled shed",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.199Z",
+   "rev": 11,
+   "savedAt": "2026-12-17T20:57:53.758Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/timber",
+   "name": "Timber (1 m cube, pine)",
+   "rev": 3,
+   "savedAt": "2026-12-17T20:57:53.712Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3325,7 +3336,7 @@
    "id": "buildings/cottage",
    "name": "Village cottage (thatched)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.642Z",
+   "savedAt": "2026-12-17T20:56:48.816Z",
    "files": [
     "object.glb",
     "lod1.glb",
