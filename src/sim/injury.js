@@ -52,7 +52,7 @@ const CONTACT = { rigid: 0.015, glass: 0.02, steel: 0.025, soft: 0.04 };
  */
 export const PART_MASS = { pelvis: 25, thigh: 20, shin: 8, upperArm: 3.5, foreArm: 2.5, head: 6, torso: 30 };
 
-/** The parts of the ragdoll (physics/ragdoll.js humanRagdollSpec) and the body region each is. */
+/** The parts of the ragdoll (human.rig.json ragdoll: physics/ragdoll.js rigRagdoll('human')) and the body region each is. */
 export const REGION = {
   head: 'head', torso: 'chest', pelvis: 'pelvis',
   thighL: 'legs', thighR: 'legs', shinL: 'legs', shinR: 'legs',

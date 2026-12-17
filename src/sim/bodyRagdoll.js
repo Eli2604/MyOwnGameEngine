@@ -1,5 +1,5 @@
 import { PhysicsWorld, Box, Compound, ConvexHull } from '../physics/index.js';
-import { createRagdoll, humanRagdollSpec } from '../physics/ragdoll.js';
+import { createRagdoll, rigRagdoll } from '../physics/ragdoll.js';
 import { BallJoint } from '../physics/joints.js';
 import { vehicleCollider } from '../physics/vehicleCore.js';
 import { qmul, qaxis, qrot } from '../physics/math.js';
@@ -66,7 +66,8 @@ export const REST = {
   thighR: [-0.1, 0.95, 0], shinR: [-0.115, 0.52, 0.045], footR: [-0.125, 0.1, 0],
   thighL: [0.1, 0.95, 0], shinL: [0.115, 0.52, 0.045], footL: [0.125, 0.1, 0],
 };
-export const BODY_SPEC = humanRagdollSpec(REST);
+/** His ragdoll: the human rig file's (human.rig.json ragdoll, FEAT-203), built on these rest positions. */
+export const BODY_SPEC = rigRagdoll('human');
 /** The world's settings; a body at rest (every part slower than restSpeed for restTime s, or after maxAge s). */
 export const RAG = { mass: 80, substeps: 4, iterations: 10, fixedDt: 1 / 60, restSpeed: 0.15, restTime: 1, maxAge: 15, upAfter: 6 };
 /**
