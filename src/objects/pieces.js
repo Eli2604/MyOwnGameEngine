@@ -16,6 +16,7 @@
  */
 import { roleOfName, normalizePhys, ROLE_DEFAULTS, PART_USE_KEYS } from './partPhysics.js';
 import { normalizeLight } from '../rig/pieceLights.js';
+import { PART_MATERIAL_NAMES } from './partMaterials.js';
 // (local copies: this module stays free of three.js and of the design module's imports)
 const defaultRegion = (k = 0) => ({ name: k ? `Region ${k + 1}` : 'Body', color: ['#b8a58a', '#8a9db8', '#a8b88a', '#b88a8a', '#8ab8b0', '#b8b08a'][k % 6], material: 'wood' });
 function weldMap(pos, q = 1e-5) {
@@ -238,10 +239,10 @@ export function proposePieces(entry, mesh) {
  * The material, physics and tags a seen label calls for: the label's own name first
  * (beard → hair fluttering, eye → glass, knife → steel gear), then the model's given material
  * and physics, then the region the part came from. A material not in the valid list
- * (objects/../models/modelLibrary.js PART_MATERIALS list, copied here to stay pure) falls
+ * (objects/partMaterials.js, pure) falls
  * back to the hint's material, then the region's, then 'wood'.
  */
-const SEEN_MATERIALS = ['wood', 'oak', 'pine', 'plastic', 'rubber', 'foam', 'fabric', 'cotton', 'polyester', 'paper', 'wax', 'steel', 'aluminium', 'copper', 'brass', 'glass', 'ceramic', 'stone', 'sandstone', 'concrete', 'brick', 'plaster', 'skin', 'bone'];
+const SEEN_MATERIALS = PART_MATERIAL_NAMES;
 function seenPhysFor(label = {}, hint = null, region = null) {
   const given = normalizePhys(label.phys);
   // (a role the model named: keep it, with that role's defaults under it)

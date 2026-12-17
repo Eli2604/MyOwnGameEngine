@@ -8,7 +8,7 @@ import { buildSuvMesh, poseSuvParts, suvDebris, SUV_OBJECT } from '../rig/suvMes
 import { buildTankMesh, TANK_OBJECT } from '../rig/tankMesh.js';
 import { buildRocketTruckMesh, ROCKET_TRUCK_OBJECT } from '../rig/rocketTruckMesh.js';
 import { objectFileReady, wantObjectFile } from './objectFiles.js';
-import { buildMotorcycleMesh } from '../rig/motorcycleMesh.js';
+import { buildMotorcycleMesh, BIKE_OBJECTS } from '../rig/motorcycleMesh.js';
 import { riderAnim, bikeToWorld } from '../sim/bikeDynamics.js';
 import { riderIK } from './riderIK.js';
 import { SUV_PARTS } from '../models/suv.js';
@@ -332,7 +332,7 @@ export class CarRenderer {
         m.tick = -1;
       }
       // (a tank, a rocket truck, the SUV or a plain car drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
-      const fileOf = c.bk ? null : c.spec?.dyn === 'multibody' ? SUV_OBJECT : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : CAR_OBJECT;
+      const fileOf = c.bk ? BIKE_OBJECTS[c.bk.kind] ?? BIKE_OBJECTS.motorcycle : c.spec?.dyn === 'multibody' ? SUV_OBJECT : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : CAR_OBJECT;
       if (!m && fileOf && !objectFileReady(fileOf)) {
         wantObjectFile(fileOf).catch((e) => console.warn('vehicle file', fileOf, e?.message ?? e));
         live.delete(c);

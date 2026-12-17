@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 14244
+   "size": 28884
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 6360
+   "size": 14032
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 2424
+   "size": 5620
   }
  ],
  "main": "object.glb",
@@ -39,13 +39,52 @@
  },
  "collision": {
   "mode": "voxels",
-  "cell": 0.16
+  "cell": 0.19
  },
  "parts": [
   {
-   "name": "object / Brick",
-   "color": "#ce9986",
+   "name": "object / Sill",
+   "color": "#9e523d",
    "material": "brick",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#d1e6eb",
+   "material": "glass",
+   "tags": [
+    "physics:glass",
+    "vary:0.01"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Frame",
+   "color": "#d9d9cc",
+   "material": "pine",
    "tags": [
     "physics:rigid"
    ],
@@ -61,28 +100,9 @@
    }
   },
   {
-   "name": "object / Glass",
-   "color": "#eaf3f6",
-   "material": "glass",
-   "tags": [
-    "physics:glass"
-   ],
-   "phys": {
-    "role": "glass",
-    "body": "glass",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.3,
-    "damping": 0,
-    "breakForce": 120
-   }
-  },
-  {
    "name": "object / Soil",
-   "color": "#95816c",
-   "material": "stone",
+   "color": "#4d3826",
+   "material": "soil",
    "tags": [
     "physics:fluid"
    ],
@@ -98,96 +118,78 @@
    }
   },
   {
-   "name": "object / Grass",
-   "color": "#95c481",
-   "material": "wood",
+   "name": "object / Crops",
+   "color": "#4d8c38",
+   "material": "grass",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Pine",
-   "color": "#edede7",
-   "material": "pine",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    }
   }
  ],
  "kg": 4000,
  "shape": {
   "min": [
-   -2.5,
+   -3,
    0,
-   -1.5
+   -1.5257247686386108
   ],
   "max": [
-   2.5,
-   3.0999999046325684,
-   1.5
+   3,
+   3.1428747177124023,
+   1.5257247686386108
   ],
   "size": [
-   5,
-   3.0999999076128004,
-   3
+   6,
+   3.1428747206926344,
+   3.0514495372772217
   ],
-  "cell": 0.16,
+  "cell": 0.19,
   "origin": [
-   -2.56,
-   -0.05000004768371591,
-   -1.52
+   -3.04,
+   -0.04356264114379882,
+   -1.615
   ],
   "n": [
    32,
-   20,
-   19
+   17,
+   17
   ],
-  "cells": "YAGAAwKgAQABAQEAHAMBAAIBAQAcAwEAAgEBABwEAQABAQECAQAcBAEAAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAEECgAEAAQEBABwDAQACAQEAHAMBAAIBAQAcBAEAAQEBAgEAHAQBAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgBBAoABAAEBAQAcAwEAAgEBABwDAQACAQEAHAQBAAEBAQIBABwEAQACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AYQJgAAEBAQAcAwEAAgEBABwDAQACAQEAHAQBAAEBAQIBABwEAQACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AYQJgAAEBAQAcAwEAAgEBABwDAQACAQEAHAQBAAEBAQIBABwEAQACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AgQECQAABAQEAHAMBAAIBAQAcAwEAAgEBABwEAQABAQECAQAcBAEAAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAKEBAiAAAQEBABwDAQACAQEAHAMBAAIBAQAcBAEAAQEBAgEAHAQBAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgChAQIgAAEBHgACAR4AAgEeAAEBAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwDAAQIBAR4AAgEeAAIBHgABAQECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AwAECAQEeAAIBHgACAR4AAQEBAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAMABAgEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgChAQIgAAEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgChAQIgAAEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgCBAQJAAAEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgBhAmAAAQEeAAIBHgACAR4AAQEBAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAGECYAABAR4AAgEeAAIBHgABAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AQQKAAQABAR4AAgEeAAIBHgABAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AQQKAAQBgAYADAqABAA==",
-  "count": 4299,
+  "cells": "YAHAAgKAAQBgAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIEAAEDBAABAwQAAgMEAAEDBAABAwQAIQKAAQABAR4EAgEeBAIBHgUBAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAEECYAABAR4EAgEeBAIBHgUBAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAECIABAAkAAAQEeBAIBHgQCAR4FAQEBAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgABAiAAAQMEAAEDBAABAwQAAgMEAAEDBAABAwQAAQMgAkAAAQEeBAIBHgQCAR4FAQEBAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgABAkAAQAIgAAEBHgQCAR4EAgEeBQEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAQJAAAEDBAABAwQAAQMEAAIDBAABAwQAAQMEAAEDIAIgAAEBHgACAR4AAgEeAAEBAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAn8AQAIBAR4AAgEeAAIBHgABAQECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQKfAQAgAgEBHgACAR4AAgEeAAEBAQIfAAECHwABAh8AAQIfAAECHwABAh8AAQIfAAECHwABAn8AQAIBAR4AAgEeAAIBHgABAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAECQAABAwQAAQMEAAEDBAACAwQAAQMEAAEDBAABAyACIAABAR4AAgEeAAIBHgABAQECHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAECQABAAiAAAQEeAAIBHgACAR4AAQEBAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgABAiAAAQMEAAEDBAABAwQAAgMEAAEDBAABAwQAAQMgAkAAAQEeAAIBHgACAR4AAQEBAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgABAiAAQAJAAAEBHgACAR4AAgEeAAEBAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAh4AQQJgAGABAQIeAAICHgACAh4AAgIeAAICHgACAh4AAgIeAAICHgACAgQAAQMEAAEDBAACAwQAAQMEAAEDBAAhAoABAGABwAICgAEA",
+  "count": 2575,
   "hull": [
    [
     -1,
     0,
     0,
-    2.5
+    3
    ],
    [
     1,
     0,
     0,
-    2.5
+    3
    ],
    [
     0,
-    0,
-    -1,
-    1.5
+    -0.01147,
+    0.99993,
+    1.4999
    ],
    [
     0,
-    0,
-    1,
-    1.5
+    -0.01147,
+    -0.99993,
+    1.4999
    ],
    [
     0,
@@ -198,30 +200,36 @@
    [
     0,
     0.85749,
-    0.5145,
-    2.65823
+    -0.5145,
+    2.70823
    ],
    [
     0,
     0.85749,
-    -0.5145,
-    2.65823
+    0.5145,
+    2.70823
+   ],
+   [
+    0,
+    1,
+    0,
+    3.14287
    ]
   ],
-  "tris": 188
+  "tris": 432
  },
- "thumb": null,
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-17T19:35:22.808Z",
  "kind": "building",
  "motion": {
-  "model": "rigid",
+  "model": "plant",
   "parts": [
    {
-    "name": "Brick",
+    "name": "Sill",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -248,6 +256,19 @@
     }
    },
    {
+    "name": "Frame",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
     "name": "Soil",
     "phys": {
      "role": "body",
@@ -261,29 +282,16 @@
     }
    },
    {
-    "name": "Grass",
+    "name": "Crops",
     "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "Pine",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
     }
    }
   ]
@@ -301,13 +309,13 @@
    "shape": "box",
    "center": [
     0,
-    1.75,
+    1.771,
     0
    ],
    "size": [
-    5,
-    2.7,
-    3
+    6,
+    2.743,
+    3.051
    ],
    "multiplier": 1,
    "hp": 1200,
@@ -315,27 +323,27 @@
    "linkedPart": "Glass"
   },
   {
-   "id": "zone-pine",
-   "name": "Pine",
+   "id": "zone-frame",
+   "name": "Frame",
    "shape": "box",
    "center": [
     0,
-    1.3,
+    1.75,
     0
    ],
    "size": [
-    5,
-    1.8,
+    6,
+    2.7,
     3
    ],
    "multiplier": 1.2,
    "hp": 600,
-   "effect": "none",
-   "linkedPart": "Pine"
+   "effect": "break",
+   "linkedPart": "Frame"
   },
   {
-   "id": "zone-brick",
-   "name": "Brick",
+   "id": "zone-sill",
+   "name": "Sill",
    "shape": "box",
    "center": [
     0,
@@ -343,14 +351,14 @@
     0
    ],
    "size": [
-    5,
+    6,
     0.4,
     3
    ],
    "multiplier": 1.2,
    "hp": 600,
-   "effect": "none",
-   "linkedPart": "Brick"
+   "effect": "break",
+   "linkedPart": "Sill"
   }
  ],
  "lod": {
@@ -361,8 +369,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 68,
-    "vertices": 30,
+    "triangles": 172,
+    "vertices": 114,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -374,8 +382,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 20,
-    "vertices": 10,
+    "triangles": 52,
+    "vertices": 28,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -389,8 +397,8 @@
  },
  "pieces": [
   {
-   "id": "piece-brick",
-   "name": "Brick",
+   "id": "piece-sill",
+   "name": "Sill",
    "regions": [
     0
    ],
@@ -428,48 +436,10 @@
    "tags": []
   },
   {
-   "id": "piece-soil",
-   "name": "Soil",
+   "id": "piece-frame",
+   "name": "Frame",
    "regions": [
     2
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-grass",
-   "name": "Grass",
-   "regions": [
-    3
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-pine",
-   "name": "Pine",
-   "regions": [
-    4
    ],
    "material": "pine",
    "phys": {
@@ -483,7 +453,44 @@
     "damping": 0
    },
    "tags": []
+  },
+  {
+   "id": "piece-soil",
+   "name": "Soil",
+   "regions": [
+    3
+   ],
+   "material": "soil",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-crops",
+   "name": "Crops",
+   "regions": [
+    4
+   ],
+   "material": "grass",
+   "phys": {
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:54.206Z"
+ ]
 }

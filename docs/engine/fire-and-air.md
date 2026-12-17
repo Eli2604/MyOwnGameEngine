@@ -275,6 +275,58 @@ of the forest, a gravel path winding up to it from the forest's east edge; its o
 - **You**: **3** again picks the next grenade (frag, tear gas, smoke). Without your mask (**M**)
   your eyes stream (the view fogs), you cough, and the HUD tells you to mask up.
 
+### How a model reaches the simulation
+
+The simulation knows no meshes: everything it burns, breaks, melts or blows away is a voxel of a material.
+
+- **The two grids.** The world is a voxel grid (`World`, sim/world.js) of cell `h` (5–25 cm by scene). Each voxel
+  has a material id (sim/materials.js `MAT`: its density, heat capacity, conduction, ignition and pyrolysis, moisture,
+  whether it is a dead or a fine fuel), a temperature (skin and core), its moisture, char and flags. The air grid on
+  top of it is coarser (2×2×2 voxels a cell): gas temperature, oxygen, smoke, steam, velocity and pressure. Heat,
+  flame and smoke pass between them at a voxel's exposed faces (above).
+- **The voxelizer** (models/voxelizer.js) turns a scene's objects into voxels: each model (models/*.js, `MODELS`)
+  builds primitive shapes (`prims`: box, cylinder, capsule, sphere, cone, gable, prism, custom …), each with a
+  material, a mode (set, fill, carve, replace) and a fill (a density share: foliage is a sparse fill of `leaves`).
+  `placeObject` moves, turns and scales them into the world and sets every voxel whose centre is inside.
+- **A library object** (📦 Objects, public/library/objects/<id>/, models/imported.js) reaches the grid by its entry's
+  `collision.mode`:
+  - `voxels` (every object of the library today): the entry's `shape` keeps its own cells (`shape.cell`, often 5 or
+    25 cm; `shape.cells` run-length coded), each cell the number of the part it belongs to. A part's material
+    (`parts[i].material`) is the sim material of its cells: a chair's oak seat burns, its steel legs do not. Cells as
+    big as the world's voxels or bigger: each voxel takes the cell it is in. Finer: a voxel takes the part with the
+    most cells in it, so a thin leg or rail still makes its voxel.
+  - `hull`: its convex hull filled, of the material most of it is; `box`: its box filled, the same.
+  Its weight (`kg`) spreads over its voxels as their density.
+- **Per-part materials.** A part may be any of objects/partMaterials.js `PART_MATERIAL_NAMES` (the 📦 Objects
+  editor's list, models/modelLibrary.js `PART_MATERIALS`): the solids (wood, oak, pine, steel, glass, brick, plaster,
+  concrete, stone, ceramic, fabrics, plastics, skin, bone …), the plants and fine fuels (bark, willow, deadWood,
+  twigs, leaves, needles, grass, seaweed, kelp, seagrass, beeswax, pages, books) and the roofs' and walls' (shingles,
+  tiles, ashlar, marble). A tree's foliage must be `leaves` or `needles` (single-node fine fuel, 7–9 times the surface
+  of solid wood a volume, live moisture) and its trunk `bark`: as `wood` it would burn like a plank. The bake of a
+  code model (objects/primsObject.js `partMaterial`) keeps its prims' sim materials; `guessMaterial` guesses a new
+  import's parts from their names (leaf, needle, grass, bark, shingle, roof tile …) and colours.
+  `node scripts/codeObjects.mjs --check` flags any part named leaf, needle, grass, foliage, flower, moss or fur that
+  is wood, oak, pine, skin or plastic (objects/fileCheck.js `checkPartMaterials`).
+- **Drawn over hidden voxels.** An object's voxels are marked hidden (`F_HIDDEN`): the world surface does not draw
+  them. Its mesh is drawn over them (render/statue.js for a library object or a scan; render/objectFiles.js and the
+  renderers that read files, render/fileModels.js), and follows what happens to them: a voxel burnt away, blown off or
+  melted takes its piece of the mesh with it, char and glow darken and light it.
+- **Buildings from their files.** The garage, the greenhouse, the tiled shed and the veranda are library objects
+  (buildings/garage, buildings/greenhouse, buildings/tiled-shed, buildings/veranda) whose parts are each a closed mesh of one
+  material: models/buildingFile.js reads them, models/meshVoxels.js fills each part's voxels from its mesh at the
+  world's voxel size (a voxel is the part's whose middle is inside it). A part thinner than a voxel (a 1.2 mm steel
+  door, a 4 mm pane, a 2 cm board) still makes the line of voxels it lies in, at the share of the voxel it fills, so
+  its mass is the real one; where layers share a voxel a covering (`cover`: tiles, shingles) has it, else the part
+  that fills more, its density the layers' together. Part tags: `anchored`, `cover`, `vary:<x>`, `finish:<name>`.
+  Their voxels are the world's, drawn from the grid as below.
+- **Still drawn straight from the grid.** The terrain, and the buildings still built by code: models/house.js,
+  cityBuilding.js, officeBlock.js, furnishedHouse.js, church.js, temple.js, smithy.js and the rest are voxel prims,
+  not hidden; render/worldSurface.js meshes the grid itself (chunks of 16³
+  voxels, re-meshed when one changes; render/mesher.js, its look by material: render/pbr.js). The library's
+  buildings/house, buildings/brick-house and example-city-* files are bakes of those models and no scene places them yet.
+  Turning these into files of parts that the voxelizer fills by material is package V of
+  [code-to-files.md](../plans/code-to-files.md#engine-gaps).
+
 ### Limitations
 
 This is a real-time, approximate model, not a CFD fire code like FDS. The air flow is not

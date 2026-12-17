@@ -15,14 +15,9 @@ import { bakeMaterial } from './library.js';
 
 const TAU = Math.PI * 2;
 
-/** A sim material as one an object's part is made of (models/modelLibrary.js PART_MATERIALS). */
-const AS_PART = {
-  bark: 'wood', deadWood: 'wood', twigs: 'wood', willow: 'wood', shingles: 'wood', leaves: 'wood', needles: 'wood', grass: 'wood', straw: 'wood',
-  tiles: 'ceramic', ashlar: 'stone', hillRock: 'stone', soil: 'stone', quarrySand: 'stone', forgeCoal: 'stone', charcoal: 'stone', marble: 'stone', granite: 'stone',
-  water: 'glass', gasoline: 'steel', propane: 'steel', cable: 'rubber', ceilingTile: 'plaster', iron: 'steel', gunmetal: 'steel', lead: 'steel', wax: 'wax',
-};
-const PART_SET = new Set(['wood', 'oak', 'pine', 'plastic', 'rubber', 'foam', 'fabric', 'cotton', 'polyester', 'paper', 'wax', 'steel', 'aluminium', 'copper', 'brass', 'glass', 'ceramic', 'stone', 'sandstone', 'concrete', 'brick', 'plaster', 'skin', 'bone']);
-export const partMaterial = (m) => (PART_SET.has(m) ? m : AS_PART[m] ?? 'wood');
+// (a sim material as one an object's part is made of: objects/partMaterials.js)
+import { partMaterial } from './partMaterials.js';
+export { partMaterial };
 
 /** A prim's colour: its own, else its material's. */
 export function primColor(p) {

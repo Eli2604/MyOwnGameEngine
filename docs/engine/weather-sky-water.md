@@ -151,7 +151,7 @@ shows how hot it is (it cools ~3 K a minute at first in the frost: speed up time
 Where the table under it burns away it falls (and breaks if it falls far); a blast breaks it.
 The place round it: a small island (the island model with its pond made into a lake: `pondX`,
 `pondZ`, `pondRadius`, `pondRadiusZ`, `pondDepth`), the lake open (in the carrier's cold
-snap frozen over, 10 cm: it bears you), a veranda on the shore (models/veranda.js), a couch with a plaid (models/couch.js), a side
+snap frozen over, 10 cm: it bears you), a veranda on the shore (library buildings/veranda, models/buildingFile.js), a couch with a plaid (models/couch.js), a side
 table with a book and a candle (models/sideTable.js); in the carrier scene it has a cold snap
 of its own (the zone's weather).
 

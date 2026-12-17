@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Kit, railMat, glowMat, place as at4, textTexture, panel, clockOf } from './railKit.js';
-import { buildTrain } from './railTrain.js';
+import { buildTrain, trainFiles } from './railTrain.js';
 import { placeTracks, RAIL_PLACES, footbridgeBoxes, stationFurniture, hallX } from '../models/rail.js';
 import { railLine, STATIONS, TRACK_Z, pointAt } from '../rail/line.js';
 import { STATION, TRACK, CROSSING, RIVER, RAILWAY_LEN } from '../rail/plan.js';
@@ -873,6 +873,8 @@ function drawCrossing(d) {
 
 function drawTrain(d, params) {
   const T = buildTrain(params.cars ?? 3, { doors: params.doors || 'none', lights: true, destination: params.track?.startsWith('A') ? STATIONS.city2.name : STATIONS.city.name });
+  // (its files not read yet: drawn once they are)
+  if (!T) return void trainFiles().then(() => drawTrain(d, params));
   T.cars.forEach((c, k) => {
     const pose = params.poses[k];
     c.group.position.set(pose.origin[0], pose.origin[1], pose.origin[2]);

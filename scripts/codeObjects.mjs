@@ -10,7 +10,8 @@
  *
  *   node scripts/codeObjects.mjs          write them and update the index
  *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it, or an object
- *                                         no code makes (its files the source, FEAT-200) is not whole
+ *                                         no code makes (its files the source, FEAT-200) is not whole, or a
+ *                                         part named a plant's (leaves, grass …) is of wood or skin (fileCheck.js)
  *
  * An object whose file is its source (FEAT-200: a recipe with `file: true`, objects/fileObjects.js; its code deleted)
  * is not made again: it is checked as a file with the rest no code makes (objects/fileCheck.js).
@@ -98,9 +99,24 @@ for (const { id, entry } of made.filter((x) => want.has(x.id))) {
 // (the objects no code makes: their files are the source (FEAT-200), checked as files: objects/fileCheck.js)
 const { checkObjectFiles } = await import('../src/objects/fileCheck.js');
 const readF = (id, n) => readFile(base(id, n)).then((b) => new Uint8Array(b)).catch(() => null);
+// (an object taken out of the library: its folder removed, its item gone from the index as it is written)
+const gone = [];
+for (const it of index.items) if (!want.has(it.id) && !(await readF(it.id, 'entry.json'))) gone.push(it.id);
+if (!checkOnly && gone.length) {
+  index.items = index.items.filter((x) => !gone.includes(x.id));
+  console.log('code objects: taken out of the index (no folder): ' + gone.join(', '));
+}
 const asFiles = index.items.filter((x) => !want.has(x.id));
 for (const it of asFiles) {
   const bad = await checkObjectFiles(readF, it.id, index);
+  for (const b of bad) console.error('code objects: ' + b);
+  differ += bad.length;
+}
+// (every object's parts: a plant's leaves or grass not of timber or skin, objects/partMaterials.js)
+const { checkPartMaterials } = await import('../src/objects/fileCheck.js');
+for (const it of index.items) {
+  const E = await readFile(base(it.id, 'entry.json'), 'utf8').then(JSON.parse).catch(() => null);
+  const bad = checkPartMaterials(E);
   for (const b of bad) console.error('code objects: ' + b);
   differ += bad.length;
 }

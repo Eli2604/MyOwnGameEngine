@@ -9,6 +9,7 @@ import { smoothWaterColumns } from '../src/render/waterSurface.js';
 import { familyBody } from '../src/render/cityLife.js';
 import { buildCarMesh, CAR_OBJECT } from '../src/rig/vehicleMeshes.js';
 import { loadObjectFiles } from '../src/render/objectFiles.js';
+import { carFamilies } from '../src/render/carBodies.js';
 import { coarseSurface } from '../src/render/scenery.js';
 import { colossusFigureGeometry } from '../src/render/colossusFigure.js';
 import { MATERIALS } from '../src/sim/materials.js';
@@ -65,6 +66,7 @@ test("a pond's surface: its depth and its bed's colour smoothed across the colum
 
 test('a car under the dynamics drawn with the traffic\'s shaped body (not the boxes), its paint its colour', async () => {
   await loadObjectFiles([CAR_OBJECT]);
+  await carFamilies();
   const m = buildCarMesh({});
   const mats = { paint: new THREE.MeshPhysicalMaterial(), glass: new THREE.MeshStandardMaterial(), detail: new THREE.MeshStandardMaterial() };
   const fb = familyBody(m, { kind: 'car', color: '#336699' }, mats);

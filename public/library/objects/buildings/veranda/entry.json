@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 10692
+   "size": 12096
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 5860
+   "size": 7576
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 2604
+   "size": 2880
   }
  ],
  "main": "object.glb",
@@ -44,11 +44,12 @@
  },
  "parts": [
   {
-   "name": "object / Wood",
-   "color": "#b89e81",
+   "name": "object / Sleepers",
+   "color": "#7a5738",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "vary:0.06"
    ],
    "phys": {
     "role": "body",
@@ -62,11 +63,73 @@
    }
   },
   {
-   "name": "object / Wood 2",
-   "color": "#b19576",
+   "name": "object / Deck",
+   "color": "#7a5738",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "anchored",
+    "vary:0.06"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Log walls",
+   "color": "#704d2e",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "anchored",
+    "vary:0.08"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Posts and beam",
+   "color": "#7a5738",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "anchored",
+    "vary:0.06"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof boards",
+   "color": "#7a5738",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "anchored",
+    "vary:0.06"
    ],
    "phys": {
     "role": "body",
@@ -81,10 +144,13 @@
   },
   {
    "name": "object / Shingles",
-   "color": "#958e89",
-   "material": "wood",
+   "color": "#4d4540",
+   "material": "shingles",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "anchored",
+    "cover",
+    "vary:0.08"
    ],
    "phys": {
     "role": "body",
@@ -107,18 +173,18 @@
   ],
   "max": [
    2.0999999046325684,
-   2.700000047683716,
+   2.6600000858306885,
    1.7000000476837158
   ],
   "size": [
    4.199999809265137,
-   2.70000004529953,
+   2.6600000834465027,
    3.4000000953674316
   ],
   "cell": 0.13,
   "origin": [
    -2.145,
-   -0.014999976158142081,
+   -0.03499995708465575,
    -1.7550000000000001
   ],
   "n": [
@@ -126,8 +192,8 @@
    21,
    27
   ],
-  "cells": "8wQAQgHzBABCAfMEAEIB8wQAQgEDAAIBCwABAQsAAgEFAB0BBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQIAQgEDAAIBCwABAQsAAgEFAB0BBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQQAAgEZAAIBBAACARkAAgEEAAIBGQACAQIAQgEDAAIBCwABAQsAAgEFAB0BswQAQgEDAAIBCwABAQsAAgEFAB0BswQAQgEDAAIBCwABAQsAAgEFAB0BswQAQgEDAAIBCwABAQsAAgEFAB0BswQAQgEDAAIBCwABAQsAAgEFAB0BswQAQgEDAAIBCwABAQsAAgEFAB0BswQAQgEDAAIBCwABAQsAAgEFAB0BswQAQgEDAAIBCwABAQsAAgEFAB0BswQAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgQAAgIZAAICBAACAhkAAgIEAAICGQACAgIAQgEDAAIBCwABAQsAAgEFAB0BBAAdAgQAHQIEAB0CBAAdAgQAHQIEAB0CBAAdAgQAHQIEAB0CBAAdAgQAHQIEAB0CBAAdAgQAHQIEAB0CBAAdAgQAHQICAEIBAwACAQsAAQELAAIBBQAdAQQAHQIEAB0CBAAdAgQAHQIEAB0CBAAdAgQAHQIEAB0CBAAdAgQAHQIEAB0CBAAdAgQAHQIEAB0CBAAdAgQAHQIEAB0CAgBCAfMEAEIB8wQAQgE=",
-  "count": 4230,
+  "cells": "lAUAIQWUBQAhBZQFACEFlAUAIQUDAAIBCwABAQsAAgEFAAECAgELAgEBCwICAQECBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAHQQCAAIFHQQCBQMAAgELAAEBCwACAQUAAQICAQsCAQELAgIBAQIEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAACBBkAAgQEAAIEGQACBAQAAgQZAAIEBAAdBAIAAgUdBAIFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAtQEACEFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAtQEACEFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAtQEACEFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAtQEACEFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAtQEACEFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAtQEACEFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAtQEACEFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAtQEACEFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAgQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwIAAgUCAxkFAgMCBQMAAgELAAEBCwACAQUAAQICAQsCAQELAgIBAQIEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMCAAIFAgMZBQIDAgUDAAIBCwABAQsAAgEFAAECAgELAgEBCwICAQECBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDAgACBQIDGQUCAwIFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAgQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwIAAgUCAxkFAgMCBQMAAgELAAEBCwACAQUAAQICAQsCAQELAgIBAQIEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMCAAIFAgMZBQIDAgUDAAIBCwABAQsAAgEFAAECAgELAgEBCwICAQECBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDAgACBQIDGQUCAwIFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAgQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwIAAgUCAxkFAgMCBQMAAgELAAEBCwACAQUAAQICAQsCAQELAgIBAQIEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMCAAIFAgMZBQIDAgUDAAIBCwABAQsAAgEFAAECAgELAgEBCwICAQECBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDBAACAxkAAgMEAAIDGQACAwQAAgMZAAIDAgACBQIDGQUCAwIFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAgQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwIAAgUdAwIFAwACAQsAAQELAAIBBQABAgIBCwIBAQsCAgEBAgQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwQAHQMEAB0DBAAdAwIAAgUdAwIFlAUAIQWUBQAhBQ==",
+  "count": 3491,
   "hull": [
    [
     0,
@@ -175,7 +241,7 @@
     0,
     1,
     0,
-    2.7
+    2.66
    ],
    [
     0,
@@ -228,18 +294,18 @@
   ],
   "tris": 144
  },
- "thumb": null,
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 8,
+ "savedAt": "2026-12-17T19:48:28.847Z",
  "kind": "building",
  "motion": {
   "model": "rigid",
   "parts": [
    {
-    "name": "Wood",
+    "name": "Sleepers",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -252,7 +318,46 @@
     }
    },
    {
-    "name": "Wood 2",
+    "name": "Deck",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Log walls",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Posts and beam",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof boards",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -287,31 +392,50 @@
  },
  "hitZones": [
   {
-   "id": "zone-wood",
-   "name": "Wood",
+   "id": "zone-log-walls",
+   "name": "Log walls",
    "shape": "box",
    "center": [
     0,
-    1.32,
-    0
+    1.38,
+    0.75
    ],
    "size": [
-    4.2,
-    2.64,
-    3.4
+    3.6,
+    2.4,
+    1.3
    ],
    "multiplier": 1,
    "hp": 800,
-   "effect": "none",
-   "linkedPart": "Wood"
+   "effect": "break",
+   "linkedPart": "Log walls"
   },
   {
-   "id": "zone-shingles",
-   "name": "Shingles",
+   "id": "zone-sleepers",
+   "name": "Sleepers",
    "shape": "box",
    "center": [
     0,
-    2.67,
+    0.065,
+    0.1
+   ],
+   "size": [
+    3.42,
+    0.13,
+    2.6
+   ],
+   "multiplier": 1.2,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "Sleepers"
+  },
+  {
+   "id": "zone-roof-boards",
+   "name": "Roof boards",
+   "shape": "box",
+   "center": [
+    0,
+    2.61,
     0
    ],
    "size": [
@@ -321,8 +445,8 @@
    ],
    "multiplier": 1.2,
    "hp": 400,
-   "effect": "none",
-   "linkedPart": "Shingles"
+   "effect": "break",
+   "linkedPart": "Roof boards"
   }
  ],
  "lod": {
@@ -346,8 +470,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 16,
-    "vertices": 6,
+    "triangles": 14,
+    "vertices": 5,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -361,11 +485,86 @@
  },
  "pieces": [
   {
-   "id": "piece-wood",
-   "name": "Wood",
+   "id": "piece-sleepers",
+   "name": "Sleepers",
    "regions": [
-    0,
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-deck",
+   "name": "Deck",
+   "regions": [
     1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-log-walls",
+   "name": "Log walls",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-posts-and-beam",
+   "name": "Posts and beam",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof-boards",
+   "name": "Roof boards",
+   "regions": [
+    4
    ],
    "material": "wood",
    "phys": {
@@ -384,9 +583,9 @@
    "id": "piece-shingles",
    "name": "Shingles",
    "regions": [
-    2
+    5
    ],
-   "material": "wood",
+   "material": "shingles",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -399,6 +598,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:54.212Z"
+ ]
 }

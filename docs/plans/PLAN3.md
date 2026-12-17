@@ -9987,6 +9987,8 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   heliBattle (four helicopters over the carrier, its jets), before and after back to back on a shared machine: frame
   116.5 → 101.5 ms, CPU 104.3 → 103.3 ms, GPU 35.0 → 36.2 ms, draw calls (most) 1331 → 1067, geometries 1070 → 278,
   load 40.1 → 54.9 s (the machine busy with other agents' browsers: a second pair could not run); no page or shader errors.
+  Re-measured alone at the end of GX (its helicopter in both, the train, spaceship and catapult after): GPU 28.8 → 28.7 ms,
+  frame 83.4 → 83.5 ms, draw calls (most) 1067 → 1067, geometries 279 → 281, load 34.1 → 33.6 s.
 - **The car and the station objects** (vehicles/road/car, buildings/station): their crude builders in codeObjects.js deleted,
   their files the source (objects/fileObjects.js); the car's wheel pivots fixed in its file (each turns its rim and
   tyre: they named a `Wheels` piece it has not, objects/fileCheck.js' warning). The tests that built them
@@ -10017,16 +10019,59 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   gone). A car of another size gets its family's file fitted along the family's lines (sim/carShape.js shapeFor, which
   the sim keeps for the winter's panes, the windscreen and the seats). Against the builder at 15 sizes the scenes use:
   0 mm at the file's size; glass within 3 cm (mostly under 5 mm); paint median 0.4–1.8 cm, 95th percentile 2–8 cm,
-  the worst points the trucks' raked nose corners (0.2 m) and the 11 m truck's front arch (0.36 m, under its cab: past
-  the family's range); the seats within 2–6 cm (the rear bench of a tall jeep 16 cm). The triangles per tier the same
+  the worst points the trucks' raked nose corners (0.2 m); a truck whose front arch would reach behind its cab (the 11 m
+  one of scenarios.js) drawn from a long truck's file of its own (vehicles/road/long-truck, 11 m, family `truck`: a family's file
+  picked by the order of its lines, then the nearest length; the arches and seats give way where they would cross the
+  body's lines): exact at 11 m, 10–12 m within 17 cm, its glass exact; the seats within 2–6 cm (the rear bench of a tall jeep 16 cm). The triangles per tier the same
   (sedan 5,980 / 4,916 / 3,476). Side by side (a page of their own: the four families at scene sizes, a lit and a rimed
   car, a van at tier 1) the same look; the van's cab roof now flush (the builder's showed a notch at the bulkhead).
   Tests: carShape 6, bakedObjects 9, rigFiles 9, officeJump's van cab.
 - **Tests**: officeJump 8 (the helicopter from its file), objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
   oneVehicles 7, rigStandIn 9, bakedObjects 9, partPhysicsBodies 6, sceneryPolish 8, rigobjects 7.
 
-**Left**: the city traffic's instanced bodies (render/carBodies.js), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
-and the catapult the world draws.
+- **The motorcycle and the bicycle** (rig/motorcycleMesh.js, motorcycle.rig.json `objects`): vehicles/two-wheel/motorcycle and
+  vehicles/two-wheel/bicycle re-baked with their pieces (frame, steering, wheels, stand; the bicycle's cranks and pedals) and pivots,
+  each region's look (colour, roughness, metal, mud, clear coat, the lamp's light: `look.bike`) laid into its vertices for
+  the bikes' one shared material; rig/bikeKit.js keeps only that material (its parts and shapes deleted). The same
+  triangles (motorcycle 62,784 / 50,812 / 17,256) and bounds, the area-weighted looks the same; bikeLook counts
+  triangles (the file's welded vertices are fewer).
+- **The train** (render/railTrain.js): a car is drawn from its parts' files: the car body (vehicles/rail/train-car-body), a
+  cab end (vehicles/rail/train-cab, at the back turned 180°), the pantograph (vehicles/rail/train-pantograph) and the door leaf
+  (vehicles/rail/train-door, mirrored for the other leaf and side); a small table in the code (`carLayout`) says which a car
+  has and hides the body's gangway or roof units where they stand (for the rig's `layout`, FEAT-206). The files for each
+  place in a train (-front, -middle, -pantograph, -back, -back-pantograph) are gone; vehicles/rail/train-car (a car alone) stays.
+  Against the builder: the same bounds and draws; triangles +0.4 to 0.7 % (the body's sides cut where a cab meets them);
+  the train's files 3.2 MB in all. The railway's textured materials (render/pbr.js) are kept in a file as its
+  regions' looks (`look.pbr` and its options; render/objectFiles.js draws them so, shared). Against the builder (1 to 4
+  cars, shut and open): every point on the builder's, the same draws (148 for four cars shut, 108 with shadows) and
+  triangles (51,400). The destination display and the saloon's lamp stay the code's.
+- **The drones**: the camp's quadcopter (render/campPower.js, vehicles/air/drone re-baked with its looks and its status light
+  as the piece Light, one material a camp switched with its power) and the operator's kit (operator/rig.js:
+  vehicles/air/drone-fpv with its four props on pivots, props/fpv-goggles, props/drone-controller); their builders
+  deleted. Bounds the same; the camp 28 draws and 1,862 triangles, as before.
+- **The world's catapult** (render/catapult.js): vehicles/siege/catapult-arm (beam, cup and axle, made for a 4 m arm: each
+  catapult's beam fitted to its length, its cup moved to its end), vehicles/siege/catapult-bolt (shaft, head and the tow, one
+  material lit for all of it) and vehicles/siege/catapult-torch (its flame a glow of the fire's). Against the builder at 2.5, 4
+  and 7 m: bounds the same, 28 draws and 1,068 triangles.
+- **The city traffic** (render/carBodies.js, render/cityLife.js): vehicles/road/city-sedan, -van and -bus, each its Paint, Glass
+  and Detail pieces with their colours in their vertices, drawn instanced as before (the InstancedMeshes get their
+  shapes once the files are read); the lofting deleted. Every point on the builder's, the same triangles.
+- **Their normals**: a file's normals are split at its crease (35° unless its design says): the builders' rounded
+  parts (6–10-sided cylinders, the bolt's tow) came out faceted. Each object here got the crease that best matches the
+  builder's normals (61°, the goggles 75°): mean deviation from 4–27° down to 0.6–5°.
+- **The spaceship** (render/spaceship.js): drawn from vehicles/air/spaceship over her hidden voxels; her file made on the
+  voxels her place makes (objects/boxShell.js at the bake, then deleted with the recipe), each triangle dropped and its
+  voxels shown once one of them is gone or charred (a breach, the cable fire). Her doors stay render/doors.js's. Against her voxels (the scene from outside, medium): the frame’s triangles 441k → 245k, draws 140 → 154 before her inside stopped throwing shadows (21 meshes, 7 cast; ~140 now); her file 0.9 MB.
+- **The other voxel vehicles**: the car, the motorcycle and bicycle, the tank and the rocket truck are hidden under their
+  files already (sim/cars.js restamp, render/cars.js showShaped) and shown as voxels only while they burn or once most of
+  them is gone. The catapult's frame and wheels (vehicles/siege/catapult-frame, render/catapult.js; the pile of bolts drawn as bolts)
+  is drawn over its hidden voxels the same way (render/voxelShell.js). Left as voxels: the drone camp's bastions, tents,
+  desk and pads (a file of its boxes was tried and dropped: the world draws those voxels smoothed and textured at the
+  island's voxel size, the boxes looked worse; it waits for modelled bastions and tents), the catapult's brazier
+  (models/brazier.js, the props'; its coals are the fire's look) and the railway bridge's concrete deck and abutments (the
+  railway's ground; the bridge prop draws the rest). The station is GZ's.
+
+**Left**: the drone camp’s bastions and tents (above: modelled ones wanted); the brazier and the railway bridge’s concrete are the props’ and the railway’s.
 
 ## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)
 
@@ -10211,6 +10256,56 @@ checks the files. Started with the kraken.
   (the frame times noise under the machine's load; the calls a few more: the launch's strakes a hull group of their own,
   fine detail, the rest the crew and shadows moving between the two runs); the shots of the capstan, gun, anchor, helm,
   stern lanterns, lion, launch and lids the same.
+- **The boats' objects from their files.** The library's rowing boat, motor boat, sailing dinghy and canoe
+  (objects/codeObjects.js `boat()`, deleted) and the detailed rowing boat (objects/bakedObjects.js `rowBoatDetailed`,
+  deleted) are their files (ships/boats/rowboat, ships/boats/motorboat, ships/boats/sailing-dinghy, ships/boats/canoe,
+  ships/boats/rowboat-detailed, since removed as a duplicate: objects/fileObjects.js); the files as the builders last made them (`codeObjects.mjs --check`
+  matched them before the builders went), their examples given their levels.
+- **The world's boats' fittings from their files** (render/rowBoatMesh.js): the oars, the rowlocks, the outboard, the
+  canoe's paddle and the dinghy's mast, boom and tiller are five files (ships/parts/oar with its `rowlock` and `dip` pivots,
+  ships/parts/rowlock, ships/parts/outboard-motor with `tilt`, `steer` and `propeller`, ships/parts/canoe-paddle from its `grip`,
+  ships/parts/dinghy-spars with `mast`, `boom` and `tiller`), baked once from the old code and its boxes, cylinders and
+  tori deleted. Each boat stretches them to its size: the oar laid along the thwarts turned flat and as long as half
+  the boat, the outboard's shaft as deep as its transom with the propeller at its foot, the mast and boom to its rig.
+  The hull, stripe, strake, transom, floorboards and thwarts stay drawn from the shape the boat floats by
+  (sim/buoyancy.js rowBoatHull, thwartsOf): their format goes with the frigate's hull (WP-2 `layout`). The colours are
+  the boat's params as before (the per-instance tints on the hull's own materials). A boat drawn before the files are in
+  gets them as they come (its meshes and materials made with it), and the scene waits for them (render/floats.js
+  `filesReady`). Checked against the old code for every kind and the scenes' odd sizes (rowing boat, 3.4 m with two
+  thwarts, motor boat, the 6 m launch, dinghy, canoe): the same triangles (3 459 to 3 671 a boat), every vertex within
+  0.7 mm; 1 to 5 fewer meshes a boat (the oar's shaft and blade one, the outboard's shaft and handle one). In the
+  browser (Fantasy world, before from the main checkout, after from this branch, each checked to be its own server):
+  391 calls (393 before), 1.77 M triangles (1.75 M: the crew and the sea's moving parts), frame P90 166.7 → 166.6 ms;
+  the outboard and the oars drawn, none white. Tests: boatKinds 7 (the fittings: drawn as they come, the shaft, the
+  mast), inspectVehicles 6 (its oar picked: its file's).
+- **The scene's readiness never goes back.** In ?scenario=frigate `sceneReady()` said ready, then not, then ready
+  again (a capture taken just after READY read ready:false). Watched every 100 ms from the page's start till 25 s after
+  it first said ready (ropes-work/ready-probe.mjs, every material drawn for the first time after that listed): it went
+  back five times, each time with new programs compiling (render/asyncCompile.js counts a program in when it is drawn,
+  and the scene ready only with none new for 1.5 s). Three causes, three fixes:
+  - the meshes drawn empty till their file is in (the frigate's guns, anchors, capstan, wheel, rudder, lanterns; the
+    boats' oars, rowlocks, outboard, paddle, spars) were culled by their empty bounds, their programs never drawn: they
+    compiled when their shapes came in, after the scene had said it was ready. Now never culled meanwhile
+    (render/fileWait.js `waitingForFile`, `unwaiting`), and render/props.js `filesReady` waits for every frigate's parts
+    to be fitted (her hull built again with them), not only read;
+  - the colossus's stand-in beyond its area (render/proxies.js `statueStandIn`) was made again every few seconds, each
+    time with two new materials (rock, ashlar): new programs to asyncCompile, never let go either. Now one pair for
+    every stand-in;
+  - what is first drawn later (the insects coming out, trees coming into view, a few shader materials) compiles then:
+    main.js `sceneReady` now stays ready once it has been for a world (`readyNow`: as it is this moment).
+  Before: five drops; after the first two fixes two (the insects, trees and shader materials), none of them the ships'.
+- **No geometry stored once per variant** (the user's rule). The library's frigate, pirate frigate and generic ship
+  (objects/examples.js, objects/shipObject.js `shipMesh({ nation })`) were one hull and rig three times: the same 9 077
+  points (to the last bit), the same 317 772-byte buffer, only the ensign's 768 triangles split otherwise among its
+  colours and the pennant's colour (Spain, the pirates, Britain). Kept: ships/ships/frigate; ships/ships/pirate-frigate and
+  ships/ships/hull removed (no scene, story or rig used them; the world's frigates take their flags from
+  ship/nations.js). The rowing boat was twice too: ships/boats/rowboat-detailed (render/rowBoatMesh.js at its defaults,
+  nothing used it, the world draws its boats from their hull and the fitting files) removed; ships/boats/rowboat (rigged,
+  the vehicle rigs' boat) kept. Sizes (object.glb and its levels): the frigates 531 260 + 529 516 + 529 416 B →
+  531 260 B; the rowing boats 57 756 + 151 368 B → 57 756 B; 1.21 MB less in all. To come back as looks of the one
+  frigate when the library has looks for an object (with the train's parts): the other nations' flags (a pattern
+  over the ensign's triangles, not a colour per region). The motor boat, dinghy and canoe are the same hull function
+  at other sizes and with other fittings (a transomless canoe): kept, ~55-61 KB each.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no

@@ -48,6 +48,7 @@ import { companionCreature } from '../sim/companions.js';
  *  variation  colour noise amount
  *  anchored   never falls
  *  hidden     simulated, but drawn by a mesh of its own (wall torches)
+ *  densityAt  (x, y, z) → its density there, in its own frame (a part from a file's mesh: models/meshVoxels.js)
  */
 
 const EPS = 1e-6;
@@ -791,7 +792,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
             anchored: y === 0 ? true : p.anchored,
             hidden: p.hidden,
             finish: p.finish,
-            density: p.density,
+            density: p.densityAt ? p.densityAt(lx, ly, lz) : p.density,
             group,
             paint: p.paint,
             owner: ownerIndex,

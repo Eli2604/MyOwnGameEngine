@@ -625,6 +625,7 @@ float uFurRime = 0.0;
 vec3 vFurTan;
 float vFurUp;
 float furGloss = 1.0;
+float furWetL = 0.0; // (a strand's own wet: furShade.js FUR_FRAG_COLOUR reads it; feathers take the coat's)
 float furOut = 1.0;
 vec3 fFilm;
 float fTransK, fIriK, fRimK;`;
