@@ -169,3 +169,22 @@ test('an old breed or species copy opens as its look of the shared figure (layou
   const leopard = await loadImportedModel(saved.objects[1].id);
   assert.ok(size(leopard).y > 0.3, 'a leopard drawn');
 });
+
+test('the phoenix from its figure: each feather shape once, each feather its own seed (made by a seeded generator)', async () => {
+  const { PHOENIX_FIGURE, PhoenixRenderer } = await import('../src/render/phoenix.js');
+  const bytes = file(PHOENIX_FIGURE, 'figure.glb');
+  assert.deepEqual(checkFigure(bytes), []);
+  const F = readFigure(bytes);
+  const feathers = F.data.variants.phoenix.nodes.filter((n) => n.seed != null);
+  assert.equal(feathers.length, 70);
+  assert.ok(feathers.every((n) => n.seed >= 0 && n.seed < 1) && new Set(feathers.map((n) => n.seed)).size === 70, 'a seed each');
+  assert.ok(new Set(feathers.map((n) => n.g)).size < 25, 'a feather shape a length and width, stored once');
+  assert.ok(entry(PHOENIX_FIGURE).files.some((f) => f.name === 'figure.glb'));
+  const R = new PhoenixRenderer(new THREE.Group(), null);
+  assert.equal(R.filesReady({ phoenixes: [{}] }), true);
+  const b = R.build();
+  assert.ok(b.g.isObject3D && b.ash.isMesh && b.wings.length === 2 && b.tips.length > 4);
+  let n = 0;
+  b.g.traverse((o) => o.isMesh && o.geometry.getAttribute('aSeed') && n++);
+  assert.equal(n, 70);
+});

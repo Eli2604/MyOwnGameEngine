@@ -10445,14 +10445,18 @@ The user's rule for every conversion: no geometry stored once per variant or pos
   buzzard and eagle's stand-ins) and bakedObjects.js `creature` deleted: those objects are files now. Checked as the
   others: every bird in each coat, male and female, at three sizes in eleven acts, every vertex within 6e-8 m.
   Sizes: the thirteen folders 1 338 KB → 1 914 KB (thirteen figures, 22 to 65 KB, added; no copy to delete).
+- **The phoenix** (render/phoenix.js `build`, `PHOENIX_FIGURE`): creatures/fantasy/phoenix/figure.glb (67.8 KB, 27
+  geometries): its body, beak, eyes and legs, its 70 feathers of fire (a feather's shape once a length and width,
+  each feather its place, turn and seed: the flicker's phase, made by a seeded generator in place of Math.random, the
+  file the same each time it is made), the heap of ash a variant. Its light, glow and flames the renderer's.
+  codeObjects.js `phoenix` deleted (its object a file). The same as the old build within 5e-10 m in four acts.
 - **The parts' sim materials**: a creature's eyes glass (not skin), teeth bone; fur and hide skin (the sim has no fur);
   a bird's feathered parts cotton (they burn as down does), its bare legs skin, its beak, eyes and toes bone.
 
 **Left** (the creatures still built in code, each needing its own file form): the apes and
 monkeys (sculpted at the quality tier's grid in a worker: files a tier and a level each, MBs); the giant spider (its
-parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame) and the
-phoenix (models/phoenixPerch.js). Their library objects are still made from their code (bakedObjects.js
-`giantSpider`, `primate`; codeObjects.js `dragon`, `phoenix`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (bakedObjects.js
+`giantSpider`, `primate`; codeObjects.js `dragon`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 
 **Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no
