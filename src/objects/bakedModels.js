@@ -384,10 +384,6 @@ async function spikeStrip() {
   return bake({ root, parts: [['Strip', g]], material: { Strip: 'steel' } }, { hp: 60, zones: 1 });
 }
 
-async function teaCup() {
-  return rendered('teaCup', {}, 'tea.js', 'TeaRenderer', { world: { size: [2, 2, 2], h: 0.01 }, name: 'Cup', material: { Cup: 'ceramic' }, prims: false, hp: 5, zones: 1, effect: 'break' });
-}
-
 async function laundry() {
   const { w, origin } = await placed('clothesline', {});
   const { buildLaundry } = await import('../render/laundry.js');
@@ -703,7 +699,6 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-alarm-bell', name: 'Alarm (bell)', tags: ['alarm', 'bell', 'prop', 'security'], category: P, kind: 'thing', kg: 15, notes: 'An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).', build: () => rendered('alarm', { sound: 'bell', mount: 'wall' }, 'lamps.js', 'LampRenderer', { name: 'Bell', keep: (p) => !p.hidden, material: { Bell: 'steel' }, hp: 40, zones: 1 }) },
   { id: 'example-burner', name: 'Gas burner', tags: ['burner', 'gas', 'fire', 'prop'], category: P, kind: 'thing', kg: 6, notes: 'The gas burner of models/burner.js baked as an object.', build: M('burner', {}, { partOf: () => 'Burner', hp: 30, zones: 1 }) },
   { id: 'example-candle', name: 'Candle', tags: ['candle', 'wax', 'fire', 'prop'], category: P, kind: 'thing', kg: 0.1, notes: 'A candle (models/candle.js) as the world draws it (render/torches.js buildCandle): its wax and wick; its flame is the fire’s.', build: candle },
-  { id: 'example-tea-cup', name: 'Tea cup', tags: ['tea', 'cup', 'saucer', 'prop'], category: P, kind: 'thing', kg: 0.25, notes: 'A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).', build: teaCup },
   { id: 'example-metal-bar', name: 'Metal bar on bricks', tags: ['metal', 'bar', 'heat', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'The heated steel bar on its bricks (models/metalBar.js) baked as an object.', build: M('metalBar', {}, { hp: 60, zones: 2 }) },
   { id: 'example-gas-cylinder', name: 'Gas cylinder', tags: ['gas', 'cylinder', 'propane', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A propane cylinder (models/gasCylinder.js) baked as an object: its steel shell, collar and valve.', build: M('gasCylinder', {}, { skip: (p) => !p.material || p.material === 'propane' || p.material === 'butane', partOf: (p, i) => (i === 0 ? 'Shell' : 'Fittings'), hp: 80, zones: 1 }) },
   { id: 'example-spike-strip', name: 'Spike strip', tags: ['spikes', 'stinger', 'road', 'police', 'prop'], category: P, kind: 'thing', kg: 8, notes: 'A spike strip across a road (models/spikeStrip.js) as the world draws it (render/tyres.js): its hinged strip and its rows of hollow spikes.', build: spikeStrip },

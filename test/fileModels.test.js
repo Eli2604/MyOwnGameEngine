@@ -84,3 +84,18 @@ test('the wind turbine drawn from its file: the tower on the ground, the nacelle
   D2.group.updateMatrixWorld(true);
   assert.ok(Math.abs(new THREE.Vector3().setFromMatrixPosition(D2.nacelle.matrixWorld).y - 24) < 0.05, 'another hub height: scaled to it');
 });
+
+test('the tea cup drawn from its file: its porcelain on its saucer, its tea a flat surface the level moves', async () => {
+  const THREE = await import('three');
+  const { TeaRenderer } = await import('../src/render/tea.js');
+  const T = new TeaRenderer(new THREE.Scene());
+  T.setWorld({ cups: [{ p: [1, 0, 1], color: '#f1ece2', tea: '#7a3d12', m: 0.2 }] });
+  const it = T.items[0];
+  for (let k = 0; k < 50 && !it.g.visible; k++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(it.g.visible, 'drawn once its file is in');
+  const [cup, surf] = it.g.children;
+  assert.ok(cup.geometry.index.count / 3 > 1000, 'the lathe, handle and saucer');
+  surf.geometry.computeBoundingBox();
+  assert.ok(Math.abs(surf.geometry.boundingBox.max.y) < 1e-6 && Math.abs(surf.geometry.boundingBox.min.y) < 1e-6, 'flat at its own level');
+  assert.equal(T.items.length, 1);
+});
