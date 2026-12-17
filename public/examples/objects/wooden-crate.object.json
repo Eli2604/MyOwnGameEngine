@@ -21,6 +21,18 @@
      "type": "model/gltf-binary",
      "size": 7036,
      "url": "library/objects/example-crate/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 4092,
+     "url": "library/objects/example-crate/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 2192,
+     "url": "library/objects/example-crate/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -120,8 +132,43 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T07:09:52.975Z",
    "hitZones": [],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 76,
+      "vertices": 40,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 22,
+      "vertices": 13,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-0",

@@ -6,6 +6,10 @@ import { PartsRig } from '../src/rig/partsRig.js';
 import { TransportClock } from '../src/rig/clipTransport.js';
 import { startRun, stepRun } from '../src/sim/boarding.js';
 import { setCueSink } from '../src/audio/cues.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does)
+await loadObjectFiles(worldObjectFiles());
 
 const memStore = () => {
   const m = new Map();

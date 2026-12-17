@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Main battle tank",
- "description": "The tank in code (models/tank.js) baked as an object: armoured hull and tracks, its turret and gun on pivots, and hit zones for the hull, tracks, turret and gun.",
+ "description": "The main battle tank the world drives, its file its source (FEAT-200): drawn by rig/tankMesh.js and moved by its rig file (public/examples/rigs/tank.rig.json; its hatches parts.rig.json, its crew vehicle.rig.json tankEnter). Hull, turret and gun on their pivots, seven road wheels, a sprocket and an idler a side on theirs, the track; hit zones for the hull, tracks, turret and gun; its levels of detail.",
  "objects": [
   {
    "id": "example-tank",
@@ -20,8 +20,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 35204,
+     "size": 400160,
      "url": "library/objects/example-tank/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 232240,
+     "url": "library/objects/example-tank/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 65868,
+     "url": "library/objects/example-tank/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -48,8 +60,1189 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#5b6142",
+      "draw": {
+       "color": "#5b6142",
+       "rough": 0.75,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
      "phys": {
-      "role": "armour",
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Armour 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Armour 3",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Turret",
+     "color": "#5b6142",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#5b6142",
+      "draw": {
+       "color": "#5b6142",
+       "rough": 0.75,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Turret 2",
+     "color": "#223040",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "glass",
+      "kind": "glass",
+      "color": "#223040",
+      "draw": {
+       "color": "#223040",
+       "rough": 0.1,
+       "opacity": 1,
+       "transparent": false
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Turret 3",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Turret 4",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Gun",
+     "color": "#5b6142",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#5b6142",
+      "draw": {
+       "color": "#5b6142",
+       "rough": 0.75,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Gun 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L1",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L1 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L2",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L2 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L3",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L3 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L4",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L4 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L5",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L5 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L6",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L6 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L7",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel L7 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Sprocket L",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Idler L",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Running gear",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R1",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R1 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R2",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R2 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R3",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R3 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R4",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R4 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R5",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R5 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R6",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R6 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R7",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Road wheel R7 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Sprocket R",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "iron",
+      "kind": "iron",
+      "color": "#3a3c36",
+      "draw": {
+       "color": "#3a3c36",
+       "rough": 0.6,
+       "dirt": 0.4,
+       "wear": 0.3
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Idler R",
+     "color": "#2b2c27",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c27",
+      "draw": {
+       "color": "#2b2c27",
+       "rough": 0.85,
+       "dirt": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
       "body": "rigid",
       "wind": "none",
       "stiffness": 1,
@@ -61,7 +1254,7 @@
     },
     {
      "name": "object / Tracks",
-     "color": "#242522",
+     "color": "#ffffff",
      "material": "rubber",
      "tags": [
       "physics:rigid"
@@ -76,122 +1269,260 @@
       "friction": 0.6,
       "damping": 0
      }
-    },
-    {
-     "name": "object / Turret",
-     "color": "#666d4b",
-     "material": "steel",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "armour",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Gun",
-     "color": "#3e4237",
-     "material": "steel",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
     }
    ],
    "kg": 62000,
    "shape": {
     "min": [
-     -4.962500095367432,
+     -5.210000038146973,
      0,
-     -1.9200000762939453
+     -1.9199999570846558
     ],
     "max": [
-     4.962500095367432,
-     2.6500000953674316,
-     1.9200000762939453
+     5.210000038146973,
+     3.001859188079834,
+     1.9199999570846558
     ],
     "size": [
-     9.925000190734863,
-     2.6500000801682475,
-     3.840000033378601
+     10.419999837875366,
+     3.0018591545522213,
+     3.8399999141693115
     ],
     "cell": 0.25,
     "origin": [
-     -5,
-     -0.04999995231628418,
+     -5.25,
+     -0.12407040596008301,
      -2
     ],
     "n": [
-     40,
-     11,
+     42,
+     13,
      16
     ],
-    "cells": "HgIKAB4CCgAeAgoAHgKiAgAeAgoAHgEKAB4BCgAeAQoAHgEKAB4BCgAeAaoBAB4CCgAeAQoAHAEBAgEBCgABARwCAQEKAB4BCgAeAQoAHgHSAQAeAQoAHgEKAB4BCgAeAQoAHgEKAB4BQgABAycAAQNnAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADANkAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADANkAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADAMgAAMDQQAeAQoAHgEKAB4BCgAeAQoAHgEKAB4BEgAMAxAAAgQKAAoDAQQBAxQECAAMAwEEDwACBA4ABANAAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDEAACBAoACgMBBAEDFAQIAAwDAQQPAAIEDgAEA0AAHgEKAB4BCgAeAQoAHgEKAB4BCgAeARIADAMcAAwDHAAMAyAAAwNBAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADANkAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgESAAwDHAAMAxwADANkAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgGqAQAeAgoAHgEKABwBAQIBAQoAAQEcAgEBCgAeAQoAHgEKAB4BqgEAHgIKAB4BCgAeAQoAHgEKAB4BCgAeAQoAHgGqAQAeAgoAHgIKAB4CCgAeAqICAA==",
-    "count": 3234,
+    "cells": "AwAZKw8AAysWAAQrDAACKxsAAisLAAErHQEBKwsAASsdAQ0AHQEMAB8BigIAAwoBKwMMAw4BKwMQASsCEgErAxQBKwMWDwACGAQKAwwEDgMQBBIDFAQWARkBKwwAAxgECgMMBA4DEAQSAxQEFgIZASsLAAMYAwoBAAMMAw4BAAMQAQADEgMUAQADFgIZASsLAAUYBCsBGgUrAhoEKwIaBCsDGQ0AAxgOKxgAHwEQAA8EGwAPBBsADwQbAA8EbQADCgErAwwDDgErAxABKwISASsDFAErAxYPAAIYBAoDDAQOAxAEEgMUBBYBGQErDAADGAQKAwwEDgMQBBIDFAQWAhkBKwsAAxgDCgEAAwwDDgEAAxABAAMSAxQBAAMWAhkBKwsABRgDKwIaBSsCGgQrAhoEKwMZDQADGA4rGAAfARAAEAQXAAMHAQQBBw4EFwADBwEEDQcCBBoAEARsABkrDwADKxYABCsMAB4BASsLAB8BCwAgAQoAIAEKAB8BCwAcARAAAwcBBAEHDwQWAAMHAQQOBwIEGQARBLwBAB4BDAAfAQsAIAEKACABCgAfAQsAHAEQAAMHAQQBBxAEFQADBwEEDwcCBBgAEgQeAAIEAQUnAAIEAQVwAB4BDAAfAQsAIAEKACABCgAfAQsAHAEQAAMHAQQBBxEEFAADBwEEEAcCBBcAEwQdAAMEJwADBHAAHgEMAB8BCwAgAQoAIAEKAB8BCwAcARAAAwcBBAEHCwQFCAEEFAADBwEEDAcFCAEEFwATBB4AAQQpAAEEcQAeAQwAHwELACABCgAgAQoAHwELABwBEAADBwEEAQcLBAEIAQADCAEEEggCAAMHAQQMBwEIAQADCAEEEggFABMEugEAHgEMAB8BCwAgAQoAIAEKAB8BCwAcARAAAwcBBAEHCwQBCAEAAwgBBBIIAgADBwEEDAcBCAEAAwgBBBIIBQATBLoBAB4BDAAfAQsAIAEKACABCgAfAQsAHAEQAAMHAQQBBwsEBQgBBBQAAwcBBAwHBQgBBBcAEwS6AQAeAQwAHwELACABCgAgAQoAHwELABwBEAADBwEEAQcRBBQAAwcBBBAHAgQXABMEIwADBJQBAB4BDAAfAQsAIAEKACABCgAfAQsAHAEQAAMHAQQBBxAEFQADBwEEDwcCBBgAEgQkAAMEQwAZKw8AAysWAAQrDAAeAQErCwAfAQsAIAEKACABCgAfAQsAHAEQAAMHAQQBBw8EFgADBwEEDgcCBBkAEQRrAAMbASsDHQMfASsDIQErAiMBKwMlASsDJw8AAikEGwMdBB8DIQQjAyUEJwEqASsMAAMpBBsDHQQfAyEEIwMlBCcCKgErCwADKQMbAQACHQEaAx8BAAEhAhoBAAMjAhoBJQEAAycCKgErCwAFKQQrARoFKwIaBCsCGgQrAyoNAAMpDisYAB8BEAAQBBcAAwcBBAEHDgQXAAMHAQQNBwIEGgAQBGwAAxsBKwMdAx8BKwMhASsCIwErAyUBKwMnDwACKQQbAx0EHwMhBCMDJQQnASoBKwwAAykEGwMdBB8DIQQjAyUEJwIqASsLAAMpAxsBAAIdARoDHwEAASECGgEAAyMCGgElAQADJwIqASsLAAUpAysCGgUrAhoEKwIaBCsDKg0AAykOKxgAHwEQAA8EGwAPBBsADwQbAA8EbQAZKw8AAysWAAQrDAACKxsAAisLAAErHQEBKwsAASsdAQ0AHQEMAB8BhwIA",
+    "count": 3940,
     "hull": [
      [
-      0,
+      0.00122,
       -1,
       0,
-      0
+      -0.00507
      ],
      [
-      -1,
+      -0.38504,
+      -0.9229,
       0,
-      0,
-      4.9625
-     ],
-     [
-      0.59681,
-      -0.80238,
-      0,
-      1.3652
-     ],
-     [
-      0,
-      0.58549,
-      0.81068,
-      2.18951
-     ],
-     [
-      0.7112,
-      -0.56873,
-      0.41321,
-      2.4099
+      1.59967
      ],
      [
       1,
       0,
       0,
-      4.9625
+      5.21
      ],
      [
-      0.66073,
-      -0.23195,
-      0.71388,
-      2.86423
+      0.22003,
+      0.73052,
+      -0.64647,
+      2.81815
+     ],
+     [
+      0.0002,
+      -0.16047,
+      -0.98704,
+      1.76846
+     ],
+     [
+      -0.29154,
+      0.5871,
+      -0.75519,
+      3.79947
+     ],
+     [
+      -0.29851,
+      0.7974,
+      -0.52445,
+      3.99408
+     ],
+     [
+      0.1344,
+      -0.26244,
+      -0.95554,
+      1.90771
+     ],
+     [
+      0.45581,
+      -0.89008,
+      0,
+      0.66101
+     ],
+     [
+      -0.78087,
+      0.62469,
+      0,
+      5.00028
+     ],
+     [
+      -0.30169,
+      -0.17445,
+      -0.93731,
+      3.11984
+     ],
+     [
+      -0.858,
+      -0.49613,
+      -0.13304,
+      4.33296
+     ],
+     [
+      -0.59119,
+      -0.80654,
+      0,
+      2.63769
+     ],
+     [
+      -0.61466,
+      -0.78858,
+      -0.01809,
+      2.78973
+     ],
+     [
+      -0.1543,
+      -0.19796,
+      -0.96799,
+      2.42731
+     ],
+     [
+      -0.0778,
+      -0.18647,
+      -0.97937,
+      2.07875
+     ],
+     [
+      -0.05107,
+      0.31412,
+      -0.94801,
+      2.49802
+     ],
+     [
+      -0.04446,
+      0.29733,
+      -0.95374,
+      2.44915
+     ],
+     [
+      -0.04442,
+      0.44616,
+      -0.89385,
+      2.72318
+     ],
+     [
+      -0.04502,
+      0.44641,
+      -0.8937,
+      2.72501
+     ],
+     [
+      -0.03631,
+      0.7076,
+      -0.70568,
+      3.05726
+     ],
+     [
+      -0.27634,
+      0.96104,
+      -0.00634,
+      3.53014
+     ],
+     [
+      0.4791,
+      -0.87776,
+      0,
+      0.71263
+     ],
+     [
+      -0.99853,
+      -0.05427,
+      0,
+      5.12462
+     ],
+     [
+      -1,
+      0,
+      0,
+      5.21
+     ],
+     [
+      -0.27592,
+      0.96118,
+      0.00289,
+      3.52357
+     ],
+     [
+      -0.27848,
+      0.96044,
+      0,
+      3.52919
+     ],
+     [
+      -0.38804,
+      -0.12159,
+      -0.91359,
+      3.54686
+     ],
+     [
+      -0.0995,
+      0,
+      -0.99504,
+      2.36918
+     ],
+     [
+      0.35693,
+      0.51898,
+      0.7767,
+      3.07197
+     ],
+     [
+      0.49104,
+      0.16995,
+      0.8544,
+      3.01631
      ],
      [
       0,
-      0.34482,
-      -0.93867,
-      2.05051
+      0.94749,
+      0.31978,
+      2.98992
+     ],
+     [
+      -0.0161,
+      0.9466,
+      0.32199,
+      3.00363
+     ],
+     [
+      -0.00663,
+      0.15493,
+      -0.9879,
+      2.11847
+     ],
+     [
+      -0.00642,
+      0,
+      -0.99998,
+      1.91681
+     ],
+     [
+      -0.04007,
+      0.27932,
+      -0.95936,
+      2.40989
+     ],
+     [
+      0.19612,
+      0,
+      -0.98058,
+      2.2926
      ],
      [
       0,
@@ -201,135 +1532,279 @@
      ],
      [
       0,
-      -0.38462,
-      -0.92308,
-      1.74923
+      0.16226,
+      -0.98675,
+      2.13013
      ],
      [
-      -0.39792,
-      0.91742,
-      0,
-      3.29957
-     ],
-     [
-      0,
-      0.34482,
-      0.93867,
-      2.05051
-     ],
-     [
-      0.00366,
-      0.3413,
-      0.93995,
-      2.05579
-     ],
-     [
-      0.55827,
-      0,
-      0.82966,
-      2.84925
-     ],
-     [
-      -0.99931,
-      0.03701,
-      0,
-      4.98797
-     ],
-     [
-      0.66073,
-      -0.23195,
-      -0.71388,
-      2.86423
-     ],
-     [
-      0.55827,
-      0,
-      -0.82966,
-      2.84925
-     ],
-     [
-      0.02468,
-      0.07596,
-      -0.99681,
-      2.00466
-     ],
-     [
-      0.00366,
-      0.3413,
-      -0.93995,
-      2.05579
-     ],
-     [
-      0.04885,
-      0,
-      -0.99881,
-      2.00448
+      0.11705,
+      0.45008,
+      -0.88529,
+      2.59782
      ],
      [
       0,
-      0.58549,
-      -0.81068,
-      2.18951
+      -0.15897,
+      -0.98728,
+      1.76971
+     ],
+     [
+      -0.00703,
+      -0.11864,
+      -0.99291,
+      1.809
+     ],
+     [
+      0.43586,
+      -0.12069,
+      -0.89189,
+      2.52779
+     ],
+     [
+      0.09918,
+      0.99507,
+      0,
+      2.79466
      ],
      [
       0,
-      0.90817,
-      -0.41861,
-      2.55734
-     ],
-     [
-      -0.00366,
-      0.3413,
-      -0.93995,
-      2.06558
-     ],
-     [
-      -0.28754,
-      0.95777,
+      1,
       0,
-      3.07863
+      3.00186
      ],
      [
-      0.41391,
-      0.32409,
-      0.85067,
-      2.81164
+      -0.0566,
+      0.98564,
+      0.15908,
+      3.00418
      ],
      [
-      0.43986,
-      0.27752,
-      0.85411,
-      2.84119
+      -0.29851,
+      0.7974,
+      0.52445,
+      3.99408
      ],
      [
-      0.14155,
-      0.79659,
-      0.58771,
-      2.44903
+      -0.29154,
+      0.5871,
+      0.75519,
+      3.79947
      ],
      [
-      0.13742,
-      0.80134,
-      0.58221,
-      2.44017
+      0.61159,
+      -0.65784,
+      0.43955,
+      1.86272
      ],
      [
-      0.13766,
-      0.80017,
-      0.58376,
-      2.43891
+      0.55679,
+      -0.80394,
+      0.20896,
+      1.26944
+     ],
+     [
+      0.54268,
+      -0.8238,
+      0.16386,
+      1.15352
+     ],
+     [
+      0.54611,
+      -0.12882,
+      0.82775,
+      2.66036
+     ],
+     [
+      0.52729,
+      0,
+      0.84969,
+      2.84064
+     ],
+     [
+      0.55665,
+      -0.16207,
+      0.81478,
+      2.64264
+     ],
+     [
+      0.60189,
+      -0.35955,
+      0.71306,
+      2.45336
+     ],
+     [
+      0.61423,
+      -0.43841,
+      0.65614,
+      2.34625
+     ],
+     [
+      -0.98335,
+      -0.13815,
+      -0.11808,
+      5.14505
+     ],
+     [
+      -0.98297,
+      -0.13838,
+      -0.12096,
+      5.14809
+     ],
+     [
+      -0.9833,
+      -0.13843,
+      -0.11818,
+      5.14477
+     ],
+     [
+      0.10507,
+      0.99444,
+      -0.00706,
+      2.78676
+     ],
+     [
+      0.10569,
+      0.9944,
+      0,
+      2.78991
+     ],
+     [
+      0.21927,
+      0.73372,
+      0.6431,
+      2.82099
+     ],
+     [
+      0.22003,
+      0.73052,
+      0.64647,
+      2.81815
+     ],
+     [
+      0.1828,
+      -0.26394,
+      -0.94706,
+      1.9914
+     ],
+     [
+      0.34747,
+      -0.20756,
+      -0.91443,
+      2.31755
+     ],
+     [
+      0.60189,
+      -0.35955,
+      -0.71306,
+      2.45336
+     ],
+     [
+      0.35693,
+      0.51898,
+      -0.7767,
+      3.07197
+     ],
+     [
+      0.55665,
+      -0.16207,
+      -0.81478,
+      2.64264
+     ],
+     [
+      0.54611,
+      -0.12882,
+      -0.82775,
+      2.66036
+     ],
+     [
+      0.52729,
+      0,
+      -0.84969,
+      2.84064
+     ],
+     [
+      0.49104,
+      0.16995,
+      -0.8544,
+      3.01631
+     ],
+     [
+      0.01594,
+      0.99602,
+      0.0877,
+      2.9125
+     ],
+     [
+      -0.03792,
+      0.98921,
+      0.14154,
+      2.98202
      ],
      [
       0,
-      -0.38462,
-      0.92308,
-      1.74923
+      0.99423,
+      0.10729,
+      2.93196
      ],
      [
-      0.04885,
+      -0.11569,
+      0.98652,
+      0.11569,
+      3.16139
+     ],
+     [
+      -0.20236,
+      0.97781,
+      0.05422,
+      3.36947
+     ],
+     [
+      0.19612,
       0,
-      0.99881,
-      2.00448
+      0.98058,
+      2.2926
+     ],
+     [
+      0.11705,
+      0.45008,
+      0.88529,
+      2.59782
+     ],
+     [
+      -0.00703,
+      -0.11864,
+      0.99291,
+      1.809
+     ],
+     [
+      -0.0778,
+      -0.18647,
+      0.97937,
+      2.07875
+     ],
+     [
+      0.1344,
+      -0.26244,
+      0.95554,
+      1.90771
+     ],
+     [
+      0.1828,
+      -0.26394,
+      0.94706,
+      1.9914
+     ],
+     [
+      0.34747,
+      -0.20756,
+      0.91443,
+      2.31755
+     ],
+     [
+      0.43586,
+      -0.12069,
+      0.89189,
+      2.52779
      ],
      [
       0,
@@ -338,266 +1813,266 @@
       1.92
      ],
      [
-      0.7112,
-      -0.56873,
-      -0.41321,
-      2.4099
-     ],
-     [
-      -0.04885,
       0,
-      -0.99881,
-      2.13516
+      -0.15897,
+      0.98728,
+      1.76971
      ],
      [
-      0.03467,
-      -0.02519,
-      -0.99908,
-      1.97257
+      0.0002,
+      -0.16047,
+      0.98704,
+      1.76846
      ],
      [
-      0.02468,
-      -0.07596,
-      -0.99681,
-      1.94541
+      0.19745,
+      0.8151,
+      0.54463,
+      2.88029
      ],
      [
-      0.03467,
-      0.02519,
-      -0.99908,
-      1.99222
+      0.13413,
+      0.97192,
+      0.19333,
+      2.88744
      ],
      [
-      0.13766,
-      0.80017,
-      -0.58376,
-      2.43891
+      0.15516,
+      0.91521,
+      0.37192,
+      2.87728
      ],
      [
-      0.13742,
-      0.80134,
-      -0.58221,
-      2.44017
+      -0.03447,
+      0.70728,
+      -0.7061,
+      3.05265
      ],
      [
-      0.07936,
-      0.95757,
-      -0.27707,
-      2.51527
+      -0.03438,
+      0.72528,
+      -0.6876,
+      3.06761
      ],
      [
-      -0.17679,
-      0.97583,
-      -0.12844,
-      2.93258
+      -0.02279,
+      0.88981,
+      -0.45576,
+      3.08948
+     ],
+     [
+      0.06251,
+      0.93695,
+      -0.34382,
+      2.95606
+     ],
+     [
+      0.21927,
+      0.73372,
+      -0.6431,
+      2.82099
+     ],
+     [
+      -0.04446,
+      0.29733,
+      0.95374,
+      2.44915
+     ],
+     [
+      -0.05107,
+      0.31412,
+      0.94801,
+      2.49802
+     ],
+     [
+      -0.04502,
+      0.44641,
+      0.8937,
+      2.72501
+     ],
+     [
+      -0.04442,
+      0.44616,
+      0.89385,
+      2.72318
+     ],
+     [
+      -0.03447,
+      0.70728,
+      0.7061,
+      3.05265
+     ],
+     [
+      -0.03438,
+      0.72528,
+      0.6876,
+      3.06761
+     ],
+     [
+      -0.03631,
+      0.7076,
+      0.70568,
+      3.05726
+     ],
+     [
+      0.61423,
+      -0.43841,
+      -0.65614,
+      2.34625
+     ],
+     [
+      -0.24187,
+      0.96814,
+      -0.06481,
+      3.50949
      ],
      [
       0,
-      1,
+      0.16226,
+      0.98675,
+      2.13013
+     ],
+     [
+      -0.00642,
       0,
-      2.65
+      0.99998,
+      1.91681
      ],
      [
-      -0.086,
-      0.96049,
-      -0.26468,
-      2.77282
+      -0.9833,
+      -0.13843,
+      0.11818,
+      5.14477
      ],
      [
-      0.07936,
-      0.95757,
-      0.27707,
-      2.51527
+      -0.1543,
+      -0.19796,
+      0.96799,
+      2.42731
      ],
      [
+      -0.30169,
+      -0.17445,
+      0.93731,
+      3.11984
+     ],
+     [
+      -0.858,
+      -0.49613,
+      0.13304,
+      4.33296
+     ],
+     [
+      -0.61466,
+      -0.78858,
+      0.01809,
+      2.78973
+     ],
+     [
+      -0.98335,
+      -0.13815,
+      0.11808,
+      5.14505
+     ],
+     [
+      -0.98297,
+      -0.13838,
+      0.12096,
+      5.14809
+     ],
+     [
+      -0.38804,
+      -0.12159,
+      0.91359,
+      3.54686
+     ],
+     [
+      -0.0995,
       0,
-      0.90817,
-      0.41861,
-      2.55734
+      0.99504,
+      2.36918
      ],
      [
-      0.03467,
-      0.02519,
-      0.99908,
-      1.99222
+      0.19745,
+      0.8151,
+      -0.54463,
+      2.88029
      ],
      [
-      0.02468,
-      0.07596,
-      0.99681,
-      2.00466
+      0.12856,
+      0.95478,
+      -0.26807,
+      2.82313
      ],
      [
-      0.02468,
-      -0.07596,
-      0.99681,
-      1.94541
+      0.12295,
+      0.97334,
+      -0.19361,
+      2.8324
      ],
      [
-      -0.03467,
-      -0.02519,
-      -0.99908,
-      2.06531
+      0.61159,
+      -0.65784,
+      -0.43955,
+      1.86272
      ],
      [
-      -0.02468,
-      -0.07596,
-      -0.99681,
-      2.01143
+      0.54268,
+      -0.8238,
+      -0.16386,
+      1.15352
      ],
      [
-      0.43986,
-      0.27752,
-      -0.85411,
-      2.84119
+      0.55679,
+      -0.80394,
+      -0.20896,
+      1.26944
      ],
      [
-      0.41392,
-      0.32409,
-      -0.85067,
-      2.81164
+      -0.17816,
+      0.96774,
+      -0.17816,
+      3.44458
      ],
      [
-      0.14155,
-      0.79659,
-      -0.58771,
-      2.44903
+      -0.09025,
+      0.93724,
+      -0.33681,
+      3.28121
      ],
      [
-      0.14123,
-      0.98998,
-      0,
-      2.84944
+      -0.00663,
+      0.15493,
+      0.9879,
+      2.11847
      ],
      [
-      0.14123,
-      0.80091,
-      0.58189,
-      2.45618
-     ],
-     [
-      0.07198,
-      0.99741,
-      0,
-      2.5571
-     ],
-     [
-      -0.086,
-      0.96049,
-      0.26468,
-      2.77282
-     ],
-     [
-      -0.00366,
-      0.3413,
-      0.93995,
-      2.06558
-     ],
-     [
-      0.03467,
-      -0.02519,
-      0.99908,
-      1.97257
-     ],
-     [
-      -0.03467,
-      0.02519,
-      -0.99908,
-      2.08496
-     ],
-     [
-      -0.02468,
-      0.07596,
-      -0.99681,
-      2.07068
-     ],
-     [
-      0.14123,
-      0.80091,
-      -0.58189,
-      2.45618
-     ],
-     [
-      0.07243,
-      0.99598,
-      -0.05262,
-      2.55865
-     ],
-     [
-      0.07817,
-      0.96748,
-      -0.24058,
-      2.53024
-     ],
-     [
-      -0.17679,
-      0.97583,
-      0.12844,
-      2.93258
-     ],
-     [
-      -0.04885,
-      0,
-      0.99881,
-      2.13516
-     ],
-     [
-      0.07243,
-      0.99598,
-      0.05262,
-      2.55865
-     ],
-     [
-      0.07817,
-      0.96748,
-      0.24058,
-      2.53024
-     ],
-     [
-      -0.03467,
-      0.02519,
-      0.99908,
-      2.08496
-     ],
-     [
-      -0.02468,
-      0.07596,
-      0.99681,
-      2.07068
-     ],
-     [
-      -0.03467,
-      -0.02519,
-      0.99908,
-      2.06531
-     ],
-     [
-      -0.02468,
-      -0.07596,
-      0.99681,
-      2.01143
+      -0.04007,
+      0.27932,
+      0.95936,
+      2.40989
      ]
     ],
-    "tris": 660
+    "tris": 5272
    },
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "tank",
     "forward": "+z",
     "yaw": 0,
     "scale": 1,
-    "height": 2.7,
-    "length": 7.5,
-    "width": 3.8,
+    "height": 3,
+    "length": 10.42,
+    "width": 3.84,
     "body": [
-     -1.337,
-     0.93,
+     1.31,
+     1.539,
      0
     ],
     "pivots": [
@@ -607,8 +2082,8 @@
       "role": "other",
       "parent": "body",
       "at": [
-       -1.537,
-       1.65,
+       -0.35,
+       1.78,
        0
       ],
       "axis": [
@@ -628,8 +2103,8 @@
       "role": "gun",
       "parent": "turret",
       "at": [
-       -0.337,
-       2.08,
+       0.85,
+       2.18,
        0
       ],
       "axis": [
@@ -642,6 +2117,384 @@
       "parts": [
        "Gun"
       ]
+     },
+     {
+      "name": "RoadwheelL1",
+      "label": "Road wheel L1",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -2.75,
+       0.43,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel L1"
+      ]
+     },
+     {
+      "name": "RoadwheelL2",
+      "label": "Road wheel L2",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -1.858,
+       0.43,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel L2"
+      ]
+     },
+     {
+      "name": "RoadwheelL3",
+      "label": "Road wheel L3",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -0.967,
+       0.43,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel L3"
+      ]
+     },
+     {
+      "name": "RoadwheelL4",
+      "label": "Road wheel L4",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -0.075,
+       0.43,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel L4"
+      ]
+     },
+     {
+      "name": "RoadwheelL5",
+      "label": "Road wheel L5",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       0.817,
+       0.43,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel L5"
+      ]
+     },
+     {
+      "name": "RoadwheelL6",
+      "label": "Road wheel L6",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       1.708,
+       0.43,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel L6"
+      ]
+     },
+     {
+      "name": "RoadwheelL7",
+      "label": "Road wheel L7",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       2.6,
+       0.43,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel L7"
+      ]
+     },
+     {
+      "name": "SprocketL",
+      "label": "Sprocket L",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -3.35,
+       0.75,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Sprocket L"
+      ]
+     },
+     {
+      "name": "IdlerL",
+      "label": "Idler L",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       3.2,
+       0.72,
+       -1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Idler L"
+      ]
+     },
+     {
+      "name": "RoadwheelR1",
+      "label": "Road wheel R1",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -2.75,
+       0.43,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel R1"
+      ]
+     },
+     {
+      "name": "RoadwheelR2",
+      "label": "Road wheel R2",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -1.858,
+       0.43,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel R2"
+      ]
+     },
+     {
+      "name": "RoadwheelR3",
+      "label": "Road wheel R3",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -0.967,
+       0.43,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel R3"
+      ]
+     },
+     {
+      "name": "RoadwheelR4",
+      "label": "Road wheel R4",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -0.075,
+       0.43,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel R4"
+      ]
+     },
+     {
+      "name": "RoadwheelR5",
+      "label": "Road wheel R5",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       0.817,
+       0.43,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel R5"
+      ]
+     },
+     {
+      "name": "RoadwheelR6",
+      "label": "Road wheel R6",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       1.708,
+       0.43,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel R6"
+      ]
+     },
+     {
+      "name": "RoadwheelR7",
+      "label": "Road wheel R7",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       2.6,
+       0.43,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Road wheel R7"
+      ]
+     },
+     {
+      "name": "SprocketR",
+      "label": "Sprocket R",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       -3.35,
+       0.75,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Sprocket R"
+      ]
+     },
+     {
+      "name": "IdlerR",
+      "label": "Idler R",
+      "role": "wheel",
+      "parent": "body",
+      "at": [
+       3.2,
+       0.72,
+       1.475
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -4,
+      "max": 4,
+      "parts": [
+       "Idler R"
+      ]
      }
     ]
    },
@@ -652,7 +2505,7 @@
      {
       "name": "Armour",
       "phys": {
-       "role": "armour",
+       "role": "metal part",
        "body": "rigid",
        "wind": "none",
        "stiffness": 1,
@@ -663,13 +2516,26 @@
       }
      },
      {
-      "name": "Tracks",
+      "name": "Armour 2",
       "phys": {
-       "role": "wheel",
+       "role": "metal part",
        "body": "rigid",
        "wind": "none",
        "stiffness": 1,
-       "hit": "weak",
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Armour 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
        "bounce": 0.1,
        "friction": 0.6,
        "damping": 0
@@ -678,7 +2544,46 @@
      {
       "name": "Turret",
       "phys": {
-       "role": "armour",
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Turret 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Turret 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Turret 4",
+      "phys": {
+       "role": "metal part",
        "body": "rigid",
        "wind": "none",
        "stiffness": 1,
@@ -700,6 +2605,461 @@
        "friction": 0.6,
        "damping": 0
       }
+     },
+     {
+      "name": "Gun 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L1",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L1 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L2 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L3 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L4 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L5",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L5 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L6",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L6 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L7",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel L7 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Sprocket L",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Idler L",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Running gear",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R1",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R1 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R2 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R3 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R4 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R5",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R5 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R6",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R6 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R7",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Road wheel R7 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Sprocket R",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Idler R",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Tracks",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
      }
     ],
     "rig": {
@@ -708,12 +3068,12 @@
      "forward": "+z",
      "yaw": 0,
      "scale": 1,
-     "height": 2.7,
-     "length": 7.5,
-     "width": 3.8,
+     "height": 3,
+     "length": 10.42,
+     "width": 3.84,
      "body": [
-      -1.337,
-      0.93,
+      1.31,
+      1.539,
       0
      ],
      "pivots": [
@@ -723,8 +3083,8 @@
        "role": "other",
        "parent": "body",
        "at": [
-        -1.537,
-        1.65,
+        -0.35,
+        1.78,
         0
        ],
        "axis": [
@@ -744,8 +3104,8 @@
        "role": "gun",
        "parent": "turret",
        "at": [
-        -0.337,
-        2.08,
+        0.85,
+        2.18,
         0
        ],
        "axis": [
@@ -757,6 +3117,384 @@
        "max": 0.35,
        "parts": [
         "Gun"
+       ]
+      },
+      {
+       "name": "RoadwheelL1",
+       "label": "Road wheel L1",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -2.75,
+        0.43,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel L1"
+       ]
+      },
+      {
+       "name": "RoadwheelL2",
+       "label": "Road wheel L2",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -1.858,
+        0.43,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel L2"
+       ]
+      },
+      {
+       "name": "RoadwheelL3",
+       "label": "Road wheel L3",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -0.967,
+        0.43,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel L3"
+       ]
+      },
+      {
+       "name": "RoadwheelL4",
+       "label": "Road wheel L4",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -0.075,
+        0.43,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel L4"
+       ]
+      },
+      {
+       "name": "RoadwheelL5",
+       "label": "Road wheel L5",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        0.817,
+        0.43,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel L5"
+       ]
+      },
+      {
+       "name": "RoadwheelL6",
+       "label": "Road wheel L6",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        1.708,
+        0.43,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel L6"
+       ]
+      },
+      {
+       "name": "RoadwheelL7",
+       "label": "Road wheel L7",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        2.6,
+        0.43,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel L7"
+       ]
+      },
+      {
+       "name": "SprocketL",
+       "label": "Sprocket L",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -3.35,
+        0.75,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Sprocket L"
+       ]
+      },
+      {
+       "name": "IdlerL",
+       "label": "Idler L",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        3.2,
+        0.72,
+        -1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Idler L"
+       ]
+      },
+      {
+       "name": "RoadwheelR1",
+       "label": "Road wheel R1",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -2.75,
+        0.43,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel R1"
+       ]
+      },
+      {
+       "name": "RoadwheelR2",
+       "label": "Road wheel R2",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -1.858,
+        0.43,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel R2"
+       ]
+      },
+      {
+       "name": "RoadwheelR3",
+       "label": "Road wheel R3",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -0.967,
+        0.43,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel R3"
+       ]
+      },
+      {
+       "name": "RoadwheelR4",
+       "label": "Road wheel R4",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -0.075,
+        0.43,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel R4"
+       ]
+      },
+      {
+       "name": "RoadwheelR5",
+       "label": "Road wheel R5",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        0.817,
+        0.43,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel R5"
+       ]
+      },
+      {
+       "name": "RoadwheelR6",
+       "label": "Road wheel R6",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        1.708,
+        0.43,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel R6"
+       ]
+      },
+      {
+       "name": "RoadwheelR7",
+       "label": "Road wheel R7",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        2.6,
+        0.43,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Road wheel R7"
+       ]
+      },
+      {
+       "name": "SprocketR",
+       "label": "Sprocket R",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        -3.35,
+        0.75,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Sprocket R"
+       ]
+      },
+      {
+       "name": "IdlerR",
+       "label": "Idler R",
+       "role": "wheel",
+       "parent": "body",
+       "at": [
+        3.2,
+        0.72,
+        1.475
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -4,
+       "max": 4,
+       "parts": [
+        "Idler R"
        ]
       }
      ]
@@ -770,20 +3508,20 @@
    },
    "hitZones": [
     {
-     "id": "zone-hull",
-     "name": "Hull",
+     "id": "zone-armour",
+     "name": "Armour",
      "shape": "box",
      "center": [
-      -1.337,
-      0.93,
+      -0.025,
+      1.188,
       0
      ],
      "size": [
-      7.2,
-      1.5,
-      3.4
+      7.75,
+      1.275,
+      3.84
      ],
-     "multiplier": 0.6,
+     "multiplier": 1,
      "hp": 900,
      "effect": "none",
      "linkedPart": "Armour"
@@ -793,18 +3531,18 @@
      "name": "Tracks",
      "shape": "box",
      "center": [
-      -1.337,
-      0.39,
+      -0.097,
+      0.623,
       0
      ],
      "size": [
-      7.3,
-      0.8,
-      3.9
+      7.426,
+      1.169,
+      3.585
      ],
-     "multiplier": 1.4,
-     "hp": 180,
-     "effect": "slow",
+     "multiplier": 1.2,
+     "hp": 450,
+     "effect": "none",
      "linkedPart": "Tracks"
     },
     {
@@ -812,17 +3550,17 @@
      "name": "Turret",
      "shape": "box",
      "center": [
-      -1.537,
-      1.93,
+      -0.655,
+      2.4,
       0
      ],
      "size": [
-      2.7,
-      0.9,
-      2
+      5.09,
+      1.28,
+      3.482
      ],
-     "multiplier": 0.8,
-     "hp": 350,
+     "multiplier": 1.2,
+     "hp": 450,
      "effect": "none",
      "linkedPart": "Turret"
     },
@@ -831,31 +3569,67 @@
      "name": "Gun",
      "shape": "box",
      "center": [
-      1.663,
-      2.08,
+      3.635,
+      2.18,
       0
      ],
      "size": [
-      5.2,
-      0.3,
-      0.3
+      5.77,
+      0.55,
+      0.8
      ],
      "multiplier": 1.2,
-     "hp": 120,
+     "hp": 450,
      "effect": "none",
      "linkedPart": "Gun"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 2108,
+      "vertices": 1624,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 552,
+      "vertices": 766,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-armour",
      "name": "Armour",
      "regions": [
-      0
+      0,
+      1,
+      2
      ],
      "material": "steel",
      "phys": {
-      "role": "armour",
+      "role": "metal part",
       "body": "rigid",
       "wind": "none",
       "stiffness": 1,
@@ -864,40 +3638,20 @@
       "friction": 0.6,
       "damping": 0
      },
-     "tags": [
-      "vehicle body"
-     ]
-    },
-    {
-     "id": "piece-tracks",
-     "name": "Tracks",
-     "regions": [
-      1
-     ],
-     "material": "rubber",
-     "phys": {
-      "role": "wheel",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "weak",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     },
-     "tags": [
-      "gear"
-     ]
+     "tags": []
     },
     {
      "id": "piece-turret",
      "name": "Turret",
      "regions": [
-      2
+      3,
+      4,
+      5,
+      6
      ],
      "material": "steel",
      "phys": {
-      "role": "armour",
+      "role": "metal part",
       "body": "rigid",
       "wind": "none",
       "stiffness": 1,
@@ -912,7 +3666,8 @@
      "id": "piece-gun",
      "name": "Gun",
      "regions": [
-      3
+      7,
+      8
      ],
      "material": "steel",
      "phys": {
@@ -925,9 +3680,401 @@
       "friction": 0.6,
       "damping": 0
      },
-     "tags": [
-      "gear"
-     ]
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-l1",
+     "name": "Road wheel L1",
+     "regions": [
+      9,
+      10
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-l2",
+     "name": "Road wheel L2",
+     "regions": [
+      11,
+      12
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-l3",
+     "name": "Road wheel L3",
+     "regions": [
+      13,
+      14
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-l4",
+     "name": "Road wheel L4",
+     "regions": [
+      15,
+      16
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-l5",
+     "name": "Road wheel L5",
+     "regions": [
+      17,
+      18
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-l6",
+     "name": "Road wheel L6",
+     "regions": [
+      19,
+      20
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-l7",
+     "name": "Road wheel L7",
+     "regions": [
+      21,
+      22
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-sprocket-l",
+     "name": "Sprocket L",
+     "regions": [
+      23
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-idler-l",
+     "name": "Idler L",
+     "regions": [
+      24
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-running-gear",
+     "name": "Running gear",
+     "regions": [
+      25
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-r1",
+     "name": "Road wheel R1",
+     "regions": [
+      26,
+      27
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-r2",
+     "name": "Road wheel R2",
+     "regions": [
+      28,
+      29
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-r3",
+     "name": "Road wheel R3",
+     "regions": [
+      30,
+      31
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-r4",
+     "name": "Road wheel R4",
+     "regions": [
+      32,
+      33
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-r5",
+     "name": "Road wheel R5",
+     "regions": [
+      34,
+      35
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-r6",
+     "name": "Road wheel R6",
+     "regions": [
+      36,
+      37
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-road-wheel-r7",
+     "name": "Road wheel R7",
+     "regions": [
+      38,
+      39
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-sprocket-r",
+     "name": "Sprocket R",
+     "regions": [
+      40
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-idler-r",
+     "name": "Idler R",
+     "regions": [
+      41
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-tracks",
+     "name": "Tracks",
+     "regions": [
+      42
+     ],
+     "material": "rubber",
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
     }
    ]
   }

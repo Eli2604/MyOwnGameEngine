@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Catapult",
- "description": "The catapult in code (models/catapult.js) baked as an object: timber frame, wheels, throwing arm, bucket and rope; wheels and arm on pivots, with hit zones.",
+ "description": "The catapult, its file its source (FEAT-200): frame, its wheels and its throwing arm (bucket and rope) on their pivots, and hit zones.",
  "objects": [
   {
    "id": "example-catapult",
@@ -22,6 +22,18 @@
      "type": "model/gltf-binary",
      "size": 22196,
      "url": "library/objects/example-catapult/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 14504,
+     "url": "library/objects/example-catapult/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 6244,
+     "url": "library/objects/example-catapult/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -585,7 +597,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "catapult",
@@ -844,6 +856,40 @@
      "linkedPart": "Wheels"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 166,
+      "vertices": 114,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 50,
+      "vertices": 56,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-frame",

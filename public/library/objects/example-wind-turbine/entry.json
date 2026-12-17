@@ -851,5 +851,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.090Z"
+ "savedAt": "2026-12-17T07:09:54.090Z",
+ "notes": "The camp island’s wind turbine (models/windTurbine.js) as the world draws it (render/campPower.js TurbineDrawing): tower, nacelle on its yaw pivot, the rotor’s three blades on theirs."
 }

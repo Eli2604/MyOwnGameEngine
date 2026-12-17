@@ -345,18 +345,6 @@ async function rendered(type, params, file, cls, o = {}) {
   return bake(T, o);
 }
 
-async function looseProp(kind) {
-  const { w, origin } = await placed('looseProps', { kind, count: 1 });
-  const { LooseRenderer } = await import('../render/loose.js');
-  const r = new LooseRenderer(new THREE.Group());
-  const L = w.loose[0];
-  const g = r.build(L);
-  g.position.set(L.p[0] - origin[0], L.p[1] - origin[1], L.p[2] - origin[2]);
-  const root = new THREE.Group();
-  root.add(g);
-  return bake({ root, parts: [[kind === 'drum' ? 'Drum' : 'Crate', g]], material: { Drum: 'steel', Crate: 'wood' } }, { hp: 120, zones: 1 });
-}
-
 async function candle() {
   const { w, origin } = await placed('candle', {}, { size: [2, 2, 2], h: 0.05 });
   const { TorchRenderer } = await import('../render/torches.js');
@@ -382,10 +370,6 @@ async function spikeStrip() {
   const root = new THREE.Group();
   root.add(g);
   return bake({ root, parts: [['Strip', g]], material: { Strip: 'steel' } }, { hp: 60, zones: 1 });
-}
-
-async function teaCup() {
-  return rendered('teaCup', {}, 'tea.js', 'TeaRenderer', { world: { size: [2, 2, 2], h: 0.01 }, name: 'Cup', material: { Cup: 'ceramic' }, prims: false, hp: 5, zones: 1, effect: 'break' });
 }
 
 async function laundry() {
@@ -525,25 +509,6 @@ async function bike(kind) {
       ...(kind === 'bicycle' ? [{ name: 'cranks', label: 'Cranks', of: parts.find((p) => p[0] === 'Cranks')?.[1], axis: [0, 0, 1], parts: ['Cranks'] }] : []),
     ],
     hp: kind === 'bicycle' ? 60 : 200,
-  });
-}
-
-async function rocketTruck() {
-  const { buildRocketTruckMesh } = await import('../rig/rocketTruckMesh.js');
-  const T = buildRocketTruckMesh({});
-  const turntable = T.body.children.find((c) => c.isGroup);
-  const cradle = turntable.children.find((c) => c.isGroup);
-  const wheels = T.group.children.filter((c) => c.isGroup && c !== T.body);
-  const names = wheels.map((w, k) => `Wheel ${Math.floor(k / 2) + 1}${k % 2 ? 'R' : 'L'}`);
-  const parts = [['Launcher pod', cradle], ['Turntable', turntable], ...wheels.map((w, k) => [names[k], w]), ['Truck', T.group]];
-  return bake({ root: T.group, parts, material: { 'Launcher pod': 'steel', Turntable: 'steel', Truck: 'steel', ...Object.fromEntries(names.map((n) => [n, 'rubber'])) } }, {
-    like: 'truck',
-    pivots: [
-      { name: 'turntable', label: 'Turntable', of: turntable, axis: [0, 1, 0], min: -Math.PI, max: Math.PI, parts: ['Turntable', 'Launcher pod'] },
-      { name: 'elevation', label: 'Launcher elevation', of: cradle, axis: [0, 0, 1], min: 0, max: 1.1, parts: ['Launcher pod'] },
-      ...wheels.map((w, k) => ({ name: `wheel${k}`, label: names[k], role: 'wheel', of: w, axis: [0, 0, 1], min: -4, max: 4, parts: [names[k]] })),
-    ],
-    hp: 900,
   });
 }
 
@@ -699,11 +664,8 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-grass-tufts', name: 'Grass tufts', tags: ['grass', 'tuft', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.5, notes: 'The ground cover’s grasses (render/groundCoverMeshes.js GRASS_MESHES): a tussock, seed heads, sedge and fescue, each a piece.', build: () => groundCover('grass') },
   { id: 'example-flower-bed', name: 'Flower bed (sample)', tags: ['flowers', 'flowerbed', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.5, notes: 'The wild flowers the world draws in its beds and meadows (render/groundCoverMeshes.js FLOWER_MESHES): daisy, poppy, cornflower, buttercup, bluebell, clover and foxglove, each a piece.', build: () => groundCover('flowers') },
   // props
-  { id: 'example-alarm-siren', name: 'Alarm (siren)', tags: ['alarm', 'siren', 'prop', 'security'], category: P, kind: 'thing', kg: 15, notes: 'An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon.', build: () => rendered('alarm', { sound: 'siren' }, 'lamps.js', 'LampRenderer', { name: 'Siren', partOf: (p) => (p.material === 'plastic' ? 'Button' : 'Pole'), keep: (p) => !p.hidden, material: { Siren: 'steel' }, hp: 40, zones: 2 }) },
-  { id: 'example-alarm-bell', name: 'Alarm (bell)', tags: ['alarm', 'bell', 'prop', 'security'], category: P, kind: 'thing', kg: 15, notes: 'An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).', build: () => rendered('alarm', { sound: 'bell', mount: 'wall' }, 'lamps.js', 'LampRenderer', { name: 'Bell', keep: (p) => !p.hidden, material: { Bell: 'steel' }, hp: 40, zones: 1 }) },
   { id: 'example-burner', name: 'Gas burner', tags: ['burner', 'gas', 'fire', 'prop'], category: P, kind: 'thing', kg: 6, notes: 'The gas burner of models/burner.js baked as an object.', build: M('burner', {}, { partOf: () => 'Burner', hp: 30, zones: 1 }) },
   { id: 'example-candle', name: 'Candle', tags: ['candle', 'wax', 'fire', 'prop'], category: P, kind: 'thing', kg: 0.1, notes: 'A candle (models/candle.js) as the world draws it (render/torches.js buildCandle): its wax and wick; its flame is the fire’s.', build: candle },
-  { id: 'example-tea-cup', name: 'Tea cup', tags: ['tea', 'cup', 'saucer', 'prop'], category: P, kind: 'thing', kg: 0.25, notes: 'A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).', build: teaCup },
   { id: 'example-metal-bar', name: 'Metal bar on bricks', tags: ['metal', 'bar', 'heat', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'The heated steel bar on its bricks (models/metalBar.js) baked as an object.', build: M('metalBar', {}, { hp: 60, zones: 2 }) },
   { id: 'example-gas-cylinder', name: 'Gas cylinder', tags: ['gas', 'cylinder', 'propane', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A propane cylinder (models/gasCylinder.js) baked as an object: its steel shell, collar and valve.', build: M('gasCylinder', {}, { skip: (p) => !p.material || p.material === 'propane' || p.material === 'butane', partOf: (p, i) => (i === 0 ? 'Shell' : 'Fittings'), hp: 80, zones: 1 }) },
   { id: 'example-spike-strip', name: 'Spike strip', tags: ['spikes', 'stinger', 'road', 'police', 'prop'], category: P, kind: 'thing', kg: 8, notes: 'A spike strip across a road (models/spikeStrip.js) as the world draws it (render/tyres.js): its hinged strip and its rows of hollow spikes.', build: spikeStrip },
@@ -713,11 +675,7 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-range-target-wood', name: 'Range target (pine)', tags: ['target', 'range', 'shooting', 'wood', 'prop'], category: P, kind: 'thing', kg: 30, notes: 'A pine target board (models/rangeTarget.js, pine) baked as an object.', build: M('rangeTarget', { material: 'pine' }, { partOf: () => 'Board', hp: 200, zones: 1, effect: 'break' }) },
   { id: 'example-gun-rest', name: 'Gun rest', tags: ['gun', 'rest', 'range', 'shooting', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A shooting bench’s rest (models/gunRest.js) baked as an object.', build: M('gunRest', {}, { partOf: () => 'Rest', hp: 80, zones: 1 }) },
   { id: 'example-training-dummy', name: 'Training dummy', tags: ['dummy', 'training', 'target', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A straw training dummy (models/trainingDummy.js) baked as an object: post, sack body, head and arms.', build: M('trainingDummy', {}, { partOf: (p) => ({ wood: 'Post', fabric: 'Body', twigs: 'Arms' })[p.material] ?? 'Body', hp: 100, zones: 3 }) },
-  { id: 'example-flood-light-pole', name: 'Flood light (pole)', tags: ['flood', 'light', 'lamp', 'pole', 'prop'], category: P, kind: 'thing', kg: 60, notes: 'A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head.', build: () => rendered('floodLight', { mount: 'pole' }, 'lamps.js', 'LampRenderer', { name: 'Lamp', keep: (p) => !p.hidden, partOf: (p) => (p.material === 'concrete' ? 'Base' : 'Pole'), material: { Lamp: 'aluminium' }, hp: 60, zones: 2 }) },
-  { id: 'example-flood-light-wall', name: 'Flood light (wall bracket)', tags: ['flood', 'light', 'lamp', 'wall', 'prop'], category: P, kind: 'thing', kg: 8, notes: 'A flood light on a wall bracket (models/floodLight.js, wall) as the world draws it (render/lamps.js).', build: () => rendered('floodLight', { mount: 'wall', height: 3 }, 'lamps.js', 'LampRenderer', { name: 'Lamp', keep: (p) => !p.hidden, partOf: () => 'Bracket', material: { Lamp: 'aluminium' }, hp: 40, zones: 2 }) },
   { id: 'example-film-camera', name: 'Film camera', tags: ['camera', 'film', 'cinema', 'prop', 'rigged'], category: P, kind: 'thing', kg: 12, notes: 'The film camera of models/camera.js as the editor draws it (cinema/cameraGizmo.js: body, lens and its film magazine’s two reels), on a tripod; its head on a pan pivot.', build: filmCamera },
-  { id: 'example-cctv', name: 'Security camera', tags: ['cctv', 'camera', 'security', 'prop'], category: P, kind: 'thing', kg: 3, notes: 'A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).', build: () => rendered('cctv', {}, 'surveil.js', 'SurveilRenderer', { name: 'Camera', keep: (p) => !p.hidden, material: { Camera: 'plastic' }, hp: 20, zones: 1, effect: 'break' }) },
-  { id: 'example-cctv-dome', name: 'Security camera (dome)', tags: ['cctv', 'camera', 'dome', 'security', 'prop'], category: P, kind: 'thing', kg: 2, notes: 'A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js).', build: () => rendered('cctv', { kind: 'dome', mount: 'ceiling' }, 'surveil.js', 'SurveilRenderer', { name: 'Camera', keep: (p) => !p.hidden, material: { Camera: 'plastic' }, hp: 20, zones: 1, effect: 'break' }) },
   { id: 'example-side-table', name: 'Side table', tags: ['table', 'furniture', 'prop'], category: P, kind: 'thing', kg: 8, notes: 'The side table of models/sideTable.js baked as an object: top, legs and what lies on it.', build: M('sideTable', {}, { partOf: (p) => (p.material === 'paper' ? 'Book' : p.shape === 'cylinder' ? 'Legs' : 'Table'), hp: 40, zones: 2 }) },
   { id: 'example-clothesline', name: 'Clothesline', tags: ['clothesline', 'laundry', 'washing', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A washing line between its posts (models/clothesline.js) as the world draws it (render/laundry.js buildLaundry): posts, line, pegs and the wash.', build: laundry },
   { id: 'example-curtain', name: 'Curtains', tags: ['curtain', 'cloth', 'prop'], category: P, kind: 'thing', kg: 6, notes: 'A pair of curtains on their rail between posts (models/clothWorks.js curtain) baked as an object: posts, rail and the cloth as it hangs at rest.', build: M('curtain', {}, { partOf: (p) => (p.material === 'cotton' || p.material === 'linen' ? 'Curtain' : p.material === 'steel' ? 'Rail' : 'Posts'), hp: 30, zones: 2 }) },
@@ -726,13 +684,10 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-wall-segment', name: 'Wall segment (brick)', tags: ['wall', 'brick', 'building', 'prop'], category: P, kind: 'thing', kg: 1800, notes: 'A brick garden wall (models/wall.js, 3 m) baked as an object.', build: M('wall', {}, { partOf: () => 'Wall', hp: 3000, zones: 1 }) },
   { id: 'example-wall-razor', name: 'Wall segment (concrete, razor wire)', tags: ['wall', 'concrete', 'wire', 'building', 'prop'], category: P, kind: 'thing', kg: 2500, notes: 'A concrete wall (models/wall.js) baked as an object.', build: M('wall', { material: 'concrete', height: 2.2 }, { partOf: () => 'Wall', hp: 4000, zones: 1 }) },
   { id: 'example-wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
-  { id: 'example-loose-drum', name: 'Steel drum (loose)', tags: ['drum', 'barrel', 'steel', 'loose', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.', build: () => looseProp('drum') },
-  { id: 'example-loose-crate', name: 'Crate (loose)', tags: ['crate', 'box', 'wood', 'loose', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A loose crate as the world draws it (models/looseProps.js crate, render/loose.js).', build: () => looseProp('crate') },
   { id: 'example-solar-row', name: 'Solar panel row', tags: ['solar', 'panel', 'power'], category: P, kind: 'thing', kg: 800, notes: 'A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.', build: solarRow },
   // vehicles
   { id: 'example-motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
   { id: 'example-bicycle', name: 'Bicycle', tags: ['bicycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 13, notes: 'The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.', build: () => bike('bicycle') },
-  { id: 'example-rocket-truck', name: 'Rocket launcher truck', tags: ['rocket', 'launcher', 'truck', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 16000, notes: 'The rocket launcher truck (rig/rocketTruckMesh.js) baked as an object: its turntable and the pod’s cradle on pivots, six wheels on theirs.', build: rocketTruck },
   { id: 'example-submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
   { id: 'example-spaceship', name: 'Spaceship', tags: ['spaceship', 'ship', 'space', 'vehicle'], category: V, kind: 'vehicle', kg: 90000, notes: 'The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.', build: M('spaceship', {}, { skip: (p) => !p.material || p.material === 'gasoline' || p.vessel, hp: 9000, zones: 5, physics: { environment: 'air', gravity: 0, buoyancy: 0, wind: 0 } }) },
   // buildings

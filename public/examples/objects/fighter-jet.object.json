@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Fighter jet",
- "description": "The fighter jet in code (models/jetFlight.js) baked as an object: fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones.",
+ "description": "A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it (public/examples/rigs/vehicles.rig.json).",
  "objects": [
   {
    "id": "example-jet",
@@ -22,6 +22,18 @@
      "type": "model/gltf-binary",
      "size": 28048,
      "url": "library/objects/example-jet/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 17800,
+     "url": "library/objects/example-jet/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 7152,
+     "url": "library/objects/example-jet/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -1030,7 +1042,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "jet",
@@ -1290,6 +1302,40 @@
      "linkedPart": "Exhaust"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 264,
+      "vertices": 156,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 78,
+      "vertices": 63,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-fuselage",

@@ -65,6 +65,9 @@ test('the deck’s fittings: a radar array and a mast a few draws, the array sti
 
 test('a jet on a deck drawn beside you: a mesh a look of material, darkened as one by its char', async () => {
   const { VehicleRenderer } = await import('../src/render/vehicles.js');
+  // (the jet drawn from its 📦 object's file: read first, as main.js does)
+  const { loadObjectFiles } = await import('../src/render/objectFiles.js');
+  await loadObjectFiles([(await import('../src/render/jetMesh.js')).JET_OBJECT]);
   const { sameLook } = await import('../src/render/mergeStatic.js');
   const w = { vehicles: [{ type: 'jet', base: [0, 0, 0], owner: 7, color: '#7a8590', rockets: 4 }], solidCount: 2, solids: [0, 1], owner: [7, 7], mat: [1, 1], char: [0, 0] };
   const draws = (merge) => {
@@ -76,7 +79,8 @@ test('a jet on a deck drawn beside you: a mesh a look of material, darkened as o
     return { g, R, n: countDraws(g) };
   };
   const plain = draws(false), merged = draws(true);
-  assert.ok(merged.n * 3 < plain.n, `${merged.n} draws, ${plain.n} not merged`);
+  // (its file draws a mesh a region: ~30 where its builder drew ~50; merged, ~10)
+  assert.ok(merged.n * 2.5 < plain.n && plain.n <= 34, `${merged.n} draws, ${plain.n} not merged`);
   // its char darkens every part
   w.char = [1, 1];
   merged.R.update(1);

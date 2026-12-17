@@ -402,7 +402,7 @@ export class SimPhysics {
 
   /* ---------- the step ---------- */
   step(dt) {
-    // (and whatever else is in its world: a dragon gone limp, physics/dragonRagdoll.js; not the
+    // (and whatever else is in its world: a dragon gone limp, dragon.rig.json ragdoll, ai/dragon.js goLimp; not the
     // vehicles: their own steps move them)
     if (!this.chunks.length && !this.loose.size && !this.fragments.length && !this.physics.bodies.some((b) => !b.userData?.vehicle)) {
       return;

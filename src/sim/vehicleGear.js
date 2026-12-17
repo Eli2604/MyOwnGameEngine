@@ -7,10 +7,13 @@
  * loses grip and pulls the steering to its side; a broken suspension takes that wheel's steering
  * away and drops its load. All of it comes from the parts' own physics, not a fixed car table.
  *
+ * Engine code (FEAT-200: moved here from objects/vehicleParts.js, beside sim/vehicleParts.js, which hurts
+ * the parts in play): a vehicle's running gear derived from the pieces of its library object, not a model.
+ *
  * Pure: no three.js, no DOM.
  */
-import { normalizePhys, bodyOfName, BODY_TAGS, physicsTags, BODY_KEYS } from './partPhysics.js';
-import { piecesOf, normalizePiece } from './pieces.js';
+import { normalizePhys, bodyOfName, BODY_TAGS, physicsTags, BODY_KEYS } from '../objects/partPhysics.js';
+import { piecesOf, normalizePiece } from '../objects/pieces.js';
 
 const hasTag = (tags, ...names) => names.some((n) => (tags ?? []).map((t) => String(t).toLowerCase()).includes(n));
 const isWheelPart = (name, tags, phys) => hasTag(tags, 'wheel', 'tyre', 'tire', 'rubber band', 'wheel') || /wheel|tyre|tire|rim|rubber|band|hub/i.test(name) || phys?.role === 'wheel' || phys?.body === 'soft';

@@ -1,7 +1,7 @@
 /**
  * The rig's vehicles as meshes with moving parts. The car is drawn from its simulation model
  * (models/car.js: the same boxes and wheels its voxels are made of), the jet is render/jetMesh.js
- * (the one that flies) with flaps added, the boat is the island's rowing-boat size with a small
+ * (the one that flies, from its 📦 object's file: its flaps are the file's pieces on its hinges), the boat is the island's rowing-boat size with a small
  * cabin and an outboard (the island's boats are only voxels). Frame: front +x, left -z, up +y.
  * Each returns { group, ..., dispose() } (dispose frees its geometries and materials).
  */
@@ -123,24 +123,12 @@ export function buildCarMesh(params = {}) {
 /* ---------------------------------------------------------------- the jet */
 export function buildJet(params = {}) {
   const j = buildJetMesh(params.color ?? '#7a8590', params.rockets ?? 4);
-  // flaps on the inner trailing edge of each wing, hinged at their front edge
-  const flaps = [];
-  for (const [s, wing] of [[-1, j.parts.wingL], [1, j.parts.wingR]]) {
-    wing.geometry.computeBoundingBox();
-    const bb = wing.geometry.boundingBox;
-    const hinge = new THREE.Group();
-    hinge.position.set(-3.45, (bb.min.y + bb.max.y) / 2, s * 2.75);
-    const flap = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.62, bb.max.y - bb.min.y + 0.015, 2.3), wing.material));
-    flap.position.x = -0.31;
-    hinge.add(flap);
-    j.group.add(hinge);
-    flaps.push(hinge);
-  }
-  // the afterburner's light (a stand-in: the light rig lights it, in the world and on the editor's stage)
+  // the afterburner's light (a stand-in: the light rig lights it, in the world and on the editor's stage), where the rig file has it
   const glow = new RigPointLight(0xff9a40, 0, 14, 2);
-  glow.position.set(-8.2, 1.55, 0);
+  glow.position.set(...(j.anchors.glow ?? [-8.2, 1.55, 0]));
   j.group.add(glow);
-  return { ...j, flaps, glow, dims: [17.4, 4.5, 11.2], dispose: () => disposeTree(j.group) };
+  // (its flaps: the file's pieces on their hinges, j.flaps)
+  return { ...j, glow, dims: [17.4, 4.5, 11.2], dispose: () => (j.dispose(), disposeTree(j.group)) };
 }
 
 /* ---------------------------------------------------------------- the boat */
