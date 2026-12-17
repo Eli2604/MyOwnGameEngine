@@ -1,0 +1,219 @@
+/**
+ * The library's objects drawn from their files (FEAT-200, PLAN3 GZ): an object of the 📦 Objects library
+ * (public/library/objects/<id>/: entry.json, object.glb and its levels lod1.glb, …) read as it is, not
+ * built in code. Its .glb (objects/glb.js writeGlb: one mesh, a primitive per region, its points shared)
+ * is read here without three.js' loader, so node (the tests, the scripts) reads it as the browser does.
+ *
+ *   fileModel(id)                    → Promise of the object: { id, entry, levels: [mesh, …], thresholds }
+ *                                      (a mesh: { pos, nrm, col, regions: [{ name, color, material, index }] });
+ *                                      fetched once, shared by every drawing of it (a page's own 📦 copy when
+ *                                      it was edited there after the project's was saved)
+ *   pieceGeometry(model, pieces, o)  → one BufferGeometry of its pieces (by name, from the entry's pieces;
+ *                                      null: all of it), in its regions' colours per vertex (one draw call
+ *                                      for an instanced machine), moved by o.at (the piece's rest put at
+ *                                      its joint's origin), o.level its level of detail, o.only / o.except
+ *                                      region names (a beacon lit apart)
+ *   cachedPieceGeometry(model, …)    the same, made once and shared by every drawing (not disposed)
+ *   levelFor(model, metres)          → the level to draw at that distance (its entry's thresholds, FEAT-199)
+ *
+ * The file is the source: the user edits the object in the Objects module and the world draws the edit.
+ */
+import * as THREE from 'three';
+import { readGlb } from '../objects/glb.js';
+
+export const LIBRARY_PATH = 'library/objects/';
+
+const enc = encodeURIComponent;
+const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
+
+/** A file of an object's folder, its bytes (or its text). Node reads public/ from the disk. */
+async function readBytes(id, name) {
+  if (isNode) {
+    const fs = await import('node:fs/promises');
+    const url = new URL(`../../public/${LIBRARY_PATH}${id}/${name}`, import.meta.url);
+    return new Uint8Array(await fs.readFile(url));
+  }
+  const r = await fetch(`${LIBRARY_PATH}${enc(id)}/${enc(name)}`);
+  if (!r.ok) throw new Error(`${id}/${name}: ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+/**
+ * A file of an object's folder, its bytes: the page's 📦 copy when the user edited the object there after the
+ * project's was saved (as fileModel), else the project's. (A creature's figure.glb: objects/figureFile.js.)
+ */
+export async function fileBytes(id, name) {
+  if (!isNode)
+    try {
+      const { modelStore } = await import('../editor/modelStore.js');
+      const S = modelStore(), mine = await S.get(id);
+      if (mine?.files?.some((f) => f.name === name)) {
+        const prj = await readBytes(id, 'entry.json').then((b) => JSON.parse(new TextDecoder().decode(b))).catch(() => null);
+        if (!prj || (mine.rev ?? 0) > (prj.rev ?? 0) || (mine.savedAt ?? '') > (prj.savedAt ?? '')) {
+          const f = (await S.files(id)).find((q) => q.name === name);
+          if (f?.data) return f.data;
+        }
+      }
+    } catch {
+      // (no library in this page: the project's)
+    }
+  return readBytes(id, name);
+}
+
+const ARRAY = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array };
+const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+
+/**
+ * A .glb written by objects/glb.js read as plain arrays: { pos, nrm, col (or null), regions: [{ name, color (hex),
+ * material (its sim material), index }] }. null: not such a file.
+ */
+export function readGlbMesh(bytes) {
+  const G = readGlb(bytes);
+  if (!G?.bin) return null;
+  const { json: J, bin } = G;
+  const acc = (i) => {
+    const a = J.accessors?.[i];
+    if (!a) return null;
+    const v = J.bufferViews[a.bufferView];
+    const T = ARRAY[a.componentType];
+    const n = a.count * SIZE[a.type];
+    const off = bin.byteOffset + (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    // (copied out: the file's bytes are not kept, and a view needs its type's alignment)
+    return new T(bin.buffer.slice(off, off + n * T.BYTES_PER_ELEMENT));
+  };
+  const prims = J.meshes?.[0]?.primitives ?? [];
+  if (!prims.length) return null;
+  const A = prims[0].attributes;
+  const pos = acc(A.POSITION), nrm = A.NORMAL != null ? acc(A.NORMAL) : null, col = A.COLOR_0 != null ? acc(A.COLOR_0) : null;
+  const regions = prims.map((p) => {
+    const M = J.materials?.[p.material] ?? {};
+    const f = M.pbrMetallicRoughness?.baseColorFactor;
+    const color = M.extras?.color ?? (f ? `#${new THREE.Color().setRGB(f[0], f[1], f[2], THREE.LinearSRGBColorSpace).getHexString()}` : '#999999');
+    const ix = acc(p.indices);
+    return { name: M.name ?? `region ${p.material}`, color, material: M.extras?.simMaterial ?? null, index: ix instanceof Uint32Array ? ix : Uint32Array.from(ix ?? []) };
+  });
+  return { pos, nrm, col, regions };
+}
+
+const MODELS = new Map();
+
+/** An object of the library read from its files (its entry, its mesh and its levels), once. */
+export function fileModel(id) {
+  if (!MODELS.has(id)) {
+    const p = (async () => {
+      let entry = JSON.parse(new TextDecoder().decode(await readBytes(id, 'entry.json')));
+      let read = (n) => readBytes(id, n);
+      // (edited in this page's 📦 Objects after the project's was saved: that one, as the user left it; as
+      // objects/seaFiles.js objectFiles does)
+      if (!isNode)
+        try {
+          const { modelStore } = await import('../editor/modelStore.js');
+          const S = modelStore(), mine = await S.get(id);
+          if (mine && ((mine.rev ?? 0) > (entry.rev ?? 0) || (mine.savedAt ?? '') > (entry.savedAt ?? ''))) {
+            const all = await S.files(id);
+            if (all.some((f) => f.name === (mine.main ?? 'object.glb'))) {
+              entry = mine;
+              read = async (n) => all.find((f) => f.name === n)?.data ?? readBytes(id, n);
+            }
+          }
+        } catch {
+          // (no library in this page: the project's)
+        }
+      const names = [entry.main ?? 'object.glb', ...(entry.lod?.levels ?? []).map((l) => l.file).filter(Boolean)];
+      const levels = await Promise.all(names.map(async (n) => readGlbMesh(await read(n))));
+      if (!levels[0]) throw new Error(`${id}: its ${names[0]} is not a mesh`);
+      return { id, entry, levels: levels.filter(Boolean), thresholds: entry.lod?.thresholds ?? [] };
+    })();
+    MODELS.set(id, p);
+    p.catch(() => MODELS.delete(id));
+  }
+  return MODELS.get(id);
+}
+
+/** The level to draw at a distance: past its first threshold (metres) its first level, and so on. */
+export function levelFor(model, metres) {
+  const T = model?.thresholds ?? [];
+  let k = 0;
+  // (FEAT-199's thresholds: the share of the screen it fills, largest first; read here as metres for a
+  // machine of its own size: its height over the share)
+  const h = model?.entry?.shape?.size?.[1] ?? 1;
+  for (const t of T) if (metres > (h * 100) / Math.max(1, t)) k++;
+  return Math.min(k, (model?.levels?.length ?? 1) - 1);
+}
+
+/** The regions (indices) of the named pieces of an object (its entry's pieces); null names: every region. */
+export function regionsOf(model, pieces = null) {
+  const n = model.levels[0].regions.length;
+  if (!pieces) return [...Array(n).keys()];
+  const want = new Set([pieces].flat());
+  const out = new Set();
+  for (const p of model.entry.pieces ?? []) if (want.has(p.name)) for (const r of p.regions ?? []) out.add(r);
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * One geometry of an object's pieces: their triangles, each region's points its own (so its colour is its
+ * own), coloured per vertex (its file's colours, else its region's), moved by -at (its rest at the origin
+ * of the joint that moves it). o: { level, at: [x, y, z], only / except: region names (a beacon drawn apart) }.
+ * A region a level dropped (a thin rotor decimated away) is drawn from the level before it.
+ */
+export function pieceGeometry(model, pieces = null, { level = 0, at = null, only = null, except = null } = {}) {
+  const k0 = Math.max(0, Math.min(level, model.levels.length - 1));
+  // (a level's regions are the full mesh's, by name: a decimated level keeps them)
+  let names = regionsOf(model, pieces).map((r) => model.levels[0].regions[r]?.name);
+  if (only) names = names.filter((n) => only.includes(n));
+  if (except) names = names.filter((n) => !except.includes(n));
+  const regs = [];
+  for (const n of names)
+    for (let k = k0; k >= 0; k--) {
+      const r = model.levels[k].regions.find((q) => q.name === n && q.index.length);
+      if (r) {
+        regs.push({ ...r, L: model.levels[k] });
+        break;
+      }
+    }
+  let nv = 0, ni = 0;
+  for (const r of regs) (nv += new Set(r.index).size), (ni += r.index.length);
+  const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = new Uint32Array(ni);
+  const c = new THREE.Color();
+  const [ax, ay, az] = at ?? [0, 0, 0];
+  let v = 0, i = 0;
+  for (const r of regs) {
+    const L = r.L;
+    c.set(r.color);
+    const map = new Map();
+    for (const j of r.index) {
+      let k = map.get(j);
+      if (k === undefined) {
+        k = v++;
+        map.set(j, k);
+        pos[k * 3] = L.pos[j * 3] - ax;
+        pos[k * 3 + 1] = L.pos[j * 3 + 1] - ay;
+        pos[k * 3 + 2] = L.pos[j * 3 + 2] - az;
+        if (L.nrm) nrm.set(L.nrm.subarray(j * 3, j * 3 + 3), k * 3);
+        if (L.col) col.set(L.col.subarray(j * 3, j * 3 + 3), k * 3);
+        else col.set([c.r, c.g, c.b], k * 3);
+      }
+      idx[i++] = k;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  if (regs.every((r) => r.L.nrm)) g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  else g.computeVertexNormals();
+  g.computeBoundingSphere();
+  g.userData.fileModel = model.id;
+  return g;
+}
+
+const GEOS = new WeakMap();
+/** pieceGeometry made once per object, pieces and options, shared by every drawing of it (not to be disposed). */
+export function cachedPieceGeometry(model, pieces = null, o = {}) {
+  if (!GEOS.has(model)) GEOS.set(model, new Map());
+  const C = GEOS.get(model);
+  const k = JSON.stringify([pieces, o]);
+  if (!C.has(k)) C.set(k, pieceGeometry(model, pieces, o));
+  return C.get(k);
+}

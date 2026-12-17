@@ -67,12 +67,19 @@ test('the renderer draws the file: the hide and the plain parts are its geometri
   }
 });
 
-test('their files are the source: listed as they are, checked, not made by code', async () => {
-  const { CREATURE_FILE_OBJECTS, checkCreatureFile } = await import('../src/objects/creatureFiles.js');
+test('their files are the source: checked as files (objects/fileCheck.js, their figures too), not made by code', async () => {
+  const { checkObjectFiles } = await import('../src/objects/fileCheck.js');
   const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
-  for (const { id } of CREATURE_FILE_OBJECTS) {
-    assert.deepEqual(await checkCreatureFile(id), [], id);
+  const { readFile } = await import('node:fs/promises');
+  const dir = new URL('../public/library/objects/', import.meta.url);
+  const read = (id, n) => readFile(new URL(`${id}/${n}`, dir)).then((b) => new Uint8Array(b)).catch(() => null);
+  const index = JSON.parse(await readFile(new URL('index.json', dir), 'utf8'));
+  for (const id of BEAST_SPECIES.map(beastObjectId)) {
+    assert.deepEqual(await checkObjectFiles(read, id, index), [], id);
+    assert.ok(index.items.find((x) => x.id === id).files.includes('figure.glb'), `${id}: its figure in the index`);
     assert.ok(!CODE_OBJECT_EXAMPLES.some((r) => r.id === id), `${id}: no recipe builds it`);
   }
-  assert.deepEqual(CREATURE_FILE_OBJECTS.map((x) => x.id).sort(), BEAST_SPECIES.map(beastObjectId).sort());
+  // (a broken figure is caught)
+  const bad = async (id, n) => (n === 'figure.glb' ? new Uint8Array(64) : read(id, n));
+  assert.ok((await checkObjectFiles(bad, 'example-fox', index)).some((w) => w.includes('figure.glb')));
 });

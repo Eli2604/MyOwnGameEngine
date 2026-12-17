@@ -1217,7 +1217,7 @@ const recipes = [
   { id: 'example-sailing-dinghy', name: 'Sailing dinghy', tags: ['boat', 'sailboat', 'dinghy', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 260, notes: 'A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.', build: () => boat('dinghy') },
   { id: 'example-canoe', name: 'Canoe', tags: ['boat', 'canoe', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 65, notes: 'A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.', build: () => boat('canoe') },
   { id: 'example-catapult', name: 'Catapult', tags: ['catapult', 'siege', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 900, notes: 'The catapult in code (models/catapult.js) baked as an object: timber frame, wheels, throwing arm, bucket and rope; wheels and arm on pivots, with hit zones.', build: catapult },
-  // (the hoofed ones and the fox: their files are the source, FEAT-200: objects/creatureFiles.js)
+  // (the hoofed ones and the fox: their files are the source, FEAT-200: scripts/codeObjects.mjs checks them: objects/fileCheck.js)
   ...Object.keys(BIRD).map((sp) => {
     const P = BIRD[sp];
     const names = { crow: 'Crow', gull: 'Gull', pigeon: 'Pigeon', buzzard: 'Buzzard', eagle: 'Golden eagle' };

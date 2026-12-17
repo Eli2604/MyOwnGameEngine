@@ -2212,15 +2212,6 @@
    "bytes": 3227
   },
   {
-   "id": "wind-turbine",
-   "title": "Wind turbine",
-   "category": "From the code: props",
-   "thumbnail": "objects/wind-turbine.svg",
-   "file": "objects/wind-turbine.object.json",
-   "summary": "The camp island’s wind turbine (models/windTurbine.js) as the world draws it (render/campPower.js TurbineDrawing): tower, nacelle on its yaw pivot, the rotor’s three blades on theirs.",
-   "bytes": 14978
-  },
-  {
    "id": "solar-panel-row",
    "title": "Solar panel row",
    "category": "From the code: props",
@@ -2446,15 +2437,6 @@
    "bytes": 6736
   },
   {
-   "id": "radio-mast",
-   "title": "Radio mast",
-   "category": "From the code: props",
-   "thumbnail": "objects/radio-mast.svg",
-   "file": "objects/radio-mast.object.json",
-   "summary": "The drone camp’s radio mast (render/campPower.js CampDrawing): a lattice to 9 m on its concrete base, whips and its beacon.",
-   "bytes": 7058
-  },
-  {
    "id": "shipping-container-40-ft",
    "title": "Shipping container (40 ft)",
    "category": "From the code: ship and port",
@@ -2471,24 +2453,6 @@
    "file": "objects/shipping-container-20-ft.object.json",
    "summary": "A 20 ft box of the container terminal (models/port.js containerBlock, one box) baked as an object.",
    "bytes": 3269
-  },
-  {
-   "id": "ship-to-shore-gantry-crane",
-   "title": "Ship-to-shore gantry crane",
-   "category": "From the code: ship and port",
-   "thumbnail": "objects/ship-to-shore-gantry-crane.svg",
-   "file": "objects/ship-to-shore-gantry-crane.object.json",
-   "summary": "The terminal’s ship-to-shore gantry crane (models/port.js stsCrane, as render/terminal.js draws it): portal, its boom raised on a pivot at the seaward legs, the trolley and spreader as pieces.",
-   "bytes": 19832
-  },
-  {
-   "id": "straddle-carrier",
-   "title": "Straddle carrier",
-   "category": "From the code: ship and port",
-   "thumbnail": "objects/straddle-carrier.svg",
-   "file": "objects/straddle-carrier.object.json",
-   "summary": "The terminal’s straddle carrier (models/port.js straddleCarrier) baked as an object: its frame, cab, spreader and the box it carries; the spreader (its hoist ropes and the box with it) slides up…",
-   "bytes": 18958
   },
   {
    "id": "wooden-chair-scan",
@@ -2579,69 +2543,6 @@
    "file": "objects/brass-candlestick-scan.object.json",
    "summary": "CC0 (public domain) scan by Tina, Poly Haven: https://polyhaven.com/a/brass_candleholders (its node brass_candleholder_01); the 1k glTF packed as one .glb, as is.",
    "bytes": 6664
-  },
-  {
-   "id": "horse",
-   "title": "Horse",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/horse.svg",
-   "file": "objects/horse.object.json",
-   "summary": "The horse as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's default…",
-   "bytes": 63804
-  },
-  {
-   "id": "red-deer",
-   "title": "Red deer",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/red-deer.svg",
-   "file": "objects/red-deer.object.json",
-   "summary": "The red deer as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's…",
-   "bytes": 38783
-  },
-  {
-   "id": "cow",
-   "title": "Cow",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/cow.svg",
-   "file": "objects/cow.object.json",
-   "summary": "The cow as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's default…",
-   "bytes": 83132
-  },
-  {
-   "id": "sheep",
-   "title": "Sheep",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/sheep.svg",
-   "file": "objects/sheep.object.json",
-   "summary": "The sheep as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's default…",
-   "bytes": 43251
-  },
-  {
-   "id": "wild-boar",
-   "title": "Wild boar",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/wild-boar.svg",
-   "file": "objects/wild-boar.object.json",
-   "summary": "The wild boar as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's…",
-   "bytes": 80517
-  },
-  {
-   "id": "red-fox",
-   "title": "Red fox",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/red-fox.svg",
-   "file": "objects/red-fox.object.json",
-   "summary": "The red fox as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's…",
-   "bytes": 48596
-  },
-  {
-   "id": "elephant",
-   "title": "Elephant",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/elephant.svg",
-   "file": "objects/elephant.object.json",
-   "summary": "The elephant as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's…",
-   "bytes": 57876
   }
  ]
 }

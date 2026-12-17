@@ -1,12 +1,17 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The container terminal's machines (src/harbour/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers).",
+  "note": "Each machine's origin: where its own origin (between its rails, on the quay) is in its 📦 object's frame (render/terminal.js draws the object's file there). The container terminal's machines (src/harbour/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers). The hoists are motors (FEAT-201, sim/rigForces.js): a clip's motor track on the hoist joint drives its drum (arm, the drum's radius) at its keyed speed (rad/s: the rope's m/s over the arm) up to its maxTorque; a box heavier than that (its kg and the spreader's, the machine's spreaderKg) stalls it under the hook (harbour/terminal.js).",
   "rigs": {
     "stsCrane": {
       "id": "stsCrane",
       "label": "Ship-to-shore gantry crane",
       "object": "example-sts-crane",
+      "origin": [
+        0,
+        0,
+        -11.8
+      ],
       "driver": "harbour/terminal.js",
       "joints": {
         "gantry": {
@@ -37,8 +42,6 @@
           "axis": "y",
           "drive": "ys",
           "motion": {
-            "vLoad": 1.2,
-            "vEmpty": 2.2,
             "a": 0.6
           }
         },
@@ -51,7 +54,11 @@
         "boom": {
           "label": "Boom (raised to clear the ship)",
           "parent": "gantry",
-          "pivot": [0,31.2,2],
+          "pivot": [
+            0,
+            31.2,
+            2
+          ],
           "axis": "x",
           "min": 0,
           "max": 1.4
@@ -67,7 +74,8 @@
         "travel": 19,
         "lock": 4,
         "unlock": 3,
-        "maxTiers": 4
+        "maxTiers": 4,
+        "spreaderKg": 10000
       },
       "animations": [
         {
@@ -127,7 +135,10 @@
           "action": {
             "animation": "anim-trolley-out",
             "object": "example-sts-crane",
-            "also": ["anim-hoist-down","anim-lock"]
+            "also": [
+              "anim-hoist-down",
+              "anim-lock"
+            ]
           },
           "enabled": true
         },
@@ -141,16 +152,63 @@
           "action": {
             "animation": "anim-hoist-down",
             "object": "example-sts-crane",
-            "also": ["anim-unlock"]
+            "also": [
+              "anim-unlock"
+            ]
           },
           "enabled": true
         }
-      ]
+      ],
+      "forces": {
+        "hoistEmpty": {
+          "length": 1,
+          "loop": true,
+          "note": "The spreader hoisted empty: 2.2 m/s at the drum.",
+          "tracks": [
+            {
+              "joint": "hoist",
+              "kind": "motor",
+              "maxTorque": 368000,
+              "arm": 0.5,
+              "keys": [
+                [
+                  0,
+                  4.4
+                ]
+              ]
+            }
+          ]
+        },
+        "hoistLoaded": {
+          "length": 1,
+          "loop": true,
+          "note": "A box hoisted: 1.2 m/s; the drum holds 65 t under the spreader (368 kN·m at 0.5 m), no more.",
+          "tracks": [
+            {
+              "joint": "hoist",
+              "kind": "motor",
+              "maxTorque": 368000,
+              "arm": 0.5,
+              "keys": [
+                [
+                  0,
+                  2.4
+                ]
+              ]
+            }
+          ]
+        }
+      }
     },
     "straddleCarrier": {
       "id": "straddleCarrier",
       "label": "Straddle carrier",
       "object": "example-straddle-carrier",
+      "origin": [
+        0,
+        0,
+        -0.45
+      ],
       "driver": "harbour/terminal.js",
       "joints": {
         "travelX": {
@@ -175,10 +233,7 @@
           "parent": "frame",
           "type": "slide",
           "axis": "y",
-          "drive": "b",
-          "motion": {
-            "v": 0.45
-          }
+          "drive": "b"
         }
       },
       "machine": {
@@ -190,14 +245,14 @@
         "bMax": 2.5,
         "aLat": 1.2,
         "rMax": 5,
-        "hoist": 0.45,
         "lock": 3,
         "unlock": 2.5,
         "half": 5.2,
         "halfW": 2.55,
         "gap": 1.4,
         "height": 14,
-        "bTop": 10
+        "bTop": 10,
+        "spreaderKg": 5000
       },
       "animations": [
         {
@@ -248,11 +303,34 @@
           "action": {
             "animation": "anim-carrier-drive",
             "object": "example-straddle-carrier",
-            "also": ["anim-carrier-lock"]
+            "also": [
+              "anim-carrier-lock"
+            ]
           },
           "enabled": true
         }
-      ]
+      ],
+      "forces": {
+        "hoist": {
+          "length": 1,
+          "loop": true,
+          "note": "Its spreader up and down its legs: 0.45 m/s; 40 t under it at most (221 kN·m at 0.5 m).",
+          "tracks": [
+            {
+              "joint": "hoist",
+              "kind": "motor",
+              "maxTorque": 221000,
+              "arm": 0.5,
+              "keys": [
+                [
+                  0,
+                  0.9
+                ]
+              ]
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -1,6 +1,7 @@
 import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../models/port.js';
 import { mulberry32 } from '../sim/rng.js';
-import { rigOf } from '../rig/rigFiles.js';
+import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
+import { compileRigForces, rigTrack, answerMotor, G } from '../sim/rigForces.js';
 
 /**
  * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, src/portCity.js;
@@ -44,6 +45,18 @@ import { rigOf } from '../rig/rigFiles.js';
  */
 const CRANE_RIG = rigOf('cranes', 'stsCrane');
 const CARRIER_RIG = rigOf('cranes', 'straddleCarrier');
+/**
+ * The hoists are motors of the rig files (FEAT-201, sim/rigForces.js): a crane's hoistEmpty and hoistLoaded clips, a
+ * carrier's hoist, each a motor track on the hoist joint (its drum's speed and arm, its maxTorque). A hoist goes up
+ * at its track's speed (rad/s × arm) unless the box and the spreader weigh more than its torque holds: then it is
+ * stalled under the hook (answerMotor), a hoistStalled event; lowering, the weight is with it. (A kept copy of the rig
+ * file without the forces: the built-in file's.)
+ */
+const forcesOf = (rig, id) => compileRigForces(rig.forces ? rig : builtinRigFile('cranes').rigs[id]);
+const CRANE_FORCES = forcesOf(CRANE_RIG, 'stsCrane');
+const CARRIER_FORCES = forcesOf(CARRIER_RIG, 'straddleCarrier');
+/** A box's gross mass (kg): 4 to 28 t, by its number (no draw of the terminal's random numbers). */
+export const boxKg = (id) => 4000 + ((((id + 1) * 2654435761) >>> 0) % 1000) * 24;
 /** A crane's joints by the value of its state they drive (x, tz, ys): their motion. */
 export const CRANE_JOINTS = Object.fromEntries(Object.entries(CRANE_RIG.joints).filter(([, J]) => J.motion).map(([id, J]) => [J.drive, { id, ...J }]));
 export const TERMINAL = {
@@ -110,7 +123,7 @@ export function attachTerminal(sim, def) {
     stats: { discharged: 0, loaded: 0, yardIn: 0, yardOut: 0, carrierM: 0, waits: 0 }, log: [], events: [],
   };
   const box = () => {
-    const b = { id: T.boxes.length, color: LINE_COLOURS[Math.floor(R() * LINE_COLOURS.length) % LINE_COLOURS.length], x: 0, y: 0, z: 0, yaw: 0, at: null };
+    const b = { id: T.boxes.length, color: LINE_COLOURS[Math.floor(R() * LINE_COLOURS.length) % LINE_COLOURS.length], kg: boxKg(T.boxes.length), x: 0, y: 0, z: 0, yaw: 0, at: null };
     T.boxes.push(b);
     return b;
   };
@@ -238,6 +251,20 @@ function log(T, s) {
 /* ------------------------------------------------------------------ motion: one axis */
 
 /** An axis of a machine towards `to` (trapezoidal: vmax, a); true when it is there and stopped. */
+/**
+ * A machine's hoist speed (m/s) by its motor track: its keyed speed at its drum, unless the load (the box and the
+ * spreader, going up) is over its torque: stalled (0), a hoistStalled event when it starts.
+ */
+function hoistSpeed(T, R, clip, o, spreaderKg, up) {
+  const M = rigTrack(R, clip, { kind: 'motor', joint: 'hoist' });
+  if (!M) return 0;
+  const load = up ? ((o.box?.kg ?? 0) + spreaderKg) * G * M.arm : 0;
+  const A = answerMotor(M, load, M.kv.length ? M.kv[0] : 0, (o.motor ??= { speed: 0, torque: 0, stalled: false, margin: 0, force: 0 }));
+  if (A.stalled && !o.stalled) T.events.push({ type: 'hoistStalled', what: `${clip === 'hoist' ? 'carrier' : 'crane'} ${o.i}`, box: o.box?.id ?? null, kg: o.box?.kg ?? 0, torque: load, max: M.maxTorque });
+  o.stalled = A.stalled;
+  return A.speed * M.arm;
+}
+
 function axis(o, k, to, vmax, a, dt) {
   const d = to - o[k];
   let v = o.v[k];
@@ -331,7 +358,7 @@ function doOp(T, cr, op, dt) {
     // acceleration swings the spreader; the gantry, kept clear of the next crane)
     case 'ys': {
       const M = CRANE_JOINTS.ys.motion;
-      return axis(cr, 'ys', op.to, cr.box ? M.vLoad : M.vEmpty, M.a, dt);
+      return axis(cr, 'ys', op.to, hoistSpeed(T, CRANE_FORCES, cr.box ? 'hoistLoaded' : 'hoistEmpty', cr, C.spreaderKg, op.to > cr.ys), M.a, dt);
     }
     case 'tz': {
       const v0 = cr.v.tz, M = CRANE_JOINTS.tz.motion;
@@ -846,7 +873,7 @@ function aheadOf(c, o) {
 
 function stepCarrier(T, c, dt, sees, i) {
   // the hoist: towards its goal while it drives (and while it waits)
-  axisB(c, dt);
+  axisB(T, c, dt);
   if (c.oi >= c.ops.length) {
     c.v = 0;
     return;
@@ -882,9 +909,9 @@ function stepCarrier(T, c, dt, sees, i) {
     c.opT = 0;
   }
 }
-function axisB(c, dt) {
+function axisB(T, c, dt) {
   const d = c.bGoal - c.b;
-  const s = Math.sign(d) * Math.min(Math.abs(d), K.hoist * dt);
+  const s = Math.sign(d) * Math.min(Math.abs(d), hoistSpeed(T, CARRIER_FORCES, 'hoist', c, K.spreaderKg, d > 0) * dt);
   c.b += s;
 }
 

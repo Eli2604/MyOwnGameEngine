@@ -215,12 +215,5 @@ export async function exampleObjects(store) {
     const E = await saveDesign(store, B.mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: X.name, design: { from: 'example' } });
     out.push({ id: X.id, entry: E, notes: X.notes });
   }
-  // (the creatures whose files are the source, FEAT-200: as their files have them, not made; objects/creatureFiles.js)
-  const { CREATURE_FILE_OBJECTS, creatureObjectFiles } = await import('./creatureFiles.js');
-  for (const X of CREATURE_FILE_OBJECTS) {
-    const { entry, files } = await creatureObjectFiles(X.id);
-    await store.putFiles(X.id, files);
-    out.push({ id: X.id, entry: await store.save(entry), notes: X.notes, fromFile: true });
-  }
   return out;
 }

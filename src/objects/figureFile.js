@@ -241,8 +241,8 @@ export function figureFileNow(id, name = FIGURE_FILE) {
 
 const pending = new Map();
 /**
- * Its bytes read: the browser's 📦 library's copy (an object the user saved: editor/modelStore.js, fetched from the
- * project when it is not kept), else the project's folder (public/library/objects/<id>/); node: the disk. → Promise of
+ * Its bytes read: node the disk; a page through render/fileModels.js fileBytes (the 📦 library's copy when the user
+ * edited it there after the project's was saved, else the project's folder, public/library/objects/<id>/). → Promise of
  * a Uint8Array (rejected without it).
  */
 export function figureFile(id, name = FIGURE_FILE) {
@@ -252,25 +252,9 @@ export function figureFile(id, name = FIGURE_FILE) {
     const now = figureFileNow(id, name);
     if (now) return now;
     if (isNode) throw new Error(`figure: ${key} is not in the project`);
-    try {
-      const { modelStore } = await import('../editor/modelStore.js');
-      const S = modelStore();
-      const e = await S.get(id);
-      if (e?.files?.some((f) => f.name === name)) {
-        const kept = await S.db?.get?.('files', key);
-        if (kept) return kept instanceof Uint8Array ? kept : typeof kept.arrayBuffer === 'function' ? new Uint8Array(await kept.arrayBuffer()) : new Uint8Array(kept);
-        if (S.remote?.has(id)) {
-          const got = (await S.fetchFiles(id, [name])).find((f) => f.name === name);
-          if (got) return got.data;
-        }
-      }
-    } catch {
-      // (no library in this page: the project's folder)
-    }
-    const { PROJECT_LIBRARY } = await import('./projectLibrary.js');
-    const r = await fetch(`${PROJECT_LIBRARY.base}${encodeURIComponent(id)}/${encodeURIComponent(name)}`);
-    if (!r.ok) throw new Error(`figure: ${key}: ${r.status}`);
-    return new Uint8Array(await r.arrayBuffer());
+    // (the shared loader of objects whose files are the source: the page's 📦 copy when edited there, else the project's)
+    const { fileBytes } = await import('../render/fileModels.js');
+    return fileBytes(id, name);
   })();
   pending.set(key, p);
   p.catch(() => pending.delete(key));
