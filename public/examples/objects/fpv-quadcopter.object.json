@@ -21,13 +21,13 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 32164,
+     "size": 29480,
      "url": "library/objects/example-drone-fpv/object.glb"
     },
     {
      "name": "lod1.glb",
      "type": "model/gltf-binary",
-     "size": 20948,
+     "size": 20308,
      "url": "library/objects/example-drone-fpv/lod1.glb"
     },
     {
@@ -529,9 +529,10 @@
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
-    "from": "example"
+    "from": "example",
+    "crease": 61
    },
-   "rev": 2,
+   "rev": 4,
    "rig": {
     "kind": "pivots",
     "like": "drone",

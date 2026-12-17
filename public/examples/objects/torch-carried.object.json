@@ -19,7 +19,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 2940,
+     "size": 2720,
      "url": "library/objects/example-catapult-torch/object.glb"
     },
     {
@@ -172,9 +172,10 @@
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
-    "from": "example"
+    "from": "example",
+    "crease": 61
    },
-   "rev": 2,
+   "rev": 4,
    "kind": "thing",
    "motion": {
     "model": "rigid",

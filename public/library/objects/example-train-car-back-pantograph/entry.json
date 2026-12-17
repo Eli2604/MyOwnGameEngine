@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 932568
+   "size": 891080
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 460744
+   "size": 456360
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 85744
+   "size": 85968
   }
  ],
  "main": "object.glb",
@@ -188,7 +188,7 @@
    "color": "#ffffff",
    "material": "glass",
    "tags": [
-    "physics:rigid"
+    "physics:glass"
    ],
    "look": {
     "name": "pbr:glass",
@@ -1307,7 +1307,7 @@
    "color": "#ffffff",
    "material": "glass",
    "tags": [
-    "physics:rigid"
+    "physics:glass"
    ],
    "look": {
     "name": "pbr:glass",
@@ -1407,7 +1407,7 @@
    "color": "#ffffff",
    "material": "glass",
    "tags": [
-    "physics:rigid"
+    "physics:glass"
    ],
    "look": {
     "name": "pbr:glass",
@@ -2289,12 +2289,13 @@
   ],
   "tris": 13640
  },
- "thumb": null,
  "category": "From the code: vehicles",
  "design": {
-  "from": "example"
+  "from": "example",
+  "crease": 61
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T18:09:58.706Z",
  "kind": "vehicle",
  "motion": {
   "model": "rigid",
@@ -3102,6 +3103,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T17:32:33.006Z"
+ ]
 }

@@ -7,7 +7,7 @@ import { posNow } from '../city/life.js';
 import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
 import { people, LEVEL } from './people.js';
 import { SHUTTER, shutterDown } from '../city/riot.js';
-import { carFamily, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
+import { carFamily, carFamilies, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
 import { mat } from './materials.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
 
@@ -63,11 +63,17 @@ export class CityLifeRenderer {
     const glass = mat('glass', { color: 0x0e1418, rough: 0.05, metal: 0.85, transparent: false, opacity: 1 });
     const detail = mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, dirt: 0.15 });
     this.bodies = {};
-    for (const fam of Object.keys(FAMILY_SIZE)) {
+    // (their shapes from the families' files, render/carBodies.js: once read; main.js reads them before a scene opens)
+    const shapes = (fam) => {
       const G = carFamily(fam);
+      if (G) this.bodies[fam].meshes.forEach((m, k) => (m.geometry = G[['paint', 'glass', 'detail'][k]]));
+      return !!G;
+    };
+    for (const fam of Object.keys(FAMILY_SIZE)) {
       const cap = fam === 'sedan' ? MAX_C : fam === 'van' ? 160 : 96;
-      this.bodies[fam] = { n: 0, cap, meshes: [new THREE.InstancedMesh(G.paint, paint, cap), new THREE.InstancedMesh(G.glass, glass, cap), new THREE.InstancedMesh(G.detail, detail, cap)] };
+      this.bodies[fam] = { n: 0, cap, meshes: [0, 1, 2].map((k) => new THREE.InstancedMesh(new THREE.BufferGeometry(), [paint, glass, detail][k], cap)) };
       this.bodies[fam].meshes[0].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
+      if (!shapes(fam)) carFamilies().then(() => shapes(fam));
     }
     this.bodyMeshes = Object.values(this.bodies).flatMap((b) => b.meshes);
     this.famMats = { paint, glass, detail };
@@ -272,7 +278,7 @@ export class CityLifeRenderer {
     let m = this.meshes.get(P);
     if (!m) {
       // (its frame the plain car's, from its file: once it is read, FEAT-200; main.js reads it before a scene opens)
-      if (!objectFileReady(CAR_OBJECT)) {
+      if (!objectFileReady(CAR_OBJECT) || !carFamily(FAMILY_OF[c?.kind ?? 'car'] ?? 'sedan')) {
         wantObjectFile(CAR_OBJECT).catch((e) => console.warn('car file', e?.message ?? e));
         return;
       }

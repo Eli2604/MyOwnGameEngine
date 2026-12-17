@@ -14,12 +14,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 32164
+   "size": 29480
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 20948
+   "size": 20308
   },
   {
    "name": "lod2.glb",
@@ -516,12 +516,13 @@
   ],
   "tris": 480
  },
- "thumb": null,
  "category": "From the code: vehicles",
  "design": {
-  "from": "example"
+  "from": "example",
+  "crease": 61
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T18:09:56.782Z",
  "rig": {
   "kind": "pivots",
   "like": "drone",
@@ -980,6 +981,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T17:46:49.123Z"
+ ]
 }

@@ -2067,7 +2067,7 @@
    "thumbnail": "objects/train-car.svg",
    "file": "objects/train-car.object.json",
    "summary": "The single car (a cab at either end, the pantograph on its roof): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the…",
-   "bytes": 57273
+   "bytes": 57291
   },
   {
    "id": "train-car-front-cab",
@@ -2076,7 +2076,7 @@
    "thumbnail": "objects/train-car-front-cab.svg",
    "file": "objects/train-car-front-cab.object.json",
    "summary": "The front car (its cab at its front; powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf),…",
-   "bytes": 55652
+   "bytes": 55670
   },
   {
    "id": "train-car-middle",
@@ -2085,7 +2085,7 @@
    "thumbnail": "objects/train-car-middle.svg",
    "file": "objects/train-car-middle.object.json",
    "summary": "A middle car (gangways at both ends): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf), its file its…",
-   "bytes": 42467
+   "bytes": 42485
   },
   {
    "id": "train-car-middle-pantograph",
@@ -2094,7 +2094,7 @@
    "thumbnail": "objects/train-car-middle-pantograph.svg",
    "file": "objects/train-car-middle-pantograph.object.json",
    "summary": "The middle car with the pantograph (powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf),…",
-   "bytes": 45054
+   "bytes": 45072
   },
   {
    "id": "train-car-back-cab",
@@ -2103,7 +2103,7 @@
    "thumbnail": "objects/train-car-back-cab.svg",
    "file": "objects/train-car-back-cab.object.json",
    "summary": "The back car (its cab at its back): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf), its file its…",
-   "bytes": 55269
+   "bytes": 55287
   },
   {
    "id": "train-car-back-cab-pantograph",
@@ -2112,7 +2112,7 @@
    "thumbnail": "objects/train-car-back-cab-pantograph.svg",
    "file": "objects/train-car-back-cab-pantograph.object.json",
    "summary": "The back car of two (its cab at its back, the pantograph on its roof; powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from…",
-   "bytes": 58364
+   "bytes": 58382
   },
   {
    "id": "train-door-leaf",
@@ -2121,7 +2121,7 @@
    "thumbnail": "objects/train-door-leaf.svg",
    "file": "objects/train-door-leaf.object.json",
    "summary": "A sliding plug door leaf of the train (render/railTrain.js), its file its source (FEAT-200): in its own frame (its closing edge at x = 0, its foot at y = 0), mirrored for the other leaf of a…",
-   "bytes": 9059
+   "bytes": 9077
   },
   {
    "id": "catapult",
@@ -2139,7 +2139,7 @@
    "thumbnail": "objects/catapult-arm.svg",
    "file": "objects/catapult-arm.object.json",
    "summary": "The catapult’s throwing arm as the world draws it (render/catapult.js), its file its source (FEAT-200): the oak beam, the iron cup at its end and the axle, made for an arm of 4 m (the axle at the…",
-   "bytes": 11496
+   "bytes": 11514
   },
   {
    "id": "catapult-bolt",
@@ -2148,7 +2148,7 @@
    "thumbnail": "objects/catapult-bolt.svg",
    "file": "objects/catapult-bolt.object.json",
    "summary": "The catapult’s fire bolt (render/catapult.js: in the cup, in the pile, in the loader’s hands), its file its source (FEAT-200): its oak shaft, its iron head and the tow behind it (its own material,…",
-   "bytes": 9901
+   "bytes": 9918
   },
   {
    "id": "torch-carried",
@@ -2157,7 +2157,7 @@
    "thumbnail": "objects/torch-carried.svg",
    "file": "objects/torch-carried.object.json",
    "summary": "The torch the catapult’s torch man carries (render/catapult.js), its file its source (FEAT-200): its handle; its flame the fire’s glow.",
-   "bytes": 4661
+   "bytes": 4679
   },
   {
    "id": "quadcopter-drone",
@@ -2166,7 +2166,7 @@
    "thumbnail": "objects/quadcopter-drone.svg",
    "file": "objects/quadcopter-drone.object.json",
    "summary": "The drone camp’s quadcopter (render/campPower.js CampDrawing draws one on each pad), its file its source (FEAT-200): body, arms and skids, its four rotors on pivots and its status light (piece…",
-   "bytes": 17761
+   "bytes": 17779
   },
   {
    "id": "fpv-quadcopter",
@@ -2175,7 +2175,7 @@
    "thumbnail": "objects/fpv-quadcopter.svg",
    "file": "objects/fpv-quadcopter.object.json",
    "summary": "The operator’s small FPV quadcopter (operator/rig.js: taken out of his pack and flown), its file its source (FEAT-200): its body, arms, motors, camera and skids, its four props on their pivots…",
-   "bytes": 17581
+   "bytes": 17599
   },
   {
    "id": "fpv-goggles",
@@ -2184,7 +2184,7 @@
    "thumbnail": "objects/fpv-goggles.svg",
    "file": "objects/fpv-goggles.object.json",
    "summary": "The operator’s FPV goggles (operator/rig.js, worn while he flies the drone), its file its source (FEAT-200): in the head’s frame, over his glasses, the strap round his helmet.",
-   "bytes": 12256
+   "bytes": 12274
   },
   {
    "id": "drone-controller",
@@ -2193,7 +2193,7 @@
    "thumbnail": "objects/drone-controller.svg",
    "file": "objects/drone-controller.object.json",
    "summary": "The operator’s drone controller (operator/rig.js, held in front of his chest while he flies), its file its source (FEAT-200): its case, sticks and antenna.",
-   "bytes": 6418
+   "bytes": 6436
   },
   {
    "id": "fighter-jet",
@@ -2230,6 +2230,33 @@
    "file": "objects/suv-luxury.object.json",
    "summary": "The luxury SUV the world drives (models/suv.js: per-wheel dynamics, its parts dented, sprung open and torn off), its file its source (FEAT-200): drawn by rig/suvMesh.js and moved by its rig file…",
    "bytes": 73972
+  },
+  {
+   "id": "city-car-traffic",
+   "title": "City car (traffic)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/city-car-traffic.svg",
+   "file": "objects/city-car-traffic.object.json",
+   "summary": "The city traffic’s car body (a car, a police car, an SUV scaled taller) (render/carBodies.js carFamily, drawn instanced by render/cityLife.js over every car of its family, scaled to its kind’s…",
+   "bytes": 29481
+  },
+  {
+   "id": "city-van-traffic",
+   "title": "City van (traffic)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/city-van-traffic.svg",
+   "file": "objects/city-van-traffic.object.json",
+   "summary": "The city traffic’s van body (render/carBodies.js carFamily, drawn instanced by render/cityLife.js over every car of its family, scaled to its kind’s size), its file its source (FEAT-200): its paint…",
+   "bytes": 31035
+  },
+  {
+   "id": "city-bus-traffic",
+   "title": "City bus (traffic)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/city-bus-traffic.svg",
+   "file": "objects/city-bus-traffic.object.json",
+   "summary": "The city traffic’s bus body (a bus, a fire engine) (render/carBodies.js carFamily, drawn instanced by render/cityLife.js over every car of its family, scaled to its kind’s size), its file its…",
+   "bytes": 22885
   },
   {
    "id": "sedan-shaped",

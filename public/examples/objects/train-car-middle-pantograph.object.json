@@ -19,19 +19,19 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 934508,
+     "size": 891424,
      "url": "library/objects/example-train-car-pantograph/object.glb"
     },
     {
      "name": "lod1.glb",
      "type": "model/gltf-binary",
-     "size": 454136,
+     "size": 450040,
      "url": "library/objects/example-train-car-pantograph/lod1.glb"
     },
     {
      "name": "lod2.glb",
      "type": "model/gltf-binary",
-     "size": 87248,
+     "size": 87344,
      "url": "library/objects/example-train-car-pantograph/lod2.glb"
     }
    ],
@@ -198,7 +198,7 @@
      "color": "#ffffff",
      "material": "glass",
      "tags": [
-      "physics:rigid"
+      "physics:glass"
      ],
      "look": {
       "name": "pbr:glass",
@@ -963,7 +963,7 @@
      "color": "#ffffff",
      "material": "glass",
      "tags": [
-      "physics:rigid"
+      "physics:glass"
      ],
      "look": {
       "name": "pbr:glass",
@@ -1848,9 +1848,10 @@
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
-    "from": "example"
+    "from": "example",
+    "crease": 61
    },
-   "rev": 2,
+   "rev": 4,
    "kind": "vehicle",
    "motion": {
     "model": "rigid",

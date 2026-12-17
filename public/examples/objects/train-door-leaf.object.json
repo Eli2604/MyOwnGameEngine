@@ -19,13 +19,13 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 9220,
+     "size": 9720,
      "url": "library/objects/example-train-door/object.glb"
     },
     {
      "name": "lod1.glb",
      "type": "model/gltf-binary",
-     "size": 6760,
+     "size": 6504,
      "url": "library/objects/example-train-door/lod1.glb"
     },
     {
@@ -93,7 +93,7 @@
      "color": "#ffffff",
      "material": "glass",
      "tags": [
-      "physics:rigid"
+      "physics:glass"
      ],
      "look": {
       "name": "pbr:glass",
@@ -378,9 +378,10 @@
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
-    "from": "example"
+    "from": "example",
+    "crease": 61
    },
-   "rev": 2,
+   "rev": 4,
    "kind": "thing",
    "motion": {
     "model": "rigid",

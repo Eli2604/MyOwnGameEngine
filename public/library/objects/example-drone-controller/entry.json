@@ -13,12 +13,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 8392
+   "size": 7372
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 5440
+   "size": 5504
   },
   {
    "name": "lod2.glb",
@@ -252,12 +252,13 @@
   ],
   "tris": 100
  },
- "thumb": null,
  "category": "From the code: vehicles",
  "design": {
-  "from": "example"
+  "from": "example",
+  "crease": 61
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T18:09:56.810Z",
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -372,6 +373,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T17:46:49.295Z"
+ ]
 }

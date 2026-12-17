@@ -497,8 +497,8 @@
   {
    "id": "example-catapult-arm",
    "name": "Catapult arm",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:46:48.844Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.702Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -508,8 +508,8 @@
   {
    "id": "example-catapult-bolt",
    "name": "Catapult bolt",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:46:49.043Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.729Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -599,6 +599,39 @@
    "name": "City building (town house)",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.280Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-city-bus",
+   "name": "City bus (traffic)",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.678Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-city-sedan",
+   "name": "City car (traffic)",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.454Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-city-van",
+   "name": "City van (traffic)",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.596Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -875,8 +908,8 @@
   {
    "id": "example-drone-controller",
    "name": "Drone controller",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:46:49.295Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.810Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1078,8 +1111,8 @@
   {
    "id": "example-fpv-goggles",
    "name": "FPV goggles",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:46:49.168Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.799Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1089,8 +1122,8 @@
   {
    "id": "example-drone-fpv",
    "name": "FPV quadcopter",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:46:49.123Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.782Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2096,8 +2129,8 @@
   {
    "id": "example-drone",
    "name": "Quadcopter drone",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:46:49.337Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.759Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2937,8 +2970,8 @@
   {
    "id": "example-catapult-torch",
    "name": "Torch (carried)",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:46:49.094Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.741Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3003,8 +3036,8 @@
   {
    "id": "example-train-car",
    "name": "Train car",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:32:32.934Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:57.195Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3014,8 +3047,8 @@
   {
    "id": "example-train-car-back-pantograph",
    "name": "Train car (back cab, pantograph)",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:32:33.006Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:58.706Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3025,8 +3058,8 @@
   {
    "id": "example-train-car-back",
    "name": "Train car (back cab)",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:32:32.993Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:58.357Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3036,8 +3069,8 @@
   {
    "id": "example-train-car-front",
    "name": "Train car (front cab)",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:32:32.960Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:57.515Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3047,8 +3080,8 @@
   {
    "id": "example-train-car-pantograph",
    "name": "Train car (middle, pantograph)",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:32:32.979Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:58.061Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3058,8 +3091,8 @@
   {
    "id": "example-train-car-middle",
    "name": "Train car (middle)",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:32:32.968Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:57.780Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3069,8 +3102,8 @@
   {
    "id": "example-train-door",
    "name": "Train door leaf",
-   "rev": 2,
-   "savedAt": "2026-12-17T17:32:33.014Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:09:56.826Z",
    "files": [
     "object.glb",
     "lod1.glb",

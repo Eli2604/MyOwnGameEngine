@@ -20,19 +20,19 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 19612,
+     "size": 15260,
      "url": "library/objects/example-fpv-goggles/object.glb"
     },
     {
      "name": "lod1.glb",
      "type": "model/gltf-binary",
-     "size": 12324,
+     "size": 11460,
      "url": "library/objects/example-fpv-goggles/lod1.glb"
     },
     {
      "name": "lod2.glb",
      "type": "model/gltf-binary",
-     "size": 6484,
+     "size": 6004,
      "url": "library/objects/example-fpv-goggles/lod2.glb"
     }
    ],
@@ -649,9 +649,10 @@
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
-    "from": "example"
+    "from": "example",
+    "crease": 75
    },
-   "rev": 2,
+   "rev": 4,
    "kind": "thing",
    "motion": {
     "model": "rigid",

@@ -20,13 +20,13 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 8392,
+     "size": 7372,
      "url": "library/objects/example-drone-controller/object.glb"
     },
     {
      "name": "lod1.glb",
      "type": "model/gltf-binary",
-     "size": 5440,
+     "size": 5504,
      "url": "library/objects/example-drone-controller/lod1.glb"
     },
     {
@@ -265,9 +265,10 @@
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
-    "from": "example"
+    "from": "example",
+    "crease": 61
    },
-   "rev": 2,
+   "rev": 4,
    "kind": "thing",
    "motion": {
     "model": "rigid",
