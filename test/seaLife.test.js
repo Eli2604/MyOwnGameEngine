@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { reefTerrain } from '../src/models/reef.js';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea, waterColumn, bedKind } from '../src/sim/seaLife.js';
@@ -7,7 +8,7 @@ import { shoot } from '../src/sim/wounds.js';
 import seaLifeModel from '../src/models/seaLife.js';
 
 /**
- * A stretch of reef coast (models/seaLife.js reefCoast: land in the north, the shallows with
+ * A stretch of reef coast (models/reef.js reefTerrain, its reef's own life off: land in the north, the shallows with
  * rocks, deep water in the south) and its sea life. The sea life alone is stepped (stepSea) with
  * the world's clock: the rest of the world has nothing to do here.
  */
@@ -17,7 +18,7 @@ function reef(params = {}) {
     weather: { windSpeed: 0 },
     noFire: true,
     objects: [
-      { type: 'reefCoast', params: { width: 60, depth: 50, seaLevel: 8.5, land: 10, shallows: 16, deep: 7.5, slope: 10 }, x: 30, z: 25 },
+      { type: 'terrain', params: reefTerrain({ width: 60, depth: 50, seaLevel: 8.5, land: 10, shallows: 16, deep: 7.5, slope: 10, life: 0 }), x: 30, z: 25 },
       { type: 'seaLife', params: { width: 60, depth: 40, kind: 'reef', ...params }, x: 30, z: 30 },
     ],
   });
