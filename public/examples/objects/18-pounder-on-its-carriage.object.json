@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "18-pounder on its carriage",
- "description": "The frigate’s 18-pounder (render/frigate.js buildGuns: the barrel’s lathe and the red carriage, its trucks oak) baked as an object; the barrel on its trunnions’ pivot.",
+ "description": "The frigate’s 18-pounder on its carriage, its file its source (FEAT-200): render/frigate.js draws every gun of both frigates from it (the barrel about its trunnions, the 8-pounders scaled; the carriage red, its trucks oak). The barrel elevates on its pivot.",
  "objects": [
   {
    "id": "example-ship-gun",
@@ -23,6 +23,18 @@
      "type": "model/gltf-binary",
      "size": 59188,
      "url": "library/objects/example-ship-gun/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 38740,
+     "url": "library/objects/example-ship-gun/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 15132,
+     "url": "library/objects/example-ship-gun/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -796,7 +808,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "other",
@@ -951,6 +963,40 @@
      "linkedPart": "Barrel"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 451,
+      "vertices": 259,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 134,
+      "vertices": 100,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-carriage",

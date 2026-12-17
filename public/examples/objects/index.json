@@ -2043,33 +2043,6 @@
    "bytes": 27152
   },
   {
-   "id": "18-pounder-on-its-carriage",
-   "title": "18-pounder on its carriage",
-   "category": "From the code: ship and port",
-   "thumbnail": "objects/18-pounder-on-its-carriage.svg",
-   "file": "objects/18-pounder-on-its-carriage.object.json",
-   "summary": "The frigate’s 18-pounder (render/frigate.js buildGuns: the barrel’s lathe and the red carriage, its trucks oak) baked as an object; the barrel on its trunnions’ pivot.",
-   "bytes": 15412
-  },
-  {
-   "id": "bower-anchor",
-   "title": "Bower anchor",
-   "category": "From the code: ship and port",
-   "thumbnail": "objects/bower-anchor.svg",
-   "file": "objects/bower-anchor.object.json",
-   "summary": "The frigate’s bower anchor (render/frigate.js buildAnchors): shank, arms and palms of iron, its oak stock banded.",
-   "bytes": 11515
-  },
-  {
-   "id": "capstan",
-   "title": "Capstan",
-   "category": "From the code: ship and port",
-   "thumbnail": "objects/capstan.svg",
-   "file": "objects/capstan.object.json",
-   "summary": "The frigate’s capstan (render/frigate.js buildCapstan): drum with its whelps, head, bars shipped, the pawls’ rim; the drum and head on its pivot.",
-   "bytes": 18283
-  },
-  {
    "id": "quadcopter-drone",
    "title": "Quadcopter drone",
    "category": "From the code: vehicles",
@@ -2221,6 +2194,33 @@
    "file": "objects/torpedo.object.json",
    "summary": "The torpedo the submarines fire and rack, its file its source (FEAT-200): drawn by render/submarine.js (faceted, instanced, every torpedo running or racked). Its body (the warhead’s ogive, the tail…",
    "bytes": 18115
+  },
+  {
+   "id": "18-pounder-on-its-carriage",
+   "title": "18-pounder on its carriage",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/18-pounder-on-its-carriage.svg",
+   "file": "objects/18-pounder-on-its-carriage.object.json",
+   "summary": "The frigate’s 18-pounder on its carriage, its file its source (FEAT-200): render/frigate.js draws every gun of both frigates from it (the barrel about its trunnions, the 8-pounders scaled; the…",
+   "bytes": 16362
+  },
+  {
+   "id": "bower-anchor",
+   "title": "Bower anchor",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/bower-anchor.svg",
+   "file": "objects/bower-anchor.object.json",
+   "summary": "The frigate’s bower anchor, its file its source (FEAT-200): shank, arms and palms of iron, its oak stock banded; render/frigate.js draws both of each frigate’s from it, hung from its ring (its pivot).",
+   "bytes": 13660
+  },
+  {
+   "id": "capstan",
+   "title": "Capstan",
+   "category": "From the code: ship and port",
+   "thumbnail": "objects/capstan.svg",
+   "file": "objects/capstan.object.json",
+   "summary": "The frigate’s capstan, its file its source (FEAT-200): drum with its whelps and the cable’s turns, head and hoops, bars shipped, the pawls and their rim; render/frigate.js draws it, the drum, head…",
+   "bytes": 20512
   },
   {
    "id": "wooden-chair-scan",

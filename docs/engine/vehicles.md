@@ -1121,6 +1121,15 @@ too (`space: 'object'`: she may move):
 - what moves: the guns (instanced barrels and carriages), the gun deck's 26 port lids (instanced,
   ochre outside, red inside, hinged at the head), the capstan (drum, whelps, head, the cable's turns,
   its bars), the wheel, the rudder and tiller, the two anchors, the lanterns' glass.
+  The guns, the anchors and the capstan are drawn from their files (FEAT-200, PLAN3 GW: the
+  library's example-ship-gun, example-bower-anchor and example-capstan, their files their source;
+  `frigateParts` reads them once for every frigate, each piece in the frame the drawing moves it in:
+  the barrel about its trunnions, its rig's `elevation` pivot; the carriage under them, where the
+  layout has the trunnions on it; the anchor from its ring, its rig's `ring`; the capstan about its
+  axis, its rig's `capstan`). Till they are in they are drawn empty and fitted on the next frame
+  (`fitParts`; the pawls' rim and the pawls merged with the rest of what stands still), and the
+  scene waits for them (render/props.js `filesReady`). Their normals are the files' (creased at the
+  library's 35°): the muzzle's face and the carriage's edges flat where the old lathes smoothed them.
 
 **For the simulation** (render/frigate.js `FrigateDrawing`, its group's `userData.drawing`):
 `setYard(id, { y, brace })`, `setSpar('gaff'|'boom', { swing, peak })`, `setLine(id, points)` (a

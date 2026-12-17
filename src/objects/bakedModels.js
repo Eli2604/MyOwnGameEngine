@@ -1,6 +1,7 @@
 /**
- * The second pass of FEAT-177: the trees, the nature, the props, vehicles, buildings, the frigate's gun, anchor and
- * capstan, the drone camp's pieces and the port's boxes and cranes, baked from what the world builds and draws:
+ * The second pass of FEAT-177: the trees, the nature, the props, vehicles, buildings, the drone camp's pieces and the port's
+ * boxes and cranes, baked from what the world builds and draws (the frigate's gun, anchor and capstan were baked here
+ * once: their files their source now, objects/fileObjects.js):
  *  - a model's prims (models/*.js, objects/primsObject.js: exact shapes, or the world's voxels meshed where it carves);
  *  - a drawing's own meshes, made as the world makes them: the model placed in a small World (models/voxelizer.js
  *    placeObject) and its renderer (render/*) given that world, or a drawing class built on its prop.
@@ -534,76 +535,6 @@ async function submarine() {
 }
 const title = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 
-/* ------------------------------------------------------------------ the frigate's gun, anchor and capstan */
-
-/** A FrigateDrawing method run on its layout alone (render/frigate.js: buildGuns, buildAnchors, buildCapstan). */
-async function frigatePart(method) {
-  const { FrigateDrawing } = await import('../render/frigate.js');
-  const { frigateLayout } = await import('../ship/frigateLayout.js');
-  const L = frigateLayout();
-  const stillGeo = [];
-  const self = {
-    L: { ...L, guns: [], anchors: [], lanterns: [] },
-    rig: new THREE.Group(),
-    still: { add: (key, geo) => stillGeo.push([key, geo]) },
-    setGun() {},
-    setAnchor() {},
-    setLid() {},
-  };
-  FrigateDrawing.prototype[method].call(self);
-  return { self, L, stillGeo };
-}
-
-async function shipGun() {
-  const { self, L } = await frigatePart('buildGuns');
-  const G = L.guns.find((g) => g.deck === 'gun') ?? L.guns[0];
-  const root = new THREE.Group();
-  const carriage = new THREE.Mesh(self.gunCarriages.geometry, self.gunCarriages.material);
-  const barrel = new THREE.Mesh(self.gunBarrels.geometry, bakeMaterial({ color: 0x4a4a4e, metalness: 0.6 }));
-  const piv = new THREE.Group();
-  piv.position.set(G.trunnion[0] - G.at[0], G.trunnion[1] - G.at[1], G.trunnion[2] - G.at[2]);
-  piv.position.x = 0;
-  if (Math.sign(G.axis[2]) < 0) piv.position.z *= -1;
-  piv.add(barrel);
-  root.add(carriage, piv);
-  return bake({ root, parts: [['Barrel', piv], ['Carriage', carriage]], material: { Barrel: 'steel', Carriage: 'oak' } }, {
-    pivots: [{ name: 'elevation', label: 'Elevation (quoin)', of: piv, axis: [-1, 0, 0], min: -0.09, max: 0.14, parts: ['Barrel'] }],
-    hp: 1500, zones: 2,
-  });
-}
-
-async function anchor() {
-  const { self } = await frigatePart('buildAnchors');
-  const root = new THREE.Group();
-  const iron = new THREE.Mesh(self.anchorIron.geometry, bakeMaterial({ color: 0x3a3a3c, metalness: 0.5 }));
-  const stock = new THREE.Mesh(self.anchorStock.geometry, bakeMaterial({ color: 0x8a6e4e }));
-  // (its own frame: the ring at the origin, the shank down: stood on its crown)
-  const g = new THREE.Group();
-  g.add(iron, stock);
-  root.add(g);
-  return bake({ root, parts: [['Stock', stock], ['Shank and arms', iron]], material: { Stock: 'oak', 'Shank and arms': 'steel' } }, { hp: 3000, zones: 2 });
-}
-
-async function capstan() {
-  const { self, L, stillGeo } = await frigatePart('buildCapstan');
-  const C = self.capstan;
-  C.position.set(0, 0, 0);
-  const root = new THREE.Group();
-  root.add(C);
-  const base = new THREE.Group();
-  const [x, y, z] = L.capstan.at;
-  for (const [key, geo] of stillGeo) {
-    const m = new THREE.Mesh(geo, bakeMaterial({ color: key === 'shipIron' ? 0x3a3a3c : 0x8a6e4e }));
-    m.position.set(-x, -y, -z);
-    base.add(m);
-  }
-  root.add(base);
-  return bake({ root, parts: [['Bars', self.capstanBars.userData.bakedAs ?? self.capstanBars], ['Drum and head', C], ['Pawls', base]], material: { Bars: 'wood', 'Drum and head': 'oak', Pawls: 'steel' } }, {
-    pivots: [{ name: 'capstan', label: 'Capstan', of: C, axis: [0, 1, 0], parts: ['Drum and head', 'Bars'] }],
-    hp: 800, zones: 2,
-  });
-}
-
 /* ------------------------------------------------------------------ the mill's wheel */
 
 async function mill() {
@@ -707,9 +638,6 @@ export const BAKED_MODEL_RECIPES = [
     build: M('cityBuilding', { kind: k, detail: 'shell', ...p }, { hp: 20000, zones: 4 }),
   })),
   // ship, camp and port
-  { id: 'example-ship-gun', name: '18-pounder on its carriage', tags: ['gun', 'cannon', 'frigate', 'ship', 'rigged'], category: S, kind: 'thing', kg: 2600, notes: 'The frigate’s 18-pounder (render/frigate.js buildGuns: the barrel’s lathe and the red carriage, its trucks oak) baked as an object; the barrel on its trunnions’ pivot.', build: shipGun },
-  { id: 'example-bower-anchor', name: 'Bower anchor', tags: ['anchor', 'frigate', 'ship'], category: S, kind: 'thing', kg: 2000, notes: 'The frigate’s bower anchor (render/frigate.js buildAnchors): shank, arms and palms of iron, its oak stock banded.', build: anchor },
-  { id: 'example-capstan', name: 'Capstan', tags: ['capstan', 'frigate', 'ship', 'rigged'], category: S, kind: 'thing', kg: 1500, notes: 'The frigate’s capstan (render/frigate.js buildCapstan): drum with its whelps, head, bars shipped, the pawls’ rim; the drum and head on its pivot.', build: capstan },
   { id: 'example-drone', name: 'Quadcopter drone', tags: ['drone', 'quadcopter', 'camp', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2, notes: 'The drone camp’s quadcopter (render/campPower.js CampDrawing): body, arms, skids and its four rotors on pivots.', build: () => campPiece('drone') },
   { id: 'example-operator-desk', name: 'Drone operator desk', tags: ['desk', 'monitors', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 80, notes: 'The drone camp’s operator desk (models/droneCamp.js) with its monitors, map and chair as the world draws them (render/campPower.js CampDrawing).', build: () => campPiece('desk') },
   { id: 'example-jammer', name: 'Jammer', tags: ['jammer', 'radio', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'The drone camp’s jammer (render/campPower.js CampDrawing): its case and its array of whip antennas.', build: () => campPiece('jammer') },

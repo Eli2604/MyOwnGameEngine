@@ -8,7 +8,7 @@ import { lod } from './lod.js';
 import { campPowerDrawing } from './campPower.js';
 import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
-import { FrigateDrawing } from './frigate.js';
+import { FrigateDrawing, frigatePartsReady } from './frigate.js';
 import { villageDecals } from './decals.js';
 import { railDrawing } from './rail.js';
 import { ShipyardDrawing } from './shipyardDrawing.js';
@@ -516,6 +516,11 @@ export class PropsRenderer {
       default:
         return null;
     }
+  }
+
+  /** Its things drawn from their files once those are in (FEAT-200): a frigate's gun, anchor and capstan (render/frigate.js). */
+  filesReady() {
+    return !this.drawings.some((d) => d instanceof FrigateDrawing) || frigatePartsReady();
   }
 
   update(dt) {

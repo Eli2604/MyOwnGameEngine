@@ -6,7 +6,7 @@
 //
 //   node test/frigateDrawingGolden.mjs --write   records test/fixtures/frigateDrawingGolden.json from the current code
 import * as THREE from 'three';
-import { FrigateDrawing } from '../src/render/frigate.js';
+import * as FRIGATE from '../src/render/frigate.js';
 import { setHoles, setTorn } from '../src/render/frigateDamage.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
@@ -23,10 +23,13 @@ const tris = (o) => {
   return Math.round(n);
 };
 
-/** What the drawing is, and what the damage does on it. */
-export const frigateDrawing = () => seeded(frigateDrawing0);
+/** What the drawing is, and what the damage does on it (its gun, anchor and capstan files in first, where it reads them). */
+export const frigateDrawing = async () => {
+  await FRIGATE.frigateParts?.();
+  return seeded(frigateDrawing0);
+};
 function frigateDrawing0() {
-  const d = new FrigateDrawing({ p: [0, 0, 0], params: { seed: 3 } }, null);
+  const d = new FRIGATE.FrigateDrawing({ p: [0, 0, 0], params: { seed: 3 } }, null);
   const levels = [];
   for (let lv = 0; lv < 3; lv++) {
     d.setLevel(lv);
@@ -86,6 +89,6 @@ export const seaBattle = (steps = 1500) => seeded(() => {
 if (process.argv.includes('--write') && import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) {
   const fs = await import('node:fs');
   const out = new URL('./fixtures/frigateDrawingGolden.json', import.meta.url);
-  fs.writeFileSync(out, JSON.stringify({ drawing: frigateDrawing(), battle: seaBattle() }, null, 1) + '\n');
+  fs.writeFileSync(out, JSON.stringify({ drawing: await frigateDrawing(), battle: seaBattle() }, null, 1) + '\n');
   console.log('wrote', out.pathname);
 }
