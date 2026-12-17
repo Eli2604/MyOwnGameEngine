@@ -10073,6 +10073,7 @@ checks the files. Started with the kraken.
   normal) for the running and the racked torpedoes (instanced, the same grey steel, no new material; drawn empty
   till it is in, the scene waiting on it). Checked against the deleted code: its 472 triangles the same, each one's
   normal the same.
+  Measured in the submarine scene (before from the main checkout, after from this branch): frame median 33.3 → 33.3 ms, draw calls 173 → 172, triangles 716k → 640k (the drop is not the torpedo, whose 472 triangles are unchanged; the two checkouts differ in other domains' work), load 17.3 → 17.6 s, no page errors.
 - **The frigate's golden, before she moves.** test/frigateDrawingGolden.mjs recorded from the old code (two runs, the
   same bytes): GN's sea battle on the seeded stream, every 100 steps each frigate's place, roll and damage (her holes
   and where, marks, water, each sail's tear, each mast's hits), and her drawing's state (shot holes and stove-in
