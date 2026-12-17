@@ -89,7 +89,6 @@ export const LIBRARY_ALIASES = {
  "example-drawbridge": "buildings/parts/drawbridge",
  "example-dress": "kit/garments/dress",
  "example-drone": "vehicles/air/drone",
- "example-drone-camp-ground": "buildings/drone-camp-ground",
  "example-drone-controller": "props/drone-controller",
  "example-drone-fpv": "vehicles/air/drone-fpv",
  "example-eagle": "creatures/birds/eagle",

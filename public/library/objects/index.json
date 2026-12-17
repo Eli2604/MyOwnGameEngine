@@ -917,17 +917,6 @@
    ]
   },
   {
-   "id": "buildings/drone-camp-ground",
-   "name": "Drone camp grounds",
-   "rev": 2,
-   "savedAt": "2026-12-17T19:53:20.694Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "props/drone-controller",
    "name": "Drone controller",
    "rev": 4,

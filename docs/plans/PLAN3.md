@@ -10063,13 +10063,13 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
 - **The other voxel vehicles**: the car, the motorcycle and bicycle, the tank and the rocket truck are hidden under their
   files already (sim/cars.js restamp, render/cars.js showShaped) and shown as voxels only while they burn or once most of
   them is gone. The catapult's frame and wheels (vehicles/siege/catapult-frame, render/catapult.js; the pile of bolts drawn as bolts)
-  and the drone camp's ground (buildings/drone-camp-ground, render/campPower.js: bastions, tents with gable roofs where
-  the voxels stepped, desk, rack, pads, cases, panel, sandbags; at the camp's default params, else its voxels) are drawn
-  over their hidden voxels the same way (render/voxelShell.js). Left as voxels: the catapult's brazier (models/brazier.js,
-  the props'; its coals are the fire's look) and the railway bridge's concrete deck and abutments (the railway's
-  ground; the bridge prop draws the rest). The station is GZ's.
+  is drawn over its hidden voxels the same way (render/voxelShell.js). Left as voxels: the drone camp's bastions, tents,
+  desk and pads (a file of its boxes was tried and dropped: the world draws those voxels smoothed and textured at the
+  island's voxel size, the boxes looked worse; it waits for modelled bastions and tents), the catapult's brazier
+  (models/brazier.js, the props'; its coals are the fire's look) and the railway bridge's concrete deck and abutments (the
+  railway's ground; the bridge prop draws the rest). The station is GZ's.
 
-**Left**: nothing drawn as voxels in the vehicles’ domain but the fallback (burning, holed, other params); the brazier and the railway bridge’s concrete (above) are the props’ and the railway’s.
+**Left**: the drone camp’s bastions and tents (above: modelled ones wanted); the brazier and the railway bridge’s concrete are the props’ and the railway’s.
 
 ## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)
 

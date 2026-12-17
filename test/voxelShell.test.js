@@ -5,10 +5,9 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { F_HIDDEN } from '../src/sim/world.js';
 import { loadObjectFiles } from '../src/render/objectFiles.js';
 import { CatapultRenderer, CATAPULT_OBJECTS } from '../src/render/catapult.js';
-import { campPowerDrawing } from '../src/render/campPower.js';
 import { explode } from '../src/sim/explosions.js';
 
-await loadObjectFiles([...CATAPULT_OBJECTS, 'buildings/drone-camp-ground', 'vehicles/air/drone']);
+await loadObjectFiles(CATAPULT_OBJECTS);
 
 const hiddenOf = (w, owner) => {
   let n = 0, all = 0;
@@ -60,22 +59,3 @@ test('the catapult frame drawn from its file over its hidden voxels, where they 
   assert.ok(it.frame.dropped > 0, 'its frame drawn open where it was hit');
 });
 
-test('the drone camp ground drawn from its file at its defaults; of other params its voxels', () => {
-  const camp = (params) => createSimulation({ world: { size: [24, 10, 24], h: 0.25, ground: 'soil' }, weather: { windSpeed: 0 }, objects: [{ type: 'droneCamp', params, x: 12, z: 12 }] });
-  const sim = camp({});
-  const w = sim.world;
-  const pr = w.props.find((p) => p.type === 'droneCamp');
-  assert.ok(pr.drawn);
-  const d = campPowerDrawing(pr, w);
-  assert.ok(d.ground.built, 'its ground from its file');
-  const { n, all } = hiddenOf(w, pr.owner);
-  assert.ok(n > all * 0.9, `its voxels hidden (${n} of ${all})`);
-  assert.equal(d.ground.dropped, 0);
-  const other = camp({ radius: 7 });
-  const q = other.world.props.find((p) => p.type === 'droneCamp');
-  assert.ok(!q.drawn);
-  const d2 = campPowerDrawing(q, other.world);
-  assert.ok(!d2.ground.built, 'not drawn from the file');
-  const h2 = hiddenOf(other.world, q.owner);
-  assert.ok(h2.n < h2.all * 0.2, `its voxels shown (${h2.n} hidden of ${h2.all}: the mast's and the poles')`);
-});

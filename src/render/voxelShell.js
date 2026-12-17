@@ -7,8 +7,8 @@ import { F_HIDDEN, F_FALLING } from '../sim/world.js';
  * A voxel model drawn from its file over its voxels, which its model hides (simulated still: they burn, char,
  * hold the air, are blown away). Each triangle of the file knows the voxels just behind it; once one of them is
  * gone or they have charred, the triangle is dropped and what is left of its voxels shown (a hole, char, as they
- * are); what tears loose and flies is shown as voxels. Used by the spaceship (render/spaceship.js), the
- * catapult's frame (render/catapult.js) and the drone camp (render/campPower.js).
+ * are); what tears loose and flies is shown as voxels. Used by the spaceship (render/spaceship.js) and the
+ * catapult's frame (render/catapult.js).
  *
  * new VoxelShell(world, owner, id, { at: [x, y, z], heading, fits, keep }): its file placed with its origin at
  * `at` (world metres) turned by `heading` about y; `fits` false: drawn as its voxels (they are shown); `keep(i)`:

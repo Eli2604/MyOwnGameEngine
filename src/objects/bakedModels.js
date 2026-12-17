@@ -393,7 +393,7 @@ async function campPiece(which) {
   };
   const shift = (P, c) => (P.root.position.set(-c[0], 0, -c[2]), P);
   if (which === 'desk') {
-    const P = shift(primsObject(prims.filter((p) => near(p, pr.desk ? [2.6, 0, 0] : [0, 0, 0], 1.7) && /wood|steel/.test(p.material) && p.shape === 'box'), { partOf: (p) => (p.material === 'wood' ? 'Desk' : 'Desk frame') }), [2.6, 0, 0]);
+    const P = shift(primsObject(prims.filter((p) => near(p, pr.desk ? [2.6, 0, 0] : [0, 0, 0], 1.7) && /wood|steel/.test(p.material) && !p.hidden), { partOf: (p) => (p.material === 'wood' ? 'Desk' : 'Desk frame') }), [2.6, 0, 0]);
     const skip = [mast, ...(jams ? [jams] : []), ...(drones ? [drones] : [])];
     return bake(together(P, { root: D.group, parts: [['Chair', chair], ['Monitors', D.group]], material: { Chair: 'plastic', Monitors: 'plastic' } }), { skip, hp: 80, zones: 3, effect: 'break' });
   }
