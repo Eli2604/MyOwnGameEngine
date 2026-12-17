@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Cow",
- "description": "The cow as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it, objects/figureFile.js): its default variant at rest as its mesh, its body, neck, head, legs and tail as pieces, its four-legged skeleton fitted to it, part physics and head, body and leg hit zones.",
+ "description": "The cow as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's default at rest, its parts as pieces, a four-legged skeleton fitted to it, part physics and head, body and leg hit zones, its levels.",
  "objects": [
   {
    "id": "example-cattle",
@@ -28,6 +28,18 @@
      "type": "model/gltf-binary",
      "size": 951520,
      "url": "library/objects/example-cattle/figure.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 221088,
+     "url": "library/objects/example-cattle/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 91712,
+     "url": "library/objects/example-cattle/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -5611,7 +5623,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T08:14:39.555Z",
    "rig": {
     "kind": "quadruped",
     "like": "cattle",
@@ -6146,6 +6159,40 @@
      "linkedPart": "Legs"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 5124,
+      "vertices": 2616,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 1520,
+      "vertices": 798,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-body",

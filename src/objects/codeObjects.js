@@ -438,7 +438,6 @@ function catapult() {
 
 /* ------------------------------------------------------------------ creatures: hoofed animals and birds */
 
-// (the hoofed ones and the fox: from their figure files, objects/figureObjects.js beastObject; FEAT-200)
 
 const BIRD = {
   crow: { color: '#141416', beak: '#34322d', length: 0.47, span: 0.95, kg: 0.5 },
@@ -1218,11 +1217,7 @@ const recipes = [
   { id: 'example-sailing-dinghy', name: 'Sailing dinghy', tags: ['boat', 'sailboat', 'dinghy', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 260, notes: 'A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.', build: () => boat('dinghy') },
   { id: 'example-canoe', name: 'Canoe', tags: ['boat', 'canoe', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 65, notes: 'A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.', build: () => boat('canoe') },
   { id: 'example-catapult', name: 'Catapult', tags: ['catapult', 'siege', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 900, notes: 'The catapult in code (models/catapult.js) baked as an object: timber frame, wheels, throwing arm, bucket and rope; wheels and arm on pivots, with hit zones.', build: catapult },
-  ...['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'elephant'].map((sp) => {
-    const S = SPECIES[sp];
-    const names = { horse: 'Horse', deer: 'Red deer', cattle: 'Cow', sheep: 'Sheep', boar: 'Wild boar', fox: 'Red fox', elephant: 'Elephant' };
-    return { id: `example-${sp}`, name: names[sp], tags: [sp, 'animal', 'creature', 'rigged', sp === 'deer' || sp === 'boar' ? 'ungulate' : ''].filter(Boolean), category: C, kind: 'creature', kg: S.kg, figure: true, notes: `The ${names[sp].toLowerCase()} as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it, objects/figureFile.js): its default variant at rest as its mesh, its body, neck, head, legs and tail as pieces, its four-legged skeleton fitted to it, part physics and head, body and leg hit zones.`, build: async () => (await import('./figureObjects.js')).beastObject(sp) };
-  }),
+  // (the hoofed ones and the fox: their files are the source, FEAT-200: objects/creatureFiles.js)
   ...Object.keys(BIRD).map((sp) => {
     const P = BIRD[sp];
     const names = { crow: 'Crow', gull: 'Gull', pigeon: 'Pigeon', buzzard: 'Buzzard', eagle: 'Golden eagle' };

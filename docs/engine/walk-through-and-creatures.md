@@ -553,9 +553,12 @@ black-faced; a ram with curled horns).
   shape, written once; its look in the scene’s extras: shells, density, roughness, sheen, curl, bump, the legs’
   fold). render/beasts.js reads it when the first of a species is in the world (render/animals.js asks for every
   species there at once; till it has come that species is not drawn, a frame or two) and in node at once. The
-  object’s own mesh (object.glb and its levels) is made from the figure’s default variant (objects/figureObjects.js
-  `beastObject`), so the Objects module opens the creature the world draws; `node scripts/codeObjects.mjs --check`
-  checks the figure files (`checkFigure`: they read, every variant’s geometries are there, skinned whole).
+  object’s own mesh (object.glb and its levels) is the figure’s default variant at rest (made once from it), so the
+  Objects module opens the creature the world draws. Their files are the source (objects/creatureFiles.js
+  `CREATURE_FILE_OBJECTS`): objects/examples.js lists them as their files have them, and `node
+  scripts/codeObjects.mjs --check` checks them instead of making them (`checkCreatureFile`: the entry, its models and
+  levels read, the figure whole — `checkFigure`: it reads, every variant’s geometries there, skinned whole — all in
+  the index).
 - **Their gaits** (gaitOf): walk (four beats), trot (diagonal pairs), canter (three beats,
   rocking), gallop (rotary; the spine flexing on a deer, a fox, a boar; a moment of suspension),
   the fore knee and the hind hock folding as each leg swings. **Their acts**: grazing (head down,

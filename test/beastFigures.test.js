@@ -66,3 +66,13 @@ test('the renderer draws the file: the hide and the plain parts are its geometri
     for (const o of Object.values(F.b)) assert.ok(o.matrixWorld.elements.every(Number.isFinite), sp);
   }
 });
+
+test('their files are the source: listed as they are, checked, not made by code', async () => {
+  const { CREATURE_FILE_OBJECTS, checkCreatureFile } = await import('../src/objects/creatureFiles.js');
+  const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
+  for (const { id } of CREATURE_FILE_OBJECTS) {
+    assert.deepEqual(await checkCreatureFile(id), [], id);
+    assert.ok(!CODE_OBJECT_EXAMPLES.some((r) => r.id === id), `${id}: no recipe builds it`);
+  }
+  assert.deepEqual(CREATURE_FILE_OBJECTS.map((x) => x.id).sort(), BEAST_SPECIES.map(beastObjectId).sort());
+});

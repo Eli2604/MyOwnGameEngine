@@ -916,69 +916,6 @@
    "bytes": 15816
   },
   {
-   "id": "horse",
-   "title": "Horse",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/horse.svg",
-   "file": "objects/horse.object.json",
-   "summary": "The horse as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it,…",
-   "bytes": 62963
-  },
-  {
-   "id": "red-deer",
-   "title": "Red deer",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/red-deer.svg",
-   "file": "objects/red-deer.object.json",
-   "summary": "The red deer as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it,…",
-   "bytes": 37944
-  },
-  {
-   "id": "cow",
-   "title": "Cow",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/cow.svg",
-   "file": "objects/cow.object.json",
-   "summary": "The cow as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it,…",
-   "bytes": 82289
-  },
-  {
-   "id": "sheep",
-   "title": "Sheep",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/sheep.svg",
-   "file": "objects/sheep.object.json",
-   "summary": "The sheep as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it,…",
-   "bytes": 42410
-  },
-  {
-   "id": "wild-boar",
-   "title": "Wild boar",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/wild-boar.svg",
-   "file": "objects/wild-boar.object.json",
-   "summary": "The wild boar as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it,…",
-   "bytes": 79678
-  },
-  {
-   "id": "red-fox",
-   "title": "Red fox",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/red-fox.svg",
-   "file": "objects/red-fox.object.json",
-   "summary": "The red fox as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it,…",
-   "bytes": 47759
-  },
-  {
-   "id": "elephant",
-   "title": "Elephant",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/elephant.svg",
-   "file": "objects/elephant.object.json",
-   "summary": "The elephant as the world draws it, from its figure file (figure.glb beside it: its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; render/beasts.js draws it,…",
-   "bytes": 57029
-  },
-  {
    "id": "crow",
    "title": "Crow",
    "category": "From the code: creatures",
@@ -2642,6 +2579,69 @@
    "file": "objects/brass-candlestick-scan.object.json",
    "summary": "CC0 (public domain) scan by Tina, Poly Haven: https://polyhaven.com/a/brass_candleholders (its node brass_candleholder_01); the 1k glTF packed as one .glb, as is.",
    "bytes": 6664
+  },
+  {
+   "id": "horse",
+   "title": "Horse",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/horse.svg",
+   "file": "objects/horse.object.json",
+   "summary": "The horse as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's default…",
+   "bytes": 63804
+  },
+  {
+   "id": "red-deer",
+   "title": "Red deer",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/red-deer.svg",
+   "file": "objects/red-deer.object.json",
+   "summary": "The red deer as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's…",
+   "bytes": 38783
+  },
+  {
+   "id": "cow",
+   "title": "Cow",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/cow.svg",
+   "file": "objects/cow.object.json",
+   "summary": "The cow as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's default…",
+   "bytes": 83132
+  },
+  {
+   "id": "sheep",
+   "title": "Sheep",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/sheep.svg",
+   "file": "objects/sheep.object.json",
+   "summary": "The sheep as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's default…",
+   "bytes": 43251
+  },
+  {
+   "id": "wild-boar",
+   "title": "Wild boar",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/wild-boar.svg",
+   "file": "objects/wild-boar.object.json",
+   "summary": "The wild boar as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's…",
+   "bytes": 80517
+  },
+  {
+   "id": "red-fox",
+   "title": "Red fox",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/red-fox.svg",
+   "file": "objects/red-fox.object.json",
+   "summary": "The red fox as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's…",
+   "bytes": 48596
+  },
+  {
+   "id": "elephant",
+   "title": "Elephant",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/elephant.svg",
+   "file": "objects/elephant.object.json",
+   "summary": "The elephant as the world draws it (render/beasts.js): its figure file (figure.glb) its hide and plain parts skinned to its skeleton, each coat, sex and tack a variant; its object the figure's…",
+   "bytes": 57876
   }
  ]
 }
