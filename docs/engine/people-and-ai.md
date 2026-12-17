@@ -3129,6 +3129,62 @@ round a thin limb stretches at its sides) and the spots are the average man's (a
 them); the scars' slots are four (shared with bruises); a dead arm hangs by its bones only (no ragdoll); nothing digs with
 a pickaxe yet.
 
+### Worn objects: the library's, at attach points (FEAT-198; PLAN3 GU)
+
+What he wears on his head and face and his small things are **📦 library objects, one copy**: an edit in Objects is
+what every figure wears (a new revision of the entry: the wearers dressed again, `onWornReady`).
+
+- **Attach points** (public/examples/rigs/human.rig.json `rigs.human.attach`; rig/attachPoints.js): head, eyes, face,
+  ears, neck, chest, back, belt, hips, wristL/R, handL/R, fingerL/R, thighL/R, footL/R, each `{ label, bone, at [m],
+  rot [°] }`, the bone one of operator/rig.js BONES or `headFrame` (the sculpted head's frame: x his left, y up, z
+  forward, scaled with his head: a woman's, a child's). Edited in the Rig's Skeleton & IK ([editor](editor-and-tools.md#rig-files-every-items-rig-as-a-file-plan3-gr-feat-171-175-176)).
+- **Kit items as objects** (ai/agentKit.js `KIT_OBJECTS`): head `hat` → example-hat, `cap` → example-cap, `nasal` →
+  example-nasal-helm (at `head`); face `glasses` → example-glasses (clear), `sunglasses` → example-sunglasses,
+  `reading` → example-reading-glasses (at `eyes`, small); accessories `watch` → example-watch (`wristL`), `ringL`,
+  `ringR` → example-ring (`fingerL/R`), `necklace` → example-necklace (`neck`), `earrings` → example-earrings
+  (`ears`). Their recipes are code (src/objects/kit/worn.js, headgear.js) written into the library by
+  scripts/codeObjects.mjs (the hat, cap and helm with a decimated level). **Any object** worn at any point:
+  `gear.worn` [{ object, at, name, offset, rot, scale }] (`normalizeWorn`, at most `MAX_WORN` 8).
+- **Drawn** (operator/kitGear.js `wearObject`, operator/wornObjects.js `wornParts`): the object's meshes (its library
+  file, the level asked: `wornFarLevel` its coarsest non-billboard one for far off; else its code recipe while the
+  file loads) put on the point's bone (`pointMatrix`), merged by material with the rest of his kit and skinned into
+  **one SkinnedMesh per material** (`skinMerge`). The merged buffers are shared by every figure dressed alike (a key of
+  the kit, his head's frame, the objects' revisions and the points': `SHARED`), so a squad in the same kit uploads them
+  once. Glasses' lenses take the traces (`traceGlass`, FEAT-197: `fig.glasses`, the hard layer on the lens).
+- **The soldier's sunglasses** are no longer modelled into his sculpted head (operator/sculpt.js: his eyes of his
+  own under them): the head marked `soldierFace` wears example-sunglasses as an object by default (`wearDefaultFace`,
+  `fig.faceWorn`) unless his kit says a face (`Face` *None* bare-faced, or other glasses), a gas mask or a helm that
+  hides the face.
+- **By the ladder**: worn small things (glasses, a watch, rings, a necklace, earrings, the default sunglasses) at the
+  close and near rungs only (`kitLadder`, `K.small`); a hat or a helm at every rung (its far level beyond the near).
+- **Weight and protection from the parts** (ai/agentKit.js `objectStats`, operator/wornObjects.js `wornStats`): the
+  object's mass from its parts' material and volume (models/modelLibrary.js `solidMass`) or the entry's `kg`; a head
+  object with metal armour parts stops by its stuff (`STUFF_STOP`: `m.headStop`, read by sim/wounds.js `headPen`),
+  glasses shield his eyes (`m.eyesShielded`); the tables (`HEADGEAR`, `ACCESSORIES`) are the defaults when the object
+  says nothing.
+
+- **Cost** (measured before and after on the same machine: a count in node of a figure's kit meshes by rung, and
+  Chrome at medium). A soldier with no gear: +2 draw calls at the close and near rungs (the sunglasses' frame and lens,
+  once in his sculpt), none farther. A figure in a hat, glasses, a watch, a ring, a necklace and earrings: 11 near
+  (each object's materials: before, 5 for what the tables drew), **2 beyond the near rung** (the hat's level; before
+  3); four figures dressed alike share their buffers (11 geometries for four, before 20), dressing one more 5.6 ms
+  (before 10.5; the first of a kind 39 ms, the objects built once). windowEntry (the squad) in Chrome: the frame's GPU
+  16.8 ms (before 16.6), CPU 17.9 (18.0), draw calls up to 480 (480); near the squad 376 calls (373), GPU 55.8 ms
+  (59.2). faceGallery (portraits to the far crowd): GPU 288 ms against 279 in headless Chrome (its frame is the
+  hair's and faces' and was not changed here), calls up to 214 (195: the first run caught the figures still swapping).
+
+API: rig/attachPoints.js `ATTACH_BONES`, `ATTACH_KEYS`, `attachPoints`, `setAttachPoint`, `nearestPoint`,
+`normalizeAttachPoints`; ai/agentKit.js `KIT_OBJECTS`, `kitObject`, `normalizeWorn`, `objectStats`, `OBJECT_INFO`,
+`DEFAULT_FACE`; operator/kitGear.js `kitAttachPoints`, `useAttachPoints`, `pointMatrix`, `wearDefaultFace`;
+operator/wornObjects.js `wornParts`, `wornFarLevel`, `wornStats`, `onWornReady`, `setWornLoader`. Tests:
+test/wornGear.test.js.
+
+Limits: weapons, shields, armour layers, cloaks, the great helm, the military helmet, the gas mask, tools, the belt
+and pouches are still kitGear's procedural pieces (the same library objects exist; moving them is the next step);
+the looks' jewellery (`jewelMeshes`) is still drawn apart from the worn rings and necklace; a worn object is placed
+rigid on one bone (a necklace does not drape); the cap lost its tint by the over-garment's colour and the nasal helm
+its metal's colour (the object's own colours now).
+
 ## Historic battle formations (ai/formations.js, sim/formations.js; PLAN3 EM)
 
 Bodies of men that fight as one: the Roman cohort's shield wall and testudo, the phalanx and the pike square, the

@@ -339,12 +339,12 @@ test('the bare head with the rig: eyeballs and lids in their pits, the mouth cut
   assert.ok(front[0] > FC.E[0] + 0.003 && front[1] > FC.E[1] + 0.001);
 });
 
-test('the soldier\'s head: a mouth that opens in his beard, his eyes behind his glasses; the far sculpts as they were (painted)', () => {
+test('the soldier\'s head: a mouth that opens in his beard, his own eyes (his sunglasses an object he wears, FEAT-198); the far sculpts as they were (painted)', () => {
   const s = SC.polygonize('face', null, 0.003);
-  assert.deepEqual({ eyes: s.face.eyes, mouth: s.face.mouth }, { eyes: false, mouth: true });
+  assert.deepEqual({ eyes: s.face.eyes, mouth: s.face.mouth }, { eyes: true, mouth: true });
   const ids = new Set(s.id);
-  for (const id of [2, 7, 8, FID.mouth, FID.teeth]) assert.ok(ids.has(id), `id ${id}`);
-  assert.ok(!ids.has(FID.eye) && !ids.has(FID.lid));
+  for (const id of [2, 8, FID.mouth, FID.teeth, FID.eye, FID.lid]) assert.ok(ids.has(id), `id ${id}`);
+  assert.ok(!ids.has(7), 'no sculpted sunglasses lenses (id 7)');
   // beyond the rig's spacing: no parts, the bare head's eyes sculpted in and painted
   assert.ok(0.0045 > FACE_REAL_H && 0.003 <= FACE_REAL_H);
   const far = SC.polygonize('faceBare', null, 0.0095);

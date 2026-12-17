@@ -20,8 +20,11 @@
  *     over      OVER key (a cloak, a mantle, a surcoat, a tabard over the armour); overColour
  *     feet      FOOTWEAR key ('auto': what he is deployed as wears)
  *     wand      WANDS key; wandAt 'hand' | 'belt' | 'back'
- *     head      HEADGEAR key ('auto': his kit's helmet); face FACEGEAR key
- *     acc       [ACCESSORIES keys] (a belt, a pouch, a chalk bag, a harness)
+ *     head      HEADGEAR key ('auto': his kit's helmet); face FACEGEAR key (unset: what he is deployed as wears, a
+ *               soldier his sunglasses; 'none' kept: bare-faced)
+ *     acc       [ACCESSORIES keys] (a belt, a pouch, a chalk bag, a harness, a watch, rings, a necklace, earrings)
+ *     worn      [{ object, at, name, offset, rot, scale }] any 📦 library object worn at an attach point
+ *               (rig/attachPoints.js; FEAT-198: dropped on him in the Rig)
  *     limbs     { armL, armR, legL, legR: 'ok' | 'weak' | 'paralysed' }; crutch true
  *   }
  * Every field is optional; normalizeGear keeps only what was chosen (null: nothing), so an old kit loads as it was.
@@ -180,16 +183,41 @@ export const HEADGEAR = {
   hood: { label: 'Hood', kg: 0.3, hides: true },
 };
 export const FACEGEAR = {
-  none: { label: 'None', kg: 0 },
+  auto: { label: 'What he is deployed as wears (a soldier: his sunglasses)', kg: 0 },
+  none: { label: 'None (bare-faced)', kg: 0 },
   gasMask: { label: 'Gas mask (worn)', kg: 0.7, gas: true, view: 0.75 },
   balaclava: { label: 'Balaclava', kg: 0.1, hidesFace: true },
   carnival: { label: 'Carnival mask (Venetian, over the eyes)', kg: 0.15 },
   ritual: { label: 'Ritual mask (carved wood, the whole face)', kg: 0.6, view: 0.8, hidesFace: true },
   // (clear glasses: hard, non-porous; what is thrown at him beads and runs on them, FEAT-197)
-  glasses: { label: 'Glasses', kg: 0.03 },
+  glasses: { label: 'Glasses (clear)', kg: 0.03, glasses: true },
+  sunglasses: { label: 'Sunglasses', kg: 0.03, glasses: true },
+  reading: { label: 'Reading glasses (half-moons)', kg: 0.02, glasses: true },
 };
 /** Accessories (small kit: dropped far off, PLAN3 ET's ladder). */
-export const ACCESSORIES = { belt: { label: 'A belt with its buckle', kg: 0.3 }, pouch: { label: 'Belt pouches', kg: 0.4 }, chalkBag: { label: 'A chalk bag', kg: 0.15 }, harness: { label: 'A climbing harness', kg: 0.45 } };
+export const ACCESSORIES = {
+  belt: { label: 'A belt with its buckle', kg: 0.3 }, pouch: { label: 'Belt pouches', kg: 0.4 }, chalkBag: { label: 'A chalk bag', kg: 0.15 }, harness: { label: 'A climbing harness', kg: 0.45 },
+  watch: { label: 'A wristwatch (left wrist)', kg: 0.08 }, ringL: { label: 'A ring (left hand)', kg: 0.01 }, ringR: { label: 'A ring (right hand)', kg: 0.01 },
+  necklace: { label: 'A necklace with a pendant', kg: 0.03 }, earrings: { label: 'Earrings (gold hoops)', kg: 0.01 },
+};
+/**
+ * The kit's items that are 📦 library objects (FEAT-198: one copy; operator/kitGear.js places the object, its
+ * recipe in src/objects/kit, written to public/library/objects by scripts/codeObjects.mjs): by table and key,
+ * { object (its id), at (the attach point, rig/attachPoints.js), small (drawn close up only: the ladder) }.
+ * What is not listed is still drawn from code (operator/kitGear.js).
+ */
+export const KIT_OBJECTS = {
+  head: { hat: { object: 'example-hat', at: 'head' }, cap: { object: 'example-cap', at: 'head' }, nasal: { object: 'example-nasal-helm', at: 'head' } },
+  face: { glasses: { object: 'example-glasses', at: 'eyes', small: true }, sunglasses: { object: 'example-sunglasses', at: 'eyes', small: true }, reading: { object: 'example-reading-glasses', at: 'eyes', small: true } },
+  acc: {
+    watch: { object: 'example-watch', at: 'wristL', small: true }, ringL: { object: 'example-ring', at: 'fingerL', small: true }, ringR: { object: 'example-ring', at: 'fingerR', small: true },
+    necklace: { object: 'example-necklace', at: 'neck', small: true }, earrings: { object: 'example-earrings', at: 'ears', small: true },
+  },
+};
+/** The face a figure deployed as a soldier wears when none is chosen (his sculpted head's were these). */
+export const DEFAULT_FACE = 'sunglasses';
+/** How many library objects he may wear besides the kit's (gear.worn). */
+export const MAX_WORN = 8;
 export const LIMB_STATES = ['ok', 'weak', 'paralysed'];
 export const LIMBS = { armL: 'Left arm', armR: 'Right arm', legL: 'Left leg', legR: 'Right leg' };
 
@@ -301,15 +329,83 @@ export function normalizeGear(g) {
   const head = pick(g.head, HEADGEAR);
   if (head && head !== 'auto') o.head = head;
   const face = pick(g.face, FACEGEAR);
-  if (face && face !== 'none') o.face = face;
+  if (face && face !== 'auto') o.face = face;
   const acc = Object.keys(ACCESSORIES).filter((k) => Array.isArray(g.acc) && g.acc.includes(k));
   if (acc.length) o.acc = acc;
+  const worn = normalizeWorn(g.worn);
+  if (worn) o.worn = worn;
   const limbs = {};
   for (const k of Object.keys(LIMBS)) if (g.limbs?.[k] === 'weak' || g.limbs?.[k] === 'paralysed') limbs[k] = g.limbs[k];
   if (Object.keys(limbs).length) o.limbs = limbs;
   if (g.crutch && (limbs.legL || limbs.legR)) o.crutch = true;
   return Object.keys(o).length ? o : null;
 }
+
+const nm = (v, d, lo, hi) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : d);
+/** One library object worn at a point (null: not one): { object, at, name, offset [m], rot [deg], scale }. */
+export function normalizeWornItem(w) {
+  if (!w || typeof w !== 'object' || !w.object) return null;
+  const o = { object: String(w.object).slice(0, 80), at: /^[\w-]{1,32}$/.test(w.at ?? '') ? w.at : 'chest' };
+  if (w.name) o.name = String(w.name).slice(0, 60);
+  const off = [0, 1, 2].map((k) => +nm(w.offset?.[k], 0, -1, 1).toFixed(4));
+  if (off.some((v) => v)) o.offset = off;
+  const rot = [0, 1, 2].map((k) => +nm(w.rot?.[k], 0, -360, 360).toFixed(1));
+  if (rot.some((v) => v)) o.rot = rot;
+  const sc = +nm(w.scale, 1, 0.05, 10).toFixed(3);
+  if (sc !== 1) o.scale = sc;
+  return o;
+}
+/** The list (at most MAX_WORN), or null. */
+export function normalizeWorn(list) {
+  const L = (Array.isArray(list) ? list : []).map(normalizeWornItem).filter(Boolean).slice(0, MAX_WORN);
+  return L.length ? L : null;
+}
+
+/* ---------------------------------------------------------------- what an object is made of (FEAT-198 e) */
+
+/**
+ * Per damage class the share a layer of a stuff stops (a helmet's shell, a worn plate): the default for what an
+ * object's parts are made of when its kit item has no table of its own.
+ */
+export const STUFF_STOP = {
+  metal: { cut: 0.93, pierce: 0.75, blunt: 0.35, arrow: 0.85, pistol: 0.35, rifle: 0.04, fragment: 0.7 },
+  wood: { cut: 0.5, pierce: 0.35, blunt: 0.2, arrow: 0.5, pistol: 0.05, rifle: 0, fragment: 0.3 },
+  hard: { cut: 0.35, pierce: 0.2, blunt: 0.1, arrow: 0.3, pistol: 0.02, rifle: 0, fragment: 0.25 },
+  soft: { cut: 0.15, pierce: 0.05, blunt: 0.1, arrow: 0.1, pistol: 0, rifle: 0, fragment: 0.1 },
+};
+const STUFF_OF = { steel: 'metal', aluminium: 'metal', copper: 'metal', brass: 'metal', wood: 'wood', oak: 'wood', pine: 'wood', plastic: 'hard', ceramic: 'hard', glass: 'hard', stone: 'hard', bone: 'hard', rubber: 'soft', foam: 'soft', fabric: 'soft', cotton: 'soft', polyester: 'soft', paper: 'soft', wax: 'soft' };
+/**
+ * What a library entry says of itself as worn gear: { kg (its own, else mass: its solid mass, passed in; else null),
+ * stop (by its armour parts' stuff: role or hit 'armour'; else its parts' hardest unless all soft), metal, glass (a
+ * lens), materials }; null without parts.
+ */
+export function objectStats(entry, { mass = null } = {}) {
+  const parts = entry?.parts ?? [];
+  if (!parts.length) return null;
+  const mats = parts.map((p) => p.material ?? 'wood');
+  const armour = parts.filter((p) => p.phys?.role === 'armour' || p.phys?.hit === 'armour');
+  const rank = { metal: 3, wood: 2, hard: 1, soft: 0 };
+  const stuffs = (armour.length ? armour : parts).map((p) => STUFF_OF[p.material] ?? 'soft');
+  const best = stuffs.reduce((a, b) => (rank[b] > rank[a] ? b : a), 'soft');
+  const kg = Number.isFinite(+entry.kg) && entry.kg !== null && entry.kg > 0 ? +entry.kg : Number.isFinite(mass) && mass > 0 ? +mass.toFixed(3) : null;
+  return { kg, stop: armour.length ? { ...STUFF_STOP[best] } : null, metal: best === 'metal', glass: mats.includes('glass'), materials: [...new Set(mats)] };
+}
+/**
+ * Where the kit reads a library object's stats (set by operator/wornObjects.js in the page: the registry's entry and
+ * its solid mass); null: the tables only.
+ */
+export const OBJECT_INFO = { of: null };
+export const objectInfo = (id) => {
+  try {
+    return id && OBJECT_INFO.of ? OBJECT_INFO.of(id) : null;
+  } catch {
+    return null;
+  }
+};
+/** A kit item's object (KIT_OBJECTS) by table and key, or null. */
+export const kitObject = (table, key) => KIT_OBJECTS[table]?.[key] ?? null;
+/** A kit item's kg: its object's own when it says (FEAT-198 e), else the table's. */
+const itemKg = (table, key, kg) => objectInfo(kitObject(table, key)?.object)?.kg ?? kg;
 
 /** His looks' marks on the skin: tattoos placed and scaled [{ at, design, image, scale, rot, colour }] (null: none). */
 export function normalizeMarks(list) {
@@ -344,9 +440,10 @@ export function gearItems(g) {
   if (G.over) add(OVER[G.over].label, OVER[G.over].kg);
   if (G.feet) add(`${FOOTWEAR[G.feet].label} (for the boots)`, FOOTWEAR[G.feet].kg - FOOTWEAR.auto.kg);
   if (G.wand) add(WANDS[G.wand].label, WANDS[G.wand].kg);
-  if (G.head) add(HEADGEAR[G.head].label, HEADGEAR[G.head].kg);
-  if (G.face) add(FACEGEAR[G.face].label, FACEGEAR[G.face].kg);
-  for (const a of G.acc ?? []) add(ACCESSORIES[a].label, ACCESSORIES[a].kg);
+  if (G.head) add(HEADGEAR[G.head].label, itemKg('head', G.head, HEADGEAR[G.head].kg));
+  if (G.face) add(FACEGEAR[G.face].label, itemKg('face', G.face, FACEGEAR[G.face].kg));
+  for (const a of G.acc ?? []) add(ACCESSORIES[a].label, itemKg('acc', a, ACCESSORIES[a].kg));
+  for (const w of G.worn ?? []) add(`${w.name ?? w.object} (worn: ${w.at})`, objectInfo(w.object)?.kg ?? 0.2);
   if (G.crutch) add('A crutch', 1.2);
   // (barefoot or sandals: less than the uniform's boots, a negative item)
   if (G.feet && FOOTWEAR[G.feet].kg < FOOTWEAR.auto.kg) out.push([`${FOOTWEAR[G.feet].label} (for the boots)`, +(FOOTWEAR[G.feet].kg - FOOTWEAR.auto.kg).toFixed(2)]);
@@ -382,8 +479,8 @@ export function gearZones(g) {
   return Object.keys(Z).length ? Z : null;
 }
 /** The chance a blow of `kind` gets through his headgear (null: nothing on his head that protects). */
-export function headPen(head, kind) {
-  const S = HEADGEAR[head]?.stop;
+export function headPen(head, kind, own = null) {
+  const S = own ?? HEADGEAR[head]?.stop;
   return S ? 1 - (S[classOf(kind)] ?? 0) : null;
 }
 
@@ -427,10 +524,18 @@ export function applyGear(m, kit) {
   const G = normalizeGear(kit?.gear);
   m.gearArmour = gearZones(G);
   m.headgear = G?.head ?? null;
-  if (G?.head && HEADGEAR[G.head].stop) m.helmet = true;
+  // (what protects his head: the table's, else what the object on it is made of (its armour parts' stuff, FEAT-198 e))
+  const headObj = (G?.head && kitObject('head', G.head)?.object) || (G?.worn ?? []).find((w) => w.at === 'head')?.object || null;
+  const headStop = HEADGEAR[G?.head]?.stop ? null : objectInfo(headObj)?.stop ?? null;
+  if (headStop) m.headStop = headStop;
+  else delete m.headStop;
+  if (G?.head && (HEADGEAR[G.head].stop || headStop)) m.helmet = true;
   else if (G?.head === 'none' || G?.head === 'cap' || G?.head === 'hat' || G?.head === 'hood') m.helmet = false;
   m.facegear = G?.face ?? null;
   if (G?.face === 'gasMask') m.maskOn ??= true;
+  // (glasses: a splash in his eyes stopped by the lenses)
+  if (FACEGEAR[G?.face]?.glasses) m.eyesShielded = true;
+  else delete m.eyesShielded;
   const view = (HEADGEAR[G?.head]?.view ?? 1) * (FACEGEAR[G?.face]?.view ?? 1);
   if (view < 1) m.fovK = view;
   else delete m.fovK;

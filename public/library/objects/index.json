@@ -5,261 +5,208 @@
   {
    "id": "example-ship-gun",
    "name": "18-pounder on its carriage",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.310Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.462Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-adder",
    "name": "Adder",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.399Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.136Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-alarm-bell",
    "name": "Alarm (bell)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.921Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.199Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-alarm-siren",
    "name": "Alarm (siren)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.912Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.196Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-ancient-oak",
    "name": "Ancient oak",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.825Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.130Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-apple",
    "name": "Apple tree",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.764Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.089Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-armchair",
    "name": "Armchair",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.310Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.015Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-aspis",
    "name": "Aspis",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.060Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.538Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-bamboo",
    "name": "Bamboo (a clump of culms)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.848Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.148Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-banana",
    "name": "Banana (large broad-leaved plant)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.838Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.141Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-barrel",
    "name": "Barrels",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.646Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.397Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-bat",
    "name": "Bat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.420Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.182Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-bed",
    "name": "Bed",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.329Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.047Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-beech",
    "name": "Beech",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.829Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.133Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-hive",
    "name": "Beehive",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.707Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.473Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-belt",
    "name": "Belt with pouches",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.133Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.700Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-bicycle",
    "name": "Bicycle",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.140Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.349Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-birch",
    "name": "Birch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.727Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.043Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-bookshelf",
    "name": "Bookshelf",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.327Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.043Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-boots",
    "name": "Boots",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.123Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.677Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-boulder",
    "name": "Boulder",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.876Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.178Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-bow",
    "name": "Bow",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.025Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.461Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-bower-anchor",
    "name": "Bower anchor",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.316Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.469Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -301,56 +248,46 @@
   {
    "id": "example-brazier",
    "name": "Brazier",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.298Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.996Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-breastplate",
    "name": "Breastplate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.093Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.614Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-brick-house",
    "name": "Brick house",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.305Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.006Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-buckler",
    "name": "Buckler",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.048Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.511Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-buzzard",
    "name": "Buzzard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.284Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.966Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -366,753 +303,633 @@
   {
    "id": "example-candle",
    "name": "Candle",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.932Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.204Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-canoe",
    "name": "Canoe",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.243Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.907Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-cap",
    "name": "Cap",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.071Z",
+   "savedAt": "2026-12-17T07:57:19.338Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
    "id": "example-capstan",
    "name": "Capstan",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.322Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.478Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-monkey-capuchin",
    "name": "Capuchin",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.515Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.097Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-car",
    "name": "Car",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.223Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.870Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-drawbridge",
    "name": "Castle drawbridge",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.185Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.794Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-castle-gate",
    "name": "Castle gate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.182Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.789Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-portcullis",
    "name": "Castle iron fence (portcullis)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.188Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.799Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-cat",
    "name": "Cat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.362Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.098Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-catapult",
    "name": "Catapult",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.246Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.912Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-cenote",
    "name": "Cenote",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.356Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.087Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-chair",
    "name": "Chair",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.308Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.011Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-chicken",
    "name": "Chicken",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.426Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.195Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-chimpanzee",
    "name": "Chimpanzee",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.489Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.086Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-church",
    "name": "Church",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.250Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.407Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-city-apartments",
    "name": "City building (apartments)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.295Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.456Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-city-shop",
    "name": "City building (shop)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.271Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.438Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-city-house",
    "name": "City building (town house)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.280Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.448Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-pot",
    "name": "Clay pot",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.996Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.368Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-climb-rock",
    "name": "Climbing boulder",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.882Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.182Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-climb-gym",
    "name": "Climbing gym",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.359Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.092Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-harness",
    "name": "Climbing harness",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.137Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.705Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-cloak",
    "name": "Cloak",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.103Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.632Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-clothesline",
    "name": "Clothesline",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.027Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.281Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-coffee-table",
    "name": "Coffee table",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.315Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.024Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-couch",
    "name": "Couch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.347Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.073Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-cattle",
    "name": "Cow",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.255Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.926Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-loose-crate",
    "name": "Crate (loose)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.081Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.316Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-crate",
    "name": "Crates",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.650Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.404Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-crossbow",
    "name": "Crossbow",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.033Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.479Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-crow",
    "name": "Crow",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.275Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.951Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-crowbar",
    "name": "Crowbar",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.150Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.728Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-curtain",
    "name": "Curtains",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.030Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.284Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dagger",
    "name": "Dagger",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.007Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.396Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dead-log",
    "name": "Dead log",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.864Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.169Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-desk",
    "name": "Desk",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.322Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.033Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dining-table",
    "name": "Dining table",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.319Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.029Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dog",
    "name": "Dog (feelings)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.217Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.857Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dolphin",
    "name": "Dolphin",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.531Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.232Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-door",
    "name": "Door",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.999Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.376Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dragon",
    "name": "Dragon",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.289Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.980Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dress",
    "name": "Dress",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.121Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.671Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-operator-desk",
    "name": "Drone operator desk",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.331Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.487Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-dwarf-pine",
    "name": "Dwarf pine",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.116Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-earrings",
+   "name": "Earrings",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.809Z",
+   "savedAt": "2026-12-17T08:35:16.161Z",
    "files": [
     "object.glb",
     "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "lod2.glb"
    ]
   },
   {
    "id": "example-elephant",
    "name": "Elephant",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.273Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.946Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-hat",
    "name": "Felt hat",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.074Z",
+   "savedAt": "2026-12-17T07:57:19.342Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
    "id": "example-tree-fern",
    "name": "Fern (ground fern)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.842Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.144Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-fig",
    "name": "Fig tree",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.786Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.102Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-jet",
    "name": "Fighter jet",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.231Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.887Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-jet-detailed",
    "name": "Fighter jet (detailed)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.559Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.256Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-film-camera",
    "name": "Film camera",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.006Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.264Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-fir",
    "name": "Fir",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.759Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.081Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-mace",
    "name": "Flanged mace",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.023Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.452Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-flood-light-pole",
    "name": "Flood light (pole)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.994Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.247Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-flood-light-wall",
    "name": "Flood light (wall bracket)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.998Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.253Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-floor-lamp",
    "name": "Floor lamp",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.332Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.051Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-flower-bed",
    "name": "Flower bed (sample)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.907Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.192Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-forge",
    "name": "Forge",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.700Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.467Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-frigate",
    "name": "Frigate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.209Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.840Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-gambeson",
    "name": "Gambeson",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.084Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.593Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-garage",
    "name": "Garage",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.191Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.367Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-garden-fountain",
    "name": "Garden fountain",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.034Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.288Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-burner",
    "name": "Gas burner",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.927Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.201Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-gas-cylinder",
    "name": "Gas cylinder",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.950Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.216Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-gas-mask",
    "name": "Gas mask",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.079Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.582Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dog-shepherd",
    "name": "German shepherd",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.431Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.200Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-giant-spider",
    "name": "Giant spider",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.057Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-glasses",
+   "name": "Glasses (clear)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.469Z",
+   "savedAt": "2026-12-17T08:35:16.025Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1122,34 +939,28 @@
   {
    "id": "example-gloves",
    "name": "Gloves",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.128Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.687Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-eagle",
    "name": "Golden eagle",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.286Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.973Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-gorilla-silverback",
    "name": "Gorilla (silverback)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.479Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.079Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -1164,327 +975,262 @@
   {
    "id": "example-grass-snake",
    "name": "Grass snake",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.403Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.147Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-grass-tufts",
    "name": "Grass tufts",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.900Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.188Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-greenhouse",
    "name": "Greenhouse",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.206Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.375Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-gull",
    "name": "Gull",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.277Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.956Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-gun-rest",
    "name": "Gun rest",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.982Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.237Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-halberd",
    "name": "Halberd",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.018Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.433Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-hammer",
    "name": "Hammer",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.141Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.712Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-hand-axe",
    "name": "Hand axe",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.020Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.440Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-cart",
    "name": "Hand cart",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.660Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.415Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-health-crate",
    "name": "Health crate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.195Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.814Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-heater-shield",
    "name": "Heater shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.043Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.499Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-hedge",
    "name": "Hedge (conifer)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.857Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.156Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-hedge-privet",
    "name": "Hedge (privet)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.861Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.163Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-helicopter",
    "name": "Helicopter",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.228Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.883Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-helicopter-detailed",
    "name": "Helicopter (detailed)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.550Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.248Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-hood",
    "name": "Hood",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.076Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.575Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-horse",
    "name": "Horse",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.249Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.917Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-house",
    "name": "House",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.295Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.989Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-human-face",
    "name": "Human face (feelings)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.220Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.864Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-whale",
    "name": "Humpback whale",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.541Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.238Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dog-husky",
    "name": "Husky",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.445Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.218Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-jammer",
    "name": "Jammer",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.336Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.491Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-sakura",
    "name": "Japanese cherry (sakura)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.853Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.151Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-jungle-giant",
    "name": "Jungle giant",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.833Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.137Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-juniper",
    "name": "Juniper (shrub)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.813Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.119Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-kapok",
    "name": "Kapok (rainforest giant)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.776Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.098Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-katana",
    "name": "Katana",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.010Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.403Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-kite-shield",
    "name": "Kite shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.054Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.524Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-great-helm",
    "name": "Knight’s great helm",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.065Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.552Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -1493,98 +1239,79 @@
    "rev": 2,
    "savedAt": "2026-12-17T08:05:41.894Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dog-labrador",
    "name": "Labrador",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.440Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.212Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-lamellar",
    "name": "Lamellar",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.090Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.606Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-monkey-langur",
    "name": "Langur",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.525Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.103Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-lantern",
    "name": "Lantern",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.153Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.734Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-lantern",
    "name": "Lantern post",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.690Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.453Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-larch",
    "name": "Larch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.803Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.113Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-leopard",
    "name": "Leopard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.375Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.110Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-lion",
    "name": "Lion",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.382Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.115Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -1602,112 +1329,91 @@
   {
    "id": "example-longsword",
    "name": "Longsword",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.005Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.390Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-deck",
    "name": "Lookout deck",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.221Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.382Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-monkey-macaque",
    "name": "Macaque",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.502Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.091Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-mail",
    "name": "Mail",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.087Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.600Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tank",
    "name": "Main battle tank",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.226Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.877Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dog-malinois",
    "name": "Malinois",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.435Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.206Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-mantle",
    "name": "Mantle",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.105Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.636Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-maple",
    "name": "Maple",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.732Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.048Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-stall",
    "name": "Market stall",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.695Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.459Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-metal-bar",
    "name": "Metal bar on bricks",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.944Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.213Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -1722,75 +1428,72 @@
   {
    "id": "example-military-helmet",
    "name": "Military helmet",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.063Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.546Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-glass-door",
    "name": "Modern glass door",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.190Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.804Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-motorboat",
    "name": "Motor boat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.238Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.898Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-motorcycle",
    "name": "Motorcycle",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.124Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.337Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-mouse",
    "name": "Mouse",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.394Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.130Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-mushrooms",
    "name": "Mushrooms",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.891Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.185Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-nasal-helm",
    "name": "Nasal helm",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.068Z",
+   "savedAt": "2026-12-17T07:57:19.322Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
+  },
+  {
+   "id": "example-necklace",
+   "name": "Necklace",
+   "rev": 2,
+   "savedAt": "2026-12-17T08:35:16.146Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1812,23 +1515,19 @@
   {
    "id": "example-office-block",
    "name": "Office block",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.260Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.425Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-owl",
    "name": "Owl",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.415Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.176Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -1843,13 +1542,10 @@
   {
    "id": "example-tree-palm",
    "name": "Palm",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.769Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.095Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
@@ -1865,186 +1561,161 @@
   {
    "id": "example-phoenix",
    "name": "Phoenix",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.292Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.985Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-pickaxe",
    "name": "Pickaxe",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.143Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.719Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-pigeon",
    "name": "Pigeon",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.281Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.962Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-pine",
    "name": "Pine",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.721Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.032Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-pirate-frigate",
    "name": "Pirate frigate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.213Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.851Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-pistol",
    "name": "Pistol",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.031Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.472Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-plane",
    "name": "Plane tree",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.737Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.052Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-plateArms",
    "name": "Plate arms",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.096Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.619Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-plateLegs",
    "name": "Plate legs",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.099Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.626Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-pouch",
    "name": "Pouch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.163Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.754Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-power-cell",
    "name": "Power cell",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.197Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.818Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-drone",
    "name": "Quadcopter drone",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.327Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.484Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-rabbit",
    "name": "Rabbit",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.391Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.125Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-radio",
    "name": "Radio",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.166Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.759Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-radio-mast",
    "name": "Radio mast",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.341Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.495Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-range-target-wood",
    "name": "Range target (pine)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.980Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.234Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-range-target",
    "name": "Range target (steel)",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.232Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-reading-glasses",
+   "name": "Reading glasses",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.977Z",
+   "savedAt": "2026-12-17T08:35:16.081Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2054,30 +1725,35 @@
   {
    "id": "example-deer",
    "name": "Red deer",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.252Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.920Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-fox",
    "name": "Red fox",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.266Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.941Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-rifle",
    "name": "Rifle",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.466Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-ring",
+   "name": "Ring",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.028Z",
+   "savedAt": "2026-12-17T08:35:16.116Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2087,500 +1763,406 @@
   {
    "id": "example-riot-shield",
    "name": "Riot shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.050Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.518Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-ritual-mask",
    "name": "Ritual mask",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.081Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.587Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-rocket-truck",
    "name": "Rocket launcher truck",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.147Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.352Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-rope",
    "name": "Rope coil",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.158Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.744Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-round-shield",
    "name": "Round shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.041Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.491Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-rowboat",
    "name": "Rowing boat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.235Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.893Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-rowboat-detailed",
    "name": "Rowing boat (detailed)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.617Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.318Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-ball",
    "name": "Rubber ball",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.993Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.361Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-sacks",
    "name": "Sacks",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.682Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.446Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-sailing-dinghy",
    "name": "Sailing dinghy",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.241Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.902Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-sandals",
    "name": "Sandals",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.126Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.682Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-scabbard",
    "name": "Scabbard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.175Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.775Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-scarf",
    "name": "Scarf",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.130Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.694Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-scutum",
    "name": "Scutum",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.057Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.533Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-cctv",
    "name": "Security camera",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.011Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.267Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-cctv-dome",
    "name": "Security camera (dome)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.014Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.270Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-sedan",
    "name": "Sedan (shaped)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.582Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.284Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-sheep",
    "name": "Sheep",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.258Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.931Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dock-sheers",
    "name": "Sheer legs",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.628Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.336Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-shipobject",
    "name": "Ship (generic frigate hull)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.205Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.833Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-sts-crane",
    "name": "Ship-to-shore gantry crane",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.353Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.504Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-container-20",
    "name": "Shipping container (20 ft)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.347Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.501Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-container-40",
    "name": "Shipping container (40 ft)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.343Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.498Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-shipyard",
    "name": "Shipyard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.349Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.079Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dock-launch",
    "name": "Shipyard launch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.624Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.324Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-shirt",
    "name": "Shirt",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.115Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.658Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-short-sword",
    "name": "Short sword",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.002Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.384Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-shovel",
    "name": "Shovel",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.147Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.723Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-shrub",
    "name": "Shrub (broadleaf bush)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.818Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.122Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-shuriken",
    "name": "Shuriken (throwing star)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.037Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.485Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-side-table",
    "name": "Side table",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.019Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.277Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-sliding-door",
    "name": "Sliding building door",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.193Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.810Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-smithy",
    "name": "Smithy",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.233Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.394Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-sofa",
    "name": "Sofa",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.313Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.020Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-solar-row",
    "name": "Solar panel row",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.098Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.324Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-songbird",
    "name": "Songbird",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.407Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.153Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-spaceship",
    "name": "Spaceship",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.176Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.364Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-spear",
    "name": "Spear",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.015Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.425Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-spider-web-orb",
    "name": "Spider web (orb)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.963Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.225Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-spider-web-tangle",
    "name": "Spider web (tangle)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.967Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.228Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-spike-strip",
    "name": "Spike strip",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.960Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.220Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-spruce",
    "name": "Spruce",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.750Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.069Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-squirrel",
    "name": "Squirrel",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.388Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.119Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-staff",
    "name": "Staff",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.173Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.770Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-starling",
    "name": "Starling",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.411Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.165Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -2595,52 +2177,53 @@
   {
    "id": "example-barrel",
    "name": "Steel drum",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.987Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.348Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-loose-drum",
    "name": "Steel drum (loose)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.074Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.313Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-straddle-carrier",
    "name": "Straddle carrier",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.357Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T15:13:22.654Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-street-lamp",
    "name": "Street lamp",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.177Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.780Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-submarine",
    "name": "Submarine",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.360Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-sunglasses",
+   "name": "Sunglasses",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.154Z",
+   "savedAt": "2026-12-17T08:35:16.063Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2650,322 +2233,262 @@
   {
    "id": "example-surcoat",
    "name": "Surcoat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.108Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.641Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-suv",
    "name": "SUV (shaped)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.593Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.295Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-swallow",
    "name": "Swallow",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.423Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.188Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-sword-grip",
    "name": "Sword grip",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.012Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.415Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tabard",
    "name": "Tabard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.110Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.647Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-table-lamp",
    "name": "Table lamp",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.336Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.055Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tea-cup",
    "name": "Tea cup",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.937Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.209Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-temple",
    "name": "Temple",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.241Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.399Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-terminal",
    "name": "Terminal",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.353Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.083Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tiger",
    "name": "Tiger",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.369Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.103Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tiled-shed",
    "name": "Tiled shed",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.199Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.369Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-torch",
    "name": "Torch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.155Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.738Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-torpedo",
    "name": "Torpedo",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.344Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.069Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tower-shield",
    "name": "Tower shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.045Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.503Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-cone",
    "name": "Traffic cone",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.990Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.355Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-traffic-light",
    "name": "Traffic light",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.180Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.784Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-traffic-signal",
    "name": "Traffic signal",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.342Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.064Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-train-car",
    "name": "Train car",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.572Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.271Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-station",
    "name": "Train station",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.339Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.060Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-training-dummy",
    "name": "Training dummy",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.988Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.242Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-treefern",
    "name": "Tree fern",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.792Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.105Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dead-stump",
    "name": "Tree stump",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.870Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.175Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-trousers",
    "name": "Trousers",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.119Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.665Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-truck",
    "name": "Truck (shaped)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.610Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.313Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tunic",
    "name": "Tunic",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.113Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.652Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-van",
    "name": "Van (shaped)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.602Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.302Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-veranda",
    "name": "Veranda",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.212Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.378Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-cottage",
    "name": "Village cottage (thatched)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.642Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.386Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-fence",
    "name": "Village fence",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.668Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.434Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -2982,145 +2505,118 @@
   {
    "id": "example-wall-segment",
    "name": "Wall segment (brick)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.046Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.299Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-wall-razor",
    "name": "Wall segment (concrete, razor wire)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.055Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.302Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-wand",
    "name": "Wand",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.170Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.764Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-wardrobe",
    "name": "Wardrobe",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.324Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.037Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-flask",
    "name": "Water flask",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.161Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.748Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-mill",
    "name": "Water mill",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.228Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.389Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-tree-willow",
    "name": "Weeping willow",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.715Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.026Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb",
-    "lod3.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-village-well",
    "name": "Well",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.664Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.424Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-boar",
    "name": "Wild boar",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.261Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.935Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-wind-turbine",
    "name": "Wind turbine",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.090Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.319Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-window",
    "name": "Window",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.038Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.295Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-dog-wolf",
    "name": "Wolf",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.449Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.227Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-wood-pile",
    "name": "Wood pile (fire)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.067Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T11:52:10.306Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -3135,23 +2631,19 @@
   {
    "id": "example-crate",
    "name": "Wooden crate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.975Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:00.314Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
    "id": "example-fence",
    "name": "Wooden fence",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.302Z",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.002Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -3166,8 +2658,17 @@
   {
    "id": "example-village-woodpile",
    "name": "Woodpile",
+   "rev": 1,
+   "savedAt": "2026-12-16T10:47:01.441Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "example-watch",
+   "name": "Wristwatch",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.679Z",
+   "savedAt": "2026-12-17T08:35:16.102Z",
    "files": [
     "object.glb",
     "lod1.glb",

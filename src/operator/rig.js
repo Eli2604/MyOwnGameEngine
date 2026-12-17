@@ -4775,6 +4775,8 @@ function assemble(R) {
     rifle: geometryOf(R.gun, REST.weapon),
     mag: geometryOf(R.mag, MGRAB),
   };
+  // (the soldier's own face: what he is deployed as wears on it, his sunglasses, operator/kitGear.js wearDefaultFace)
+  A.person[2].userData.soldierFace = true;
   const black = mat('gunmetal', { color: '#18191a', rough: 0.5, metal: 0.3 });
   A.black = black;
   A.sling = slingGeometry();
@@ -7370,7 +7372,8 @@ export class OperatorFigure {
     const rung = !this.detail ? RUNG.FIGURE : close ? RUNG.CLOSE : RUNG.NEAR;
     // (eyes of his own to move: a seaman's bare head, or anyone drawn bare under clothes by patterns (operator/clothFigure.js:
     // the bare body's face has the rig's eyes); a soldier's are behind his glasses)
-    const eyes = !!(this.A.sailor || this.cloth?.bare);
+    // (FEAT-198: the soldier's face has eyes of its own under the sunglasses he wears; bare-eyed: they move)
+    const eyes = !!(this.A.sailor || this.cloth?.bare || !this.glasses);
     if (this.face.eyes !== eyes) (this.face.eyes = eyes), (this.face.dirty = true);
     if (rung !== this.rung || !this.rungAllows || this.rungTier !== LIVE.figureLadder) {
       this.rung = rung;
@@ -7406,8 +7409,8 @@ export class OperatorFigure {
     const jk = this.looks?.jewellery ?? null;
     if (jk !== this.jewelKey) this.setJewellery(jk);
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
-    // (the kit's small things: the close and near rungs, operator/kitGear.js)
-    if (this.kitGear) kitLadder(this);
+    // (the kit's small things: the close and near rungs, operator/kitGear.js; and what he wears by default)
+    kitLadder(this);
   }
   /** His bruises (this.bruises [{ zone: head, torso, armL, armR, legL, legR, age 0 fresh .. 1 old }]) in the scars' slots left free (skinShader.js: a width < 0). */
   showBruises() {

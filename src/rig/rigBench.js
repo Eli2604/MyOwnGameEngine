@@ -9,6 +9,7 @@
  *   bench.setZones(zones)                                       (the user's: the ones added are drawn here)
  *   bench.playHit(result, at)                                   (FEAT-174: the zone's effect plays)
  *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
+ *   bench.drawForces(frame)                                     (FEAT-201: a force clip's arrows, its test object)
  *   bench.update(dt)                                            (each frame, after the rigs)
  *
  * The view: the object (its meshes hidden or shown), its skeleton (its bones: three's
@@ -126,6 +127,7 @@ export class RigBench {
     this.unwrap();
     this.showObject(true);
     this.restoreBroken();
+    this.drawForces(null);
     this.fires = [];
     this.fx.clear();
     this.T = T;
@@ -539,6 +541,115 @@ export class RigBench {
     return { p: B.p.map((v) => +v.toFixed(3)), v: B.v.map((v) => +v.toFixed(3)), roll: +(B.roll ?? 0).toFixed(3), pitch: +(B.pitch ?? 0).toFixed(3), floats: !!B.hull, sunk: !!B.sunk, draft: B.draft ?? null, wind: +this.windNow(B.t).toFixed(2) };
   }
 
+  /* ---------------- forces from its animation (FEAT-201) ---------------- */
+  /** Where a contact is now: its hit zone, its bone (by name in its object), else in front of its chest; its offset on. */
+  contactWorld(a, out = new THREE.Vector3()) {
+    const r = this.root();
+    const q = this._q ?? (this._q = new THREE.Quaternion());
+    if (r) r.getWorldQuaternion(q);
+    else q.identity();
+    const z = a.zone ? this.T?.zoneAt?.(a.zone) : null;
+    if (z) out.copy(z);
+    else {
+      let node = null;
+      if (a.bone && r) {
+        node = r.getObjectByName(a.bone);
+        const b = String(a.bone).toLowerCase();
+        if (!node) r.traverse((o) => !node && o !== r && o.name && o.name.toLowerCase().includes(b) && (node = o));
+      }
+      if (node) node.getWorldPosition(out);
+      else if (r) r.getWorldPosition(out).add(new THREE.Vector3(0, 1.1, 0.35).applyQuaternion(q));
+      else out.set(0, 1.1, 0.35);
+    }
+    if (a.at) out.add(new THREE.Vector3(...a.at).applyQuaternion(q));
+    return out;
+  }
+  /**
+   * A force clip's frame (rig/rigForcesBench.js stepForcePreview) drawn: an arrow per force ending at its contact,
+   * as long as the log of its force and coloured by its pressure (green a kPa, yellow a MPa, red 30 MPa and over);
+   * the test object before the first contact, where its answer has moved it. null: all off.
+   */
+  drawForces(f) {
+    if (!f) {
+      if (this.forceLayer) {
+        this.scene.remove(this.forceLayer);
+        this.forceLayer.traverse((o) => {
+          o.geometry?.dispose?.();
+          o.material?.dispose?.();
+        });
+      }
+      this.forceLayer = null;
+      this.forceArrows = [];
+      this.forceBox = null;
+      return;
+    }
+    if (!this.forceLayer) {
+      this.forceLayer = new THREE.Group();
+      this.forceLayer.name = 'rigBench.forces';
+      this.forceLayer.renderOrder = 21;
+      this.scene.add(this.forceLayer);
+      this.forceArrows = [];
+    }
+    const q = this._q ?? (this._q = new THREE.Quaternion());
+    const r = this.root();
+    if (r) r.getWorldQuaternion(q);
+    else q.identity();
+    const at = new THREE.Vector3(), d = new THREE.Vector3(), col = new THREE.Color();
+    let first = null;
+    f.arrows.forEach((a, i) => {
+      let A = this.forceArrows[i];
+      if (!A) {
+        A = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 0.5, 0x66ff66, 0.12, 0.07);
+        A.name = 'rigBench.forceArrow';
+        A.line.material.depthTest = A.cone.material.depthTest = false;
+        A.renderOrder = 21;
+        this.forceLayer.add(A);
+        this.forceArrows.push(A);
+      }
+      this.contactWorld(a, at);
+      d.set(a.dir[0], a.dir[1], a.dir[2]).applyQuaternion(q);
+      if (d.lengthSq() < 1e-9) d.set(0, 0, 1);
+      d.normalize();
+      const len = 0.25 + 0.22 * Math.log10(1 + Math.abs(a.F) / 50);
+      const u = Math.min(1, Math.max(0, Math.log10(Math.max(1, a.pressure)) - 3) / 4.5);
+      col.setHSL(0.33 * (1 - u), 0.9, 0.55);
+      A.position.copy(at).addScaledVector(d, -len);
+      A.setDirection(d);
+      A.setLength(len, Math.min(0.15, len * 0.3), Math.min(0.09, len * 0.18));
+      A.setColor(col);
+      A.visible = true;
+      if (!first) first = { at: at.clone(), d: d.clone() };
+    });
+    for (let i = f.arrows.length; i < this.forceArrows.length; i++) this.forceArrows[i].visible = false;
+    const O = f.object;
+    if (!O?.size) return;
+    if (!this.forceBox || this.forceBox.userData.test !== O.test) {
+      if (this.forceBox) {
+        this.forceLayer.remove(this.forceBox);
+        this.forceBox.geometry.dispose();
+        this.forceBox.material.dispose();
+      }
+      const C = { crate: '#8a6a44', container: '#3f6f8f', man: '#9a7f6a', brickWall: '#8e4b38', steelPlate: '#8b9096' }[O.test] ?? '#888888';
+      this.forceBox = new THREE.Mesh(new THREE.BoxGeometry(O.size[0], O.size[1], O.size[2]), new THREE.MeshLambertMaterial({ color: C }));
+      this.forceBox.name = 'rigBench.forceObject';
+      this.forceBox.castShadow = this.forceBox.receiveShadow = true;
+      this.forceBox.userData = { test: O.test, home: null };
+      this.forceLayer.add(this.forceBox);
+    }
+    const B = this.forceBox;
+    if (f.t === 0) B.userData.home = null; // (a clip started again: placed again)
+    if (first && !B.userData.home) {
+      // (placed once a clip starts: where its first contact meets it, on the ground)
+      const h = first.at.clone().addScaledVector(first.d, 0.05 + O.size[2] / 2);
+      h.y = O.size[1] / 2;
+      B.userData.home = h;
+      B.quaternion.copy(q);
+    }
+    const home = B.userData.home ?? new THREE.Vector3(0, O.size[1] / 2, 1.2);
+    B.position.copy(home).add(new THREE.Vector3(O.p[0], O.p[1], O.p[2]).applyQuaternion(q));
+    B.material.emissive.set(O.state === 'slid' || O.state === 'lifted' ? '#2a1a00' : '#000000');
+  }
+
   /* ---------------- each frame ---------------- */
   update(dt) {
     if (!this.T) return;
@@ -574,6 +685,7 @@ export class RigBench {
     this.fx.update(dt);
   }
   dispose() {
+    this.drawForces(null);
     this.unwrap();
     this.showObject(true);
     this.restoreBroken();
