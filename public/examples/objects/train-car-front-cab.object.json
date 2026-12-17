@@ -1,0 +1,2994 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "object",
+ "name": "Train car (front cab)",
+ "description": "The front car (its cab at its front; powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf), its file its source (FEAT-200): the body (its windows and doorways cut out, the stripe, the roof and its air-conditioning units, the bogies and the equipment between them), its inside (piece Inside: the floor, lining, seats, poles, screens; it throws no shadow) and its doors shut (piece Doors shut, hidden while a door is open: then each leaf is example-train-door); its looks the railway’s textured materials (render/pbr.js).",
+ "objects": [
+  {
+   "id": "example-train-car-front",
+   "name": "Train car (front cab)",
+   "tags": [
+    "train",
+    "rail",
+    "vehicle"
+   ],
+   "source": "designed",
+   "created": 1767225600000,
+   "files": [
+    {
+     "name": "object.glb",
+     "type": "model/gltf-binary",
+     "size": 861192,
+     "url": "library/objects/example-train-car-front/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 422644,
+     "url": "library/objects/example-train-car-front/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 81608,
+     "url": "library/objects/example-train-car-front/lod2.glb"
+    }
+   ],
+   "main": "object.glb",
+   "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "pivot": "base"
+   },
+   "collision": {
+    "mode": "voxels",
+    "cell": 0.25
+   },
+   "parts": [
+    {
+     "name": "object / Car",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.52,
+        1.52,
+        1.5
+       ],
+       "metalness": 0.15,
+       "roughness": 0.35,
+       "space": "object",
+       "moss": 0,
+       "dirt": 0.4
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#1f2126",
+      "draw": {
+       "color": [
+        0.12,
+        0.13,
+        0.15
+       ],
+       "metalness": 0.3,
+       "roughness": 0.3,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 3",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#1f6bd9",
+      "draw": {
+       "color": [
+        0.12,
+        0.42,
+        0.85
+       ],
+       "metalness": 0.2,
+       "roughness": 0.35,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 4",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#4d4f54",
+      "draw": {
+       "color": [
+        0.3,
+        0.31,
+        0.33
+       ],
+       "metalness": 0.4,
+       "roughness": 0.7,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 5",
+     "color": "#ffffff",
+     "material": "glass",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:glass",
+      "kind": "paint",
+      "pbr": "glass",
+      "color": "#8cadb3",
+      "draw": {
+       "transparent": true,
+       "opacity": 0.28,
+       "color": [
+        0.55,
+        0.68,
+        0.7
+       ],
+       "roughness": 0.03,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     }
+    },
+    {
+     "name": "object / Inside",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffff33",
+      "draw": {
+       "color": [
+        1.6,
+        1.3,
+        0.2
+       ],
+       "roughness": 0.4,
+       "metalness": 0.2,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 6",
+     "color": "#111111",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#111111",
+      "draw": {
+       "color": "#111111",
+       "emissive": "#fff2c8",
+       "emissiveIntensity": 1.4,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 7",
+     "color": "#111111",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#111111",
+      "draw": {
+       "color": "#111111",
+       "emissive": "#2cff6a",
+       "emissiveIntensity": 1.2,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 8",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#d9dee6",
+      "draw": {
+       "color": [
+        0.85,
+        0.87,
+        0.9
+       ],
+       "roughness": 0.6,
+       "metalness": 0.6,
+       "scale": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 9",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#2e3036",
+      "draw": {
+       "color": [
+        0.18,
+        0.19,
+        0.21
+       ],
+       "metalness": 0.3,
+       "roughness": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 10",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:leather",
+      "kind": "paint",
+      "pbr": "leather",
+      "color": "#333338",
+      "draw": {
+       "color": [
+        0.2,
+        0.2,
+        0.22
+       ],
+       "roughness": 0.9,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 11",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.05,
+        1.07,
+        1.06
+       ],
+       "roughness": 0.8,
+       "metalness": 0.75,
+       "scale": 0.4
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 12",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#141417",
+      "draw": {
+       "color": [
+        0.08,
+        0.08,
+        0.09
+       ],
+       "metalness": 0.2,
+       "roughness": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 13",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffff26",
+      "draw": {
+       "color": [
+        1.6,
+        1.32,
+        0.15
+       ],
+       "metalness": 0.15,
+       "roughness": 0.35,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 14",
+     "color": "#222222",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#222222",
+      "draw": {
+       "color": "#222222",
+       "emissive": "#fffbe8",
+       "emissiveIntensity": 3,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 15",
+     "color": "#220000",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#220000",
+      "draw": {
+       "color": "#220000",
+       "emissive": "#ff2010",
+       "emissiveIntensity": 1.5,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 16",
+     "color": "#222222",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#222222",
+      "draw": {
+       "color": "#222222",
+       "emissive": "#fffbe8",
+       "emissiveIntensity": 2,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 17",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:leather",
+      "kind": "paint",
+      "pbr": "leather",
+      "color": "#595c61",
+      "draw": {
+       "color": [
+        0.35,
+        0.36,
+        0.38
+       ],
+       "roughness": 0.9
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 18",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#e6d9cc",
+      "draw": {
+       "color": [
+        0.9,
+        0.85,
+        0.8
+       ],
+       "roughness": 0.5,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Inside 2",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:concrete",
+      "kind": "paint",
+      "pbr": "concrete",
+      "color": "#c7ccd6",
+      "draw": {
+       "color": [
+        0.78,
+        0.8,
+        0.84
+       ],
+       "roughness": 0.75,
+       "space": "object",
+       "scale": 0.15,
+       "moss": 0,
+       "dirt": 0.2,
+       "decal": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Inside 3",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.5,
+        1.5,
+        1.47
+       ],
+       "metalness": 0.05,
+       "roughness": 0.7,
+       "space": "object",
+       "moss": 0,
+       "dirt": 0.15,
+       "decal": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 19",
+     "color": "#ebebeb",
+     "material": "ceramic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#eeeeee",
+      "draw": {
+       "color": "#eeeeee",
+       "emissive": "#fff4e2",
+       "emissiveIntensity": 1.6,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Inside 4",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:cloth",
+      "kind": "paint",
+      "pbr": "cloth",
+      "color": "#6b99ff",
+      "draw": {
+       "color": [
+        0.42,
+        0.6,
+        1.25
+       ],
+       "space": "object",
+       "scale": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Inside 5",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.12,
+        1.14,
+        1.18
+       ],
+       "metalness": 0.1,
+       "roughness": 0.5,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 20",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.5,
+        1.5,
+        1.48
+       ],
+       "metalness": 0.1,
+       "roughness": 0.45,
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Inside 6",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.3,
+        1.3,
+        1.32
+       ],
+       "roughness": 0.25,
+       "metalness": 0.95,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Inside 7",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#404247",
+      "draw": {
+       "color": [
+        0.25,
+        0.26,
+        0.28
+       ],
+       "metalness": 0.2,
+       "roughness": 0.6,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 21",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#000000",
+      "draw": {
+       "color": "#000000",
+       "emissive": "#1f6dff",
+       "emissiveIntensity": 1.1,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 22",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#2dd36f",
+       "emissiveIntensity": 1.5,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 23",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#2a8cff",
+       "emissiveIntensity": 1.5,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 24",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#ffb030",
+       "emissiveIntensity": 1.5,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 25",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ff1f1a",
+      "draw": {
+       "color": [
+        1.25,
+        0.12,
+        0.1
+       ],
+       "metalness": 0.2,
+       "roughness": 0.45
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 26",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#30ff60",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 27",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#ffd040",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 28",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#ff4030",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 29",
+     "color": "#080808",
+     "material": "rubber",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#050505",
+      "draw": {
+       "color": "#050505",
+       "emissive": "#ffffff",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "wheel",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Inside 8",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:cloth",
+      "kind": "paint",
+      "pbr": "cloth",
+      "color": "#40424d",
+      "draw": {
+       "color": [
+        0.25,
+        0.26,
+        0.3
+       ],
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Car 30",
+     "color": "#ffffff",
+     "material": "glass",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:glass",
+      "kind": "paint",
+      "pbr": "glass",
+      "color": "#404d54",
+      "draw": {
+       "transparent": true,
+       "opacity": 0.6,
+       "color": [
+        0.25,
+        0.3,
+        0.33
+       ],
+       "roughness": 0.05
+      }
+     },
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     }
+    },
+    {
+     "name": "object / Car 31",
+     "color": "#cccccc",
+     "material": "stone",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "plastic",
+      "kind": "plastic",
+      "color": "#cccccc",
+      "draw": {
+       "color": "#cccccc",
+       "emissive": "#fff0d0",
+       "emissiveIntensity": 0.8,
+       "rough": 0.3
+      }
+     },
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Doors shut",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#ffffff",
+      "draw": {
+       "color": [
+        1.52,
+        1.52,
+        1.5
+       ],
+       "metalness": 0.15,
+       "roughness": 0.35,
+       "space": "object",
+       "moss": 0,
+       "dirt": 0.4
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Doors shut 2",
+     "color": "#ffffff",
+     "material": "glass",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:glass",
+      "kind": "paint",
+      "pbr": "glass",
+      "color": "#8cadb3",
+      "draw": {
+       "transparent": true,
+       "opacity": 0.28,
+       "color": [
+        0.55,
+        0.68,
+        0.7
+       ],
+       "roughness": 0.03,
+       "space": "object"
+      }
+     },
+     "phys": {
+      "role": "glass",
+      "body": "glass",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.3,
+      "damping": 0,
+      "breakForce": 120
+     }
+    },
+    {
+     "name": "object / Doors shut 3",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#1f2126",
+      "draw": {
+       "color": [
+        0.12,
+        0.13,
+        0.15
+       ],
+       "metalness": 0.3,
+       "roughness": 0.3,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Doors shut 4",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:leather",
+      "kind": "paint",
+      "pbr": "leather",
+      "color": "#595c61",
+      "draw": {
+       "color": [
+        0.35,
+        0.36,
+        0.38
+       ],
+       "roughness": 0.9
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Doors shut 5",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "pbr:steel",
+      "kind": "paint",
+      "pbr": "steel",
+      "color": "#1f6bd9",
+      "draw": {
+       "color": [
+        0.12,
+        0.42,
+        0.85
+       ],
+       "metalness": 0.2,
+       "roughness": 0.35,
+       "space": "object",
+       "moss": 0
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    }
+   ],
+   "kg": 45000,
+   "shape": {
+    "min": [
+     -10.4350004196167,
+     0,
+     -1.559999942779541
+    ],
+    "max": [
+     10.4350004196167,
+     4.24500036239624,
+     1.559999942779541
+    ],
+    "size": [
+     20.8700008392334,
+     4.2450001407414675,
+     3.119999885559082
+    ],
+    "cell": 0.32609376311302185,
+    "origin": [
+     -10.4350004196167,
+     -0.16015616059303284,
+     -1.6304688155651093
+    ],
+    "n": [
+     64,
+     14,
+     10
+    ],
+    "cells": "QQA9BAIAPwEBAD8BAQAOAQMoHQEDKA4BAQAOAQMoHQEDKA4BAQADAQQFAQEEBQIBAygCAQQFAQEEBQIBAwUCAQQFAQEEBQIBAygCAQIFAwEDBQQBAQADAQQFAQEEBQIBAygCAQQFAQEEBQIBAwUCAQQFAQEEBQIBAygCAQIFAwEDBQQBAQADAQQFAQEEBQIBAygCAQQFAQEEBQIBAwUCAQQFAQEEBQIBAygCAQIFAwEDBQQBAQA/AQEAPwEBAD8BPAACAX8AAw0CAD0EAQ0BAAIBPAQBDQEAAgEGFAIKARQBBQcSAQUXFAEFBxIBBQEKCBQCDgEAAgECAAIXAQABGAIXAQABBQcAAQUDFwEABBcBAAUXAQAEFwEAAxcBBQcAAQUCAAEVBAACGwIOAQACAQIAARcBAAIYAQABFwEAAQUHAAEFARcBAAMYAhcDGAMXAxgCFwMYAQABFwEFBwABBQIAARUEAAIbAg4BAAIBAgABFwQAARcBAAEFBwABBQEXARkDAAIXAwABGQEXARkDAAIXAwABGQEXAQUHAAEFAgABFQQAARsDAgEAAgEJAAEFBwABBRcAAQUHAAEFAgABFQUAAgICAAIBCwUFABsFBQAEBQEVBQABAgMAAgE5FQICAhUBAD8BAQA/AQEAPwFGAAMTBAADEyEAAxMEAAMTAgADDQUAARMCBAETBAABExIEAQASBAETBAABEwIEARMBAAINAQoBAAIBAhQbBAEUGwQBFAINAQoBAAIBAxQCEwQUAQUHEgEFFxQBBQcSAQUEFAITAxQCDgEAAgECAAIXAQABGAIXAQABBQcAAQUDFwEABBcBAAUXAQAEFwEAAxcBBQcAAQUCAAEVAgACJQIbAg4BAAIBAgABFwEAAhgBAAEXAQABBQcAAQUBFwEAAxgCFwMYAxcDGAIXAxgBAAEXAQUHAAEFAgABFQIABBsCDgEAAgECAAEXBAABFwEAAQUHAAEFARcBGQMAAhcDAAEZARcBGQMAAhcDAAEZARcBBQcAAQUCAAEVAQACJQEAARsBBQICAQACAQkAAQUHAAEFFwABBQcAAQUCAAEVAQACJQIAAgUCAAIBCwUFABsFBQAEBQEVBQABBQMAAgE5FQEFAQICFQEAPwEBAD8BAQA/AQ4ACQkTAAkJFAABCgYAAgohAAIKBgABCgMAAw0GAAEKAwQCAAMEAQoQBAEAEAQBCgMEAgADBAEKAgACDQEKAQACAQMUAQoIBAEKEAQBFBAEAQoIBAEKAhQCDQEKAQACAQkSAQUHEgEFFxIBBQcSAQUFEgIKAhICDgEAAgECAAIXAQABGAIXAQABBQcAAQUDFwEABBcBAAUXAQAEFwEAAxcBBQcAAQUCAAEVAgACCgIbAg4BAAIBAgABFwQAARcBAAEFBwABBQEXBAACFwMAAxcDAAIXBAABFwEFBwABBQIAARUCAAElAQABDQEbAg4BAAIBAgABFwQAARcBAAEFBwABBQEXARkDAAIXAwABGQEXARkDAAIXAwABGQEXAQUHAAEFAgABFQEAAiUBAAENAQUCAgEAAgEJAAEFBwABBRcAAQUHAAEFAgABFQEAAiUCAAIFAgACAQkAAQUHAAEFFwABBQcAAQUCAAEVBQABBQMAAgEJFQEGBxUBBhcVAQYHFQEGBxUBBQECAhUBAD8BAQA/AQEAPwEOAAkJEwAJCUoAAw0GAAETAwQCAAMEARMQBAEAEAQBEwMEAgADBAETAgACDQEKAQACAQQUCAQBExAEARQQBAETCAQDFAINAQoBAAEMPBIDCjkAAiUCGwIOOgAEGwIOOQACJQEAARsBBQICOQACJQIAAgUQAAMbHQADGwsAAQIDAAIBORUBBQECAhUBAD8BAQA/AQEAPwEOAAkJEwAJCUoAAw0GAAETAwQCAAMEARMQBAEAEAQBEwMEAgADBAETAgACDQEKAQACAQQUCAQBExAEARQQBAETCAQDFAINAQoBAAEMPBIDCjsAAhsCDjwAAhsCDjwAARsBBQICPQACBRAAAxsdAAMbCwABAgMAAgE5FQEFAQICFQEAPwEBAD8BAQA/AQ4ACQkTAAkJFAABCgYAAgohAAIKBgABCgMAAw0GAAEKAwQCAAMEAQoQBAEAEAQBCgMEAgADBAEKAgACDQEKAQACAQMUAQoIBAEKEAQBFBAEAQoIBAEKAhQCDQEKAQACAQkSAQUHEgEFFxIBBQcSAQUJEgIOAQACAQIAAhcBAAEYAhcBAAEFBwABBQMXAQAEFwEABRcBAAQXAQADFwEFBwABBQIAARUEAAIbAg4BAAIBAgABFwQAARcBAAEFBwABBQEXBAACFwMAAxcDAAIXBAABFwEFBwABBQIAARUEAAIbAg4BAAIBAgABFwQAARcBAAEFBwABBQEXARkDAAIXAwABGQEXARkDAAIXAwABGQEXAQUHAAEFAgABFQQAARsBBQICAQACAQkAAQUHAAEFFwABBQcAAQUCAAEVBQACBQIAAgEJAAEFBwABBRcAAQUHAAEFAgABFQUAAQUDAAIBCRUBBgcVAQYXFQEGBxUBBgcVAQUBAgIVAQA/AQEAPwEBAD8BDgAJCRMACQkTAAMTBAADEyEAAxMEAAMTAgADDQUAARMCBAETBAABExIEAQASBAETBAABEwIEARMBAAINAQoBAAIBAhQbBAEUGwQBFAINAQoBAAIBAxQCEwQUAQUHEgEFFxQBBQcSAQUEFAITAxQCDgEAAgECAAIXAQABGAIXAQABBQcAAQUDFwEABBcBAAUXAQAEFwEAAxcBBQcAAQUCAAEVBAACGwIOAQACAQIAARcBAAIYAQABFwEAAQUHAAEFARcBAAMYAhcDGAMXAxgCFwMYAQABFwEFBwABBQIAARUEAAIbAg4BAAIBAgABFwQAARcBAAEFBwABBQEXARkDAAIXAwABGQEXARkDAAIXAwABGQEXAQUHAAEFAgABFQQAARsBBQICAQACAQkAAQUHAAEFFwABBQcAAQUCAAEVBQACBQIAAgELBQUAGwUFAAQFARUFAAEFAwACATkVAQUBAgIVAQA/AQEAPwEBAD8BDgAJCRMACQlKAAMNAgA9BAENAQACATwEAQ0BAAIBBhQCCgEUAQUHEgEFFxQBBQcSAQUBCggUAg4BAAIBAgACFwEAARgCFwEAAQUHAAEFAxcBAAQXAQAFFwEABBcBAAMXAQUHAAEFAgABFQQAAhsCDgEAAgECAAEXAQACGAEAARcBAAEFBwABBQEXAQADGAIXAxgDFwMYAhcDGAEAARcBBQcAAQUCAAEVBAACGwIOAQACAQIAARcEAAEXAQABBQcAAQUBFwEZAwACFwMAARkBFwEZAwACFwMAARkBFwEFBwABBQIAARUEAAEfAwIBAAIBCQABBQcAAQUXAAEFBwABBQIAARUFAAICAgACAQsFBQAbBQUABAUBFQUAAQIDAAIBORUCAgIVAQA/AQEAPwEBAD8BggEAPQQCAD8BAQA/AQEADgEDKB0BAygOAQEADgEDKB0BAygOAQEAAwEEBQEBBAUCAQMoAgEEBQEBBAUCAQMFAgEEBQEBBAUCAQMoAgECBQMBAwUEAQEAAwEEBQEBBAUCAQMoAgEEBQEBBAUCAQMFAgEEBQEBBAUCAQMoAgECBQMBAwUEAQEAAwEEBQEBBAUCAQMoAgEEBQEBBAUCAQMFAgEEBQEBBAUCAQMoAgECBQMBAwUEAQEAPwEBAD8BAQA/ATwAAgFDAA==",
+    "count": 5867,
+    "hull": [
+     [
+      0.89443,
+      -0.44721,
+      0,
+      8.82799
+     ],
+     [
+      0.97713,
+      0.21264,
+      0,
+      10.43664
+     ],
+     [
+      0.90052,
+      -0.00237,
+      -0.43482,
+      9.47247
+     ],
+     [
+      0.03347,
+      -0.00545,
+      -0.99942,
+      1.74485
+     ],
+     [
+      0,
+      0.04866,
+      -0.99882,
+      1.59873
+     ],
+     [
+      -0.00753,
+      0.69092,
+      -0.72289,
+      3.58272
+     ],
+     [
+      0,
+      0.80739,
+      -0.59002,
+      3.91678
+     ],
+     [
+      0,
+      0.14296,
+      -0.98973,
+      1.90633
+     ],
+     [
+      0.0859,
+      0.98607,
+      0.14242,
+      4.78478
+     ],
+     [
+      0,
+      0.9982,
+      0.05989,
+      4.27332
+     ],
+     [
+      0,
+      0.80739,
+      0.59002,
+      3.91678
+     ],
+     [
+      -0.06803,
+      0.99768,
+      0,
+      4.63278
+     ],
+     [
+      0,
+      0.9982,
+      -0.05989,
+      4.27332
+     ],
+     [
+      0,
+      1,
+      0,
+      4.245
+     ],
+     [
+      0.06803,
+      0.99768,
+      0,
+      4.61033
+     ],
+     [
+      0.97421,
+      0.20288,
+      0.09879,
+      10.41289
+     ],
+     [
+      0.52236,
+      0.75401,
+      0.39825,
+      8.27258
+     ],
+     [
+      0,
+      -0.93109,
+      -0.36478,
+      0.26355
+     ],
+     [
+      0.97608,
+      0.21659,
+      -0.01892,
+      10.43354
+     ],
+     [
+      0.9709,
+      0.1563,
+      -0.18146,
+      10.3406
+     ],
+     [
+      0.33682,
+      0.55859,
+      -0.75798,
+      6.29956
+     ],
+     [
+      -0.96885,
+      0.2456,
+      0.03174,
+      10.81858
+     ],
+     [
+      -0.08458,
+      0.9882,
+      0.12771,
+      4.80159
+     ],
+     [
+      -0.96899,
+      0.20647,
+      -0.13577,
+      10.77946
+     ],
+     [
+      -0.04879,
+      0.83453,
+      -0.54879,
+      4.29246
+     ],
+     [
+      0.0724,
+      0.99738,
+      0,
+      4.63413
+     ],
+     [
+      0,
+      0.14296,
+      0.98973,
+      1.90633
+     ],
+     [
+      -0.96443,
+      0.11386,
+      -0.23857,
+      10.53288
+     ],
+     [
+      -0.00399,
+      0.30735,
+      -0.95159,
+      2.4511
+     ],
+     [
+      0,
+      -0.56066,
+      -0.82805,
+      0.82417
+     ],
+     [
+      0.00107,
+      -0.59015,
+      -0.80729,
+      0.77327
+     ],
+     [
+      0,
+      -1,
+      0,
+      0
+     ],
+     [
+      0.10529,
+      -0.99444,
+      0,
+      0.8513
+     ],
+     [
+      0.86747,
+      -0.42763,
+      -0.25421,
+      8.61462
+     ],
+     [
+      0.84714,
+      -0.52465,
+      -0.08423,
+      8.26222
+     ],
+     [
+      0.79262,
+      -0.60971,
+      0,
+      7.64608
+     ],
+     [
+      -0.97082,
+      0.23964,
+      -0.00923,
+      10.80524
+     ],
+     [
+      -0.97239,
+      0.23337,
+      0,
+      10.79642
+     ],
+     [
+      -0.97082,
+      0.23964,
+      0.00923,
+      10.80524
+     ],
+     [
+      -0.07619,
+      0.99635,
+      0.03839,
+      4.70929
+     ],
+     [
+      -0.0683,
+      0.99766,
+      0,
+      4.63436
+     ],
+     [
+      -0.07619,
+      0.99635,
+      -0.03839,
+      4.70929
+     ],
+     [
+      -0.08458,
+      0.9882,
+      -0.12771,
+      4.80159
+     ],
+     [
+      -0.0827,
+      0.95999,
+      -0.26754,
+      4.78975
+     ],
+     [
+      -0.96818,
+      0.24107,
+      -0.06718,
+      10.82375
+     ],
+     [
+      -0.96885,
+      0.2456,
+      -0.03174,
+      10.81858
+     ],
+     [
+      0.093,
+      0.99082,
+      -0.09808,
+      4.80792
+     ],
+     [
+      0.08274,
+      0.99602,
+      -0.03312,
+      4.71584
+     ],
+     [
+      0.13532,
+      0.98704,
+      -0.08624,
+      5.17385
+     ],
+     [
+      0.12787,
+      0.98744,
+      -0.09281,
+      5.10969
+     ],
+     [
+      -0.95176,
+      -0.00108,
+      -0.30684,
+      10.11128
+     ],
+     [
+      -0.03228,
+      -0.00352,
+      -0.99947,
+      1.75042
+     ],
+     [
+      -0.95604,
+      -0.09767,
+      -0.27649,
+      10.04728
+     ],
+     [
+      -0.95538,
+      -0.00566,
+      -0.29533,
+      10.12712
+     ],
+     [
+      -0.95419,
+      -0.00436,
+      -0.29918,
+      10.1213
+     ],
+     [
+      -0.03307,
+      -0.01457,
+      -0.99935,
+      1.74572
+     ],
+     [
+      -0.00584,
+      -0.51877,
+      -0.85489,
+      0.93609
+     ],
+     [
+      -0.61257,
+      -0.7543,
+      -0.23621,
+      6.07191
+     ],
+     [
+      0,
+      -0.7504,
+      -0.66099,
+      0.5216
+     ],
+     [
+      0.00267,
+      -0.69543,
+      -0.71858,
+      0.59461
+     ],
+     [
+      0.0831,
+      -0.79736,
+      -0.59775,
+      1.14785
+     ],
+     [
+      0.08791,
+      -0.95388,
+      -0.28702,
+      0.91816
+     ],
+     [
+      -0.99982,
+      0.01886,
+      0,
+      10.4488
+     ],
+     [
+      -0.9876,
+      -0.15688,
+      -0.0057,
+      10.17855
+     ],
+     [
+      -0.95196,
+      0,
+      0.30622,
+      10.1161
+     ],
+     [
+      -0.97342,
+      0,
+      0.22904,
+      10.28357
+     ],
+     [
+      -0.98234,
+      -0.18712,
+      0,
+      10.10287
+     ],
+     [
+      -0.96443,
+      0.11386,
+      0.23857,
+      10.53288
+     ],
+     [
+      -0.00399,
+      0.30735,
+      0.95159,
+      2.4511
+     ],
+     [
+      -0.00753,
+      0.69092,
+      0.72289,
+      3.58272
+     ],
+     [
+      -1,
+      0,
+      0,
+      10.435
+     ],
+     [
+      0.89458,
+      -0.01056,
+      0.44679,
+      9.40341
+     ],
+     [
+      -0.63527,
+      -0.71948,
+      0.28068,
+      6.38846
+     ],
+     [
+      -0.1906,
+      -0.95146,
+      -0.24165,
+      1.78527
+     ],
+     [
+      -0.13815,
+      -0.96084,
+      -0.24021,
+      1.33607
+     ],
+     [
+      -0.14231,
+      -0.98982,
+      0,
+      1.19758
+     ],
+     [
+      -0.2901,
+      -0.957,
+      0,
+      2.4605
+     ],
+     [
+      -0.29013,
+      -0.95699,
+      -0.00049,
+      2.46112
+     ],
+     [
+      -0.94979,
+      -0.0073,
+      0.3128,
+      10.09405
+     ],
+     [
+      0,
+      0.04866,
+      0.99882,
+      1.59873
+     ],
+     [
+      -0.96818,
+      0.24107,
+      0.06718,
+      10.82375
+     ],
+     [
+      -0.96899,
+      0.20647,
+      0.13577,
+      10.77946
+     ],
+     [
+      -0.04879,
+      0.83453,
+      0.54879,
+      4.29246
+     ],
+     [
+      -0.0827,
+      0.95999,
+      0.26754,
+      4.78975
+     ],
+     [
+      0.14133,
+      -0.03593,
+      0.98931,
+      2.72198
+     ],
+     [
+      0.40431,
+      -0.02161,
+      0.91437,
+      5.21506
+     ],
+     [
+      0.87591,
+      -0.38972,
+      0.28444,
+      8.75091
+     ],
+     [
+      0.87287,
+      -0.43644,
+      0.21822,
+      8.65452
+     ],
+     [
+      0,
+      -0.97014,
+      0.24254,
+      0.17523
+     ],
+     [
+      -0.2901,
+      -0.957,
+      0.00052,
+      2.46088
+     ],
+     [
+      -0.95079,
+      -0.00103,
+      0.30985,
+      10.10592
+     ],
+     [
+      0.10271,
+      -0.99432,
+      0.0278,
+      0.85046
+     ],
+     [
+      0.43467,
+      -0.67169,
+      0.59992,
+      4.66022
+     ],
+     [
+      0.1187,
+      -0.54364,
+      0.83089,
+      1.95234
+     ],
+     [
+      -0.03011,
+      0,
+      0.99955,
+      1.74039
+     ],
+     [
+      -0.03216,
+      -0.00332,
+      0.99948,
+      1.75
+     ],
+     [
+      -0.03292,
+      -0.02331,
+      0.99919,
+      1.73833
+     ],
+     [
+      -0.02173,
+      -0.30716,
+      0.95141,
+      1.37228
+     ],
+     [
+      0,
+      0,
+      1,
+      1.56
+     ],
+     [
+      0.03515,
+      -0.00817,
+      0.99935,
+      1.752
+     ],
+     [
+      0.03593,
+      -0.01831,
+      0.99919,
+      1.74769
+     ],
+     [
+      0.09669,
+      -0.02458,
+      0.99501,
+      2.31407
+     ],
+     [
+      0.06,
+      -0.01145,
+      0.99813,
+      1.9835
+     ],
+     [
+      0,
+      -0.90641,
+      0.4224,
+      0.32868
+     ],
+     [
+      -0.00374,
+      -0.7819,
+      0.62339,
+      0.53319
+     ],
+     [
+      0.03994,
+      -0.96937,
+      0.24234,
+      0.49802
+     ],
+     [
+      0,
+      -0.50702,
+      0.86193,
+      0.94407
+     ],
+     [
+      0.00214,
+      -0.57247,
+      0.81993,
+      0.8362
+     ],
+     [
+      0.0083,
+      -0.53962,
+      0.84187,
+      0.92339
+     ],
+     [
+      0.01383,
+      -0.40868,
+      0.91257,
+      1.16141
+     ],
+     [
+      -0.13815,
+      -0.96084,
+      0.24021,
+      1.33607
+     ],
+     [
+      -0.13815,
+      -0.96084,
+      0.24021,
+      1.33606
+     ],
+     [
+      -0.13316,
+      -0.92616,
+      0.35283,
+      1.39003
+     ],
+     [
+      -0.18108,
+      -0.95337,
+      0.24144,
+      1.70383
+     ]
+    ],
+    "tris": 12520
+   },
+   "thumb": null,
+   "category": "From the code: vehicles",
+   "design": {
+    "from": "example"
+   },
+   "rev": 2,
+   "kind": "vehicle",
+   "motion": {
+    "model": "rigid",
+    "parts": [
+     {
+      "name": "Car",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 5",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     },
+     {
+      "name": "Inside",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 6",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 7",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 8",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 9",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 10",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 11",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 12",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 13",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 14",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 15",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 16",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 17",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 18",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Inside 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Inside 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 19",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Inside 4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Inside 5",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 20",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Inside 6",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Inside 7",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 21",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 22",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 23",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 24",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 25",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 26",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 27",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 28",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 29",
+      "phys": {
+       "role": "wheel",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Inside 8",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Car 30",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     },
+     {
+      "name": "Car 31",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Doors shut",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Doors shut 2",
+      "phys": {
+       "role": "glass",
+       "body": "glass",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.3,
+       "damping": 0,
+       "breakForce": 120
+      }
+     },
+     {
+      "name": "Doors shut 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Doors shut 4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Doors shut 5",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     }
+    ]
+   },
+   "physics": {
+    "environment": "land",
+    "gravity": 1,
+    "buoyancy": 0,
+    "wind": 0
+   },
+   "hitZones": [
+    {
+     "id": "zone-car",
+     "name": "Car",
+     "shape": "box",
+     "center": [
+      0.165,
+      2.093,
+      0
+     ],
+     "size": [
+      20.87,
+      4.245,
+      2.872
+     ],
+     "multiplier": 1,
+     "hp": 1500,
+     "effect": "none",
+     "linkedPart": "Car"
+    },
+    {
+     "id": "zone-inside",
+     "name": "Inside",
+     "shape": "box",
+     "center": [
+      0,
+      1.895,
+      0
+     ],
+     "size": [
+      19.9,
+      2.31,
+      3.12
+     ],
+     "multiplier": 1.2,
+     "hp": 750,
+     "effect": "none",
+     "linkedPart": "Inside"
+    },
+    {
+     "id": "zone-doors-shut",
+     "name": "Doors shut",
+     "shape": "box",
+     "center": [
+      0,
+      1.8,
+      0
+     ],
+     "size": [
+      11.7,
+      2,
+      2.832
+     ],
+     "multiplier": 1.2,
+     "hp": 750,
+     "effect": "none",
+     "linkedPart": "Doors shut"
+    }
+   ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 5008,
+      "vertices": 7992,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 1478,
+      "vertices": 457,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
+   "pieces": [
+    {
+     "id": "piece-car",
+     "name": "Car",
+     "regions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      21,
+      24,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      37,
+      38
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-inside",
+     "name": "Inside",
+     "regions": [
+      5,
+      19,
+      20,
+      22,
+      23,
+      25,
+      26,
+      36
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-doors-shut",
+     "name": "Doors shut",
+     "regions": [
+      39,
+      40,
+      41,
+      42,
+      43
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

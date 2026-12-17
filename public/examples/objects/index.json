@@ -1206,15 +1206,6 @@
    "bytes": 66531
   },
   {
-   "id": "train-car",
-   "title": "Train car",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/train-car.svg",
-   "file": "objects/train-car.object.json",
-   "summary": "A car of the train (render/railTrain.js buildTrain) baked as an object (its doors shut, as it stands at a platform).",
-   "bytes": 17644
-  },
-  {
    "id": "rowing-boat-detailed",
    "title": "Rowing boat (detailed)",
    "category": "From the code: vehicles",
@@ -2077,6 +2068,69 @@
    "file": "objects/helicopter.object.json",
    "summary": "A plain helicopter, its file its source (FEAT-200): fuselage, glass, tail, skids, its main and tail rotors on pivots, and hit zones.",
    "bytes": 15981
+  },
+  {
+   "id": "train-car",
+   "title": "Train car",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/train-car.svg",
+   "file": "objects/train-car.object.json",
+   "summary": "The single car (a cab at either end, the pantograph on its roof): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the…",
+   "bytes": 57273
+  },
+  {
+   "id": "train-car-front-cab",
+   "title": "Train car (front cab)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/train-car-front-cab.svg",
+   "file": "objects/train-car-front-cab.object.json",
+   "summary": "The front car (its cab at its front; powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf),…",
+   "bytes": 55652
+  },
+  {
+   "id": "train-car-middle",
+   "title": "Train car (middle)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/train-car-middle.svg",
+   "file": "objects/train-car-middle.object.json",
+   "summary": "A middle car (gangways at both ends): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf), its file its…",
+   "bytes": 42467
+  },
+  {
+   "id": "train-car-middle-pantograph",
+   "title": "Train car (middle, pantograph)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/train-car-middle-pantograph.svg",
+   "file": "objects/train-car-middle-pantograph.object.json",
+   "summary": "The middle car with the pantograph (powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf),…",
+   "bytes": 45054
+  },
+  {
+   "id": "train-car-back-cab",
+   "title": "Train car (back cab)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/train-car-back-cab.svg",
+   "file": "objects/train-car-back-cab.object.json",
+   "summary": "The back car (its cab at its back): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf), its file its…",
+   "bytes": 55269
+  },
+  {
+   "id": "train-car-back-cab-pantograph",
+   "title": "Train car (back cab, pantograph)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/train-car-back-cab-pantograph.svg",
+   "file": "objects/train-car-back-cab-pantograph.object.json",
+   "summary": "The back car of two (its cab at its back, the pantograph on its roof; powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from…",
+   "bytes": 58364
+  },
+  {
+   "id": "train-door-leaf",
+   "title": "Train door leaf",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/train-door-leaf.svg",
+   "file": "objects/train-door-leaf.object.json",
+   "summary": "A sliding plug door leaf of the train (render/railTrain.js), its file its source (FEAT-200): in its own frame (its closing edge at x = 0, its foot at y = 0), mirrored for the other leaf of a…",
+   "bytes": 9059
   },
   {
    "id": "catapult",

@@ -110,6 +110,14 @@ export function bakeObject(root, parts = [], o = {}) {
 /** The look a builder's material was made with (render/materials.js mat/matUnique: its kind and options; userData.matSrc),
  * as a region's look in the file: { name, kind, color, draw: its options, plain values only }; null: not one of the library's. */
 function lookOf(M) {
+  // (a material of the textured library, render/pbr.js: its layer and options; drawn so again, render/objectFiles.js)
+  if (M?.userData?.pbr) {
+    const draw = {};
+    for (const [k, v] of Object.entries(M.userData.pbrOpts ?? {}))
+      if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string' || (Array.isArray(v) && v.every((x) => typeof x === 'number'))) draw[k] = v;
+    const c = Array.isArray(draw.color) ? new THREE.Color().setRGB(...draw.color.map((x) => Math.min(1, x)), THREE.SRGBColorSpace) : new THREE.Color(1, 1, 1);
+    return { name: `pbr:${M.userData.pbr}`, kind: 'paint', pbr: M.userData.pbr, color: `#${c.getHexString()}`, draw };
+  }
   const S = M?.userData?.matSrc;
   if (!S) return null;
   const draw = {};
@@ -309,14 +317,6 @@ async function creature(pick) {
   mesh.regions = mesh.regions.map((r) => ({ ...r, name: `${r.name.replace(/ \d+$/, '').replace(/ \(bone\)$/, '')} / ${r.name}` }));
   const B = finish(mesh, null, { rig, effect: 'blood', hp: 60, zones: 4 });
   return B;
-}
-
-async function train() {
-  const { buildTrain } = await import('../render/railTrain.js');
-  const T = buildTrain(1);
-  const car = T.cars[0];
-  const doors = (car.doors ?? []).flatMap((d) => d.leaves ?? []);
-  return bakeObject(T.group, [['Doors', doors], ['Car', car.group]], { physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 }, hp: 1500, like: 'train', zones: 3 });
 }
 
 async function rowBoatDetailed() {
@@ -555,7 +555,6 @@ export const BAKED_RECIPES = [
     notes: `A ${name.toLowerCase()} as the world sculpts it (render/creatureSculpt.js monkeySculpt, render/monkeyAnatomy.js ${k}) at its skeleton’s rest, its tail straight out behind: its skin in its coat’s colours, its limbs and tail as pieces on pivots. Its hair: the world’s shells (render/monkeys.js), not in it.`,
     build: () => primate('monkey', k),
   })),
-  { id: 'example-train-car', name: 'Train car', tags: ['train', 'rail', 'vehicle'], category: V, kind: 'vehicle', kg: 45000, notes: 'A car of the train (render/railTrain.js buildTrain) baked as an object (its doors shut, as it stands at a platform).', build: train },
   { id: 'example-rowboat-detailed', name: 'Rowing boat (detailed)', tags: ['boat', 'rowboat', 'vehicle'], category: V, kind: 'vehicle', kg: 180, notes: 'The rowing boat the world floats (render/rowBoatMesh.js buildRowBoatMesh) baked as an object: hull, thwarts and oars.', build: rowBoatDetailed },
   { id: 'example-dock-launch', name: 'Shipyard launch', tags: ['boat', 'launch', 'docks', 'vehicle'], category: V, kind: 'vehicle', kg: 400, notes: 'The shipyard’s boat (render/docks.js buildDockPiece launch): thwarts and oars.', build: () => dockPiece('launch', {}, { physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 } }) },
   { id: 'example-dock-sheers', name: 'Sheer legs', tags: ['sheers', 'crane', 'docks', 'prop'], category: B, kind: 'thing', kg: 600, notes: 'The shipyard’s sheer legs (render/docks.js buildDockPiece sheers): two spars lashed at the head, a tackle hanging from it.', build: () => dockPiece('sheers', { h: 9 }) },

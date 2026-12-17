@@ -2938,7 +2938,73 @@
    "id": "example-train-car",
    "name": "Train car",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.572Z",
+   "savedAt": "2026-12-17T17:32:32.934Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-train-car-back-pantograph",
+   "name": "Train car (back cab, pantograph)",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:32:33.006Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-train-car-back",
+   "name": "Train car (back cab)",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:32:32.993Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-train-car-front",
+   "name": "Train car (front cab)",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:32:32.960Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-train-car-pantograph",
+   "name": "Train car (middle, pantograph)",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:32:32.979Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-train-car-middle",
+   "name": "Train car (middle)",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:32:32.968Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-train-door",
+   "name": "Train door leaf",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:32:33.014Z",
    "files": [
     "object.glb",
     "lod1.glb",

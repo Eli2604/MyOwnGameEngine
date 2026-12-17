@@ -1,0 +1,533 @@
+{
+ "id": "example-train-door",
+ "name": "Train door leaf",
+ "tags": [
+  "train",
+  "rail",
+  "door"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 9220
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 6760
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 2720
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Leaf",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:steel",
+    "kind": "paint",
+    "pbr": "steel",
+    "color": "#ffffff",
+    "draw": {
+     "color": [
+      1.52,
+      1.52,
+      1.5
+     ],
+     "metalness": 0.15,
+     "roughness": 0.35,
+     "space": "object",
+     "moss": 0,
+     "dirt": 0.4
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Leaf 2",
+   "color": "#ffffff",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:glass",
+    "kind": "paint",
+    "pbr": "glass",
+    "color": "#8cadb3",
+    "draw": {
+     "transparent": true,
+     "opacity": 0.28,
+     "color": [
+      0.55,
+      0.68,
+      0.7
+     ],
+     "roughness": 0.03,
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Leaf 3",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:steel",
+    "kind": "paint",
+    "pbr": "steel",
+    "color": "#1f2126",
+    "draw": {
+     "color": [
+      0.12,
+      0.13,
+      0.15
+     ],
+     "metalness": 0.3,
+     "roughness": 0.3,
+     "space": "object",
+     "moss": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Leaf 4",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:leather",
+    "kind": "paint",
+    "pbr": "leather",
+    "color": "#595c61",
+    "draw": {
+     "color": [
+      0.35,
+      0.36,
+      0.38
+     ],
+     "roughness": 0.9
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Leaf 5",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:steel",
+    "kind": "paint",
+    "pbr": "steel",
+    "color": "#1f6bd9",
+    "draw": {
+     "color": [
+      0.12,
+      0.42,
+      0.85
+     ],
+     "metalness": 0.2,
+     "roughness": 0.35,
+     "space": "object",
+     "moss": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 60,
+ "shape": {
+  "min": [
+   -0.3310000002384186,
+   0,
+   -0.026000000536441803
+  ],
+  "max": [
+   0.3310000002384186,
+   2,
+   0.026000000536441803
+  ],
+  "size": [
+   0.6619999762624502,
+   2,
+   0.052000001072883606
+  ],
+  "cell": 0.06,
+  "origin": [
+   -0.36,
+   -0.020000000000000018,
+   -0.03
+  ],
+  "n": [
+   12,
+   34,
+   1
+  ],
+  "cells": "mAMB",
+  "count": 408,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    2
+   ],
+   [
+    1,
+    0,
+    0,
+    0.331
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.331
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.07479,
+    0,
+    -0.9972,
+    0.0447
+   ],
+   [
+    0,
+    0,
+    1,
+    0.026
+   ],
+   [
+    0.07041,
+    0.00352,
+    0.99751,
+    0.0503
+   ],
+   [
+    0,
+    0.02,
+    -0.9998,
+    0.06399
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.026
+   ],
+   [
+    -0.02173,
+    0,
+    -0.99976,
+    0.03119
+   ],
+   [
+    0.00626,
+    -0.04994,
+    0.99873,
+    0.02205
+   ],
+   [
+    0,
+    -0.01666,
+    0.99986,
+    0.024
+   ],
+   [
+    -0.1644,
+    0,
+    0.98639,
+    0.07809
+   ],
+   [
+    0.00626,
+    0.0549,
+    -0.99847,
+    0.13184
+   ],
+   [
+    0.00627,
+    -0.00598,
+    -0.99996,
+    0.02207
+   ],
+   [
+    0,
+    -0.00217,
+    -1,
+    0.024
+   ],
+   [
+    0,
+    0.02,
+    0.9998,
+    0.06399
+   ],
+   [
+    0.00626,
+    0.0549,
+    0.99847,
+    0.13184
+   ],
+   [
+    -0.02061,
+    0.00103,
+    0.99979,
+    0.03288
+   ]
+  ],
+  "tris": 72
+ },
+ "thumb": null,
+ "category": "From the code: vehicles",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Leaf",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Leaf 2",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Leaf 3",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Leaf 4",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Leaf 5",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-leaf",
+   "name": "Leaf",
+   "shape": "box",
+   "center": [
+    0.319,
+    1,
+    0
+   ],
+   "size": [
+    0.662,
+    2,
+    0.052
+   ],
+   "multiplier": 1,
+   "hp": 200,
+   "effect": "none",
+   "linkedPart": "Leaf"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 28,
+    "vertices": 50,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 8,
+    "vertices": 6,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-leaf",
+   "name": "Leaf",
+   "regions": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-17T17:32:33.014Z"
+}
