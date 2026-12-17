@@ -7,12 +7,13 @@ import { cullDynamic } from './culling.js';
  * Dolphins and whales drawn (sim/cetaceans.js: w.marine.pods, w.marine.whales), and their splashes:
  * the crowns of drops, the blows' mist, the rings and the foam on the water.
  *
- *  - Their bodies: lofted smooth surfaces (bodyGeometry: a cross-section, its top, bottom and width
- *    along the length from control points, the beak and the melon's crease, the tail stock pinched
- *    into a keel), the fins lofted from aerofoil sections (NACA 00xx: thick at the leading edge, thin
- *    at the trailing one): a dolphin's falcate dorsal fin, its flippers, its fluke with the notch; a
- *    humpback's long pectoral fins with the knobs (tubercles) along their leading edges, the knobs on
- *    its head, its small dorsal on a hump, its fluke with the scalloped trailing edge.
+ *  - Their bodies: their 📦 library objects (FEAT-200: creatures/sea/dolphin, creatures/sea/whale, the files the source; no
+ *    longer lofted here), read with their rig file (public/examples/rigs/cetaceans.rig.json: where the body's own
+ *    frame lies in the object, its regions body, fins and pale fins, each fin's shading): cetaceanLook. Their
+ *    shapes as they were lofted: the beak and the melon's crease, the tail stock pinched into a keel, the fins
+ *    aerofoils (a dolphin's falcate dorsal fin, its flippers, its fluke with the notch; a humpback's long
+ *    pectorals with the knobs along their leading edges, the knobs on its head, its small dorsal on a hump,
+ *    its fluke with the scalloped trailing edge).
  *  - The material (cetaceanMaterial): MeshPhysicalMaterial with a clear coat (the wet skin's sheen
  *    over a satin skin), its colours put on in the shader by where on the body (aS along it, aUp round
  *    it: −1 the belly, 1 the back): countershaded, a dolphin's dark cape, the wavy line down its flank,
@@ -22,8 +23,8 @@ import { cullDynamic } from './culling.js';
  *    dolphin beat their flukes vertically), growing to the fluke (aFlex / uFlex: its phase from the
  *    simulation, its amplitude, a sideways bend into a turn, an arch lifting the tail stock); the
  *    normals turned with it so the sheen slides along the body.
- *  - Dolphins: one InstancedMesh (the near pods' dolphins only); the whale its own mesh (a finer one
- *    near, a coarse one far), its pectoral fins on pivots (the pec slap).
+ *  - Dolphins: one InstancedMesh (the near pods' dolphins only); the whale its own mesh (its file's levels:
+ *    the full one near, its levels of detail further off), its pectoral fins on pivots (the pec slap).
  *  - Splashes: a pool of 3000 points (drops: little bright beads falling back on ballistic arcs; mist:
  *    soft, slow, spreading and drifting on the wind) fed from w.splashFx (a crown sized by the splash's
  *    strength, a central jet after a head-first entry; a blow's column of mist, 3–4 m a whale's). The
@@ -35,291 +36,200 @@ const G = 9.81;
 const MAXP = 3000;
 const DOLPHIN_DRAW = 160;
 
-/* ───────────────────────────── shapes ───────────────────────────── */
-
-/** Catmull-Rom through (s, v) control points, s ascending: the value at s. */
-function curve(pts) {
-  return (s) => {
-    if (s <= pts[0][0]) return pts[0][1];
-    let i = 0;
-    while (i < pts.length - 2 && s > pts[i + 1][0]) i++;
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-    const t = (s - p1[0]) / (p2[0] - p1[0] || 1);
-    // (tangents by the neighbours' slopes, per unit s)
-    const m1 = ((p2[1] - p0[1]) / (p2[0] - p0[0] || 1)) * (p2[0] - p1[0]);
-    const m2 = ((p3[1] - p1[1]) / (p3[0] - p1[0] || 1)) * (p2[0] - p1[0]);
-    const t2 = t * t, t3 = t2 * t;
-    return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2;
-  };
-}
-const zip = (S, V) => S.map((s, i) => [s, V[i]]);
-const sm = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+/* ───────────────────────────── the look, from its file ───────────────────────────── */
 
 /**
- * The profiles (a body 1 long along z: the nose at +0.5, s 0 at the nose .. 1 at the tail): top and
- * bottom (from the axis), half-width, the axis' height; keel (how pinched the sides are).
+ * Its look from its file (FEAT-200): its 📦 library object (rig file cetaceans, its rig dolphin or whale: `object`,
+ * creatures/sea/dolphin, creatures/sea/whale; object.glb and its levels) and the rig's frame (where its body's own frame, 1 long
+ * along +z, the nose at +0.5, lies in the object), parts (the regions that are its body, its fins, its pale fins: the
+ * whale's pectorals) and fins (each fin's shading, its top side's and its underside's). Loaded once per kind, shared
+ * by every one: per level its body (with its fins) and its pectorals (each in its pivot's own frame), with what the
+ * skin's shader reads: aS (along it, 0 the nose .. 1 the tail), aUp (round it: −1 its belly .. 1 its back; a fin its
+ * top side's or its underside's), aPart (0 the body, 1 a fin, 2 a pale fin).
  */
-export const PROFILES = {
-  dolphin: (() => {
-    const S = [0, 0.012, 0.045, 0.082, 0.1, 0.13, 0.17, 0.25, 0.36, 0.48, 0.6, 0.72, 0.82, 0.9, 0.96, 1];
-    return {
-      top: curve(zip(S, [0, 0.013, 0.019, 0.024, 0.042, 0.068, 0.082, 0.092, 0.096, 0.09, 0.078, 0.058, 0.04, 0.03, 0.021, 0.012])),
-      bot: curve(zip(S, [0, 0.012, 0.018, 0.023, 0.033, 0.046, 0.06, 0.078, 0.09, 0.088, 0.072, 0.05, 0.032, 0.021, 0.014, 0.008])),
-      wid: curve(zip(S, [0, 0.013, 0.019, 0.025, 0.035, 0.05, 0.062, 0.077, 0.084, 0.08, 0.066, 0.046, 0.027, 0.015, 0.01, 0.007])),
-      cy: (s) => -0.028 * (1 - sm(0.06, 0.22, s)) + 0.004 * sm(0.7, 1, s),
-      keel: (s) => 1 + 1.3 * sm(0.68, 0.95, s),
-    };
-  })(),
-  whale: (() => {
-    const S = [0, 0.015, 0.05, 0.11, 0.2, 0.3, 0.42, 0.55, 0.66, 0.76, 0.85, 0.92, 0.97, 1];
-    return {
-      top: curve(zip(S, [0, 0.022, 0.038, 0.052, 0.07, 0.085, 0.09, 0.084, 0.07, 0.052, 0.036, 0.026, 0.018, 0.012])),
-      bot: curve(zip(S, [0, 0.03, 0.055, 0.078, 0.095, 0.1, 0.095, 0.08, 0.06, 0.041, 0.028, 0.02, 0.014, 0.009])),
-      wid: curve(zip(S, [0, 0.032, 0.054, 0.072, 0.088, 0.096, 0.096, 0.086, 0.066, 0.046, 0.03, 0.02, 0.013, 0.008])),
-      cy: (s) => -0.01 * (1 - sm(0, 0.3, s)),
-      keel: (s) => 1 + 1.1 * sm(0.72, 0.96, s),
-    };
-  })(),
-};
+const LOOK = {}, LOOK_P = {}, LOOK_FAILED = {};
+/** A kind's look ('dolphin' | 'whale'), loaded (a promise; once). */
+export function cetaceanLook(kind) {
+  return (LOOK_P[kind] ??= loadLook(kind).then(
+    (m) => (LOOK[kind] = m),
+    (e) => {
+      console.warn(`cetaceans: the ${kind}'s file`, e);
+      LOOK_P[kind] = null;
+      LOOK_FAILED[kind] = true;
+      return null;
+    },
+  ));
+}
+/** A kind's look if it is loaded, else null (and its load started). */
+export function cetaceanLookNow(kind) {
+  if (!LOOK[kind]) cetaceanLook(kind);
+  return LOOK[kind] ?? null;
+}
+const lookIn = (kind) => !!cetaceanLookNow(kind) || !!LOOK_FAILED[kind];
 
-/** A geometry's attributes for the shader: aS (along the body), aUp (round it: −1 belly .. 1 back), aPart (0 body, 1 fin, 2 a pale fin). */
-function finish(pos, idx, aS, aUp, aPart) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aS', new THREE.Float32BufferAttribute(aS, 1));
-  g.setAttribute('aUp', new THREE.Float32BufferAttribute(aUp, 1));
-  g.setAttribute('aPart', new THREE.Float32BufferAttribute(aPart, 1));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+async function loadLook(kind) {
+  const { rigOf } = await import('../rig/rigFiles.js');
+  const { fileModel } = await import('./fileModels.js');
+  const R = rigOf('cetaceans', kind);
+  const M = await fileModel(R.object);
+  const inv = new THREE.Matrix4().fromArray(R.frame).invert();
+  const fins = Object.keys(R.fins ?? {}).filter((n) => !(R.parts.pale ?? []).includes(n));
+  const bodyNames = [...R.parts.body, ...fins];
+  // (level 0 read exactly; a level made from it (decimated) takes each point's shading from level 0's nearest of its region)
+  const ref = { body: null, pecs: [] };
+  const levels = [];
+  for (const L of M.levels) {
+    let P = regionPoints(L, bodyNames, inv);
+    if (!P.pos.length) P = regionPoints(M.levels[0], bodyNames, inv);
+    const body = withLook(P, R, ref.body);
+    ref.body ??= body.userData.look;
+    const pecs = (R.pecs ?? []).map((pc, i) => {
+      const Q = pecPoints(L, inv, pc);
+      if (!Q) return levels.at(-1)?.pecs[i] ?? null;
+      const g = withLook(Q, R, ref.pecs[i] ?? null);
+      ref.pecs[i] ??= g.userData.look;
+      return g;
+    });
+    levels.push({ body, pecs });
+  }
+  return { levels, R, object: R.object };
 }
 
-/**
- * The body: rings of the cross-section along it (denser at the ends), the top and bottom halves
- * ellipses of their own heights, the sides pinched at the tail stock; bumps(x, y, z, s, a) → an
- * outward displacement (the whale's knobs).
- */
-export function bodyGeometry(P, nS = 56, nV = 28, bumps = null) {
-  const pos = [], aS = [], aUp = [], aPart = [], idx = [];
-  const ring = (s) => {
-    const t = P.top(s), b = P.bot(s), wd = P.wid(s), cy = P.cy(s), kp = P.keel(s);
-    for (let j = 0; j < nV; j++) {
-      const a = (j / nV) * TAU; // 0: the right side, π/2 the top
-      const c = Math.cos(a), sn = Math.sin(a);
-      const x = wd * Math.sign(c) * Math.pow(Math.abs(c), kp);
-      let y = cy + (sn > 0 ? t : b) * sn;
-      let xx = x;
-      if (bumps) {
-        const k = bumps(x, y, 0.5 - s, s, a);
-        if (k) {
-          const L = Math.hypot(x, (y - cy) * 0.6) || 1;
-          xx += (x / L) * k;
-          y += ((y - cy) / L) * k;
-        }
+/** A level's regions by these names, each its points its own, into the body's frame: { pos, nor, idx, of (its region) }. */
+function regionPoints(L, names, inv) {
+  const pos = [], nor = [], idx = [], of = [];
+  const v = new THREE.Vector3(), N = new THREE.Matrix3().getNormalMatrix(inv);
+  for (const r of L.regions) {
+    if (!names.includes(r.name) || !r.index.length) continue;
+    const map = new Map();
+    for (const j of r.index) {
+      let k = map.get(j);
+      if (k === undefined) {
+        map.set(j, (k = pos.length / 3));
+        v.set(L.pos[j * 3], L.pos[j * 3 + 1], L.pos[j * 3 + 2]).applyMatrix4(inv);
+        pos.push(v.x, v.y, v.z);
+        if (L.nrm) v.set(L.nrm[j * 3], L.nrm[j * 3 + 1], L.nrm[j * 3 + 2]).applyMatrix3(N).normalize();
+        else v.set(0, 1, 0);
+        nor.push(v.x, v.y, v.z);
+        of.push(r.name);
       }
-      pos.push(xx, y, 0.5 - s);
-      aS.push(s);
-      aUp.push(sn);
-      aPart.push(0);
+      idx.push(k);
     }
-  };
-  pos.push(0, P.cy(0), 0.5);
-  aS.push(0);
-  aUp.push(0);
-  aPart.push(0);
-  for (let i = 1; i <= nS; i++) ring((1 - Math.cos((Math.PI * i) / (nS + 1))) / 2);
-  const tail = pos.length / 3;
-  pos.push(0, P.cy(1), -0.5);
-  aS.push(1);
-  aUp.push(0);
-  aPart.push(0);
-  for (let j = 0; j < nV; j++) idx.push(0, 1 + ((j + 1) % nV), 1 + j);
-  for (let i = 0; i < nS - 1; i++)
-    for (let j = 0; j < nV; j++) {
-      const a = 1 + i * nV + j, b = 1 + i * nV + ((j + 1) % nV), c = a + nV, d = b + nV;
-      idx.push(a, b, c, b, d, c);
+  }
+  return { pos, nor, idx, of };
+}
+
+/** A pectoral's points in its pivot's own frame (the rig's pecs: { part, at, rest: its rest turn, YXZ }). null: none. */
+function pecPoints(L, inv, pc) {
+  const Q = regionPoints(L, [pc.part], inv);
+  if (!Q.pos.length) return null;
+  const back = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(pc.rest[0], pc.rest[1], pc.rest[2], 'YXZ')).invert();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < Q.pos.length; i += 3) {
+    v.set(Q.pos[i] - pc.at[0], Q.pos[i + 1] - pc.at[1], Q.pos[i + 2] - pc.at[2]).applyMatrix4(back);
+    (Q.pos[i] = v.x), (Q.pos[i + 1] = v.y), (Q.pos[i + 2] = v.z);
+    v.set(Q.nor[i], Q.nor[i + 1], Q.nor[i + 2]).transformDirection(back);
+    (Q.nor[i] = v.x), (Q.nor[i + 1] = v.y), (Q.nor[i + 2] = v.z);
+  }
+  return Q;
+}
+
+const q5 = (v) => Math.round(v * 1e5);
+
+/**
+ * Round the body: its rings (its points at one place along it), each ring's axis where it is widest, its top and
+ * bottom from there: a point's aUp its height over the axis, of the top's (under it, of the bottom's).
+ */
+function bodyUps(P, list, out) {
+  const rings = new Map();
+  for (const i of list) {
+    const z = q5(P.pos[i * 3 + 2]);
+    if (!rings.has(z)) rings.set(z, []);
+    rings.get(z).push(i);
+  }
+  for (const ring of rings.values()) {
+    let wx = -1, cy = 0, top = -Infinity, bot = Infinity;
+    for (const i of ring) {
+      const ax = Math.abs(P.pos[i * 3]), y = P.pos[i * 3 + 1];
+      if (ax > wx + 1e-7) (wx = ax), (cy = y);
+      top = Math.max(top, y);
+      bot = Math.min(bot, y);
     }
-  const last = 1 + (nS - 1) * nV;
-  for (let j = 0; j < nV; j++) idx.push(last + j, last + ((j + 1) % nV), tail);
-  return finish(pos, idx, aS, aUp, aPart);
+    for (const i of ring) {
+      const y = P.pos[i * 3 + 1] - cy;
+      out[i] = ring.length < 3 ? 0 : Math.max(-1, Math.min(1, y > 0 ? y / Math.max(1e-9, top - cy) : y / Math.max(1e-9, cy - bot)));
+    }
+  }
 }
 
 /**
- * A fin lofted from sections (root to tip): each { le: [x, y, z], te: [x, y, z], t: thickness
- * (of the chord), n: [x, y, z] the side the thickness goes, s, up (the shading: its top side's
- * aUp, its underside's) }. NACA 00xx thickness round the chord; the tip closed.
+ * A fin's sides: its points paired across it (the same place on its plane, its own up n apart; n's x mirrored on the
+ * left when F.mirror), the one further along n its top side's shade, the other its underside's; a point alone (its
+ * leading and trailing edges, its tip) its top's.
  */
-export function finGeometry(secs, { nC = 14, part = 1, upTop = 0.9, upBot = 0.2 } = {}) {
-  const pos = [], aS = [], aUp = [], aPart = [], idx = [];
-  const naca = (c) => 5 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4);
-  const K = nC * 2;
-  for (const S of secs) {
-    const ch = Math.hypot(S.te[0] - S.le[0], S.te[1] - S.le[1], S.te[2] - S.le[2]);
-    for (let k = 0; k < K; k++) {
-      const u = (k / K) * TAU;
-      const c = (1 - Math.cos(u)) / 2;
-      const side = Math.sin(u) >= 0 ? 1 : -1;
-      const h = naca(Math.min(1, c)) * S.t * ch * side;
-      pos.push(S.le[0] + (S.te[0] - S.le[0]) * c + S.n[0] * h, S.le[1] + (S.te[1] - S.le[1]) * c + S.n[1] * h, S.le[2] + (S.te[2] - S.le[2]) * c + S.n[2] * h);
-      aS.push(S.s ?? 0.5 - (S.le[2] + (S.te[2] - S.le[2]) * c));
-      aUp.push(side > 0 ? (S.upTop ?? upTop) : (S.upBot ?? upBot));
-      aPart.push(part);
-    }
+function finUps(P, list, F, out) {
+  const groups = new Map();
+  const d = new Map();
+  for (const i of list) {
+    const x = P.pos[i * 3], y = P.pos[i * 3 + 1], z = P.pos[i * 3 + 2];
+    let [a, b, c] = F.n ?? [0, 1, 0];
+    if (F.mirror && x < 0) a = -a;
+    const l = Math.hypot(a, b, c) || 1;
+    (a /= l), (b /= l), (c /= l);
+    const t = x * a + y * b + z * c;
+    d.set(i, t);
+    const k = `${q5(x - a * t)},${q5(y - b * t)},${q5(z - c * t)}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(i);
   }
-  for (let i = 0; i < secs.length - 1; i++)
-    for (let k = 0; k < K; k++) {
-      const a = i * K + k, b = i * K + ((k + 1) % K), c = a + K, d = b + K;
-      idx.push(a, c, b, b, c, d);
-    }
-  // the tip: a point at the last section's middle
-  const L = secs[secs.length - 1];
-  const tip = pos.length / 3;
-  pos.push((L.le[0] + L.te[0]) / 2, (L.le[1] + L.te[1]) / 2, (L.le[2] + L.te[2]) / 2);
-  aS.push(0.5 - (L.le[2] + L.te[2]) / 2);
-  aUp.push(upTop);
-  aPart.push(part);
-  const base = (secs.length - 1) * K;
-  for (let k = 0; k < K; k++) idx.push(base + k, tip, base + ((k + 1) % K));
-  // the root: closed too (it sits in the body)
-  return finish(pos, idx, aS, aUp, aPart);
+  for (const g of groups.values()) {
+    const mean = g.reduce((s, i) => s + d.get(i), 0) / g.length;
+    for (const i of g) out[i] = g.length < 2 || d.get(i) >= mean - 1e-7 ? F.up[0] : F.up[1];
+  }
 }
 
-const v3 = (x, y, z) => [x, y, z];
-const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-
-function mergeAll(list) {
-  // (same attributes on all: position, normal, aS, aUp, aPart; indexed)
-  let nv = 0, ni = 0;
-  for (const g of list) (nv += g.attributes.position.count), (ni += g.index.count);
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), s = new Float32Array(nv), up = new Float32Array(nv), pt = new Float32Array(nv);
-  const idx = new Uint32Array(ni);
-  let ov = 0, oi = 0;
-  for (const g of list) {
-    const n = g.attributes.position.count;
-    pos.set(g.attributes.position.array, ov * 3);
-    nor.set(g.attributes.normal.array, ov * 3);
-    s.set(g.attributes.aS.array, ov);
-    up.set(g.attributes.aUp.array, ov);
-    pt.set(g.attributes.aPart.array, ov);
-    const I = g.index.array;
-    for (let k = 0; k < I.length; k++) idx[oi + k] = I[k] + ov;
-    ov += n;
-    oi += I.length;
+/** The nearest of level 0's points of that region: its shade (a decimated level's point). */
+function nearestUp(ref, name, x, y, z) {
+  let best = 0, bd = Infinity;
+  const p = ref.pos;
+  for (let k = 0; k < ref.up.length; k++) {
+    if (ref.of[k] !== name) continue;
+    const e = (p[k * 3] - x) ** 2 + (p[k * 3 + 1] - y) ** 2 + (p[k * 3 + 2] - z) ** 2;
+    if (e < bd) (bd = e), (best = ref.up[k]);
   }
+  return best;
+}
+
+/** Those points as a geometry with what the skin's shader reads: aS, aUp, aPart. ref: level 0's (null: this is it). */
+function withLook(P, R, ref) {
+  const n = P.pos.length / 3;
+  const aS = new Float32Array(n), aUp = new Float32Array(n), aPart = new Float32Array(n);
+  const body = new Set(R.parts.body), pale = new Set(R.parts.pale ?? []);
+  const byName = new Map();
+  for (let i = 0; i < n; i++) {
+    const name = P.of[i];
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name).push(i);
+    aS[i] = R.fins?.[name]?.s ?? 0.5 - P.pos[i * 3 + 2];
+    aPart[i] = body.has(name) ? 0 : pale.has(name) ? 2 : 1;
+  }
+  if (ref) for (let i = 0; i < n; i++) aUp[i] = nearestUp(ref, P.of[i], P.pos[i * 3], P.pos[i * 3 + 1], P.pos[i * 3 + 2]);
+  else
+    for (const [name, list] of byName) {
+      if (body.has(name)) bodyUps(P, list, aUp);
+      else if (R.fins?.[name]) finUps(P, list, R.fins[name], aUp);
+    }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setAttribute('aS', new THREE.BufferAttribute(s, 1));
-  g.setAttribute('aUp', new THREE.BufferAttribute(up, 1));
-  g.setAttribute('aPart', new THREE.BufferAttribute(pt, 1));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(P.nor, 3));
+  g.setAttribute('aS', new THREE.BufferAttribute(aS, 1));
+  g.setAttribute('aUp', new THREE.BufferAttribute(aUp, 1));
+  g.setAttribute('aPart', new THREE.BufferAttribute(aPart, 1));
+  g.setIndex(P.idx);
   g.computeBoundingSphere();
+  // (level 0's shading, for the levels made from it; not kept past the load)
+  if (!ref) g.userData.look = { pos: P.pos, of: P.of, up: aUp };
   return g;
-}
-
-/** A bottlenose dolphin 1 long along +z (the beak at +0.5): its body, the falcate dorsal fin, the flippers, the fluke. */
-export function dolphinGeometry(detail = 1) {
-  const P = PROFILES.dolphin;
-  const body = bodyGeometry(P, Math.round(56 * detail), Math.round(28 * detail));
-  const z = (s) => 0.5 - s;
-  // the dorsal fin: its root from s 0.43 to 0.62 on the back, swept back, its trailing edge hollow (falcate)
-  const dorsal = [];
-  for (let k = 0; k <= 6; k++) {
-    const u = k / 6;
-    const y0 = P.top(0.5) + P.cy(0.5) - 0.006;
-    const le = v3(0, y0 + u * 0.078, z(0.43) - 0.11 * Math.pow(u, 1.25));
-    const te = v3(0, y0 + u * 0.074, z(0.6) - 0.02 * u + 0.05 * u * u); // (hollow: falcate)
-    const ch = 1 - 0.82 * Math.pow(u, 1.1);
-    dorsal.push({ le, te: lerp3(le, te, ch), t: 0.16, n: [1, 0, 0], upTop: 0.95, upBot: 0.95 });
-  }
-  // the flippers: low on the sides behind the eye, swept back and down-out
-  const flip = (sd) => {
-    const out = [];
-    for (let k = 0; k <= 6; k++) {
-      const u = k / 6;
-      const le = v3(sd * (P.wid(0.22) * 0.8 + 0.11 * u), P.cy(0.22) - 0.045 - 0.04 * u, z(0.2) - 0.1 * u);
-      const ch = 0.075 * (1 - 0.75 * Math.pow(u, 1.3));
-      out.push({ le, te: v3(le[0] - sd * 0.008 * u, le[1] + 0.004, le[2] - ch), t: 0.18, n: [sd * 0.25, 1, 0], upTop: 0.6, upBot: 0.1 });
-    }
-    return out;
-  };
-  // the fluke: two blades from the tail stock's end, swept back, the trailing edge to a notch
-  const fluke = (sd) => {
-    const out = [];
-    for (let k = 0; k <= 7; k++) {
-      const u = k / 7;
-      const le = v3(sd * 0.115 * u, P.cy(1) + 0.004, z(0.955) - 0.07 * Math.pow(u, 1.4));
-      const teZ = z(1.02) + 0.012 * Math.sin(Math.PI * Math.min(1, u * 1.1)) - 0.012 * (1 - u) * 0 - 0.02 * Math.pow(u, 2);
-      const te = v3(sd * (0.115 * u + 0.004), P.cy(1) + 0.004, Math.min(le[2] - 0.012, teZ));
-      out.push({ le, te, t: 0.16, n: [0, 1, 0], upTop: 0.9, upBot: 0.3 });
-    }
-    return out;
-  };
-  return mergeAll([body, finGeometry(dorsal, { nC: 10 }), finGeometry(flip(1), { nC: 10 }), finGeometry(flip(-1), { nC: 10 }), finGeometry(fluke(1), { nC: 10 }), finGeometry(fluke(-1), { nC: 10 })]);
-}
-
-/** A humpback 1 long: the body with its knobby head, the small dorsal on its hump, the fluke with the scalloped trailing edge (the pectorals apart: humpbackPec). */
-export function whaleGeometry(detail = 1) {
-  const P = PROFILES.whale;
-  // the knobs (tubercles) on its head: rows along the top of the rostrum, along the lower jaw's edge
-  const knobs = [];
-  for (let k = 0; k < 9; k++) {
-    const s = 0.02 + k * 0.022;
-    knobs.push([s, Math.PI / 2, 0.0028]); // (the midline)
-    for (const sd of [1, -1]) knobs.push([s + 0.011, Math.PI / 2 - sd * 0.42, 0.0024], [s + 0.005, (sd > 0 ? 0 : Math.PI) - sd * 0.2, 0.0022]);
-  }
-  const bumps = (x, y, zz, s, a) => {
-    if (s > 0.27) return 0;
-    let k = 0;
-    for (const [ks, ka, r] of knobs) {
-      const ds = (s - ks) / 0.008, da = Math.atan2(Math.sin(a - ka), Math.cos(a - ka)) / 0.12;
-      const q = ds * ds + da * da;
-      if (q < 4) k += r * Math.exp(-q * 1.2);
-    }
-    return k;
-  };
-  const body = bodyGeometry(P, Math.round(84 * detail), Math.round(40 * detail), detail >= 1 ? bumps : null);
-  const z = (s) => 0.5 - s;
-  // the hump and the small dorsal fin on it, two thirds back
-  const dorsal = [];
-  for (let k = 0; k <= 4; k++) {
-    const u = k / 4;
-    const y0 = P.top(0.66) + P.cy(0.66) - 0.004;
-    const le = v3(0, y0 + 0.024 * u, z(0.63) - 0.045 * u);
-    const te = v3(0, y0 + 0.02 * u, z(0.71) - 0.004 * u);
-    dorsal.push({ le, te: lerp3(le, te, 1 - 0.85 * u), t: 0.3, n: [1, 0, 0], upTop: 1, upBot: 1 });
-  }
-  // the fluke: broad (a third of its length across), its trailing edge scalloped, white below
-  const fluke = (sd) => {
-    const out = [];
-    const N = Math.round(12 * detail);
-    for (let k = 0; k <= N; k++) {
-      const u = k / N;
-      const le = v3(sd * 0.165 * u, P.cy(1) + 0.003, z(0.955) - 0.05 * Math.pow(u, 1.5));
-      const scal = 0.008 * Math.abs(Math.sin(u * Math.PI * 4.5)) * (1 - u * 0.4);
-      const te = v3(sd * 0.165 * u, P.cy(1) + 0.003, z(1.025) + 0.015 * Math.pow(u, 0.6) - scal - 0.015 * Math.pow(u, 2.5));
-      out.push({ le, te: te[2] < le[2] - 0.01 ? te : v3(te[0], te[1], le[2] - 0.01), t: 0.13, n: [0, 1, 0], upTop: 1, upBot: -0.95 });
-    }
-    return out;
-  };
-  return mergeAll([body, finGeometry(dorsal, { nC: 8 }), finGeometry(fluke(1), { nC: 10 }), finGeometry(fluke(-1), { nC: 10 })]);
-}
-
-/** A humpback's pectoral fin (a third of its length, narrow, the knobs along its leading edge), along +x from its root at 0 (sd −1: the left one, along −x). */
-export function humpbackPec(sd = 1, detail = 1) {
-  const secs = [];
-  const N = Math.round(18 * detail);
-  for (let k = 0; k <= N; k++) {
-    const u = k / N;
-    const knob = 0.0035 * Math.max(0, Math.sin(u * Math.PI * 9)) * (u > 0.15 ? 1 : 0);
-    const ch = 0.055 * (1 - 0.55 * u) * (u > 0.92 ? 1 - (u - 0.92) * 8 : 1);
-    const le = v3(sd * 0.31 * u, -0.012 * u * u, 0.02 - 0.03 * u + knob);
-    secs.push({ le, te: v3(le[0], le[1], le[2] - Math.max(0.006, ch) - knob), t: 0.16, n: [0, 1, 0], s: 0.27, upTop: 0.2, upBot: -0.95 });
-  }
-  return finGeometry(secs, { nC: 10, part: 2 });
 }
 
 /* ───────────────────────────── the material ───────────────────────────── */
@@ -670,8 +580,8 @@ export class CetaceanRenderer {
       this.dolphins = null;
     }
     for (const W of this.whales.values()) {
+      // (its geometries its file's, shared: kept)
       this.group.remove(W.root);
-      W.root.traverse((o) => o.geometry?.dispose());
       W.mat.dispose();
     }
     this.whales.clear();
@@ -682,7 +592,8 @@ export class CetaceanRenderer {
     this.clear();
     const nd = (M.pods ?? []).reduce((a, p) => a + p.n, 0);
     if (nd) {
-      const g = dolphinGeometry(1);
+      // (its file's near level, one geometry for every dolphin: an instance each)
+      const g = cetaceanLookNow('dolphin').levels[0].body.clone();
       const flex = new THREE.InstancedBufferAttribute(new Float32Array(nd * 4), 4).setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('aFlex', flex);
       this.dolphins = new THREE.InstancedMesh(g, cetaceanMaterial('dolphin', true), nd);
@@ -693,18 +604,19 @@ export class CetaceanRenderer {
       this.group.add(this.dolphins);
     }
     if ((M.whales ?? []).length) {
-      this.whaleGeo = { near: whaleGeometry(1), far: whaleGeometry(0.45), pec: [humpbackPec(1), humpbackPec(-1)], pecFar: [humpbackPec(1, 0.4), humpbackPec(-1, 0.4)] };
+      // (its file's levels: near, then its levels of detail further off; shared by every whale, not disposed)
+      this.whaleGeo = cetaceanLookNow('whale').levels;
       for (const wh of M.whales) {
         const mat = cetaceanMaterial('whale', false);
         const root = new THREE.Group();
-        const body = new THREE.Mesh(this.whaleGeo.near, mat);
+        const body = new THREE.Mesh(this.whaleGeo[0].body, mat);
         body.castShadow = true;
         root.add(body);
         // the pectorals on their pivots: low on its sides a quarter back
         const pecs = [1, -1].map((sd, i) => {
           const piv = new THREE.Group();
           piv.position.set(sd * 0.075, -0.055, 0.5 - 0.27);
-          const m = new THREE.Mesh(this.whaleGeo.pec[i], mat);
+          const m = new THREE.Mesh(this.whaleGeo[0].pecs[i], mat);
           m.castShadow = true;
           piv.add(m);
           root.add(piv);
@@ -721,10 +633,22 @@ export class CetaceanRenderer {
    * world's frame); opts: { scale (the points' pixels per metre at 1 m), sun: { color, intensity },
    * amb (a Color), wind: [x, z] m/s }.
    */
+  /**
+   * Their files in (the scene's readiness waits on it, main.js figuresStatus): true when the world has none of them, or
+   * their looks are loaded (or a file could not be read: nothing to wait for then). Starts the loads.
+   */
+  filesReady(world) {
+    const M = world?.marine;
+    if (M?.pods?.length && !lookIn('dolphin')) return false;
+    if (M?.whales?.length && !lookIn('whale')) return false;
+    return true;
+  }
+
   update(world, time, dt, eye, opts = {}) {
     const t0 = performance.now();
     const M = world?.marine;
-    const has = !!(M && ((M.pods?.length ?? 0) || (M.whales?.length ?? 0)));
+    // (drawn once their files are in: render/cetaceans.js cetaceanLook)
+    const has = !!(M && ((M.pods?.length ?? 0) || (M.whales?.length ?? 0))) && (!M.pods?.length || !!cetaceanLookNow('dolphin')) && (!M.whales?.length || !!cetaceanLookNow('whale'));
     if (world !== this.world || (has && !this.built) || (!has && this.built)) {
       this.world = world;
       this.built = has;
@@ -765,11 +689,12 @@ export class CetaceanRenderer {
       W.root.visible = d < 900;
       if (!W.root.visible) continue;
       nw++;
-      const near = d < 120;
-      if (W.near !== near) {
-        W.near = near;
-        W.body.geometry = near ? this.whaleGeo.near : this.whaleGeo.far;
-        W.pecs.forEach((P, i) => (P.m.geometry = near ? this.whaleGeo.pec[i] : this.whaleGeo.pecFar[i]));
+      // (its file's levels: near within 120 m, its first level to 300 m, its last past that)
+      const lv = Math.min(this.whaleGeo.length - 1, d < 120 ? 0 : d < 300 ? 1 : 2);
+      if (W.level !== lv) {
+        W.level = lv;
+        W.body.geometry = this.whaleGeo[lv].body;
+        W.pecs.forEach((P, i) => (P.m.geometry = this.whaleGeo[lv].pecs[i] ?? this.whaleGeo[0].pecs[i]));
       }
       W.root.position.set(wh.p[0], wh.p[1], wh.p[2]);
       W.root.rotation.set(wh.pitch ?? 0, wh.yaw ?? 0, wh.roll ?? 0, 'YXZ');

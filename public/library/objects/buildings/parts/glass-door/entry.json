@@ -14,7 +14,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 18100
+   "size": 18492
   },
   {
    "name": "lod1.glb",
@@ -277,11 +277,11 @@
   ],
   "tris": 492
  },
- "thumb": null,
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T10:19:42.758Z",
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -401,7 +401,7 @@
    "regions": [
     1
    ],
-   "material": "cotton",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -453,5 +453,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.190Z"
+ "notes": "A modern glass door in a frame: glass leaf on hinges, a handle and a keylock. Its rig (rig/doors.js glassDoor): locked, it needs brass-key; unlock, then the handle turns and the leaf swings on its hinges; pieces Frame, Leaf, Handle, Keylock."
 }

@@ -1,6 +1,7 @@
 /**
- * The second pass of FEAT-177: the trees, the nature, the props, vehicles, buildings, the frigate's gun, anchor and
- * capstan, the drone camp's pieces and the port's boxes and cranes, baked from what the world builds and draws:
+ * The second pass of FEAT-177: the trees, the nature, the props, vehicles, buildings, the drone camp's pieces and the port's
+ * boxes and cranes, baked from what the world builds and draws (the frigate's gun, anchor and capstan were baked here
+ * once: their files their source now, objects/fileObjects.js):
  *  - a model's prims (models/*.js, objects/primsObject.js: exact shapes, or the world's voxels meshed where it carves);
  *  - a drawing's own meshes, made as the world makes them: the model placed in a small World (models/voxelizer.js
  *    placeObject) and its renderer (render/*) given that world, or a drawing class built on its prop.
@@ -346,18 +347,6 @@ async function rendered(type, params, file, cls, o = {}) {
   return bake(T, o);
 }
 
-async function looseProp(kind) {
-  const { w, origin } = await placed('looseProps', { kind, count: 1 });
-  const { LooseRenderer } = await import('../render/loose.js');
-  const r = new LooseRenderer(new THREE.Group());
-  const L = w.loose[0];
-  const g = r.build(L);
-  g.position.set(L.p[0] - origin[0], L.p[1] - origin[1], L.p[2] - origin[2]);
-  const root = new THREE.Group();
-  root.add(g);
-  return bake({ root, parts: [[kind === 'drum' ? 'Drum' : 'Crate', g]], material: { Drum: 'steel', Crate: 'wood' } }, { hp: 120, zones: 1 });
-}
-
 async function candle() {
   const { w, origin } = await placed('candle', {}, { size: [2, 2, 2], h: 0.05 });
   const { TorchRenderer } = await import('../render/torches.js');
@@ -383,10 +372,6 @@ async function spikeStrip() {
   const root = new THREE.Group();
   root.add(g);
   return bake({ root, parts: [['Strip', g]], material: { Strip: 'steel' } }, { hp: 60, zones: 1 });
-}
-
-async function teaCup() {
-  return rendered('teaCup', {}, 'tea.js', 'TeaRenderer', { world: { size: [2, 2, 2], h: 0.01 }, name: 'Cup', material: { Cup: 'ceramic' }, prims: false, hp: 5, zones: 1, effect: 'break' });
 }
 
 async function laundry() {
@@ -529,25 +514,6 @@ async function bike(kind) {
   });
 }
 
-async function rocketTruck() {
-  const { buildRocketTruckMesh } = await import('../rig/rocketTruckMesh.js');
-  const T = buildRocketTruckMesh({});
-  const turntable = T.body.children.find((c) => c.isGroup);
-  const cradle = turntable.children.find((c) => c.isGroup);
-  const wheels = T.group.children.filter((c) => c.isGroup && c !== T.body);
-  const names = wheels.map((w, k) => `Wheel ${Math.floor(k / 2) + 1}${k % 2 ? 'R' : 'L'}`);
-  const parts = [['Launcher pod', cradle], ['Turntable', turntable], ...wheels.map((w, k) => [names[k], w]), ['Truck', T.group]];
-  return bake({ root: T.group, parts, material: { 'Launcher pod': 'steel', Turntable: 'steel', Truck: 'steel', ...Object.fromEntries(names.map((n) => [n, 'rubber'])) } }, {
-    like: 'truck',
-    pivots: [
-      { name: 'turntable', label: 'Turntable', of: turntable, axis: [0, 1, 0], min: -Math.PI, max: Math.PI, parts: ['Turntable', 'Launcher pod'] },
-      { name: 'elevation', label: 'Launcher elevation', of: cradle, axis: [0, 0, 1], min: 0, max: 1.1, parts: ['Launcher pod'] },
-      ...wheels.map((w, k) => ({ name: `wheel${k}`, label: names[k], role: 'wheel', of: w, axis: [0, 0, 1], min: -4, max: 4, parts: [names[k]] })),
-    ],
-    hp: 900,
-  });
-}
-
 async function submarine() {
   const { Submarine } = await import('../sub/subSim.js');
   const { SubmarineDrawing } = await import('../render/submarine.js');
@@ -569,76 +535,6 @@ async function submarine() {
   });
 }
 const title = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
-
-/* ------------------------------------------------------------------ the frigate's gun, anchor and capstan */
-
-/** A FrigateDrawing method run on its layout alone (render/frigate.js: buildGuns, buildAnchors, buildCapstan). */
-async function frigatePart(method) {
-  const { FrigateDrawing } = await import('../render/frigate.js');
-  const { frigateLayout } = await import('../ship/frigateLayout.js');
-  const L = frigateLayout();
-  const stillGeo = [];
-  const self = {
-    L: { ...L, guns: [], anchors: [], lanterns: [] },
-    rig: new THREE.Group(),
-    still: { add: (key, geo) => stillGeo.push([key, geo]) },
-    setGun() {},
-    setAnchor() {},
-    setLid() {},
-  };
-  FrigateDrawing.prototype[method].call(self);
-  return { self, L, stillGeo };
-}
-
-async function shipGun() {
-  const { self, L } = await frigatePart('buildGuns');
-  const G = L.guns.find((g) => g.deck === 'gun') ?? L.guns[0];
-  const root = new THREE.Group();
-  const carriage = new THREE.Mesh(self.gunCarriages.geometry, self.gunCarriages.material);
-  const barrel = new THREE.Mesh(self.gunBarrels.geometry, bakeMaterial({ color: 0x4a4a4e, metalness: 0.6 }));
-  const piv = new THREE.Group();
-  piv.position.set(G.trunnion[0] - G.at[0], G.trunnion[1] - G.at[1], G.trunnion[2] - G.at[2]);
-  piv.position.x = 0;
-  if (Math.sign(G.axis[2]) < 0) piv.position.z *= -1;
-  piv.add(barrel);
-  root.add(carriage, piv);
-  return bake({ root, parts: [['Barrel', piv], ['Carriage', carriage]], material: { Barrel: 'steel', Carriage: 'oak' } }, {
-    pivots: [{ name: 'elevation', label: 'Elevation (quoin)', of: piv, axis: [-1, 0, 0], min: -0.09, max: 0.14, parts: ['Barrel'] }],
-    hp: 1500, zones: 2,
-  });
-}
-
-async function anchor() {
-  const { self } = await frigatePart('buildAnchors');
-  const root = new THREE.Group();
-  const iron = new THREE.Mesh(self.anchorIron.geometry, bakeMaterial({ color: 0x3a3a3c, metalness: 0.5 }));
-  const stock = new THREE.Mesh(self.anchorStock.geometry, bakeMaterial({ color: 0x8a6e4e }));
-  // (its own frame: the ring at the origin, the shank down: stood on its crown)
-  const g = new THREE.Group();
-  g.add(iron, stock);
-  root.add(g);
-  return bake({ root, parts: [['Stock', stock], ['Shank and arms', iron]], material: { Stock: 'oak', 'Shank and arms': 'steel' } }, { hp: 3000, zones: 2 });
-}
-
-async function capstan() {
-  const { self, L, stillGeo } = await frigatePart('buildCapstan');
-  const C = self.capstan;
-  C.position.set(0, 0, 0);
-  const root = new THREE.Group();
-  root.add(C);
-  const base = new THREE.Group();
-  const [x, y, z] = L.capstan.at;
-  for (const [key, geo] of stillGeo) {
-    const m = new THREE.Mesh(geo, bakeMaterial({ color: key === 'shipIron' ? 0x3a3a3c : 0x8a6e4e }));
-    m.position.set(-x, -y, -z);
-    base.add(m);
-  }
-  root.add(base);
-  return bake({ root, parts: [['Bars', self.capstanBars.userData.bakedAs ?? self.capstanBars], ['Drum and head', C], ['Pawls', base]], material: { Bars: 'wood', 'Drum and head': 'oak', Pawls: 'steel' } }, {
-    pivots: [{ name: 'capstan', label: 'Capstan', of: C, axis: [0, 1, 0], parts: ['Drum and head', 'Bars'] }],
-    hp: 800, zones: 2,
-  });
-}
 
 /* ------------------------------------------------------------------ the mill's wheel */
 
@@ -688,6 +584,8 @@ const M = (type, params, o) => () => model(type, params, o);
 // (the terminal's ship-to-shore crane and straddle carrier: no code makes them any more, their files are the
 // source (public/library/objects/machines/harbour/sts-crane, machines/harbour/straddle-carrier; render/terminal.js draws them), FEAT-200)
 
+
+
 export const BAKED_MODEL_RECIPES = [
   // nature
   { id: 'nature/plants/hedge', name: 'Hedge (conifer)', tags: ['hedge', 'nature', 'plant'], category: N, kind: 'thing', kg: 300, notes: 'The hedge of models/hedge.js (conifer, 6 m) baked as an object: its stems and its foliage.', build: M('hedge', { length: 4 }, { partOf: (p) => (p.material === 'bark' ? 'Stems' : 'Foliage'), hp: 200, zones: 2 }) },
@@ -700,11 +598,8 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'nature/plants/grass-tufts', name: 'Grass tufts', tags: ['grass', 'tuft', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.5, notes: 'The ground cover’s grasses (render/groundCoverMeshes.js GRASS_MESHES): a tussock, seed heads, sedge and fescue, each a piece.', build: () => groundCover('grass') },
   { id: 'nature/plants/flower-bed', name: 'Flower bed (sample)', tags: ['flowers', 'flowerbed', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.5, notes: 'The wild flowers the world draws in its beds and meadows (render/groundCoverMeshes.js FLOWER_MESHES): daisy, poppy, cornflower, buttercup, bluebell, clover and foxglove, each a piece.', build: () => groundCover('flowers') },
   // props
-  { id: 'props/city/alarm-siren', name: 'Alarm (siren)', tags: ['alarm', 'siren', 'prop', 'security'], category: P, kind: 'thing', kg: 15, notes: 'An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon.', build: () => rendered('alarm', { sound: 'siren' }, 'lamps.js', 'LampRenderer', { name: 'Siren', partOf: (p) => (p.material === 'plastic' ? 'Button' : 'Pole'), keep: (p) => !p.hidden, material: { Siren: 'steel' }, hp: 40, zones: 2 }) },
-  { id: 'props/city/alarm-bell', name: 'Alarm (bell)', tags: ['alarm', 'bell', 'prop', 'security'], category: P, kind: 'thing', kg: 15, notes: 'An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).', build: () => rendered('alarm', { sound: 'bell', mount: 'wall' }, 'lamps.js', 'LampRenderer', { name: 'Bell', keep: (p) => !p.hidden, material: { Bell: 'steel' }, hp: 40, zones: 1 }) },
   { id: 'props/lights/burner', name: 'Gas burner', tags: ['burner', 'gas', 'fire', 'prop'], category: P, kind: 'thing', kg: 6, notes: 'The gas burner of models/burner.js baked as an object.', build: M('burner', {}, { partOf: () => 'Burner', hp: 30, zones: 1 }) },
   { id: 'props/lights/candle', name: 'Candle', tags: ['candle', 'wax', 'fire', 'prop'], category: P, kind: 'thing', kg: 0.1, notes: 'A candle (models/candle.js) as the world draws it (render/torches.js buildCandle): its wax and wick; its flame is the fire’s.', build: candle },
-  { id: 'props/tea-cup', name: 'Tea cup', tags: ['tea', 'cup', 'saucer', 'prop'], category: P, kind: 'thing', kg: 0.25, notes: 'A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).', build: teaCup },
   { id: 'props/metal-bar', name: 'Metal bar on bricks', tags: ['metal', 'bar', 'heat', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'The heated steel bar on its bricks (models/metalBar.js) baked as an object.', build: M('metalBar', {}, { hp: 60, zones: 2 }) },
   { id: 'props/containers/gas-cylinder', name: 'Gas cylinder', tags: ['gas', 'cylinder', 'propane', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A propane cylinder (models/gasCylinder.js) baked as an object: its steel shell, collar and valve.', build: M('gasCylinder', {}, { skip: (p) => !p.material || p.material === 'propane' || p.material === 'butane', partOf: (p, i) => (i === 0 ? 'Shell' : 'Fittings'), hp: 80, zones: 1 }) },
   { id: 'props/signs/spike-strip', name: 'Spike strip', tags: ['spikes', 'stinger', 'road', 'police', 'prop'], category: P, kind: 'thing', kg: 8, notes: 'A spike strip across a road (models/spikeStrip.js) as the world draws it (render/tyres.js): its hinged strip and its rows of hollow spikes.', build: spikeStrip },
@@ -714,11 +609,7 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'props/range/range-target-wood', name: 'Range target (pine)', tags: ['target', 'range', 'shooting', 'wood', 'prop'], category: P, kind: 'thing', kg: 30, notes: 'A pine target board (models/rangeTarget.js, pine) baked as an object.', build: M('rangeTarget', { material: 'pine' }, { partOf: () => 'Board', hp: 200, zones: 1, effect: 'break' }) },
   { id: 'props/range/gun-rest', name: 'Gun rest', tags: ['gun', 'rest', 'range', 'shooting', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A shooting bench’s rest (models/gunRest.js) baked as an object.', build: M('gunRest', {}, { partOf: () => 'Rest', hp: 80, zones: 1 }) },
   { id: 'props/range/training-dummy', name: 'Training dummy', tags: ['dummy', 'training', 'target', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A straw training dummy (models/trainingDummy.js) baked as an object: post, sack body, head and arms.', build: M('trainingDummy', {}, { partOf: (p) => ({ wood: 'Post', fabric: 'Body', twigs: 'Arms' })[p.material] ?? 'Body', hp: 100, zones: 3 }) },
-  { id: 'props/lights/flood-light-pole', name: 'Flood light (pole)', tags: ['flood', 'light', 'lamp', 'pole', 'prop'], category: P, kind: 'thing', kg: 60, notes: 'A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head.', build: () => rendered('floodLight', { mount: 'pole' }, 'lamps.js', 'LampRenderer', { name: 'Lamp', keep: (p) => !p.hidden, partOf: (p) => (p.material === 'concrete' ? 'Base' : 'Pole'), material: { Lamp: 'aluminium' }, hp: 60, zones: 2 }) },
-  { id: 'props/lights/flood-light-wall', name: 'Flood light (wall bracket)', tags: ['flood', 'light', 'lamp', 'wall', 'prop'], category: P, kind: 'thing', kg: 8, notes: 'A flood light on a wall bracket (models/floodLight.js, wall) as the world draws it (render/lamps.js).', build: () => rendered('floodLight', { mount: 'wall', height: 3 }, 'lamps.js', 'LampRenderer', { name: 'Lamp', keep: (p) => !p.hidden, partOf: () => 'Bracket', material: { Lamp: 'aluminium' }, hp: 40, zones: 2 }) },
   { id: 'props/film-camera', name: 'Film camera', tags: ['camera', 'film', 'cinema', 'prop', 'rigged'], category: P, kind: 'thing', kg: 12, notes: 'The film camera of models/camera.js as the editor draws it (cinema/cameraGizmo.js: body, lens and its film magazine’s two reels), on a tripod; its head on a pan pivot.', build: filmCamera },
-  { id: 'props/city/cctv', name: 'Security camera', tags: ['cctv', 'camera', 'security', 'prop'], category: P, kind: 'thing', kg: 3, notes: 'A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).', build: () => rendered('cctv', {}, 'surveil.js', 'SurveilRenderer', { name: 'Camera', keep: (p) => !p.hidden, material: { Camera: 'plastic' }, hp: 20, zones: 1, effect: 'break' }) },
-  { id: 'props/city/cctv-dome', name: 'Security camera (dome)', tags: ['cctv', 'camera', 'dome', 'security', 'prop'], category: P, kind: 'thing', kg: 2, notes: 'A dome security camera under a ceiling (models/surveillance.js cctv, dome) as the world draws it (render/surveil.js).', build: () => rendered('cctv', { kind: 'dome', mount: 'ceiling' }, 'surveil.js', 'SurveilRenderer', { name: 'Camera', keep: (p) => !p.hidden, material: { Camera: 'plastic' }, hp: 20, zones: 1, effect: 'break' }) },
   { id: 'furniture/side-table', name: 'Side table', tags: ['table', 'furniture', 'prop'], category: P, kind: 'thing', kg: 8, notes: 'The side table of models/sideTable.js baked as an object: top, legs and what lies on it.', build: M('sideTable', {}, { partOf: (p) => (p.material === 'paper' ? 'Book' : p.shape === 'cylinder' ? 'Legs' : 'Table'), hp: 40, zones: 2 }) },
   { id: 'props/city/clothesline', name: 'Clothesline', tags: ['clothesline', 'laundry', 'washing', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A washing line between its posts (models/clothesline.js) as the world draws it (render/laundry.js buildLaundry): posts, line, pegs and the wash.', build: laundry },
   { id: 'furniture/curtain', name: 'Curtains', tags: ['curtain', 'cloth', 'prop'], category: P, kind: 'thing', kg: 6, notes: 'A pair of curtains on their rail between posts (models/clothWorks.js curtain) baked as an object: posts, rail and the cloth as it hangs at rest.', build: M('curtain', {}, { partOf: (p) => (p.material === 'cotton' || p.material === 'linen' ? 'Curtain' : p.material === 'steel' ? 'Rail' : 'Posts'), hp: 30, zones: 2 }) },
@@ -727,13 +618,10 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'buildings/parts/wall-segment', name: 'Wall segment (brick)', tags: ['wall', 'brick', 'building', 'prop'], category: P, kind: 'thing', kg: 1800, notes: 'A brick garden wall (models/wall.js, 3 m) baked as an object.', build: M('wall', {}, { partOf: () => 'Wall', hp: 3000, zones: 1 }) },
   { id: 'buildings/parts/wall-razor', name: 'Wall segment (concrete, razor wire)', tags: ['wall', 'concrete', 'wire', 'building', 'prop'], category: P, kind: 'thing', kg: 2500, notes: 'A concrete wall (models/wall.js) baked as an object.', build: M('wall', { material: 'concrete', height: 2.2 }, { partOf: () => 'Wall', hp: 4000, zones: 1 }) },
   { id: 'props/wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
-  { id: 'props/containers/loose-drum', name: 'Steel drum (loose)', tags: ['drum', 'barrel', 'steel', 'loose', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.', build: () => looseProp('drum') },
-  { id: 'props/containers/loose-crate', name: 'Crate (loose)', tags: ['crate', 'box', 'wood', 'loose', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A loose crate as the world draws it (models/looseProps.js crate, render/loose.js).', build: () => looseProp('crate') },
   { id: 'machines/energy/solar-row', name: 'Solar panel row', tags: ['solar', 'panel', 'power'], category: P, kind: 'thing', kg: 800, notes: 'A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.', build: solarRow },
   // vehicles
   { id: 'vehicles/two-wheel/motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
   { id: 'vehicles/two-wheel/bicycle', name: 'Bicycle', tags: ['bicycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 13, notes: 'The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.', build: () => bike('bicycle') },
-  { id: 'vehicles/military/rocket-truck', name: 'Rocket launcher truck', tags: ['rocket', 'launcher', 'truck', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 16000, notes: 'The rocket launcher truck (rig/rocketTruckMesh.js) baked as an object: its turntable and the pod’s cradle on pivots, six wheels on theirs.', build: rocketTruck },
   { id: 'ships/ships/submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
   { id: 'vehicles/air/spaceship', name: 'Spaceship', tags: ['spaceship', 'ship', 'space', 'vehicle'], category: V, kind: 'vehicle', kg: 90000, notes: 'The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.', build: M('spaceship', {}, { skip: (p) => !p.material || p.material === 'gasoline' || p.vessel, hp: 9000, zones: 5, physics: { environment: 'air', gravity: 0, buoyancy: 0, wind: 0 } }) },
   // buildings
@@ -753,9 +641,6 @@ export const BAKED_MODEL_RECIPES = [
     build: M('cityBuilding', { kind: k, detail: 'shell', ...p }, { hp: 20000, zones: 4 }),
   })),
   // ship, camp and port
-  { id: 'ships/parts/ship-gun', name: '18-pounder on its carriage', tags: ['gun', 'cannon', 'frigate', 'ship', 'rigged'], category: S, kind: 'thing', kg: 2600, notes: 'The frigate’s 18-pounder (render/frigate.js buildGuns: the barrel’s lathe and the red carriage, its trucks oak) baked as an object; the barrel on its trunnions’ pivot.', build: shipGun },
-  { id: 'ships/parts/bower-anchor', name: 'Bower anchor', tags: ['anchor', 'frigate', 'ship'], category: S, kind: 'thing', kg: 2000, notes: 'The frigate’s bower anchor (render/frigate.js buildAnchors): shank, arms and palms of iron, its oak stock banded.', build: anchor },
-  { id: 'ships/parts/capstan', name: 'Capstan', tags: ['capstan', 'frigate', 'ship', 'rigged'], category: S, kind: 'thing', kg: 1500, notes: 'The frigate’s capstan (render/frigate.js buildCapstan): drum with its whelps, head, bars shipped, the pawls’ rim; the drum and head on its pivot.', build: capstan },
   { id: 'vehicles/air/drone', name: 'Quadcopter drone', tags: ['drone', 'quadcopter', 'camp', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2, notes: 'The drone camp’s quadcopter (render/campPower.js CampDrawing): body, arms, skids and its four rotors on pivots.', build: () => campPiece('drone') },
   { id: 'machines/comms/operator-desk', name: 'Drone operator desk', tags: ['desk', 'monitors', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 80, notes: 'The drone camp’s operator desk (models/droneCamp.js) with its monitors, map and chair as the world draws them (render/campPower.js CampDrawing).', build: () => campPiece('desk') },
   { id: 'machines/comms/jammer', name: 'Jammer', tags: ['jammer', 'radio', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'The drone camp’s jammer (render/campPower.js CampDrawing): its case and its array of whip antennas.', build: () => campPiece('jammer') },

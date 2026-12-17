@@ -126,7 +126,8 @@ export class VillageDrawing {
     const B = this.parts;
     const list = B.list;
     const gy = this.pr.p?.[1] ?? -1e6;
-    const mats = new Map();
+    // (built again over another's: its materials, already compiled: render/frigate.js fitParts)
+    const mats = (this.mats = this.built?.mats ?? new Map());
     const matOf = (key, vc) => {
       const k = `${key}|${vc}`;
       if (!mats.has(k)) mats.set(k, villageMaterial(key, vc, gy + 0.02));

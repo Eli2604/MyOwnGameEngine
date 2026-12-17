@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 12796
+   "size": 13100
   },
   {
    "name": "lod1.glb",
@@ -84,7 +84,7 @@
    "color": "#ffd39a",
    "material": "glass",
    "tags": [
-    "physics:rigid"
+    "physics:glass"
    ],
    "phys": {
     "role": "glass",
@@ -193,11 +193,11 @@
   ],
   "tris": 324
  },
- "thumb": null,
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T10:18:22.868Z",
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -305,7 +305,7 @@
    "regions": [
     1
    ],
-   "material": "fabric",
+   "material": "steel",
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -316,10 +316,7 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": [
-    "light",
-    "garment"
-   ]
+   "tags": []
   },
   {
    "id": "piece-2",
@@ -344,5 +341,5 @@
    ]
   }
  ],
- "savedAt": "2026-12-17T07:09:53.177Z"
+ "notes": "A street lamp with a lamp piece that is a light: Post, Hood and Light. Its rig (rig/pieceLights.js lightRigDef): the Light can switch on/off, pulse, flicker, change colour and warm glow, and piece clip lampSway swings it. Light pieces: Light."
 }

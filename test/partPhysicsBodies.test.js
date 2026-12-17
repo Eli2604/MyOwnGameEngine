@@ -7,20 +7,22 @@ import { installFakeDom } from './fakeDom.js';
 import {
   BODY_TYPES, BODY_KEYS, BODY_TAGS, BODY_DEFAULTS, bodyOfName, bodyFromTags, physTags, physicsTags, normalizePhys,
 } from '../src/objects/partPhysics.js';
-import { vehicleModel, damageVehiclePart, vehicleSteer } from '../src/objects/vehicleParts.js';
-import { CODE_OBJECT_EXAMPLES } from '../src/objects/codeObjects.js';
+import { vehicleModel, damageVehiclePart, vehicleSteer } from '../src/sim/vehicleGear.js';
 import { saveDesign } from '../src/objects/library.js';
+import { readObjectFiles } from '../src/objects/fileObjects.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { mountObjectsPanel, OBJECT_SECTIONS } from '../src/objects/panel.js';
 import { AssistantApi } from '../src/editor/assistantApi.js';
 import { OBJECT_VIEWS } from '../src/editor/assistantTools.js';
 
 const add = (a, b) => a + b;
-/** The car example saved with its pieces, rig and physics, as the Examples dialog saves it. */
+/** The car example (its file: public/library/objects/vehicles/road/car, FEAT-200) copied with its pieces, rig and physics. */
 async function saveCar(S, name = 'Car', tags = ['vehicle', 'gear']) {
-  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === 'vehicles/road/car');
-  const { mesh, ...built } = R.build();
-  return saveDesign(S, mesh, { entry: { ...built, id: `car-${Math.random().toString(36).slice(2, 8)}`, name, tags, created: 1, rev: 0 }, name, tags });
+  const { entry, files } = await readObjectFiles('vehicles/road/car');
+  const { savedAt: _s, ...E } = entry;
+  const id = `car-${Math.random().toString(36).slice(2, 8)}`;
+  await S.putFiles(id, files);
+  return S.save({ ...E, id, name, tags, created: 1, rev: 0 });
 }
 
 test('six physics body types exist with defaults and their engine tags: rigid, soft, cloth, glass, fluid, spring', () => {

@@ -7,7 +7,8 @@ import { CHERRY_AVENUE } from '../src/fantasyWorld.js';
 import { CASTLE } from '../src/models/fantasyIsland.js';
 import { smoothWaterColumns } from '../src/render/waterSurface.js';
 import { familyBody } from '../src/render/cityLife.js';
-import { buildCarMesh } from '../src/rig/vehicleMeshes.js';
+import { buildCarMesh, CAR_OBJECT } from '../src/rig/vehicleMeshes.js';
+import { loadObjectFiles } from '../src/render/objectFiles.js';
 import { coarseSurface } from '../src/render/scenery.js';
 import { colossusFigureGeometry } from '../src/render/colossusFigure.js';
 import { MATERIALS } from '../src/sim/materials.js';
@@ -62,7 +63,8 @@ test("a pond's surface: its depth and its bed's colour smoothed across the colum
   assert.ok(Math.abs(smoothWaterColumns(cols, nx, 3).get(4 + nx * 6).depth - 0.3) < 1e-9);
 });
 
-test('a car under the dynamics drawn with the traffic\'s shaped body (not the boxes), its paint its colour', () => {
+test('a car under the dynamics drawn with the traffic\'s shaped body (not the boxes), its paint its colour', async () => {
+  await loadObjectFiles([CAR_OBJECT]);
   const m = buildCarMesh({});
   const mats = { paint: new THREE.MeshPhysicalMaterial(), glass: new THREE.MeshStandardMaterial(), detail: new THREE.MeshStandardMaterial() };
   const fb = familyBody(m, { kind: 'car', color: '#336699' }, mats);

@@ -78,6 +78,7 @@ import { dragonZones } from '../ai/dragon.js';
 import { mountClipEditor } from '../editor/clipEditor.js';
 import { ADJ_BONES, setKey } from '../operator/animAdjust.js';
 import { forgetCustom, REST } from '../operator/rig.js';
+import { forcesNow, figureLodInfo, humanDetailRig } from '../operator/figureDetail.js';
 import { retarget, restLocalOf } from './videoMocap.js';
 import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/traceFig.js';
@@ -103,6 +104,9 @@ import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../si
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
 import { RigBench } from './rigBench.js';
+import { applyBones } from '../operator/ragdoll.js';
+import { ragdollPose, frameAt } from '../physics/ragdoll.js';
+import { rigFileOfItem } from './rigFiles.js';
 import { FORCES, toLibraryZone, listZones as listZonesOf } from '../models/hitZones.js';
 import { defaultZones, applyItemZones, applyStoredZones, tableOf } from '../sim/zoneTables.js';
 import { setItemZones, storedItemZones } from '../sim/itemZones.js';
@@ -652,6 +656,9 @@ export function mountRig(root, opts = {}) {
           onHit: (r, it, force) => bench?.hit(r, force) ?? null,
           // (FEAT-201: a force clip's arrows, pressure and test object on the stage)
           onForces: (f) => bench?.drawForces(f),
+          // (FEAT-202: View › LOD's rung forced; an item's lod changed in Skeleton & IK: the figures on the stage take it)
+          onLodForce: (r) => bench?.setLodForce(r),
+          onDetail: (def) => useDetail(def),
           onSplat: (q) => globalThis.__rigSplat.throw(q),
           onSplatReset: () => globalThis.__rigSplat.reset(),
           onSplatSpeed: (v) => (globalThis.__rigSplat.speed = v),
@@ -660,6 +667,10 @@ export function mountRig(root, opts = {}) {
           onEnvironment: (env) => bench?.setEnvironment(env),
           onPush: (dv) => bench?.impulse(dv),
           onTow: (on) => bench?.tow(on),
+          // (FEAT-203: 🫠 Go limp from its rig file's ragdoll; the ragdoll as edited here)
+          onLimp: (on) => bench?.goLimp(on) ?? null,
+          onRagdoll: (sec) => bench?.setRagdoll(sec),
+          ragdollOf: () => bench?.ragdoll() ?? null,
           envState: () => bench?.envState(),
           rigOf: (id) => getEntry(id)?.rig ?? getEntry(libraryId(id))?.rig ?? null,
           ownPane: (sec) => ownPaneFor(sec),
@@ -3866,6 +3877,12 @@ export function mountRig(root, opts = {}) {
   var bench = null, benchKey = null;
   const KIND_MASS = { human: 80, dog: 30, animal: 300, dragon: 900, phoenix: 7, car: 1200, jet: 12000, boat: 650, rowBoat: 180, helicopter: 6000, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
+  /** The human's detail tables edited in Skeleton & IK (FEAT-202): every figure on the stage plays them (his rig file's, laid over). */
+  function useDetail(def) {
+    const base = humanDetailRig();
+    const R = base ? { ...base, ...Object.fromEntries(Object.entries(def ?? {}).filter(([, v]) => v)) } : null;
+    for (const s of soldiers) if (s.fig) s.fig.detailRig = R;
+  }
   /** The rig item on the stage: its zones' and its rig definition's id. */
   function benchItem() {
     const man = kind === 'human' || kind === 'squad';
@@ -3887,6 +3904,8 @@ export function mountRig(root, opts = {}) {
     if (man && standInFor) {
       const S = () => standIn;
       return Object.assign(T, {
+        // (FEAT-203: its species' own rig file's ragdoll, a horse's; else its kind's)
+        ragdoll: () => rigFileOfItem(standInAgent?.animal?.species ?? standInAgent?.kind)?.rig?.ragdoll ?? null,
         root: () => S()?.root, flesh: standInAgent?.kind !== 'vehicle' && standInAgent?.kind !== 'rigged', frameScale: item === 'dog' || item === 'animal' ? (S()?.tall ?? 1) * 0.8 : 1, sways: 0.6,
         ownZones: (on) => setStandInZones(on),
         zoneAt: (k) => {
@@ -3904,6 +3923,21 @@ export function mountRig(root, opts = {}) {
     if (man) {
       return Object.assign(T, {
         root: () => selected?.fig.group, frame: () => selected?.fig.group, flesh: true, sways: 0.05,
+        // (FEAT-203: 🫠 Go limp: his ragdoll from the pose his bones are in, his bones from it, blended in)
+        limpPose: () => {
+          const f = selected?.fig;
+          f?.group.updateMatrixWorld(true);
+          return (name) => {
+            const b = f.bones[name];
+            const q = b.getWorldQuaternion(new THREE.Quaternion());
+            return { position: b.getWorldPosition(new THREE.Vector3()).toArray(), quaternion: [q.x, q.y, q.z, q.w] };
+          };
+        },
+        limpApply: (B, w = 1) => B && selected?.fig && applyBones(selected.fig, B, w),
+        // (FEAT-202: View › Forces and View › LOD on the figure: operator/figureDetail.js)
+        fig: () => selected?.fig ?? null,
+        forcesNow: () => (selected?.fig ? forcesNow(selected.fig) : null),
+        lodInfo: () => (selected?.fig ? figureLodInfo(selected.fig) : null),
         ownZones: (on) => ((zonesByHand = on), showHitZones()),
         zoneAt: (k) => {
           const m = selected?.fig.zones.find((q) => q.userData.zone?.k === k);
@@ -3923,6 +3957,18 @@ export function mountRig(root, opts = {}) {
       const st = dragonRig.stage;
       return Object.assign(T, {
         root: () => dragonRig.group, noEnv: true, flesh: true,
+        // (FEAT-203: its ragdoll from the pose it is in: its spine, its head, its wings' fold, at its size)
+        ragdollK: () => st.dragon?.k ?? 1,
+        frame: () => dragonRig.group,
+        groundY: () => dragonRig.group.getWorldPosition(new THREE.Vector3()).y,
+        limpPose: (spec) => {
+          const d = st.dragon, g = dragonRig.group;
+          g.updateMatrixWorld(true);
+          const q = g.getWorldQuaternion(new THREE.Quaternion());
+          const P = (v) => g.localToWorld(new THREE.Vector3(...v)).toArray();
+          const D = (v) => new THREE.Vector3(...v).applyQuaternion(q).toArray();
+          return ragdollPose(spec, { chains: { spine: { points: d.spine.map(P), rolls: d.rolls } }, bones: { head: frameAt(P(d.head.p), D(d.head.dir), D(d.head.up)) }, fold: d.fold });
+        },
         ownZones: (on) => (dragonRig.showZones = on),
         zoneAt: (k) => {
           const Z = dragonZones(st.dragon, st.world).find((z) => z.k === k);

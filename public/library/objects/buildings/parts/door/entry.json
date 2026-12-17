@@ -12,7 +12,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 8752
+   "size": 8864
   },
   {
    "name": "lod1.glb",
@@ -185,11 +185,11 @@
   ],
   "tris": 228
  },
- "thumb": null,
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T10:19:42.406Z",
  "kind": "building",
  "motion": {
   "model": "rigid",
@@ -264,7 +264,7 @@
    "regions": [
     0
    ],
-   "material": "cotton",
+   "material": "wood",
    "phys": {
     "role": "door",
     "body": "rigid",
@@ -285,7 +285,7 @@
    "regions": [
     1
    ],
-   "material": "steel",
+   "material": "brass",
    "phys": {
     "role": "handle",
     "body": "rigid",
@@ -301,5 +301,5 @@
    ]
   }
  ],
- "savedAt": "2026-12-17T07:09:52.999Z"
+ "notes": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it and the handle turns and the leaf swings."
 }

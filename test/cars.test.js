@@ -5,6 +5,11 @@ import { newCar, initCars, boardCar, stepCarList, carNear, carUsable } from '../
 import { driveTo, navGrid } from '../src/ai/carDriver.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { F_BURNING } from '../src/sim/world.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 /** Run a car on flat open ground (no world) for t s at dt with the controls from fn(c, t). */
 function run(c, T, fn, dt = 0.02) {

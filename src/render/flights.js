@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
-import { buildJetMesh } from './jetMesh.js';
+import { buildJetMesh, shadeJetPart, JET_OBJECT } from './jetMesh.js';
+import { objectFileReady, wantObjectFile } from './objectFiles.js';
 import { radioSay } from '../audio/radio.js';
 import { PilotFigure } from './pilotFigure.js';
 import { FlareFx } from './flares.js';
@@ -105,7 +106,7 @@ export class FlightRenderer {
       // the pilot in his seat, seen through the canopy
       j.pilot = new PilotFigure();
       j.pilot.group.scale.setScalar(0.85);
-      j.pilot.group.position.set(3.15, 1.62, 0);
+      j.pilot.group.position.set(...(j.anchors.pilot ?? [3.15, 1.62, 0]));
       j.pilot.update(1);
       j.group.add(j.pilot.group);
       this.scene.add(j.group);
@@ -134,6 +135,11 @@ export class FlightRenderer {
       const ai = f.ai;
       if (!ai) continue;
       let it = this.items.get(f);
+      if (!it && !objectFileReady(JET_OBJECT)) {
+        // (the jet's file not read yet: drawn once it is)
+        wantObjectFile(JET_OBJECT).catch((e) => console.warn('jet file', e?.message ?? e));
+        continue;
+      }
       if (!it) this.items.set(f, (it = this.build(f)));
       ai.members.forEach((m, i) => this.drawJet(it.jets[i], m, it.trails[i], dt));
       // rockets in the air
@@ -209,6 +215,8 @@ export class FlightRenderer {
     if (m.gone) return;
     g.position.set(m.p[0], m.p[1] - 1.6, m.p[2]);
     g.rotation.set(m.bank, m.h, m.gamma);
+    // (its level of detail by its size on the screen: render/objectFiles.js)
+    j.model.lodAt(m.p[0], m.p[1], m.p[2]);
     const fl = m.alive ? 0.25 + 0.75 * (m.throttle ?? 0.5) : 0;
     j.flame.visible = fl > 0.1;
     j.flame.scale.set(0.6 + fl * 0.5, 0.3 + fl * 1.4, 0.6 + fl * 0.5);
@@ -220,12 +228,11 @@ export class FlightRenderer {
     // damage: darker parts, a lost wing or tail gone, fire and smoke from the hit parts
     const d = m.dmg?.dmg ?? {};
     const part = { wingL: [j.parts.wingL], wingR: [j.parts.wingR], tail: [j.parts.tail, j.parts.fin], engines: [j.parts.engine], cockpit: [j.canopy] };
-    for (const [k, meshes] of Object.entries(part))
-      for (const mesh of meshes) {
+    for (const [k, list] of Object.entries(part))
+      for (const p of list) {
         if (k === 'cockpit') continue;
-        mesh.visible = k === 'engines' || (d[k] ?? 0) < 1;
-        mesh.material.userData.base ??= mesh.material.color.clone();
-        mesh.material.color.copy(mesh.material.userData.base).multiplyScalar(1 - 0.6 * (d[k] ?? 0));
+        p.visible = k === 'engines' || (d[k] ?? 0) < 1;
+        shadeJetPart(p, d[k] ?? 0, 0.6);
       }
     for (const e of m.dmg?.emitters() ?? []) {
       const p = g.localToWorld(this._v.set(e.p[0], e.p[1], e.p[2]).clone());

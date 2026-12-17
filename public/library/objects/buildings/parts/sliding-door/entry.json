@@ -405,5 +405,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.193Z"
+ "savedAt": "2026-12-17T07:09:53.193Z",
+ "notes": "A building door with two sliding panels in a frame. Its rig (rig/doors.js slidingDoor): the panels slide sideways on E or when someone walks up; pieces Frame, Panel L, Panel R, Handle."
 }

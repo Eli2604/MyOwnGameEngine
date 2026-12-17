@@ -12,6 +12,11 @@ import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
  *     rigs: { <id>: { id, label, object (the 📦 library object it rigs), driver (the code that plays it),
  *                    animations: [rig animation], events: [rig event]   (rig/rigEvents.js),
  *                    contacts: { id: contact }, forces: { clip: { length, tracks } }   (FEAT-201: sim/rigForces.js),
+ *                    ragdoll: { mass, parts: { part: { bone, a, b, radius | shape box, half, center, rest, mass,
+ *                               parent, joint: { type, at, axis, cone, twist | lower, upper }, drag } }, limbs, chains,
+ *                               wings }   (FEAT-203: physics/ragdoll.js, what goes limp),
+ *                    bones, digits, chains, poses, muscles: its detail by the level of detail, each item's lod (FEAT-202:
+ *                    rig/rigDetail.js), grip: { radius } on a held object's rig,
  *                    … the driver's own tables: acts, params, parts, joints, boarding, clips, … } } }
  *
  * The built-in files are bundled (imported below, so the page and the tests read the same); a file opened
@@ -47,6 +52,11 @@ import NINJA from '../../public/examples/rigs/ninja.rig.json' with { type: 'json
 import HEALTH from '../../public/examples/rigs/health-crate.rig.json' with { type: 'json' };
 import POWER from '../../public/examples/rigs/power-up.rig.json' with { type: 'json' };
 import PALM from '../../public/examples/rigs/palm-tree.rig.json' with { type: 'json' };
+import KRAKEN from '../../public/examples/rigs/kraken.rig.json' with { type: 'json' };
+import CETACEANS from '../../public/examples/rigs/cetaceans.rig.json' with { type: 'json' };
+import JET from '../../public/examples/rigs/jet.rig.json' with { type: 'json' };
+import CAR from '../../public/examples/rigs/car.rig.json' with { type: 'json' };
+import SHAPED_CARS from '../../public/examples/rigs/shaped-cars.rig.json' with { type: 'json' };
 import HUMAN from '../../public/examples/rigs/human.rig.json' with { type: 'json' };
 
 export const RIG_FILE_KIND = 'fireSim.rigEvents';
@@ -78,6 +88,14 @@ export const BUILTIN_RIG_FILES = {
   'power-up': POWER,
   // (FEAT-181: an object prepared for rigging from its parts in the 📦 Objects editor, objects/rigPrep.js)
   'palm-tree': PALM,
+  // (FEAT-200, GW: the kraken drawn from its library object, its body's frame and sizes here)
+  kraken: KRAKEN,
+  // (FEAT-200, GW: the dolphins and the whale drawn from their library objects, their bodies' frames and fins' shading here)
+  cetaceans: CETACEANS,
+  // (FEAT-200, PLAN3 GX: the vehicles drawn from their files, moved by these)
+  jet: JET,
+  car: CAR,
+  'shaped-cars': SHAPED_CARS,
   // (FEAT-198: the human figure's attach points, where what he wears goes: rig/attachPoints.js; FEAT-201: his contacts and
   // the force clips of his strikes and kicks, sim/rigForces.js)
   human: HUMAN,
@@ -255,7 +273,7 @@ export function rigFileOfItem(item) {
   return hit ?? null;
 }
 /** What the editor changes on a rig (the rest is the file's own tables, kept as they are). */
-export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'attach', 'contacts', 'forces'];
+export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'attach', 'contacts', 'forces', 'ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles'];
 /**
  * A rig file with the editor's changes laid over it: edits { rigId: def } (the 🎬 Rig events' or the workbench's
  * store), only the rigs the file has and only RIG_EDIT_KEYS. → a new file (checked).

@@ -1,15 +1,15 @@
 // Run scenarios without rendering and print what happens over time.
 // Usage: node scripts/headless.js [scenario] [simSeconds]
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { diskScenes, sceneOf } from './sceneFiles.mjs';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_LIQUID } from '../src/sim/world.js';
 
-const names = process.argv[2] && process.argv[2] !== 'all' ? [process.argv[2]] : Object.keys(SCENARIOS).filter((k) => !SCENARIOS[k].page);
+const names = process.argv[2] && process.argv[2] !== 'all' ? [process.argv[2]] : (await diskScenes().scenes()).filter((e) => !e.page).map((e) => e.id);
 const total = Number(process.argv[3] ?? 120);
 
 for (const name of names) {
-  const scene = cloneScene(SCENARIOS[name]);
+  const scene = await sceneOf(name); // (its file: public/examples/scenes/, PLAN3 HE)
   const t0 = performance.now();
   const sim = createSimulation(scene);
   const w = sim.world;

@@ -393,7 +393,18 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
   `spawn` / `remove` (the 📦 Objects library, as the Story's actions), `effect` (explosion, fire, spell),
   `weather` (any of the weather's fields), `time` (the time of day), `sound` / `music` (audio/cues.js
   CUE_SOUNDS through the soundtrack's sink), `wait` (until a condition, then actions), `later` (after s),
-  `flag`, `mark`, `hook` (a film's code by name, with its arguments).
+  `flag`, `mark`, `hook` (a film's code by name, with its arguments). The generic ones (PLAN3 HE):
+  `pose` (a cast member's animation), `kill`, `strike` (a blow at a man, `move`, `power`, `damage`),
+  `vessel` (a ship placed aboard or beside another, `heading`, `speed`; sailed; her crew drilled; ordered:
+  a captain's order, a broadside, stand down), `damage` (refit, batter, dismast, lean), `creature`
+  (the kraken raised at a vessel), `effect` kind `lightning` (`near`, `off`), `rig` (a car's or a ship's
+  rig control set, a signal sent); the condition `{ vessel, is: aground | wrecked | sunk | boarded }`.
+  The vessel ones are src/cinema/vesselActions.js, registered on cinema/filmScript.js
+  (`registerFilmActions`).
+- **Spots** (a point as data, where a walk, a put, a shot's `pos`, `look` or `at` take one):
+  `{ spot: 'aboard', vessel, at }` (a point in a ship's frame), `{ spot: 'near', of }` (a cast member,
+  a named point, a vehicle), `{ spot: 'car', of }`, `{ spot: 'between', of: [a, b] }`; `set` (fixes
+  some axes), `add` (an offset) and `or` (the fallback point or spot when the subject is gone).
 - **The player**: one step for all (filmScript.js `stepBeat`: each cue once when it is due, the beat's
   own step, the timers, the waits), used by the intro's and the office's directors and by
   src/cinema/scriptPlayer.js `ScriptPlayer`, which plays a sequence's script on the place's running
@@ -407,8 +418,7 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
 
 **The films are files now.** The intro's and the office raid's beats, cues and shots are in
 public/examples/scenes/intro/intro.scene.json and public/examples/scenes/officeMovie/officeMovie.scene.json (`scene.film`); what stays code
-is named there (`{ hook: 'roof.step' }`, `{ act: 'hook', name: 'carPark.cue4' }`, the intro's
-`lightning` with `{ near, off }`) and lives in introScript.js `INTRO_HOOKS` and officeScript.js
+is named there (`{ hook: 'roof.step' }`, `{ act: 'hook', name: 'carPark.cue4' }`) and lives in introScript.js `INTRO_HOOKS` and officeScript.js
 `OFFICE_HOOKS` (the films' setups, the rope work, the broadsides: the world's own systems driven
 step by step). The lines, captions, marks, timings, fades, weathers, looks and nearly every shot are
 plain data. `introScript(film)` / `officeScript(film)` (cinema/filmScript.js `hydrateFilm`) turn a file's film
@@ -445,8 +455,13 @@ Limits: the agents of a place's script walk straight lines (through what is in t
 does not rewind (it plays with ▶ Play movie, not under the Edit world's scrubbed playhead); a film's
 beats played from the pane start the film there (its setup), not a scrub of the running world; the
 film pane edits a film's beats and cues but not its shots (they stay in the file); the intro and the
-office raid keep much of their working in hooks (a beat's setup, the fights, the rope work), named but
-code.
+office raid keep some of their working in hooks (a beat's setup, the fights, the rope work), named but
+code: since PLAN3 HE 37 of the intro's and 44 of the office raid's hooks are the generic actions and spots
+above (98 → 54 office hooks, 70 → 47 intro ones). The films are one path: src/cinema/films.js `filmOf(scene)`
+(the film's kind by its flags or its hooks: intro, office, spell hall; its script, its director, its end
+title) for main.js, and src/cinema/filmStage.js `makeFilmStage` / `runFilm` for the headless stages
+(introStage.js and officeStage.js are thin over it; test/filmGolden.test.js holds all 14 beats to their
+recordings from before the change).
 
 ### Film looks, drawn styles and lens effects (PLAN3 EL)
 
@@ -636,7 +651,8 @@ view (✎ Draw path / area; click the ground; drag the points; Del deletes the p
       a stiffening frame and dog levers; framed glass doors. They swing open on their hinges,
       darken as they char, lose their glass when it breaks, and give way to the voxels once
       mostly burnt or blown away.
-    - **The jet** (render/jetMesh.js) is a twin-engine fighter in the manner of the MiG-29/35
+    - **The jet** (render/jetMesh.js; since PLAN3 GX drawn from its library file vehicles/air/jet-detailed and moved by
+      jet.rig.json, FEAT-200) is a twin-engine fighter in the manner of the MiG-29/35
       "Fulcrum": pointed nose with a darker radome, bubble canopy, flat centre body between
       widely spaced nacelles, wedge intakes under the wing-root extensions, swept wings,
       all-moving tailplanes, twin fins on the nacelles, two nozzles, rockets on pylons. Parked
@@ -705,7 +721,7 @@ view (✎ Draw path / area; click the ground; drag the points; Del deletes the p
   to place it* and click where it should go (on the ground, a deck or a roof). Edits restart
   the simulation. Scenes can be exported and imported as JSON.
 
-**Deep links** open a scene directly: `?scenario=catacombs` (a key of src/scenarios.js),
+**Deep links** open a scene directly: `?scenario=catacombs` (an example's key: its scene file, public/examples/scenes/; a variant opens its world at its place, PLAN3 HE),
 `&zone=…` (a zone of it), `&walk=1` (in the walk-through), `&at=x,y,z,yaw,pitch` (standing
 there, degrees), `&lamp=0` (helmet lamp off), `&freeze=1` (paused), `&shot=1` (only the 3D
 view, for screenshots), `&wind=12&winddir=90&rain=8&fog=0.3` (the weather: m/s, degrees,
@@ -1012,8 +1028,8 @@ is built as ever (re-bake to have it quick again). Not baked: the renderer's mes
 `&scene=<id>` another of its scenes), `?scene=suvTrack` (an old link: the example project that holds that
 scene, a project's id or a place of a world's: `?scene=temple` opens the `temple` project, its base from
 `fantasy`'s), `?scene=examples/scenes/x/my.scene.json` (an address), each with `&as=environment|movie|edit` and
-`&walk=1`. `?scenario=<key>` still builds the scene from the code (src/scenarios.js) with the code's own
-parameters (`&cam=`, `&beat=`, `&wind=`…), and the films (`?scenario=intro`, `officeMovie`, `spellHall`)
+`&walk=1`. `?scenario=<key>` opens the key's scene file (editor/sceneKeys.js: the index, the file, a variant's base;
+read once each) with the link's own parameters (`&cam=`, `&beat=`, `&wind=`…), and the films (`?scenario=intro`, `officeMovie`, `spellHall`)
 open that way as pages of their own. The showcase's cards link to the projects (`./?project=<id>`,
 `&walk=1`, `&as=movie|edit`), opened in its frame by ui/showcaseHost.js as the editor opens them.
 
@@ -1073,14 +1089,26 @@ items: id, title, category, thumbnail, file, summary, size). Made from the code 
 people (Lena, Tom, Ines, Ravi, Kaya the dog, Jonas: scenes/rescueTeam.js), the groups' presets and the rescue team's
 two groups (Rescue team, Casualty), five designed objects (objects/examples.js: a pine crate, a steel drum, a traffic
 cone, a rubber ball, a clay pot cut by a boolean) and, under *From the intro movie (rigged)*, the kraken, the frigate
-and the pirate frigate (objects/krakenObject.js, objects/shipObject.js: below, in 📦 Objects), the two stories of story/examples.js (their generated ids made
+and the pirate frigate (objects/shipObject.js: below, in 📦 Objects; the kraken is in the project library as its file, FEAT-200), the two stories of story/examples.js (their generated ids made
 stable). Tests: test/libraryFiles.test.js, test/libraryFileMenu.test.js.
 
-**Adding an example:** write the scene in src/scenarios.js as before (and give it a card in
-showcase.html: its section is its category), then `node scripts/scenes.mjs export` writes its project
-(`public/examples/scenes/<id>/`: project.json, the scene file, the thumbnail) and the list (`scenes/index.json`);
-`node scripts/scenes.mjs check` (and test/sceneFiles.test.js, test/projects.test.js) says when a scene in
-code and its project differ (a folder no longer an example included). A film's script (`scene.film`: the intro's, the office raid's)
+**The files are the source (PLAN3 HE, FEAT-205).** The page, the editor (the story's scene list), the film stages
+(intro/introStage.js, office/officeStage.js, spellHall/spellStage.js: their files' JSON) and the scripts (bench, headless,
+profile, trace: scripts/sceneFiles.mjs `sceneOf(key)`) open a scene from its file, not from src/scenarios.js:
+`src/editor/sceneKeys.js` `sceneFiles(read)` (`index()`, `entry(key)`, `file(key)`, `open(key)` → `{ key, id, scene,
+entry, base, zone, page }`; the page's `pageScenes()` fetches `examples/scenes/`, node's reads the folder). The scene
+helpers live there too (`cloneScene`, `zoneScene`, `placeOrigin`, `surroundingsOf`, `placeBoxes`, `SCENARIO_ALIASES`,
+`resolveKey`/`openKey` over a table), and the named weathers are a data file (src/data/weathers.json, `WEATHERS`).
+src/scenarios.js re-exports them and keeps `SCENARIOS` only as what the files were written from, until the scenes-out
+work deletes it.
+
+**Adding an example:** write its project (`public/examples/scenes/<id>/`: project.json, the scene file, the
+thumbnail; or save it from the editor) and list it in `scenes/index.json` (and give it a card in showcase.html: its
+section is its category). For the scenes still in src/scenarios.js, `node scripts/scenes.mjs export` writes them as
+before. `node scripts/scenes.mjs check` checks the files as files (the index and each project read, its objects of
+types the engine knows, a variant's base and place there, the index's entries as the files say, no stray folder, the
+library files read as their kind: exit 1 on any) and then says the drift from the code without failing;
+`node scripts/scenes.mjs drift` fails on it (test/sceneFiles.test.js, test/projects.test.js, test/sceneKeys.test.js). A film's script (`scene.film`: the intro's, the office raid's)
 is its file's own: export keeps it as the file has it, never writes it from code (PLAN3 DO). `node scripts/scenes.mjs bake [id …] [--all-places]` bakes
 examples to `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor
 uses a served bake when it still fits. `node scripts/scenes.mjs list` lists them.
@@ -1558,7 +1586,7 @@ through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the p
 | cranes | the ship-to-shore crane, the straddle carrier | harbour/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js |
-| human | the human figure: his attach points (`attach`: bone, at, rot), where worn objects hang (FEAT-198, operator/kitGear.js); his contacts (fist, foot, body) and the force clips of his strikes, kicks and shove (FEAT-201, sim/closeCombat.js); the Rig's human | operator/kitGear.js, sim/closeCombat.js |
+| human | the human figure: his attach points (`attach`: bone, at, rot), where worn objects hang (FEAT-198, operator/kitGear.js); his contacts (fist, foot, body) and the force clips of his strikes, kicks and shove (FEAT-201, sim/closeCombat.js); his digits, chains, hand poses, muscles and each bone's `lod` (FEAT-202, written by scripts/rigDigits.mjs); the Rig's human | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
 
 **Opening and saving them.** The 🎬 **Rig events** pane: **Rig file** — 📂 Open (each of its rigs an item to edit),
 💾 Save (the items laid over the file, `withRigEdits`: kept in this browser, fireSim.rigFiles, and downloaded as
@@ -1583,7 +1611,25 @@ rig/rigForcesBench.js `startForcePreview` / `stepForcePreview`): an arrow per fo
 lifted or not by its mass and friction, a wall that holds or breaks in, a motor stalled by a heavy load, read out with
 the peak force and pressure. Its contacts (bone, shape, size, area, mass) and the clip's tracks (contact or joint,
 kind, direction, keys `t:value, …`) are edited there (`addContact`, `updateContact`, `addForceClip`, `addForceTrack`,
-`updateForceTrack`, …) and saved with 💾 Save the rig file (`contacts` and `forces` are in `RIG_EDIT_KEYS`).
+`updateForceTrack`, …) and saved with 💾 Save the rig file (`contacts` and `forces` are in `RIG_EDIT_KEYS`). Each arrow
+now has its force in N (and the pressure) on a label beside it.
+
+**Digits, muscles and the LOD per joint** (FEAT-202, PLAN3 HA; the engine: [people-and-ai.md](people-and-ai.md#digits-muscles-that-work-and-the-lod-per-joint-operatorfiguredetailjs-rigrigdetailjs-plan3-ha-feat-202)).
+A rig's `digits`, `chains`, `poses`, `muscles` and `bones` are in `RIG_EDIT_KEYS`. **Skeleton & IK › Level of detail**
+lists each bone, digit, chain and muscle with its `lod` (close, near, figure, crowd: the lowest rung it is on at) and
+a chain's *whole to* (the rung down to which its pose is baked whole); a change is on every figure on the stage at
+once (`onDetail` → stage.js `useDetail`: `fig.detailRig`) and saved with 💾 Save the rig file
+(rig/rigDetail.js `detailItems`, `setDetailLod`). **View** has two more switches, off by default:
+**Forces** (what acts on the item now while any clip plays or the sim runs: for the human operator/figureDetail.js
+`forcesNow`, his clip's FEAT-201 tracks, the ground under each foot or its ball, what each hand carries or holds
+him by; an arrow each, its length the force, its colour the pressure, a label with the N: rig/benchOverlays.js
+`ViewForces`) and **LOD** (each bone and digit joint as a dot and each bone as a line coloured by the rung it is on
+to: red close, orange near, blue figure, green crowd; dimmed what is off at the rung he is at; a legend with the
+rung now, from the camera's distance as the ladder has it or **LOD preview** forced to a rung — the figures on the
+stage take it, `bench.setLodForce`: rig/benchOverlays.js `ViewLod`). The assistant's `getRigDetail` (a rig's
+digits, chains, poses, muscles and their lods; what is on at a rung) and `editRigDetail` (`setLod`, `setPose`:
+a plan, applied with `apply: true` into the rig file) do the same (rig/rigDetail.js `rigDetailMethods`,
+`rigDetailPlans`).
 
 **Walking: an object operated by its file** (src/walk/rigOperate.js). A placed library object with a rig whose
 events answer E: walking up and pressing E plays them (the door's handle turns and leaf swings, the agent's own
@@ -2571,10 +2617,15 @@ as any object's); their moves play in the Rig (below and in the Rig's section).
 **The movie's kraken and frigates as examples** (File › Open… › Examples › *From the intro movie (rigged)*;
 objects/examples.js `build()`):
 
-- **Kraken** (objects/krakenObject.js `krakenMesh`): the film's body and eyes (render/kraken.js
-  `bodyGeometry`, `eyeGeometry`), its mantle leaning back, eight tapered arms lying out round it with their tips
-  curled; regions Head, Mantle, Underside, Eyes, Arms, Arm undersides (suckers), all of skin; about 5 600
-  triangles, 123 × 29 × 123 m. Rigged by `fitOctopus` from its own vertices, as any object would be.
+- **Kraken** (its file is the source, FEAT-200: public/library/objects/creatures/fantasy/kraken/, no longer made by code; the
+  game draws its body and eyes from it, render/kraken.js, with its rig file public/examples/rigs/kraken.rig.json):
+  the film's body and eyes at the film's own detail (its body 72 × 48), its mantle leaning back, eight tapered arms
+  lying out round it with their tips curled; regions Head, Mantle, Underside, Eyes, Arms, Arm undersides (suckers),
+  all of skin; about 12 600 triangles (its levels 4 851 and 1 395), 123 × 29 × 123 m. Rigged by `fitOctopus` from
+  its own vertices when it was made; edited as any object (📦 Objects, the Rig). `node scripts/codeObjects.mjs
+  --check` checks its files (objects/fileCheck.js `checkObjectFiles`: they read, its levels are there, its pieces
+  and pivots are its own, the index lists it; and the rig file that names it finds its body and eyes in it, its
+  frame is a matrix, its weight is the rig file's).
 - **Frigate** and **Pirate frigate** (objects/shipObject.js `shipMesh({ nation })`): the frigate's hull lofted
   from ship/frigateLayout.js (render/frigateHull.js `hullPoint`; copper, the wales, the ochre strake, oak),
   decks, masts, tops and yards (oak, pine), the sails as the film sets them (`sailGrid`, cotton canvas: thin

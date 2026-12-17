@@ -1,7 +1,7 @@
 import { tankSpec, makeTank, stepTank } from './tankDynamics.js';
 import { landCarried } from './areas.js';
 import { POD } from './launchers.js';
-import { ramStructure, RAM_SHARE } from './crush.js';
+import { vehicleRam, ramFace, landRam } from './vehicleForces.js';
 import { tankCrush } from './tankCrush.js';
 import { driveTo } from '../ai/carDriver.js';
 import { suvImpact, stepSuvParts, stepCarParts, wreckInput } from './suvParts.js';
@@ -521,19 +521,19 @@ function hitSomething(c, ctx, p, v, n, material) {
 
 /**
  * A vehicle drove into something built at p, closing at v along n (from it into the thing): the
- * structure's share of its energy (RAM_SHARE: a car's crumple zone takes the rest; a tank's hull
- * hardly gives) breaks out the face it presses with: across the side it hit with (its front: its
- * width; its side: most of its length), from its bumper to its bonnet (a tank's: its hull's height).
+ * structure's share of its energy (its rig's ram clip: a car's crumple zone takes the rest; a tank's hull
+ * hardly gives) breaks out the face it presses with (its rig's contact: across the side it hit with, its
+ * front its width, its side most of its length; from its bumper to its bonnet, a tank's its hull's height).
+ * FEAT-201: the numbers are the rig files' (sim/vehicleForces.js: vehicle.rig.json bumper, tank.rig.json hull).
  */
 function rammed(c, ctx, p, n, v, m) {
   const S = c.spec, w = ctx.world;
-  const tank = !!S.tracked;
-  const E = 0.5 * m * v * v * (tank ? RAM_SHARE.tank : RAM_SHARE.car);
+  const R = vehicleRam(!!S.tracked);
+  const E = 0.5 * m * v * v * R.track.share;
   const along = Math.abs(n[0] * Math.cos(c.yaw) - n[2] * Math.sin(c.yaw));
-  const width = Math.min(along > 0.7 ? S.W : S.L * 0.7, 3.5) * 0.85;
-  const lo = tank ? 0.4 : 0.2, hi = tank ? Math.min(S.H, 2.2) : Math.max(0.8, Math.min(S.H * 0.7, 1.2));
+  const { lo, hi, width } = ramFace(R.contact, S, along > 0.7);
   const q = [p[0] - n[0] * w.h * 0.5, c.y + (lo + hi) / 2, p[2] - n[2] * w.h * 0.5];
-  return ramStructure(ctx.sim, q, n, E, { width, height: hi - lo, depth: Math.max(0.6, w.h * 1.5), speed: v * 0.8, skip: w.carOwners });
+  return landRam(ctx.sim, R.contact, q, n, E, { width, height: hi - lo, speed: v * 0.8, skip: w.carOwners });
 }
 
 /** Two cars' boxes (2D): the normal (a → b) and depth they overlap by, or null. */

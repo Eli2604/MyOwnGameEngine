@@ -15,17 +15,16 @@ test('the baked recipes are code object examples, with ids of their own', () => 
   }
 });
 
-test('a shaped car: its body, glass and four wheels as pieces, the wheels on pivots, on its base', async () => {
-  const B = await recipe('vehicles/road/sedan').build();
-  const names = B.pieces.map((p) => p.name);
-  for (const n of ['Body', 'Glass', 'Wheel FL', 'Wheel RR']) assert.ok(names.includes(n), n);
-  assert.equal(B.rig.kind, 'pivots');
-  assert.equal(B.rig.pivots.length, 4);
-  for (const P of B.rig.pivots) assert.ok(Math.abs(P.at[1] - 0.33) < 0.05, `${P.name} at its axle: ${P.at}`);
-  let lo = Infinity;
-  for (let i = 1; i < B.mesh.pos.length; i += 3) lo = Math.min(lo, B.mesh.pos[i]);
-  assert.ok(Math.abs(lo) < 1e-4, 'its lowest point on the ground');
-  assert.ok(B.hitZones.length > 0 && B.hitZones.every((z) => B.pieces.some((p) => p.name === z.linkedPart)));
+test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps and four wheels as pieces, each wheel a spin in a steer, on the ground', async () => {
+  const E = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/vehicles/road/sedan/entry.json', import.meta.url), 'utf8'));
+  const names = E.pieces.map((p) => p.name);
+  for (const n of ['Body', 'Glass', 'Trim', 'Head lamps', 'Tail lamps', 'Wheel FL', 'Wheel RR']) assert.ok(names.includes(n), n);
+  assert.equal(E.rig.kind, 'pivots');
+  assert.equal(E.rig.pivots.length, 8);
+  for (const P of E.rig.pivots) assert.ok(Math.abs(P.at[1] - 0.33) < 0.05, `${P.name} at its axle: ${P.at}`);
+  assert.ok(E.rig.pivots.filter((P) => P.role === 'wheel').every((P) => P.parent === P.name.replace('wheel', 'steer')));
+  assert.ok(Math.abs(E.shape.min[1]) < 1e-4, 'its lowest point on the ground');
+  assert.ok(E.hitZones.length > 0 && E.hitZones.every((z) => E.pieces.some((p) => p.name === z.linkedPart)));
 });
 
 test('a village prop from its Parts and a creature from its figure', async () => {
@@ -36,7 +35,9 @@ test('a village prop from its Parts and a creature from its figure', async () =>
   const C = await recipe('creatures/animals/dog-wolf').build();
   assert.equal(C.rig?.kind, 'quadruped');
   assert.ok(C.pieces.some((p) => p.name === 'Head'));
-  const H = await recipe('creatures/sea/whale').build();
+  // (the whale: its file the source now, FEAT-200: as the file has it)
+  const H = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/creatures/sea/whale/entry.json', import.meta.url), 'utf8'));
+  assert.equal(recipe('creatures/sea/whale'), undefined, 'no code makes it');
   assert.equal(H.physics.environment, 'sea');
   assert.equal(H.rig.pivots.length, 2, 'its pectorals on pivots');
 });
@@ -70,8 +71,9 @@ test('a garage door, a mill wheel and a turbine on their pivots; a drawn prop (t
   // (the turbine: no code makes it, its file is the source, FEAT-200)
   const W = (await (await import('../src/render/fileModels.js')).fileModel('machines/energy/wind-turbine')).entry;
   assert.deepEqual(W.rig.pivots.map((p) => p.name), ['yaw', 'rotor']);
-  const C = await model('props/tea-cup').build();
-  assert.ok(C.mesh.idx.length / 3 > 200, 'its lathe, handle and saucer');
+  // (the tea cup: its file is the source, FEAT-200)
+  const C = (await (await import('../src/render/fileModels.js')).fileModel('props/tea-cup')).levels[0];
+  assert.ok(C.regions.reduce((n, r) => n + r.index.length, 0) / 3 > 200, 'its lathe, handle and saucer');
   for (let i = 0; i < M.mesh.pos.length; i++) assert.ok(Number.isFinite(M.mesh.pos[i]));
 });
 

@@ -756,7 +756,8 @@
     "min": -4,
     "max": 4,
     "parts": [
-     "Wheels"
+     "Wheel FL",
+     "Tyre FL"
     ]
    },
    {
@@ -777,7 +778,8 @@
     "min": -4,
     "max": 4,
     "parts": [
-     "Wheels"
+     "Wheel FR",
+     "Tyre FR"
     ]
    },
    {
@@ -798,7 +800,8 @@
     "min": -4,
     "max": 4,
     "parts": [
-     "Wheels"
+     "Wheel RL",
+     "Tyre RL"
     ]
    },
    {
@@ -819,7 +822,8 @@
     "min": -4,
     "max": 4,
     "parts": [
-     "Wheels"
+     "Wheel RR",
+     "Tyre RR"
     ]
    }
   ]

@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 48164
+   "size": 53240
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 31940
+   "size": 37540
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 10184
+   "size": 10608
   }
  ],
  "main": "object.glb",
@@ -51,6 +51,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#3c3e38",
+    "draw": {
+     "color": "#3c3e38",
+     "rough": 0.6,
+     "dirt": 0.3,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -69,6 +80,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#5e6448",
+    "draw": {
+     "color": "#5e6448",
+     "rough": 0.75,
+     "dirt": 0.35,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -87,6 +109,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "glass",
+    "kind": "glass",
+    "color": "#1c2833",
+    "draw": {
+     "color": "#1c2833",
+     "rough": 0.08,
+     "opacity": 1,
+     "transparent": false
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -105,6 +138,16 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -123,6 +166,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#3c3e38",
+    "draw": {
+     "color": "#3c3e38",
+     "rough": 0.6,
+     "dirt": 0.3,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -141,6 +195,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#5e6448",
+    "draw": {
+     "color": "#5e6448",
+     "rough": 0.75,
+     "dirt": 0.35,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -153,18 +218,168 @@
    }
   },
   {
-   "name": "object / Launcher pod 2",
+   "name": "object / Tube 1",
    "color": "#232322",
-   "material": "steel",
+   "material": "rubber",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
    "phys": {
-    "role": "metal part",
+    "role": "wheel",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour",
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tube 2",
+   "color": "#232322",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tube 3",
+   "color": "#232322",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tube 4",
+   "color": "#232322",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tube 5",
+   "color": "#232322",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tube 6",
+   "color": "#232322",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -177,6 +392,16 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -195,6 +420,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#3c3e38",
+    "draw": {
+     "color": "#3c3e38",
+     "rough": 0.6,
+     "dirt": 0.3,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -213,6 +449,16 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -231,6 +477,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#3c3e38",
+    "draw": {
+     "color": "#3c3e38",
+     "rough": 0.6,
+     "dirt": 0.3,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -249,6 +506,16 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -267,6 +534,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#3c3e38",
+    "draw": {
+     "color": "#3c3e38",
+     "rough": 0.6,
+     "dirt": 0.3,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -285,6 +563,16 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -303,6 +591,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#3c3e38",
+    "draw": {
+     "color": "#3c3e38",
+     "rough": 0.6,
+     "dirt": 0.3,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -321,6 +620,16 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -339,6 +648,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#3c3e38",
+    "draw": {
+     "color": "#3c3e38",
+     "rough": 0.6,
+     "dirt": 0.3,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -357,6 +677,16 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#232322",
+    "draw": {
+     "color": "#232322",
+     "rough": 0.9,
+     "dirt": 0.4
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -375,6 +705,17 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#3c3e38",
+    "draw": {
+     "color": "#3c3e38",
+     "rough": 0.6,
+     "dirt": 0.3,
+     "wear": 0.25
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -415,7 +756,7 @@
    14,
    12
   ],
-  "cells": "AwAFEAEABQwLAAUIBAAGEAEABgwJAAYIBAAGEAEABgwJAAYIBAAGEAEABgwJAAYIBQAFEAEABQwLAAUIAgQBAB8CAQAfAhYACgIWAAoCFgAKAhYACgIWAAoCFgAKAhYACgIDAAUQAQAFDAsABAgFAAIQAxEBEAEAAQwDDQIMCQACCAIJAggEAAIQAREBAAERARABAAEMAQ0BAAINAQwJAAIIAwkBCAQAAhADEQEQAQABDAMNAgwJAAIIAwkBCAUABRABAAUMCwAFCAIEAQAfAgEAHQIBBAECFgAKAhYACgIWAAoCFgAKAhYACgIWAAoCFgAKAgMABRABAAUMCwAFCAQABhABAAYMCQAGCAQABhABAAYMCQAGCAQABhABAAYMCQAGCAUABRABAAUMCwAFCAIEAQAfAgEAHQIBBAECAgAPBgUACgICAA8GBQAKAgIADwYFAAoCAgAPBgUACgICAA8GBQAKAhYACgIWAAoCYABgAQEAHQIBBAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgIWAAoCFgAKAmAAPgEBBCEBAQAdAgEEAQICAA8GBQAKAgIAAQYNAAEGBQABAggAAQICAA8GBQAKAgIAAQYNAAEGBQABAggAAQICAA8GBQAKAhYACgIWAAoCYAA+AQEEIQEBAB0CAQQBAgIADwYFAAoCAgABBg0AAQYFAAECCAABAgIADwYFAAoCAgABBg0AAQYFAAECCAABAgIADwYFAAoCFgAKAhYACgJgAD4BAQQhAQEAHQIBBAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgIWAAoCFgAKAmAAPgEBBCEBAQAdAgEEAQICAA8GBQAKAgIAAQYNAAEGBQABAggAAQICAA8GBQAKAgIAAQYNAAEGBQABAggAAQICAA8GBQAKAhYACgIWAAoCYABgAQEAHQIBBAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgIWAAoCFgAKAgMABRIBAAUOCwAFCgQABhIBAAYOCQAGCgQABhIBAAYOCQAGCgQABhIBAAYOCQAGCgUABRIBAAUOCwAFCgIEAQAfAgEAHQIBBAECAgAPBgUACgICAA8GBQAKAgIADwYFAAoCAgAPBgUACgICAA8GBQAKAhYACgIWAAoCAwAFEgEABQ4LAAQKBQACEgMTARIBAAEOAw8CDgkAAgoCCwIKBAACEgETAQABEwESAQABDgEPAQACDwEOCQACCgMLAQoEAAISAxMBEgEAAQ4DDwIOCQACCgMLAQoFAAUSAQAFDgsABQoCBAEAHwIBAB0CAQQBAhYACgIWAAoCFgAKAhYACgIWAAoCFgAKAhYACgIDAAUSAQAFDgsABQoEAAYSAQAGDgkABgoEAAYSAQAGDgkABgoEAAYSAQAGDgkABgoFAAUSAQAFDgsABQoCBAEAHwIBAB8CFgAKAhYACgIWAAoCFgAKAhYACgIWAAoCFgAKAg==",
+  "cells": "AwAFFQEABRELAAUNBAAGFQEABhEJAAYNBAAGFQEABhEJAAYNBAAGFQEABhEJAAYNBQAFFQEABRELAAUNAgQBAB8CAQAfAhYACgIWAAoCFgAKAhYACgIWAAoCFgAKAhYACgIDAAUVAQAFEQsABA0FAAIVAxYBFQEAAREDEgIRCQACDQIOAg0EAAIVARYBAAEWARUBAAERARIBAAISAREJAAINAw4BDQQAAhUDFgEVAQABEQMSAhEJAAINAw4BDQUABRUBAAURCwAFDQIEAQAfAgEAHQIBBAECFgAKAhYACgIWAAoCFgAKAhYACgIWAAoCFgAKAgMABRUBAAURCwAFDQQABhUBAAYRCQAGDQQABhUBAAYRCQAGDQQABhUBAAYRCQAGDQUABRUBAAURCwAFDQIEAQAfAgEAHQIBBAECAgAPBgUACgICAA8GBQAKAgIADwYFAAoCAgAPBgUACgICAA8GBQAKAhYACgIWAAoCYABgAQEAHQIBBAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgIWAAoCFgAKAmAAPgEBBCEBAQAdAgEEAQICAA8GBQAKAgIAAQYNAAEGBQABAggAAQICAA8GBQAKAgIAAQYNAAEGBQABAggAAQICAA8GBQAKAhYACgIWAAoCYAA+AQEEIQEBAB0CAQQBAgIADwYFAAoCAgABBg0AAQYFAAECCAABAgIADwYFAAoCAgABBg0AAQYFAAECCAABAgIADwYFAAoCFgAKAhYACgJgAD4BAQQhAQEAHQIBBAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgIWAAoCFgAKAmAAPgEBBCEBAQAdAgEEAQICAA8GBQAKAgIAAQYNAAEGBQABAggAAQICAA8GBQAKAgIAAQYNAAEGBQABAggAAQICAA8GBQAKAhYACgIWAAoCYABgAQEAHQIBBAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgICAAEGDQABBgUAAQIIAAECAgAPBgUACgIWAAoCFgAKAgMABRcBAAUTCwAFDwQABhcBAAYTCQAGDwQABhcBAAYTCQAGDwQABhcBAAYTCQAGDwUABRcBAAUTCwAFDwIEAQAfAgEAHQIBBAECAgAPBgUACgICAA8GBQAKAgIADwYFAAoCAgAPBgUACgICAA8GBQAKAhYACgIWAAoCAwAFFwEABRMLAAQPBQACFwMYARcBAAETAxQCEwkAAg8CEAIPBAACFwEYAQABGAEXAQABEwEUAQACFAETCQACDwMQAQ8EAAIXAxgBFwEAARMDFAITCQACDwMQAQ8FAAUXAQAFEwsABQ8CBAEAHwIBAB0CAQQBAhYACgIWAAoCFgAKAhYACgIWAAoCFgAKAhYACgIDAAUXAQAFEwsABQ8EAAYXAQAGEwkABg8EAAYXAQAGEwkABg8EAAYXAQAGEwkABg8FAAUXAQAFEwsABQ8CBAEAHwIBAB8CFgAKAhYACgIWAAoCFgAKAhYACgIWAAoCFgAKAg==",
   "count": 2832,
   "hull": [
    [
@@ -1055,7 +1396,7 @@
   "length": 7,
   "width": 2.47,
   "body": [
-   0,
+   -0.1,
    1.513,
    0
   ],
@@ -1066,7 +1407,7 @@
     "role": "other",
     "parent": "body",
     "at": [
-     -1.8,
+     -1.9,
      1.4,
      0
     ],
@@ -1078,17 +1419,16 @@
     "min": -3.141592653589793,
     "max": 3.141592653589793,
     "parts": [
-     "Turntable",
-     "Launcher pod"
+     "Turntable"
     ]
    },
    {
-    "name": "elevation",
+    "name": "cradle",
     "label": "Launcher elevation",
     "role": "other",
-    "parent": "body",
+    "parent": "turntable",
     "at": [
-     -3,
+     -3.1,
      1.65,
      0
     ],
@@ -1100,7 +1440,13 @@
     "min": 0,
     "max": 1.1,
     "parts": [
-     "Launcher pod"
+     "Launcher pod",
+     "Tube 1",
+     "Tube 2",
+     "Tube 3",
+     "Tube 4",
+     "Tube 5",
+     "Tube 6"
     ]
    },
    {
@@ -1109,7 +1455,7 @@
     "role": "wheel",
     "parent": "body",
     "at": [
-     2.45,
+     2.35,
      0.56,
      -1
     ],
@@ -1130,7 +1476,7 @@
     "role": "wheel",
     "parent": "body",
     "at": [
-     2.45,
+     2.35,
      0.56,
      1
     ],
@@ -1151,7 +1497,7 @@
     "role": "wheel",
     "parent": "body",
     "at": [
-     -0.95,
+     -1.05,
      0.56,
      -1
     ],
@@ -1172,7 +1518,7 @@
     "role": "wheel",
     "parent": "body",
     "at": [
-     -0.95,
+     -1.05,
      0.56,
      1
     ],
@@ -1193,7 +1539,7 @@
     "role": "wheel",
     "parent": "body",
     "at": [
-     -2.35,
+     -2.45,
      0.56,
      -1
     ],
@@ -1214,7 +1560,7 @@
     "role": "wheel",
     "parent": "body",
     "at": [
-     -2.35,
+     -2.45,
      0.56,
      1
     ],
@@ -1314,13 +1660,78 @@
     }
    },
    {
-    "name": "Launcher pod 2",
+    "name": "Tube 1",
     "phys": {
-     "role": "metal part",
+     "role": "wheel",
      "body": "rigid",
      "wind": "none",
      "stiffness": 1,
-     "hit": "armour",
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tube 2",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tube 3",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tube 4",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tube 5",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tube 6",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -1493,7 +1904,7 @@
    "length": 7,
    "width": 2.47,
    "body": [
-    0,
+    -0.1,
     1.513,
     0
    ],
@@ -1504,7 +1915,7 @@
      "role": "other",
      "parent": "body",
      "at": [
-      -1.8,
+      -1.9,
       1.4,
       0
      ],
@@ -1516,17 +1927,16 @@
      "min": -3.141592653589793,
      "max": 3.141592653589793,
      "parts": [
-      "Turntable",
-      "Launcher pod"
+      "Turntable"
      ]
     },
     {
-     "name": "elevation",
+     "name": "cradle",
      "label": "Launcher elevation",
      "role": "other",
-     "parent": "body",
+     "parent": "turntable",
      "at": [
-      -3,
+      -3.1,
       1.65,
       0
      ],
@@ -1538,7 +1948,13 @@
      "min": 0,
      "max": 1.1,
      "parts": [
-      "Launcher pod"
+      "Launcher pod",
+      "Tube 1",
+      "Tube 2",
+      "Tube 3",
+      "Tube 4",
+      "Tube 5",
+      "Tube 6"
      ]
     },
     {
@@ -1547,7 +1963,7 @@
      "role": "wheel",
      "parent": "body",
      "at": [
-      2.45,
+      2.35,
       0.56,
       -1
      ],
@@ -1568,7 +1984,7 @@
      "role": "wheel",
      "parent": "body",
      "at": [
-      2.45,
+      2.35,
       0.56,
       1
      ],
@@ -1589,7 +2005,7 @@
      "role": "wheel",
      "parent": "body",
      "at": [
-      -0.95,
+      -1.05,
       0.56,
       -1
      ],
@@ -1610,7 +2026,7 @@
      "role": "wheel",
      "parent": "body",
      "at": [
-      -0.95,
+      -1.05,
       0.56,
       1
      ],
@@ -1631,7 +2047,7 @@
      "role": "wheel",
      "parent": "body",
      "at": [
-      -2.35,
+      -2.45,
       0.56,
       -1
      ],
@@ -1652,7 +2068,7 @@
      "role": "wheel",
      "parent": "body",
      "at": [
-      -2.35,
+      -2.45,
       0.56,
       1
      ],
@@ -1682,7 +2098,7 @@
    "name": "Truck",
    "shape": "box",
    "center": [
-    0,
+    -0.1,
     1.913,
     0
    ],
@@ -1701,12 +2117,12 @@
    "name": "Launcher pod",
    "shape": "box",
    "center": [
-    -1.497,
+    -1.6,
     2.07,
     0
    ],
    "size": [
-    3.005,
+    3,
     0.84,
     1.6
    ],
@@ -1720,7 +2136,7 @@
    "name": "Turntable",
    "shape": "box",
    "center": [
-    -1.8,
+    -1.9,
     1.4,
     0
    ],
@@ -1735,11 +2151,11 @@
    "linkedPart": "Turntable"
   },
   {
-   "id": "zone-wheel-3l",
-   "name": "Wheel 3L",
+   "id": "zone-wheel-1l",
+   "name": "Wheel 1L",
    "shape": "box",
    "center": [
-    -2.35,
+    2.35,
     0.56,
     -1
    ],
@@ -1751,14 +2167,14 @@
    "multiplier": 1.2,
    "hp": 450,
    "effect": "none",
-   "linkedPart": "Wheel 3L"
+   "linkedPart": "Wheel 1L"
   },
   {
-   "id": "zone-wheel-3r",
-   "name": "Wheel 3R",
+   "id": "zone-wheel-1r",
+   "name": "Wheel 1R",
    "shape": "box",
    "center": [
-    -2.35,
+    2.35,
     0.56,
     1
    ],
@@ -1770,7 +2186,7 @@
    "multiplier": 1.2,
    "hp": 450,
    "effect": "none",
-   "linkedPart": "Wheel 3R"
+   "linkedPart": "Wheel 1R"
   }
  ],
  "lod": {
@@ -1853,8 +2269,7 @@
    "id": "piece-launcher-pod",
    "name": "Launcher pod",
    "regions": [
-    5,
-    6
+    5
    ],
    "material": "steel",
    "phys": {
@@ -1870,11 +2285,125 @@
    "tags": []
   },
   {
+   "id": "piece-tube-1",
+   "name": "Tube 1",
+   "regions": [
+    6
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tube-2",
+   "name": "Tube 2",
+   "regions": [
+    7
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tube-3",
+   "name": "Tube 3",
+   "regions": [
+    8
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tube-4",
+   "name": "Tube 4",
+   "regions": [
+    9
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tube-5",
+   "name": "Tube 5",
+   "regions": [
+    10
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tube-6",
+   "name": "Tube 6",
+   "regions": [
+    11
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
    "id": "piece-wheel-1l",
    "name": "Wheel 1L",
    "regions": [
-    7,
-    8
+    12,
+    13
    ],
    "material": "rubber",
    "phys": {
@@ -1893,8 +2422,8 @@
    "id": "piece-wheel-1r",
    "name": "Wheel 1R",
    "regions": [
-    9,
-    10
+    14,
+    15
    ],
    "material": "rubber",
    "phys": {
@@ -1913,8 +2442,8 @@
    "id": "piece-wheel-2l",
    "name": "Wheel 2L",
    "regions": [
-    11,
-    12
+    16,
+    17
    ],
    "material": "rubber",
    "phys": {
@@ -1933,8 +2462,8 @@
    "id": "piece-wheel-2r",
    "name": "Wheel 2R",
    "regions": [
-    13,
-    14
+    18,
+    19
    ],
    "material": "rubber",
    "phys": {
@@ -1953,8 +2482,8 @@
    "id": "piece-wheel-3l",
    "name": "Wheel 3L",
    "regions": [
-    15,
-    16
+    20,
+    21
    ],
    "material": "rubber",
    "phys": {
@@ -1973,8 +2502,8 @@
    "id": "piece-wheel-3r",
    "name": "Wheel 3R",
    "regions": [
-    17,
-    18
+    22,
+    23
    ],
    "material": "rubber",
    "phys": {
@@ -1990,5 +2519,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.147Z"
+ "savedAt": "2026-12-17T08:39:34.244Z"
 }

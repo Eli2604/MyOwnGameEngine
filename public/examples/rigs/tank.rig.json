@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The tank mesh's rig (rig/tankMesh.js): the turret on its ring and the gun in its mantlet on the 📦 object vehicles/military/tank, each a joint (pivot in its parent's frame, axis, drive: the simulation's laid angle, sim/tankDrive c.td; rate: how fast the drawn one follows, rad/s) and the barrel's recoil (a slide back along x, travel m). Its hatches are in parts.rig.json (tank).",
+  "note": "The tank mesh's rig (rig/tankMesh.js draws the 📦 object vehicles/military/tank, FEAT-200: its pivots turret, gun and the wheels): the turret on its ring and the gun in its mantlet on the 📦 object vehicles/military/tank, each a joint (pivot in its parent's frame, axis, drive: the simulation's laid angle, sim/tankDrive c.td; rate: how fast the drawn one follows, rad/s) and the barrel's recoil (a slide back along x, travel m). paint: the body colour the file was made in (a tank of another colour tinted from it); shoes: the look of the track's running shoes (drawn in code, near); anchors.muzzle: the flash, in the gun's frame. Its hatches are in parts.rig.json (tank).",
   "rigs": {
     "tank": {
       "id": "tankMesh",
@@ -32,6 +32,17 @@
           "axis": "x",
           "travel": -0.55
         }
+      },
+      "paint": {"kind": "paint", "color": "#5b6142"},
+      "shoes": {"kind": "gunmetal", "draw": {"color": "#2b2c27", "rough": 0.85, "dirt": 0.5}},
+      "anchors": {"muzzle": [6.1,0,0]},
+      "contacts": {
+        "hull": {"bone": "body", "shape": "box", "size": [3.1,1.8,0], "at": [3.85,1.3,0], "material": "steel", "min": [0,0,0.6], "minVoxels": [0,0,1.5], "lo": 0.4, "hi": 2.2, "widthOf": 0.85, "widthMax": 3.5, "sideOfL": 0.7, "note": "Its hull when it rams at speed (sim/cars.js rammed): the face it presses, across the side it hit with (its front its width, its side 0.7 of its length, at most widthMax, × widthOf), from lo to hi up (no higher than its hull), at least 0.6 m and 1.5 voxels into what it meets"},
+        "glacis": {"bone": "body", "shape": "box", "size": [3.7,2.3,0], "at": [3.6,1.55,0], "material": "steel", "min": [0,0,1], "minVoxels": [0,0,1.5], "loOfClimb": 0.8, "hi": 2.7, "note": "Its glacis and hull front as its tracks push it through what gives (sim/tankCrush.js): its track width across, from 0.8 of what it climbs to hi (no higher than its hull), at least 1 m and 1.5 voxels into it"}
+      },
+      "forces": {
+        "ram": {"length": 0.35, "tracks": [{"contact": "hull", "kind": "ram", "mass": 62000, "share": 0.85, "note": "½ m v² of the tank (its own mass) closing on what it hit, its share into the structure: its hull hardly gives"}]},
+        "crush": {"length": 1, "loop": true, "tracks": [{"contact": "glacis", "kind": "push", "dir": [1,0,0], "keys": [[0,450000]], "share": 0.85, "note": "Its tracks' push (N) on what is ahead: what does not break in bending against it, or is too heavy to shove, blocks it; what gives is broken out by the work (push × the way it goes over the tick × share)"}]}
       },
       "animations": [],
       "events": []

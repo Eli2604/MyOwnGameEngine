@@ -543,9 +543,26 @@ black-faced; a ram with curled horns).
   boar, curly clumps of lumpy wool on a sheep, long streaks in a mane and a tail). The plain parts
   are one more draw: hooves, eyes, noses (a horse's nostrils, a cow's wet nose, a boar's disc), a
   stag's antlers (beam and tines), horns, a ram's spiral, tusks, a horse's saddle cloth, saddle,
-  girth, stirrups, bridle, bit and reins. Each species' geometry is built once per coat and sex and
-  shared (each animal its own skeleton): two draws a creature, fewer shells and no shadow far off,
-  none past 240 m (a fox 110 m).
+  girth, stirrups, bridle, bit and reins. Each species’ geometry is read once per coat, sex and
+  tack and shared (each animal its own skeleton): two draws a creature, fewer shells and no shadow far
+  off, none past 240 m (a fox 110 m).
+- **The bodies are files** (FEAT-200, PLAN3 GY): no code builds them. Each species’ figure is
+  `public/library/objects/example-<species>/figure.glb` beside its 📦 library object (objects/figureFile.js: a
+  glTF binary, its skeleton as nodes, a mesh a variant — `hide|<coat>|<male 0/1>|<tack>` and `plain|…` — skinned to
+  it, its own attributes kept as the renderer reads them: `_AHAIR`, `_APLAIN`; what the variants share, the hide’s
+  shape, written once; its look in the scene’s extras: shells, density, roughness, sheen, curl, bump, the legs’
+  fold). render/beasts.js reads it when the first of a species is in the world (render/animals.js asks for every
+  species there at once; till it has come that species is not drawn, a frame or two) and in node at once. The
+  object’s own mesh (object.glb and its levels) is the figure’s default variant at rest (made once from it), so the
+  Objects module opens the creature the world draws. Their files are the source: the library’s index has them (no
+  recipe makes them), a page reads the figure through the shared loader (render/fileModels.js `fileBytes`: the page’s
+  📦 copy when the user edited it there, else the project’s), and `node scripts/codeObjects.mjs --check` checks them
+  as files (objects/fileCheck.js `checkObjectFiles`: the entry, its models and levels, and a figure whole —
+  `checkFigure`: it reads, every variant’s geometries there, skinned whole — all in the index).
+- **Their gore** (FEAT-201): a boar’s charge ends in the beasts’ rig file’s gore (public/examples/rigs/beasts.rig.json:
+  the `tusks` contact on the head, 0.9 m ahead at its size, and the `gore` clip’s strike track: margin 0.4 m, harm
+  28, the man’s stun 1.2 s, a hit on your legs), compiled by sim/rigForces.js into sim/herds.js `GORE`; the old
+  numbers’ results kept in test/fixtures/beastForcesGolden.json (test/beastForces.test.js).
 - **Their gaits** (gaitOf): walk (four beats), trot (diagonal pairs), canter (three beats,
   rocking), gallop (rotary; the spine flexing on a deer, a fox, a boar; a moment of suspension),
   the fore knee and the hind hock folding as each leg swings. **Their acts**: grazing (head down,
@@ -1067,7 +1084,14 @@ cetaceanSplashSound: the thump or the whump of the body and the air it drags dow
 the crash, the drops hissing back, the bubbles at their Minnaert pitch; blowSound: a dolphin's
 chuff, a whale's roaring whoosh) and a 'splash' noise that the fish and the sharks hear.
 
-**The look.** The bodies are lofted smooth surfaces (the beak and the melon's crease, the keeled
+**The look.** Their files are the source (FEAT-200): the 📦 library objects creatures/sea/dolphin and creatures/sea/whale,
+drawn by render/cetaceans.js `cetaceanLook` with their rig file public/examples/rigs/cetaceans.rig.json (`frame`:
+the body's own frame in the object, 1 long, the nose at +0.5; `parts`: the regions that are the body, the fins and
+the pale fins; `fins`: each fin's shade on its top and its underside; `pecs`: the whale's pectoral pivots), which
+finds the places the shader reads (aS along it, aUp round it from the body's rings and a fin's sides, aPart by
+region); the whale's far meshes its file's levels (lod1 past 120 m, lod2 past 300 m); the scene is not ready till
+they are in (`filesReady`). Edit them in 📦 Objects and the sea draws the edit. They were lofted, and keep that
+shape: smooth surfaces (the beak and the melon's crease, the keeled
 tail stock; the humpback's knobbly head), the fins lofted from aerofoil sections (a falcate dorsal,
 the flippers, the notched fluke; the humpback's long pectorals with knobs along their leading edges,
 its fluke's scalloped trailing edge). The skin is a clear-coated physical material (a wet sheen over
@@ -1243,11 +1267,20 @@ K.noAbandon = true; // her crew stay aboard as she founders
 The same events go to `world.events` (`type: 'kraken'`, `kind` the event). Placed in the editor
 (the `kraken` model: `size`, `depth`, `roam`, `attack` nearest | always | none, `delay`, `range`,
 `side`, `state` lurk | surfaced) it takes the nearest ship after `delay` s. Its constants:
-`KRAKEN` (crushTime, reach, Tmax, under, …).
+`KRAKEN` (crushTime, reach, under, …); its grip, pull, lean and squeeze are its rig file's contacts and force clips (FEAT-201: `krakenPull`, `krakenLean`, `krakenSqueeze`).
 
-**Drawn** (render/kraken.js): the body one lofted surface (the ring of the arms' roots, the head
-with its brow ridges, the neck, the sack of the mantle with its folds; it breathes), two eyes (a
-gold iris, the octopus's level bar of a pupil, a faint shine in the dark), the eight arms one mesh
+**Drawn** (render/kraken.js) from its file (FEAT-200, PLAN3 GW: no model built in code): its body
+and eyes are its 📦 library object's, creatures/fantasy/kraken (object.glb, lod1.glb, lod2.glb), placed by its
+rig file (public/examples/rigs/kraken.rig.json: `frame`, where its body's own frame lies in the
+object; `parts`, the regions that are its body, its eyes and its arms; `body`, its mantle's length,
+its arms' length and radii, the points of an arm, its mass, which sim/kraken.js `KRAKEN` reads).
+`krakenModel()` loads it once for every kraken (in a page from its own 📦 library when the user
+edited it there, else the project's; in node from the repository: render/fileModels.js `fileModel`) and finds
+what the skin's shader reads from the places (aS, aUp, aSkin; each eye's own frame, aEye). Until it
+is loaded no kraken is drawn. The body: the ring of the arms' roots, the head
+with its brow ridges, the neck, the sack of the mantle with its folds (it breathes); two eyes (a
+gold iris, the octopus's level bar of a pupil, a faint shine in the dark); the eight arms are
+simulated chains, so their shape is the simulation's: one mesh
 built every frame from the simulation's points (a Catmull-Rom curve, oval rings, the sucker side
 turned to what the arm holds and carried along it between), the suckers painted on the pale
 underside and, near, real cups (one InstancedMesh). The skin is a MeshPhysicalMaterial with a
@@ -1256,11 +1289,11 @@ darker blotches that swell and shrink (faster and redder roused), pale spots, a 
 blanched when it flinches, warts as a bump; under the surface the water's colour over it by its
 depth; at night a few faint points of cold light.
 
-| level | within | arms (rings × round) | body | cups | triangles | draw calls |
+| level | within | arms (rings × round) | body (the file's) | cups | triangles | draw calls |
 |---|---|---|---|---|---|---|
-| near | 160 m | 80 × 14 | 72 × 48 | 768 | ~88,000 | 4 |
-| mid | 500 m | 40 × 10 | 36 × 24 | – | ~9,800 | 3 |
-| far | beyond | 20 × 6 | 18 × 12 | – | ~4,000 | 3 |
+| near | 160 m | 128 × 16 | object.glb: 6,960 + eyes 1,520 | 768 | ~127,000 | 4 |
+| mid | 500 m | 72 × 12 | lod1.glb: 2,327 + eyes 316 | – | ~16,500 | 3 |
+| far | beyond | 20 × 6 | lod2.glb: 227 (+ lod1's eyes) | – | ~2,500 | 3 |
 
 **Cost** (seaVisuals, measured on a machine at full load, so high): its step ~0.95 ms at 1/60 s while it crushes her (the arms apart ~0.28 ms of it, now every other step and only while it is at work; the rig capsules the rest), its scene ~15 ms a step; earlier, its step ~0.2–0.4 ms at a frame's 1/60 s with all eight arms at work (before its rig, its arms apart and the bottom) (a step of the
 simulation over 1/30 s is cut up: ~0.9–1.6 ms for one of 0.2 s, by the machine's load); the kraken

@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 109180
+   "size": 109600
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 62296
+   "size": 62816
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 18108
+   "size": 18104
   }
  ],
  "main": "object.glb",
@@ -62,6 +62,24 @@
    }
   },
   {
+   "name": "object / Hoops",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
    "name": "object / Bars",
    "color": "#ffffff",
    "material": "wood",
@@ -80,25 +98,25 @@
    }
   },
   {
-   "name": "object / Pawls",
+   "name": "object / Pawl rim",
    "color": "#8a6e4e",
-   "material": "steel",
+   "material": "oak",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "metal part",
+    "role": "body",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour",
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
    }
   },
   {
-   "name": "object / Pawls 2",
+   "name": "object / Pawls",
    "color": "#3a3a3c",
    "material": "steel",
    "tags": [
@@ -144,7 +162,7 @@
    10,
    31
   ],
-  "cells": "8gEAAgIHAAICvwIAAgIHAAICvwIAAgIHAAICwAIAAQIHAAECwQIAAgIFAAICuAIAAQIIAAICBQACAggAAQKvAgADAgcAAQIFAAECBwADArACAAMCBgACAgMAAgIGAAMCswIAAgIFAAICAwACAgUAAgK2AgADAgQAAQIDAAECBAADAlkAAQPeAQADAgMAAgIBAAICAwADAlcABwMcAAMDogEAAwEYAAMCAgABAgMBAQICAAMCGAADATwACQMYAAEEAgMBAAEBAQACAwEEGgAFARwABQEcAAUBHAAFARsABwEYAAICAwEBAgMBAgIYAAcBOgACAwEEAwMBBAIDGAABBAEDBQEBAwEEGQAHARoABwEaAAcBGgAHARoABwEZAAECAQEFAgEBAQIZAAMBAQADARsABQEaAAkDGAABAwEABQEBAAEDGQAHARoABwEaAAcBGgAHARkABAEBAAQBGAACAQUCAgEYAAMBAwADARoABQEZAAsDFwABAwcBAQMZAAcBGgAHARoABwEaAAcBGQADAQMAAwEMAAwCAQEHAgEBDAIMAAIBBQACARoABQEaAAkDGAABAwEABQEBAAEDGQAHARoABwEaAAcBGgAHARkABAEBAAQBGAACAQUCAgEYAAMBAwADARoABQEaAAIDAQQDAwEEAgMYAAEEAQMFAQEDAQQZAAcBGgAHARoABwEaAAcBGgAHARkAAQIBAQUCAQEBAhkAAwEBAAMBGwAFARoACQMYAAEEAgMBAAEBAQACAwEEGgAFARwABQEcAAUBHAAFARsABwEYAAICAwEBAgMBAgIYAAcBOwAHAxwAAwOiAQADARgAAwICAAECAwEBAgIAAwIYAAMBQAABA94BAAMCAwACAgEAAgIDAAMCuAIAAwIEAAECAwABAgQAAwK2AgACAgUAAgIDAAICBQACArMCAAMCBgACAgMAAgIGAAMCsAIAAwIHAAECBQABAgcAAwKvAgABAggAAgIFAAICCAABArgCAAICBQACAsECAAECBwABAsACAAICBwACAr8CAAICBwACAr8CAAICBwACAk0A",
+  "cells": "8gEAAgMHAAIDvwIAAgMHAAIDvwIAAgMHAAIDwAIAAQMHAAEDwQIAAgMFAAIDuAIAAQMIAAIDBQACAwgAAQOvAgADAwcAAQMFAAEDBwADA7ACAAMDBgACAwMAAgMGAAMDswIAAgMFAAIDAwACAwUAAgO2AgADAwQAAQMDAAEDBAADA1kAAQTeAQADAwMAAgMBAAIDAwADA1cABwQcAAMEogEAAwEYAAMDAgABAwMBAQMCAAMDGAADATwACQQYAAEFAgQBAAEBAQACBAEFGgAFARwABQEcAAUBHAAFARsABwEYAAIDAwEBAwMBAgMYAAcBOgACBAEFAwQBBQIEGAABBQEEBQEBBAEFGQAHARoABwEaAAcBGgAHARoABwEZAAEDAQEFAwEBAQMZAAMBAQADARsABQEaAAkEGAABBAEABQEBAAEEGQAHARoABwEaAAcBGgAHARkABAEBAAQBGAACAQUDAgEYAAMBAwADARoABQEZAAsEFwABBAcBAQQZAAcBGgAHARoABwEaAAcBGQADAQMAAwEMAAwDAQEHAwEBDAMMAAIBBQACARoABQEaAAkEGAABBAEABQEBAAEEGQAHARoABwEaAAcBGgAHARkABAEBAAQBGAACAQUDAgEYAAMBAwADARoABQEaAAIEAQUDBAEFAgQYAAEFAQQFAQEEAQUZAAcBGgAHARoABwEaAAcBGgAHARkAAQMBAQUDAQEBAxkAAwEBAAMBGwAFARoACQQYAAEFAgQBAAEBAQACBAEFGgAFARwABQEcAAUBHAAFARsABwEYAAIDAwEBAwMBAgMYAAcBOwAHBBwAAwSiAQADARgAAwMCAAEDAwEBAwIAAwMYAAMBQAABBN4BAAMDAwACAwEAAgMDAAMDuAIAAwMEAAEDAwABAwQAAwO2AgACAwUAAgMDAAIDBQACA7MCAAMDBgACAwMAAgMGAAMDsAIAAwMHAAEDBQABAwcAAwOvAgABAwgAAgMFAAIDCAABA7gCAAIDBQACA8ECAAEDBwABA8ACAAIDBwACA78CAAIDBwACA78CAAIDBwACA00A",
   "count": 700,
   "hull": [
    [
@@ -1036,6 +1054,7 @@
     "max": 6.283185307179586,
     "parts": [
      "Drum and head",
+     "Hoops",
      "Bars"
     ]
    }
@@ -1059,6 +1078,19 @@
     }
    },
    {
+    "name": "Hoops",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
     "name": "Bars",
     "phys": {
      "role": "body",
@@ -1072,20 +1104,20 @@
     }
    },
    {
-    "name": "Pawls",
+    "name": "Pawl rim",
     "phys": {
-     "role": "metal part",
+     "role": "body",
      "body": "rigid",
      "wind": "none",
      "stiffness": 1,
-     "hit": "armour",
+     "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
     }
    },
    {
-    "name": "Pawls 2",
+    "name": "Pawls",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -1132,6 +1164,7 @@
      "max": 6.283185307179586,
      "parts": [
       "Drum and head",
+      "Hoops",
       "Bars"
      ]
     }
@@ -1176,7 +1209,7 @@
    "size": [
     1.27,
     1.43,
-    1.264
+    1.242
    ],
    "multiplier": 1.2,
    "hp": 400,
@@ -1239,12 +1272,50 @@
    "tags": []
   },
   {
-   "id": "piece-bars",
-   "name": "Bars",
+   "id": "piece-hoops",
+   "name": "Hoops",
    "regions": [
     1
    ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bars",
+   "name": "Bars",
+   "regions": [
+    2
+   ],
    "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-pawl-rim",
+   "name": "Pawl rim",
+   "regions": [
+    3
+   ],
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1261,8 +1332,7 @@
    "id": "piece-pawls",
    "name": "Pawls",
    "regions": [
-    2,
-    3
+    4
    ],
    "material": "steel",
    "phys": {
@@ -1278,5 +1348,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.322Z"
+ "savedAt": "2026-12-17T13:00:35.936Z"
 }

@@ -30,7 +30,54 @@
       },
       "skinnedLegs": ["LF","RF","LH","RH"],
       "animations": [],
-      "events": []
+      "events": [],
+      "contacts": {
+        "tusks": {
+          "bone": "head",
+          "limb": "tusks",
+          "shape": "capsule",
+          "size": [
+            0.04,
+            0.2
+          ],
+          "at": [
+            0,
+            0,
+            0.9
+          ],
+          "scale": "k",
+          "mass": 30,
+          "material": "bone",
+          "note": "A boar’s tusks and snout driven in at the end of its charge: they reach 0.9 m ahead of it at its size (k), and land when the man is within that and margin more."
+        }
+      },
+      "forces": {
+        "gore": {
+          "length": 0.5,
+          "note": "A boar’s gore (sim/herds.js chargeStep): its tusks into the man’s legs at the end of its charge; harm: the health it takes off a man, stun: how long he is off his feet (s); a hit on you is on your legs.",
+          "tracks": [
+            {
+              "contact": "tusks",
+              "kind": "strike",
+              "dir": [
+                0,
+                0,
+                1
+              ],
+              "keys": [
+                [
+                  0,
+                  6
+                ]
+              ],
+              "margin": 0.4,
+              "harm": 28,
+              "stun": 1.2,
+              "zone": "legs"
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 9036
+   "size": 10476
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 5692
+   "size": 6452
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3424
+   "size": 3624
   }
  ],
  "main": "object.glb",
@@ -44,7 +44,7 @@
  },
  "parts": [
   {
-   "name": "object / Camera",
+   "name": "object / Body",
    "color": "#d8d8d4",
    "material": "plastic",
    "tags": [
@@ -62,7 +62,7 @@
    }
   },
   {
-   "name": "object / Camera 2",
+   "name": "object / Lens",
    "color": "#06080c",
    "material": "plastic",
    "tags": [
@@ -80,7 +80,7 @@
    }
   },
   {
-   "name": "object / Camera 3",
+   "name": "object / LED",
    "color": "#ffb389",
    "material": "plastic",
    "tags": [
@@ -96,56 +96,49 @@
     "friction": 0.6,
     "damping": 0
    }
+  },
+  {
+   "name": "object / Hood",
+   "color": "#d8d8d4",
+   "material": "plastic"
   }
  ],
  "kg": 3,
  "shape": {
   "min": [
-   -0.05999999865889549,
+   -0.07999999821186066,
    0,
-   -0.16749998927116394
+   -0.1899999976158142
   ],
   "max": [
-   0.05999999865889549,
-   0.12800002098083496,
-   0.16749998927116394
+   0.07999999821186066,
+   0.13500000536441803,
+   0.1899999976158142
   ],
   "size": [
-   0.11999999731779099,
-   0.12800001621246082,
-   0.3349999934434891
+   0.1599999964237213,
+   0.1350000005960439,
+   0.3800000101327896
   ],
   "cell": 0.01,
   "origin": [
-   -0.06,
-   -0.0009999895095825218,
-   -0.17
+   -0.08,
+   -0.0024999973177909918,
+   -0.19
   ],
   "n": [
-   12,
-   13,
-   34
+   16,
+   14,
+   38
   ],
-  "cells": "kAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAkAEBDACQAQEMAJABAQwAgAEBAwMNAQgABAOAAQEDAw0BCAAEA4EBAQIDDQEJAAIDAQCQAQEMABsBBgIFAQgCBAEIAgQBCAIEAQgCBAEIAgUBBgIIAQICHQEMAJABAScABgIFAAgCBAAIAgQACAIEAAgCBAAIAgUABgIIAAICKQA=",
-  "count": 4816,
+  "cells": "AgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBAIADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBAgACBAwBIgQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAENBAIDEwQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAJAQIDAQECAAIEDAEMBAUDDAQBAwQEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQACQECAwEBAgACBAwBDAQFAxEEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAENBAIDEwQCAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQIAAgQMASIEAgAMAQQADAEEAAQBBwIBAQQAAwEIAgEBBAACAQkCAQEEAAIBCQIBAQQAAgEJAgEBBAACAQkCAQEEAAMBCAIBAQQABQECAgUBBAAMAQIAAgQMASIEAgAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAEEAAwBBAAMAQQADAECAAIEDAEiBCYABAILAAYCCQAIAggACAIIAAgCCAAIAgkABgIMAAICFwAwBLABADAEsAEAMASwAQAwBA==",
+  "count": 6362,
   "hull": [
    [
+    -0.98521,
+    -0.17134,
     0,
-    0,
-    -1,
-    0.1675
-   ],
-   [
-    1,
-    0,
-    0,
-    0.06
-   ],
-   [
-    -1,
-    0,
-    0,
-    0.06
+    0.05911
    ],
    [
     0,
@@ -155,187 +148,117 @@
    ],
    [
     0,
-    0.99794,
-    -0.06415,
-    0.12052
-   ],
-   [
-    -0.17715,
-    0.98418,
+    1,
     0,
-    0.11889
+    0.135
    ],
    [
     0,
-    0.6,
-    0.8,
-    0.188
+    0,
+    -1,
+    0.19
    ],
    [
+    -1,
     0,
-    -0.6,
-    0.8,
-    0.122
+    0,
+    0.08
    ],
    [
-    -0.5145,
+    1,
     0,
-    0.85749,
-    0.16164
+    0,
+    0.08
    ],
    [
     0,
     0,
     1,
-    0.1675
+    0.19
    ],
    [
-    -0.07017,
-    0.96355,
-    0.25818,
-    0.14957
+    0.98521,
+    -0.17134,
+    0,
+    0.05911
    ],
    [
     0,
-    0.89965,
-    0.43662,
-    0.16555
+    -0.08663,
+    -0.99624,
+    0.17932
    ],
    [
-    0.25857,
-    0.96501,
-    -0.04357,
-    0.12896
+    -0.09013,
+    -0.41024,
+    0.90751,
+    0.13246
    ],
    [
-    0.5145,
     0,
-    0.85749,
-    0.16164
+    -0.6,
+    0.8,
+    0.112
    ],
    [
-    -0.10233,
-    -0.3819,
-    0.91852,
-    0.14621
+    0.09013,
+    -0.41024,
+    0.90751,
+    0.13246
    ],
    [
-    -0.35159,
-    0.09421,
-    0.9314,
-    0.1735
-   ],
-   [
-    0.70709,
-    0.70709,
-    -0.00697,
-    0.12137
-   ],
-   [
-    0.70627,
-    0.70627,
-    0.0487,
-    0.12749
-   ],
-   [
-    0.7961,
-    0.60516,
     0,
-    0.11433
-   ],
-   [
-    0.14853,
-    0.9216,
-    0.35859,
-    0.16497
-   ],
-   [
-    0.46666,
-    0.86306,
-    0.1933,
-    0.15241
-   ],
-   [
-    0.25734,
-    0.96042,
-    0.10659,
-    0.14522
-   ],
-   [
-    0.10659,
-    0.96042,
-    0.25734,
-    0.15615
-   ],
-   [
-    0.35159,
-    0.09421,
-    0.9314,
-    0.1735
-   ],
-   [
-    0.10233,
-    -0.3819,
-    0.91852,
-    0.14621
-   ],
-   [
-    -0.21289,
-    -0.21289,
-    0.9536,
-    0.1582
-   ],
-   [
-    -0.35159,
-    -0.09421,
-    0.9314,
-    0.16313
-   ],
-   [
-    -0.21289,
-    0.21289,
-    0.9536,
-    0.18162
-   ],
-   [
-    -0.10233,
-    0.3819,
-    0.91852,
-    0.18822
-   ],
-   [
-    0.21289,
-    0.21289,
-    0.9536,
-    0.18162
-   ],
-   [
-    0.10233,
-    0.3819,
-    0.91852,
-    0.18822
-   ],
-   [
-    0.21289,
-    -0.21289,
-    0.9536,
-    0.1582
-   ],
-   [
-    0.35159,
-    -0.09421,
-    0.9314,
-    0.16313
+    -0.34571,
+    0.93834,
+    0.13853
    ]
   ],
-  "tris": 140
+  "tris": 152
  },
- "thumb": null,
  "category": "From the code: props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 8,
+ "savedAt": "2026-12-17T10:46:34.942Z",
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 0.2,
+  "length": 0.2,
+  "width": 0.4,
+  "body": [
+   0,
+   0.055,
+   0.1125
+  ],
+  "pivots": [
+   {
+    "name": "head",
+    "label": "Head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0,
+     0.055,
+     0.1125
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -3.141592653589793,
+    "max": 3.141592653589793,
+    "parts": [
+     "Camera"
+    ]
+   }
+  ]
+ },
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -379,7 +302,45 @@
      "damping": 0
     }
    }
-  ]
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 0.2,
+   "length": 0.2,
+   "width": 0.4,
+   "body": [
+    0,
+    0.055,
+    0.1125
+   ],
+   "pivots": [
+    {
+     "name": "head",
+     "label": "Head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0,
+      0.055,
+      0.1125
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -3.141592653589793,
+     "max": 3.141592653589793,
+     "parts": [
+      "Camera"
+     ]
+    }
+   ]
+  }
  },
  "physics": {
   "environment": "land",
@@ -416,8 +377,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 56,
-    "vertices": 34,
+    "triangles": 60,
+    "vertices": 38,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -429,8 +390,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 16,
-    "vertices": 14,
+    "triangles": 18,
+    "vertices": 17,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -449,7 +410,8 @@
    "regions": [
     0,
     1,
-    2
+    2,
+    3
    ],
    "material": "plastic",
    "phys": {
@@ -465,5 +427,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.011Z"
+ "notes": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js)."
 }

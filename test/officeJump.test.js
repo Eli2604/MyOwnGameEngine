@@ -13,9 +13,12 @@ import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE } from '../src/office/officeScene.
 import { FilmHold } from '../src/intro/filmHold.js';
 import { IntroPlayer } from '../src/intro/introPlayer.js';
 import { standInScale } from '../src/render/asyncCompile.js';
-import { buildHeliMesh, poseHeli, rotorLook, fuselageGeometry, paintTexture, sectionAt } from '../src/render/heliMesh.js';
+import { buildHeliMesh, poseHeli, rotorLook, HELI_OBJECT } from '../src/render/heliMesh.js';
+import { loadObjectFiles } from '../src/render/objectFiles.js';
+import { fileModel } from '../src/render/fileModels.js';
+import { pngSize } from '../src/objects/materialLayers.js';
 import { DOOR, HELI } from '../src/ai/helicopter.js';
-import { shapeGeometry } from '../src/render/carShape.js';
+import { shapedGeometry, SHAPED_OBJECTS } from '../src/render/carShape.js';
 import { carShapeOf } from '../src/sim/carShape.js';
 import { simSource } from '../src/sim/rng.js';
 
@@ -190,42 +193,40 @@ test('the stand-ins (programs still compiling) no brighter than what is lit roun
   assert.ok(standInScale(plain, { hemi: 1.2, sun: 2.4, env: 1 }) > 0.5, 'bright by day');
 });
 
-test('the helicopter is a model of its parts: a lofted fuselage open at its doors, glazed cockpit, panel lines, engines, rotors that blur at speed', () => {
+test('the helicopter is its file’s pieces: a lofted fuselage open at its doors, glazed cockpit, its panel texture and bump, engines, rotors that blur at speed', async () => {
+  await loadObjectFiles([HELI_OBJECT]);
   const m = buildHeliMesh({ color: '#3b4136' });
   const P = m.parts;
-  for (const k of ['fuselage', 'liner', 'glass', 'doors', 'engines', 'rotor', 'blades', 'disc', 'tail', 'fin', 'tailRotor', 'tailBlades', 'tailDisc', 'skids']) assert.ok(P[k], `its ${k}`);
+  for (const k of ['fuselage', 'glass', 'doors', 'engines', 'rotor', 'blades', 'disc', 'tail', 'tailRotor', 'tailBlades', 'tailDisc', 'skids']) assert.ok(P[k], `its ${k}`);
   assert.equal(P.blades.length, HELI.blades);
-  assert.equal(P.tailBlades.length, 4);
-  assert.equal(P.engines.length, 2);
-  assert.ok(P.skids.length >= 6, 'two skids on four cross tubes');
   assert.ok(P.doors.L && P.doors.R);
-  // the fuselage: no face in the door openings (the men seen inside), the glass where the cockpit is
-  const F = fuselageGeometry(1);
-  const pos = F.paint.attributes.position.array, ix = F.paint.index.array;
+  // the skin (its painted region, textured): no face in the door openings (the men seen inside)
+  m.group.updateMatrixWorld(true);
+  const skin = m.model.meshesOf('Fuselage').filter((x) => x.visible && x.material.map);
+  assert.ok(skin.length, 'the skin painted with its panels (its map)');
   let inDoor = 0;
-  for (let k = 0; k < ix.length; k += 3) {
-    const c = [0, 1, 2].map((a) => (pos[ix[k] * 3 + a] + pos[ix[k + 1] * 3 + a] + pos[ix[k + 2] * 3 + a]) / 3);
-    if (c[0] > DOOR.opening[0] + 0.05 && c[0] < DOOR.opening[1] - 0.05 && c[1] > HELI.floor + 0.1 && c[1] < 2.2 && Math.abs(c[2]) > 0.6) inDoor++;
+  for (const x of skin) {
+    const pos = x.geometry.attributes.position.array, ix = x.geometry.index.array;
+    for (let k = 0; k < ix.length; k += 3) {
+      const c = [0, 1, 2].map((a) => (pos[ix[k] * 3 + a] + pos[ix[k + 1] * 3 + a] + pos[ix[k + 2] * 3 + a]) / 3);
+      if (c[0] > DOOR.opening[0] + 0.05 && c[0] < DOOR.opening[1] - 0.05 && c[1] > HELI.floor + 0.1 && c[1] < 2.2 && Math.abs(c[2]) > 0.6) inDoor++;
+    }
   }
   assert.equal(inDoor, 0, 'the doors open');
-  assert.ok(F.glass.index.count / 3 > 100, 'the cockpit glazed');
-  const gp = F.glass.attributes.position.array;
-  for (const k of F.glass.index.array) assert.ok(gp[k * 3] > 2.2, 'the glass forward of the cabin');
-  // a shaped skin: the cabin's sides flat and upright, the nose narrow and low
-  assert.ok(sectionAt(0.5).w > 1.1 && sectionAt(4.7).w < 0.5);
-  // the length nose to tail (the boom and the fin with it): a utility helicopter's ~15 m; the rotor's 16 m across
-  const box = new THREE.Box3();
-  m.parts.fuselage.geometry.computeBoundingBox();
-  box.copy(m.parts.fuselage.geometry.boundingBox);
-  const tail = new THREE.Box3().setFromObject(m.tail);
+  const glass = m.model.meshesOf('Glass').filter((x) => x.visible);
+  assert.ok(glass.reduce((s, x) => s + x.geometry.index.count / 3, 0) > 100, 'the cockpit glazed');
+  for (const x of glass) {
+    x.geometry.computeBoundingBox();
+    assert.ok(x.geometry.boundingBox.min.x > 2.2, 'the glass forward of the cabin');
+  }
+  // the length nose to tail (the boom and the fin with it): a utility helicopter's ~15 m
+  const box = new THREE.Box3().setFromObject(P.fuselage), tail = new THREE.Box3().setFromObject(m.tail);
   assert.ok(box.max.x - tail.min.x > 14 && box.max.x - tail.min.x < 16.5, `its length ${(box.max.x - tail.min.x).toFixed(1)} m`);
-  // the paint: a texture of its panels (its joints darker lines over most of it), and grime under
-  const T = paintTexture(256, 128);
-  const d = T.image.data;
-  let dark = 0;
-  for (let k = 0; k < d.length; k += 4) if (d[k] < 150) dark++;
-  assert.ok(dark > 300 && dark < (d.length / 4) * 0.2, `panel lines (${dark} dark texels)`);
-  assert.ok(m.parts.fuselage.material.map, 'painted with it');
+  // the paint: its panels' texture kept in the file (a PNG the size it was made), its map and its bump
+  const F = await fileModel(HELI_OBJECT);
+  const im = F.levels[0].regions.find((r) => r.image)?.image;
+  assert.deepEqual(pngSize(im?.data), { w: 1024, h: 512 });
+  assert.ok(skin[0].material.bumpMap === skin[0].material.map && skin[0].material.bumpScale > 0, 'bumped by it');
   // the rotor: blades while it turns slowly, a blur disc at speed
   assert.deepEqual(rotorLook(0.1), { blades: true, disc: 0 });
   assert.equal(rotorLook(1).blades, false);
@@ -234,16 +235,22 @@ test('the helicopter is a model of its parts: a lofted fuselage open at its door
   poseHeli(m, h);
   assert.ok(m.disc.visible && !m.blades[0].visible && m.tailDisc.visible);
   assert.ok(m.doors.L.position.x < m.doors.R.position.x - 1.5, 'the left door slid aft');
+  assert.ok(Math.abs(m.rotor.rotation.y - 1) < 1e-9 && Math.abs(m.tailRotor.rotation.z - 2) < 1e-9, 'its rotors turned by the rig file’s joints');
   h.omega = 0.2;
   poseHeli(m, h);
   assert.ok(!m.disc.visible && m.blades[0].visible);
+  // the boom shot through: gone, its stub and torn end shown
+  h.gone.add('tailBoom');
+  poseHeli(m, h);
+  assert.ok(!m.tail.visible && m.stub.visible && m.ragged.visible);
   m.dispose();
 });
 
-test('the van’s cab is open behind its glass: no paint across it between its sill and its roof, the dash, the wheel and the seats in it', () => {
+test('the van’s cab is open behind its glass: no paint across it between its sill and its roof, the dash, the wheel and the seats in it', async () => {
+  await loadObjectFiles(SHAPED_OBJECTS);
   const S = carShapeOf({ spec: { L: 5.4, W: 2.0, H: 2.3 } });
   assert.equal(S.family, 'van');
-  const G = shapeGeometry(S, 1);
+  const G = shapedGeometry(S, 1);
   const p = G.paint.attributes.position.array;
   const sill = S.belt + 0.1;
   let across = 0;

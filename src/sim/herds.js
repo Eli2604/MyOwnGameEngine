@@ -3,6 +3,8 @@ import { emitSound } from '../ai/perception.js';
 import { envNow, defendAgainst, playerNow, senseNow, loudNoise, scare, move, turnTo, flee, inside, leapStep } from './animals.js';
 import { simRandom } from './rng.js';
 import { homeOf, wildThreat } from './animalLife.js';
+import { compileRigForces } from './rigForces.js';
+import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
 
 /**
  * The hoofed animals and the fox (PLAN3 Z; models/animal.js kind 'ungulate' and 'fox'; drawn by
@@ -381,6 +383,18 @@ function nextAct(sim, a, S, H, now) {
 
 /* ─────────────────────────────── a boar's charge ─────────────────────────────── */
 
+/**
+ * Its gore from the beasts' rig file (FEAT-201: public/examples/rigs/beasts.rig.json, its tusks' contact and its gore
+ * clip; sim/rigForces.js): how far ahead its tusks reach (the contact's at, at its size), the margin more the man may
+ * be, the harm, the man's stun, the zone of a hit on you. The file's own, else the built-in (one without them).
+ */
+export const GORE = (() => {
+  const r = rigOf('beasts');
+  const R = compileRigForces(r.contacts?.tusks ? r : builtinRigFile('beasts').rigs.beasts);
+  const T = R.clips.gore.tracks[0];
+  return { contact: R.contacts[T.ci], track: T, reach: R.contacts[T.ci].at[2], margin: T.margin ?? 0.4, harm: T.harm, stun: T.stun ?? 1.2, zone: T.zone ?? 'legs' };
+})();
+
 function startCharge(sim, a, S, man, why) {
   const w = sim.world;
   const now = w.time ?? 0;
@@ -406,13 +420,14 @@ function chargeStep(sim, a, S, dt) {
   if (m.dead || now - C.t0 > 5) return end();
   const d = hd(a.p, m.p);
   defendAgainst(sim, a, m);
-  if (d < 0.9 * (a.size ?? 1) + 0.4) {
-    // its tusks: you hit; a man hurt and knocked off his feet a moment
-    if (m.isPlayer) (w.playerHits ??= []).push({ zone: 'legs', time: now, from: a.p.slice(), weapon: 'gore' });
+  if (d < GORE.reach * (a.size ?? 1) + GORE.margin) {
+    // its tusks (the rig file's gore): you hit; a man hurt and knocked off his feet a moment
+    const harm = GORE.harm ?? S.gore ?? 20;
+    if (m.isPlayer) (w.playerHits ??= []).push({ zone: GORE.zone, time: now, from: a.p.slice(), weapon: 'gore' });
     else {
-      if (sim.ai?.damage) sim.ai.damage(m, S.gore ?? 20);
-      else m.health = (m.health ?? 100) - (S.gore ?? 20);
-      m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, now + 1.2);
+      if (sim.ai?.damage) sim.ai.damage(m, harm);
+      else m.health = (m.health ?? 100) - harm;
+      m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, now + GORE.stun);
     }
     (w.events ??= []).push({ type: 'animalGore', pos: a.p.slice(), time: now, name: a.species });
     a.anim = 'gore';

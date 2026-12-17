@@ -5,7 +5,10 @@
  * is read here without three.js' loader, so node (the tests, the scripts) reads it as the browser does.
  *
  *   fileModel(id)                    → Promise of the object: { id, entry, levels: [mesh, …], thresholds }
- *                                      (a mesh: { pos, nrm, col, regions: [{ name, color, material, index }] });
+ *                                      (a mesh: { pos, nrm, col, uv, regions: [{ name, color, material, index, look,
+ *                                      image }] }; look: the render/materials.js kind and options it was made in, or
+ *                                      null; uv as the file keeps it (glTF's: v down the image); image the region's
+ *                                      own map, { data, mime, name } (its PNG's bytes), or null);
  *                                      fetched once, shared by every drawing of it (a page's own 📦 copy when
  *                                      it was edited there after the project's was saved)
  *   pieceGeometry(model, pieces, o)  → one BufferGeometry of its pieces (by name, from the entry's pieces;
@@ -39,12 +42,34 @@ async function readBytes(id, name) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+/**
+ * A file of an object's folder, its bytes: the page's 📦 copy when the user edited the object there after the
+ * project's was saved (as fileModel), else the project's. (A creature's figure.glb: objects/figureFile.js.)
+ */
+export async function fileBytes(id, name) {
+  if (!isNode)
+    try {
+      const { modelStore } = await import('../editor/modelStore.js');
+      const S = modelStore(), mine = await S.get(id);
+      if (mine?.files?.some((f) => f.name === name)) {
+        const prj = await readBytes(id, 'entry.json').then((b) => JSON.parse(new TextDecoder().decode(b))).catch(() => null);
+        if (!prj || (mine.rev ?? 0) > (prj.rev ?? 0) || (mine.savedAt ?? '') > (prj.savedAt ?? '')) {
+          const f = (await S.files(id)).find((q) => q.name === name);
+          if (f?.data) return f.data;
+        }
+      }
+    } catch {
+      // (no library in this page: the project's)
+    }
+  return readBytes(id, name);
+}
+
 const ARRAY = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array };
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
 /**
- * A .glb written by objects/glb.js read as plain arrays: { pos, nrm, col (or null), regions: [{ name, color (hex),
- * material (its sim material), index }] }. null: not such a file.
+ * A .glb written by objects/glb.js read as plain arrays: { pos, nrm, col (or null), uv (or null), regions: [{ name,
+ * color (hex), material (its sim material), look, image (its own map's bytes, or null), index }] }. null: not such a file.
  */
 export function readGlbMesh(bytes) {
   const G = readGlb(bytes);
@@ -64,14 +89,27 @@ export function readGlbMesh(bytes) {
   if (!prims.length) return null;
   const A = prims[0].attributes;
   const pos = acc(A.POSITION), nrm = A.NORMAL != null ? acc(A.NORMAL) : null, col = A.COLOR_0 != null ? acc(A.COLOR_0) : null;
+  const uv = A.TEXCOORD_0 != null ? acc(A.TEXCOORD_0) : null;
+  // (a region's own map: its image's bytes, one record per image, shared by the regions that use it)
+  const images = new Map();
+  const imageOf = (ti) => {
+    const im = J.images?.[J.textures?.[ti]?.source];
+    if (im?.bufferView == null) return null;
+    if (!images.has(im)) {
+      const v = J.bufferViews[im.bufferView], off = bin.byteOffset + (v.byteOffset ?? 0);
+      images.set(im, { data: new Uint8Array(bin.buffer.slice(off, off + v.byteLength)), mime: im.mimeType ?? 'image/png', name: im.name ?? 'texture' });
+    }
+    return images.get(im);
+  };
   const regions = prims.map((p) => {
     const M = J.materials?.[p.material] ?? {};
     const f = M.pbrMetallicRoughness?.baseColorFactor;
     const color = M.extras?.color ?? (f ? `#${new THREE.Color().setRGB(f[0], f[1], f[2], THREE.LinearSRGBColorSpace).getHexString()}` : '#999999');
     const ix = acc(p.indices);
-    return { name: M.name ?? `region ${p.material}`, color, material: M.extras?.simMaterial ?? null, index: ix instanceof Uint32Array ? ix : Uint32Array.from(ix ?? []) };
+    const ti = M.extras?.regionMap ? M.pbrMetallicRoughness?.baseColorTexture?.index : null;
+    return { name: M.name ?? `region ${p.material}`, color, material: M.extras?.simMaterial ?? null, look: M.extras?.look ?? null, image: uv && ti != null ? imageOf(ti) : null, index: ix instanceof Uint32Array ? ix : Uint32Array.from(ix ?? []) };
   });
-  return { pos, nrm, col, regions };
+  return { pos, nrm, col, uv, regions };
 }
 
 const MODELS = new Map();
@@ -84,7 +122,7 @@ export function fileModel(id0) {
       let entry = JSON.parse(new TextDecoder().decode(await readBytes(id, 'entry.json')));
       let read = (n) => readBytes(id, n);
       // (edited in this page's 📦 Objects after the project's was saved: that one, as the user left it; as
-      // objects/seaFiles.js objectFiles does)
+      // the kraken's look reads it so too: render/kraken.js)
       if (!isNode)
         try {
           const { modelStore } = await import('../editor/modelStore.js');

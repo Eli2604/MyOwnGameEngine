@@ -39,8 +39,13 @@ test('the library in folders: each object at its path, its entry’s id that pat
     assert.equal(E.id, id);
   }
   assert.deepEqual(new Set(I.items.map((x) => x.id)), new Set(F), 'the index lists the folders');
-  // (every old id of the layout names an object that is there; no two the same)
-  for (const [old, id] of Object.entries(L.objects)) assert.ok(F.includes(id), `${old} → ${id}`);
+  // (every old id of the layout names an object that is there, or one placed ahead of its branch's merge: no folder
+  // of it under either name yet, its place in a folder the layout names; no two the same)
+  for (const [old, id] of Object.entries(L.objects)) {
+    if (F.includes(id)) continue;
+    assert.ok(!existsSync(new URL(`${old}/`, OBJ)) && !existsSync(new URL(`${id}/`, OBJ)), `${old} → ${id}`);
+    assert.ok(L.folders[id.split('/').slice(0, -1).join('/')], `${old} → ${id}: a folder the layout names`);
+  }
   assert.equal(new Set(Object.values(L.objects)).size, Object.keys(L.objects).length);
   assert.ok(!existsSync(new URL('public/examples/objects/', ROOT)), 'the copies of the library in public/examples/objects/ are gone');
 });

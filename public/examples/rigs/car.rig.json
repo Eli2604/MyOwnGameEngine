@@ -1,0 +1,158 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The plain car's rig (rig/vehicleMeshes.js buildCarMesh draws the 📦 object vehicles/road/plain-car, FEAT-200): one file for every plain car, jeep and truck, sized by its parameters (models/car.js length, width, height). sizes: the size the file was made at; its pieces stretched to the car's length and width (cabin: its glasshouse and roof also to its height, above the belt line), the pivots' places along it (edge: kept at the side), the wheels and the gun their own size; dent: the pieces a crash folds (their triangles divided first). joints: the doors' hinges and the wheels (steer, then spin in it), as the simulation turns them (render/cars.js). paint: its own per car, from bodyColor (the doors a shade darker); glass: its own per car (the rain on it, its cracks); upholstery: the seats in the car's upholstery. show: the pieces drawn only when its parameters say so (the roof gun, the fuel tank, the electric pack). debris: what a crash tears off drawn from its pieces (a part's id: its pieces), at the car's size.",
+  "rigs": {
+    "carPlain": {
+      "id": "carPlain",
+      "label": "Car (plain): doors and wheels",
+      "object": "vehicles/road/plain-car",
+      "driver": "rig/vehicleMeshes.js",
+      "joints": {
+        "doorL": {
+          "label": "Door (left)",
+          "parent": "body",
+          "axis": "y",
+          "side": -1,
+          "pieces": ["Door L"],
+          "edge": true
+        },
+        "doorR": {
+          "label": "Door (right)",
+          "parent": "body",
+          "axis": "y",
+          "side": 1,
+          "pieces": ["Door R"],
+          "edge": true
+        },
+        "steerFL": {
+          "label": "Steering (front left)",
+          "parent": "body",
+          "axis": "y",
+          "drive": "steer",
+          "wheel": "wheelFL",
+          "edge": true
+        },
+        "steerFR": {
+          "label": "Steering (front right)",
+          "parent": "body",
+          "axis": "y",
+          "drive": "steer",
+          "wheel": "wheelFR",
+          "edge": true
+        },
+        "steerRL": {
+          "label": "Rear left (no steering)",
+          "parent": "body",
+          "axis": "y",
+          "wheel": "wheelRL",
+          "edge": true
+        },
+        "steerRR": {
+          "label": "Rear right (no steering)",
+          "parent": "body",
+          "axis": "y",
+          "wheel": "wheelRR",
+          "edge": true
+        },
+        "wheelFL": {
+          "label": "Wheel (front left)",
+          "parent": "steerFL",
+          "axis": "z",
+          "drive": "spinF",
+          "pieces": ["Wheel FL"]
+        },
+        "wheelFR": {
+          "label": "Wheel (front right)",
+          "parent": "steerFR",
+          "axis": "z",
+          "drive": "spinF",
+          "pieces": ["Wheel FR"]
+        },
+        "wheelRL": {
+          "label": "Wheel (rear left)",
+          "parent": "steerRL",
+          "axis": "z",
+          "drive": "spinR",
+          "pieces": ["Wheel RL"]
+        },
+        "wheelRR": {
+          "label": "Wheel (rear right)",
+          "parent": "steerRR",
+          "axis": "z",
+          "drive": "spinR",
+          "pieces": ["Wheel RR"]
+        }
+      },
+      "sizes": {
+        "made": {
+          "length": 4.2,
+          "width": 1.8,
+          "height": 1.45
+        },
+        "belt": 0.95,
+        "cabin": ["Glass","Roof"],
+        "doors": ["Door L","Door R"],
+        "dent": ["Body","Roof","Glass","Door L","Door R","Bumper F","Bumper R"],
+        "own": ["Wheel FL","Wheel FR","Wheel RL","Wheel RR","Gun mount","Gun MG","Gun HMG"],
+        "gun": {
+          "pieces": ["Gun mount","Gun MG","Gun HMG"],
+          "ofLength": -0.2
+        }
+      },
+      "paint": {
+        "kind": "carPaint",
+        "draw": {
+          "color": "#2f5fa8",
+          "rough": 0.38
+        },
+        "doors": 0.94
+      },
+      "glass": {
+        "pieces": ["Glass"],
+        "kind": "glass",
+        "draw": {
+          "color": "#223038",
+          "rough": 0.05,
+          "opacity": 0.45
+        }
+      },
+      "upholstery": {
+        "pieces": ["Seats"],
+        "kind": "fabric",
+        "draw": {
+          "color": "#5a5d66",
+          "rain": 0
+        }
+      },
+      "show": {
+        "Gun mount": {
+          "param": "mountedGun",
+          "not": "none"
+        },
+        "Gun MG": {
+          "param": "mountedGun",
+          "is": "mg"
+        },
+        "Gun HMG": {
+          "param": "mountedGun",
+          "is": "hmg"
+        },
+        "Fuel tank": {
+          "fuel": true
+        },
+        "Battery": {
+          "powertrain": "electric"
+        }
+      },
+      "debris": {
+        "bumperF": ["Bumper F"],
+        "bumperR": ["Bumper R"],
+        "headlightL": ["Headlight L"],
+        "headlightR": ["Headlight R"]
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

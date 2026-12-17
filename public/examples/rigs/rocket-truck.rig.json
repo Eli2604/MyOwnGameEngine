@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The rocket launcher truck's rig (rig/rocketTruckMesh.js): the launcher's turntable over the rear axles and the cradle that lifts the pod about its rear, on the 📦 object vehicles/military/rocket-truck; each a joint (pivot in its parent's frame, axis, drive: the launcher's state in the simulation, sim/launchers.js c.rl). The pod sits at podAt in the cradle.",
+  "note": "The rocket launcher truck's rig (rig/rocketTruckMesh.js draws the 📦 object vehicles/military/rocket-truck, FEAT-200): the launcher's turntable over the rear axles and the cradle that lifts the pod about its rear, each a joint (pivot in its parent's frame, as the object's pivots of those names have them; axis; drive: the launcher's state in the simulation, sim/launchers.js c.rl). tubes: the pod's tube pieces, in firing order, drawn in emptied's look once fired; paint: the body colour the file was made in (a truck of another colour tinted from it); anchors.flash: the muzzle flash, in the cradle's frame.",
   "rigs": {
     "rocketTruck": {
       "id": "rocketTruck",
@@ -24,7 +24,10 @@
           "drive": "rl.el"
         }
       },
-      "podAt": [1.5,0.42,0],
+      "tubes": ["Tube 1","Tube 2","Tube 3","Tube 4","Tube 5","Tube 6"],
+      "emptied": {"kind": "iron", "draw": {"color": "#3c3e38", "rough": 0.6, "dirt": 0.3, "wear": 0.25}},
+      "paint": {"kind": "paint", "color": "#5e6448"},
+      "anchors": {"flash": [3.3,0.42,0]},
       "animations": [],
       "events": []
     }

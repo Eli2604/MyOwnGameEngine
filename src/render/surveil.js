@@ -1,4 +1,20 @@
 import * as THREE from 'three';
+import { fileModel, cachedPieceGeometry } from './fileModels.js';
+
+/**
+ * The cameras are their files (FEAT-200, PLAN3 GZ): props/city/cctv (Body, Lens, LED and the Hood a hardened one
+ * wears) and props/city/cctv-dome (Dome, Base, LED), each region's shape put at the file's head pivot (the point it
+ * turns about: the camera's place). Drawn in the code's looks (the housing plastic or armour, the glass, the LED lit).
+ */
+export const CCTV_FILES = { box: 'props/city/cctv', dome: 'props/city/cctv-dome' };
+const _cctv = {};
+/** A camera's regions' shapes by name, at its head pivot (shared, never disposed). */
+function cctvShapes(kind) {
+  return (_cctv[kind] ??= fileModel(CCTV_FILES[kind]).then((M) => {
+    const at = M.entry.rig?.pivots?.find((p) => p.name === 'head')?.at ?? [0, 0, 0];
+    return Object.fromEntries(M.levels[0].regions.map((r) => [r.name, Object.assign(cachedPieceGeometry(M, null, { only: [r.name], at }), { userData: { shared: true } })]));
+  }));
+}
 import { SURVEIL_QUALITY } from './quality.js';
 import { screenState } from '../sim/surveil.js';
 import { mat } from './materials.js';
@@ -184,7 +200,7 @@ export class SurveilRenderer {
   clear() {
     for (const o of [...this.group.children]) {
       this.group.remove(o);
-      o.traverse((q) => q.geometry?.dispose());
+      o.traverse((q) => !q.geometry?.userData.shared && q.geometry?.dispose());
     }
     for (const m of this.mirrors) {
       if (m.surface) this.view?.reflections?.remove(m.surface);
@@ -328,26 +344,15 @@ export class SurveilRenderer {
       g.position.set(c.p[0], c.p[1], c.p[2]);
       const head = new THREE.Group();
       g.add(head);
-      if (c.kind === 'dome') {
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), this.mat.dome);
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 16), c.hardening === 'armoured' ? this.mat.armour : this.mat.housing);
-        base.position.y = 0.02;
-        head.add(dome, base);
-      } else {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.32), c.hardening === 'armoured' ? this.mat.armour : this.mat.housing);
-        body.position.z = -0.12;
-        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 12).rotateX(Math.PI / 2), this.mat.lens);
-        lens.position.z = 0.045;
-        head.add(body, lens);
-        if (c.hardening !== 'plain') {
-          const hood = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.38), c.hardening === 'armoured' ? this.mat.armour : this.mat.housing);
-          hood.position.set(0, 0.07, -0.1);
-          head.add(hood);
-        }
-      }
-      const led = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), this.mat.ledOn);
-      led.position.set(0.04, c.kind === 'dome' ? 0.01 : 0.06, c.kind === 'dome' ? 0.1 : -0.0);
+      // (its file's regions in the code's looks; the hood only on a hardened box camera)
+      const shell = c.hardening === 'armoured' ? this.mat.armour : this.mat.housing;
+      const looks = c.kind === 'dome' ? { Dome: this.mat.dome, Base: shell } : { Body: shell, Lens: this.mat.lens, ...(c.hardening !== 'plain' ? { Hood: shell } : {}) };
+      const led = new THREE.Mesh(new THREE.BufferGeometry(), this.mat.ledOn);
       head.add(led);
+      cctvShapes(c.kind === 'dome' ? 'dome' : 'box').then((S) => {
+        if (S.LED) led.geometry = S.LED;
+        for (const [name, m] of Object.entries(looks)) if (S[name]) head.add(new THREE.Mesh(S[name], m));
+      });
       this.group.add(g);
       this.items.push({ c, g, head, led });
     }

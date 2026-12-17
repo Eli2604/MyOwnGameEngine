@@ -7,13 +7,17 @@ import { cullDynamic } from './culling.js';
 /**
  * The kraken drawn (sim/kraken.js: w.krakens).
  *
- *  - Its body: one lofted surface in its own frame (x its side, y its back, z from the head to the
+ *  - Its body and its eyes are its file's (FEAT-200: no model built here): its 📦 library object
+ *    (creatures/fantasy/kraken, object.glb and its levels) as its rig file (public/examples/rigs/kraken.rig.json)
+ *    says, its frame and its parts, in its own frame (x its side, y its back, z from the head to the
  *    mantle's end; a unit long, scaled by its size): the ring of the arms' roots, the head with the
  *    two brow ridges the eyes sit under, the neck, the sack of the mantle swelling and tapering to
- *    a blunt end, folds along it; it breathes (the mantle swelling and falling, in the shader).
- *  - Its eyes: two spheres in their sockets, a gold iris with the octopus's level bar of a pupil,
- *    wet (a clear coat), a faint shine of their own in the dark.
- *  - Its arms: one mesh for the eight, built again every frame from the simulation's points: a
+ *    a blunt end, folds along it; it breathes (the mantle swelling and falling, in the shader). It
+ *    is edited as that object (📦 Objects); krakenModel loads it once for every kraken.
+ *  - Its eyes: the file's two spheres in their sockets, a gold iris with the octopus's level bar of
+ *    a pupil, wet (a clear coat), a faint shine of their own in the dark.
+ *  - Its arms: simulated chains (sim/kraken.js, their sizes the rig file's body), so their shape is
+ *    the simulation's: one mesh for the eight, built again every frame from its points: a
  *    Catmull-Rom curve through them, rings round it (an oval, flatter on the sucker side), the
  *    sucker side turned to what the arm holds (the surface's way out where a point grips: a.cn)
  *    and carried along the arm between (parallel transport from the root, where it faces the
@@ -35,15 +39,15 @@ import { cullDynamic } from './culling.js';
  *    running off what is out of it in strings and drops (krakenStreams: one instanced draw).
  *  - Its arms' rings squeezed flat on the inside of a curl tighter than the arm is thick (round a
  *    mast) rather than folding through themselves; the skin's texture finer towards the thin tips.
- *  - Level of detail by the eye's distance: near (< 160 m: 128 rings of 16 on an arm, the body 72
- *    by 48, the cups), mid (< 500 m: 72 by 12, 40 by 28), far (20 by 6, 18 by 12). stats: { lod,
- *    calls, triangles, ms }.
+ *  - Level of detail by the eye's distance: near (< 160 m: 128 rings of 16 on an arm, the file's
+ *    body and eyes, the cups), mid (< 500 m: 72 by 12, its lod1), far (20 by 6, its lod2; the eyes
+ *    of the last level that has them). stats: { lod, calls, triangles, ms }.
  */
 const TAU = Math.PI * 2;
 const LODS = [
-  { name: 'near', within: 160, armR: 128, armV: 16, bodyS: 72, bodyV: 48, cups: true },
-  { name: 'mid', within: 500, armR: 72, armV: 12, bodyS: 40, bodyV: 28, cups: false },
-  { name: 'far', within: Infinity, armR: 20, armV: 6, bodyS: 18, bodyV: 12, cups: false },
+  { name: 'near', within: 160, armR: 128, armV: 16, cups: true },
+  { name: 'mid', within: 500, armR: 72, armV: 12, cups: false },
+  { name: 'far', within: Infinity, armR: 20, armV: 6, cups: false },
 ];
 const CUPS = 48; // a row
 const CUP_ANG = 0.44; // rad off the underside's middle
@@ -52,105 +56,148 @@ const sm = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const PROFILE = [[-0.16, 0.1], [-0.08, 0.135], [0, 0.158], [0.1, 0.14], [0.2, 0.16], [0.35, 0.212], [0.5, 0.236], [0.65, 0.216], [0.78, 0.165], [0.86, 0.11], [0.905, 0.06], [0.92, 0.004]];
-function profile(z) {
-  for (let i = 1; i < PROFILE.length; i++)
-    if (z <= PROFILE[i][0]) {
-      const [z0, r0] = PROFILE[i - 1], [z1, r1] = PROFILE[i];
-      const t = sm(0, 1, (z - z0) / (z1 - z0));
-      return r0 + (r1 - r0) * t;
-    }
-  return 0.004;
+/**
+ * Its look from its file (FEAT-200): its 📦 library object (rig file kraken: `object`, creatures/fantasy/kraken; object.glb
+ * and its levels lod1.glb, lod2.glb) and its rig file's frame (where its body's own frame lies in the object) and
+ * parts (the regions that are its body and its eyes). Loaded once, shared by every kraken: per level its body and
+ * its eyes in its body's frame (a unit its mantle's length), with what the skin's shader reads of a place on it:
+ * aS (along it, 0 the arms' roots .. 1 the mantle's end), aUp (round it: 1 its back, −1 its belly), aSkin (the
+ * place), and each eye's own frame (aEye: x along the body, y up, z out of it).
+ */
+let MODEL = null, MODEL_P = null, FAILED = false;
+/** The kraken's look, loaded (a promise; once). */
+export function krakenModel() {
+  return (MODEL_P ??= loadModel().then(
+    (m) => (MODEL = m),
+    (e) => {
+      console.warn('kraken: its file', e);
+      MODEL_P = null;
+      FAILED = true;
+      return null;
+    },
+  ));
 }
-export const EYE = { z: 0.035, a: 0.8, r: 0.05 };
-
-/** The body's surface at (z along it, a round it from its back): [x, y, z]. */
-export function bodyPoint(z, a) {
-  let r = profile(z);
-  const c = Math.cos(a), s = Math.sin(a);
-  // the brow ridges over the eyes; the folds of the mantle; the underside flatter
-  for (const sg of [-1, 1]) {
-    const da = Math.atan2(Math.sin(a - sg * EYE.a), Math.cos(a - sg * EYE.a));
-    const d = Math.hypot((z - EYE.z) / 0.075, (da * 0.16) / 0.075);
-    r += 0.05 * Math.exp(-d * d);
-  }
-  const m = sm(0.16, 0.34, z) * (1 - sm(0.8, 0.92, z));
-  r += m * (0.0045 * Math.sin(a * 11 + z * 9) * Math.sin(z * 31 + a * 2) + 0.004 * Math.sin(a * 5 - z * 17));
-  return [r * s, r * c * (c < 0 ? 0.84 : 1), z];
+/** The kraken's look if it is loaded, else null (and its load started). */
+export function krakenModelNow() {
+  if (!MODEL) krakenModel();
+  return MODEL;
 }
 
-export function bodyGeometry(nS, nV) {
-  const pos = [], aS = [], aUp = [], aAng = [], skin = [], idx = [];
-  for (let i = 0; i <= nS; i++) {
-    const u = i / nS;
-    const z = -0.16 + 1.08 * (0.5 - 0.5 * Math.cos(Math.PI * (0.06 + 0.94 * u)));
-    for (let j = 0; j < nV; j++) {
-      const a = (j / nV) * TAU;
-      const p = bodyPoint(z, a);
-      pos.push(...p);
-      aS.push((z + 0.16) / 1.08);
-      aUp.push(Math.cos(a));
-      aAng.push(9);
-      skin.push(p[0], p[1], p[2]);
+async function loadModel() {
+  const { rigOf } = await import('../rig/rigFiles.js');
+  const { fileModel } = await import('./fileModels.js');
+  const R = rigOf('kraken');
+  const { levels } = await fileModel(R.object);
+  const inv = new THREE.Matrix4().fromArray(R.frame).invert();
+  const out = [];
+  let fit = null;
+  for (const L of levels) {
+    const b = regionsAsOne(L, R.parts.body), e = regionsAsOne(L, R.parts.eyes);
+    const body = b ? bodyFromFile(b, inv) : out.at(-1)?.body;
+    if (e && !fit) fit = eyeFit(e, inv);
+    const eyes = e && fit ? eyesFromFile(e, inv, fit) : out.at(-1)?.eyes;
+    if (body && eyes) out.push({ body, eyes });
+  }
+  if (!out.length) throw new Error(`${R.object}: no body or eyes (${R.parts.body.join(', ')}; ${R.parts.eyes.join(', ')})`);
+  return { levels: out, object: R.object };
+}
+
+/**
+ * The named regions of a level (render/fileModels.js readGlbMesh: its points shared, a region its triangles) as
+ * one: { pos, nor, idx }, each region's points its own (so the seams between them stay as the file has them).
+ * null: it has none of them.
+ */
+function regionsAsOne(L, names) {
+  const list = L.regions.filter((r) => names.includes(r.name) && r.index.length);
+  if (!list.length) return null;
+  const pos = [], nor = [], idx = [];
+  for (const r of list) {
+    const map = new Map();
+    for (const j of r.index) {
+      let k = map.get(j);
+      if (k === undefined) {
+        map.set(j, (k = pos.length / 3));
+        pos.push(L.pos[j * 3], L.pos[j * 3 + 1], L.pos[j * 3 + 2]);
+        if (L.nrm) nor.push(L.nrm[j * 3], L.nrm[j * 3 + 1], L.nrm[j * 3 + 2]);
+        else nor.push(0, 1, 0);
+      }
+      idx.push(k);
     }
   }
-  for (let i = 0; i < nS; i++)
-    for (let j = 0; j < nV; j++) {
-      const a = i * nV + j, b = i * nV + ((j + 1) % nV), c = a + nV, d = b + nV;
-      idx.push(a, c, b, b, c, d);
-    }
-  // (the root end closed: under the arms)
-  const c0 = pos.length / 3;
-  pos.push(0, 0, -0.17);
-  aS.push(0);
-  aUp.push(-1);
-  aAng.push(9);
-  skin.push(0, 0, -0.17);
-  for (let j = 0; j < nV; j++) idx.push(c0, j, (j + 1) % nV);
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor), idx: new Uint32Array(idx) };
+}
+
+/** Its places and normals from the object's frame into its body's. */
+function toBody(r, inv) {
+  const pos = new Float32Array(r.pos.length), nor = new Float32Array(r.nor.length);
+  const v = new THREE.Vector3(), N = new THREE.Matrix3().getNormalMatrix(inv);
+  for (let i = 0; i < pos.length; i += 3) {
+    v.set(r.pos[i], r.pos[i + 1], r.pos[i + 2]).applyMatrix4(inv);
+    (pos[i] = v.x), (pos[i + 1] = v.y), (pos[i + 2] = v.z);
+    v.set(r.nor[i], r.nor[i + 1], r.nor[i + 2]).applyMatrix3(N).normalize();
+    (nor[i] = v.x), (nor[i + 1] = v.y), (nor[i + 2] = v.z);
+  }
+  return { pos, nor };
+}
+
+/** Its body: its mantle's surface from the file, with aS, aUp, aAng, aSkin. */
+function bodyFromFile(r, inv) {
+  const { pos, nor } = toBody(r, inv);
+  const n = pos.length / 3;
+  const aS = new Float32Array(n), aUp = new Float32Array(n), aAng = new Float32Array(n).fill(9);
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    aS[i] = Math.min(1, Math.max(0, (z + 0.16) / 1.08));
+    // (round it from its back; its underside flatter: 0.84 of its back's)
+    aUp[i] = Math.hypot(x, y) < 1e-4 ? -1 : Math.cos(Math.atan2(x, y < 0 ? y / 0.84 : y));
+  }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aS', new THREE.Float32BufferAttribute(aS, 1));
-  g.setAttribute('aUp', new THREE.Float32BufferAttribute(aUp, 1));
-  g.setAttribute('aAng', new THREE.Float32BufferAttribute(aAng, 1));
-  g.setAttribute('aSkin', new THREE.Float32BufferAttribute(skin, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('aS', new THREE.BufferAttribute(aS, 1));
+  g.setAttribute('aUp', new THREE.BufferAttribute(aUp, 1));
+  g.setAttribute('aAng', new THREE.BufferAttribute(aAng, 1));
+  g.setAttribute('aSkin', new THREE.BufferAttribute(pos.slice(), 3));
+  g.setIndex(new THREE.BufferAttribute(r.idx, 1));
   return g;
 }
 
-/** The two eyes (one geometry): spheres in the sockets, aEye their own frame (x along the body, y up, z out). */
-export function eyeGeometry(seg = 20) {
-  const pos = [], nor = [], eye = [], idx = [];
+/** Each eye's centre, radius and side, found from its file's (its first level's) eyes. */
+function eyeFit(r, inv) {
+  const { pos } = toBody(r, inv);
+  const fit = [];
   for (const sg of [-1, 1]) {
-    const a = sg * EYE.a;
-    const p = bodyPoint(EYE.z, a);
-    const o = new THREE.Vector3(p[0], p[1], 0).normalize();
-    const c = new THREE.Vector3(p[0], p[1], p[2]).addScaledVector(o, -EYE.r * 0.62);
+    const c = new THREE.Vector3();
+    let n = 0;
+    for (let i = 0; i < pos.length; i += 3) if (Math.sign(pos[i]) === sg) c.add(new THREE.Vector3(pos[i], pos[i + 1], pos[i + 2])), n++;
+    if (!n) continue;
+    c.divideScalar(n);
+    let rr = 0;
+    for (let i = 0; i < pos.length; i += 3) if (Math.sign(pos[i]) === sg) rr += Math.hypot(pos[i] - c.x, pos[i + 1] - c.y, pos[i + 2] - c.z);
+    const o = new THREE.Vector3(c.x, c.y, 0).normalize();
     const ex = new THREE.Vector3(0, 0, 1), ey = new THREE.Vector3().crossVectors(o, ex).multiplyScalar(sg);
     if (ey.y < 0) ey.multiplyScalar(-1);
-    const base = pos.length / 3;
-    for (let i = 0; i <= seg; i++) {
-      const th = (i / seg) * Math.PI;
-      for (let j = 0; j <= seg; j++) {
-        const ph = (j / seg) * TAU;
-        const l = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
-        const n = new THREE.Vector3().addScaledVector(ex, l[0]).addScaledVector(ey, l[1]).addScaledVector(o, l[2]);
-        pos.push(c.x + n.x * EYE.r, c.y + n.y * EYE.r, c.z + n.z * EYE.r);
-        nor.push(n.x, n.y, n.z);
-        eye.push(...l);
-      }
-    }
-    for (let i = 0; i < seg; i++)
-      for (let j = 0; j < seg; j++) {
-        const a0 = base + i * (seg + 1) + j, b0 = a0 + 1, c1 = a0 + seg + 1, d1 = c1 + 1;
-        idx.push(a0, b0, c1, b0, d1, c1);
-      }
+    fit.push({ sg, c, r: rr / n, ex, ey, o });
+  }
+  return fit;
+}
+
+/** Its eyes: from the file, each vertex's place in its eye's own frame (aEye). */
+function eyesFromFile(r, inv, fit) {
+  const { pos, nor } = toBody(r, inv);
+  const n = pos.length / 3;
+  const eye = new Float32Array(n * 3);
+  const d = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const F = fit.find((f) => f.sg === Math.sign(pos[i * 3])) ?? fit[0];
+    d.set(pos[i * 3] - F.c.x, pos[i * 3 + 1] - F.c.y, pos[i * 3 + 2] - F.c.z).normalize();
+    (eye[i * 3] = d.dot(F.ex)), (eye[i * 3 + 1] = d.dot(F.ey)), (eye[i * 3 + 2] = d.dot(F.o));
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('aEye', new THREE.Float32BufferAttribute(eye, 3));
-  g.setIndex(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('aEye', new THREE.BufferAttribute(eye, 3));
+  g.setIndex(new THREE.BufferAttribute(r.idx, 1));
   return g;
 }
 
@@ -421,7 +468,8 @@ function cupMaterial() {
 
 /** One kraken's meshes. */
 class KrakenMesh {
-  constructor(K, parent) {
+  /** model: its look from its file (krakenModel). */
+  constructor(K, parent, model) {
     this.K = K;
     this.group = new THREE.Group();
     this.group.name = 'kraken';
@@ -431,9 +479,10 @@ class KrakenMesh {
     const A0 = K.arms[0];
     this.skinB = skinMaterial(this.U, false);
     this.skinA = skinMaterial(this.U, true);
-    this.lods = LODS.map((L) => ({ ...L, body: bodyGeometry(L.bodyS, L.bodyV), arms: armGeometry(L.armR, L.armV, A0.len, A0.rad[0], A0.rad) }));
+    // (its body and eyes the file's, at the file's level for each of its own: shared by every kraken, not disposed with one)
+    this.lods = LODS.map((L, i) => ({ ...L, ...model.levels[Math.min(i, model.levels.length - 1)], arms: armGeometry(L.armR, L.armV, A0.len, A0.rad[0], A0.rad) }));
     this.body = new THREE.Mesh(this.lods[0].body, this.skinB);
-    this.eyes = new THREE.Mesh(eyeGeometry(), eyeMaterial(this.U));
+    this.eyes = new THREE.Mesh(this.lods[0].eyes, eyeMaterial(this.U));
     this.arms = new THREE.Mesh(this.lods[0].arms, this.skinA);
     this.cups = new THREE.InstancedMesh(cupGeometry(), cupMaterial(), 8 * 2 * CUPS);
     this.cups.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -534,6 +583,7 @@ class KrakenMesh {
     if (li !== this.lod) {
       this.lod = li;
       this.body.geometry = L.body;
+      this.eyes.geometry = L.eyes;
       this.arms.geometry = L.arms;
       this.cups.visible = L.cups;
     }
@@ -642,11 +692,7 @@ class KrakenMesh {
 
   dispose() {
     this.group.parent?.remove(this.group);
-    for (const L of this.lods) {
-      L.body.dispose();
-      L.arms.dispose();
-    }
-    this.eyes.geometry.dispose();
+    for (const L of this.lods) L.arms.dispose();
     this.cups.geometry.dispose();
     for (const m of [this.skinA, this.skinB, this.eyes.material, this.cups.material]) m.dispose();
     this.cups.dispose();
@@ -943,7 +989,10 @@ export class KrakenRenderer {
     st.calls = st.triangles = st.ms = 0;
     for (const K of list) {
       let it = this.items.get(K);
-      if (!it) this.items.set(K, (it = new KrakenMesh(K, this.group)));
+      // (its look is its file's: drawn once that is loaded, krakenModel)
+      const model = krakenModelNow();
+      if (!model) continue;
+      if (!it) this.items.set(K, (it = new KrakenMesh(K, this.group, model)));
       // (far under and far off: not drawn)
       const deep = (world.sea?.level ?? K.level) - K.p[1] > 4 * K.size && !K.visible;
       it.group.visible = !deep;
@@ -954,6 +1003,15 @@ export class KrakenRenderer {
       st.triangles += it.stats.triangles;
       st.ms += it.stats.ms;
     }
+  }
+
+  /**
+   * Its file in (the scene's readiness waits on it, main.js figuresStatus): true when the world has no kraken, or its
+   * look is loaded (or its file could not be read: nothing to wait for then). Starts the load.
+   */
+  filesReady(world) {
+    if (!world?.krakens?.length) return true;
+    return !!krakenModelNow() || FAILED;
   }
 
   /** The white water round its arms and its mantle where they break the sea's surface: [[x, z, r, s]]. */

@@ -4,6 +4,23 @@ import { TEA } from '../sim/tea.js';
 import { particlesFor } from './particles.js';
 import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { fileModel, cachedPieceGeometry } from './fileModels.js';
+
+/**
+ * The cup from its file (public/library/objects/props/tea-cup, FEAT-200, PLAN3 GZ): its porcelain (the cup, its
+ * handle and saucer) and its tea's surface (the file's tea-coloured region, moved to the tea's level each frame).
+ * Read once, shared by every cup; till it is in, the cups are not drawn.
+ */
+const CUP_FILE = 'props/tea-cup';
+let CUP = null;
+function cupGeometry() {
+  return (CUP ??= fileModel(CUP_FILE).then((m) => {
+    const tea = m.levels[0].regions.find((r) => r.color === '#7a3d12')?.name ?? 'Cup 2';
+    const s = cachedPieceGeometry(m, null, { only: [tea] });
+    s.computeBoundingBox();
+    return { porcelain: cachedPieceGeometry(m, null, { except: [tea] }), surface: cachedPieceGeometry(m, null, { only: [tea], at: [0, s.boundingBox.max.y, 0] }) };
+  }));
+}
 
 /**
  * Cups of tea (sim/tea.js): the porcelain cup on its saucer, the tea in it (lower as it
@@ -65,32 +82,28 @@ export class TeaRenderer {
     const { r, H } = TEA;
     const g = new THREE.Group();
     const porcelain = mat('ceramic', { color: new THREE.Color(c.color ?? '#f1ece2'), rough: 0.2, rain: 0 });
-    // the cup: a lathe, its wall 4 mm thick, its foot a little narrower
-    const o = r + 0.004;
-    const prof = [
-      [0, 0.004], [o * 0.72, 0.004], [o * 0.74, 0], [o * 0.82, 0.002], [o * 0.9, 0.012], [o * 0.97, H * 0.45], [o, H], [r, H], [r * 0.96, H * 0.45], [r * 0.85, 0.012], [0, 0.01],
-    ].map(([x, y]) => new THREE.Vector2(x, y));
-    const cup = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), porcelain);
-    cup.position.y = 0.01;
-    // the handle
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0045, 6, 14, Math.PI * 1.2), porcelain);
-    handle.position.set(o + 0.006, 0.01 + H * 0.55, 0);
-    handle.rotation.z = -Math.PI * 0.6;
-    // the saucer
-    const sprof = [[0, 0], [0.05, 0], [0.068, 0.006], [0.076, 0.012], [0.074, 0.013], [0.064, 0.008], [0.048, 0.004], [0, 0.004]].map(([x, y]) => new THREE.Vector2(x, y));
-    const saucer = new THREE.Mesh(new THREE.LatheGeometry(sprof, 32), porcelain);
-    // the tea's surface
+    // the cup, its handle and saucer, and the tea's surface: the file's (cupGeometry)
+    const none = new THREE.BufferGeometry();
+    const cup = new THREE.Mesh(none, porcelain);
     const teaMat = matUnique('glass', { color: new THREE.Color(c.tea ?? '#7a3d12'), rough: 0.05, metal: 0, transparent: false, opacity: 1, rain: 0 });
-    const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 24).rotateX(-Math.PI / 2), teaMat);
+    const surf = new THREE.Mesh(none, teaMat);
+    g.visible = false;
+    cupGeometry()
+      .then((G) => {
+        cup.geometry = G.porcelain;
+        surf.geometry = G.surface;
+        g.visible = true;
+      })
+      .catch((e) => console.warn('tea cup: its file', e));
     // how hot it is: a small label over it, close up
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, transparent: true, depthWrite: false, depthTest: false }));
     label.scale.set(0.3, 0.094, 1);
     label.position.y = H + 0.16;
     label.renderOrder = 4;
     label.visible = false;
-    g.add(cup, handle, saucer, surf, label);
+    g.add(cup, surf, label);
     g.rotation.y = 0.7 + k * 2.1; // (the handle, each one its own way)
-    for (const m of [cup, handle, saucer]) {
+    for (const m of [cup]) {
       m.castShadow = true;
       m.receiveShadow = true;
     }

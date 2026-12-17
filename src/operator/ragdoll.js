@@ -13,14 +13,14 @@
  * the game (render/enemies.js: the guards and the squads when they die).
  */
 import * as THREE from 'three';
-import { BONES, REST } from './rig.js';
-import { createRagdoll, humanRagdollSpec } from '../physics/ragdoll.js';
+import { BONES } from './rig.js';
+import { createRagdoll, rigRagdoll } from '../physics/ragdoll.js';
 
 export const RAGDOLLS = { on: true, blend: 0.3 };
 
-const REST_ARR = Object.fromEntries(Object.entries(REST).map(([k, v]) => [k, v.toArray()]));
-export const HUMAN_RAGDOLL = humanRagdollSpec(REST_ARR);
-export const SOLDIER_RAGDOLL = HUMAN_RAGDOLL; // (its old name)
+/** The human's ragdoll: his rig file's (human.rig.json ragdoll; far off, lod 'far': an arm, a leg one capsule). */
+export const HUMAN_RAGDOLL = rigRagdoll('human');
+export const humanRagdoll = (lod = 'near') => rigRagdoll('human', { lod });
 const LIMP = new Set(['chest', 'head', 'handR', 'handL', 'footR', 'footL']);
 const IDENT = new THREE.Quaternion();
 const _pq = new THREE.Quaternion(), _aq = new THREE.Quaternion(), _rq = new THREE.Quaternion();
@@ -65,7 +65,7 @@ export function simBones(b) {
 }
 
 export class FigureRagdoll {
-  constructor(figure, physics, { blend = RAGDOLLS.blend, velocity = null, impulse = null } = {}) {
+  constructor(figure, physics, { blend = RAGDOLLS.blend, velocity = null, impulse = null, lod = 'near' } = {}) {
     this.figure = figure;
     this.blend = blend;
     this.t = 0;
@@ -76,7 +76,7 @@ export class FigureRagdoll {
       const q = b.getWorldQuaternion(new THREE.Quaternion());
       return { position: p.toArray(), quaternion: [q.x, q.y, q.z, q.w] };
     };
-    this.rd = createRagdoll(physics, SOLDIER_RAGDOLL, { pose, velocity });
+    this.rd = createRagdoll(physics, humanRagdoll(lod), { pose, velocity });
     if (impulse) this.rd.applyImpulse(impulse.bone ?? 'spine', impulse.J, impulse.point ?? null);
   }
   get ragdoll() {

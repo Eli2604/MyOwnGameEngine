@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 119544
+   "size": 120944
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 50436
+   "size": 52120
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 18468
+   "size": 19588
   }
  ],
  "main": "object.glb",
@@ -45,6 +45,60 @@
  "parts": [
   {
    "name": "object / Body",
+   "color": "#6f7c87",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Dorsal fin",
+   "color": "#6f7c87",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Flippers",
+   "color": "#6f7c87",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Fluke",
    "color": "#6f7c87",
    "material": "skin",
    "tags": [
@@ -90,7 +144,7 @@
    9,
    34
   ],
-  "cells": "IgAJAVsABwFdAAUBCAABAUwAAQEKAAEBCgABAUwAAQEJAAMBCQABAUwAAQEJAAMBCQABAUsAAwEIAAMBCAADAUoAAwEIAAMBCAADAUoAAwEIAAMBCAADAUAAAQEJAAMBCAADAQgAAwEJAAEBNQADAQgAAwEHAAUBBwADAQgAAwE0AAMBBwAFAQYABQEGAAUBBwADATQAAwEHAAUBBgAFAQYABQEHAAMBMwAFAQYABQEGAAUBBgAFAQYABQEpAAEBCAAFAQYABQEGAAUBBgAFAQYABQEIAAEBHwADAQcABQEGAAUBBgAFAQYABQEGAAUBCAABAQoAAQEUAAMBBwAFAQYABQEGAAUBBgAFAQYABQEHAAMBCQABAQoAAQEJAAMBBwAFAQUABwEEAAcBBQAFAQYABQEHAAMBCQABAQoAAQEJAAMBBwAFAQUABwEEAAcBBAAHAQUABQEHAAMBCQABARMABQEGAAUBBQAHAQQABwEEAAcBBQAFAQcAAwEdAAUBBgAFAQUABwEEAAcBBAAHAQUABQEHAAMBHQAFAQYABQEFAAcBBAAHAQQABwEFAAUBBwADAR0ABQEGAAUBBQAHAQQABwEEAAcBBQAFAQcAAwEaAAEBAwADAQMAAQEBAAEBAQAFAQEAAQEDAAcBBAAHAQQABwEFAAUBBwADARoAAgECAAMBAgANAQIABwEEAAcBBAAHAQUABQEHAAMBGwABAQIAAwECAAEBAgAJAQQABQEFAAcBBQAFAQYABQEHAAMBHgADAQYABwEFAAUBBgAFAQYABQEGAAUBBwADASgABQEGAAUBBgAFAQYABQEGAAUBBwADASgABQEGAAUBBgAFAQYABQEHAAMBNAADAQcABQEGAAUBBwADAQgAAwE0AAMBCAADAQgAAwEIAAMBPwADAQgAAwEIAAMBSwABAQkAAwEJAAEBTAABAQkAAwEJAAEBPAA=",
+  "cells": "IgAJBFsAAwQBAQMEXQACBAEBAgQIAAEBTAABAQoAAQEKAAEBTAABAQkAAwEJAAEBTAABAQkAAwEJAAEBSwADAQgAAwEIAAMBSgADAQgAAwEIAAMBSgADAQgAAwEIAAMBQAABAQkAAwEIAAMBCAADAQkAAQE1AAMBCAADAQcABQEHAAMBCAADATQAAwEHAAUBBgAFAQYABQEHAAMBNAADAQcABQEGAAUBBgAFAQcAAwEzAAUBBgAFAQYABQEGAAUBBgAFASkAAQEIAAUBBgAFAQYABQEGAAUBBgAFAQgAAQIfAAMBBwAFAQYABQEGAAUBBgAFAQYABQEIAAEBCgABAhQAAwEHAAUBBgAFAQYABQEGAAUBBgAFAQcAAwEJAAECCgABAgkAAwEHAAUBBQAHAQQABwEFAAUBBgAFAQcAAwEJAAECCgABAgkAAwEHAAUBBQAHAQQABwEEAAcBBQAFAQcAAwEJAAECEwAFAQYABQEFAAcBBAAHAQQABwEFAAUBBwADAR0ABQEGAAUBBQAHAQQABwEEAAcBBQAFAQcAAwEdAAUBBgAFAQUABwEEAAcBBAAHAQUABQEHAAMBHQAFAQYABQEFAAcBBAAHAQQABwEFAAUBBwADARoAAQMDAAMBAwABAwEAAQMBAAUBAQABAwMABwEEAAcBBAAHAQUABQEHAAMBGgACAwIAAwECAAUDBQEDAwIABwEEAAcBBAAHAQUABQEHAAMBGwABAwIAAwECAAEDAgACAwUBAgMEAAUBBQAHAQUABQEGAAUBBwADAR4AAwEGAAEDBQEBAwUABQEGAAUBBgAFAQYABQEHAAMBKAAFAQYABQEGAAUBBgAFAQYABQEHAAMBKAAFAQYABQEGAAUBBgAFAQcAAwE0AAMBBwAFAQYABQEHAAMBCAADATQAAwEIAAMBCAADAQgAAwE/AAMBCAADAQgAAwFLAAEBCQADAQkAAQFMAAEBCQADAQkAAQE8AA==",
   "count": 739,
   "hull": [
    [
@@ -1930,6 +1984,45 @@
      "friction": 0.6,
      "damping": 0
     }
+   },
+   {
+    "name": "Dorsal fin",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Flippers",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fluke",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
    }
   ]
  },
@@ -1946,18 +2039,56 @@
    "shape": "box",
    "center": [
     0,
-    0.327,
-    0
+    0.243,
+    0.052
    ],
    "size": [
-    0.874,
-    0.654,
-    2.704
+    0.437,
+    0.486,
+    2.6
    ],
    "multiplier": 1,
    "hp": 300,
    "effect": "blood",
    "linkedPart": "Body"
+  },
+  {
+   "id": "zone-flippers",
+   "name": "Flippers",
+   "shape": "box",
+   "center": [
+    0,
+    0.077,
+    0.678
+   ],
+   "size": [
+    0.874,
+    0.128,
+    0.309
+   ],
+   "multiplier": 1.2,
+   "hp": 150,
+   "effect": "blood",
+   "linkedPart": "Flippers"
+  },
+  {
+   "id": "zone-dorsal-fin",
+   "name": "Dorsal fin",
+   "shape": "box",
+   "center": [
+    0,
+    0.552,
+    0.013
+   ],
+   "size": [
+    0.07,
+    0.203,
+    0.442
+   ],
+   "multiplier": 1.2,
+   "hp": 150,
+   "effect": "blood",
+   "linkedPart": "Dorsal fin"
   }
  ],
  "lod": {
@@ -2013,7 +2144,64 @@
     "damping": 0
    },
    "tags": []
+  },
+  {
+   "id": "piece-dorsal-fin",
+   "name": "Dorsal fin",
+   "regions": [
+    1
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-flippers",
+   "name": "Flippers",
+   "regions": [
+    2
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fluke",
+   "name": "Fluke",
+   "regions": [
+    3
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.531Z"
+ "savedAt": "2026-12-17T10:39:19.871Z"
 }

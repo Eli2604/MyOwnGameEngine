@@ -14,7 +14,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 16940
+   "size": 17332
   },
   {
    "name": "lod1.glb",
@@ -235,11 +235,11 @@
   ],
   "tris": 432
  },
- "thumb": null,
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T10:19:42.647Z",
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -340,7 +340,7 @@
    "regions": [
     0
    ],
-   "material": "cotton",
+   "material": "wood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -359,7 +359,7 @@
    "regions": [
     1
    ],
-   "material": "cotton",
+   "material": "wood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -411,5 +411,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.182Z"
+ "notes": "A large castle gate of two wooden leaves and a handle, plus a wooden beam. Its rig (rig/doors.js castleGate): 2 agents push it; they can put the beam across (holding it shut) and take it off; pieces Leaf L, Leaf R, Handle, Wooden Beam."
 }

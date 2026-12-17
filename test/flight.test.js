@@ -4,8 +4,11 @@ import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { Flight } from '../src/walk/flight.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
 import { ProxyRenderer } from '../src/render/proxies.js';
 import { campDeployPoint, CAMP_ISLAND_CENTRE } from '../src/campIsland.js';
+// (the jet drawn from its 📦 object's file: read first, as main.js does)
+await loadObjectFiles(worldObjectFiles());
 
 // the flight code runs in the browser; give it the little it needs
 globalThis.document ??= { createElement: () => ({ style: {}, remove() {} }), body: { appendChild() {} } };

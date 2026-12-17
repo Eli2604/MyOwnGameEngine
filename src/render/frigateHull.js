@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { Parts, clean, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, merge, mat4, tint } from './villageKit.js';
 import { halfBreadth, innerHalf, railY, sternX, stemX, transomShare, DECK_Y, BREAKS, DECK_THICK, BEAM_DEPTH, KEEL_Y, KEEL_DEPTH, HULL, inOutline } from '../ship/frigateLayout.js';
-import { rowBoatHull } from '../sim/buoyancy.js';
 
 /**
  * The frigate's hull modelled (src/ship/frigateLayout.js; drawn over its voxels by
@@ -460,20 +459,8 @@ function bow(B, L) {
   // the figurehead: a crowned lion rampant, gilt, leaping forward off the knee
   const fx = top[1] - 0.1;
   const fy = top[2] + 0.1;
-  const lion = [];
-  lion.push(lump(0.5, [1.55, 0.95, 0.85], 0.06, R, 2).rotateZ(0.65).translate(fx + 0.35, fy + 0.35, 0)); // body
-  lion.push(lump(0.45, [1, 1, 1], 0.25, R, 2).translate(fx + 0.9, fy + 0.95, 0)); // mane
-  lion.push(lump(0.27, [1.15, 0.95, 0.9], 0.05, R, 1).translate(fx + 1.18, fy + 1.0, 0)); // head
-  lion.push(lump(0.13, [1.4, 0.8, 0.9], 0.05, R, 1).translate(fx + 1.42, fy + 0.92, 0)); // muzzle
-  for (const s of SIDES) {
-    lion.push(rod([fx + 0.8, fy + 0.7, s * 0.2], [fx + 1.35, fy + 0.45, s * 0.25], 0.1, 0.08, 6)); // forelegs
-    lion.push(lump(0.11, [1.3, 0.8, 1], 0.1, R, 1).translate(fx + 1.4, fy + 0.42, s * 0.25));
-    lion.push(rod([fx - 0.1, fy - 0.05, s * 0.22], [fx + 0.15, fy - 0.45, s * 0.25], 0.13, 0.09, 6)); // hind legs
-  }
-  lion.push(rod([fx - 0.25, fy + 0.25, 0], [fx - 0.7, fy + 0.7, 0], 0.05, 0.035, 6)); // tail
-  lion.push(lump(0.1, [1, 1, 1], 0.3, R, 1).translate(fx - 0.72, fy + 0.74, 0));
-  lion.push(hoop(0.17, 0, 0.12, 0.03, 10).translate(fx + 1.12, fy + 1.24, 0)); // its crown
-  B.piece('shipGilt', merge(lion), { name: 'figurehead' });
+  // (its file's: ships/parts/figurehead, its mount on the knee's top; render/frigate.js frigateParts)
+  if (B.P) B.piece('shipGilt', B.P.lion.clone().translate(fx, fy, 0), { name: 'figurehead' });
   // the head rails: from behind the figurehead sweeping aft and up to the bows, the head timbers between them
   for (const s of SIDES) {
     for (let r = 0; r < 2; r++) {
@@ -836,36 +823,11 @@ function gunDeck(B, L) {
 function launch(B, L) {
   const R = B.R;
   const Bt = L.boats[0];
-  const H = rowBoatHull({ length: Bt.length, beam: Bt.beam, depth: Bt.depth, transom: 0.7 });
   const [cx, cy, cz] = Bt.at;
-  const keelY = cy - 0.25;
-  const xs = [];
-  for (let k = 0; k <= 30; k++) xs.push(H.x0 + ((H.x1 - H.x0) * k) / 30);
-  // its shell: outside black with a white strake, inside oiled wood
-  for (const s of SIDES) {
-    const rows = xs.map((x) => {
-      const kk = H.keel(x), sh = H.sheer(x);
-      return Array.from({ length: 9 }, (_, j) => {
-        const y = kk + ((sh - kk) * j) / 8;
-        return [cx + x, keelY + y, cz + s * H.half(x, Math.min(sh - 1e-4, Math.max(kk + 1e-4, y)))];
-      });
-    });
-    const outG = gridGeo(rows, s < 0);
-    const inG = flipGeo(outG);
-    B.piece('shipBlack', outG, { name: 'launch' });
-    B.piece('shipWood', inG, { tint: [0.95, 0.85, 0.7], name: 'launch inside' });
-    const strake = xs.map((x) => [cx + x, keelY + H.sheer(x) - 0.05, cz + s * (H.half(x, H.sheer(x) - 0.06) + 0.006)]);
-    for (let k = 0; k < strake.length - 1; k++) B.piece('shipOchre', beam(strake[k], strake[k + 1], 0.02, 0.08, 0.005), { detail: true, name: 'launch strake' });
-  }
-  // its transom, thwarts, oars laid along them; the chocks under it on the booms
-  const tx = H.x0;
-  B.piece('shipBlack', box(0.06, H.sheer(tx) - H.keel(tx), 2 * H.half(tx, H.sheer(tx) - 0.01), cx + tx, keelY + (H.sheer(tx) + H.keel(tx)) / 2, cz), { name: 'launch transom' });
-  for (let k = 0; k < 5; k++) {
-    const x = H.x0 + 1.0 + k * 1.2;
-    const y = H.sheer(x) - 0.25;
-    B.piece('shipWood', box(0.22, 0.05, 2 * H.half(x, y) - 0.04, cx + x, keelY + y, cz), { tint: tint(R, 0.05, 0.02), name: 'thwart' });
-  }
-  for (const s of SIDES) B.piece('shipWood', merge([rod([cx - 3.2, keelY + 0.62, cz + s * 0.35], [cx + 2.6, keelY + 0.62, cz + s * 0.35], 0.03, 0.03, 6), box(0.6, 0.02, 0.12, cx - 3.0, keelY + 0.62, cz + s * 0.35)]), { detail: true, name: 'oar' });
+  // the launch itself (its shell outside black with an ochre strake, inside oiled wood; its transom, thwarts, the
+  // oars laid along them): its file's (ships/boats/launch, on its keel at the chocks; render/frigate.js
+  // frigateParts), a part a region; the chocks under it on the booms
+  if (B.P) for (const r of B.P.launch) B.piece(r.key, r.geo.clone().translate(cx, cy - 0.25, cz), { name: `launch: ${r.name.toLowerCase()}`, tint: r.tint, detail: r.detail });
   // the booms: spars across the waist from gangway to gangway and spare spars along them
   const bm = L.booms;
   const geos = [];
@@ -880,9 +842,11 @@ function launch(B, L) {
 
 // ------------------------------------------------------------------ all of it
 
-/** The frigate's hull as parts (render/villageKit.js Parts), from its layout. */
-export function buildFrigateHull(L, seed = 1) {
+/** The frigate's hull as parts (render/villageKit.js Parts), from its layout; P: its fittings' shapes (render/frigate.js frigateParts). */
+export function buildFrigateHull(L, seed = 1, P = null) {
   const B = new Parts(seed);
+  // (the shapes of its fittings from their files: the figurehead, the launch; none: built without them)
+  B.P = P;
   shell(B, L);
   stern(B, L);
   bow(B, L);

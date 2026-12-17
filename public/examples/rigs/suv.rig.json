@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The SUV mesh's rig (rig/suvMesh.js builds it, render/cars.js poses it each frame): its hinged parts as joints on the 📦 object vehicles/road/suv. A door hangs from a pivot at its front edge (span: [front x, back x] along the body, side: -1 left, 1 right) and turns about y by side × its opening; the bonnet's front rises (z, × 0.8), the tailgate swings up and back (z, × -1). drive: the part's opening in the simulation (sim/suvParts.js c.parts[id].open). Its doors as the Rig opens them are in parts.rig.json (suv).",
+  "note": "The SUV mesh's rig (rig/suvMesh.js builds it, render/cars.js poses it each frame): its hinged parts as joints on the 📦 object vehicles/road/luxury-suv (FEAT-200: drawn from its file; the doors, the bonnet, the tailgate and the wheels the file's pivots, a wheel a spin in a steer). A door hangs from a pivot at its front edge (span: [front x, back x] along the body, side: -1 left, 1 right) and turns about y by side × its opening; the bonnet's front rises (z, × 0.8), the tailgate swings up and back (z, × -1). drive: the part's opening in the simulation (sim/suvParts.js c.parts[id].open). Its doors as the Rig opens them are in parts.rig.json (suv). paint: the colour the file was made in (another tinted from it); glass: its own per car (the rain on it, its cracks), on the glass of every piece; mirrors: the pieces render/carMirrors.js puts its own mirrors in place of; debris: what comes off drawn from its pieces (a part's id: its pieces), not as a slab.",
   "rigs": {
     "suv": {
       "id": "suvMesh",
       "label": "SUV (its mesh's hinges)",
-      "object": "vehicles/road/suv",
+      "object": "vehicles/road/luxury-suv",
       "driver": "rig/suvMesh.js",
       "joints": {
         "doorFL": {
@@ -55,6 +55,39 @@
           "scale": -1,
           "drive": "parts.tailgate.open"
         }
+      },
+      "paint": {
+        "kind": "carPaint",
+        "draw": {
+          "color": "#3a3f45",
+          "rough": 0.3
+        }
+      },
+      "glass": {
+        "kind": "glass",
+        "draw": {
+          "color": "#55697a",
+          "rough": 0.05,
+          "opacity": 0.5
+        },
+        "pieces": ["Glass"]
+      },
+      "mirrors": ["Mirror L","Mirror R"],
+      "debris": {
+        "doorFL": ["Door FL"],
+        "doorFR": ["Door FR"],
+        "doorRL": ["Door RL"],
+        "doorRR": ["Door RR"],
+        "bonnet": ["Bonnet"],
+        "tailgate": ["Tailgate"],
+        "bumperF": ["Bumper F"],
+        "bumperR": ["Bumper R"],
+        "headlightL": ["Headlight L"],
+        "headlightR": ["Headlight R"],
+        "cornerFL": ["Wheel FL","Caliper FL"],
+        "cornerFR": ["Wheel FR","Caliper FR"],
+        "cornerRL": ["Wheel RL","Caliper RL"],
+        "cornerRR": ["Wheel RR","Caliper RR"]
       },
       "animations": [],
       "events": []

@@ -240,5 +240,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.081Z"
+ "savedAt": "2026-12-17T07:09:54.081Z",
+ "notes": "A loose crate as the world draws it (models/looseProps.js crate, render/loose.js)."
 }

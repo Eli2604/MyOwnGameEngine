@@ -7,6 +7,11 @@ import { BIKES, BIKE_GEO, gripAt, pedalAt } from '../src/sim/bikeDynamics.js';
 import { QUALITY_PRESETS } from '../src/render/quality.js';
 import { CarRenderer } from '../src/render/cars.js';
 import { newCar } from '../src/sim/cars.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 /**
  * The motorcycle and the bicycle drawn as real machines (rig/motorcycleMesh.js, rig/bikeKit.js; the

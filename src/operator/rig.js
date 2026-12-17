@@ -85,6 +85,7 @@ import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
 import { workers } from '../ui/workers.js';
 import { mat } from '../render/materials.js';
+import { detailStep } from './figureDetail.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -7298,6 +7299,7 @@ export class OperatorFigure {
     this.rope.visible = !!roped;
     if (roped) this.updateRope(fast);
     // a pose laid over the clip (setIKPose): the torso leant, the hands and feet put on their points
+    if (this.ikHand) this.ikHand = null;
     if (this.ikPose) this.applyIKPose();
     // the Agent tab's kit over his clip (operator/kitGear.js): a blade sheathed or drawn, the shield's grip in his left
     // hand, a dead arm hanging, a stiff leg, the crutch
@@ -7309,6 +7311,8 @@ export class OperatorFigure {
     this.updateFace(dt);
     // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)
     this.jiggleStep(dt);
+    // (his fingers, toes and working muscles by the ladder and his rig file: operator/figureDetail.js, FEAT-202)
+    detailStep(this, dt);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
     this.hair?.update(dt);
     // (under a helmet, a hood, a balaclava: none of it)
@@ -7369,6 +7373,8 @@ export class OperatorFigure {
       d = Math.hypot(e[12] + e[4] * 1.6 - faceView.x, e[13] + e[5] * 1.6 - faceView.y, e[14] + e[6] * 1.6 - faceView.z) / k;
       close = this.detail && (this.faceCloseUp ? people.close(this, 0) || true : people.close(this, d / (faceView.zoom || 1), faceView.near));
     }
+    // (a rung forced (the Rig's View › LOD preview: people.force) over a close-up too)
+    if (people.force != null) close = this.detail && people.force === RUNG.CLOSE;
     const rung = !this.detail ? RUNG.FIGURE : close ? RUNG.CLOSE : RUNG.NEAR;
     // (eyes of his own to move: a seaman's bare head, or anyone drawn bare under clothes by patterns (operator/clothFigure.js:
     // the bare body's face has the rig's eyes); a soldier's are behind his glasses)
@@ -7575,6 +7581,8 @@ export class OperatorFigure {
       if (HD) {
         const k = s === 'L' ? -1 : 1;
         this.orientBone(B['hand' + s], HD.palm.clone().multiplyScalar(k), HD.fingers.clone().negate());
+        // (its fingers on the hold: a climber's crimp, or the hold's own pose; operator/figureDetail.js)
+        (this.ikHand ??= {})[s] = HD.pose ?? 'crimp';
       }
       const Fp = wf > 0 ? P.feet?.[s] ?? GF?.T[s] : null;
       if (Fp) limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], weigh(Fp, B['foot' + s], wf), P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2));
@@ -8864,8 +8872,10 @@ export class OperatorFigure {
         const s2 = cx * cx + cy * cy + cz * cz || 1, s = Math.sqrt(s2);
         A[q] = (cx * ax + cy * ay + cz * az) / s2 - JIG_GRAVITY * ((-9.81 * cy) / s - (q === 1 ? -9.81 : 0));
       }
-      l.k = l.k0 * (1 + 4 * tense);
-      l.c = l.c0 * Math.sqrt(1 + 4 * tense);
+      // (a muscle working under load hardens what is over it: operator/figureDetail.js musTense, FEAT-202)
+      const tl = Math.max(tense, this.musTense?.[l.id] ?? 0);
+      l.k = l.k0 * (1 + 4 * tl);
+      l.c = l.c0 * Math.sqrt(1 + 4 * tl);
       const o = jiggle(l, A, dt), cv = l.cover;
       (u[i * 4] = o[0] * cv), (u[i * 4 + 1] = o[1] * cv - l.sag), (u[i * 4 + 2] = o[2] * cv);
     }

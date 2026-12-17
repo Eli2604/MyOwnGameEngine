@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
+import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { PART_MATERIALS } from '../src/models/modelLibrary.js';
 import { isLightPiece } from '../src/rig/pieceLights.js';
 import { emptyLayer, applyStroke, encodeLayer, decodeLayer, normalizeRoute, ROUTE_KINDS, ROUTE_DEFAULTS } from '../src/models/terrainLayer.js';
@@ -41,15 +42,17 @@ test('extraction: each piece of furniture is an object with pieces by material; 
 });
 
 test('extraction: the train station is an object with platforms, building, canopies, footbridge and doors', async () => {
-  const B = await build('buildings/station');
-  assert.ok(B.mesh.pos.length > 0);
+  // (its file, FEAT-200: no code builds it)
+  const B = (await readObjectFile('buildings/station')).entry;
+  assert.ok(B.files.some((f) => f.name === 'object.glb'));
   for (const n of ['Platforms', 'Paving', 'Building', 'Glazing', 'Roofs', 'Canopies', 'Footbridge', 'Ballast', 'Benches', 'Doors']) assert.ok(names(B).includes(n), n);
   assert.ok(B.rig.pivots.some((p) => p.name === 'doorL') && B.rig.pivots.some((p) => p.name === 'doorR'));
   assert.ok(B.hitZones.length >= 3);
 });
 
 test('extraction: the traffic signal is an object whose three lamps are light pieces keeping their colours', async () => {
-  const B = await build('props/signs/traffic-signal');
+  // (its file the source, FEAT-200: render/cityLife.js draws it)
+  const { entry: B } = await readObjectFile('props/signs/traffic-signal');
   for (const n of ['Pole', 'Housing', 'Back board', 'Visors', 'Red Light', 'Amber Light', 'Green Light']) assert.ok(names(B).includes(n), n);
   for (const n of ['Red Light', 'Amber Light', 'Green Light']) {
     const p = B.pieces.find((q) => q.name === n);

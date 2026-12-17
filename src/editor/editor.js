@@ -31,7 +31,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
-import { cloneScene } from '../scenarios.js';
+import { cloneScene, pageScenes } from './sceneKeys.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
@@ -208,6 +208,12 @@ export function placeFacts(z) {
     voxels: `${cm} cm voxels`,
     title: [z.name, EXPOSURES[exp], `${metres(sx)} m wide × ${metres(sz)} m deep × ${metres(sy)} m high`, `Voxels of ${cm} cm (${cells.join(' × ')} cells)`, at, 'Click: go there'].join('\n'),
   };
+}
+
+/** The Rig's object the page's address asks for (rig/stage.js reads ?obj=, ?dragon, ?phoenix, ?tab=dragon|phoenix|heli), or null. */
+function urlRigKind() {
+  const q = new URLSearchParams(location.search);
+  return q.get('obj') || (q.get('dragon') || q.get('tab') === 'dragon' ? 'dragon' : q.get('phoenix') || q.get('tab') === 'phoenix' ? 'phoenix' : q.get('tab') === 'heli' ? 'helicopter' : null);
 }
 
 export class Editor {
@@ -512,8 +518,10 @@ export class Editor {
     this.showStages();
     if (STAGE_MODES.includes(m)) {
       this.stageRoot.querySelectorAll(':scope > div').forEach((d) => (d.hidden = d.dataset.stage !== m));
-      // (nothing to show: the rig keeps what it had; the first time, the Rig's selection kept in this browser)
-      const target = m === 'rig' ? what ?? this.rigTarget() ?? (this.rigShown ? null : { kind: this.rigKind }) : m === 'groups' || m === 'objects' ? what ?? null : null;
+      // (nothing to show: the rig keeps what it had; the first time, what the page's address asks for (?obj=helicopter,
+      // ?dragon, ?phoenix: rig/stage.js opens it), else the Rig's selection kept in this browser)
+      const asked = m === 'rig' && !this.rigShown && !what ? urlRigKind() : null;
+      const target = m === 'rig' ? what ?? (asked ? null : this.rigTarget()) ?? (this.rigShown || asked ? null : { kind: this.rigKind }) : m === 'groups' || m === 'objects' ? what ?? null : null;
       if (m === 'rig') this.rigShown = true;
       const st = await this.stage(m);
       if (this.mode !== m) return;
@@ -552,14 +560,15 @@ export class Editor {
         : m === 'story'
         ? (async () => {
             const { mountStory } = await import('../story/storyPage.js');
-            const { SCENARIOS } = await import('../scenarios.js');
+            // (the scenes of their own in the examples' index: public/examples/scenes/, PLAN3 HE)
+            const own = await pageScenes().scenes();
             return mountStory(box, {
               // its tools in the bar's second row; the storyline picked in the bar (editor/topBar.js)
               toolbar: this.topBar.tools('story'),
               storyId: this.storyId,
               files: this.libraryFiles,
               onStory: (S) => this.setStory(S, true),
-              scenes: Object.entries(SCENARIOS).filter(([, s]) => !s.page).map(([k, s]) => [k, s.name]),
+              scenes: own.filter((e) => !e.page).map((e) => [e.id, e.title]),
               // ▶ Run: the storyline from its start, in Play (main.js runs it: story/runner.js)
               play: async (S, at = null) => {
                 const R = this.ctx.story;

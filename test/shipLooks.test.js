@@ -6,7 +6,7 @@ import { shipFoamOf, frigateWaterline, SHIP_FOAM, waterlineOut } from '../src/re
 import { wetBandGeometry, WET_BAND } from '../src/render/frigateHull.js';
 import { halfBreadth } from '../src/ship/frigateLayout.js';
 import { HOLES } from '../src/render/frigateDamage.js';
-import { SubmarineFx, TRACK } from '../src/render/submarine.js';
+import { SubmarineFx, TRACK, torpedoLook } from '../src/render/submarine.js';
 
 test("the ships' orders panels: only the nearest ship's within 180 m shows (two drew one over the other)", () => {
   const A = {}, B = {};
@@ -171,4 +171,72 @@ test("the foam at her side: the wet band's shader draws white where the sea's wa
   assert.equal(sh.uniforms.uSeaOn, SEA_WAVES.uSeaOn);
   assert.match(sh.fragmentShader, /oceanRise\(vWbP\.xz\)/);
   assert.match(sh.vertexShader, /vWbP = /);
+});
+
+test('the torpedo from its file (FEAT-200: public/library/objects/vehicles/military/torpedo, no code builds it): 7.2 m along x, centred, faceted, every torpedo drawn with it once it is in', async () => {
+  const g = await torpedoLook();
+  g.computeBoundingBox();
+  const b = g.boundingBox;
+  assert.ok(Math.abs(b.max.x - b.min.x - 7.2) < 0.01 && Math.abs(b.max.x + b.min.x) < 1e-3, `${b.min.x.toFixed(3)} .. ${b.max.x.toFixed(3)}`);
+  assert.ok(Math.abs(b.max.y + b.min.y) < 1e-3 && Math.abs(b.max.z + b.min.z) < 1e-3 && b.max.y < 0.35, 'round its axis');
+  assert.equal(g.index, null, 'faceted: each triangle its own normal');
+  assert.equal(g.attributes.position.count / 3, 472);
+  const fx = new SubmarineFx(new THREE.Group());
+  const w = { subs: [], torpedoes: [{}] };
+  assert.equal(fx.filesReady(w), true);
+  fx.update({ subs: [], torpedoes: [] }, 0, 0.016, new THREE.PerspectiveCamera());
+  assert.equal(fx.torps.geometry, g, 'the running torpedoes drawn from it');
+});
+
+test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/parts/ship-gun, ships/parts/bower-anchor, ships/parts/capstan; no code builds them), each in the frame the drawing moves it in", async () => {
+  const { FrigateDrawing, frigateParts, frigatePartsReady } = await import('../src/render/frigate.js');
+  const { PropsRenderer } = await import('../src/render/props.js');
+  // a drawing made before they are in (the first in this run): drawn empty, fitted on its next frame
+  const d = new FrigateDrawing({ p: [0, 0, 0], params: { seed: 1 } }, null);
+  assert.equal(!!d.partsFitted, false);
+  assert.equal(d.gunBarrels.geometry.attributes.position.count, 0, 'drawn empty');
+  const mats = [d.capstanDrum.material, ...d.wheelMeshes, ...d.rudderMeshes].map((m) => m.material ?? m);
+  const still = new Set(d.still.mats.values());
+  const hullMats = new Set(d.hull.meshes.map((m) => m.material));
+  assert.ok(!d.hull.parts.list.some((p) => p.name === 'figurehead'), 'her hull built bare: no lion yet');
+  const P = await frigateParts();
+  assert.ok(frigatePartsReady());
+  d.update(0);
+  const tris = (g) => g.attributes.position.count / 3;
+  // the shapes as the old code built them (render/frigate.js buildGuns, buildAnchors, buildCapstan): their triangles, and where
+  assert.deepEqual([P.barrel, P.carriage, P.anchorIron, P.anchorStock, P.drum, P.hoops, P.bars, P.rim, P.pawls].map(tris), [648, 480, 800, 28, 1264, 240, 320, 120, 48]);
+  const box = (g) => (g.computeBoundingBox(), [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()].map((v) => +v.toFixed(2) + 0));
+  assert.deepEqual(box(P.barrel), [-0.32, -0.27, -1.04, 0.32, 0.27, 1.71], 'the barrel about its trunnions, the muzzle along +z');
+  assert.deepEqual(box(P.carriage), [-0.5, 0, -0.75, 0.5, 0.94, 0.75], 'the carriage on its trucks, under them');
+  assert.deepEqual(box(P.anchorIron).slice(1, 5), [-4.8, -1.43, 1.41, 0.03], 'the anchor from its ring, the shank down');
+  assert.deepEqual(box(P.drum).slice(1, 5), [0.12, -0.62, 0.63, 1.55], 'the capstan about its axis, on the deck');
+  assert.ok(P.carriage.attributes.color && !P.barrel.attributes.color, "the carriage's paint its file's; the barrel the drawing's iron");
+  assert.equal(d.partsFitted, true, 'fitted once they are in');
+  assert.equal(d.capstanDrum.material, mats[0], 'no material made late (made with the drawing: one made later drew white)');
+  assert.deepEqual([d.capstanDrum, ...d.wheelMeshes, ...d.rudderMeshes].map((m) => m.material), mats, 'the capstan, wheel and rudder keep the materials made with the drawing');
+  for (const m of d.rig.children.filter((q) => /^frigate:rig:/.test(q.name))) assert.ok(still.has(m.material), m.name + ': merged again with a material made with the drawing');
+  assert.equal(tris(d.gunBarrels.geometry), 648);
+  assert.equal(new FrigateDrawing({ p: [0, 0, 0], params: { seed: 2 } }, null).partsFitted, true, 'one made after: fitted as it is built');
+  assert.deepEqual([d.capstanDrum, d.capstanHoops, d.capstanBars].map((m) => tris(m.geometry)), [1264, 240, 320], 'the drum and head, the hoops, the bars');
+  assert.equal(d.capstan.children.length, 3);
+  // the fittings (FEAT-200: ships/parts/port-lid, -ship-wheel, -rudder, -gun-deck-lantern, -stern-lantern, -figurehead-lion, -ships-launch)
+  assert.equal(tris(d.lids.geometry), 60, 'a port lid, hinged at its head');
+  assert.deepEqual(d.wheelMeshes.map((m) => tris(m.geometry)), [2400, 384], 'the wheel (its rims, spokes and drum) and its gilt hubs, as the old code built them');
+  assert.deepEqual(d.rudderMeshes.map((m) => tris(m.geometry)), [50, 110, 28], 'the rudder: copper, black, the tiller');
+  assert.equal(tris(d.lanternGlass.geometry), 200, "the seven lanterns' glass");
+  const { buildFrigateHull } = await import('../src/render/frigateHull.js');
+  const { frigateLayout } = await import('../src/ship/frigateLayout.js');
+  const B = buildFrigateHull(frigateLayout(), 1, P);
+  assert.ok(B.list.some((p) => p.name === 'figurehead'), 'the lion on the knee of the head, a part of her hull');
+  assert.equal(B.list.filter((p) => p.name.startsWith('launch: ')).length, 6, "the launch's regions, parts of her hull");
+  assert.ok(!buildFrigateHull(frigateLayout(), 1, null).list.some((p) => p.name === 'figurehead'), 'without its files: built without them');
+  // (the one built before they were in: her hull built again with them, the lion and the launch drawn: none were in the page)
+  assert.ok(d.hull.parts.list.some((p) => p.name === 'figurehead'), 'her hull built again with the lion');
+  assert.equal(d.hull.parts.list.filter((p) => p.name.startsWith('launch: ')).length, 6, 'and the launch');
+  assert.ok(d.group.children.includes(d.hull.group) && d.group.children.filter((g) => /^village:/.test(g.name)).length === 1, 'the new hull in place of the bare one');
+  for (const m of d.hull.meshes) assert.ok(hullMats.has(m.material), 'the hull built again with the bare one\'s materials (none made late)');
+  // the scene waits for them where a frigate is drawn
+  const R = new PropsRenderer(new THREE.Group());
+  R.drawings = [d];
+  assert.equal(R.filesReady(), true);
 });

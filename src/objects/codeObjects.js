@@ -7,13 +7,13 @@
  */
 import * as THREE from 'three';
 import { MeshBuild, bar, block, centreOnBase, hexOf } from './meshBuild.js';
-import { fitQuadruped } from './rigFit.js';
 import { rowBoatHull } from '../sim/buoyancy.js';
 import { SPECIES } from '../models/animal.js';
 import { piece as furniturePiece } from '../models/furniturePieces.js';
 import { BAKED_RECIPES } from './bakedObjects.js';
 import { BAKED_MODEL_RECIPES, TREE_RECIPES } from './bakedModels.js';
 import { libraryId } from './libraryIds.js';
+import { FILE_OBJECT_RECIPES } from './fileObjects.js';
 
 const TAU = Math.PI * 2;
 
@@ -158,173 +158,6 @@ function humanFace() {
 
 /* ------------------------------------------------------------------ vehicles */
 
-function car() {
-  const M = new MeshBuild();
-  const body = M.region('Body', '#2f5fa8', 'steel', { phys: { role: 'body', hit: 'normal' } });
-  const doors = M.region('Doors', '#2f5fa8', 'steel', { phys: { role: 'door', hit: 'normal' } });
-  const trunkLid = M.region('Trunk', '#2f5fa8', 'steel', { phys: { role: 'door', body: 'rigid', hit: 'normal' } });
-  const trunkBox = M.region('Trunk Box', '#3a4149', 'plastic', { phys: { role: 'body', body: 'rigid', hit: 'normal' } });
-  const glass = M.region('Glass', '#8fb6c9', 'glass', { phys: { role: 'glass', hit: 'weak' } });
-  M.geometry(block([4.2, 0.55, 1.8], [0, 0.62, 0]), body);
-  M.geometry(block([2.1, 0.55, 1.55], [-0.25, 1.2, 0]), body);
-  M.geometry(block([0.9, 0.16, 1.7], [1.55, 0.9, 0]), body);
-  for (const z of [-0.86, 0.86]) M.geometry(block([0.95, 0.55, 0.06], [-0.25, 0.82, z]), doors);
-  // (the trunk at the back: a dark box the objects go in, and its lid on top that lifts open;
-  // the box sits a little proud of the rear deck so the inside shows when the lid is up)
-  M.geometry(block([1.05, 0.34, 1.5], [-1.55, 0.78, 0]), trunkBox);
-  M.geometry(block([1.1, 0.09, 1.6], [-1.53, 0.985, 0]), trunkLid);
-  M.geometry(block([0.05, 0.38, 1.42], [0.8, 1.2, 0]), glass);
-  M.geometry(block([0.05, 0.34, 1.4], [-1.25, 1.2, 0]), glass);
-  // (each wheel is its own pieces: the steel rim (rigid), the rubber band of the tyre (soft, can go
-  // flat) and the suspension spring (spring, can break); physics comes from their body types and tags)
-  const wheelPieces = [];
-  for (const [id, x, z] of [['FL', -1.35, 0.85], ['FR', -1.35, -0.85], ['RL', 1.35, 0.85], ['RR', 1.35, -0.85]]) {
-    const rim = M.region(`Wheel ${id}`, '#8a8d92', 'steel', { phys: { role: 'wheel', body: 'rigid', hit: 'normal' } });
-    const tyre = M.region(`Tyre ${id}`, '#1b1b1b', 'rubber', { phys: { role: 'wheel', body: 'soft', friction: 0.8, bounce: 0.35, breakForce: 110, hit: 'weak' } });
-    const spring = M.region(`Suspension ${id}`, '#5a5d62', 'steel', { phys: { role: 'wheel', body: 'spring', stiffness: 0.5, damping: 0.25, breakForce: 240, hit: 'normal' } });
-    M.geometry(bar([x, 0.34, z - 0.08], [x, 0.34, z + 0.08], 0.22, 0.22, 12), rim);
-    M.geometry(bar([x, 0.34, z - 0.13], [x, 0.34, z - 0.08], 0.34, 0.34, 14), tyre);
-    M.geometry(bar([x, 0.34, z + 0.08], [x, 0.34, z + 0.13], 0.34, 0.34, 14), tyre);
-    M.geometry(bar([x, 0.45, z * 0.6], [x, 0.78, z * 0.72], 0.045, 0.045, 8), spring);
-    wheelPieces.push([`Wheel ${id}`, [`Wheel ${id}`], 'steel', { role: 'wheel', body: 'rigid' }, ['gear', 'wheel']]);
-    wheelPieces.push([`Tyre ${id}`, [`Tyre ${id}`], 'rubber', { role: 'wheel', body: 'soft', friction: 0.8, bounce: 0.35, breakForce: 110, hit: 'weak' }, ['gear', 'tyre']]);
-    wheelPieces.push([`Suspension ${id}`, [`Suspension ${id}`], 'steel', { role: 'wheel', body: 'spring', stiffness: 0.5, damping: 0.25, breakForce: 240 }, ['gear', 'suspension']]);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  const pivots = [];
-  for (const [name, x, z] of [['wheelFL', -1.35, 0.85], ['wheelFR', -1.35, -0.85], ['wheelRL', 1.35, 0.85], ['wheelRR', 1.35, -0.85]]) {
-    pivots.push({ name, label: `${name} wheel`, role: 'wheel', at: [x, 0.34, z], axis: [0, 0, 1], min: -4, max: 4, parts: ['Wheels'] });
-  }
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'car', height: 1.5, length: 4.2, width: 1.8, body: [0, 0.62, 0], pivots }, d),
-    pieces: piecesOf(m, [
-      ['Body', ['Body'], 'steel', { role: 'body', body: 'rigid', hit: 'normal' }, ['vehicle body']],
-      ['Doors', ['Doors'], 'steel', { role: 'door', body: 'rigid' }, ['gear']],
-      ['Trunk', ['Trunk'], 'steel', { role: 'door', body: 'rigid' }, ['gear', 'trunk']],
-      ['Trunk Box', ['Trunk Box'], 'plastic', { role: 'body', body: 'rigid' }, ['gear', 'trunk']],
-      ['Glass', ['Glass'], 'glass', { role: 'glass', body: 'glass', hit: 'weak', breakForce: 90 }, ['glass']],
-      ...wheelPieces,
-    ]),
-    hitZones: [
-      { id: 'zone-body', name: 'Body', shape: 'box', center: [0, 0.8, 0], size: [4.2, 1.1, 1.8], multiplier: 1.0, hp: 420, effect: 'none', linkedPart: 'Body' },
-      { id: 'zone-glass', name: 'Glass', shape: 'box', center: [-0.2, 1.2, 0], size: [2.2, 0.5, 1.6], multiplier: 2.0, hp: 30, effect: 'break', linkedPart: 'Glass' },
-      { id: 'zone-wheels', name: 'Wheels', shape: 'box', center: [0, 0.34, 0], size: [3.6, 0.7, 2.0], multiplier: 1.3, hp: 120, effect: 'slow', linkedPart: 'Wheels' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
-function tank() {
-  const M = new MeshBuild();
-  const armour = M.region('Armour', '#5b6142', 'steel', { phys: { role: 'armour' } });
-  const tracks = M.region('Tracks', '#242522', 'rubber', { phys: { role: 'wheel' } });
-  const turret = M.region('Turret', '#666d4b', 'steel', { phys: { role: 'armour' } });
-  const gun = M.region('Gun', '#3e4237', 'steel', { phys: { role: 'metal part' } });
-  M.geometry(block([7.2, 1.05, 3.3], [0, 1.0, 0]), armour);
-  M.geometry(block([6.6, 0.45, 3.0], [0, 0.52, 0]), armour);
-  for (const z of [-1.62, 1.62]) {
-    M.geometry(block([7.25, 0.78, 0.55], [0, 0.46, z]), tracks);
-    for (let i = 0; i < 6; i++) M.geometry(bar([-2.8 + i * 1.12, 0.46, z - 0.3], [-2.8 + i * 1.12, 0.46, z + 0.3], 0.33, 0.33, 10), tracks);
-  }
-  M.geometry(block([2.65, 0.85, 2.0], [-0.2, 2.0, 0]), turret);
-  M.geometry(bar([-0.2, 2.5, 0], [-0.2, 2.72, 0], 0.42, 0.36, 10), turret);
-  M.geometry(bar([1.0, 2.15, 0], [6.3, 2.15, 0], 0.13, 0.095, 10), gun);
-  M.geometry(bar([5.5, 2.15, 0], [5.8, 2.15, 0], 0.17, 0.17, 10), gun);
-  const { m, d } = (() => { const m = M.mesh(), d = centreOnBase(m); return { m, d }; })();
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'tank', height: 2.7, length: 7.5, width: 3.8, body: [0, 1.0, 0], pivots: [
-      { name: 'turret', label: 'Turret (traverse)', role: 'other', at: [-0.2, 1.72, 0], axis: [0, 1, 0], min: -Math.PI, max: Math.PI, parts: ['Turret'] },
-      { name: 'gun', label: 'Gun (elevation)', role: 'gun', parent: 'turret', at: [1.0, 2.15, 0], axis: [0, 0, 1], min: -0.14, max: 0.35, parts: ['Gun'] },
-    ] }, d),
-    pieces: piecesOf(m, [['Armour', ['Armour'], 'steel', { role: 'armour' }, ['vehicle body']], ['Tracks', ['Tracks'], 'rubber', { role: 'wheel' }, ['gear']], ['Turret', ['Turret'], 'steel', { role: 'armour' }], ['Gun', ['Gun'], 'steel', { role: 'metal part' }, ['gear']]]),
-    hitZones: [
-      { id: 'zone-hull', name: 'Hull', shape: 'box', center: [0, 1.0, 0], size: [7.2, 1.5, 3.4], multiplier: 0.6, hp: 900, effect: 'none', linkedPart: 'Armour' },
-      { id: 'zone-tracks', name: 'Tracks', shape: 'box', center: [0, 0.46, 0], size: [7.3, 0.8, 3.9], multiplier: 1.4, hp: 180, effect: 'slow', linkedPart: 'Tracks' },
-      { id: 'zone-turret', name: 'Turret', shape: 'box', center: [-0.2, 2.0, 0], size: [2.7, 0.9, 2.0], multiplier: 0.8, hp: 350, effect: 'none', linkedPart: 'Turret' },
-      { id: 'zone-gun', name: 'Gun', shape: 'box', center: [3.0, 2.15, 0], size: [5.2, 0.3, 0.3], multiplier: 1.2, hp: 120, effect: 'none', linkedPart: 'Gun' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
-function helicopter() {
-  const M = new MeshBuild();
-  const body = M.region('Fuselage', '#425343', 'steel', { phys: { role: 'body' } });
-  const glass = M.region('Glass', '#8fb6c9', 'glass', { phys: { role: 'glass' } });
-  const tail = M.region('Tail', '#39473a', 'steel', { phys: { role: 'body' } });
-  const roto = M.region('MainRotor', '#2d302f', 'steel', { phys: { role: 'metal part' } });
-  const troto = M.region('TailRotor', '#2d302f', 'steel', { phys: { role: 'metal part' } });
-  const skid = M.region('Skids', '#2b2c2b', 'steel', { phys: { role: 'metal part' } });
-  ell(M, body, [2.4, 2.0, 2.2], [0.2, 2.05, 0]);
-  ell(M, glass, [1.5, 1.3, 1.8], [1.05, 2.15, 0]);
-  M.geometry(bar([-1.0, 2.05, 0], [-5.8, 2.35, 0], 0.48, 0.18, 10), tail);
-  M.geometry(block([1.1, 1.4, 0.16], [-5.4, 2.7, 0]), tail);
-  M.geometry(bar([0, 2.85, 0], [0, 3.3, 0], 0.14, 0.11, 8), roto);
-  M.geometry(block([0.28, 0.1, 9.2], [0, 3.32, 0]), roto);
-  M.geometry(block([9.2, 0.1, 0.28], [0, 3.32, 0]), roto);
-  M.geometry(bar([-5.6, 2.3, 0.2], [-5.6, 3.5, 0.2], 0.12, 0.12, 8), troto);
-  M.geometry(block([0.32, 0.08, 2.0], [-5.6, 2.8, 0.2]), troto);
-  for (const z of [-0.85, 0.85]) {
-    M.geometry(bar([-1.7, 0.22, z], [2.0, 0.22, z], 0.075, 0.075, 8), skid);
-    M.geometry(bar([-0.7, 0.3, z], [-0.3, 1.35, z * 0.55], 0.05, 0.05, 8), skid);
-    M.geometry(bar([1.0, 0.3, z], [0.7, 1.35, z * 0.55], 0.05, 0.05, 8), skid);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'helicopter', height: 3.4, length: 9.2, width: 9.2, body: [0, 2.05, 0], pivots: [
-      { name: 'mainRotor', label: 'Main rotor', role: 'other', at: [0, 3.32, 0], axis: [0, 1, 0], min: 0, max: TAU, parts: ['MainRotor'] },
-      { name: 'tailRotor', label: 'Tail rotor', role: 'other', at: [-5.6, 2.8, 0.2], axis: [0, 0, 1], min: 0, max: TAU, parts: ['TailRotor'] },
-    ] }, d),
-    pieces: piecesOf(m, [['Fuselage', ['Fuselage'], 'steel', { role: 'body' }, ['vehicle body']], ['Glass', ['Glass'], 'glass', { role: 'glass' }], ['Tail', ['Tail'], 'steel', { role: 'body' }], ['MainRotor', ['MainRotor'], 'steel', { role: 'metal part' }, ['gear']], ['TailRotor', ['TailRotor'], 'steel', { role: 'metal part' }, ['gear']], ['Skids', ['Skids'], 'steel', { role: 'metal part' }]]),
-    hitZones: [
-      { id: 'zone-cabin', name: 'Cabin', shape: 'sphere', center: [0.2, 2.05, 0], size: [2.4, 2.0, 2.2], multiplier: 0.9, hp: 220, effect: 'smoke', linkedPart: 'Fuselage' },
-      { id: 'zone-cockpit', name: 'Cockpit glass', shape: 'sphere', center: [1.05, 2.15, 0], size: [1.4, 1.2, 1.6], multiplier: 1.5, hp: 70, effect: 'break', linkedPart: 'Glass' },
-      { id: 'zone-rotor', name: 'Main rotor', shape: 'cylinder', center: [0, 3.32, 0], size: [9.2, 0.25, 9.2], multiplier: 1.3, hp: 120, effect: 'slow', linkedPart: 'MainRotor' },
-      { id: 'zone-tail', name: 'Tail boom', shape: 'box', center: [-3.8, 2.2, 0], size: [4.8, 0.8, 0.8], multiplier: 1.4, hp: 120, effect: 'break', linkedPart: 'Tail' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
-function jet() {
-  const M = new MeshBuild();
-  const body = M.region('Fuselage', '#6a7176', 'steel', { phys: { role: 'body' } });
-  const glass = M.region('Glass', '#7fa9bd', 'glass', { phys: { role: 'glass' } });
-  const wings = M.region('Wings', '#596064', 'steel', { phys: { role: 'body' } });
-  const tail = M.region('Tail', '#596064', 'steel', { phys: { role: 'body' } });
-  const rudder = M.region('Rudder', '#4c5357', 'steel', { phys: { role: 'body' } });
-  const exhaust = M.region('Exhaust', '#2b2d2f', 'steel', { phys: { role: 'metal part' } });
-  ell(M, body, [1.35, 1.05, 11], [0.2, 2.15, 0]);
-  ell(M, body, [0.95, 0.75, 3.2], [5.3, 2.15, 0]);
-  ell(M, glass, [0.82, 0.6, 1.9], [2.3, 2.55, 0]);
-  for (const z of [-1, 1]) {
-    sheet(M, wings, [[[0.9, 2.0, z * 0.65], [-2.6, 1.95, z * 4.7], [-2.0, 1.98, z * 0.65]], [[-2.6, 1.95, z * 4.7], [-3.0, 1.95, z * 4.5], [-2.0, 1.98, z * 0.65]]]);
-    M.geometry(bar([-4.3, 2.12, z * 0.2], [-5.1, 2.12, z * 1.75], 0.1, 0.05, 6), tail);
-    M.geometry(block([1.5, 0.1, z * 1.7], [-4.7, 2.12, z * 1.0]), tail);
-  }
-  sheet(M, tail, [[[-3.7, 2.6, 0], [-5.3, 4.3, 0], [-5.3, 2.6, 0]], [[-5.3, 4.3, 0], [-5.9, 4.1, 0], [-5.3, 2.6, 0]]]);
-  M.geometry(bar([-5.0, 2.15, 0], [-6.2, 2.15, 0], 0.52, 0.46, 12), exhaust);
-  M.geometry(bar([-5.3, 3.0, 0], [-5.9, 4.2, 0], 0.1, 0.05, 6), rudder);
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'jet', height: 4.3, length: 12, width: 9.6, body: [0, 2.15, 0], pivots: [
-      { name: 'rudder', label: 'Rudder', role: 'other', at: [-5.35, 3.0, 0], axis: [0, 0, 1], min: -0.45, max: 0.45, parts: ['Rudder'] },
-    ] }, d),
-    pieces: piecesOf(m, [['Fuselage', ['Fuselage'], 'steel', { role: 'body' }, ['vehicle body']], ['Canopy', ['Glass'], 'glass', { role: 'glass' }], ['Wings', ['Wings'], 'steel', { role: 'body' }], ['Tail', ['Tail'], 'steel', { role: 'body' }], ['Rudder', ['Rudder'], 'steel', { role: 'body' }], ['Exhaust', ['Exhaust'], 'steel', { role: 'metal part' }]]),
-    hitZones: [
-      { id: 'zone-nose', name: 'Nose', shape: 'sphere', center: [5.3, 2.15, 0], size: [1.0, 0.8, 3.2], multiplier: 1.0, hp: 120, effect: 'smoke', linkedPart: 'Fuselage' },
-      { id: 'zone-cockpit', name: 'Canopy', shape: 'sphere', center: [2.3, 2.55, 0], size: [0.9, 0.7, 2.0], multiplier: 1.6, hp: 60, effect: 'break', linkedPart: 'Glass' },
-      { id: 'zone-wings', name: 'Wings', shape: 'box', center: [-1.2, 1.98, 0], size: [3.6, 0.3, 9.4], multiplier: 1.1, hp: 240, effect: 'slow', linkedPart: 'Wings' },
-      { id: 'zone-engine', name: 'Exhaust', shape: 'cylinder', center: [-5.6, 2.15, 0], size: [1.1, 1.2, 1.1], multiplier: 1.3, hp: 140, effect: 'fire', linkedPart: 'Exhaust' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
 function boat(kind) {
   const opts = {
     rowboat: { label: 'rowboat', H: { length: 4.3, beam: 1.45, depth: 0.62 }, color: '#7b5230', cabin: false, sail: false, motor: false },
@@ -403,104 +236,8 @@ function boat(kind) {
   };
 }
 
-function catapult() {
-  const M = new MeshBuild();
-  const frame = M.region('Frame', '#7a5a36', 'oak', { phys: { role: 'body' } });
-  const wheels = M.region('Wheels', '#6e5031', 'oak', { phys: { role: 'wheel' } });
-  const arm = M.region('Arm', '#8a663d', 'oak', { phys: { role: 'body' } });
-  const bucket = M.region('Bucket', '#4f4f4f', 'steel', { phys: { role: 'metal part' } });
-  const rope = M.region('Rope', '#b79a6c', 'cotton', { phys: { role: 'handle' } });
-  for (const z of [-0.62, 0.62]) {
-    M.geometry(block([3.0, 0.24, 0.22], [0, 0.62, z]), frame);
-    M.geometry(block([0.22, 2.2, 0.22], [-0.45, 1.65, z]), frame);
-    M.geometry(block([0.22, 1.5, 0.22], [0.8, 1.3, z]), frame);
-    M.geometry(block([1.5, 0.18, 0.2], [0.15, 1.1, z]), frame);
-    for (const x of [-0.95, 0.95]) M.geometry(bar([x, 0.46, z - 0.16], [x, 0.46, z + 0.16], 0.46, 0.46, 12), wheels);
-  }
-  M.geometry(bar([0, 1.0, -0.62], [0, 1.0, 0.62], 0.13, 0.13, 8), frame);
-  M.geometry(bar([0.9, 1.55, 0], [-2.35, 3.3, 0], 0.13, 0.08, 8), arm);
-  M.geometry(bar([-2.25, 3.1, 0], [-2.35, 3.3, 0], 0.28, 0.26, 10), bucket);
-  M.geometry(bar([-2.3, 3.15, 0], [-1.2, 1.0, 0], 0.025, 0.025, 6), rope);
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'catapult', height: 3.5, length: 4.2, width: 1.8, body: [0, 1.0, 0], pivots: [
-      { name: 'wheels', label: 'Wheels (roll)', role: 'wheel', at: [0, 0.46, 0], axis: [0, 0, 1], min: 0, max: TAU, parts: ['Wheels'] },
-      { name: 'arm', label: 'Throwing arm', role: 'other', at: [0, 1.0, 0], axis: [0, 0, 1], min: -2.6, max: 0.4, parts: ['Arm', 'Bucket', 'Rope'] },
-    ] }, d),
-    pieces: piecesOf(m, [['Frame', ['Frame'], 'oak', { role: 'body' }, ['vehicle body']], ['Wheels', ['Wheels'], 'oak', { role: 'wheel' }, ['gear']], ['Arm', ['Arm'], 'oak', { role: 'body' }, ['gear']], ['Bucket', ['Bucket'], 'steel', { role: 'metal part' }], ['Rope', ['Rope'], 'cotton', { role: 'handle' }]]),
-    hitZones: [
-      { id: 'zone-frame', name: 'Frame', shape: 'box', center: [0, 1.1, 0], size: [3.2, 2.2, 1.7], multiplier: 1.0, hp: 220, effect: 'break', linkedPart: 'Frame' },
-      { id: 'zone-arm', name: 'Throwing arm', shape: 'box', center: [-0.8, 2.4, 0], size: [3.5, 2.0, 0.4], multiplier: 1.3, hp: 110, effect: 'break', linkedPart: 'Arm' },
-      { id: 'zone-wheels', name: 'Wheels', shape: 'box', center: [0, 0.46, 0], size: [2.4, 0.95, 1.8], multiplier: 1.2, hp: 130, effect: 'slow', linkedPart: 'Wheels' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
 /* ------------------------------------------------------------------ creatures: hoofed animals and birds */
 
-const COAT = { horse: '#5a2d17', deer: '#7a4425', cattle: '#8a5e3a', sheep: '#d7d1c2', boar: '#54402e', fox: '#b8582a', elephant: '#77736e' };
-const RIG_LIKE = { horse: 'horse', deer: 'deer', cattle: 'cattle', sheep: 'sheep' };
-const BODY_SHAPE = {
-  horse: [2.15, 0.78, 0.72], deer: [2.1, 0.72, 0.62], cattle: [2.05, 0.88, 0.78], sheep: [1.95, 0.74, 0.7],
-  boar: [1.85, 0.66, 0.68], fox: [2.35, 0.52, 0.46], elephant: [1.75, 0.9, 0.92],
-};
-
-function quadruped(species) {
-  const S = SPECIES[species];
-  const shape = S.body ?? 'horse';
-  const s = S.shoulder;
-  const [lenK, bodyH, bodyW] = BODY_SHAPE[shape] ?? BODY_SHAPE.horse;
-  const L = s * lenK;
-  const color = COAT[shape] ?? '#8a6a4a';
-  const M = new MeshBuild();
-  const body = M.region('Body', color, 'skin', { phys: { role: 'body' } });
-  const head = M.region('Head', color, 'skin', { phys: { role: 'body' } });
-  const legs = M.region('Legs', '#463526', 'skin', { phys: { role: 'body' } });
-  const tail = M.region('Tail', color, 'cotton', { phys: { role: 'tail' } });
-  ell(M, body, [s * bodyW, s * bodyH, L * 0.72], [0, s * 0.66, -L * 0.02]);
-  if (shape === 'elephant') {
-    ell(M, body, [s * 0.55, s * 0.55, s * 0.55], [0, s * 1.0, L * 0.34]);
-    ell(M, head, [s * 0.36, s * 0.4, s * 0.34], [0, s * 1.08, L * 0.46]);
-    M.geometry(bar([0, s * 0.96, L * 0.58], [0, s * 0.22, L * 0.66], s * 0.085, s * 0.055, 8), head);
-    for (const x of [-1, 1]) ell(M, head, [s * 0.08, s * 0.62, s * 0.46], [x * s * 0.28, s * 1.05, L * 0.36]);
-  } else {
-    M.geometry(bar([0, s * 0.72, L * 0.24], [0, s * 0.93, L * 0.48], s * 0.15, s * 0.095, 8), body);
-    ell(M, head, [s * 0.21, s * 0.23, s * 0.36], [0, s * 0.99, L * 0.53]);
-    if (shape === 'fox') for (const x of [-1, 1]) {
-      M.geometry(bar([x * s * 0.08, s * 1.08, L * 0.46], [x * s * 0.09, s * 1.24, L * 0.44], s * 0.04, s * 0.01, 5), head);
-      ell(M, tail, [s * 0.13, s * 0.13, s * 0.3], [0, s * 0.58, -L * 0.56]);
-    }
-    if (shape === 'deer') for (const x of [-1, 1]) {
-      M.geometry(bar([x * s * 0.05, s * 1.09, L * 0.5], [x * s * 0.12, s * 1.4, L * 0.44], s * 0.025, s * 0.018, 5), head);
-      M.geometry(bar([x * s * 0.12, s * 1.4, L * 0.44], [x * s * 0.2, s * 1.55, L * 0.32], s * 0.018, s * 0.01, 5), head);
-      M.geometry(bar([x * s * 0.1, s * 1.3, L * 0.46], [x * s * 0.06, s * 1.48, L * 0.56], s * 0.016, s * 0.01, 5), head);
-    }
-    if (shape === 'cattle') for (const x of [-1, 1]) M.geometry(bar([x * s * 0.06, s * 1.08, L * 0.48], [x * s * 0.22, s * 1.14, L * 0.46], s * 0.035, s * 0.012, 5), head);
-    if (shape === 'sheep') for (const x of [-1, 1]) ell(M, head, [s * 0.14, s * 0.14, s * 0.14], [x * s * 0.16, s * 0.94, L * 0.45]);
-    if (shape === 'boar') for (const x of [-1, 1]) M.geometry(bar([x * s * 0.07, s * 0.93, L * 0.68], [x * s * 0.09, s * 1.02, L * 0.74], s * 0.025, s * 0.008, 5), head);
-  }
-  for (const z of [L * 0.26, -L * 0.27]) for (const x of [-s * 0.115, s * 0.115])
-    M.geometry(bar([x, s * 0.62, z], [x, 0.02, z], s * 0.06, s * 0.035, 7), legs);
-  M.geometry(bar([0, s * 0.74, -L * 0.35], [0, shape === 'sheep' || shape === 'fox' ? s * 0.88 : s * 0.28, -L * (shape === 'fox' ? 0.62 : 0.5)], s * 0.04, s * 0.02, 6), tail);
-  const m = M.mesh();
-  const rig = fitQuadruped(m.pos, { forward: '+z', like: RIG_LIKE[shape] ?? 'horse' });
-  const d = centreOnBase(m);
-  const B = rig.bones;
-  const at = (x, y, z) => [+(x + d[0]).toFixed(3), +(y + d[1]).toFixed(3), +(z + d[2]).toFixed(3)];
-  return {
-    mesh: m,
-    rig,
-    pieces: piecesOf(m, [['Body', ['Body'], 'skin', { role: 'body' }], ['Head', ['Head'], 'skin', { role: 'body' }], ['Legs', ['Legs'], 'skin', { role: 'body' }], ['Tail', ['Tail'], 'cotton', { role: 'tail' }]]),
-    hitZones: [
-      { id: 'zone-body', name: 'Body', shape: 'sphere', center: at(B.body[0], B.body[1], B.body[2]), size: [s * bodyW * 1.1, s * bodyH * 1.2, L * 0.78], multiplier: 1.0, hp: Math.max(30, Math.round(S.kg * 0.45)), effect: 'blood', linkedPart: 'Body' },
-      { id: 'zone-head', name: 'Head', shape: 'sphere', center: at(B.head[0], B.head[1], B.head[2]), size: [s * 0.34, s * 0.36, s * 0.5], multiplier: 2.0, hp: Math.max(10, Math.round(S.kg * 0.12)), effect: 'fatal', linkedPart: 'Head' },
-      { id: 'zone-legs', name: 'Legs', shape: 'box', center: at(0, s * 0.28, 0), size: [s * 0.42, s * 0.56, L * 0.64], multiplier: 1.4, hp: Math.max(15, Math.round(S.kg * 0.15)), effect: 'slow', linkedPart: 'Legs' },
-    ],
-    physics: { environment: 'land', gravity: 1, buoyancy: shape === 'holstein' ? 0 : 0, wind: 1 },
-  };
-}
 
 const BIRD = {
   crow: { color: '#141416', beak: '#34322d', length: 0.47, span: 0.95, kg: 0.5 },
@@ -870,160 +607,10 @@ function furnitureObject(kind) {
   return { mesh: m, pieces, kind: 'thing', physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 } };
 }
 
-/** The train station in code (render/rail.js drawStation, rail/plan.js STATION) baked as an object:
- *  platforms and paving, the station building with its glazing and roofs, canopies, a footbridge over
- *  the tracks' ballast, and benches; its doors on hinge pivots. 75 m long, by the plan's tracks. */
-function station() {
-  const M = new MeshBuild();
-  const stone = M.region('Platforms', '#9a958c', 'concrete', { phys: { role: 'body' } });
-  const paved = M.region('Paving', '#b5b0a6', 'concrete', { phys: { role: 'body' } });
-  const walls = M.region('Building', '#c9b896', 'plaster', { phys: { role: 'wall' } });
-  const glazing = M.region('Glazing', '#7fa9bd', 'glass', { phys: { role: 'glass', hit: 'weak' } });
-  const roof = M.region('Roofs', '#5a4632', 'concrete', { phys: { role: 'roof' } });
-  const canopy = M.region('Canopies', '#4a4d52', 'steel', { phys: { role: 'body' } });
-  const bridge = M.region('Footbridge', '#8a847c', 'concrete', { phys: { role: 'body' } });
-  const ballast = M.region('Ballast', '#6e675e', 'gravel', { phys: { role: 'body' } });
-  const benches = M.region('Benches', '#7a5a36', 'oak', { phys: { role: 'body' } });
-  const doors = M.region('Doors', '#5a3d26', 'oak', { phys: { role: 'door', stiffness: 1, hit: 'normal' } });
-  const L = 75, t = 0.4;
-  // the two platforms either side of the tracks (the plan's platN/platS), and the paving round them
-  for (const [z0, z1] of [[5, 11], [19, 26]]) {
-    const zc = (z0 + z1) / 2, zd = z1 - z0;
-    M.geometry(block([L, 1.1, zd], [0, 0.55, zc]), stone);
-    M.geometry(block([L + 4, 0.14, zd + 3], [0, 1.17, zc]), paved);
-  }
-  M.geometry(block([L, 0.3, 3.5], [0, 0.15, 15]), ballast); // between the platforms, under the rails
-  // the station building behind the south platform: walls, its doors and windows, a gabled roof
-  const bx = [-L / 2 + 6, L / 2 - 6], bz = (26 + 40) / 2, bw = bx[1] - bx[0], bd = 14, bh = 7;
-  M.geometry(block([bw, bh, bd], [0, bh / 2 + 0.3, bz]), walls);
-  M.geometry(block([bw + 1.2, 0.35, bd + 1.2], [0, bh + 0.45, bz]), roof);
-  for (const x of [-18, -6, 6, 18]) {
-    M.geometry(block([2.2, 2.8, 0.14], [x, 1.7, bz - bd / 2 - 0.04]), glazing);
-    M.geometry(block([2.2, 2.8, 0.14], [x, 5.2, bz - bd / 2 - 0.04]), glazing);
-  }
-  for (const x of [-9, 0, 9]) M.geometry(block([1.6, 2.6, 0.12], [x, 1.6, bz - bd / 2 - 0.05]), doors);
-  // canopies over both platforms on posts, and the footbridge across at the middle
-  for (const z of [8, 22.5]) {
-    M.geometry(block([L * 0.8, 0.18, 4.2], [0, 4.6, z]), canopy);
-    for (let x = -L * 0.36; x <= L * 0.36; x += 9) M.geometry(bar([x, 1.2, z], [x, 4.5, z], 0.09, 0.09, 8), canopy);
-  }
-  M.geometry(block([2.4, 0.3, 22], [0, 5.4, 15]), bridge);
-  for (const z of [6.5, 23.5]) M.geometry(block([0.5, 5.4, 0.5], [0, 2.7, z]), bridge);
-  for (const r of [-1, 1]) M.geometry(block([0.12, 0.9, 22], [r * 1.14, 5.95, 15]), bridge);
-  // benches on the platforms
-  for (const z of [8.5, 21.5]) for (const x of [-24, -8, 8, 24]) {
-    M.geometry(block([2.4, 0.12, 0.55], [x, 1.6, z]), benches);
-    M.geometry(block([2.4, 0.45, 0.1], [x, 1.95, z + (z < 15 ? -0.28 : 0.28)]), benches);
-    for (const s of [-1, 1]) M.geometry(block([0.12, 0.5, 0.5], [x + s * 1.0, 1.3, z]), benches);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'building', height: bh + 1, length: L + 4, width: bd + 25, body: [0, 3, bz], pivots: [
-      { name: 'doorL', label: 'Station door (left)', role: 'hinge', at: [-9.8, 0.3, bz - bd / 2 - 0.05], axis: [0, 1, 0], min: -1.65, max: 0, parts: ['Doors'] },
-      { name: 'doorR', label: 'Station door (right)', role: 'hinge', at: [9.8, 0.3, bz - bd / 2 - 0.05], axis: [0, 1, 0], min: -1.65, max: 0, parts: ['Doors'] },
-    ] }, d),
-    pieces: piecesOf(m, [
-      ['Platforms', ['Platforms'], 'concrete', { role: 'body' }], ['Paving', ['Paving'], 'concrete', { role: 'body' }],
-      ['Building', ['Building'], 'plaster', { role: 'wall' }], ['Glazing', ['Glazing'], 'glass', { role: 'glass', hit: 'weak' }],
-      ['Roofs', ['Roofs'], 'concrete', { role: 'roof' }], ['Canopies', ['Canopies'], 'steel', { role: 'body' }],
-      ['Footbridge', ['Footbridge'], 'concrete', { role: 'body' }], ['Ballast', ['Ballast'], 'concrete', { role: 'body' }],
-      ['Benches', ['Benches'], 'oak', { role: 'body' }], ['Doors', ['Doors'], 'oak', { role: 'door', stiffness: 1 }],
-    ]),
-    hitZones: [
-      { id: 'zone-platforms', name: 'Platforms', shape: 'box', center: [0, 0.8, 15.5], size: [L, 1.6, 21], multiplier: 1.0, hp: 3000, effect: 'none', linkedPart: 'Platforms' },
-      { id: 'zone-building', name: 'Station building', shape: 'box', center: [0, bh / 2, bz], size: [bw, bh, bd], multiplier: 1.0, hp: 4000, effect: 'none', linkedPart: 'Building' },
-      { id: 'zone-bridge', name: 'Footbridge', shape: 'box', center: [0, 5.4, 15], size: [2.4, 1.5, 22], multiplier: 1.2, hp: 900, effect: 'break', linkedPart: 'Footbridge' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
-/** The traffic lights in code (render/cityLife.js trafficLights) baked as an object: a pole, its housing
- *  and back board, visor hoods, and the three lamps as light pieces (rig/pieceLights.js), each keeping
- *  its colour by its name (red, amber, green): switch, pulse, cycle, beacon. */
-function trafficSignal() {
-  const M = new MeshBuild();
-  const pole = M.region('Pole', '#2f3338', 'steel', { phys: { role: 'metal part' } });
-  const housing = M.region('Housing', '#1c1e21', 'plastic', { phys: { role: 'body', hit: 'normal' } });
-  const board = M.region('Back board', '#22242a', 'plastic', { phys: { role: 'body' } });
-  const visors = M.region('Visors', '#1c1e21', 'plastic', { phys: { role: 'body' } });
-  const colours = [['Red', '#ff2a1a', 2.68], ['Amber', '#ffb020', 2.35], ['Green', '#20e060', 2.02]];
-  const red = M.region('Red Light', '#ff2a1a', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const amber = M.region('Amber Light', '#ffb020', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const green = M.region('Green Light', '#20e060', 'glass', { phys: { role: 'light', hit: 'weak' } });
-  const lamp = { Red: red, Amber: amber, Green: green };
-  M.geometry(bar([0, 0, 0], [0, 3.0, 0], 0.06, 0.05, 8), pole);
-  M.geometry(block([0.45, 1.15, 0.1], [0, 2.35, -0.14]), board);
-  M.geometry(block([0.38, 0.95, 0.3], [0, 2.35, 0]), housing);
-  for (const [name, , y] of colours) {
-    M.geometry(block([0.3, 0.28, 0.06], [0, y, 0.16]), lamp[name]);
-    M.geometry(block([0.34, 0.08, 0.3], [0, y + 0.17, 0.28]), visors);
-    M.geometry(block([0.34, 0.3, 0.08], [-0.19, y, 0.16]), visors);
-    M.geometry(block([0.34, 0.3, 0.08], [0.19, y, 0.16]), visors);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    pieces: piecesOf(m, [
-      ['Pole', ['Pole'], 'steel', { role: 'metal part' }, ['street']],
-      ['Housing', ['Housing'], 'plastic', { role: 'body', hit: 'normal' }],
-      ['Back board', ['Back board'], 'plastic', { role: 'body' }],
-      ['Visors', ['Visors'], 'plastic', { role: 'body' }],
-      ['Red Light', ['Red Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-      ['Amber Light', ['Amber Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-      ['Green Light', ['Green Light'], 'glass', { role: 'light', hit: 'weak' }, ['light']],
-    ]),
-    hitZones: [
-      { id: 'zone-housing', name: 'Housing', shape: 'box', center: [0, 2.35, 0], size: [0.45, 1.15, 0.35], multiplier: 1.4, hp: 45, effect: 'break', linkedPart: 'Housing' },
-      { id: 'zone-pole', name: 'Pole', shape: 'box', center: [0, 1.5, 0], size: [0.16, 3.0, 0.16], multiplier: 1.2, hp: 80, effect: 'break', linkedPart: 'Pole' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
 /* ------------------------------------------------------------------ the named places and kit, as objects */
 
-/** The torpedo (models/navalLauncher.js in the sim, WEAPONS) as an object: warhead, body, fins and propeller, the prop on a pivot. */
-function torpedo() {
-  const M = new MeshBuild();
-  const war = M.region('Warhead', '#8a8d92', 'steel', { phys: { role: 'armour', hit: 'normal' } });
-  const body = M.region('Body', '#5a5d62', 'steel', { phys: { role: 'body', hit: 'normal' } });
-  const fins = M.region('Fins', '#3a3d40', 'steel', { phys: { role: 'metal part', hit: 'weak' } });
-  const prop = M.region('Propeller', '#c9a24a', 'brass', { phys: { role: 'metal part', hit: 'weak' } });
-  const motor = M.region('Motor', '#2b2d2f', 'steel', { phys: { role: 'engine', hit: 'normal' } });
-  ell(M, war, [1.1, 0.53, 0.53], [2.2, 0.35, 0]);
-  M.geometry(bar([-1.9, 0.35, 0], [1.9, 0.35, 0], 0.27, 0.27, 12), body);
-  for (const s of [1, -1]) {
-    M.geometry(block([0.55, 0.5, 0.05], [-2.05, 0.35 + s * 0.3, 0]), fins);
-    M.geometry(block([0.55, 0.05, 0.5], [-2.05, 0.35, s * 0.3]), fins);
-  }
-  M.geometry(bar([-2.1, 0.35, 0], [-2.45, 0.35, 0], 0.16, 0.12, 10), motor);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * TAU;
-    M.geometry(block([0.05, 0.42, 0.16], [-2.55, 0.35 + Math.cos(a) * 0.18, Math.sin(a) * 0.18]), prop);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'torpedo', height: 0.9, length: 5.4, width: 0.9, body: [0, 0.35, 0], pivots: [
-      { name: 'propeller', label: 'Propeller', role: 'other', at: [-2.55, 0.35, 0], axis: [1, 0, 0], min: 0, max: TAU, parts: ['Propeller'] },
-    ] }, d),
-    pieces: piecesOf(m, [
-      ['Warhead', ['Warhead'], 'steel', { role: 'armour', hit: 'normal' }, ['weapon', 'explosive']],
-      ['Body', ['Body'], 'steel', { role: 'body', hit: 'normal' }],
-      ['Fins', ['Fins'], 'steel', { role: 'metal part', hit: 'weak' }, ['gear']],
-      ['Motor', ['Motor'], 'steel', { role: 'engine', hit: 'normal' }, ['gear']],
-      ['Propeller', ['Propeller'], 'brass', { role: 'metal part', hit: 'weak' }, ['gear']],
-    ]),
-    hitZones: [
-      { id: 'zone-warhead', name: 'Warhead', shape: 'sphere', center: [2.2, 0.35, 0], size: [1.1, 0.6, 0.6], multiplier: 2.0, hp: 60, effect: 'fire', linkedPart: 'Warhead' },
-      { id: 'zone-body', name: 'Body', shape: 'box', center: [0, 0.35, 0], size: [4.4, 0.6, 0.6], multiplier: 1.2, hp: 140, effect: 'break', linkedPart: 'Body' },
-      { id: 'zone-motor', name: 'Motor', shape: 'sphere', center: [-2.3, 0.35, 0], size: [0.7, 0.5, 0.5], multiplier: 1.5, hp: 80, effect: 'slow', linkedPart: 'Motor' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0 },
-  };
-}
+// (the torpedo: its file the source, FEAT-200: objects/fileObjects.js FILE_OBJECT_RECIPES, drawn by render/submarine.js)
+
 
 /** The couch (models/couch.js) as an object: wooden frame and legs, foam base, back and arms, cushions and a plaid, all pieces. */
 function couch() {
@@ -1271,20 +858,11 @@ const B = 'From the code: buildings and props';
 const recipes = [
   { id: 'creatures/animals/dog', name: 'Dog (feelings)', tags: ['dog', 'animal', 'creature', 'emotion'], category: C, kind: 'creature', kg: 30, notes: 'A dog of pieces: ears, eyes, pupils, eyelids, brows, jaw, mouth, hair and tail. Its feelings are piece animations (rig/pieceAnim.js): angry and growling with hair up, cautious with ears up listening, happy with tail wagging, scared.', build: dogFace },
   { id: 'creatures/humans/human-face', name: 'Human face (feelings)', tags: ['human', 'creature', 'emotion'], category: C, kind: 'creature', kg: 5, notes: 'A human face of pieces (with a right arm to wave): brows, eyelids, pupils, jaw, mouth and hair. Its feelings are piece animations: happy, angry, sad, surprised and waving.', build: humanFace },
-  { id: 'vehicles/road/car', name: 'Car', tags: ['car', 'vehicle', 'gear', 'rigged'], category: V, kind: 'vehicle', kg: 1200, notes: 'The plain car in code baked as an object: body, doors, trunk (lid and box), glass and wheels as pieces; its four wheels on pivots; hit zones. Its rig events (public/examples/rigs/vehicle.rig.json): enter the car (F), drive and leave.', build: car },
-  { id: 'vehicles/military/tank', name: 'Main battle tank', tags: ['tank', 'vehicle', 'armour', 'rigged'], category: V, kind: 'vehicle', kg: 62000, notes: 'The tank in code (models/tank.js) baked as an object: armoured hull and tracks, its turret and gun on pivots, and hit zones for the hull, tracks, turret and gun.', build: tank },
-  { id: 'vehicles/air/helicopter', name: 'Helicopter', tags: ['helicopter', 'aircraft', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 6000, notes: 'The helicopter in code (models/helicopter.js) baked as an object: fuselage, glass, tail, skids, and main and tail rotors on pivots that turn.', build: helicopter },
-  { id: 'vehicles/air/jet', name: 'Fighter jet', tags: ['jet', 'aircraft', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 12000, notes: 'The fighter jet in code (models/jetFlight.js) baked as an object: fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones.', build: jet },
   { id: 'ships/boats/rowboat', name: 'Rowing boat', tags: ['boat', 'rowboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 180, notes: 'The rowing boat’s hull (sim/buoyancy.js rowBoatHull) baked as an object: hull, deck, thwarts and oars, the oars on a pivot; it floats (buoyancy 1).', build: () => boat('rowboat') },
   { id: 'ships/boats/motorboat', name: 'Motor boat', tags: ['boat', 'motorboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 420, notes: 'A motor boat from the same hull with cabin, windscreen and outboard motor on a steering pivot; floats.', build: () => boat('motorboat') },
   { id: 'ships/boats/sailing-dinghy', name: 'Sailing dinghy', tags: ['boat', 'sailboat', 'dinghy', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 260, notes: 'A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.', build: () => boat('dinghy') },
   { id: 'ships/boats/canoe', name: 'Canoe', tags: ['boat', 'canoe', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 65, notes: 'A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.', build: () => boat('canoe') },
-  { id: 'vehicles/siege/catapult', name: 'Catapult', tags: ['catapult', 'siege', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 900, notes: 'The catapult in code (models/catapult.js) baked as an object: timber frame, wheels, throwing arm, bucket and rope; wheels and arm on pivots, with hit zones.', build: catapult },
-  ...['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'elephant'].map((sp) => {
-    const S = SPECIES[sp];
-    const names = { horse: 'Horse', deer: 'Red deer', cattle: 'Cow', sheep: 'Sheep', boar: 'Wild boar', fox: 'Red fox', elephant: 'Elephant' };
-    return { id: libraryId(sp), name: names[sp], tags: [sp, 'animal', 'creature', 'rigged', sp === 'deer' || sp === 'boar' ? 'ungulate' : ''].filter(Boolean), category: C, kind: 'creature', kg: S.kg, notes: `The ${sp} of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.`, build: () => quadruped(sp) };
-  }),
+  // (the hoofed ones and the fox: their files are the source, FEAT-200: scripts/codeObjects.mjs checks them: objects/fileCheck.js)
   ...Object.keys(BIRD).map((sp) => {
     const P = BIRD[sp];
     const names = { crow: 'Crow', gull: 'Gull', pigeon: 'Pigeon', buzzard: 'Buzzard', eagle: 'Golden eagle' };
@@ -1297,14 +875,11 @@ const recipes = [
     { id: 'buildings/parts/fence', name: 'Wooden fence', tags: ['fence', 'wood', 'prop'], category: B, kind: 'thing', kg: 38, notes: 'The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.', build: fence },
   { id: 'buildings/brick-house', name: 'Brick house', tags: ['house', 'building', 'brick', 'rigged', 'furnished'], category: B, kind: 'building', kg: 85000, notes: 'A brick house in the manner of models/furnishedHouse.js baked as an object: brick walls, plaster skin, flat concrete roof, chimney, framed windows, hinged front door and kitchen units inside; every part a piece.', build: brickHouse },
   ...[['chair','Chair',12],['armchair','Armchair',14],['sofa','Sofa',35],['coffeeTable','Coffee table',14],['diningTable','Dining table',28],['desk','Desk',22],['wardrobe','Wardrobe',45],['bookshelf','Bookshelf',30],['bed','Bed',40],['floorLamp','Floor lamp',6],['tableLamp','Table lamp',3]].map(([fk, name, kg]) => ({ id: libraryId(fk.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()), name, tags: ['furniture', fk, 'prop'], category: B, kind: 'thing', kg, notes: `The ${name.toLowerCase()} of models/furniturePieces.js baked as an object: its parts grouped by material into pieces${fk.includes('Lamp') ? ', its bulb a light piece' : ''}.`, build: () => furnitureObject(fk) })),
-  { id: 'buildings/station', name: 'Train station', tags: ['station', 'train', 'railway', 'building', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'The train station in code (render/rail.js, rail/plan.js) baked as an object, 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.', build: station },
-  { id: 'props/signs/traffic-signal', name: 'Traffic signal', tags: ['traffic', 'signal', 'light', 'street', 'rigged'], category: B, kind: 'thing', kg: 18, notes: 'The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.', build: trafficSignal },
 ];
 
 /** The shipyard, terminal, couch, torpedo, cenote and climbing gym: named things the engine builds,
  * baked as objects with pieces, pivots and hit zones, so they are files, not scripts, in the editor. */
 recipes.push(
-  { id: 'vehicles/military/torpedo', name: 'Torpedo', tags: ['torpedo', 'weapon', 'sea', 'rigged'], category: V, kind: 'vehicle', kg: 1600, notes: 'A torpedo as an object: warhead, body, fins, motor and propeller as pieces, its propeller on a pivot that turns; it floats (buoyancy 1). Warhead, body and motor hit zones.', build: torpedo },
   { id: 'furniture/couch', name: 'Couch', tags: ['couch', 'sofa', 'furniture', 'prop'], category: B, kind: 'thing', kg: 45, notes: 'The couch of models/couch.js baked as an object: wooden frame and legs, foam upholstery (soft, burns), seat and back cushions, and a wool plaid over one arm; each a piece.', build: couch },
   { id: 'buildings/shipyard', name: 'Shipyard', tags: ['shipyard', 'docks', 'port', 'crane', 'rigged'], category: B, kind: 'building', kg: 180000, notes: 'The shipyard of models/docks.js and models/port.js baked as an object: quay and water, twin slipways, a timber shed, a crane whose jib slews on a pivot, stacked timber and barrels; quay, slipway, shed, crane, cable, timber and barrels as pieces.', build: shipyard },
   { id: 'buildings/terminal', name: 'Terminal', tags: ['terminal', 'building', 'airport', 'port', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'A terminal hall baked as an object: the glazed hall and its roof, a control tower with its cab, desks, lit screens and a front door on a hinge pivot; hall, glazing, roof, tower, desks, screens and door as pieces.', build: terminal },
@@ -1313,11 +888,13 @@ recipes.push(
 );
 
 /** What the world draws with its own builders (render/*), baked as they are built (objects/bakedObjects.js): the rest of
- * the creatures and dog breeds, the detailed helicopter and jet, the train car, the shaped cars, the village and the docks. */
+ * the creatures and dog breeds, the detailed helicopter, the train car, the shaped cars, the village and the docks. */
 recipes.push(...BAKED_RECIPES);
 /** The second pass (objects/bakedModels.js): every tree kind, nature, props, vehicles, buildings, the frigate's gun,
  *  anchor and capstan, the drone camp's pieces and the port's boxes and cranes, from their models and drawings. */
 recipes.push(...TREE_RECIPES, ...BAKED_MODEL_RECIPES);
+// (the objects whose files are their source, their code deleted: FEAT-200, objects/fileObjects.js)
+recipes.push(...FILE_OBJECT_RECIPES);
 
 /** The code-built object examples: recipes with their builders (objects/examples.js). */
 export const CODE_OBJECT_EXAMPLES = recipes;

@@ -9,8 +9,9 @@ import { mat, matUnique } from './materials.js';
  *  - its body's mesh crushed: each vertex of every mesh of its body (the car's frame) moved by
  *    the crash's blows (crushAll: pushed back, flattened on the face, folded, the bonnet tented,
  *    the wings bowed), the SUV's dents on top (render/suvParts.js applyDents). Once per crash, from
- *    the rest positions kept (never per frame): deformBody. A plain box (the plain car's panels) is
- *    divided finely first, so it can fold.
+ *    the rest positions kept (never per frame): deformBody. A plain box is divided finely first, so it
+ *    can fold; so is a vehicle drawn from its file (the plain car: userData.splitToDent), its triangles
+ *    where the blows reach (again as later blows reach further), its glass whole.
  *  - what came off hidden on it (the boxes of c.wreck.torn: the bumper, the headlights, a mirror);
  *  - the glass: a shattered windscreen (a spider's web from where the head struck it; with a body
  *    through it, bulging out, then torn open in petals folded outward, a hole cut in the glass
@@ -24,9 +25,26 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const _v = new THREE.Vector3();
 const _p = [0, 0, 0];
 
-/** A mesh's geometry made its own (cloned once), its rest positions kept; a one-piece box divided into ~step m cells first. */
-export function ownGeometry(o, step = 0) {
+/** A mesh's geometry made its own (cloned once), its rest positions kept; a one-piece box divided into ~step m cells first
+ * (a file's region, userData.splitToDent: its triangles split until no edge is longer than ~step; 'zone': only those
+ * with a point where zone(x, y, z) says, its own frame, from its rest shape, again as later blows reach further). */
+export function ownGeometry(o, step = 0, zone = null) {
   const g = o.geometry;
+  const S = o.userData.splitToDent;
+  if (step > 0 && S && g?.attributes?.position && (S === 'zone' ? !!zone : !o.userData.subdiv)) {
+    // (from its rest shape: what is split is where it was, the blows lay it again from there)
+    let base = g;
+    if (o.userData.rest) (base = g.clone()), base.attributes.position.array.set(o.userData.rest);
+    const out = splitLong(base, step, S === 'zone' ? zone : null);
+    if (out === base && o.userData.ownGeo) return o.geometry;
+    if (o.userData.ownGeo) g.dispose();
+    o.geometry = out === g ? g.clone() : out;
+    o.userData.subdiv = true;
+    o.userData.ownGeo = true;
+    o.userData.rest = o.geometry.attributes.position.array.slice();
+    o.userData.idx0 = null;
+    return o.geometry;
+  }
   if (step > 0 && !o.userData.subdiv && g?.type === 'BoxGeometry' && g.parameters && (g.parameters.widthSegments ?? 1) === 1) {
     const { width, height, depth } = g.parameters;
     const seg = (s) => clamp(Math.ceil(s / step), 1, 24);
@@ -44,6 +62,86 @@ export function ownGeometry(o, step = 0) {
   }
   o.userData.subdiv ||= step > 0;
   return o.geometry;
+}
+
+/**
+ * A copy of the geometry, its triangles split until no edge is longer than 1.5 step (halved: from 0.75 to 1.5 step, as a
+ * box's ~step cells; no finer than its size / 16, at most ~40k triangles): an edge too long is split at its middle wherever it is, by its length alone, so the two
+ * triangles either side of it (or the twins of a sharp edge's points) split it alike and nothing gapes when crushed.
+ * zone(x, y, z): only an edge with an end where it says (null: everywhere). The geometry itself when none is split.
+ */
+export function splitLong(g, step, zone = null) {
+  g.computeBoundingBox();
+  const sz = g.boundingBox.getSize(_v);
+  step = 1.5 * Math.max(step, Math.max(sz.x, sz.y, sz.z) / 16);
+  const names = Object.keys(g.attributes);
+  const width = names.map((n) => g.attributes[n].itemSize);
+  const data = names.map((n) => Array.from(g.attributes[n].array));
+  const P = data[names.indexOf('position')];
+  let idx = g.index ? Array.from(g.index.array) : [...Array(P.length / 3).keys()];
+  const inZone = [];
+  const zoned = (a) => (inZone[a] ??= zone(P[a * 3], P[a * 3 + 1], P[a * 3 + 2]));
+  const long = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]) > step && (!zone || zoned(a) || zoned(b));
+  let any = false;
+  for (let pass = 0; pass < 8 && idx.length < 120000; pass++) {
+    const mids = new Map();
+    const mid = (a, b) => {
+      const k = a < b ? a * 4194304 + b : b * 4194304 + a;
+      let n = mids.get(k);
+      if (n !== undefined) return n;
+      n = P.length / 3;
+      data.forEach((D, j) => {
+        const w = width[j];
+        for (let i = 0; i < w; i++) D.push((D[a * w + i] + D[b * w + i]) / 2);
+      });
+      mids.set(k, n);
+      return n;
+    };
+    const out = [];
+    let split = 0;
+    for (let t = 0; t < idx.length; t += 3) {
+      // (turned so the split edges come first: ab, then bc)
+      let [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]];
+      let e = [long(a, b), long(b, c), long(c, a)];
+      const n = e[0] + e[1] + e[2];
+      if (!n) {
+        out.push(a, b, c);
+        continue;
+      }
+      split++;
+      while (!(e[0] && (n !== 2 || e[1]))) [a, b, c, e] = [b, c, a, [e[1], e[2], e[0]]];
+      if (n === 1) {
+        const m = mid(a, b);
+        out.push(a, m, c, m, b, c);
+      } else if (n === 2) {
+        const m1 = mid(a, b), m2 = mid(b, c);
+        out.push(m1, b, m2, a, m1, m2, a, m2, c);
+      } else {
+        const m1 = mid(a, b), m2 = mid(b, c), m3 = mid(c, a);
+        out.push(a, m1, m3, m1, b, m2, m3, m2, c, m1, m2, m3);
+      }
+    }
+    idx = out;
+    if (!split) break;
+    any = true;
+  }
+  if (!any) return g;
+  const out = new THREE.BufferGeometry();
+  names.forEach((n, j) => out.setAttribute(n, new THREE.BufferAttribute(new Float32Array(data[j]), width[j], g.attributes[n].normalized)));
+  const nrm = out.getAttribute('normal');
+  if (nrm) for (let i = 0; i < nrm.count; i++) _v.fromBufferAttribute(nrm, i).normalize().toArray(nrm.array, i * 3);
+  out.setIndex(idx);
+  return out;
+}
+
+/** Where the blows reach (a mesh's own frame → whether): the crumple zone behind each face, as deformBody's near. */
+function zoneOf(hits, dims, toCar) {
+  const reach = Math.max(0.8, 0.28 * dims.L) + 1.5;
+  const q = new THREE.Vector3();
+  return (x, y, z) => {
+    q.set(x, y, z).applyMatrix4(toCar);
+    return hits.some((h) => -(q.x * h.n[0]) - q.z * h.n[2] > h.face - reach);
+  };
 }
 
 /** The meshes under root with their transforms to and from root's frame (the car's). */
@@ -76,7 +174,7 @@ export function deformBody(root, { hits = [], dents = [], dims }) {
       });
       // (wholly behind every blow's reach, no dents, never moved: nothing to do)
       if (!near && !dents.length && !o.userData.wasMoved) continue;
-      ownGeometry(o, near ? 0.07 : 0);
+      ownGeometry(o, near ? 0.07 : 0, near ? zoneOf(hits, dims, toCar) : null);
     } else ownGeometry(o);
     const pos = o.geometry.attributes.position;
     const rest = o.userData.rest;

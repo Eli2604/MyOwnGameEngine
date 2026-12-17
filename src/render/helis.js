@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { buildHeliMesh, poseHeli, buildBladeMesh, buildTailMesh, poseTail } from './heliMesh.js';
+import { buildHeliMesh, poseHeli, buildBladeMesh, buildTailMesh, poseTail, HELI_OBJECT } from './heliMesh.js';
+import { objectFileReady, wantObjectFile } from './objectFiles.js';
 import { Puffs } from './flights.js';
 
 /**
- * The simulation's helicopters (ai/helicopter.js, world.helis): each drawn with render/heliMesh.js
+ * The simulation's helicopters (ai/helicopter.js, world.helis): each drawn with render/heliMesh.js (its 📦 object's
+ * file, at its level of detail)
  * (rotors turning, doors sliding, the door guns aimed and flashing); the blades and the tail rotor
  * that fly off; smoke from a hit engine, fuel leaking, flames from a burning tank and the wreck's
  * smoke. The men in it are w.enemies (render/enemies.js), the cables w.ropes (render/ropes.js),
@@ -17,14 +19,8 @@ export class HeliRenderer {
     this.fx = new Puffs(scene, 600);
     this._p = new THREE.Vector3();
   }
-  /** The tier's detail (render/quality.js carBody: 0..2): the helicopters made again at it. */
-  setQuality(P) {
-    const d = P?.carBody ?? 1;
-    if (d === this.detail) return;
-    this.detail = d;
-    for (const it of this.items.values()) this.drop(it);
-    this.items.clear();
-  }
+  /** (Its detail is its file's levels, by its size on the screen: render/heliMesh.js poseHeli.) */
+  setQuality() {}
   setWorld(world) {
     for (const it of this.items.values()) this.drop(it);
     this.items.clear();
@@ -35,10 +31,8 @@ export class HeliRenderer {
     it.mesh.dispose();
     for (const b of it.debris) {
       this.scene.remove(b);
-      b.traverse((o) => {
-        o.geometry?.dispose();
-        o.material?.dispose();
-      });
+      // (drawn from the file: its geometry and the library's materials stay)
+      b.userData.dispose?.();
     }
   }
   update(time, dt) {
@@ -87,8 +81,13 @@ export class HeliRenderer {
     for (const h of list) {
       seen.add(h);
       let it = this.items.get(h);
+      if (!it && !objectFileReady(HELI_OBJECT)) {
+        // (its file not read yet: main.js reads the world's before a scene opens; else drawn once it is)
+        wantObjectFile(HELI_OBJECT).catch((e) => console.warn('helicopter file', e?.message ?? e));
+        continue;
+      }
       if (!it) {
-        const mesh = buildHeliMesh({ color: h.color ?? '#4a5240', arms: h.arms?.spec ?? null, detail: this.detail ?? 1 });
+        const mesh = buildHeliMesh({ color: h.color ?? '#4a5240', arms: h.arms?.spec ?? null });
         this.scene.add(mesh.group);
         it = { mesh, debris: [] };
         this.items.set(h, it);
@@ -98,7 +97,7 @@ export class HeliRenderer {
       while (it.debris.length < h.debris.length) {
         // (the tail boom broken off: the boom, the fin and the tail rotor as one piece)
         const kind = h.debris[it.debris.length].kind;
-        const b = kind === 'tailBoom' ? buildTailMesh(h.color ?? '#4a5240') : buildBladeMesh(kind);
+        const b = kind === 'tailBoom' ? buildTailMesh(h.color ?? '#4a5240') : buildBladeMesh(kind, h.color ?? '#4a5240');
         this.scene.add(b);
         it.debris.push(b);
       }
