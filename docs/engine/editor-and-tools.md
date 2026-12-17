@@ -1540,7 +1540,13 @@ rig/rigBench.js draws and plays it on the stage.
 An item's rig is a file, not code: **public/examples/rigs/<name>.rig.json**, attached to its 📦 library
 object. The code in src/rig/ only drives it (rig/dragonStage.js plays the dragon's acts, rig/rigParts.js the
 parts' pivots and clips, rig/doors.js the doors' rules, harbour/terminal.js the cranes…), reading its tables
-through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the page and the tests read the same.
+through **src/rig/rigFiles.js**, which finds them by the folder's index, **public/examples/rigs/index.json**
+(`{ kind: 'fireSim.rigIndex', version: 1, files: [name], items: { benchItem: 'file#rig' } }`: PLAN3 HH, R2): node
+reads them from the disk, the page and its module workers fetch them before any driver starts, so the page and the
+tests read the same. A new kind is a file and a line in the index, no code. A rig is named by data, `'file#rig'`
+(`rigRef`); a scene object may name its own (`rig`, `driver` on the object: `sceneObjectRig`), else its model's
+default (`MODELS[type].rig`), and the model's build gets it as `ctx.rig`; drivers register by name
+(`registerRigDriver`, `rigDriver`).
 
 **The format** (one for all, the rig events' own):
 
@@ -1563,6 +1569,10 @@ through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the p
 ```
 
 - `object`: the 📦 library object it rigs (public/library/objects/<id>/); `driver`: the code that plays it.
+- `tuning` (PLAN3 HH, R1): the kind's numbers, `{ key: { value, unit, min, max, step, note } }` or `key: value`
+  (rig/rigTuning.js: `tuningOf(rig, defaults)`, `tuned(ref)` live, `setTuningValue`, `checkTuning`). The
+  workbench's **Tuning** section edits them (clamped to the range, live on the drivers, saved with 💾). The tea cup
+  (tea.rig.json, sim/tea.js `TEA`) and the gun rest (gun-rest.rig.json) are theirs.
 - `animations`, `events`: as rig/rigEvents.js has them (the 🎬 Rig events pane).
 - The driver's own tables: `acts` (the buttons: `{ id, name }` and flags, e.g. the dragon's `ground`, `evade`;
   the helicopter's `guns`, `crash`), `params` (sliders: label, min, max, value), `parts` (rigParts.js: hinge or
@@ -1630,6 +1640,58 @@ stage take it, `bench.setLodForce`: rig/benchOverlays.js `ViewLod`). The assista
 digits, chains, poses, muscles and their lods; what is on at a rung) and `editRigDetail` (`setLod`, `setPose`:
 a plan, applied with `apply: true` into the rig file) do the same (rig/rigDetail.js `rigDetailMethods`,
 `rigDetailPlans`).
+
+#### Layout: where things are on it (PLAN3 HH, R3)
+
+A rig's `layout` (src/rig/rigLayout.js) says where things are on the kind, as data. Positions in metres, turns in
+degrees (Euler XYZ, three.js's order), in the entry's `frame` (the host's when none).
+
+```json
+"layout": {
+  "frames": { "groundFloor": { "at": [0, 0.2, 0] }, "bay": { "parent": "groundFloor", "at": [4, 0, 0], "rot": [0, 90, 0] } },
+  "points": {
+    "hearth": { "type": "heater", "at": [2, 0, 2], "power": 4000 },
+    "wheel": { "type": "axle", "at": [5, 2, 0], "radius": 2.4, "physics": { "mass": 900 } },
+    "bench": { "type": "seat", "frame": "bay", "at": [0, 0.45, 0], "pose": "sit", "repeat": { "axis": "x", "count": 3, "spacing": 0.6 } },
+    "frontDoor": { "type": "portal", "at": [0, 0, 4], "to": "street" },
+    "kindling": { "type": "ignite", "at": [1, 0.3, -2], "when": "!wet" }
+  },
+  "boxes": { "deck": { "type": "walk", "min": [-5, 0, -2], "max": [5, 0.1, 2] } },
+  "spaces": { "hall": { "type": "room", "min": [0, 0, 0], "max": [6, 3, 5], "storey": 0 }, "fuel": { "type": "tank", "min": [0, 0, 0], "max": [1, 1, 1], "capacity": 900 } },
+  "tables": { "halfBreadth": { "along": [0, 10, 20], "across": [0, 2], "values": [[0, 0.5], [2, 3], [1, 1.5]], "unit": "m" } },
+  "parts": [
+    { "id": "window", "object": "buildings/parts/window", "into": "Walls", "frame": "groundFloor", "at": [0, 1, 4],
+      "repeat": [{ "axis": "x", "count": "$bays", "spacing": 3, "from": -3 }, { "axis": "y", "count": "$storeys", "spacing": 3 }], "mirror": ["z"] },
+    { "id": "cabBack", "object": "vehicles/rail/train-cab", "turn": 180, "when": "cabBack" },
+    { "id": "body", "object": "vehicles/rail/train-car-body", "show": { "Roof units": "!pantograph" } },
+    { "id": "doorLeaf", "object": "vehicles/rail/train-door", "at": [0, 0.8, 1.39], "repeat": { "axis": "x", "at": [-5.2, 5.2] }, "mirror": ["z"], "flip": ["x"] }
+  ]
+}
+```
+
+- **frames**: `{ at, rot, scale?, parent? }`, nested (`frameMatrix`; a loop or a missing parent is an error).
+- **points**: typed (`type`: station, mount, hatch, ladder, door, portal, seat, spawn, ignite, heater, lookout, axle, …:
+  the word is the driver's); every other field is carried as it is. `layoutPoints(rig, type | [types], ctx)`,
+  `layoutPoint(rig, name, ctx)`.
+- **boxes** (walk boxes, floors, walls, stairs) and **spaces** (compartments, tanks, rooms of a floor plan, with their
+  own data): `{ type, min, max, frame? }`; `layoutBoxes` / `layoutSpaces(rig, type, ctx)` give their bounds and
+  corners in the host's frame.
+- **tables**: offset tables, `{ along: [u], across?: [v], values }`; `offsetTable(rig, name)(u, v)` samples them,
+  linear between stations, held at the ends.
+- **parts**: `{ id, object (a library id: objects/libraryIds.js), into? (the host's part or piece it goes into),
+  frame?, at?, rot?, scale? (a number or [x, y, z]), turn? (° about y), mirror? (a copy mirrored across the frame's
+  plane, per axis named), flip? (a copy flipped about its own origin), repeat?, when?, show? ({ piece: condition }) }`.
+  **repeat**: `{ axis, count, spacing, from? }`, `{ axis, at: [offsets] }`, `{ axis, count, from, to }`, or a list of
+  them (a grid: one window per bay per storey). `layoutParts(rig, ctx)` gives each copy: its entry's fields, `show`
+  decided, `matrix` (16 numbers, column-major: `Matrix4.fromArray`), `position`, `rotation` (radians), `scale`,
+  and which copy (`i`: the repeat's index, [i, j] in a grid; `mirror`, `flip`: ±1 per axis).
+- **Conditions** (`when`, `show`, on points, boxes and spaces too): `'flag'`, `'!flag'`, or the film script's
+  conditions (cinema/filmScript.js `holdsCond`: `{ flag, is }`, `{ all }`, `{ any }`, `{ not }`) on the context the
+  driver passes (`{ cabFront: true, bays: 4, storeys: 2 }`). A number written `"$name"` is the context's.
+- **The building files' table** (`layout: [{ id, at, rot, scale, part }]` in a building's entry, models/buildingFile.js)
+  reads as parts (`readParts`): `id` is the stored piece's object, `part` the building's part it goes into (`into`).
+- `checkLayout(rig)` says what is wrong (no type, no frame, a table's rows). The train (train.rig.json, render/railTrain.js)
+  is the example.
 
 **Walking: an object operated by its file** (src/walk/rigOperate.js). A placed library object with a rig whose
 events answer E: walking up and pressing E plays them (the door's handle turns and leaf swings, the agent's own

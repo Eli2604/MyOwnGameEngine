@@ -21,9 +21,9 @@ const memStorage = () => {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
 };
 
-test('every rig file reads, is bundled, and names a 📦 library object that is there', () => {
+test('every rig file reads, is listed in the folder\'s index, and names a 📦 library object that is there', () => {
   const files = readdirSync(DIR).filter((f) => f.endsWith('.rig.json')).map((f) => f.replace(/\.rig\.json$/, '')).sort();
-  assert.deepEqual([...RIG_FILE_NAMES].sort(), files, 'each file in public/examples/rigs/ is bundled (rig/rigFiles.js)');
+  assert.deepEqual([...RIG_FILE_NAMES].sort(), files, 'each file in public/examples/rigs/ is in its index.json (PLAN3 HH: read by rig/rigFiles.js loadRigFiles)');
   for (const name of RIG_FILE_NAMES) {
     const f = readRigFile(BUILTIN_RIG_FILES[name]);
     assert.equal(f.kind, 'fireSim.rigEvents', name);

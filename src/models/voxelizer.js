@@ -18,6 +18,7 @@ import { addBuiltNets } from '../sim/hangingCloth.js';
 import { addBuiltSofts } from '../sim/softBodies.js';
 import { glassPatch } from './spikeStrip.js';
 import { companionCreature } from '../sim/companions.js';
+import { sceneObjectRig } from '../rig/rigFiles.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -359,7 +360,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const built = model.build(params, { h, rng });
+  // (the rig it plays: the scene object's `rig`, else its model's: its tuning and layout, rig/rigFiles.js, PLAN3 HH)
+  const rig = obj.rig != null || model.rig != null ? sceneObjectRig(obj, model) : null;
+  const built = model.build(params, { h, rng, rig });
   // Snap the origin to a voxel centre so thin, axis aligned parts (wicks,
   // bars) map onto exactly one voxel line.
   const ox = (Math.floor((obj.x ?? world.size[0] / 2) / h) + 0.5) * h;

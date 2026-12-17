@@ -1,0 +1,111 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "A cup of tea (models/teaCup.js; its heat: sim/tea.js, its steam: render/tea.js): the cup's numbers as its tuning (PLAN3 HH, FEAT-206 R1: what was TEA in sim/tea.js).",
+  "rigs": {
+    "teaCup": {
+      "id": "teaCup",
+      "label": "Cup of tea",
+      "object": "props/tea-cup",
+      "driver": "sim/tea.js",
+      "tuning": {
+        "r": {
+          "value": 0.038,
+          "unit": "m",
+          "min": 0.02,
+          "max": 0.08,
+          "step": 0.001,
+          "note": "The cup's inner radius (the tea's surface)"
+        },
+        "H": {
+          "value": 0.085,
+          "unit": "m",
+          "min": 0.04,
+          "max": 0.2,
+          "step": 0.001,
+          "note": "The cup's height (its side, convection)"
+        },
+        "wall": {
+          "value": 0.004,
+          "unit": "m",
+          "min": 0.001,
+          "max": 0.02,
+          "step": 0.0005,
+          "note": "The porcelain's thickness (the outer diameter, 2·(r + wall))"
+        },
+        "cupC": {
+          "value": 260,
+          "unit": "J/K",
+          "min": 50,
+          "max": 2000,
+          "step": 5,
+          "note": "The porcelain's heat capacity (~0.3 kg)"
+        },
+        "cW": {
+          "value": 4186,
+          "unit": "J/(kg·K)",
+          "min": 1000,
+          "max": 5000,
+          "step": 1,
+          "note": "Water's specific heat"
+        },
+        "cI": {
+          "value": 2100,
+          "unit": "J/(kg·K)",
+          "min": 1000,
+          "max": 3000,
+          "step": 1,
+          "note": "Ice's specific heat"
+        },
+        "latent": {
+          "value": 334000,
+          "unit": "J/kg",
+          "min": 100000,
+          "max": 500000,
+          "step": 1000,
+          "note": "Heat to freeze (or thaw) a kilogram of it"
+        },
+        "eps": {
+          "value": 0.93,
+          "unit": "",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "Its emissivity (radiation to what is round it)"
+        },
+        "absorb": {
+          "value": 0.9,
+          "unit": "",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of a fire's infrared it takes in"
+        },
+        "breakDrop": {
+          "value": 0.4,
+          "unit": "m",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "A fall further than this breaks it"
+        },
+        "blastReach": {
+          "value": 1.5,
+          "unit": "m",
+          "min": 0,
+          "max": 10,
+          "step": 0.1,
+          "note": "A blast this near (at least) breaks it"
+        },
+        "blastK": {
+          "value": 1.2,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.1,
+          "note": "… or within this many times the blast's radius"
+        }
+      }
+    }
+  }
+}

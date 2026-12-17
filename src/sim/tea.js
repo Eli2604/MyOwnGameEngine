@@ -20,15 +20,12 @@
  * it. The tea is then spilt.
  */
 import { cursor } from './events.js';
-export const TEA = {
-  r: 0.038, // inner radius (m)
-  H: 0.085, // cup height (m)
-  cupC: 260, // J/K: ~0.3 kg of porcelain
-  cW: 4186, // J/(kg·K) water
-  cI: 2100, // ice
-  latent: 334e3, // J/kg to freeze
-  eps: 0.93,
-};
+import { tuned } from '../rig/rigTuning.js';
+/**
+ * The cup's numbers (its radius, height, wall, heat capacities, emissivity, what breaks it): its rig file's tuning,
+ * public/examples/rigs/tea.rig.json (PLAN3 HH, FEAT-206 R1), live: the Rig workbench's Tuning edits it in place.
+ */
+export const TEA = tuned('tea#teaCup');
 const SIGMA = 5.67e-8;
 
 /** Saturation vapour density (kg/m³) at T °C (Magnus; over ice below 0). */
@@ -43,7 +40,7 @@ export function satVapour(T) {
  */
 export function cupLosses(cup, Ta, RH, v, q = 0) {
   const { r, H, eps } = TEA;
-  const D = 2 * (r + 0.004);
+  const D = 2 * (r + TEA.wall);
   const Atop = Math.PI * r * r;
   const Aside = Math.PI * D * H;
   const T = cup.T;
@@ -54,7 +51,7 @@ export function cupLosses(cup, Ta, RH, v, q = 0) {
   const hs = comb(nat(H), forced);
   const ht = comb(nat(D), forced * 0.8);
   const conv = (hs * Aside + ht * Atop) * dT;
-  const rad = eps * SIGMA * (Math.pow(T + 273.15, 4) - Math.pow(Ta + 273.15, 4)) * (Aside + Atop) - 0.9 * q * (Aside * 0.5 + Atop * 0.3);
+  const rad = eps * SIGMA * (Math.pow(T + 273.15, 4) - Math.pow(Ta + 273.15, 4)) * (Aside + Atop) - TEA.absorb * q * (Aside * 0.5 + Atop * 0.3);
   // evaporation from the surface (none from ice worth counting at these rates: sublimation
   // is driven the same way, it is just very slow in the cold)
   const hm = ht / (1.2 * 1005 * 0.9);
@@ -122,7 +119,7 @@ export function stepCups(sim, dt, D) {
   if (!w.cups?.length) return;
   for (const e of cursor(w, 'cups', { from: 'now' }).read()) {
     if (e.type !== 'explosion') continue;
-    for (const c of w.cups) if (!c.broken && Math.hypot(c.p[0] - e.pos[0], c.p[1] - e.pos[1], c.p[2] - e.pos[2]) < Math.max(1.5, (e.radius ?? 1) * 1.2)) smash(c);
+    for (const c of w.cups) if (!c.broken && Math.hypot(c.p[0] - e.pos[0], c.p[1] - e.pos[1], c.p[2] - e.pos[2]) < Math.max(TEA.blastReach, (e.radius ?? 1) * TEA.blastK)) smash(c);
   }
   for (const c of w.cups) {
     if (c.broken) continue;
@@ -137,7 +134,7 @@ export function stepCups(sim, dt, D) {
       }
       const drop = c.p[1] - Math.max(0, y);
       c.p[1] = Math.max(0, y);
-      if (drop > 0.4) smash(c);
+      if (drop > TEA.breakDrop) smash(c);
       if (c.broken) continue;
     }
     const a = sim.airCellAt(c.p[0], c.p[1] + 0.05, c.p[2]);

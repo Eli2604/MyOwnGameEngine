@@ -1,0 +1,302 @@
+/**
+ * A kind's layout in its rig file (PLAN3 HH, FEAT-206 R3): where things are on it, as data, in place of the tables in
+ * the code (frigateLayout's stations and hull lines, subLayout's, the train's parts, a building's windows and doors).
+ * One mechanism for all: named frames, typed points, boxes, spaces, offset tables and parts placed by a table.
+ *
+ *   layout: {
+ *     frames: { <name>: { at: [x, y, z], rot: [x°, y°, z°], parent?: <frame>, note? } }
+ *                 a named frame in the host's (the deck, the turret ring, a storey, a bay)
+ *     points: { <name>: { type, at, rot?, frame?, when?, repeat?, mirror?, …its own data } }
+ *                 a typed point: station, mount, hatch, ladder, door, portal, seat, spawn, ignite, heater, lookout,
+ *                 axle, … (any word: the type is the driver's); the rest of the entry is carried as it is (a heater's
+ *                 power, an axle's radius and its physics, a ladder's top, a seat's pose)
+ *     boxes:  { <name>: { type: 'walk' | 'floor' | 'wall' | 'stairs' | …, min, max, frame?, when?, repeat? } }
+ *                 boxes in a frame (walk boxes, what is stood on, what stops a man)
+ *     spaces: { <name>: { type: 'compartment' | 'tank' | 'room' | …, min, max, frame?, storey?, …(capacity, contents,
+ *                 floods, its doors …) } }   compartments, tanks, a floor plan's rooms
+ *     tables: { <name>: { along: [u…], across?: [v…], values: [[…]] | […], unit?, note? } }
+ *                 offset tables (a hull's half-breadths by station and waterline): offsetTable() samples them
+ *     parts:  [ { id?, object: '<library id>', into?: '<the host's part or piece>', frame?, at?, rot?, scale?, turn?,
+ *                 mirror?: ['x' | 'y' | 'z'], flip?: […], repeat?: Repeat | [Repeat], when?: Cond, show?: { piece: Cond } } ]
+ *                 parts placed by a table: a body and its cab, pantograph and door leaves; a building's window per bay
+ *                 and floor module per storey
+ *   }
+ *
+ *   at, rot     metres and degrees (Euler XYZ, three.js's order), in the entry's frame (the host's when none)
+ *   turn        degrees about y, after rot (a cab turned round at the back)
+ *   scale       a number or [x, y, z]
+ *   mirror      a copy mirrored across its frame's plane through the frame's origin (the host's when it has no frame)
+ *               for each axis named (port and starboard:
+ *               mirror ['z']); flip: a copy flipped in place, about the part's own origin (a door's other leaf)
+ *   Repeat      { axis: 'x' | 'y' | 'z', count, spacing, from? (the first's offset, 0) } | { axis, at: [offsets] } |
+ *               { axis, count, from, to } (count spread from..to); a list of them: a grid (bays × storeys)
+ *   Cond        what it is placed under, on the context the driver gives (its flags: { cabFront: true, storeys: 3 }):
+ *               'flag', '!flag', or the film script's conditions (cinema/filmScript.js holdsCond: { flag, is },
+ *               { all }, { any }, { not })
+ *   "$name"     a number written "$name" is the context's value (a repeat's count "$storeys", an offset "$bay")
+ *
+ * The building files' own table (models/buildingFile.js: layout [{ id, at, rot, scale, part }], a stored piece put into
+ * a building part) is read as parts: { object: id, into: part, at, rot, scale } (readParts).
+ *
+ * Each placed thing comes out with its matrix in the host's frame (16 numbers, column-major: three.js
+ * Matrix4.fromArray), its position, rotation (radians, XYZ) and scale (negative on a mirrored or flipped axis), and
+ * which copy it is: { i (the repeat's index, or [i, j] for a grid), mirror: { x: ±1, … }, flip: { x: ±1, … } }.
+ *
+ * Pure: no three.js, no DOM.
+ */
+import { holdsCond } from '../cinema/filmScript.js';
+
+const D2R = Math.PI / 180;
+const AX = { x: 0, y: 1, z: 2 };
+const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/* ---------------------------------------------------------------- 4×4 matrices (column-major, as three.js) */
+const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+function mul(a, b) {
+  const o = new Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+  return o;
+}
+/** A matrix from a place, a rotation (radians, XYZ) and a scale [x, y, z]. */
+export function composeMatrix(p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
+  const [a, b, c] = [Math.cos(r[0]), Math.cos(r[1]), Math.cos(r[2])];
+  const [d, e, f] = [Math.sin(r[0]), Math.sin(r[1]), Math.sin(r[2])];
+  // (three.js Matrix4.makeRotationFromEuler, order XYZ)
+  const ae = a * c, af = a * f, be = d * c, bf = d * f;
+  const m = [b * c, af + be * e, bf - ae * e, 0, -b * f, ae - bf * e, be + af * e, 0, e, -d * b, a * b, 0, p[0], p[1], p[2], 1];
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) m[k * 4 + j] *= s[k];
+  return m;
+}
+/** A matrix's place, rotation (radians, XYZ) and scale (a negative determinant on x). */
+export function decomposeMatrix(m) {
+  let sx = Math.hypot(m[0], m[1], m[2]);
+  const sy = Math.hypot(m[4], m[5], m[6]), sz = Math.hypot(m[8], m[9], m[10]);
+  const det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]);
+  if (det < 0) sx = -sx;
+  const r11 = m[0] / sx, r12 = m[4] / sy, r13 = m[8] / sz, r22 = m[5] / sy, r23 = m[9] / sz, r32 = m[6] / sy, r33 = m[10] / sz;
+  const y = Math.asin(Math.max(-1, Math.min(1, r13)));
+  const x = Math.abs(r13) < 0.9999999 ? Math.atan2(-r23, r33) : Math.atan2(r32, r22);
+  const z = Math.abs(r13) < 0.9999999 ? Math.atan2(-r12, r11) : 0;
+  return { position: [m[12], m[13], m[14]], rotation: [x, y, z], scale: [sx, sy, sz] };
+}
+/** A point [x, y, z] through a matrix. */
+export const applyMatrix = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
+
+/* ---------------------------------------------------------------- values from the context */
+/** A number, or "$name": the context's. */
+function num(v, ctx, d = 0) {
+  if (typeof v === 'string' && v.startsWith('$')) {
+    const x = ctx?.[v.slice(1)];
+    return Number.isFinite(+x) ? +x : d;
+  }
+  return Number.isFinite(+v) && v !== null && v !== '' ? +v : d;
+}
+const vec = (v, ctx, d = 0) => (Array.isArray(v) ? [0, 1, 2].map((k) => num(v[k], ctx, d)) : [d, d, d]);
+const scaleOf = (s, ctx) => (s == null ? [1, 1, 1] : Array.isArray(s) ? vec(s, ctx, 1) : [num(s, ctx, 1), num(s, ctx, 1), num(s, ctx, 1)]);
+
+/** A condition on the context: 'flag', '!flag', or a film script condition (holdsCond's { flag, is }, all, any, not). */
+export function layoutHolds(when, ctx = {}) {
+  if (when == null || when === true) return true;
+  if (when === false) return false;
+  if (typeof when === 'string') return when.startsWith('!') ? !ctx[when.slice(1)] : !!ctx[when];
+  const conv = (c) => (typeof c === 'string' ? (c.startsWith('!') ? { not: { flag: c.slice(1) } } : { flag: c }) : isPlain(c) ? Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === 'all' || k === 'any' ? v.map(conv) : k === 'not' ? conv(v) : v])) : c);
+  // (the film's player is the context: its flags; the context's truthy values, as 'flag' reads them)
+  const flags = Object.fromEntries(Object.entries(ctx).map(([k, v]) => [k, typeof v === 'boolean' ? v : !!v]));
+  return holdsCond({ flags, bt: 0, saw: () => false, since: () => 0 }, conv(when));
+}
+
+/* ---------------------------------------------------------------- frames */
+/** A named frame's matrix in the host's (its parents' composed); the identity for none. Throws on a loop or a frame not there. */
+export function frameMatrix(layout, name, ctx = {}, seen = new Set()) {
+  if (name == null || name === '') return identity();
+  const F = layout?.frames?.[name];
+  if (!F) throw new Error(`No frame “${name}” in the layout (${Object.keys(layout?.frames ?? {}).join(', ') || 'none'})`);
+  if (seen.has(name)) throw new Error(`The frames loop at “${name}”`);
+  seen.add(name);
+  const own = composeMatrix(vec(F.at, ctx), vec(F.rot, ctx).map((v) => v * D2R), scaleOf(F.scale, ctx));
+  return F.parent ? mul(frameMatrix(layout, F.parent, ctx, seen), own) : own;
+}
+
+/* ---------------------------------------------------------------- copies: repeat, mirror, flip */
+/** A repeat's offsets along its axis. */
+function offsets(R, ctx) {
+  if (Array.isArray(R.at)) return R.at.map((v) => num(v, ctx));
+  const n = Math.max(0, Math.floor(num(R.count, ctx, 1)));
+  const from = num(R.from, ctx, 0);
+  if (R.to != null) return Array.from({ length: n }, (_, k) => (n === 1 ? from : from + ((num(R.to, ctx) - from) * k) / (n - 1)));
+  const sp = num(R.spacing, ctx, 0);
+  return Array.from({ length: n }, (_, k) => from + sp * k);
+}
+/** Every copy an entry makes: [{ offset: [x, y, z], i, mirror: { x: ±1 … }, flip: { … } }]. */
+function copiesOf(E, ctx) {
+  const reps = E.repeat == null ? [] : Array.isArray(E.repeat) ? E.repeat : [E.repeat];
+  let list = [{ offset: [0, 0, 0], idx: [] }];
+  for (const R of reps) {
+    const a = AX[R.axis] ?? 0;
+    const next = [];
+    for (const c of list) offsets(R, ctx).forEach((v, k) => { const o = c.offset.slice(); o[a] += v; next.push({ offset: o, idx: [...c.idx, k] }); });
+    list = next;
+  }
+  const signs = (axes) => {
+    let out = [{}];
+    for (const ax of axes ?? []) out = out.flatMap((s) => [{ ...s, [ax]: 1 }, { ...s, [ax]: -1 }]);
+    return out;
+  };
+  const mirrors = signs(E.mirror), flips = signs(E.flip);
+  const out = [];
+  for (const c of list) for (const m of mirrors) for (const f of flips) out.push({ offset: c.offset, i: c.idx.length === 0 ? 0 : c.idx.length === 1 ? c.idx[0] : c.idx, mirror: m, flip: f });
+  return out;
+}
+const signVec = (s) => [s.x ?? 1, s.y ?? 1, s.z ?? 1];
+
+/** One entry's copies placed: [{ matrix, position, rotation, scale, i, mirror, flip }]. */
+function place(layout, E, ctx) {
+  if (!layoutHolds(E.when, ctx)) return [];
+  const F = frameMatrix(layout, E.frame, ctx);
+  const at = vec(E.at, ctx);
+  const rot = vec(E.rot, ctx).map((v) => v * D2R);
+  const own = mul(composeMatrix([0, 0, 0], [0, num(E.turn, ctx) * D2R, 0]), composeMatrix([0, 0, 0], rot, scaleOf(E.scale, ctx)));
+  return copiesOf(E, ctx).map((c) => {
+    const ms = signVec(c.mirror), fs = signVec(c.flip);
+    // (in the frame: mirrored across the host's planes; placed at its point plus its repeat's offset; flipped in place)
+    const p = [at[0] + c.offset[0], at[1] + c.offset[1], at[2] + c.offset[2]];
+    const m = mul(F, mul(composeMatrix([0, 0, 0], [0, 0, 0], ms), mul(composeMatrix(p), mul(own, composeMatrix([0, 0, 0], [0, 0, 0], fs)))));
+    const d = decomposeMatrix(m);
+    return { matrix: m, position: d.position, rotation: d.rotation, scale: d.scale, i: c.i, mirror: c.mirror, flip: c.flip };
+  });
+}
+
+/* ---------------------------------------------------------------- reading */
+const PLACE_KEYS = new Set(['at', 'rot', 'scale', 'turn', 'frame', 'when', 'repeat', 'mirror', 'flip']);
+const dataOf = (E) => Object.fromEntries(Object.entries(E).filter(([k]) => !PLACE_KEYS.has(k)));
+
+/** A rig's layout (a rig, or the layout itself), or {}. */
+export const layoutOf = (rig) => (isPlain(rig?.layout) ? rig.layout : isPlain(rig) && (rig.frames || rig.points || rig.parts || rig.boxes || rig.spaces || rig.tables) ? rig : {});
+
+/**
+ * The parts table as entries: each { id, object, into, …placing }. Reads the building files' table too ({ id, at, rot,
+ * scale, part }: id the stored piece's object, part the building's part it goes into).
+ */
+export function readParts(list) {
+  return (Array.isArray(list) ? list : []).map((E, k) => {
+    if (E.object == null && E.id != null) {
+      const { id, part, ...rest } = E;
+      return { id: `${id}#${k}`, object: id, ...(part != null ? { into: part } : {}), ...rest };
+    }
+    return { id: E.id ?? `${E.object ?? 'part'}#${k}`, ...E };
+  });
+}
+
+/** The parts placed for a context: [{ id, object, into, show (each piece's on/off), …the entry's data, matrix, position, rotation, scale, i, mirror, flip }]. */
+export function layoutParts(rig, ctx = {}) {
+  const L = layoutOf(rig);
+  const out = [];
+  for (const E of readParts(L.parts)) {
+    const show = E.show ? Object.fromEntries(Object.entries(E.show).map(([piece, c]) => [piece, layoutHolds(c, ctx)])) : undefined;
+    for (const P of place(L, E, ctx)) out.push({ ...dataOf(E), ...(show ? { show } : {}), ...P });
+  }
+  return out;
+}
+
+/** The typed points (all, or those of a type or types) placed: [{ name, type, …its data, matrix, position, rotation, scale, i, … }]. */
+export function layoutPoints(rig, type = null, ctx = {}) {
+  const L = layoutOf(rig);
+  const want = type == null ? null : new Set(Array.isArray(type) ? type : [type]);
+  const out = [];
+  for (const [name, E] of Object.entries(L.points ?? {})) {
+    if (want && !want.has(E.type)) continue;
+    for (const P of place(L, E, ctx)) out.push({ name, ...dataOf(E), ...P });
+  }
+  return out;
+}
+/** One point by name (its first copy), or null. */
+export const layoutPoint = (rig, name, ctx = {}) => {
+  const E = layoutOf(rig).points?.[name];
+  return E ? layoutPoints({ layout: { ...layoutOf(rig), points: { [name]: E } } }, null, ctx)[0] ?? null : null;
+};
+
+/** Boxes or spaces (of a type) as their corners in the host's frame: [{ name, type, …data, min, max (the box's bounds there), corners, matrix }]. */
+function boxesIn(rig, key, type, ctx) {
+  const L = layoutOf(rig);
+  const out = [];
+  for (const [name, E] of Object.entries(L[key] ?? {})) {
+    if (type != null && E.type !== type) continue;
+    const lo = vec(E.min, ctx), hi = vec(E.max, ctx);
+    for (const P of place(L, { ...E, at: E.at ?? [0, 0, 0] }, ctx)) {
+      const corners = [];
+      for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) corners.push(applyMatrix(P.matrix, [x, y, z]));
+      const min = [0, 1, 2].map((k) => Math.min(...corners.map((c) => c[k])));
+      const max = [0, 1, 2].map((k) => Math.max(...corners.map((c) => c[k])));
+      const { min: _a, max: _b, ...data } = dataOf(E);
+      out.push({ name, ...data, min, max, corners, matrix: P.matrix, i: P.i, mirror: P.mirror, flip: P.flip });
+    }
+  }
+  return out;
+}
+/** The walk boxes and others (boxes), of a type or all. */
+export const layoutBoxes = (rig, type = null, ctx = {}) => boxesIn(rig, 'boxes', type, ctx);
+/** The compartments, tanks, rooms (spaces), of a type or all. */
+export const layoutSpaces = (rig, type = null, ctx = {}) => boxesIn(rig, 'spaces', type, ctx);
+
+/**
+ * An offset table sampled: (u[, v]) → its value, linear between its stations (and its waterlines), held at its ends.
+ * A hull's half-breadth at station x and waterline y: offsetTable(rig, 'halfBreadth')(x, y). Throws when it is not there.
+ */
+export function offsetTable(rig, name) {
+  const T = layoutOf(rig).tables?.[name];
+  if (!T) throw new Error(`No table “${name}” in the layout`);
+  const U = T.along, V = T.across, val = T.values;
+  const seg = (xs, x) => {
+    if (x <= xs[0]) return [0, 0, 0];
+    const n = xs.length - 1;
+    if (x >= xs[n]) return [n, n, 0];
+    let k = 0;
+    while (xs[k + 1] < x) k++;
+    return [k, k + 1, (x - xs[k]) / (xs[k + 1] - xs[k])];
+  };
+  if (!V) return (u) => {
+    const [a, b, t] = seg(U, u);
+    return val[a] + (val[b] - val[a]) * t;
+  };
+  return (u, v) => {
+    const [a, b, t] = seg(U, u);
+    const [c, d, s] = seg(V, v);
+    const r0 = val[a][c] + (val[a][d] - val[a][c]) * s, r1 = val[b][c] + (val[b][d] - val[b][c]) * s;
+    return r0 + (r1 - r0) * t;
+  };
+}
+
+/** What is wrong with a layout: ['…'] ([] when nothing). */
+export function checkLayout(layout) {
+  const L = layoutOf(layout);
+  const out = [];
+  for (const name of Object.keys(L.frames ?? {})) {
+    try {
+      frameMatrix(L, name);
+    } catch (e) {
+      out.push(`frame ${name}: ${e.message}`);
+    }
+  }
+  const frameOk = (E, what) => {
+    if (E.frame != null && !L.frames?.[E.frame]) out.push(`${what}: no frame “${E.frame}”`);
+  };
+  for (const [n, E] of Object.entries(L.points ?? {})) {
+    if (!E.type) out.push(`point ${n}: no type`);
+    frameOk(E, `point ${n}`);
+  }
+  for (const key of ['boxes', 'spaces'])
+    for (const [n, E] of Object.entries(L[key] ?? {})) {
+      if (!Array.isArray(E.min) || !Array.isArray(E.max)) out.push(`${key} ${n}: min and max`);
+      frameOk(E, `${key} ${n}`);
+    }
+  readParts(L.parts).forEach((E, k) => {
+    if (!E.object) out.push(`part ${k}: no object`);
+    frameOk(E, `part ${k}`);
+    for (const R of E.repeat == null ? [] : Array.isArray(E.repeat) ? E.repeat : [E.repeat]) if (!(R.axis in AX)) out.push(`part ${k}: repeat along “${R.axis}”`);
+  });
+  for (const [n, T] of Object.entries(L.tables ?? {})) {
+    if (!Array.isArray(T.along) || !Array.isArray(T.values) || T.values.length !== T.along.length) out.push(`table ${n}: a value per station (along)`);
+    else if (T.across && T.values.some((r) => !Array.isArray(r) || r.length !== T.across.length)) out.push(`table ${n}: a value per waterline (across) in each row`);
+  }
+  return out;
+}
