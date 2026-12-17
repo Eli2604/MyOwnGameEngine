@@ -6,7 +6,8 @@
  *
  *   fileModel(id)                    → Promise of the object: { id, entry, levels: [mesh, …], thresholds }
  *                                      (a mesh: { pos, nrm, col, regions: [{ name, color, material, index }] });
- *                                      fetched once, shared by every drawing of it
+ *                                      fetched once, shared by every drawing of it (a page's own 📦 copy when
+ *                                      it was edited there after the project's was saved)
  *   pieceGeometry(model, pieces, o)  → one BufferGeometry of its pieces (by name, from the entry's pieces;
  *                                      null: all of it), in its regions' colours per vertex (one draw call
  *                                      for an instanced machine), moved by o.at (the piece's rest put at
@@ -78,9 +79,26 @@ const MODELS = new Map();
 export function fileModel(id) {
   if (!MODELS.has(id)) {
     const p = (async () => {
-      const entry = JSON.parse(new TextDecoder().decode(await readBytes(id, 'entry.json')));
+      let entry = JSON.parse(new TextDecoder().decode(await readBytes(id, 'entry.json')));
+      let read = (n) => readBytes(id, n);
+      // (edited in this page's 📦 Objects after the project's was saved: that one, as the user left it; as
+      // objects/seaFiles.js objectFiles does)
+      if (!isNode)
+        try {
+          const { modelStore } = await import('../editor/modelStore.js');
+          const S = modelStore(), mine = await S.get(id);
+          if (mine && ((mine.rev ?? 0) > (entry.rev ?? 0) || (mine.savedAt ?? '') > (entry.savedAt ?? ''))) {
+            const all = await S.files(id);
+            if (all.some((f) => f.name === (mine.main ?? 'object.glb'))) {
+              entry = mine;
+              read = async (n) => all.find((f) => f.name === n)?.data ?? readBytes(id, n);
+            }
+          }
+        } catch {
+          // (no library in this page: the project's)
+        }
       const names = [entry.main ?? 'object.glb', ...(entry.lod?.levels ?? []).map((l) => l.file).filter(Boolean)];
-      const levels = await Promise.all(names.map(async (n) => readGlbMesh(await readBytes(id, n))));
+      const levels = await Promise.all(names.map(async (n) => readGlbMesh(await read(n))));
       if (!levels[0]) throw new Error(`${id}: its ${names[0]} is not a mesh`);
       return { id, entry, levels: levels.filter(Boolean), thresholds: entry.lod?.thresholds ?? [] };
     })();

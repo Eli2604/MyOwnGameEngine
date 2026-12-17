@@ -1116,6 +1116,9 @@ y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port
 
 ### The container terminal at work (src/harbour/terminal.js, render/terminal.js)
 
+(Its hoists are motors of its rig file, FEAT-201: a box heavier than a hoist holds stalls it under the hook; see
+[physics and sound](physics-and-sound.md), "The terminal's hoists".)
+
 The harbour place's `terminal` (src/portCity.js: the ground, the cranes' starts, the ship, the two
 working blocks, six carriers) starts it (sim/createSimulation.js `attachTerminal`); it steps at real
 time in sub-steps of 0.1 s (sim/simulation.js `stepTerminal`), cheap (a few dozen multiplications

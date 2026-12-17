@@ -211,7 +211,7 @@ item and into a group.
   gone), and `codeObjects.mjs --check` checks an object no code makes as a file (objects/fileCheck.js). Left: the
   trees and plants, the voxel buildings, the village and city kits, furniture, lamps and the other props (GZ's
   "Left" says why each is not a straight swap).
-- **FEAT-201** · in progress ([GV](PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces), `rigForces`: the format, the engine, the Rig's Forces, the dragon's walls and the strikes and kicks moved; the kraken's grip, the cranes' lifts and a vehicle's push next, by their domains) · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
+- **FEAT-201** · in progress ([GV](PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces), `rigForces`: the format, the engine, the Rig's Forces, the dragon's walls and the strikes and kicks moved; the cranes' and carriers' lifts moved in GZ (`filesProps`: hoist motors in cranes.rig.json, golden-tested); the kraken's grip and a vehicle's push next, by their domains) · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
   simulation moves the joints (FEAT-176), and where an animation pushes on something it is coded by hand per
   creature or machine: the kraken's arms gripping and pulling the ship (sim/kraken.js, 2 MN of muscle), the dragon
   breaking walls, the close-combat strikes, the cranes lifting. Wanted: (a) **contacts** on a bone or hit zone, each

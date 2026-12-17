@@ -153,7 +153,9 @@ test('the terminal’s cranes and carriers and the film camera are their rig fil
   const { TERMINAL, CRANE_JOINTS } = await import('../src/harbour/terminal.js');
   const C = rigOf('cranes', 'stsCrane');
   assert.equal(TERMINAL.crane.gantry, C.joints.gantry.motion);
-  assert.equal(TERMINAL.crane.hoist.vEmpty, 2.2);
+  // (the hoists' speeds are their motor tracks' now, FEAT-201: test/terminalLifts.test.js)
+  assert.equal(C.forces.hoistEmpty.tracks[0].keys[0][1] * C.forces.hoistEmpty.tracks[0].arm, 2.2);
+  assert.equal(TERMINAL.crane.hoist.a, 0.6);
   assert.equal(TERMINAL.crane.lock, 4);
   assert.equal(TERMINAL.carrier.vLoad, 6);
   assert.deepEqual(Object.keys(CRANE_JOINTS).sort(), ['tz', 'x', 'ys']);
