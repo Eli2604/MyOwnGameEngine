@@ -186,7 +186,7 @@ item and into a group.
   instead of dropping them; (d) the library's objects given their levels (scripts/codeObjects.mjs), checked by the
   objects check; (e) the same levels used by FEAT-197's detail and FEAT-198's small gear.
 
-- **FEAT-200** · open · P0 · L — **The files are the source: no models built in code**. FEAT-177 baked the code-built
+- **FEAT-200** · in progress ([GY](PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures): the creatures — the hoofed beasts and the fox drawn from their figure files, figure.glb beside each library object, objects/figureFile.js; their building code deleted; their objects made from the figures, the check checks the figures. Left: the dogs, cats, small animals, birds, snakes, apes and monkeys, the giant spider, the dragon and the phoenix) · P0 · L — **The files are the source: no models built in code**. FEAT-177 baked the code-built
   models into library files (public/library/objects), but the code that builds them is still there and is still what
   the game draws: objects/krakenObject.js copies render/kraken.js's shape, shipObject.js, creatures.js,
   bakedObjects.js, bakedModels.js, primsObject.js, codeObjects.js do the same for the ships, animals, buildings,
