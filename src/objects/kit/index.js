@@ -11,6 +11,7 @@
  *   armour.js     gambeson, mail, lamellar, breastplate, plate arms, plate legs; cloak, mantle, surcoat, tabard
  *   garments.js   tunic, shirt, trousers, dress, boots, sandals, gloves, scarf, belt with pouches, harness
  *   tools.js      hammer, pickaxe, shovel, crowbar, lantern, torch, rope, flask, pouch, radio; wand, staff, scabbard
+ *   worn.js       worn at an attach point (FEAT-198): glasses (clear, sun, reading), a watch, a ring, a necklace, earrings
  *
  * pieces live in /* objects/pieces.js terms: each painted region becomes a piece with its
  * material, physics (phys) and tags (hintForName: gear/garment/light). The kit data in
@@ -26,12 +27,14 @@ export { HEADGEAR_EXAMPLES } from './headgear.js';
 export { ARMOUR_EXAMPLES } from './armour.js';
 export { GARMENT_EXAMPLES } from './garments.js';
 export { TOOL_EXAMPLES } from './tools.js';
+export { WORN_EXAMPLES } from './worn.js';
 import { WEAPON_EXAMPLES } from './weapons.js';
 import { SHIELD_EXAMPLES } from './shields.js';
 import { HEADGEAR_EXAMPLES } from './headgear.js';
 import { ARMOUR_EXAMPLES } from './armour.js';
 import { GARMENT_EXAMPLES } from './garments.js';
 import { TOOL_EXAMPLES } from './tools.js';
+import { WORN_EXAMPLES } from './worn.js';
 
 /** Every kit recipe, in picker order: weapons, shields, headgear, armour, garments, tools. */
 export const KIT_EXAMPLES = [
@@ -41,6 +44,7 @@ export const KIT_EXAMPLES = [
   ...ARMOUR_EXAMPLES,
   ...GARMENT_EXAMPLES,
   ...TOOL_EXAMPLES,
+  ...WORN_EXAMPLES,
 ];
 
 /** Its heading in the 📦 Objects picker. */

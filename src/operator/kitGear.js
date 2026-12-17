@@ -5,8 +5,11 @@ import { traceGlass } from './traceFig.js';
 import { templateGarment } from '../sim/clothPattern.js';
 import { REST, greatHelmGeometry } from './rig.js';
 import {
-  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, TOOLS, HEADGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects,
+  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE,
 } from '../ai/agentKit.js';
+import { attachPoints } from '../rig/attachPoints.js';
+import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
+import { rigFile } from '../rig/rigFiles.js';
 
 /**
  * What an agent carries and wears, drawn on the operator figure (PLAN3 EV; the choices: ai/agentKit.js, the Rig's Agent
@@ -20,8 +23,17 @@ import {
  *   kitPose(fig)            each frame after his clip (OperatorFigure.update): a blade sheathed or drawn, the shield's
  *                           grip in his left hand, a dead arm hanging, a stiff leg, the crutch upright
  *   kitLadder(fig)          the ladder (render/people.js RUNG): the small kit (pouches, a flask, the belt's buckle, the
- *                           tattoos' detail) at the close and near rungs only; the silhouettes (a helmet, the shield,
- *                           a weapon, a mantle) at every rung the figure draws
+ *                           tattoos' detail, glasses, a watch, rings) at the close and near rungs only; the silhouettes
+ *                           (a helmet, the shield, a weapon, a mantle) at every rung the figure draws, a worn object's
+ *                           far level of detail (objects/lod.js) at the figure rung; and his default face (wearDefaultFace)
+ *
+ * What is a 📦 library object (FEAT-198: ai/agentKit.js KIT_OBJECTS: the hat, the cap, the nasal helm, the glasses, the
+ * watch, rings, a necklace, earrings; and any object in gear.worn, dropped on him in the Rig) is placed, not drawn: its
+ * parts (operator/wornObjects.js: the library's, an edit in Objects included, else its recipe) hung at its attach point
+ * (rig/attachPoints.js: a bone and an offset in the human's rig file), fitted to his body by the skin's bone maps and to
+ * his head by its frame, merged into his skinned kit like the rest (the same geometry and materials for every figure,
+ * and his merged buffers shared with every figure dressed the same).
+ *   wearDefaultFace(fig)    what a soldier's face wears when his kit chooses none: the sunglasses (once in his sculpt)
  *   kitCover(fig)           what his outfit had where the kit has its own (a knight's helm under a chosen hat, the
  *                           legionary's scutum when he carries another shield) hidden
  *   tattooArt(fig, marks)   his tattoos (his looks' marks) as boxes projecting their pictures on his bare skin (the
@@ -730,52 +742,7 @@ function wandModel(kind) {
   return g;
 }
 
-/** A felt hat's brim (a lathe), and a cap's peak. */
-const brim = (r1, r0 = 0.1) => new THREE.LatheGeometry([[r0, -0.004], [r1 * 0.75, -0.003], [r1, 0.006], [r1, 0.012], [r1 * 0.75, 0.005], [r0, 0.004]].map(([x, y]) => new THREE.Vector2(x, y)), 40);
-
-/**
- * A lens of his glasses in his head's frame (operator/sculpt.js's sunglasses: a rounded box per eye, the outer side a
- * little lower, on the shell round his face): rings from its middle to its rim, each vertex on the shell, its normal
- * the shell's. → { lens (BufferGeometry), rim (the frame's line, Vector3s) }.
- */
-function lensGeometry(s) {
-  const shellZ = (x, y) => 0.0115 + 0.1 * Math.sqrt(Math.max(0, 1 - (x / 0.087) ** 2 - ((y - 0.022) / 0.098) ** 2));
-  const at = (dx, dy, lift) => {
-    const x = s * (0.0345 + dx), y = 0.0215 - (0.0025 * dx) / 0.02 + dy;
-    return [x, y, shellZ(x, y) + lift];
-  };
-  const out = [];
-  for (const [cx, cy, a0] of [[0.0145, 0.0075, 0], [-0.0145, 0.0075, 0.5], [-0.0145, -0.0075, 1], [0.0145, -0.0075, 1.5]])
-    for (let i = 0; i < 10; i++) {
-      const a = (a0 + (i / 9) * 0.5) * Math.PI;
-      out.push([cx + 0.0085 * Math.cos(a), cy + 0.0085 * Math.sin(a)]);
-    }
-  const R = 4, n = out.length, P = [], N = [], I = [];
-  const push = (p) => {
-    P.push(...p);
-    const g = V(p[0] / 0.087 ** 2, (p[1] - 0.022) / 0.098 ** 2, (p[2] - 0.0115) / 0.1 ** 2).normalize();
-    N.push(g.x, g.y, g.z);
-  };
-  push(at(0, 0, 0.0004));
-  for (let r = 1; r <= R; r++) for (const [dx, dy] of out) push(at((dx * r) / R, (dy * r) / R, 0.0004));
-  const vi = (r, i) => (r === 0 ? 0 : 1 + (r - 1) * n + (i % n));
-  const tri = (a, b, c) => {
-    // (wound to face out of the shell)
-    const A = V(P[a * 3], P[a * 3 + 1], P[a * 3 + 2]), B = V(P[b * 3], P[b * 3 + 1], P[b * 3 + 2]), C2 = V(P[c * 3], P[c * 3 + 1], P[c * 3 + 2]);
-    const f = B.sub(A).cross(C2.sub(A)).dot(V(N[a * 3], N[a * 3 + 1], N[a * 3 + 2]));
-    if (f >= 0) I.push(a, b, c);
-    else I.push(a, c, b);
-  };
-  for (let i = 0; i < n; i++) tri(0, vi(1, i), vi(1, i + 1));
-  for (let r = 1; r < R; r++)
-    for (let i = 0; i < n; i++) (tri(vi(r, i), vi(r + 1, i), vi(r + 1, i + 1)), tri(vi(r, i), vi(r + 1, i + 1), vi(r, i + 1)));
-  const lens = new THREE.BufferGeometry();
-  lens.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  lens.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  lens.setIndex(I);
-  const rim = out.map(([dx, dy]) => V(...at(dx, dy, 0.0008)));
-  return { lens, rim };
-}
+/* (the hat's brim and the glasses' lenses: their objects' recipes now, objects/kit/headgear.js and worn.js, FEAT-198) */
 
 /** A mask's painted face (carnival: gilt over a colour, the eyes cut out; ritual: wood, painted stripes, dark holes). */
 const maskTexture = (kind, col) =>
@@ -1013,6 +980,163 @@ export function tattooBox(M, out = new THREE.Matrix4()) {
 
 /* ---------------------------------------------------------------- on the figure */
 
+/* ---------------------------------------------------------------- worn 📦 library objects (FEAT-198) */
+
+/** The figures wearing each object (dressed again when its library version comes in or changes). */
+const WEARERS = new Map();
+/** Merged skinned buffers by what made them (a kit, a head's frame, the objects' versions): shared by figures alike. */
+const SHARED = new Map();
+onWornReady((id) => {
+  for (const f of [...(WEARERS.get(id) ?? [])]) {
+    if (f.kitGear?.objects?.includes(id)) {
+      f.kitGearKey = null;
+      wearKitGear(f, f.kitGearKit);
+    }
+    if (f.faceWorn?.object === id) dropDefaultFace(f);
+  }
+});
+const wears = (fig, id) => (WEARERS.get(id) ?? WEARERS.set(id, new Set()).get(id)).add(fig);
+/** His head's frame as a key (the sculpted head's: a woman's, a child's). */
+const headKey = (fig) => (fig.headFrame ? fig.headFrame.matrix.elements.map((v) => v.toFixed(4)).join(',') : '');
+
+let PTS = null, PTS_FILE = null, PTS_OWN = null, PTS_REV = 0;
+/** The human's attach points (his rig file's; the Skeleton & IK's while being edited: useAttachPoints). */
+export function kitAttachPoints() {
+  if (PTS_OWN) return PTS_OWN;
+  const f = rigFile('human');
+  if (f !== PTS_FILE || !PTS) (PTS_FILE = f), (PTS = attachPoints(f)), PTS_REV++;
+  return PTS;
+}
+/**
+ * Attach points to wear by (the workbench's edit, before it is saved; null: the rig file's): every figure that
+ * wears a library object puts it on again at the moved point.
+ */
+export function useAttachPoints(T = null) {
+  PTS_OWN = T;
+  PTS = null;
+  PTS_REV++;
+  const figs = new Set();
+  for (const S of WEARERS.values()) for (const f of S) figs.add(f);
+  for (const f of figs) {
+    f.kitGearKey = null;
+    wearKitGear(f, f.kitGearKit);
+    if (f.faceWorn) dropDefaultFace(f), wearDefaultFace(f);
+  }
+}
+const _e = new THREE.Euler(), _qa = new THREE.Quaternion();
+/** A point's frame (and an item's own offset, turn and size within it) as a matrix in its bone's frame. */
+export function pointMatrix(P, item = {}) {
+  const D = Math.PI / 180;
+  const M = new THREE.Matrix4().compose(V(...P.at), new THREE.Quaternion().setFromEuler(_e.set(P.rot[0] * D, P.rot[1] * D, P.rot[2] * D)), V(1, 1, 1));
+  if (item.offset || item.rot || item.scale) {
+    const r = item.rot ?? [0, 0, 0], s = item.scale ?? 1;
+    M.multiply(new THREE.Matrix4().compose(V(...(item.offset ?? [0, 0, 0])), _qa.setFromEuler(_e.set(r[0] * D, r[1] * D, r[2] * D)), V(s, s, s)));
+  }
+  return M;
+}
+/**
+ * A 📦 library object hung on him at its attach point (operator/wornObjects.js: its parts, the library's or its recipe's;
+ * its far level of detail beside its full mesh when it has one and is not small kit). item: { object, at, offset, rot,
+ * scale, small (the close rungs only; auto: by its size), silhouette, trace (glasses: each figure's own materials reading
+ * his traces) }. → true when it is on him (false: not known yet; it comes when it is read).
+ */
+export function wearObject(fig, K, put, item) {
+  const pts = kitAttachPoints();
+  const P = pts[item.at] ?? pts.chest;
+  K.objects.push(item.object);
+  wears(fig, item.object);
+  const W = wornParts(item.object);
+  if (!W?.parts?.length) return false;
+  K.revs = (K.revs ?? '') + `${item.object}@${W.rev ?? 'code'};`;
+  let small = item.small;
+  if (small === undefined || item.auto) {
+    let r = 0;
+    for (const p of W.parts) {
+      if (!p.geometry.boundingSphere) p.geometry.computeBoundingSphere();
+      r = Math.max(r, p.geometry.boundingSphere.center.length() + p.geometry.boundingSphere.radius);
+    }
+    small = r * (item.scale ?? 1) < 0.09;
+  }
+  const far = small ? 0 : wornFarLevel(item.object);
+  const WF = far ? wornParts(item.object, { level: far }) : null;
+  const M = pointMatrix(P, item);
+  const own = (K.traceCache ??= new Map());
+  for (const [set, tag] of WF?.parts?.length ? [[W, 'near'], [WF, 'far']] : [[W, null]])
+    for (const part of set.parts) {
+      let m = part.material;
+      if (item.trace) {
+        if (!own.has(m)) {
+          const c = traceGlass(m.clone());
+          own.set(m, c);
+          (K.traceMats ??= []).push(c.userData.trace);
+        }
+        m = own.get(m);
+      }
+      const o = new THREE.Mesh(part.geometry, m);
+      o.applyMatrix4(M);
+      put(o, P.bone, null, { small, silhouette: item.silhouette ?? !small, tag });
+    }
+  return true;
+}
+
+/** (his face's mesh: the soldier's own, his sunglasses' place (operator/rig.js assemble marks it)) */
+const soldierFace = (fig) => !!fig.lod?.find?.(([, k, i]) => k === 'person' && i === 2)?.[0]?.geometry?.userData?.soldierFace;
+function dropDefaultFace(fig) {
+  const F = fig.faceWorn;
+  if (!F) return;
+  for (const m of F.parts) m.parent?.remove(m);
+  WEARERS.get(F.object)?.delete(fig);
+  fig.faceWorn = null;
+  if (!fig.kitGear?.glassesWorn) fig.glasses = undefined;
+}
+/**
+ * What a soldier's face wears when his kit chooses nothing for it (ai/agentKit.js DEFAULT_FACE: his sunglasses, once
+ * sculpted into his head, an object now): made once (his own skinned meshes, the buffers shared by every soldier with
+ * his head), shown when his kit's face is unset and nothing covers it (a helm over the face, a gas mask), at the close and
+ * near rungs. Called by wearKitGear and each frame by kitLadder (cheap: it looks, it makes nothing twice).
+ */
+export function wearDefaultFace(fig, fresh = false) {
+  const want = soldierFace(fig) && !!fig.skel;
+  if (!want) return dropDefaultFace(fig);
+  let F = fig.faceWorn;
+  if (!F || (fresh && F.head !== headKey(fig))) {
+    dropDefaultFace(fig);
+    const body = fig.lod?.[0]?.[0];
+    if (!body?.parent) return;
+    const id = kitObject('face', DEFAULT_FACE).object;
+    F = { object: id, head: headKey(fig), parts: [], small: [], silhouette: [], near: [], far: [], objects: [] };
+    const holders = new Map();
+    const put = (o, bone, _at, { small = false } = {}) => {
+      const par = bone === 'headFrame' ? fig.headFrame : fig.bones[bone];
+      if (!par) return o;
+      const hk = (bone === 'headFrame' ? 'headFrame' : bone) + (small ? ':small' : '');
+      let h = holders.get(hk);
+      if (!h) {
+        h = new THREE.Group();
+        par.add(h);
+        holders.set(hk, h);
+        F.parts.push(h);
+      }
+      o.castShadow = false;
+      h.add(o);
+      return o;
+    };
+    wearObject(fig, F, put, { ...kitObject('face', DEFAULT_FACE), small: true, trace: true });
+    for (const h of holders.values()) mergeByMaterial(h);
+    skinMerge(fig, F, holders, `face|${F.head}|${F.revs ?? ''}|${PTS_REV}`);
+    fig.faceWorn = F;
+  }
+  const K = fig.kitGear;
+  const free = !K?.G?.face && !K?.hidesFace && !fig.gasMask?.visible;
+  const on = free && (fig.rung ?? 0) <= 1;
+  if (F.shown !== on) {
+    F.shown = on;
+    for (const m of F.parts) m.visible = on;
+  }
+  // (what is thrown at him meets his glasses: sim/traceMap.js's lenses)
+  fig.glasses = free || !!K?.glassesWorn || undefined;
+}
+
 /** Remove what wearKitGear hung on him. */
 export function removeKitGear(fig) {
   const K = fig.kitGear;
@@ -1024,7 +1148,8 @@ export function removeKitGear(fig) {
   if (fig.offSword) (fig.offSword.parent?.remove(fig.offSword), (fig.offSword = null));
   if (K.helmetForced && fig.parts?.helmet) fig.parts.helmet.visible = K.helmetWas;
   if (K.maskForced) fig.setMask?.(false);
-  if (K.G?.face === 'glasses') fig.glasses = undefined;
+  if (K.glassesWorn) fig.glasses = undefined;
+  for (const id of K.objects ?? []) WEARERS.get(id)?.delete(fig);
   fig.kitGear = null;
   fig.kitGearKey = null;
   kitCover(fig);
@@ -1038,13 +1163,14 @@ export function removeKitGear(fig) {
 export function wearKitGear(fig, kit) {
   const G = normalizeGear(kit?.gear);
   const key = JSON.stringify([G, kit?.primary ?? null, kit?.helmet ?? null]);
+  fig.kitGearKit = kit;
   if (fig.kitGearKey === key) return fig.kitGear;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   removeKitGear(fig);
   fig.kitGearKey = key;
-  if (!G || !fig.bones) return (kitCover(fig), null);
-  const K = (fig.kitGear = { G, parts: [], small: [], cloth: [], silhouette: [], hidesHair: false, hidesFace: false, coverHead: false, coverShield: false, sword: null, sheath: null, shield: null, crutch: null, held: {} });
-  const put = (obj, bone, at = null, { rot = null, scale = null, small = false, silhouette = false } = {}) => {
+  if (!G || !fig.bones) return (kitCover(fig), wearDefaultFace(fig, true), null);
+  const K = (fig.kitGear = { G, parts: [], small: [], near: [], far: [], cloth: [], silhouette: [], objects: [], hidesHair: false, hidesFace: false, coverHead: false, coverShield: false, sword: null, sheath: null, shield: null, crutch: null, held: {} });
+  const put = (obj, bone, at = null, { rot = null, scale = null, small = false, silhouette = false, tag = null } = {}) => {
     const par = bone === 'headFrame' ? fig.headFrame : fig.bones[bone];
     if (!par) return obj;
     if (at) {
@@ -1058,7 +1184,7 @@ export function wearKitGear(fig, kit) {
     });
     // (a plain piece into its bone's holder, small or not: merged by material at the end, a draw a stuff a bone)
     if (obj.isMesh && !obj.isSkinnedMesh) {
-      const hk = (bone === 'headFrame' ? 'headFrame' : bone) + (small ? ':small' : '');
+      const hk = (bone === 'headFrame' ? 'headFrame' : bone) + (small ? ':small' : '') + (tag ? ':' + tag : '');
       let h = holders.get(hk);
       if (!h) {
         h = new THREE.Group();
@@ -1199,7 +1325,10 @@ export function wearKitGear(fig, kit) {
     const H = HEADGEAR[G.head];
     K.coverHead = true;
     if (H.hides) K.hidesHair = true;
-    if (G.head === 'military') {
+    if (kitObject('head', G.head)) {
+      // (a 📦 library object: the hat, the cap, the nasal helm; FEAT-198)
+      wearObject(fig, K, put, { ...kitObject('head', G.head), silhouette: true });
+    } else if (G.head === 'military') {
       if (fig.parts?.helmet) {
         K.helmetForced = true;
         K.helmetWas = fig.parts.helmet.visible;
@@ -1213,21 +1342,6 @@ export function wearKitGear(fig, kit) {
       put(mesh(new THREE.BoxGeometry(0.024, 0.25, 0.012), metal), 'headFrame', [0, 0.03, 0.137], { rot: [-0.03, 0, 0] });
       put(mesh(C(0.139, 0.139, 0.02, 28, true), metal), 'headFrame', [0, 0.094, 0.005]);
       K.hidesFace = true;
-    } else if (G.head === 'nasal') {
-      const prof = [[0.128, 0], [0.132, 0.04], [0.118, 0.1], [0.08, 0.16], [0.02, 0.2], [0, 0.205]].map(([r, y]) => new THREE.Vector2(r, y));
-      put(mesh(new THREE.LatheGeometry(prof, 28), metal), 'headFrame', [0, 0.02, -0.005], { silhouette: true });
-      put(mesh(C(0.133, 0.133, 0.022, 28, true), metal), 'headFrame', [0, 0.03, -0.005]);
-      put(mesh(new THREE.BoxGeometry(0.022, 0.11, 0.008), metal), 'headFrame', [0, -0.01, 0.134], { rot: [0.08, 0, 0] });
-    } else if (G.head === 'cap') {
-      const cap = mat('fabric', { color: G.overColour ?? '#3a3d42' });
-      put(mesh(new THREE.SphereGeometry(0.112, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), cap), 'headFrame', [0, 0.065, -0.008], { scale: [1, 0.75, 1.05], silhouette: true });
-      put(mesh(C(0.114, 0.114, 0.03, 24, false), cap), 'headFrame', [0, 0.07, -0.008]);
-      put(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.008, 20, 1, false, -Math.PI / 2, Math.PI), mat('fabric', { color: '#202226' })), 'headFrame', [0, 0.065, 0.06], { rot: [0.12, 0, 0], scale: [1, 1, 0.75] });
-    } else if (G.head === 'hat') {
-      const felt = mat('fabric', { color: '#2a2420', rough: 0.95 });
-      put(mesh(C(0.1, 0.108, 0.1, 22, false), felt), 'headFrame', [0, 0.11, -0.012], { silhouette: true });
-      put(mesh(brim(0.18), felt), 'headFrame', [0, 0.064, -0.012], { silhouette: true });
-      put(mesh(C(0.109, 0.109, 0.022, 22, true), mat('leather', { color: '#120c08' })), 'headFrame', [0, 0.075, -0.012]);
     } else if (G.head === 'hood') {
       try {
         const piece = fig.clothPiece?.(templateGarment('hood', { col: G.overColour ?? '#3a2e4a' }), { off: 0.012, tag: 'kit:hood' });
@@ -1249,19 +1363,11 @@ export function wearKitGear(fig, kit) {
     put(mesh(C(0.1, 0.12, 0.12, 20, true), knit), 'headFrame', [0, -0.13, -0.01]);
     K.hidesHair = true;
     K.hidesFace = true;
-  } else if (G.face === 'glasses') {
-    // clear glasses where the soldier's sunglasses are (operator/sculpt.js: each lens on a shell round the face, a frame
-    // round it, the bridge, the arms back to the ears); what is thrown at him beads and runs on them (traceFig.js traceGlass)
-    const lensM = traceGlass(matUnique('glass', { color: '#d4dde0', side: THREE.DoubleSide }));
-    const frameM = traceGlass(matUnique('plastic', { color: '#17191b', rough: 0.3 }));
-    for (const s of [-1, 1]) {
-      const { lens, rim } = lensGeometry(s);
-      put(mesh(lens, lensM), 'headFrame', [0, 0, 0], { small: true });
-      put(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 56, 0.0018, 6, true), frameM), 'headFrame', [0, 0, 0], { small: true });
-      between([s * 0.0745, 0.0305, 0.058], [s * 0.083, 0.029, -0.008], 0.0016, 0.0016, frameM, 'headFrame', false);
-    }
-    between([-0.0105, 0.0285, 0.1097], [0.0105, 0.0285, 0.1097], 0.0019, 0.0019, frameM, 'headFrame', false);
-    K.traceMats = [lensM.userData.trace, frameM.userData.trace];
+  } else if (FACEGEAR[G.face]?.glasses) {
+    // glasses (clear, sun, reading: 📦 library objects at his eyes, the lenses where the soldier's sunglasses were);
+    // what is thrown at him beads and runs on them (traceFig.js traceGlass: each figure's own materials, his map's)
+    wearObject(fig, K, put, { ...kitObject('face', G.face), trace: true });
+    K.glassesWorn = true;
     fig.glasses = true;
   } else if (G.face === 'carnival' || G.face === 'ritual') {
     const carnival = G.face === 'carnival';
@@ -1377,7 +1483,8 @@ export function wearKitGear(fig, kit) {
 
   /* --- accessories (small kit) --- */
   for (const a of G.acc ?? []) {
-    if (a === 'belt') {
+    if (kitObject('acc', a)) wearObject(fig, K, put, kitObject('acc', a));
+    else if (a === 'belt') {
       put(mesh(C(0.178, 0.18, 0.045, 28, true), mat('leather', { color: '#2e2016' })), 'hips', [0, 0.985, 0.002], { scale: [1.04, 1, 0.86] });
       put(mesh(new THREE.BoxGeometry(0.05, 0.045, 0.012), mat('brass')), 'hips', [0, 0.985, 0.158], { small: true });
     } else if (a === 'pouch') {
@@ -1428,11 +1535,16 @@ export function wearKitGear(fig, kit) {
   }
   K.limbs = G.limbs ?? null;
   K.hand = hand;
+  /* --- any 📦 library object worn at an attach point (dropped on him in the Rig: FEAT-198) --- */
+  for (const w of G.worn ?? []) wearObject(fig, K, put, { ...w, auto: true });
+
   // (its pieces merged by material: a holder's per bone, a weapon's, a shield's, a tool's own: fewer draws)
   for (const p of K.parts) if (!p.isSkinnedMesh) mergeByMaterial(p);
-  // (and the bones' pieces into one skinned mesh a stuff: the plate on fourteen bones one draw, not fourteen)
-  skinMerge(fig, K, holders);
+  // (and the bones' pieces into one skinned mesh a stuff: the plate on fourteen bones one draw, not fourteen; the same
+  // buffers for every figure dressed the same: his kit, his head's frame, the worn objects' versions)
+  skinMerge(fig, K, holders, `kit|${key}|${headKey(fig)}|${K.revs ?? ''}|${PTS_REV}`);
   kitCover(fig);
+  wearDefaultFace(fig, true);
   // (what it took to put on: the Agent tab's readout, the cost scripts)
   fig.kitMs = typeof performance !== 'undefined' ? +(performance.now() - t0).toFixed(1) : 0;
   return K;
@@ -1481,13 +1593,16 @@ export function mergeByMaterial(root) {
  * bones unturned, so a piece's bind place is its bone's rest place and its own transform; the head frame's its own). Bound
  * to his skeleton as his body is. The holders taken off; K.parts and K.small hold the skinned meshes instead.
  */
-function skinMerge(fig, K, holders) {
+function skinMerge(fig, K, holders, shareKey = null) {
   const body = fig.lod?.[0]?.[0];
   if (!fig.skel || !body?.parent || !holders.size) return;
   const groups = new Map();
   const _M = new THREE.Matrix4(), _T = new THREE.Matrix4();
+  // (the buffers of a figure dressed the same before: his materials, the same geometry; FEAT-198's shared buffers)
+  const shared = shareKey ? SHARED.get(shareKey) : null;
   for (const [hk, h] of holders) {
-    const [bone, small] = hk.split(':');
+    const [bone, ...flags] = hk.split(':');
+    const small = flags.includes('small'), tag = flags.includes('near') ? 'near' : flags.includes('far') ? 'far' : '';
     const B = bone === 'headFrame' ? fig.bones.head : fig.bones[bone];
     const bi = fig.skel.bones.indexOf(B);
     if (bi < 0) continue;
@@ -1496,6 +1611,12 @@ function skinMerge(fig, K, holders) {
     if (bone === 'headFrame') _T.multiply(fig.headFrame.matrix);
     for (const m of h.children) {
       if (!m.isMesh) continue;
+      const key = m.material.uuid + (small ? ':small' : '') + (tag ? ':' + tag : '');
+      if (shared) {
+        if (!groups.has(key)) groups.set(key, { material: m.material, small, tag, geos: [], shadow: false });
+        groups.get(key).shadow ||= m.castShadow;
+        continue;
+      }
       m.updateMatrix();
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
       for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
@@ -1508,17 +1629,23 @@ function skinMerge(fig, K, holders) {
       for (let v = 0; v < n; v++) (si[v * 4] = bi), (sw[v * 4] = 1);
       g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-      const key = m.material.uuid + (small ? ':small' : '');
-      if (!groups.has(key)) groups.set(key, { material: m.material, small: !!small, geos: [], shadow: false });
+      if (!groups.has(key)) groups.set(key, { material: m.material, small, tag, geos: [], shadow: false });
       const G = groups.get(key);
       G.geos.push(g);
       G.shadow ||= m.castShadow;
     }
   }
   const made = [];
+  const geos = [];
+  let gi = 0;
   for (const G of groups.values()) {
-    const geo = G.geos.length > 1 ? mergeGeometries(G.geos) : G.geos[0];
-    if (G.geos.length > 1) for (const g of G.geos) g.dispose();
+    let geo;
+    if (shared) geo = shared[gi++] ?? null;
+    else {
+      geo = G.geos.length > 1 ? mergeGeometries(G.geos) : G.geos[0];
+      if (G.geos.length > 1) for (const g of G.geos) g.dispose();
+      geos.push(geo);
+    }
     if (!geo) continue;
     const sm = new THREE.SkinnedMesh(geo, G.material);
     sm.name = 'kit';
@@ -1529,7 +1656,14 @@ function skinMerge(fig, K, holders) {
     sm.bind(fig.skel, new THREE.Matrix4());
     made.push(sm);
     if (G.small) K.small.push(sm);
+    if (G.tag === 'near') K.near?.push(sm);
+    if (G.tag === 'far') K.far?.push(sm);
   }
+  if (shareKey && !shared) {
+    if (SHARED.size >= 64) SHARED.delete(SHARED.keys().next().value);
+    SHARED.set(shareKey, geos);
+  }
+  K.shared = !!shared;
   const hs = new Set(holders.values());
   for (const h of hs) h.parent?.remove(h);
   K.parts = K.parts.filter((p) => !hs.has(p)).concat(made);
@@ -1591,12 +1725,16 @@ export function kitCover(fig, fresh = false) {
 
 /** The small kit at the close and near rungs only (render/people.js RUNG); the rest at every rung he is drawn. */
 export function kitLadder(fig) {
+  wearDefaultFace(fig);
   const K = fig.kitGear;
   if (!K) return;
   const show = (fig.rung ?? 0) <= 1;
   if (K.smallShown === show) return;
   K.smallShown = show;
   for (const m of K.small) m.visible = show;
+  // (a worn object's full mesh near, its far level of detail at the figure rung: objects/lod.js)
+  for (const m of K.near ?? []) m.visible = show;
+  for (const m of K.far ?? []) m.visible = !show;
   // (and his kit's shadow near only: far off a shield's or a helm's shadow is a few pixels, its draw a whole one; the
   // armoury's 20 kitted on medium drew 269 more calls with it)
   const set = (o) =>

@@ -1,6 +1,9 @@
 import { MATERIALS } from '../sim/materials.js';
 import { F_FALLING, F_BURNING } from '../sim/world.js';
-import { ramStructure, RAM_SHARE, rammable, breakWork } from '../sim/crush.js';
+import { rammable, breakWork } from '../sim/crush.js';
+import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
+import { compileRigForces, rigTrack, rigContact, contactAt, motorEnergy, motorSpeed, rigRamEnergy } from '../sim/rigForces.js';
+import { rigRam, contactMass } from '../sim/rigForceSinks.js';
 import { impact as hitImpact } from '../sim/impact.js';
 import { fling } from '../sim/flung.js';
 import { markDamaged } from '../sim/collapseMarks.js';
@@ -11,9 +14,14 @@ import { PLAN, DRAGON_KG, groundAt, smoothGround, clearance, canFly } from './dr
 /**
  * The dragon breaks walls (PLAN3 FA), by the shared physics: nothing here breaks a voxel itself.
  *
+ *  Its forces are its rig file's (FEAT-201, PLAN3 GV: public/examples/rigs/dragon.rig.json, its `contacts`
+ *  and `forces`, compiled by sim/rigForces.js, landed by sim/rigForceSinks.js): the chest it charges with,
+ *  the belly it comes down on, the parts of its tail; the charge's and the slam's ram (its weight, the share
+ *  of it that goes into what it meets), the sweep's motor at its tail's root. Edit the file, not this.
+ *
  *  - Its body, a charge: it runs at the wall (WALLS.accel up to WALLS.speed √k m/s), its head down,
- *    and what it brings (½ m v², m = 3000 k³ kg) goes into the wall by its share (sim/crush.js
- *    RAM_SHARE.dragon: the rest its own flesh and bone take) over its chest's face: one
+ *    and what it brings (½ m v², m = 3000 k³ kg) goes into the wall by its share (the charge's ram
+ *    track: the rest its own flesh and bone take) over its chest's face (the `chest` contact): one
  *    `ramStructure`, as a vehicle's. Through, it goes on with what is left; stopped, it stands
  *    dazed (d.dazed s). Either way it is hurt by what its body took (WALLS.jPerHp J a health
  *    point at k = 1), so it does not ram stone for nothing, and not at all once it is badly hurt.
@@ -47,6 +55,24 @@ import { PLAN, DRAGON_KG, groundAt, smoothGround, clearance, canFly } from './dr
  *   slam(ai, d, w, at, v, massK, size)         its weight coming down
  *   stepBurns(ai, w, dt)                       the places it set alight, marked for the load check
  */
+/**
+ * The dragon's contacts and force clips, from its rig file (FEAT-201): the charge's and the slam's ram, the
+ * sweep's motor and the tail's parts it swings (a copy of the file without them: the built-in's).
+ */
+export const DRAGON_FORCES = (() => {
+  const r = rigOf('dragon');
+  return compileRigForces(r.contacts && r.forces?.sweep ? r : builtinRigFile('dragon').rigs.dragon);
+})();
+const CHARGE = rigTrack(DRAGON_FORCES, 'charge', { kind: 'ram' });
+const SLAM = rigTrack(DRAGON_FORCES, 'slam', { kind: 'ram' });
+const SWEEP = rigTrack(DRAGON_FORCES, 'sweep', { kind: 'motor' });
+const CHEST = rigContact(DRAGON_FORCES, CHARGE.contact);
+const BELLY = rigContact(DRAGON_FORCES, SLAM.contact);
+/** The tail's parts its sweep swings (the contacts its motor drives), root to tip. */
+const TAIL = DRAGON_FORCES.clips.sweep.tracks.filter((t) => t.by === SWEEP.joint).map((t) => rigContact(DRAGON_FORCES, t.contact));
+const TAIL_U = TAIL.map((c) => c.u);
+const TAIL_UU = TAIL_U.reduce((s, x) => s + x * x, 0);
+
 export const WALLS = {
   speed: 9, // m/s × √k: a charge's top speed (a sprinting monitor, scaled)
   accel: 6, // m/s² × √k
@@ -54,24 +80,25 @@ export const WALLS = {
   jPerHp: 1400, // J its body takes per health point (k = 1; × k³)
   dazed: 1.6, // s it stands dazed, stopped dead by a wall at full speed
   minHealth: 0.5, // of its health: under it, it does not ram
-  tailKg: 0.14, // the tail's share of its weight
-  tailBody: 2.5, // the hips and trunk swinging behind it (× the tail's own ½ I ω²)
-  swing: 1.2, // rad to each side at most
+  // (the sweep's motor in the rig file: the tail's share of its weight, the hips and trunk swinging behind it
+  // (× the tail's own ½ I ω²), rad to each side at most, s × √k for the stroke; the kg behind a blow on a man)
+  tailKg: SWEEP.mass,
+  tailBody: SWEEP.body,
+  swing: SWEEP.swing,
   before: 0.6, // rad of swing before the place, where the stroke starts
   past: 0.9, // rad past it, where it ends
-  swingT: 0.4, // s × √k for the stroke
+  swingT: SWEEP.time,
   windT: 0.5, // s winding up
   lift: 0.85, // rad: how far up from level it raises its tail
   reach: 0.8, // of its tail's length to the place: the rest of it goes on past it (what stands behind a merlon)
   bend: 0.7, // the whip's curve: a part at u of its length turns by swing × u^bend
-  manKg: 60, // of the tail behind a blow on a man (× k³)
+  manKg: TAIL[0].mass,
   spall: 0.07, // 1/s: what the jet cracks of the stone it plays on (the middle of it)
   heatMax: 0.85, // heat alone does not bring ashlar down
   burnFor: 120, // s a place it set alight is watched (and on while it burns)
   burnEvery: 2, // s between the marks
 };
 
-const TAIL_U = [0.22, 0.4, 0.55, 0.7, 0.85, 1];
 const SOFT = new Set(['grass', 'leaves', 'needles', 'twigs', 'ash', 'hay', 'straw', 'snow']);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -111,12 +138,11 @@ export function wallAhead(sim, from, dir, range, lo, hi) {
 }
 
 /** What a charge at full speed puts into a wall (J). */
-export const chargeEnergy = (d) => 0.5 * DRAGON_KG * d.k ** 3 * (WALLS.speed * Math.sqrt(d.k)) ** 2 * RAM_SHARE.dragon;
+export const chargeEnergy = (d) => rigRamEnergy(CHARGE, WALLS.speed * Math.sqrt(d.k), d.k);
 /** A sweep's energy (J): ½ I ω² of the tail (a rod turning at its root) and the hips behind it. */
 export function sweepEnergy(d) {
   const k = d.k, L = PLAN.tail * k;
-  const om = (2 * WALLS.swing) / (WALLS.swingT * Math.sqrt(k));
-  return 0.5 * ((WALLS.tailKg * DRAGON_KG * k ** 3 * L * L) / 3) * om * om * WALLS.tailBody;
+  return motorEnergy(SWEEP, DRAGON_KG, L, motorSpeed(SWEEP, k), k);
 }
 
 /** A breach record (a route's order, or the plan's): what, at which place. */
@@ -276,14 +302,16 @@ function stepCharge(ai, d, w, dt, b) {
 
 function chargeHit(ai, d, w, b, wall, F) {
   const k = d.k, sim = ai.sim;
-  const v = d.speed, m = DRAGON_KG * k ** 3;
+  const v = d.speed, m = CHARGE.mass * k ** 3;
   const E = 0.5 * m * v * v;
-  const give = E * RAM_SHARE.dragon;
+  const share = CHARGE.share;
+  const give = E * share;
   const feet = d.p[1] - clearance(0, k, 0);
   // the face it presses with: its shoulders' width, from its knees to over its back
-  const width = 1.5 * k, height = 1.7 * k;
-  const q = [wall.p[0] - F[0] * w.h * 0.5, feet + 0.35 * k + height / 2, wall.p[2] - F[2] * w.h * 0.5];
-  const r = ramStructure(sim, q, F, give, { width, height, depth: Math.max(1.2, wall.thick + w.h), speed: v * 0.8 });
+  // (the chest contact: its face, from its knees up)
+  const height = contactAt(CHEST, k).height;
+  const q = [wall.p[0] - F[0] * w.h * 0.5, feet + CHEST.at[1] * k + height / 2, wall.p[2] - F[2] * w.h * 0.5];
+  const r = rigRam(sim, CHEST, k, q, F, give, { into: wall.thick + w.h, speed: v * 0.8 });
   // the thud, the shockwave, the sound of scales on stone (the breaking is ramStructure's)
   hitImpact(sim, { pos: q, normal: [-F[0], 0, -F[2]], mass: m, velocity: [F[0] * v, 0, F[2] * v], materials: ['scales', wall.M.name], radius: 0.6 * k, size: 3 * k, sizeA: 2 * k, source: d, kind: 'crash', name: 'the dragon', noiseKind: 'dragon', effects: { crush: false } });
   // is the way open now?
@@ -293,7 +321,7 @@ function chargeHit(ai, d, w, b, wall, F) {
   for (const o of [0, 0.45 * k, -0.45 * k]) still ||= !!wallAhead(sim, [d.p[0] + S[0] * o, d.p[1], d.p[2] + S[2] * o], F, 1.5 * k + wall.thick + w.h, feet + 0.6 * k, d.p[1] + 0.2 * k);
   const through = !still && r.broke > 0;
   // what its own body took: its share of what it did to the wall; stopped dead, all the rest
-  const body = through ? (r.used * (1 - RAM_SHARE.dragon)) / RAM_SHARE.dragon : E - r.used;
+  const body = through ? (r.used * (1 - share)) / share : E - r.used;
   const hp = body / (WALLS.jPerHp * k ** 3);
   d.health = Math.max(0, d.health - hp * (1 - clamp(d.scaleArmour ?? 0, 0, 0.9)));
   d.hurtFlash = 0.4;
@@ -322,10 +350,11 @@ function chargeHit(ai, d, w, b, wall, F) {
  * Its weight (× massK) coming down at v m/s on what is built at `at`, over size m: one
  * ramStructure pushed down (the roof's tiles and boards, a vault, a wall top). → what broke.
  */
-export function slam(ai, d, w, at, v, massK = 1, size = 1.5 * d.k) {
+export function slam(ai, d, w, at, v, massK = 1, size = undefined) {
   if (!(v > 0.5)) return { broke: 0, cracked: 0, used: 0 };
-  const E = 0.5 * DRAGON_KG * d.k ** 3 * massK * v * v * RAM_SHARE.dragon;
-  const r = ramStructure(ai.sim, [at[0], at[1] + w.h * 0.25, at[2]], [0, -1, 0], E, { width: size, height: size, depth: Math.max(0.8, 0.6 * d.k), speed: v * 0.6 });
+  const E = rigRamEnergy(SLAM, v, d.k, massK);
+  // (the belly contact's face, or as wide as asked)
+  const r = rigRam(ai.sim, BELLY, d.k, [at[0], at[1] + w.h * 0.25, at[2]], [0, -1, 0], E, { width: size, height: size, speed: v * 0.6 });
   if (r.broke) w.events.push({ type: 'dragonSlam', pos: at.slice(), time: w.time, name: 'the dragon', broke: r.broke, speed: v });
   return r;
 }
@@ -490,16 +519,16 @@ function tailAt(d, u, a, lift) {
 /** The stroke from angle a0 to a1 this step: what the tail's parts meet. */
 function tailStrike(ai, d, w, dt, b, a0, a1) {
   const k = d.k, sim = ai.sim, h = w.h;
-  const share = RAM_SHARE.dragon;
-  for (let n = 0; n < TAIL_U.length && b.E > 0; n++) {
-    const u = TAIL_U[n];
+  const share = SWEEP.share;
+  for (let n = 0; n < TAIL.length && b.E > 0; n++) {
+    const u = TAIL_U[n], part_ = TAIL[n];
     const p0 = tailAt(d, u, a0, b.lift), p1 = tailAt(d, u, a1, b.lift);
     const mv = [p1[0] - p0[0], 0, p1[2] - p0[2]];
     const ml = Math.hypot(mv[0], mv[2]);
     if (ml < 1e-4) continue;
     const dir = [mv[0] / ml, 0, mv[2] / ml];
     const v = ml / Math.max(dt, 1e-3);
-    const rad = Math.max(0.12, 0.35 * (1 - u) + 0.08) * k;
+    const rad = contactAt(part_, k).r;
     // men in its way: struck and flung
     for (const e of w.enemies ?? []) {
       if (e.dead || b.struck.has(e) || e.held) continue;
@@ -507,7 +536,7 @@ function tailStrike(ai, d, w, dt, b, a0, a1) {
       if (Math.hypot(ex, ez) > rad + 0.45 + ml || p1[1] < e.p[1] - 0.3 || p1[1] > e.p[1] + 2) continue;
       b.struck.add(e);
       b.flung++;
-      const mk = WALLS.manKg * k ** 3;
+      const mk = contactMass(part_, k);
       hitImpact(sim, { pos: [e.p[0], p1[1], e.p[2]], mass: mk, velocity: [dir[0] * v, 0, dir[2] * v], materials: ['scales', 'flesh'], target: e, source: d, zone: p1[1] - e.p[1] > 1.4 ? 'head' : p1[1] - e.p[1] > 0.8 ? 'torso' : 'legs', kind: 'strike', name: "the dragon's tail", noiseKind: 'dragon', contactTime: 0.05, effects: { knock: false, crush: false } });
       // (he goes with it: the blow's speed shared with his weight)
       const dv = (v * mk) / (mk + 85);
@@ -529,9 +558,9 @@ function tailStrike(ai, d, w, dt, b, a0, a1) {
     }
     if (!hit) continue;
     // this part's share of what the sweep has left (the outer parts move fastest: the most)
-    const part = (u * u) / TAIL_U.reduce((s, x) => s + x * x, 0);
+    const part = (u * u) / TAIL_UU;
     const E = b.E * Math.max(part, 0.25) * share;
-    const r = ramStructure(sim, hit.q, dir, E, { width: Math.max(0.2 * PLAN.tail * k, h), height: Math.max(2 * rad, h), depth: Math.max(2 * rad, h * 1.5), speed: v * 0.6 });
+    const r = rigRam(sim, part_, k, hit.q, dir, E, { speed: v * 0.6 });
     b.broke += r.broke;
     b.E -= r.used / share;
     if (r.broke || r.cracked) hitImpact(sim, { pos: hit.q, normal: [-dir[0], 0, -dir[2]], mass: WALLS.tailKg * DRAGON_KG * k ** 3 * part, velocity: [dir[0] * v, 0, dir[2] * v], materials: ['scales', hit.M.name], radius: rad, size: 1.5, source: d, kind: 'strike', name: "the dragon's tail", noiseKind: 'dragon', effects: { crush: false, shockwave: false } });

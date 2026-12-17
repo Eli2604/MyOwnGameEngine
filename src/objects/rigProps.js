@@ -5,7 +5,10 @@
  * objects to give him (✋ Carry) or open in the Objects module. Saved with the agent (ai/agents.js
  * `props`: the agent panel's autosave reads the man's), carried by his figure in the world.
  *
- *   const ui = await fillObjectProps(box, { open(id), man() → the selected man (his props, fig), onChange(), store })
+ *   const ui = await fillObjectProps(box, { open(id), man() → the selected man (his props, fig), onChange(), store, wear(id) })
+ *
+ * Each object can also be worn (FEAT-198): dragged onto a man on the stage (its id as application/x-fire-object),
+ * or 🧥 Wear: the stage asks at which attach point (rig/attachPoints.js) and puts it in his kit's worn objects.
  *   ui.refresh()   (another man selected, an agent put on him)
  */
 import { modelStore } from '../editor/modelStore.js';
@@ -14,7 +17,7 @@ import { CARRY_AT, CARRY_GRIPS, MAX_PROPS, normalizeProps, propFor } from './car
 import { mk } from '../ui/dom.js';
 
 
-export async function fillObjectProps(box, { open = null, store = modelStore(), man = () => null, onChange = () => {}, carry = null } = {}) {
+export async function fillObjectProps(box, { open = null, store = modelStore(), man = () => null, onChange = () => {}, carry = null, wear = null } = {}) {
   if (!box) return { refresh() {}, draw() {} };
   let all = [];
   const lib = () => carry ?? import('./carry.js');
@@ -107,6 +110,13 @@ export async function fillObjectProps(box, { open = null, store = modelStore(), 
       const size = (E.shape?.size ?? []).map((v) => v.toFixed(2)).join(' × ');
       b.title = `${categoryOf(E)} · ${size} m · ${[...new Set(E.parts.map((q) => q.material))].join(', ')}${open ? ': open it in 📦 Objects' : ''}`;
       if (open) b.addEventListener('click', () => open(E.id));
+      // (dragged onto a man on the stage: worn at the point it is dropped by, FEAT-198)
+      b.draggable = true;
+      b.addEventListener('dragstart', (ev) => {
+        ev.dataTransfer.setData('application/x-fire-object', E.id);
+        ev.dataTransfer.setData('text/plain', E.name);
+        ev.dataTransfer.effectAllowed = 'copy';
+      });
       row.append(b);
       if (e) {
         const c = mk('button', null, '✋ Carry');
@@ -116,6 +126,14 @@ export async function fillObjectProps(box, { open = null, store = modelStore(), 
         c.disabled = list.length >= MAX_PROPS;
         c.addEventListener('click', () => set(e, [...list, propFor(E)]));
         row.append(c);
+        if (wear) {
+          const w = mk('button', null, '🧥 Wear');
+          w.type = 'button';
+          w.dataset.wearObject = E.id;
+          w.title = 'Wear it at a point of his rig (glasses at his eyes, a watch at his wrist; or drag it onto him)';
+          w.addEventListener('click', () => wear(E.id));
+          row.append(w);
+        }
       }
       box.append(row);
     }

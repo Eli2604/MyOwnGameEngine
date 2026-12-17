@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first.)
+Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-198 in progress in GU; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first; FEAT-202 (the human's rig by the LOD: fingers, toes, face, muscle) added 2026-12-17, P0, after them.)
 
 ## Critical: first to fix (P0)
 
@@ -155,7 +155,14 @@ item and into a group.
   wet only), objects' cloth (sails, tents, flags), the hair frizzing as it dries, snow lying on hair, a Splat tool on
   the Objects editor's library objects (it works on the Rig's figure).
 
-- **FEAT-198** · open · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
+- **FEAT-198** · in progress ([GU](PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear): (a) the human's attach points in
+  public/examples/rigs/human.rig.json, edited in Skeleton & IK and saved with the file; (b) kit items naming library
+  objects at points (the hat, cap, nasal helm, glasses, watch, rings, necklace, earrings), placed on his bones, fitted
+  to his body and sculpted head, merged and skinned one mesh per material, shared by figures alike, the ladder and
+  kitCover kept; (c) clear, sun and reading glasses, a watch, rings, a necklace, earrings as objects and kit choices,
+  the soldier's sunglasses an object, not his sculpt; (d) any object worn at a point, dropped onto a man in the Rig;
+  (e) weight and head protection from the object's parts. Left: weapons, shields, armour, cloaks, the great and
+  military helmets, the gas mask, tools, belt and pouches still procedural; the looks' jewellery apart) · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
   weapons, shields, armour layers, cloaks, headgear, face gear, footwear, tools, accessories) is drawn by
   operator/kitGear.js from primitives in code, while the same things are library objects (example-hat, -boots,
   -gloves, -gas-mask, -belt, -pouch, -shirt, -trousers, -cloak, -breastplate, -military-helmet, -rifle, -pistol…)
@@ -204,7 +211,7 @@ item and into a group.
   gone), and `codeObjects.mjs --check` checks an object no code makes as a file (objects/fileCheck.js). Left: the
   trees and plants, the voxel buildings, the village and city kits, furniture, lamps and the other props (GZ's
   "Left" says why each is not a straight swap).
-- **FEAT-201** · open · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
+- **FEAT-201** · in progress ([GV](PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces), `rigForces`: the format, the engine, the Rig's Forces, the dragon's walls and the strikes and kicks moved; the kraken's grip, the cranes' lifts and a vehicle's push next, by their domains) · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
   simulation moves the joints (FEAT-176), and where an animation pushes on something it is coded by hand per
   creature or machine: the kraken's arms gripping and pulling the ship (sim/kraken.js, 2 MN of muscle), the dragon
   breaking walls, the close-combat strikes, the cranes lifting. Wanted: (a) **contacts** on a bone or hit zone, each
@@ -217,6 +224,31 @@ item and into a group.
   the forces drawn as arrows and the pressure read out while a clip plays, against a test object, as Hit it does;
   (e) the hand-coded cases moved onto rig files: the kraken's grip, the cranes' and carriers' lifts, the dragon's
   walls, the strikes and kicks, a vehicle's push. Tests: each case gives the same result as its code did.
+
+- **FEAT-202** · open · P0 · L — **The human's rig by the LOD: fingers, toes, face and muscle up close**. Today the
+  ladder (render/people.js RUNG: close, near, figure, crowd) already steps the face (expressions, eyes, mouth at the
+  close rung; blinks near; painted beyond), the skin's detail, the fat and muscle swinging (operator/rig.js
+  jiggleStep, PLAN3 FH, close only), the hair and the cloth. But the skeleton is the same at every rung and has no
+  fingers or toes: a hand is one bone (operator/rig.js BONES: handL/handR; the fingers sculpted in one pose, a grip
+  by turning the whole hand), a foot one bone; and the muscles only swing, they do not work. Wanted: (a) **hands**:
+  finger bones (three joints a finger, the thumb's own base) with IK and poses (open, relaxed, fist, grip on a
+  weapon's or tool's handle, pinch, point, a climber's crimp), from the held object's grip in its rig file; the
+  fingers' contacts for FEAT-201 (a punch's knuckles, a grip's force); (b) **feet**: the toes bending at the ball
+  (walking, running, tiptoe, climbing), bare feet showing it; (c) **muscles that work**: bulging and hardening
+  under load (the biceps lifting, the calves on tiptoe, the forearm gripping, the neck straining), by the joint's
+  torque from the animation and FEAT-201's forces, on top of FH's fat and muscle swinging; veins up under
+  strain (skinShader.js already draws them); (d) the face as today, its muscles tied to (c) (a strained face);
+  (e) **all by the LOD** in the rig file and the quality setting: close: every finger and toe joint, the muscles
+  working and swinging, the face alive; near: the hand's pose as a whole (fist, open, grip) blended, no toes, no
+  muscle work; figure and crowd: none of it, the skeleton's own bones only. Measured: the bones' and skinning's
+  cost per figure at each rung; the crowd and squads not dearer.
+  **General, not the human's five fingers**: nothing above is fixed to a human. The digits, their joints and the
+  muscles are the rig file's own (FEAT-175 skeleton editing): an alien with three fingers and two thumbs, a
+  creature with four toes, a hand of tentacles, a dragon's claws, a robot's gripper; poses and grips named on the
+  rig and mapped to whatever digits it has. **What is relevant at which LOD is set per bone, chain and muscle in
+  the rig file** (a `lod` field: the furthest rung it is simulated and drawn at), editable in the Rig workbench's
+  Skeleton & IK and by the assistant's rig tools; the human's file the defaults above; the quality setting can
+  only lower it.
 
 ## Open requests
 
