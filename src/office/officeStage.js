@@ -6,14 +6,16 @@
  *
  *   const run = runOffice({ from, until, dt, onStep })  → { I, stage, ms: { beatId: { steps, ms, max } } }
  */
-import { SCENARIOS, cloneScene, zoneScene } from '../scenarios.js';
+import { cloneScene, zoneScene } from '../editor/sceneKeys.js';
+// (its scene is its file: public/examples/scenes/officeMovie/, PLAN3 HE)
+import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
 import { createSimulation } from '../sim/createSimulation.js';
 import { OfficeDirector, seeded } from './officeMovie.js';
 import { OFFICE_SCRIPT } from './officeScript.js';
 import { MOTORWAY_PLACE } from './officeScene.js';
 import { simSource } from '../sim/rng.js';
 
-export function makeOfficeStage(scene = cloneScene(SCENARIOS.officeMovie)) {
+export function makeOfficeStage(scene = cloneScene(OFFICE_FILE.scene)) {
   const sims = {};
   const stage = {
     scene,

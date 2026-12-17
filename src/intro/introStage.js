@@ -7,14 +7,16 @@
  *   const run = runIntro({ until: 'pirates' | null, from: 'dock', dt: 0.2 })
  *     → { I, stage, ms: { beatId: { steps, ms } } }
  */
-import { SCENARIOS, cloneScene, zoneScene } from '../scenarios.js';
+import { cloneScene, zoneScene } from '../editor/sceneKeys.js';
+// (its scene is its file: public/examples/scenes/intro/, PLAN3 HE)
+import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 import { createSimulation } from '../sim/createSimulation.js';
 import { IntroDirector, seeded } from './introMovie.js';
 import { INTRO_SCRIPT } from './introScript.js';
 import { DOCK_PLACE } from './introScene.js';
 import { simSource } from '../sim/rng.js';
 
-export function makeNodeStage(scene = cloneScene(SCENARIOS.intro)) {
+export function makeNodeStage(scene = cloneScene(INTRO_FILE.scene)) {
   const sims = {};
   const stage = {
     scene,
