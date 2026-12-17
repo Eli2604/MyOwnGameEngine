@@ -158,63 +158,6 @@ function humanFace() {
 
 /* ------------------------------------------------------------------ vehicles */
 
-function car() {
-  const M = new MeshBuild();
-  const body = M.region('Body', '#2f5fa8', 'steel', { phys: { role: 'body', hit: 'normal' } });
-  const doors = M.region('Doors', '#2f5fa8', 'steel', { phys: { role: 'door', hit: 'normal' } });
-  const trunkLid = M.region('Trunk', '#2f5fa8', 'steel', { phys: { role: 'door', body: 'rigid', hit: 'normal' } });
-  const trunkBox = M.region('Trunk Box', '#3a4149', 'plastic', { phys: { role: 'body', body: 'rigid', hit: 'normal' } });
-  const glass = M.region('Glass', '#8fb6c9', 'glass', { phys: { role: 'glass', hit: 'weak' } });
-  M.geometry(block([4.2, 0.55, 1.8], [0, 0.62, 0]), body);
-  M.geometry(block([2.1, 0.55, 1.55], [-0.25, 1.2, 0]), body);
-  M.geometry(block([0.9, 0.16, 1.7], [1.55, 0.9, 0]), body);
-  for (const z of [-0.86, 0.86]) M.geometry(block([0.95, 0.55, 0.06], [-0.25, 0.82, z]), doors);
-  // (the trunk at the back: a dark box the objects go in, and its lid on top that lifts open;
-  // the box sits a little proud of the rear deck so the inside shows when the lid is up)
-  M.geometry(block([1.05, 0.34, 1.5], [-1.55, 0.78, 0]), trunkBox);
-  M.geometry(block([1.1, 0.09, 1.6], [-1.53, 0.985, 0]), trunkLid);
-  M.geometry(block([0.05, 0.38, 1.42], [0.8, 1.2, 0]), glass);
-  M.geometry(block([0.05, 0.34, 1.4], [-1.25, 1.2, 0]), glass);
-  // (each wheel is its own pieces: the steel rim (rigid), the rubber band of the tyre (soft, can go
-  // flat) and the suspension spring (spring, can break); physics comes from their body types and tags)
-  const wheelPieces = [];
-  for (const [id, x, z] of [['FL', -1.35, 0.85], ['FR', -1.35, -0.85], ['RL', 1.35, 0.85], ['RR', 1.35, -0.85]]) {
-    const rim = M.region(`Wheel ${id}`, '#8a8d92', 'steel', { phys: { role: 'wheel', body: 'rigid', hit: 'normal' } });
-    const tyre = M.region(`Tyre ${id}`, '#1b1b1b', 'rubber', { phys: { role: 'wheel', body: 'soft', friction: 0.8, bounce: 0.35, breakForce: 110, hit: 'weak' } });
-    const spring = M.region(`Suspension ${id}`, '#5a5d62', 'steel', { phys: { role: 'wheel', body: 'spring', stiffness: 0.5, damping: 0.25, breakForce: 240, hit: 'normal' } });
-    M.geometry(bar([x, 0.34, z - 0.08], [x, 0.34, z + 0.08], 0.22, 0.22, 12), rim);
-    M.geometry(bar([x, 0.34, z - 0.13], [x, 0.34, z - 0.08], 0.34, 0.34, 14), tyre);
-    M.geometry(bar([x, 0.34, z + 0.08], [x, 0.34, z + 0.13], 0.34, 0.34, 14), tyre);
-    M.geometry(bar([x, 0.45, z * 0.6], [x, 0.78, z * 0.72], 0.045, 0.045, 8), spring);
-    wheelPieces.push([`Wheel ${id}`, [`Wheel ${id}`], 'steel', { role: 'wheel', body: 'rigid' }, ['gear', 'wheel']]);
-    wheelPieces.push([`Tyre ${id}`, [`Tyre ${id}`], 'rubber', { role: 'wheel', body: 'soft', friction: 0.8, bounce: 0.35, breakForce: 110, hit: 'weak' }, ['gear', 'tyre']]);
-    wheelPieces.push([`Suspension ${id}`, [`Suspension ${id}`], 'steel', { role: 'wheel', body: 'spring', stiffness: 0.5, damping: 0.25, breakForce: 240 }, ['gear', 'suspension']]);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  const pivots = [];
-  for (const [name, x, z] of [['wheelFL', -1.35, 0.85], ['wheelFR', -1.35, -0.85], ['wheelRL', 1.35, 0.85], ['wheelRR', 1.35, -0.85]]) {
-    pivots.push({ name, label: `${name} wheel`, role: 'wheel', at: [x, 0.34, z], axis: [0, 0, 1], min: -4, max: 4, parts: ['Wheels'] });
-  }
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'car', height: 1.5, length: 4.2, width: 1.8, body: [0, 0.62, 0], pivots }, d),
-    pieces: piecesOf(m, [
-      ['Body', ['Body'], 'steel', { role: 'body', body: 'rigid', hit: 'normal' }, ['vehicle body']],
-      ['Doors', ['Doors'], 'steel', { role: 'door', body: 'rigid' }, ['gear']],
-      ['Trunk', ['Trunk'], 'steel', { role: 'door', body: 'rigid' }, ['gear', 'trunk']],
-      ['Trunk Box', ['Trunk Box'], 'plastic', { role: 'body', body: 'rigid' }, ['gear', 'trunk']],
-      ['Glass', ['Glass'], 'glass', { role: 'glass', body: 'glass', hit: 'weak', breakForce: 90 }, ['glass']],
-      ...wheelPieces,
-    ]),
-    hitZones: [
-      { id: 'zone-body', name: 'Body', shape: 'box', center: [0, 0.8, 0], size: [4.2, 1.1, 1.8], multiplier: 1.0, hp: 420, effect: 'none', linkedPart: 'Body' },
-      { id: 'zone-glass', name: 'Glass', shape: 'box', center: [-0.2, 1.2, 0], size: [2.2, 0.5, 1.6], multiplier: 2.0, hp: 30, effect: 'break', linkedPart: 'Glass' },
-      { id: 'zone-wheels', name: 'Wheels', shape: 'box', center: [0, 0.34, 0], size: [3.6, 0.7, 2.0], multiplier: 1.3, hp: 120, effect: 'slow', linkedPart: 'Wheels' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
 function boat(kind) {
   const opts = {
     rowboat: { label: 'rowboat', H: { length: 4.3, beam: 1.45, depth: 0.62 }, color: '#7b5230', cabin: false, sail: false, motor: false },
@@ -726,75 +669,6 @@ function furnitureObject(kind) {
   return { mesh: m, pieces, kind: 'thing', physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 } };
 }
 
-/** The train station in code (render/rail.js drawStation, rail/plan.js STATION) baked as an object:
- *  platforms and paving, the station building with its glazing and roofs, canopies, a footbridge over
- *  the tracks' ballast, and benches; its doors on hinge pivots. 75 m long, by the plan's tracks. */
-function station() {
-  const M = new MeshBuild();
-  const stone = M.region('Platforms', '#9a958c', 'concrete', { phys: { role: 'body' } });
-  const paved = M.region('Paving', '#b5b0a6', 'concrete', { phys: { role: 'body' } });
-  const walls = M.region('Building', '#c9b896', 'plaster', { phys: { role: 'wall' } });
-  const glazing = M.region('Glazing', '#7fa9bd', 'glass', { phys: { role: 'glass', hit: 'weak' } });
-  const roof = M.region('Roofs', '#5a4632', 'concrete', { phys: { role: 'roof' } });
-  const canopy = M.region('Canopies', '#4a4d52', 'steel', { phys: { role: 'body' } });
-  const bridge = M.region('Footbridge', '#8a847c', 'concrete', { phys: { role: 'body' } });
-  const ballast = M.region('Ballast', '#6e675e', 'gravel', { phys: { role: 'body' } });
-  const benches = M.region('Benches', '#7a5a36', 'oak', { phys: { role: 'body' } });
-  const doors = M.region('Doors', '#5a3d26', 'oak', { phys: { role: 'door', stiffness: 1, hit: 'normal' } });
-  const L = 75, t = 0.4;
-  // the two platforms either side of the tracks (the plan's platN/platS), and the paving round them
-  for (const [z0, z1] of [[5, 11], [19, 26]]) {
-    const zc = (z0 + z1) / 2, zd = z1 - z0;
-    M.geometry(block([L, 1.1, zd], [0, 0.55, zc]), stone);
-    M.geometry(block([L + 4, 0.14, zd + 3], [0, 1.17, zc]), paved);
-  }
-  M.geometry(block([L, 0.3, 3.5], [0, 0.15, 15]), ballast); // between the platforms, under the rails
-  // the station building behind the south platform: walls, its doors and windows, a gabled roof
-  const bx = [-L / 2 + 6, L / 2 - 6], bz = (26 + 40) / 2, bw = bx[1] - bx[0], bd = 14, bh = 7;
-  M.geometry(block([bw, bh, bd], [0, bh / 2 + 0.3, bz]), walls);
-  M.geometry(block([bw + 1.2, 0.35, bd + 1.2], [0, bh + 0.45, bz]), roof);
-  for (const x of [-18, -6, 6, 18]) {
-    M.geometry(block([2.2, 2.8, 0.14], [x, 1.7, bz - bd / 2 - 0.04]), glazing);
-    M.geometry(block([2.2, 2.8, 0.14], [x, 5.2, bz - bd / 2 - 0.04]), glazing);
-  }
-  for (const x of [-9, 0, 9]) M.geometry(block([1.6, 2.6, 0.12], [x, 1.6, bz - bd / 2 - 0.05]), doors);
-  // canopies over both platforms on posts, and the footbridge across at the middle
-  for (const z of [8, 22.5]) {
-    M.geometry(block([L * 0.8, 0.18, 4.2], [0, 4.6, z]), canopy);
-    for (let x = -L * 0.36; x <= L * 0.36; x += 9) M.geometry(bar([x, 1.2, z], [x, 4.5, z], 0.09, 0.09, 8), canopy);
-  }
-  M.geometry(block([2.4, 0.3, 22], [0, 5.4, 15]), bridge);
-  for (const z of [6.5, 23.5]) M.geometry(block([0.5, 5.4, 0.5], [0, 2.7, z]), bridge);
-  for (const r of [-1, 1]) M.geometry(block([0.12, 0.9, 22], [r * 1.14, 5.95, 15]), bridge);
-  // benches on the platforms
-  for (const z of [8.5, 21.5]) for (const x of [-24, -8, 8, 24]) {
-    M.geometry(block([2.4, 0.12, 0.55], [x, 1.6, z]), benches);
-    M.geometry(block([2.4, 0.45, 0.1], [x, 1.95, z + (z < 15 ? -0.28 : 0.28)]), benches);
-    for (const s of [-1, 1]) M.geometry(block([0.12, 0.5, 0.5], [x + s * 1.0, 1.3, z]), benches);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'building', height: bh + 1, length: L + 4, width: bd + 25, body: [0, 3, bz], pivots: [
-      { name: 'doorL', label: 'Station door (left)', role: 'hinge', at: [-9.8, 0.3, bz - bd / 2 - 0.05], axis: [0, 1, 0], min: -1.65, max: 0, parts: ['Doors'] },
-      { name: 'doorR', label: 'Station door (right)', role: 'hinge', at: [9.8, 0.3, bz - bd / 2 - 0.05], axis: [0, 1, 0], min: -1.65, max: 0, parts: ['Doors'] },
-    ] }, d),
-    pieces: piecesOf(m, [
-      ['Platforms', ['Platforms'], 'concrete', { role: 'body' }], ['Paving', ['Paving'], 'concrete', { role: 'body' }],
-      ['Building', ['Building'], 'plaster', { role: 'wall' }], ['Glazing', ['Glazing'], 'glass', { role: 'glass', hit: 'weak' }],
-      ['Roofs', ['Roofs'], 'concrete', { role: 'roof' }], ['Canopies', ['Canopies'], 'steel', { role: 'body' }],
-      ['Footbridge', ['Footbridge'], 'concrete', { role: 'body' }], ['Ballast', ['Ballast'], 'concrete', { role: 'body' }],
-      ['Benches', ['Benches'], 'oak', { role: 'body' }], ['Doors', ['Doors'], 'oak', { role: 'door', stiffness: 1 }],
-    ]),
-    hitZones: [
-      { id: 'zone-platforms', name: 'Platforms', shape: 'box', center: [0, 0.8, 15.5], size: [L, 1.6, 21], multiplier: 1.0, hp: 3000, effect: 'none', linkedPart: 'Platforms' },
-      { id: 'zone-building', name: 'Station building', shape: 'box', center: [0, bh / 2, bz], size: [bw, bh, bd], multiplier: 1.0, hp: 4000, effect: 'none', linkedPart: 'Building' },
-      { id: 'zone-bridge', name: 'Footbridge', shape: 'box', center: [0, 5.4, 15], size: [2.4, 1.5, 22], multiplier: 1.2, hp: 900, effect: 'break', linkedPart: 'Footbridge' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
 /** The traffic lights in code (render/cityLife.js trafficLights) baked as an object: a pole, its housing
  *  and back board, visor hoods, and the three lamps as light pieces (rig/pieceLights.js), each keeping
  *  its colour by its name (red, amber, green): switch, pulse, cycle, beacon. */
@@ -1127,7 +1001,6 @@ const B = 'From the code: buildings and props';
 const recipes = [
   { id: 'example-dog', name: 'Dog (feelings)', tags: ['dog', 'animal', 'creature', 'emotion'], category: C, kind: 'creature', kg: 30, notes: 'A dog of pieces: ears, eyes, pupils, eyelids, brows, jaw, mouth, hair and tail. Its feelings are piece animations (rig/pieceAnim.js): angry and growling with hair up, cautious with ears up listening, happy with tail wagging, scared.', build: dogFace },
   { id: 'example-human-face', name: 'Human face (feelings)', tags: ['human', 'creature', 'emotion'], category: C, kind: 'creature', kg: 5, notes: 'A human face of pieces (with a right arm to wave): brows, eyelids, pupils, jaw, mouth and hair. Its feelings are piece animations: happy, angry, sad, surprised and waving.', build: humanFace },
-  { id: 'example-car', name: 'Car', tags: ['car', 'vehicle', 'gear', 'rigged'], category: V, kind: 'vehicle', kg: 1200, notes: 'The plain car in code baked as an object: body, doors, trunk (lid and box), glass and wheels as pieces; its four wheels on pivots; hit zones. Its rig events (public/examples/rigs/vehicle.rig.json): enter the car (F), drive and leave.', build: car },
   { id: 'example-rowboat', name: 'Rowing boat', tags: ['boat', 'rowboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 180, notes: 'The rowing boat’s hull (sim/buoyancy.js rowBoatHull) baked as an object: hull, deck, thwarts and oars, the oars on a pivot; it floats (buoyancy 1).', build: () => boat('rowboat') },
   { id: 'example-motorboat', name: 'Motor boat', tags: ['boat', 'motorboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 420, notes: 'A motor boat from the same hull with cabin, windscreen and outboard motor on a steering pivot; floats.', build: () => boat('motorboat') },
   { id: 'example-sailing-dinghy', name: 'Sailing dinghy', tags: ['boat', 'sailboat', 'dinghy', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 260, notes: 'A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.', build: () => boat('dinghy') },
@@ -1149,7 +1022,6 @@ const recipes = [
     { id: 'example-fence', name: 'Wooden fence', tags: ['fence', 'wood', 'prop'], category: B, kind: 'thing', kg: 38, notes: 'The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.', build: fence },
   { id: 'example-brick-house', name: 'Brick house', tags: ['house', 'building', 'brick', 'rigged', 'furnished'], category: B, kind: 'building', kg: 85000, notes: 'A brick house in the manner of models/furnishedHouse.js baked as an object: brick walls, plaster skin, flat concrete roof, chimney, framed windows, hinged front door and kitchen units inside; every part a piece.', build: brickHouse },
   ...[['chair','Chair',12],['armchair','Armchair',14],['sofa','Sofa',35],['coffeeTable','Coffee table',14],['diningTable','Dining table',28],['desk','Desk',22],['wardrobe','Wardrobe',45],['bookshelf','Bookshelf',30],['bed','Bed',40],['floorLamp','Floor lamp',6],['tableLamp','Table lamp',3]].map(([fk, name, kg]) => ({ id: `example-${fk.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}`, name, tags: ['furniture', fk, 'prop'], category: B, kind: 'thing', kg, notes: `The ${name.toLowerCase()} of models/furniturePieces.js baked as an object: its parts grouped by material into pieces${fk.includes('Lamp') ? ', its bulb a light piece' : ''}.`, build: () => furnitureObject(fk) })),
-  { id: 'example-station', name: 'Train station', tags: ['station', 'train', 'railway', 'building', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'The train station in code (render/rail.js, rail/plan.js) baked as an object, 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.', build: station },
   { id: 'example-traffic-signal', name: 'Traffic signal', tags: ['traffic', 'signal', 'light', 'street', 'rigged'], category: B, kind: 'thing', kg: 18, notes: 'The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.', build: trafficSignal },
 ];
 

@@ -2823,7 +2823,8 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
 - **The check**: objects/fileObjects.js lists the objects whose files are their source; `scripts/codeObjects.mjs
   --check` checks them as files with the rest no code makes (objects/fileCheck.js: whole, its pieces' regions and its
   pivots' parts there, its levels, the index) instead of comparing them with code. The crude code builders of the jet, the tank,
-  the helicopter and the catapult are deleted with it.
+  the helicopter, the catapult, the car (example-car) and the station (example-station) are deleted with it; the car's
+  file's wheel pivots each turn their own rim and tyre (they named a `Wheels` the file has not: fileCheck's warning).
 - The running gear built from a vehicle's pieces moved to sim/vehicleGear.js (was objects/vehicleParts.js).
 - **Their rams are their rig files' too** (FEAT-201, sim/vehicleForces.js): what a car presses on a wall it drives
   into (vehicle.rig.json: the `bumper` contact, its face across the side it hit with from its bumper to its bonnet;

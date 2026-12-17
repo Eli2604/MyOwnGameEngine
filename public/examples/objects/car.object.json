@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Car",
- "description": "The plain car in code baked as an object: body, doors, trunk (lid and box), glass and wheels as pieces; its four wheels on pivots; hit zones. Its rig events (public/examples/rigs/vehicle.rig.json): enter the car (F), drive and leave.",
+ "description": "The plain car, its file its source (FEAT-200): body, doors, trunk (lid and box), glass and each wheel its rim, tyre and spring as pieces (their physics: rigid, soft, spring); its four wheels on pivots (each its rim and tyre); hit zones. Its rig events (public/examples/rigs/vehicle.rig.json): enter the car (F), drive and leave.",
  "objects": [
   {
    "id": "example-car",
@@ -22,6 +22,18 @@
      "type": "model/gltf-binary",
      "size": 45912,
      "url": "library/objects/example-car/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 32352,
+     "url": "library/objects/example-car/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 9180,
+     "url": "library/objects/example-car/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -720,7 +732,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "car",
@@ -754,7 +766,8 @@
       "min": -4,
       "max": 4,
       "parts": [
-       "Wheels"
+       "Wheel FL",
+       "Tyre FL"
       ]
      },
      {
@@ -775,7 +788,8 @@
       "min": -4,
       "max": 4,
       "parts": [
-       "Wheels"
+       "Wheel FR",
+       "Tyre FR"
       ]
      },
      {
@@ -796,7 +810,8 @@
       "min": -4,
       "max": 4,
       "parts": [
-       "Wheels"
+       "Wheel RL",
+       "Tyre RL"
       ]
      },
      {
@@ -817,7 +832,8 @@
       "min": -4,
       "max": 4,
       "parts": [
-       "Wheels"
+       "Wheel RR",
+       "Tyre RR"
       ]
      }
     ]
@@ -1090,7 +1106,8 @@
        "min": -4,
        "max": 4,
        "parts": [
-        "Wheels"
+        "Wheel FL",
+        "Tyre FL"
        ]
       },
       {
@@ -1111,7 +1128,8 @@
        "min": -4,
        "max": 4,
        "parts": [
-        "Wheels"
+        "Wheel FR",
+        "Tyre FR"
        ]
       },
       {
@@ -1132,7 +1150,8 @@
        "min": -4,
        "max": 4,
        "parts": [
-        "Wheels"
+        "Wheel RL",
+        "Tyre RL"
        ]
       },
       {
@@ -1153,7 +1172,8 @@
        "min": -4,
        "max": 4,
        "parts": [
-        "Wheels"
+        "Wheel RR",
+        "Tyre RR"
        ]
       }
      ]
@@ -1224,6 +1244,40 @@
      "linkedPart": "Wheels"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 350,
+      "vertices": 217,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 104,
+      "vertices": 94,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-body",

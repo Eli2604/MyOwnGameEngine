@@ -24,6 +24,9 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'example-helicopter', file: true, notes: 'A plain helicopter, its file its source (FEAT-200): fuselage, glass, tail, skids, its main and tail rotors on pivots, and hit zones.' },
   { id: 'example-catapult', file: true, notes: 'The catapult, its file its source (FEAT-200): frame, its wheels and its throwing arm (bucket and rope) on their pivots, and hit zones.' },
   { id: 'example-jet', file: true, notes: 'A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it (public/examples/rigs/vehicles.rig.json).' },
+  { id: 'example-car', file: true, rig: 'vehicle', notes: 'The plain car, its file its source (FEAT-200): body, doors, trunk (lid and box), glass and each wheel its rim, tyre and spring as pieces (their physics: rigid, soft, spring); its four wheels on pivots (each its rim and tyre); hit zones. Its rig events (public/examples/rigs/vehicle.rig.json): enter the car (F), drive and leave.' },
+  // (with the vehicles: the train's station)
+  { id: 'example-station', file: true, notes: 'The train station, its file its source (FEAT-200), 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.' },
 ].map((R) => ({ ...R, file: true }));
 
 const BASE = 'library/objects/';

@@ -9908,10 +9908,17 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   rotors turn and its blades hide at every distance: 15398 triangles in 41 regions near (the builder's 15630 in
   101 meshes, its discs and guns among them), 6045 and 1811 farther. Its builder (the loft, the panels' texture, the parts' shapes, 846 → 354
   lines) and its bake recipe deleted; the quality tier no longer rebuilds it (its detail is its levels).
-- **Tests**: objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
+- **The car and the station objects** (example-car, example-station): their crude builders in codeObjects.js deleted,
+  their files the source (objects/fileObjects.js); the car's wheel pivots fixed in its file (each turns its rim and
+  tyre: they named a `Wheels` piece it has not, objects/fileCheck.js' warning). The tests that built them
+  (partPhysicsBodies, worldEditor, extractedPieces) read the files.
+- **Tests**: officeJump 8 (the helicopter from its file), objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
   oneVehicles 7, rigStandIn 9, bakedObjects 9, partPhysicsBodies 6, sceneryPolish 8, rigobjects 7.
 
 **Left**: the shaped cars (render/carShape.js, their paint,
 winter and crash looks), the SUV (rig/suvMesh.js and its parts torn off), the plain car and the jeep (their pivots
 still in their mesh code), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
-and the catapult the world draws; the crude example-car and example-station builders (tests build them).
+and the catapult the world draws. The plain car the world drives and the jeep (rig/vehicleMeshes.js buildCarMesh) are drawn from models/car.js'
+primitives at the size and colour each car's parameters give (length 2.8–5.5 m, width, height: the voxels it is made
+of are built from the same parameters), so one file per car is not a straight swap: their files need the parameters
+as a rig's scales or the sizes as variants first.
