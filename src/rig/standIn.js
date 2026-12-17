@@ -179,6 +179,7 @@ export async function buildStandIn(A) {
     const dogs = await import('../render/dogs.js');
     const animals = await import('../render/animals.js');
     const { BREEDS } = await import('../models/dog.js');
+    await dogs.dogFigureReady(); // (its body read from its file first: render/partFigures.js)
     F = dogs.buildDog(A.dog?.breed ?? 'shepherd', A.dog?.size ?? 1);
     if (!F.beast && !F.world) animals.mergeCreature(F);
     // (its coat as groomed, as the world draws it: render/furGroom.js)
@@ -196,7 +197,7 @@ export async function buildStandIn(A) {
     const sp = SPECIES[A.animal?.species] ? A.animal.species : 'cat';
     const coat = A.animal?.coat && A.animal.coat !== 'auto' && COATS[A.animal.coat] ? A.animal.coat : SPECIES[sp].coats[0];
     // (a hoofed one's body read from its file first: render/beasts.js)
-    await (await import('../render/beasts.js')).beastFiguresReady([sp]);
+    await animals.animalFiguresReady([sp]);
     F = animals.buildAnimal(sp, coat, A.animal?.size ?? 1, A.animal?.body ? { meshId: A.animal.body } : {});
     if (!F.beast && !F.world) animals.mergeCreature(F);
     // (its coat or fur as groomed; a skinned beast, a bird, a snake have none: render/furGroom.js)

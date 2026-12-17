@@ -4,6 +4,8 @@ import { TRAIN, carOf, trainColliders, carDoors } from '../rail/trainData.js';
 import { RigPointLight } from './lightRig.js';
 import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from './objectFiles.js';
 import { mergeByMaterial } from './mergeStatic.js';
+import { rigOf } from '../rig/rigFiles.js';
+import { layoutParts, readParts, layoutOf } from '../rig/rigLayout.js';
 
 /**
  * The Port city railway's electric multiple unit, drawn from its files (FEAT-200, PLAN3 GX; src/rail/trainData.js
@@ -39,13 +41,15 @@ import { mergeByMaterial } from './mergeStatic.js';
 
 const L = TRAIN.length / 2;
 const HW = TRAIN.width / 2;
-const F = TRAIN.floor;
 const C = TRAIN.ceiling;
 const DW = TRAIN.door.width / 2;
 
-/** The train's parts. */
-export const TRAIN_OBJECTS = { body: 'vehicles/rail/train-car-body', cab: 'vehicles/rail/train-cab', pantograph: 'vehicles/rail/train-pantograph', door: 'vehicles/rail/train-door' };
-drawsFrom(...Object.values(TRAIN_OBJECTS));
+/** The train's rig (public/examples/rigs/train.rig.json): its car's parts placed by its layout's table (PLAN3 HH, R3). */
+export const TRAIN_RIG = rigOf('train', 'emu');
+/** The train's parts (the table's objects, by its entries' ids): body, cab, pantograph, door (the leaf). */
+const PART_OBJECT = Object.fromEntries(readParts(layoutOf(TRAIN_RIG).parts).map((E) => [E.id, E.object]));
+export const TRAIN_OBJECTS = { body: PART_OBJECT.body, cab: PART_OBJECT.cabFront, pantograph: PART_OBJECT.pantograph, door: PART_OBJECT.doorLeaf };
+drawsFrom(...new Set(Object.values(PART_OBJECT)));
 
 /** What car k of n takes: its cabs ('front' at +x, 'back' at −x, 'both'), the pantograph, its motors (the head car's and the pantograph's are powered). */
 export function carLayout(k, n) {
@@ -72,55 +76,54 @@ function shadowsOf(M) {
   }
 }
 
+/** A part of the layout's table drawn where the table puts it (its matrix: place, turn, mirror), its pieces shown as it says. */
+function placedModel(P) {
+  const M = objectModel(P.object);
+  M.group.matrix.fromArray(P.matrix);
+  M.group.matrix.decompose(M.group.position, M.group.quaternion, M.group.scale);
+  for (const [name, on] of Object.entries(P.show ?? {})) {
+    const p = M.pieces.get(name);
+    if (p) p.visible = on;
+  }
+  shadowsOf(M);
+  return M;
+}
+
 function buildCar(car, lay, o) {
   const g = new THREE.Group();
   g.name = `car${car.k}`;
   const front = lay.cab === 'front' || lay.cab === 'both', back = lay.cab === 'back' || lay.cab === 'both';
-  const B = objectModel(TRAIN_OBJECTS.body);
-  const show = { 'Gangway A': !front, 'Gangway A inside': !front, 'Gangway B': !back, 'Gangway B inside': !back, 'Roof units': !lay.pantograph, Motors: !!lay.motors };
-  for (const [name, on] of Object.entries(show)) {
-    const p = B.pieces.get(name);
-    if (p) p.visible = on;
+  // (the car's parts by its rig's layout, for what this car is: its cabs, its pantograph, its motors)
+  const placed = layoutParts(TRAIN_RIG, { cabFront: front, cabBack: back, pantograph: !!lay.pantograph, motors: !!lay.motors });
+  const parts = [];
+  let B = null;
+  for (const P of placed) {
+    if (P.id === 'doorLeaf') continue;
+    const M = placedModel(P);
+    if (P.id === 'body') B = M;
+    g.add(M.group);
+    parts.push(M);
   }
-  shadowsOf(B);
-  g.add(B.group);
-  const parts = [B];
-  for (const [on, turn] of [[front, 0], [back, Math.PI]]) {
-    if (!on) continue;
-    const Cb = objectModel(TRAIN_OBJECTS.cab);
-    Cb.group.rotation.y = turn;
-    shadowsOf(Cb);
-    g.add(Cb.group);
-    parts.push(Cb);
-  }
-  if (lay.pantograph) {
-    const P = objectModel(TRAIN_OBJECTS.pantograph);
-    shadowsOf(P);
-    g.add(P.group);
-    parts.push(P);
-  }
-  const shut = B.pieces.get('Doors shut') ?? new THREE.Group();
+  const shut = B?.pieces.get('Doors shut') ?? new THREE.Group();
   // (its parts merged per material: a draw a material for the car; the doors shut kept, to hide)
   mergeByMaterial(g, new Set([shut]));
   for (const p of [...g.children]) if (!p.isMesh && !hasMesh(p)) g.remove(p);
   // the doors: their leaves (each a copy of the leaf, mirrored to its side and the way it opens, to slide)
+  // (the leaves: the table's, a doorway each repeat, its side the mirror across the car, the way it opens the flip)
   const doors = [];
   for (const d of carDoors()) {
     const s = d.side === 'left' ? -1 : 1;
-    const leaves = [-1, 1].map((k) => {
-      const M = objectModel(TRAIN_OBJECTS.door);
-      shadowsOf(M);
-      const lg = M.group;
+    const i = Number(d.id.slice(-1));
+    const leaves = placed.filter((P) => P.id === 'doorLeaf' && P.i === i && (P.mirror.z ?? 1) === s).map((P) => {
+      const lg = placedModel(P).group;
       lg.name = 'leaf';
-      lg.scale.set(k, 1, s);
-      lg.position.set(d.x, F, s * (HW - 0.03));
-      lg.userData.closed = d.x;
-      lg.userData.dir = k;
+      lg.userData.closed = lg.position.x;
+      lg.userData.dir = P.flip.x ?? 1;
       lg.userData.out = s;
       g.add(lg);
       return lg;
     });
-    doors.push({ id: d.id, side: d.side, i: Number(d.id.slice(-1)), leaves, open: 0 });
+    doors.push({ id: d.id, side: d.side, i, leaves, open: 0 });
   }
   // the saloon's light (a lamp of its own: the cars are lit inside)
   const light = new RigPointLight(0xfff1dc, 2.2, 14, 1.6);

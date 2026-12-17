@@ -1,0 +1,132 @@
+/**
+ * A kind's numbers in its rig file (PLAN3 HH, FEAT-206 R1): the rig's `tuning` section, keyed values with their unit,
+ * range and note, in place of a constant table in the code (sim/tea.js `TEA`, sim/gunRest.js, and by domain the
+ * torpedo's, the tank's, the bikes', the spider's …). The code keeps the driver; the numbers are the file's.
+ *
+ *   tuning: { <key>: { value, unit?, min?, max?, step?, note? } | value }
+ *     value   a number (kept within min..max), or any JSON value (a word, a list, a table) a driver reads as it is
+ *     unit    what it is in ('m', 'kg', 's', 'J/K', 'W/m²K', '°' …: shown, not converted)
+ *     min/max its range (numbers only; the editor keeps an edit within it, the check says when the file is not)
+ *     step    the editor's step; note: what it is and where it comes from
+ *
+ *   tuningOf(rig, defaults)   { key: value }: the defaults with the rig's values laid over them (rig: a rig, a
+ *                             reference 'file#rig' or rigRef's answer); a fresh object
+ *   tuned(ref, defaults)      the same, kept live: retune(ref, table) (the workbench's edit) changes it in place, so a
+ *                             driver that read it once (export const TEA = tuned('tea#teaCup')) plays the edit at once
+ *   tuningTable(rig)          its entries normalized ({ key: entry }); tuningRows: the editor's rows
+ *   setTuningValue(table, key, value)   a new table with that value (clamped; an unknown key refused)
+ *   checkTuning(table)        what is wrong with a file's section ([] when nothing)
+ *
+ * Pure: no three.js, no DOM.
+ */
+import { rigRef } from './rigFiles.js';
+
+const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+/** An entry is an object with a `value` (the long form); anything else is its value (the short form). */
+const isEntry = (e) => isPlain(e) && 'value' in e;
+
+/** One entry in its long form: { value, unit, min, max, step, note } (the absent ones left out). */
+export function normalizeTuningEntry(e) {
+  const E = isEntry(e) ? e : { value: e };
+  const out = { value: clone(E.value) };
+  for (const k of ['unit', 'note']) if (E[k] != null && E[k] !== '') out[k] = String(E[k]);
+  for (const k of ['min', 'max', 'step']) if (Number.isFinite(+E[k]) && E[k] !== null && E[k] !== '') out[k] = +E[k];
+  return out;
+}
+/** A number within an entry's range. */
+const within = (E, v) => (typeof v === 'number' ? Math.min(E.max ?? Infinity, Math.max(E.min ?? -Infinity, v)) : v);
+
+/** The rig a value names (a rig, 'file#rig', rigRef's { rig }), or null. */
+function rigOfRef(rig) {
+  if (rig == null) return null;
+  if (typeof rig === 'string') return rigRef(rig)?.rig ?? null;
+  if (isPlain(rig) && isPlain(rig.rig) && ('file' in rig || 'driver' in rig)) return rig.rig;
+  return isPlain(rig) ? rig : null;
+}
+
+/** A rig's tuning section, each entry in its long form ({} when it has none). */
+export function tuningTable(rig) {
+  const T = rigOfRef(rig)?.tuning;
+  if (!isPlain(T)) return {};
+  return Object.fromEntries(Object.entries(T).map(([k, e]) => [k, normalizeTuningEntry(e)]));
+}
+
+/** The values: the defaults with the rig's laid over them (each number within its range). A fresh object. */
+export function tuningOf(rig, defaults = {}) {
+  const out = clone(defaults) ?? {};
+  for (const [k, E] of Object.entries(tuningTable(rig))) out[k] = within(E, clone(E.value));
+  return out;
+}
+
+/* ---------------------------------------------------------------- live values (a driver's table, edited in place) */
+const LIVE = new Map();
+const refKey = (ref) => {
+  if (typeof ref === 'string') {
+    const R = rigRef(ref);
+    return R ? `${R.file}#${R.id}` : ref;
+  }
+  return ref?.file ? `${ref.file}#${ref.id ?? ref.rig}` : null;
+};
+/**
+ * tuningOf kept live: the object a driver holds is the one retune changes (in place: its keys set again, the defaults
+ * under the edit). Throws when the reference names no rig (a driver needs its file).
+ */
+export function tuned(ref, defaults = {}) {
+  const R = typeof ref === 'string' ? rigRef(ref) : ref;
+  if (!R?.rig) throw new Error(`No rig “${typeof ref === 'string' ? ref : JSON.stringify(ref)}” for its tuning (public/examples/rigs/)`);
+  const out = tuningOf(R.rig, defaults);
+  const k = refKey(R);
+  if (!LIVE.has(k)) LIVE.set(k, []);
+  LIVE.get(k).push({ out, defaults: clone(defaults) ?? {} });
+  return out;
+}
+/** A rig's tuning changed (the workbench, a kept file): every live table of it set again. → how many. */
+export function retune(ref, table) {
+  const list = LIVE.get(refKey(ref)) ?? [];
+  for (const L of list) {
+    const next = tuningOf({ tuning: table }, L.defaults);
+    for (const k of Object.keys(L.out)) if (!(k in next)) delete L.out[k];
+    Object.assign(L.out, next);
+  }
+  return list.length;
+}
+
+/* ---------------------------------------------------------------- editing and checking */
+/** The editor's rows: [{ key, value, unit, min, max, step, note, number }] in the file's order. */
+export function tuningRows(table) {
+  return Object.entries(table ?? {}).map(([key, e]) => {
+    const E = normalizeTuningEntry(e);
+    return { key, ...E, number: typeof E.value === 'number' };
+  });
+}
+/**
+ * A new table with key's value set: a number within its range (a text that reads as one, for a number entry), any
+ * JSON value for the others. Throws for a key the table has not or a number entry given no number.
+ */
+export function setTuningValue(table, key, value) {
+  const T = Object.fromEntries(Object.entries(table ?? {}).map(([k, e]) => [k, normalizeTuningEntry(e)]));
+  const E = T[key];
+  if (!E) throw new Error(`No tuning “${key}” (${Object.keys(T).join(', ') || 'none'})`);
+  if (typeof E.value === 'number') {
+    const v = typeof value === 'string' ? Number(value.trim()) : value;
+    if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Tuning “${key}” is a number (${E.unit ?? 'no unit'}), not ${JSON.stringify(value)}`);
+    E.value = within(E, v);
+  } else E.value = clone(value);
+  return T;
+}
+/** What is wrong with a tuning section: ['key: …'] ([] when nothing). */
+export function checkTuning(table) {
+  const out = [];
+  if (table == null) return out;
+  if (!isPlain(table)) return ['tuning is not a table ({ key: { value, unit, min, max, note } })'];
+  for (const [k, e] of Object.entries(table)) {
+    const E = normalizeTuningEntry(e);
+    if (E.value === undefined || E.value === null) out.push(`${k}: no value`);
+    if (typeof E.value === 'number' && !Number.isFinite(E.value)) out.push(`${k}: not a number`);
+    if (E.min != null && E.max != null && E.min > E.max) out.push(`${k}: min ${E.min} over max ${E.max}`);
+    if (typeof E.value === 'number' && ((E.min != null && E.value < E.min) || (E.max != null && E.value > E.max))) out.push(`${k}: ${E.value} outside ${E.min ?? '−∞'}..${E.max ?? '∞'}`);
+    if (typeof E.value !== 'number' && (E.min != null || E.max != null)) out.push(`${k}: a range on a value that is not a number`);
+  }
+  return out;
+}

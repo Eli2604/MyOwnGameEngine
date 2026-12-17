@@ -37,6 +37,7 @@ import {
   addRigEvent, removeRigEvent, updateRigEvent, dueRigEvents,
 } from './rigEvents.js';
 import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
+import { tuningTable, tuningRows, setTuningValue, retune } from './rigTuning.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
 import {
   FORCE_TESTS, FORCE_TEST_KEYS, startForcePreview, stepForcePreview, parseKeys, keysText, addContact as addForceContact, updateContact as updateForceContact,
@@ -185,7 +186,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const r = F.rig;
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles'].filter((k) => r[k]).map((k) => [k, r[k]])) });
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions'].filter((k) => r[k]).map((k) => [k, r[k]])) });
       this.saveRig();
       this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
       this.render();
@@ -224,6 +225,63 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.status = `▶ ${name}${r === false ? ' (not on the stage)' : ''}.`;
       this.render();
       return name;
+    },
+    /* ---------- tuning (PLAN3 HH, FEAT-206 R1): its rig file's numbers, a table of values with their units and ranges ---------- */
+    /** Its tuning: as edited here (saved with the rig), else its rig file's ({} when it has none). */
+    tuningTable() {
+      const D = this.curRig();
+      return D.tuning ? tuningTable({ tuning: D.tuning }) : tuningTable(this.fileOf()?.rig);
+    },
+    /** Its drivers' live tables set again from the table (rig/rigTuning.js retune): the edit plays at once. */
+    retuneLive(T) {
+      const F = this.fileOf();
+      const n = F ? retune(`${F.file}#${F.id}`, T) : 0;
+      o.onTuning?.(T, this.id);
+      return n;
+    },
+    /** One value changed (within its range): live at once, saved with the rig (its file on 💾). → the table. */
+    setTuning(key, value) {
+      try {
+        const T = setTuningValue(this.tuningTable(), key, value);
+        this.rigs[this.id] = { ...this.curRig(), tuning: T };
+        this.saveRig();
+        const n = this.retuneLive(T);
+        const E = T[key];
+        this.status = `${key} = ${JSON.stringify(E.value)}${E.unit ? ` ${E.unit}` : ''}${n ? ' (live)' : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.render();
+        return T;
+      } catch (e) {
+        return this.fail(e.message);
+      }
+    },
+    /** Its edits dropped: the rig file's values again. */
+    resetTuning() {
+      const D = { ...this.curRig() };
+      delete D.tuning;
+      this.rigs[this.id] = D;
+      this.saveRig();
+      const T = this.tuningTable();
+      this.retuneLive(T);
+      this.status = 'Tuning: the rig file’s values.';
+      this.render();
+      return T;
+    },
+    tuningBlock() {
+      const rows = tuningRows(this.tuningTable());
+      const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbTuning' });
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Tuning'), el('span', { class: 'wbSmall' }, this.fileOf() ? `its rig file’s numbers (${this.fileOf().file}${RIG_FILE_EXT})` : 'no rig file'),
+        el('button', { title: 'The rig file’s values again', 'data-id': 'wbTuningReset', onclick: () => this.resetTuning() }, '↺ File’s values')));
+      if (!rows.length) B.append(el('p', { class: 'wbSmall' }, 'No tuning in its rig file: a tuning section ({ key: { value, unit, min, max, note } }) puts its numbers here.'));
+      for (const r of rows) {
+        const input = r.number
+          ? el('input', { type: 'number', value: r.value, step: r.step ?? 'any', ...(r.min != null ? { min: r.min } : {}), ...(r.max != null ? { max: r.max } : {}), title: r.note ?? r.key, style: 'width:80px', onchange: (e) => this.setTuning(r.key, e.target.value) })
+          : el('input', { type: 'text', value: JSON.stringify(r.value), title: `${r.note ?? r.key} (JSON)`, style: 'width:140px', onchange: (e) => { try { this.setTuning(r.key, JSON.parse(e.target.value)); } catch (er) { this.fail(er.message); } } });
+        B.append(el('div', { class: 'wbRow', 'data-tuning': r.key }, el('span', { style: 'width:90px' }, r.key), input,
+          el('span', { class: 'wbSmall' }, r.unit ?? ''),
+          el('span', { class: 'wbSmall' }, r.min != null || r.max != null ? `${r.min ?? '−∞'} … ${r.max ?? '∞'}` : ''),
+          el('span', { class: 'wbSmall' }, r.note ?? '')));
+      }
+      return B;
     },
     /* ---------- the transport of an animation (FEAT-171): play, stop, scrub, speed, loop ---------- */
     transport: { anim: null, t: 0, playing: false, speed: 1, loop: false },
@@ -818,6 +876,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const sec = this.section;
       // (FEAT-170: the kind's own controls of this section, kept, under the shared ones)
       const own = o.ownPane?.(sec, it);
+      if (sec === 'tuning') B.append(this.tuningBlock());
       if (sec === 'animations') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Animations'), el('button', { onclick: () => this.addAnimation({}) }, '＋ Animation')));
         if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No animations yet.'));

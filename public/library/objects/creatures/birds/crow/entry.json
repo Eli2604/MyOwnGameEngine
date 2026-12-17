@@ -17,6 +17,11 @@
    "size": 18832
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 44116
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 13188
@@ -137,7 +142,7 @@
   {
    "name": "object / Legs",
    "color": "#34322d",
-   "material": "steel",
+   "material": "skin",
    "tags": [
     "physics:rigid"
    ],
@@ -1194,7 +1199,7 @@
    "regions": [
     5
    ],
-   "material": "steel",
+   "material": "skin",
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -1208,5 +1213,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.275Z"
+ "savedAt": "2026-12-17T07:09:53.275Z",
+ "notes": "The crow, its file its source (FEAT-200): a simple stand-in of the crow at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the crow from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js)."
 }
