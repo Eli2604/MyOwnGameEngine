@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-198 in progress in GU; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first; FEAT-202 (the human's rig by the LOD: fingers, toes, face, muscle) added 2026-12-17, P0, after them; FEAT-203 (a ragdoll from the rig file, for any rigged thing) added 2026-12-17, P0.)
+Counts: 50 items — 48 open, 2 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-198 in progress in GU; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first; FEAT-202 (the human's rig by the LOD: fingers, toes, face, muscle) added 2026-12-17, P0, after them; FEAT-203 (a ragdoll from the rig file, for any rigged thing) added 2026-12-17, P0; in progress in HB.)
 
 ## Critical: first to fix (P0)
 
@@ -244,7 +244,7 @@ item and into a group.
   Skeleton & IK and by the assistant's rig tools; the human's file the defaults above; the quality setting can
   only lower it.
 
-- **FEAT-203** · open · P0 · M — **A ragdoll is the rig file's, for any rigged thing**. physics/ragdoll.js is already
+- **FEAT-203** · in progress (HB: the ragdolls from the files, the horse, the workbench, the LOD done; the vehicles' and boats' cores left) · P0 · M — **A ragdoll is the rig file's, for any rigged thing**. physics/ragdoll.js is already
   generic (createRagdoll: capsules on bones, ball and hinge joints with limits, mass shares), but each kind's spec
   is built in code: physics/dragonRagdoll.js builds the dragon's (its spine, legs and wing plates, their joints,
   limits and masses, the wings' air drag) from ai/dragon.js PLAN, and humanRagdollSpec (physics/ragdoll.js, used by
