@@ -25,6 +25,8 @@
  *     acc       [ACCESSORIES keys] (a belt, a pouch, a chalk bag, a harness, a watch, rings, a necklace, earrings)
  *     worn      [{ object, at, name, offset, rot, scale }] any 📦 library object worn at an attach point
  *               (rig/attachPoints.js; FEAT-198: dropped on him in the Rig)
+ *     garments  [{ object, name }] a garment of another figure (FEAT-204: a 📦 object tagged as one, the pirate's hat or
+ *               jacket): at its point if rigid, else fitted to him as cloth (operator/garmentWear.js)
  *     limbs     { armL, armR, legL, legR: 'ok' | 'weak' | 'paralysed' }; crutch true
  *   }
  * Every field is optional; normalizeGear keeps only what was chosen (null: nothing), so an old kit loads as it was.
@@ -218,6 +220,8 @@ export const KIT_OBJECTS = {
 export const DEFAULT_FACE = 'sunglasses';
 /** How many library objects he may wear besides the kit's (gear.worn). */
 export const MAX_WORN = 8;
+/** How many garments of other figures he may wear (gear.garments). */
+export const MAX_GARMENTS = 8;
 export const LIMB_STATES = ['ok', 'weak', 'paralysed'];
 export const LIMBS = { armL: 'Left arm', armR: 'Right arm', legL: 'Left leg', legR: 'Right leg' };
 
@@ -334,6 +338,8 @@ export function normalizeGear(g) {
   if (acc.length) o.acc = acc;
   const worn = normalizeWorn(g.worn);
   if (worn) o.worn = worn;
+  const garments = normalizeGarments(g.garments);
+  if (garments) o.garments = garments;
   const limbs = {};
   for (const k of Object.keys(LIMBS)) if (g.limbs?.[k] === 'weak' || g.limbs?.[k] === 'paralysed') limbs[k] = g.limbs[k];
   if (Object.keys(limbs).length) o.limbs = limbs;
@@ -358,6 +364,16 @@ export function normalizeWornItem(w) {
 /** The list (at most MAX_WORN), or null. */
 export function normalizeWorn(list) {
   const L = (Array.isArray(list) ? list : []).map(normalizeWornItem).filter(Boolean).slice(0, MAX_WORN);
+  return L.length ? L : null;
+}
+/** His garments of other figures (FEAT-204): [{ object, name }], one an object, at most MAX_GARMENTS, or null. */
+export function normalizeGarments(list) {
+  const L = (Array.isArray(list) ? list : [])
+    .map((w) => (typeof w === 'string' ? { object: w } : w))
+    .filter((w) => w && typeof w === 'object' && w.object)
+    .map((w) => ({ object: String(w.object).slice(0, 80), ...(w.name ? { name: String(w.name).slice(0, 60) } : {}) }))
+    .filter((w, i, A) => A.findIndex((q) => q.object === w.object) === i)
+    .slice(0, MAX_GARMENTS);
   return L.length ? L : null;
 }
 
@@ -444,6 +460,7 @@ export function gearItems(g) {
   if (G.face) add(FACEGEAR[G.face].label, itemKg('face', G.face, FACEGEAR[G.face].kg));
   for (const a of G.acc ?? []) add(ACCESSORIES[a].label, itemKg('acc', a, ACCESSORIES[a].kg));
   for (const w of G.worn ?? []) add(`${w.name ?? w.object} (worn: ${w.at})`, objectInfo(w.object)?.kg ?? 0.2);
+  for (const w of G.garments ?? []) add(`${w.name ?? w.object} (a garment)`, objectInfo(w.object)?.kg ?? 0.6);
   if (G.crutch) add('A crutch', 1.2);
   // (barefoot or sandals: less than the uniform's boots, a negative item)
   if (G.feet && FOOTWEAR[G.feet].kg < FOOTWEAR.auto.kg) out.push([`${FOOTWEAR[G.feet].label} (for the boots)`, +(FOOTWEAR[G.feet].kg - FOOTWEAR.auto.kg).toFixed(2)]);
