@@ -27,8 +27,8 @@
   {
    "id": "example-alarm-bell",
    "name": "Alarm (bell)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.921Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.657Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -38,8 +38,8 @@
   {
    "id": "example-alarm-siren",
    "name": "Alarm (siren)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.912Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.609Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -976,8 +976,8 @@
   {
    "id": "example-flood-light-pole",
    "name": "Flood light (pole)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.994Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.526Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -987,8 +987,8 @@
   {
    "id": "example-flood-light-wall",
    "name": "Flood light (wall bracket)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.998Z",
+   "rev": 4,
+   "savedAt": "2026-12-17T11:24:23.571Z",
    "files": [
     "object.glb",
     "lod1.glb",

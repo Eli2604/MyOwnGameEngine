@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 6496
+   "size": 6884
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 5236
+   "size": 5232
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3220
+   "size": 3216
   }
  ],
  "main": "object.glb",
@@ -80,7 +80,7 @@
    }
   },
   {
-   "name": "object / Siren",
+   "name": "object / Box",
    "color": "#9a1712",
    "material": "steel",
    "tags": [
@@ -98,7 +98,7 @@
    }
   },
   {
-   "name": "object / Siren 2",
+   "name": "object / Beacon",
    "color": "#661010",
    "material": "steel",
    "tags": [
@@ -324,12 +324,50 @@
   ],
   "tris": 84
  },
- "thumb": null,
  "category": "From the code: props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T11:24:23.609Z",
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 0.4,
+  "length": 0.5,
+  "width": 0.5,
+  "body": [
+   0,
+   2.4,
+   0.07
+  ],
+  "pivots": [
+   {
+    "name": "head",
+    "label": "Head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0,
+     2.4,
+     0.07
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -3.141592653589793,
+    "max": 3.141592653589793,
+    "parts": [
+     "Siren"
+    ]
+   }
+  ]
+ },
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -386,7 +424,45 @@
      "damping": 0
     }
    }
-  ]
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 0.4,
+   "length": 0.5,
+   "width": 0.5,
+   "body": [
+    0,
+    2.4,
+    0.07
+   ],
+   "pivots": [
+    {
+     "name": "head",
+     "label": "Head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0,
+      2.4,
+      0.07
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -3.141592653589793,
+     "max": 3.141592653589793,
+     "parts": [
+      "Siren"
+     ]
+    }
+   ]
+  }
  },
  "physics": {
   "environment": "land",
@@ -528,5 +604,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.912Z"
+ "notes": "An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon."
 }

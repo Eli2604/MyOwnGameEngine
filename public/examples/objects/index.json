@@ -1836,24 +1836,6 @@
    "bytes": 18444
   },
   {
-   "id": "alarm-siren",
-   "title": "Alarm (siren)",
-   "category": "From the code: props",
-   "thumbnail": "objects/alarm-siren.svg",
-   "file": "objects/alarm-siren.object.json",
-   "summary": "An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon.",
-   "bytes": 8051
-  },
-  {
-   "id": "alarm-bell",
-   "title": "Alarm (bell)",
-   "category": "From the code: props",
-   "thumbnail": "objects/alarm-bell.svg",
-   "file": "objects/alarm-bell.object.json",
-   "summary": "An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).",
-   "bytes": 15501
-  },
-  {
    "id": "gas-burner",
    "title": "Gas burner",
    "category": "From the code: props",
@@ -1951,24 +1933,6 @@
    "file": "objects/training-dummy.object.json",
    "summary": "A straw training dummy (models/trainingDummy.js) baked as an object: post, sack body, head and arms.",
    "bytes": 14773
-  },
-  {
-   "id": "flood-light-pole",
-   "title": "Flood light (pole)",
-   "category": "From the code: props",
-   "thumbnail": "objects/flood-light-pole.svg",
-   "file": "objects/flood-light-pole.object.json",
-   "summary": "A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head.",
-   "bytes": 7203
-  },
-  {
-   "id": "flood-light-wall-bracket",
-   "title": "Flood light (wall bracket)",
-   "category": "From the code: props",
-   "thumbnail": "objects/flood-light-wall-bracket.svg",
-   "file": "objects/flood-light-wall-bracket.object.json",
-   "summary": "A flood light on a wall bracket (models/floodLight.js, wall) as the world draws it (render/lamps.js).",
-   "bytes": 7082
   },
   {
    "id": "film-camera",
@@ -2439,6 +2403,24 @@
    "bytes": 38178
   },
   {
+   "id": "alarm-bell",
+   "title": "Alarm (bell)",
+   "category": "From the code: props",
+   "thumbnail": "objects/alarm-bell.svg",
+   "file": "objects/alarm-bell.object.json",
+   "summary": "An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).",
+   "bytes": 17598
+  },
+  {
+   "id": "alarm-siren",
+   "title": "Alarm (siren)",
+   "category": "From the code: props",
+   "thumbnail": "objects/alarm-siren.svg",
+   "file": "objects/alarm-siren.object.json",
+   "summary": "An alarm on its pole (models/alarm.js, siren) as the world draws it (render/lamps.js): pole, button box and the siren’s housing and beacon.",
+   "bytes": 10114
+  },
+  {
    "id": "rubber-ball",
    "title": "Rubber ball",
    "category": "Designed",
@@ -2518,6 +2500,24 @@
    "file": "objects/castle-drawbridge.object.json",
    "summary": "A wooden drawbridge deck on chains with pulleys and a winch. Its rig (rig/doors.js drawbridge): the winch turns, the chains and pulleys move, the deck lowers; pieces Deck, Chain L, Chain R, Pulley,…",
    "bytes": 9949
+  },
+  {
+   "id": "flood-light-pole",
+   "title": "Flood light (pole)",
+   "category": "From the code: props",
+   "thumbnail": "objects/flood-light-pole.svg",
+   "file": "objects/flood-light-pole.object.json",
+   "summary": "A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head.",
+   "bytes": 9350
+  },
+  {
+   "id": "flood-light-wall-bracket",
+   "title": "Flood light (wall bracket)",
+   "category": "From the code: props",
+   "thumbnail": "objects/flood-light-wall-bracket.svg",
+   "file": "objects/flood-light-wall-bracket.object.json",
+   "summary": "A flood light on a wall bracket (models/floodLight.js, wall) as the world draws it (render/lamps.js).",
+   "bytes": 8925
   },
   {
    "id": "modern-glass-door",

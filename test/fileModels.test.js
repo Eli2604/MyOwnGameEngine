@@ -146,3 +146,25 @@ test('the security cameras drawn from their files: at their head pivot, the hood
   R.clear();
   assert.ok(plain.led.geometry.index.count > 0, 'the shared shapes are not disposed');
 });
+
+test('the flood light’s head and the alarms drawn from their files, where the code drew them', async () => {
+  const THREE = await import('three');
+  const { LampRenderer } = await import('../src/render/lamps.js');
+  const R = new LampRenderer(new THREE.Group(), null);
+  R.setWorld({ lamps: [{ p: [0, 6, 0], dir: [0, -0.5, 0.866], cone: 0.4, range: 20 }], alarms: [{ p: [3, 2.4, 0], face: [0, 0, 1], sound: 'siren' }, { p: [6, 2, 0], face: [1, 0, 0], sound: 'bell' }, { p: [9, 3, 0], face: [0, 0, 1], trigger: 'camera' }] });
+  const all = [...R.items, ...R.alarmItems];
+  const meshes = (it) => { const out = []; it.g.traverse((o) => o.isMesh && o !== it.cone && out.push(o)); return out; };
+  for (let k = 0; k < 50 && all.some((it) => meshes(it).some((m) => !m.geometry.index)); k++) await new Promise((r) => setTimeout(r, 20));
+  const box = (it) => { const b = new THREE.Box3(); it.g.updateMatrixWorld(true); for (const m of meshes(it)) b.union(new THREE.Box3().setFromObject(m, true)); return b; };
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.005, `${a} ≈ ${b}`);
+  const [lamp, siren, bell, cam] = all.map(box);
+  near(lamp.min.y, 5.865), near(lamp.max.y, 6.255), near(lamp.min.z, -0.292), near(lamp.max.z, 0.084);
+  near(siren.min.y, 2.25), near(siren.max.y, 2.67), near(siren.max.z, 0.11);
+  near(bell.min.x, 5.89), near(bell.max.x, 6.24), near(bell.max.y, 2.27);
+  near(cam.min.y, 2.885), near(cam.max.y, 3.115);
+  R.setWorld({ lamps: [], alarms: [] });
+  const again = new LampRenderer(new THREE.Group(), null);
+  again.setWorld({ alarms: [{ p: [0, 2, 0], face: [0, 0, 1], sound: 'siren' }] });
+  for (let k = 0; k < 50 && !again.alarmItems[0].beacon.geometry.index; k++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(again.alarmItems[0].beacon.geometry.index.count > 0, 'the shared shapes outlive a world');
+});

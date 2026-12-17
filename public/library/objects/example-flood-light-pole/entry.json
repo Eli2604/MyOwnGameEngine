@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 4808
+   "size": 5184
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 4056
+   "size": 4040
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 1604
+   "size": 1588
   }
  ],
  "main": "object.glb",
@@ -81,7 +81,7 @@
    }
   },
   {
-   "name": "object / Lamp",
+   "name": "object / Head",
    "color": "#55585c",
    "material": "aluminium",
    "tags": [
@@ -99,7 +99,7 @@
    }
   },
   {
-   "name": "object / Lamp 2",
+   "name": "object / Lens",
    "color": "#222222",
    "material": "aluminium",
    "tags": [
@@ -122,22 +122,22 @@
   "min": [
    -0.25,
    0,
-   -0.376830130815506
+   -0.34049999713897705
   ],
   "max": [
    0.25,
-   6.354903697967529,
-   0.376830130815506
+   6.25,
+   0.34049999713897705
   ],
   "size": [
    0.5,
-   6.354903700947761,
-   0.753660261631012
+   6.250000002980232,
+   0.6809999942779541
   ],
   "cell": 0.2,
   "origin": [
    -0.30000000000000004,
-   -0.02254815101623553,
+   -0.07500000000000018,
    -0.4
   ],
   "n": [
@@ -145,86 +145,20 @@
    32,
    4
   ],
-  "cells": "AwJdAAECAQEBAgEAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQQAAwJXAAYDVwAJAw==",
-  "count": 54,
+  "cells": "BgJaAAECAQECAgEBAQIBAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQQABgJUAAYDWgAGAw==",
+  "count": 59,
   "hull": [
-   [
-    0,
-    -0.04072,
-    0.99917,
-    0.12307
-   ],
-   [
-    0,
-    -1,
-    0,
-    0
-   ],
-   [
-    0,
-    0.86603,
-    0.5,
-    5.57934
-   ],
-   [
-    -1,
-    0,
-    0,
-    0.25
-   ],
-   [
-    -0.99308,
-    0,
-    0.11745,
-    0.26274
-   ],
-   [
-    -0.78702,
-    0.04315,
-    -0.61542,
-    0.43514
-   ],
    [
     0,
     0.03075,
     -0.99953,
-    0.38127
+    0.34495
    ],
    [
     0,
     0,
     -1,
-    0.37683
-   ],
-   [
-    0,
-    0.70063,
-    -0.71352,
-    4.34425
-   ],
-   [
-    -0.63822,
-    0.38493,
-    -0.66671,
-    2.48546
-   ],
-   [
-    -0.99994,
-    0.00567,
-    -0.00982,
-    0.25454
-   ],
-   [
-    -0.99999,
-    0.00483,
-    0,
-    0.25072
-   ],
-   [
-    -0.99998,
-    0.00482,
-    0.00278,
-    0.25106
+    0.3405
    ],
    [
     1,
@@ -234,49 +168,165 @@
    ],
    [
     0.99999,
-    0.00483,
+    0.00492,
     0,
-    0.25072
+    0.25073
    ],
    [
-    0.99998,
-    0.00482,
-    0.00278,
-    0.25106
-   ],
-   [
-    0.99308,
+    0.98639,
     0,
-    0.11745,
-    0.26274
+    0.1644,
+    0.27282
    ],
    [
-    0.78702,
-    0.04315,
-    -0.61542,
-    0.43514
+    -0.82663,
+    0.0427,
+    -0.56112,
+    0.40413
    ],
    [
-    0.63822,
-    0.38493,
-    -0.66671,
-    2.48546
+    0,
+    0.69253,
+    -0.72139,
+    4.27097
    ],
    [
-    0.99994,
-    0.00567,
-    -0.00982,
-    0.25454
+    0,
+    1,
+    0,
+    6.25
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.03025,
+    0.99954,
+    0.15943
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.25
+   ],
+   [
+    0.82663,
+    0.0427,
+    -0.56112,
+    0.40413
+   ],
+   [
+    -0.03331,
+    0,
+    0.99944,
+    0.34664
+   ],
+   [
+    0,
+    0.03331,
+    0.99944,
+    0.54752
+   ],
+   [
+    -0.99999,
+    0.00492,
+    0,
+    0.25073
+   ],
+   [
+    0.0031,
+    -0.03022,
+    0.99954,
+    0.1602
+   ],
+   [
+    0.03332,
+    0,
+    0.99944,
+    0.34664
+   ],
+   [
+    0,
+    0,
+    1,
+    0.3405
+   ],
+   [
+    -0.03332,
+    0,
+    0.99944,
+    0.34664
+   ],
+   [
+    -0.98639,
+    0,
+    0.1644,
+    0.27282
+   ],
+   [
+    -0.0031,
+    -0.03022,
+    0.99954,
+    0.1602
+   ],
+   [
+    0.03331,
+    0,
+    0.99944,
+    0.34664
    ]
   ],
   "tris": 38
  },
- "thumb": null,
  "category": "From the code: props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-17T11:24:23.526Z",
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 0.4,
+  "length": 0.5,
+  "width": 0.5,
+  "body": [
+   0,
+   6.1,
+   0.2932
+  ],
+  "pivots": [
+   {
+    "name": "head",
+    "label": "Head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0,
+     6.1,
+     0.2932
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -3.141592653589793,
+    "max": 3.141592653589793,
+    "parts": [
+     "Lamp"
+    ]
+   }
+  ]
+ },
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -333,7 +383,45 @@
      "damping": 0
     }
    }
-  ]
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 0.4,
+   "length": 0.5,
+   "width": 0.5,
+   "body": [
+    0,
+    6.1,
+    0.2932
+   ],
+   "pivots": [
+    {
+     "name": "head",
+     "label": "Head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0,
+      6.1,
+      0.2932
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -3.141592653589793,
+     "max": 3.141592653589793,
+     "parts": [
+      "Lamp"
+     ]
+    }
+   ]
+  }
  },
  "physics": {
   "environment": "land",
@@ -475,5 +563,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.994Z"
+ "notes": "A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head."
 }
