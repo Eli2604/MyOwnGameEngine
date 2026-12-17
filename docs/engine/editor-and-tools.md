@@ -1558,7 +1558,7 @@ through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the p
 | cranes | the ship-to-shore crane, the straddle carrier | harbour/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js |
-| human | the human figure: his attach points (`attach`: bone, at, rot), where worn objects hang (FEAT-198, operator/kitGear.js); his contacts (fist, foot, body) and the force clips of his strikes, kicks and shove (FEAT-201, sim/closeCombat.js); the Rig's human | operator/kitGear.js, sim/closeCombat.js |
+| human | the human figure: his attach points (`attach`: bone, at, rot), where worn objects hang (FEAT-198, operator/kitGear.js); his contacts (fist, foot, body) and the force clips of his strikes, kicks and shove (FEAT-201, sim/closeCombat.js); his digits, chains, hand poses, muscles and each bone's `lod` (FEAT-202, written by scripts/rigDigits.mjs); the Rig's human | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
 
 **Opening and saving them.** The 🎬 **Rig events** pane: **Rig file** — 📂 Open (each of its rigs an item to edit),
 💾 Save (the items laid over the file, `withRigEdits`: kept in this browser, fireSim.rigFiles, and downloaded as
@@ -1583,7 +1583,25 @@ rig/rigForcesBench.js `startForcePreview` / `stepForcePreview`): an arrow per fo
 lifted or not by its mass and friction, a wall that holds or breaks in, a motor stalled by a heavy load, read out with
 the peak force and pressure. Its contacts (bone, shape, size, area, mass) and the clip's tracks (contact or joint,
 kind, direction, keys `t:value, …`) are edited there (`addContact`, `updateContact`, `addForceClip`, `addForceTrack`,
-`updateForceTrack`, …) and saved with 💾 Save the rig file (`contacts` and `forces` are in `RIG_EDIT_KEYS`).
+`updateForceTrack`, …) and saved with 💾 Save the rig file (`contacts` and `forces` are in `RIG_EDIT_KEYS`). Each arrow
+now has its force in N (and the pressure) on a label beside it.
+
+**Digits, muscles and the LOD per joint** (FEAT-202, PLAN3 HA; the engine: [people-and-ai.md](people-and-ai.md#digits-muscles-that-work-and-the-lod-per-joint-operatorfiguredetailjs-rigrigdetailjs-plan3-ha-feat-202)).
+A rig's `digits`, `chains`, `poses`, `muscles` and `bones` are in `RIG_EDIT_KEYS`. **Skeleton & IK › Level of detail**
+lists each bone, digit, chain and muscle with its `lod` (close, near, figure, crowd: the lowest rung it is on at) and
+a chain's *whole to* (the rung down to which its pose is baked whole); a change is on every figure on the stage at
+once (`onDetail` → stage.js `useDetail`: `fig.detailRig`) and saved with 💾 Save the rig file
+(rig/rigDetail.js `detailItems`, `setDetailLod`). **View** has two more switches, off by default:
+**Forces** (what acts on the item now while any clip plays or the sim runs: for the human operator/figureDetail.js
+`forcesNow`, his clip's FEAT-201 tracks, the ground under each foot or its ball, what each hand carries or holds
+him by; an arrow each, its length the force, its colour the pressure, a label with the N: rig/benchOverlays.js
+`ViewForces`) and **LOD** (each bone and digit joint as a dot and each bone as a line coloured by the rung it is on
+to: red close, orange near, blue figure, green crowd; dimmed what is off at the rung he is at; a legend with the
+rung now, from the camera's distance as the ladder has it or **LOD preview** forced to a rung — the figures on the
+stage take it, `bench.setLodForce`: rig/benchOverlays.js `ViewLod`). The assistant's `getRigDetail` (a rig's
+digits, chains, poses, muscles and their lods; what is on at a rung) and `editRigDetail` (`setLod`, `setPose`:
+a plan, applied with `apply: true` into the rig file) do the same (rig/rigDetail.js `rigDetailMethods`,
+`rigDetailPlans`).
 
 **Walking: an object operated by its file** (src/walk/rigOperate.js). A placed library object with a rig whose
 events answer E: walking up and pressing E plays them (the door's handle turns and leaf swings, the agent's own

@@ -16,7 +16,7 @@ import { FX_N } from '../sim/faceSculpt.js';
 import { GARMENT_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
-import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT } from './jiggleShader.js';
+import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue } from './jiggleShader.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
 const SKIN_GARMENT_FRAG = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
@@ -54,9 +54,11 @@ export function makeOperatorMaterial() {
   Object.assign(U, skinUniformValues());
   // his fat and muscle swinging (jiggleShader.js; OperatorFigure.jiggleStep writes each lump's offset): all 0, nothing moves
   U[JIG_UNIFORM] = jiggleUniformValue();
+  // his muscles working (jiggleShader.js MUS_UNIFORM: operator/figureDetail.js writes each slot's swell at the close rung): all 0
+  U[MUS_UNIFORM] = musUniformValue();
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v16';
+  m.customProgramCacheKey = () => 'operator-v17';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -67,6 +69,7 @@ export function makeOperatorMaterial() {
   m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX'].map((k) => [k, U[k]]));
   for (const k of SKIN_UNIFORMS) m.userData[k] = U[k];
   m.userData[JIG_UNIFORM] = U[JIG_UNIFORM];
+  m.userData[MUS_UNIFORM] = U[MUS_UNIFORM];
   // his stand-in while this program compiles (render/asyncCompile.js: drawn in its place till it is in)
   m.userData.standIn = makeOperatorLite(U);
   return m;
@@ -86,7 +89,7 @@ export function makeOperatorLite(U) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
   m.name = 'standIn:operator';
   patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-lite-1';
+  m.customProgramCacheKey = () => 'operator-lite-2';
   m.userData.isStandIn = true;
   return m;
 }
@@ -97,6 +100,7 @@ function operatorLiteShader(sh, U) {
   for (const k of GARMENT_UNIFORMS) sh.uniforms[k] = U[k];
   sh.uniforms.uFX = U.uFX;
   sh.uniforms[JIG_UNIFORM] = U[JIG_UNIFORM];
+  sh.uniforms[MUS_UNIFORM] = U[MUS_UNIFORM];
   operatorVertex(sh);
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', `#include <common>
@@ -155,7 +159,7 @@ function operatorVertex(sh) {
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;'+GARMENT_VERT+JIGGLE_VERT);
 }
 function operatorShader(sh, U) {
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];
   operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>

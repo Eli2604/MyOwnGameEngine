@@ -4,6 +4,7 @@
  * its own. Set by operator/sculptLayers.js (fleshFigure's applySkin, skinMasks).
  *
  *  - uSkL: veins, tendons, age (0..1 each), the sculpt view (1: his clothes drawn as his skin).
+ *  - uVn: the veins raised under strain (FEAT-202: the right arm, the left, the neck, the hands; 0..1, the most of it and uSkL.x).
  *  - uSkM: x the scars' count, y the weather masks on.
  *  - uScA[4], uScB[4]: each scar a segment (a.xyz, its width; b.xyz), in the bind pose.
  *  - uWx[18]: per region of the body (sculptLayers.js WX_REGIONS: head, neck, chest, belly, back, seat,
@@ -30,7 +31,7 @@
 import { SC } from './sculpt.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 
-export const SKIN_UNIFORMS = ['uSkL', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uTr', 'uTrOn'];
+export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uTr', 'uTrOn'];
 
 /* ---------- the frames the veins run in (bind space, shared by every figure: constants of the one program) ---------- */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -68,9 +69,9 @@ export const HAND_FRAMES = SC.HANDS.map((H) => {
 const VEIN_CONST = VEIN_FRAMES.map((F, i) => `const vec3 VS${i}=${v3(F.S)},VE${i}=${v3(F.E)},VC${i}=${v3(F.C)},VU${i}=${v3(F.u)},VB${i}=${v3(F.b)},VO${i}=${v3(F.out)},VF${i}=${v3(F.f)},VFB${i}=${v3(F.fb)},VFO${i}=${v3(F.fo)};`).join('') +
   HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('');
 /** Its uniforms' starting values (each material its own). */
-export const skinUniformValues = () => ({ uSkL: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues() });
+export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues() });
 
-export const SKIN_FRAG_DECL = 'uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];' + VEIN_CONST + TRACE_GLSL;
+export const SKIN_FRAG_DECL = 'uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];' + VEIN_CONST + TRACE_GLSL;
 
 /** After the garment's functions (vn, vQ, fbm, lin, sc, sr, sh, vG in scope). */
 export const SKIN_FRAG_FN = `
@@ -112,7 +113,9 @@ float handVeins(vec3 p,vec3 W,vec3 A,vec3 C,vec3 Bk,vec2 L){
 void skinDetail(vec3 p){
  float rg=vG.x,t=vG.y,ax=abs(p.x);
  // veins: raised along their paths (armVeins, handVeins, the external jugular), bluish under the skin
- if(uSkL.x>0.){
+ // (FEAT-202: under strain they rise more, uVn: the right arm, the left, the neck, the hands; operator/figureDetail.js)
+ float vS=rg>.5&&rg<1.5?(p.x<0.?uVn.x:uVn.y):rg>3.5&&rg<4.5?uVn.w:uVn.z,vK=max(uSkL.x,vS);
+ if(vK>0.){
   float v=0.;
   if(rg>.5&&rg<1.5)v=p.x<0.?armVeins(p,t,VS0,VE0,VU0,VB0,VO0,VF0,VFB0,VFO0):armVeins(p,t,VS1,VE1,VU1,VB1,VO1,VF1,VFB1,VFO1);
   else if(rg>3.5&&rg<4.5){float a=handVeins(p,HW0,HA0,HC0,HB0,HL0),b=handVeins(p,HW1,HA1,HC1,HB1,HL1);v=max(a*step(length(p-HW0),length(p-HW1)),b*step(length(p-HW1),length(p-HW0)));}
@@ -120,7 +123,7 @@ void skinDetail(vec3 p){
    // the external jugular: from behind the jaw's angle down across the neck's side to the collarbone's middle
    float th=atan(abs(h.x),h.z),R=max(length(h.xz),.02);float k=clamp((-.07-h.y)/.13,0.,1.);
    v=vRise(dAng(th,1.2+.45*k+.05*sin(h.y*90.))*R,.0032)*smoothstep(-.065,-.085,h.y)*(1.-smoothstep(-.19,-.21,h.y))*.85;}}
-  v*=uSkL.x;
+  v*=vK;
   if(v>0.){sh+=.0014*v;sc=mix(sc,sc*vec3(.76,.83,1.04),v*.5);}
  }
  // tendons: the backs of the hands to the knuckles, the wrist's front, the neck's cords
