@@ -729,69 +729,6 @@
    "bytes": 17904
   },
   {
-   "id": "horse",
-   "title": "Horse",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/horse.svg",
-   "file": "objects/horse.object.json",
-   "summary": "The horse of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 21932
-  },
-  {
-   "id": "red-deer",
-   "title": "Red deer",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/red-deer.svg",
-   "file": "objects/red-deer.object.json",
-   "summary": "The deer of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 19864
-  },
-  {
-   "id": "cow",
-   "title": "Cow",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/cow.svg",
-   "file": "objects/cow.object.json",
-   "summary": "The cattle of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 21651
-  },
-  {
-   "id": "sheep",
-   "title": "Sheep",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/sheep.svg",
-   "file": "objects/sheep.object.json",
-   "summary": "The sheep of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 23782
-  },
-  {
-   "id": "wild-boar",
-   "title": "Wild boar",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/wild-boar.svg",
-   "file": "objects/wild-boar.object.json",
-   "summary": "The boar of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 20624
-  },
-  {
-   "id": "red-fox",
-   "title": "Red fox",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/red-fox.svg",
-   "file": "objects/red-fox.object.json",
-   "summary": "The fox of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 20774
-  },
-  {
-   "id": "elephant",
-   "title": "Elephant",
-   "category": "From the code: creatures",
-   "thumbnail": "objects/elephant.svg",
-   "file": "objects/elephant.object.json",
-   "summary": "The elephant of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.",
-   "bytes": 25058
-  },
-  {
    "id": "crow",
    "title": "Crow",
    "category": "From the code: creatures",
@@ -2421,6 +2358,15 @@
    "bytes": 6186
   },
   {
+   "id": "wild-boar",
+   "title": "Wild boar",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/wild-boar.svg",
+   "file": "objects/wild-boar.object.json",
+   "summary": "0.34 × 0.86 × 1.55 m · boar, animal, creature, rigged, ungulate",
+   "bytes": 80170
+  },
+  {
    "id": "castle-gate",
    "title": "Castle gate",
    "category": "Designed",
@@ -2428,6 +2374,15 @@
    "file": "objects/castle-gate.object.json",
    "summary": "A large castle gate of two wooden leaves and a handle, plus a wooden beam. Its rig (rig/doors.js castleGate): 2 agents push it; they can put the beam across (holding it shut) and take it off;…",
    "bytes": 7683
+  },
+  {
+   "id": "cow",
+   "title": "Cow",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/cow.svg",
+   "file": "objects/cow.object.json",
+   "summary": "0.81 × 1.41 × 2.42 m · cattle, animal, creature, rigged",
+   "bytes": 82791
   },
   {
    "id": "security-camera",
@@ -2466,6 +2421,15 @@
    "bytes": 2837
   },
   {
+   "id": "red-deer",
+   "title": "Red deer",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/red-deer.svg",
+   "file": "objects/red-deer.object.json",
+   "summary": "0.38 × 1.78 × 1.70 m · deer, animal, creature, rigged, ungulate",
+   "bytes": 38437
+  },
+  {
    "id": "dolphin",
    "title": "Dolphin",
    "category": "From the code: creatures",
@@ -2493,6 +2457,15 @@
    "bytes": 9949
   },
   {
+   "id": "elephant",
+   "title": "Elephant",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/elephant.svg",
+   "file": "objects/elephant.object.json",
+   "summary": "2.36 × 3.37 × 3.78 m · elephant, animal, creature, rigged",
+   "bytes": 57530
+  },
+  {
    "id": "flood-light-pole",
    "title": "Flood light (pole)",
    "category": "From the code: props",
@@ -2511,6 +2484,15 @@
    "bytes": 8925
   },
   {
+   "id": "red-fox",
+   "title": "Red fox",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/red-fox.svg",
+   "file": "objects/red-fox.object.json",
+   "summary": "0.13 × 0.53 × 1.04 m · fox, animal, creature, rigged",
+   "bytes": 48251
+  },
+  {
    "id": "modern-glass-door",
    "title": "Modern glass door",
    "category": "Designed",
@@ -2527,6 +2509,15 @@
    "file": "objects/health-crate.object.json",
    "summary": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and…",
    "bytes": 5193
+  },
+  {
+   "id": "horse",
+   "title": "Horse",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/horse.svg",
+   "file": "objects/horse.object.json",
+   "summary": "0.75 × 2.33 × 3.02 m · horse, animal, creature, rigged",
+   "bytes": 63461
   },
   {
    "id": "kraken",
@@ -2590,6 +2581,15 @@
    "file": "objects/radio-mast.object.json",
    "summary": "The drone camp’s radio mast (render/campPower.js CampDrawing): a lattice to 9 m on its concrete base, whips and its beacon.",
    "bytes": 7965
+  },
+  {
+   "id": "sheep",
+   "title": "Sheep",
+   "category": "From the code: creatures",
+   "thumbnail": "objects/sheep.svg",
+   "file": "objects/sheep.object.json",
+   "summary": "0.46 × 0.92 × 1.22 m · sheep, animal, creature, rigged",
+   "bytes": 42908
   },
   {
    "id": "sliding-building-door",

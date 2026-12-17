@@ -4,7 +4,7 @@ import { mat } from './materials.js';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { lod as detail } from './lod.js';
-import { buildBeast, poseBeast } from './beasts.js';
+import { buildBeast, poseBeast, beastFigure, BEAST_SPECIES } from './beasts.js';
 import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
@@ -406,6 +406,8 @@ function buildSmall(sp, coatName, size) {
 
 export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
   const F = buildAnimalFig(species, coat, size, a);
+  // (a body read from its file that has not come yet: render/beasts.js; built when it has)
+  if (!F) return null;
   // (its clips by keys, made in the Rig: rig/beastClips.js; kept under its body's entry or its species, its rest held)
   F.clipKey ??= F.fitted ? 'entry:' + F.fitted : 'species:' + species;
   F.species ??= species;
@@ -1720,6 +1722,11 @@ export class AnimalRenderer {
   update(world, time, dt, eye = null, sim = null) {
     const A = world?.animals ?? [];
     const seen = new Set();
+    // (the bodies read from files: every species of the world's asked for at once, render/beasts.js)
+    if (A.length !== this.asked) {
+      this.asked = A.length;
+      for (const sp of new Set(A.map((a) => a.species))) if (BEAST_SPECIES.includes(sp)) beastFigure(sp);
+    }
     for (const a of A) {
       seen.add(a);
       let F = this.figs.get(a);
@@ -1738,6 +1745,7 @@ export class AnimalRenderer {
       }
       if (!F) {
         F = buildAnimal(a.species, a.coat, a.size ?? 1, a);
+        if (!F) continue; // (its body's file still coming)
         // (its parts drawn together: a few draws where there were twenty or thirty; a snake is
         // one mesh already, rebuilt along where it lies)
         if (F.beast) {

@@ -7,7 +7,6 @@
  */
 import * as THREE from 'three';
 import { MeshBuild, bar, block, centreOnBase, hexOf } from './meshBuild.js';
-import { fitQuadruped } from './rigFit.js';
 import { rowBoatHull } from '../sim/buoyancy.js';
 import { SPECIES } from '../models/animal.js';
 import { piece as furniturePiece } from '../models/furniturePieces.js';
@@ -238,68 +237,6 @@ function boat(kind) {
 
 /* ------------------------------------------------------------------ creatures: hoofed animals and birds */
 
-const COAT = { horse: '#5a2d17', deer: '#7a4425', cattle: '#8a5e3a', sheep: '#d7d1c2', boar: '#54402e', fox: '#b8582a', elephant: '#77736e' };
-const RIG_LIKE = { horse: 'horse', deer: 'deer', cattle: 'cattle', sheep: 'sheep' };
-const BODY_SHAPE = {
-  horse: [2.15, 0.78, 0.72], deer: [2.1, 0.72, 0.62], cattle: [2.05, 0.88, 0.78], sheep: [1.95, 0.74, 0.7],
-  boar: [1.85, 0.66, 0.68], fox: [2.35, 0.52, 0.46], elephant: [1.75, 0.9, 0.92],
-};
-
-
-function quadruped(species) {
-  const S = SPECIES[species];
-  const shape = S.body ?? 'horse';
-  const s = S.shoulder;
-  const [lenK, bodyH, bodyW] = BODY_SHAPE[shape] ?? BODY_SHAPE.horse;
-  const L = s * lenK;
-  const color = COAT[shape] ?? '#8a6a4a';
-  const M = new MeshBuild();
-  const body = M.region('Body', color, 'skin', { phys: { role: 'body' } });
-  const head = M.region('Head', color, 'skin', { phys: { role: 'body' } });
-  const legs = M.region('Legs', '#463526', 'skin', { phys: { role: 'body' } });
-  const tail = M.region('Tail', color, 'cotton', { phys: { role: 'tail' } });
-  ell(M, body, [s * bodyW, s * bodyH, L * 0.72], [0, s * 0.66, -L * 0.02]);
-  if (shape === 'elephant') {
-    ell(M, body, [s * 0.55, s * 0.55, s * 0.55], [0, s * 1.0, L * 0.34]);
-    ell(M, head, [s * 0.36, s * 0.4, s * 0.34], [0, s * 1.08, L * 0.46]);
-    M.geometry(bar([0, s * 0.96, L * 0.58], [0, s * 0.22, L * 0.66], s * 0.085, s * 0.055, 8), head);
-    for (const x of [-1, 1]) ell(M, head, [s * 0.08, s * 0.62, s * 0.46], [x * s * 0.28, s * 1.05, L * 0.36]);
-  } else {
-    M.geometry(bar([0, s * 0.72, L * 0.24], [0, s * 0.93, L * 0.48], s * 0.15, s * 0.095, 8), body);
-    ell(M, head, [s * 0.21, s * 0.23, s * 0.36], [0, s * 0.99, L * 0.53]);
-    if (shape === 'fox') for (const x of [-1, 1]) {
-      M.geometry(bar([x * s * 0.08, s * 1.08, L * 0.46], [x * s * 0.09, s * 1.24, L * 0.44], s * 0.04, s * 0.01, 5), head);
-      ell(M, tail, [s * 0.13, s * 0.13, s * 0.3], [0, s * 0.58, -L * 0.56]);
-    }
-    if (shape === 'deer') for (const x of [-1, 1]) {
-      M.geometry(bar([x * s * 0.05, s * 1.09, L * 0.5], [x * s * 0.12, s * 1.4, L * 0.44], s * 0.025, s * 0.018, 5), head);
-      M.geometry(bar([x * s * 0.12, s * 1.4, L * 0.44], [x * s * 0.2, s * 1.55, L * 0.32], s * 0.018, s * 0.01, 5), head);
-      M.geometry(bar([x * s * 0.1, s * 1.3, L * 0.46], [x * s * 0.06, s * 1.48, L * 0.56], s * 0.016, s * 0.01, 5), head);
-    }
-    if (shape === 'cattle') for (const x of [-1, 1]) M.geometry(bar([x * s * 0.06, s * 1.08, L * 0.48], [x * s * 0.22, s * 1.14, L * 0.46], s * 0.035, s * 0.012, 5), head);
-    if (shape === 'sheep') for (const x of [-1, 1]) ell(M, head, [s * 0.14, s * 0.14, s * 0.14], [x * s * 0.16, s * 0.94, L * 0.45]);
-    if (shape === 'boar') for (const x of [-1, 1]) M.geometry(bar([x * s * 0.07, s * 0.93, L * 0.68], [x * s * 0.09, s * 1.02, L * 0.74], s * 0.025, s * 0.008, 5), head);
-  }
-  for (const z of [L * 0.26, -L * 0.27]) for (const x of [-s * 0.115, s * 0.115])
-    M.geometry(bar([x, s * 0.62, z], [x, 0.02, z], s * 0.06, s * 0.035, 7), legs);
-  M.geometry(bar([0, s * 0.74, -L * 0.35], [0, shape === 'sheep' || shape === 'fox' ? s * 0.88 : s * 0.28, -L * (shape === 'fox' ? 0.62 : 0.5)], s * 0.04, s * 0.02, 6), tail);
-  const m = M.mesh();
-  const rig = fitQuadruped(m.pos, { forward: '+z', like: RIG_LIKE[shape] ?? 'horse' });
-  const d = centreOnBase(m);
-  const B = rig.bones;
-  const at = (x, y, z) => [+(x + d[0]).toFixed(3), +(y + d[1]).toFixed(3), +(z + d[2]).toFixed(3)];
-  return {
-    mesh: m,
-    rig,
-    pieces: piecesOf(m, [['Body', ['Body'], 'skin', { role: 'body' }], ['Head', ['Head'], 'skin', { role: 'body' }], ['Legs', ['Legs'], 'skin', { role: 'body' }], ['Tail', ['Tail'], 'cotton', { role: 'tail' }]]),
-    hitZones: [
-      { id: 'zone-body', name: 'Body', shape: 'sphere', center: at(B.body[0], B.body[1], B.body[2]), size: [s * bodyW * 1.1, s * bodyH * 1.2, L * 0.78], multiplier: 1.0, hp: Math.max(30, Math.round(S.kg * 0.45)), effect: 'blood', linkedPart: 'Body' },
-      { id: 'zone-head', name: 'Head', shape: 'sphere', center: at(B.head[0], B.head[1], B.head[2]), size: [s * 0.34, s * 0.36, s * 0.5], multiplier: 2.0, hp: Math.max(10, Math.round(S.kg * 0.12)), effect: 'fatal', linkedPart: 'Head' },
-      { id: 'zone-legs', name: 'Legs', shape: 'box', center: at(0, s * 0.28, 0), size: [s * 0.42, s * 0.56, L * 0.64], multiplier: 1.4, hp: Math.max(15, Math.round(S.kg * 0.15)), effect: 'slow', linkedPart: 'Legs' },
-    ],
-    physics: { environment: 'land', gravity: 1, buoyancy: shape === 'holstein' ? 0 : 0, wind: 1 },
-  };
-}
 
 const BIRD = {
   crow: { color: '#141416', beak: '#34322d', length: 0.47, span: 0.95, kg: 0.5 },
@@ -924,11 +861,7 @@ const recipes = [
   { id: 'example-motorboat', name: 'Motor boat', tags: ['boat', 'motorboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 420, notes: 'A motor boat from the same hull with cabin, windscreen and outboard motor on a steering pivot; floats.', build: () => boat('motorboat') },
   { id: 'example-sailing-dinghy', name: 'Sailing dinghy', tags: ['boat', 'sailboat', 'dinghy', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 260, notes: 'A sailing dinghy from the same hull: mast, boom and cloth sail (wind physics), rudder on a pivot; floats.', build: () => boat('dinghy') },
   { id: 'example-canoe', name: 'Canoe', tags: ['boat', 'canoe', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 65, notes: 'A canoe from the same hull: long and narrow, with two paddles on a pivot; floats.', build: () => boat('canoe') },
-  ...['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'elephant'].map((sp) => {
-    const S = SPECIES[sp];
-    const names = { horse: 'Horse', deer: 'Red deer', cattle: 'Cow', sheep: 'Sheep', boar: 'Wild boar', fox: 'Red fox', elephant: 'Elephant' };
-    return { id: `example-${sp}`, name: names[sp], tags: [sp, 'animal', 'creature', 'rigged', sp === 'deer' || sp === 'boar' ? 'ungulate' : ''].filter(Boolean), category: C, kind: 'creature', kg: S.kg, notes: `The ${sp} of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.`, build: () => quadruped(sp) };
-  }),
+  // (the hoofed ones and the fox: their files are the source, FEAT-200: scripts/codeObjects.mjs checks them: objects/fileCheck.js)
   ...Object.keys(BIRD).map((sp) => {
     const P = BIRD[sp];
     const names = { crow: 'Crow', gull: 'Gull', pigeon: 'Pigeon', buzzard: 'Buzzard', eagle: 'Golden eagle' };

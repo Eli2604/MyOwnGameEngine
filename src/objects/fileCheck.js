@@ -9,11 +9,13 @@
  *   - its levels of detail (FEAT-199): each level's file there and a mesh, its thresholds as many as its levels;
  *   - a rig file that names it (rig/rigFiles.js: the kraken's) finds in it what it draws (its parts' regions),
  *     its frame a matrix, its weight the rig file's (body.mass);
+ *   - a creature's figure (figure.glb, objects/figureFile.js) whole;
  *   - it is in the index.
  *
  * checkObjectFiles(read, id, index) → [problems] (none: it is whole). read(id, name) → the file's bytes, or null.
  */
 import { readGlbMesh } from '../render/fileModels.js';
+import { FIGURE_FILE, checkFigure } from './figureFile.js';
 
 export async function checkObjectFiles(read, id, index = null) {
   const bad = [];
@@ -62,6 +64,11 @@ export async function checkObjectFiles(read, id, index = null) {
       if (r.frame && (r.frame.length !== 16 || !r.frame.every(Number.isFinite))) bad.push(`${at}: its frame is not a matrix`);
       if (r.body?.mass != null && r.body.mass !== E.kg) bad.push(`${id}: its weight ${E.kg} kg, ${at}'s ${r.body.mass}`);
     }
+  // (a creature's figure, what the world draws it with: objects/figureFile.js, FEAT-200 GY)
+  if (files.has(FIGURE_FILE)) {
+    const b = await read(id, FIGURE_FILE);
+    if (b) for (const w of checkFigure(b)) bad.push(`${id}/${FIGURE_FILE}: ${w}`);
+  }
   if (index && !index.items?.some((x) => x.id === id)) bad.push(`${id}: not in the index`);
   return bad;
 }
