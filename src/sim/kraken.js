@@ -6,7 +6,8 @@ import { emitSound } from '../ai/perception.js';
 import { snatchMan, releaseMan, stepSnatched } from './bodyRagdoll.js';
 import { cursor } from './events.js';
 import { simRandom } from './rng.js';
-import { rigOf } from '../rig/rigFiles.js';
+import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
+import { compileRigForces, rigTrack, rigContact, sampleRigForces } from './rigForces.js';
 /**
  * What the kraken knows of its prey, a ship (ENG-134: the engine imports no ship): her shape (her
  * half-breadth, rail, stem, stern, keel, decks), what its blows do to her (her hull struck, her rig
@@ -125,19 +126,11 @@ export const KRAKEN = {
   mass: BODY.mass, // kg (its object's weight: its 📦 entry's kg, scripts/codeObjects.mjs checks they agree)
   added: 1.0, // the water moved with it
   reach: 11, // m/s: an arm laid along its path (slower where it has to get round her)
-  Tmax: 2.0e6, // N: an arm's pull
-  Tmast: 0.55e6, // on a mast (it would go at more: the pull at 12 m up that heels her ~30°)
-  k: 6e5, // N/m: the pull against the stretch
   crushTime: 20, // s of squeezing before it drags her down
-  crackEvery: 2.0, // s between her timbers giving way under an arm
-  crushE: 4e5, // J: what each breaks out of her hull (shipDamage.hullStruck)
-  crushHole: 0.5, // m²: a stove-in plank's hole
   reel: 1.4, // m/s: an arm shortening
   dragSpeed: 3, // m/s down
   under: 6, // m: her rail this far under the sea: 'draggedUnder'
   letGo: 45, // m: her rail this far under: let go (sooner when she lies on the bottom: F.wreck)
-  Tdrag: 5e6, // N: an arm's pull dragging her down (its own weight on them as it sinks)
-  lean: 1.2e6, // N: its bulk and its arms bearing down on her near rail while it crushes and drags her (she lies over towards it)
   sight: 1200, // m: a lookout sees it on the surface this far in clear weather (src/ship/battle.js)
   flee: 0.35, // its health under this: it lets go and goes down
   shotE: 6e6, // J of round shot through it that would kill it (a 18-pounder at 400 m/s: 0.65 MJ)
@@ -147,6 +140,50 @@ export const KRAKEN = {
   belly: 0.24, // × size: its belly over the bottom (its body's centre no lower)
   ink: 28, // s an ink cloud lasts
 };
+
+/**
+ * Its grip and pull from its rig file (FEAT-201: public/examples/rigs/kraken.rig.json contacts and forces, compiled
+ * by sim/rigForces.js; the built-in file's when a kept copy has none): an arm's pull (grip round her hull, gripMast
+ * round a mast, drag dragging her down: each a spring on the arm's stretch to its cap), its bulk on her near rail
+ * (crush, dragLean: a push on the bulk contact), a hull arm's squeeze (crush's strike on the squeeze contact: its
+ * energy into her hull, its hole the contact's area, every so often). Not numbers in this file.
+ */
+export const KRAKEN_FORCES = (() => {
+  let r = rigOf('kraken');
+  if (!r.contacts || !r.forces) r = builtinRigFile('kraken').rigs.kraken;
+  return compileRigForces(r);
+})();
+const pullTrack = (clip) => rigTrack(KRAKEN_FORCES, clip, { kind: 'pull' });
+const PULL = { grip: pullTrack('grip'), gripMast: pullTrack('gripMast'), drag: pullTrack('drag') };
+/** An arm's cap (N): the pull of a clip (its track's keyed value; it does not change over the clip). */
+const pullCap = (clip) => PULL[clip].kv[0];
+const SQUEEZE = rigTrack(KRAKEN_FORCES, 'crush', { kind: 'strike' });
+export const krakenPull = (clip) => ({ cap: pullCap(clip), stiffness: PULL[clip].stiffness, damping: PULL[clip].damping });
+/**
+ * Its bulk's push on her rail (N, in the world: its track's way) t s into crushing her (or dragging her under):
+ * the bulk contact's push of the crush (or dragLean) clip, sampled by the engine. out [x, y, z].
+ */
+export function krakenLean(drag, t, out = [0, 0, 0]) {
+  const R = KRAKEN_FORCES;
+  out[0] = out[1] = out[2] = 0;
+  const n = sampleRigForces(R, drag ? 'dragLean' : 'crush', t, t);
+  for (let i = 0; i < n; i++) {
+    const S = R.samples[i];
+    if (S.kind !== 'push') continue;
+    out[0] += S.dir[0] * S.F;
+    out[1] += S.dir[1] * S.F;
+    out[2] += S.dir[2] * S.F;
+  }
+  return out;
+}
+/** A hull arm's squeeze: its strike's energy (J: ½ m v² of what is behind it) and hole (m²: its contact's area). */
+export function krakenSqueeze() {
+  const c = rigContact(KRAKEN_FORCES, SQUEEZE.contact);
+  return { E: 0.5 * c.C.mass * SQUEEZE.kv[0] * SQUEEZE.kv[0], hole: c.C.area };
+}
+/** The time to the next squeeze (s) at a draw r (0..1) of its random: its track's every, give or take its jitter. */
+export const krakenSqueezeEvery = (r) => SQUEEZE.every * (1 - SQUEEZE.jitter + 2 * SQUEEZE.jitter * r);
+
 
 const G = 9.81;
 const UP = [0, 1, 0];
@@ -463,7 +500,7 @@ class Arm {
     this.grips = 0;
     this.want = 0; // the free span's length it pulls to (m)
     this.T = 0; // its pull now (N)
-    this.cap = KRAKEN.Tmax;
+    this.cap = pullCap('grip');
     this.sq = 0; // squeeze 0..1
     this.splashT = 0;
     this.wakeT = simRandom();
@@ -497,7 +534,8 @@ class Arm {
     this.path = path ? centreline(path, (s) => this.radAt(s), 0.25 * this.len) : null;
     this.front = 0;
     this.want = 0;
-    this.cap = path?.kind === 'mast' ? KRAKEN.Tmast : KRAKEN.Tmax;
+    this.cap = pullCap(path?.kind === 'mast' ? 'gripMast' : 'grip');
+    this.clip = path?.kind === 'mast' ? 'gripMast' : 'grip';
   }
 }
 
@@ -769,7 +807,7 @@ export class Kraken {
       // a boat: two arms round it, the rest about it
       belly.forEach((a, k) => (k === 1 || k === 2 ? a.setTask('wrap', hullLoop(T, (T.x0 + T.x1) / 2 + (k === 1 ? -0.2 : 0.2) * L, sg, 14, 0.5)) : a.setTask('loll')));
       back.forEach((a, k) => a.setTask(k % 2 ? 'flail' : 'loll'));
-      for (const a of this.arms) a.cap = Math.min(KRAKEN.Tmax, 4 * T.mass * G);
+      for (const a of this.arms) a.cap = Math.min(pullCap('grip'), 4 * T.mass * G);
     }
   }
 
@@ -981,7 +1019,8 @@ export class Kraken {
         wantA = [-this.toward[0] * c, s, -this.toward[2] * c];
         for (const a of this.arms) {
           if (a.task !== 'wrap' || a.first < 0) continue;
-          a.cap = T.frigate ? KRAKEN.Tdrag : Math.min(KRAKEN.Tmax, 4 * T.mass * G);
+          a.cap = T.frigate ? pullCap('drag') : Math.min(pullCap('grip'), 4 * T.mass * G);
+          if (T.frigate) a.clip = 'drag';
           a.want = Math.max(0.2 * S, a.want - KRAKEN.reel * dt);
           a.sq = Math.min(1, a.sq + dt * 0.1);
         }
@@ -1055,18 +1094,20 @@ export class Kraken {
     // its bulk and the arms over her near side bearing down on her rail: she lies over towards it, and stays
     // over after her masts go (their arms' pull gone), down by that side as it drags her under
     if (T.frigate && T.ref.ship?.impulse) {
-      const k = this.state === 'drag' ? 1.25 : Math.min(1, this.tState / 5);
+      // (the push of its bulk contact: crush's, rising as it settles on her; dragLean's as it drags her under)
+      const L = krakenLean(this.state === 'drag', this.tState, _lean);
       const x = T.ref.ship.toShip(this.p)[0];
       const xr = Math.max(-14, Math.min(14, x));
       const at = T.toWorld([xr, T.rail(xr), this.side * T.half(xr, T.rail(xr) - 0.3)]);
-      T.ref.ship.impulse(at, [0, -KRAKEN.lean * k * dt, 0]);
+      T.ref.ship.impulse(at, [L[0] * dt, L[1] * dt, L[2] * dt]);
     }
     // foundering in its arms: her people leave her (the boats, the swimmers: src/ship/tactics.js)
     if (T.frigate && T.ref.damage?.sunk && T.ref.crew && !T.ref.abandoned && !this.noAbandon) PREY.abandonShip(sim, T.ref);
     // her timbers giving way under the hull arms
     this.crackT -= dt;
     if (this.crackT > 0) return;
-    this.crackT = KRAKEN.crackEvery * (0.7 + 0.6 * this.rand());
+    // (the squeeze's strike: every so often, give or take its jitter)
+    this.crackT = krakenSqueezeEvery(this.rand());
     const hold = this.arms.filter((a) => a.task === 'wrap' && a.path.kind === 'hull' && a.grips >= 4 && a.sq > 0.25);
     if (!hold.length) return;
     const a = hold[Math.floor(this.rand() * hold.length)];
@@ -1078,7 +1119,9 @@ export class Kraken {
       const x = a.path.x + (this.rand() - 0.5) * 3;
       const q = [x, y, sd * T.half(x, y)];
       // (not a ball's hole: planks stove in between her frames; drawn so: render/frigateDamage.js)
-      PREY.hullStruck(sim, F, q, [0, 0, -sd], KRAKEN.crushE, { hole: KRAKEN.crushHole, kind: 'crush' });
+      // (the squeeze contact's strike: ½ m v² of what is behind it into her hull, its hole the contact's area)
+      const Q = krakenSqueeze();
+      PREY.hullStruck(sim, F, q, [0, 0, -sd], Q.E, { hole: Q.hole, kind: 'crush' });
       const p = T.toWorld(q);
       emitSound(w, { pos: p, loudness_dB: 118, kind: 'impact' });
       w.events?.push({ type: 'kraken', kind: 'crack', time: w.time ?? 0, pos: p, name: 'her timbers give way under an arm' });
@@ -1838,8 +1881,10 @@ export class Kraken {
     // (its stretch's rate: the body's and the hold's velocities along it)
     const rate = ((this.v[0] - a.v[i]) * dx + (this.v[1] - a.v[i + 1]) * dy + (this.v[2] - a.v[i + 2]) * dz) / d;
     // (a boat: a pull its little mass can take a step at a time)
-    const k = T.frigate ? KRAKEN.k : Math.min(KRAKEN.k, 6 * T.mass);
-    const Tn = clamp(k * (d - a.want) + 0.25 * k * rate, 0, a.cap);
+    // (its clip's pull track: a spring of its stiffness on the stretch and its damping on the rate, to the arm's cap)
+    const P = PULL[a.clip ?? 'grip'];
+    const k = T.frigate ? P.stiffness : Math.min(P.stiffness, 6 * T.mass);
+    const Tn = clamp(k * (d - a.want) + P.damping * k * rate, 0, a.cap);
     if (!(Tn > 0)) return;
     a.T = Tn;
     const J = [(dx / d) * Tn * dt, (dy / d) * Tn * dt, (dz / d) * Tn * dt];
@@ -1935,6 +1980,7 @@ export class Kraken {
   }
 }
 
+const _lean = [0, 0, 0];
 const _a = [0, 0, 0], _b = [0, 0, 0], _c = [0, 0, 0], _p = [0, 0, 0], _n = [0, 0, 0], _t = [0, 0, 0];
 const _ox = new Float32Array(KRAKEN.nodes * 3);
 

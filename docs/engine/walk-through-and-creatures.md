@@ -1243,7 +1243,7 @@ K.noAbandon = true; // her crew stay aboard as she founders
 The same events go to `world.events` (`type: 'kraken'`, `kind` the event). Placed in the editor
 (the `kraken` model: `size`, `depth`, `roam`, `attack` nearest | always | none, `delay`, `range`,
 `side`, `state` lurk | surfaced) it takes the nearest ship after `delay` s. Its constants:
-`KRAKEN` (crushTime, reach, Tmax, under, …).
+`KRAKEN` (crushTime, reach, under, …); its grip, pull, lean and squeeze are its rig file's contacts and force clips (FEAT-201: `krakenPull`, `krakenLean`, `krakenSqueeze`).
 
 **Drawn** (render/kraken.js) from its file (FEAT-200, PLAN3 GW: no model built in code): its body
 and eyes are its 📦 library object's, example-kraken (object.glb, lod1.glb, lod2.glb), placed by its
