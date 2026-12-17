@@ -1,6 +1,7 @@
 import { VEG_PARAMS } from './vegetation.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
-import { applyLayer } from './terrainLayer.js';
+import { applyLayer, decodeLayer } from './terrainLayer.js';
+import { reefLife } from './reef.js';
 import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
 import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heatBand, cellHash } from './terrainCharacter.js';
 
@@ -67,6 +68,8 @@ export const SURFACES = {
   hotSpring: { label: 'Hot spring (hot water, steaming, a sinter rim)', top: 'sinter', under: 'hillRock', thick: 2, fluid: 'water', temp: 70, heat: 70 },
   glacier: { label: 'Glacier ice (snow on it that never melts)', top: 'glacierIce', under: 'hillRock', thick: 6, snow: true, keep: true },
   hotGround: { label: 'Hot volcanic ground (steaming)', top: 'tephra', under: 'basalt', thick: 2, heat: 160 },
+  // (a reef's flat, PLAN3 HG: coral sand of broken shells and coral; its rubble and shells dressed on it, render/underseaDressing.js)
+  reefSand: { label: 'Reef sand (under water: coral sand, rubble and shells)', top: 'whiteSand', under: 'whiteSand', fluid: 'water' },
 };
 /** The coral's colours (a reef in its living colours, a voxel column each). */
 const CORAL_COLOURS = [[0.86, 0.45, 0.42], [0.92, 0.66, 0.36], [0.62, 0.36, 0.58], [0.88, 0.84, 0.74], [0.45, 0.62, 0.6]];
@@ -245,6 +248,7 @@ export function terrainField(p, h) {
   const keep = new Float32Array(N).fill(S0.keep && !HM ? p.snow ?? 0.3 : 0);
   const painted = new Uint8Array(N);
   const vents = [];
+  const reefs = []; // (the areas' reefs: models/terrainCharacter.js, PLAN3 HG)
   if (HM) applyHeightmap({ nx, nz, hx, hz, h, ground, surf, fluid, spec, depth, ground0 }, HM, { SURFACE_KEYS });
   // the border: a slope down to the world's ground (or a cliff)
   if (p.edge > 0 && !HM)
@@ -297,7 +301,7 @@ export function terrainField(p, h) {
   if (p.layer) applyLayer({ nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow, spec, heat, keep, painted }, p, { SURFACES, SURFACE_KEYS });
   // the areas' characters over it all (models/terrainCharacter.js: volcanic, eternal snow)
   const AR = (p.areas ?? []).filter((a) => a && a.enabled !== false && a.character && a.character !== 'none').map(resolveArea);
-  if (AR.length) applyCharacters({ nx, nz, hx, hz, h, ground, surf, fluid, snow, heat, keep, painted, vents, spec }, p, AR, { SURFACES, SURFACE_KEYS, areaInside, areaWeight, areaRadius });
+  if (AR.length) applyCharacters({ nx, nz, hx, hz, h, ground, surf, fluid, snow, heat, keep, painted, vents, spec, reefs, sea: p.sea ? (p.base ?? 1) + (p.level ?? -0.2) : -Infinity }, p, AR, { SURFACES, SURFACE_KEYS, areaInside, areaWeight, areaRadius });
   for (let c = 0; c < N; c++) if (ground[c] < 0) ground[c] = 0;
   // a pond's bank above its water is the ground it was dug in (the grass, the soil), its mud only at
   // the water and a hand or two over it, where the water wets it (PLAN3 DU: a mud ring in the voxels'
@@ -306,7 +310,7 @@ export function terrainField(p, h) {
     const wetUp = Math.max(0.3, 0.6 * h);
     for (let c = 0; c < N; c++) if (bankOf[c] >= 0 && ground[c] > fluid[c] + wetUp && !painted?.[c]) surf[c] = bankOf[c];
   }
-  return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow, heat, keep, vents, ...(HM ? { spec, depth, ground0, palette: HM.palette } : {}) };
+  return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow, heat, keep, vents, reefs, ...(HM ? { spec, depth, ground0, palette: HM.palette } : {}) };
 }
 
 /** The colour of grass of a moisture (as the grass patch: cured straw to green). */
@@ -431,6 +435,18 @@ export function terrainPrims(p, F) {
   return [...layers.entries()].sort(([a], [b]) => (a.startsWith('fluid|') ? 1 : 0) - (b.startsWith('fluid|') ? 1 : 0)).map(([, L]) => L);
 }
 
+/**
+ * A terrain's reefs (PLAN3 HG): the Reef brush's (kept in its layer, models/terrainLayer.js) and its
+ * areas' with the reef character (in F, its field, found as it was made). → [{ box (its frame:
+ * [x0, z0, x1, z1]), area (m² under water), life, seed, name }].
+ */
+export function terrainReefs(p, F = null) {
+  const out = [];
+  for (const r of decodeLayer(p.layer)?.reefs ?? []) if (r.area > 0) out.push({ box: r.box, area: r.area, life: r.life ?? 1, seed: r.seed ?? 1, name: r.name });
+  for (const r of F?.reefs ?? []) out.push(r);
+  return out;
+}
+
 /** The surface height (m, terrain frame) at a point, as voxelised (on whole voxels), and its surface. */
 export function terrainAt(p, h, x, z, F = terrainField(p, h)) {
   const i = Math.max(0, Math.min(F.nx - 1, Math.round(x / h) + F.hx));
@@ -506,6 +522,8 @@ export default {
     const geothermal = F.heat.some((t) => t >= 30) || F.vents.length ? geothermalSources(F, { SURFACE_KEYS }) : null;
     // the open sea at its base water level (its tide's range and the wind's fetch: sim/seaState.js)
     const sea = p.sea ? { sea: { level: (p.base ?? 1) + (p.level ?? -0.2), box: [0, 0, 0, 0], tideRange: p.tideRange ?? 0, fetch: p.fetch ?? 0 } } : {};
-    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea };
+    // the reefs' life (PLAN3 HG, models/reef.js): the Reef brush's (in its layer) and its areas' (the reef character)
+    const seaLife = terrainReefs(p, F).filter((r) => (r.life ?? 1) > 0).map((r) => reefLife(r));
+    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea, ...(seaLife.length ? { seaLife } : {}) };
   },
 };

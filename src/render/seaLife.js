@@ -330,6 +330,7 @@ export class SeaLifeRenderer {
     parent.add(this.group);
     this.world = null;
     this.version = -1;
+    this.laid = 0; // (the sea life laid out again: sim/seaLife.js spawnNear)
     this.plants = [];
     this.fishMesh = {};
     this.tier = FISH_TIERS.high;
@@ -499,8 +500,10 @@ export class SeaLifeRenderer {
    */
   update(world, time, dt, eye, waves = 0.3) {
     const M = world?.marine;
-    if (world !== this.world || (M && !this.small && M) || (!M && this.small)) {
+    // (built again when the sea life changed: a painted reef's laid out or taken away near the eye, sim/seaLife.js spawnNear)
+    if (world !== this.world || (M && !this.small && M) || (!M && this.small) || (M && (M.laid ?? 0) !== this.laid)) {
       this.world = world;
+      this.laid = M?.laid ?? 0;
       if (M) this.build(M);
       else this.clear();
     }

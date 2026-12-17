@@ -1,4 +1,5 @@
 import { scatter, hasVegetation, VEG_KEYS, VEG_PARAMS } from './vegetation.js';
+import { reefCell, REEF_DEFAULTS, REEF_SURFACES } from './reef.js';
 
 /**
  * The brush layer of a terrain (models/terrain.js): what the Terrain mode's brushes did to it
@@ -20,10 +21,13 @@ import { scatter, hasVegetation, VEG_KEYS, VEG_PARAMS } from './vegetation.js';
  *
  * The strokes (pure: the editor gives them the ground as it is now): raise, lower, smooth,
  * flatten, noise, paint (a surface), vegetation, erase, and roads (a polyline: a strip of a
- * surface, flattened along its smoothed line, its shoulders blending into the ground).
+ * surface, flattened along its smoothed line, its shoulders blending into the ground), and reefs
+ * (PLAN3 HG: only under water, the bed shaped and its zones painted, models/reef.js; each kept in
+ * `reefs`: { id, name, points, radius, depth, crest, level, life, seed, box, area }, its sea life
+ * made from it when the terrain builds).
  */
 
-export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route'];
+export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef'];
 /** A river's limits: width (m), depth of its bed under the painted water (m), flow (m³/s). */
 export const RIVER_LIMITS = { width: [0.5, 60], depth: [0.2, 6], flow: [0.05, 1000] };
 const clamp = (v, [lo, hi], d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
@@ -146,7 +150,7 @@ export function emptyLayer(p, cell = layerCell(p)) {
   const hx = Math.ceil((p.width ?? 30) / 2 / cell);
   const hz = Math.ceil((p.depth ?? 30) / 2 / cell);
   const nx = 2 * hx, nz = 2 * hz, N = nx * nz;
-  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [] };
+  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [] };
 }
 
 let cache = null; // (the last decoded: a terrain is built, then sampled, many times over)
@@ -159,23 +163,23 @@ export function decodeLayer(L) {
   const cm = decodeRle(L.h, N, Int32Array);
   const dh = new Float32Array(N);
   for (let c = 0; c < N; c++) dh[c] = cm[c] / 100;
-  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)) };
+  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef) };
   cache = { L, h: L.h, s: L.s, v: L.v, meta: meta(L), D };
   return D;
 }
-const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}`;
+const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}`;
 
 /** A working layer as it is saved (the terrain's params.layer). */
 export function encodeLayer(D) {
   const N = D.nx * D.nz;
   const cm = new Int32Array(N);
   for (let c = 0; c < N; c++) cm[c] = Math.round(D.dh[c] * 100);
-  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}) };
+  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}) };
 }
 
 /** Nothing on it? */
 export function layerEmpty(D) {
-  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length);
+  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length);
 }
 
 /**
@@ -185,14 +189,14 @@ export function layerEmpty(D) {
 export function layerFor(p) {
   const old = decodeLayer(p.layer);
   if (!old) return emptyLayer(p);
-  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) };
+  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef) };
   const want = emptyLayer(p, D.cell);
   if (want.x0 >= D.x0 && want.z0 >= D.z0 && want.nx <= D.nx && want.nz <= D.nz) return D;
   // (larger: a grid round both, the old cells copied in at their place)
   const x0 = Math.min(want.x0, D.x0), z0 = Math.min(want.z0, D.z0);
   const nx = Math.round((Math.max(want.x0 + want.nx * D.cell, D.x0 + D.nx * D.cell) - x0) / D.cell);
   const nz = Math.round((Math.max(want.z0 + want.nz * D.cell, D.z0 + D.nz * D.cell) - z0) / D.cell);
-  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes };
+  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs };
   const oi = Math.round((D.x0 - x0) / D.cell), ok = Math.round((D.z0 - z0) / D.cell);
   for (let k = 0; k < D.nz; k++)
     for (let i = 0; i < D.nx; i++) {
@@ -252,8 +256,10 @@ export function applyLayer(F, p, S) {
       moist[c] = p.moisture ?? 0.2;
       tall[c] = Sf.grass ? p.tall ?? 0 : 0;
       snow[c] = Sf.snow ? p.snow ?? 0.3 : 0;
-      fluid[c] = Sf.fluid ? base + D.water : -Infinity;
-      if (Sf.fluid) ground[c] = Math.min(ground[c], base + D.water - 0.4);
+      // (a reef's cells: its water's level, the sea's or a lake's, PLAN3 HG; else the painted water's)
+      const lvl = Sf.fluid ? reefLevel(D, x, z) ?? base + D.water : -Infinity;
+      fluid[c] = lvl;
+      if (Sf.fluid) ground[c] = Math.min(ground[c], lvl - 0.4);
       // (PLAN3 CW: a hot ground's or hot spring's heat, a glacier's snow that stays; the areas' characters leave it)
       if (F.heat) F.heat[c] = Sf.heat ?? 0;
       if (F.keep) F.keep[c] = Sf.keep ? p.snow ?? 0.3 : 0;
@@ -374,14 +380,17 @@ const bumps = (x, z, s) => (vnoise(x / 2, z / 2, s) - 0.5) * 1.4 + (vnoise(x / 0
  * A stroke into the working layer. stroke: { tool, points: [[x, z], …] (the terrain's frame),
  * radius, strength (m: raise, lower, noise; smooth, flatten: 1 all the way), falloff, surface
  * (paint), veg (vegetation: its settings), target (flatten: the height to level at; else the
- * ground where it began), seed (noise); a road: width, shoulder, surface }. ground(x, z): the
- * ground as it is now (m, the terrain's frame). → the cells it changed (Map cell → weight).
+ * ground where it began), seed (noise); a road: width, shoulder, surface; a reef: depth, crest,
+ * life }. ground(x, z): the ground as it is now (m, the terrain's frame); water(x, z): the level of
+ * the water over it (m; -Infinity: none; the reef's). → the cells it changed (Map cell → weight; a
+ * reef's: .refused 'land' when none of it was under water, .land the cells on land it left).
  */
-export function applyStroke(D, stroke, ground) {
+export function applyStroke(D, stroke, ground, water = null) {
   const s = stroke;
   if (s.tool === 'road') return applyRoad(D, s, ground);
   if (s.tool === 'river') return applyRiver(D, s, ground);
   if (s.tool === 'route') return applyRoute(D, s, ground);
+  if (s.tool === 'reef') return applyReef(D, s, ground, water);
   const pts = s.points ?? [];
   if (!pts.length) return new Map();
   const cells = strokeCells(D, pts, s.radius ?? 2, s.falloff ?? 0.5);
@@ -440,6 +449,8 @@ export function applyStroke(D, stroke, ground) {
         break;
     }
   }
+  // (a reef erased: its area counted again, gone when none of it is left)
+  if (s.tool === 'erase' && D.reefs?.length) recountReefs(D);
   return cells;
 }
 
@@ -641,4 +652,94 @@ export function applyRoute(D, s, ground) {
   if (at >= 0) D.routes[at] = route;
   else D.routes.push(route);
   return cells;
+}
+
+/* ---------------- reefs (PLAN3 HG) ---------------- */
+const copyReef = (r) => ({ ...r, points: (r.points ?? []).map((P) => P.slice()), box: (r.box ?? [0, 0, 0, 0]).slice() });
+/** The level of the water a reef was painted under at a point (m), or null: none there. */
+function reefLevel(D, x, z) {
+  for (const r of D.reefs ?? []) {
+    const B = r.box;
+    if (B && x >= B[0] && x <= B[2] && z >= B[1] && z <= B[3] && Number.isFinite(r.level)) return r.level;
+  }
+  return null;
+}
+/** Each reef's area again (the cells in its box painted one of a reef's zones); those with none left dropped. */
+export function recountReefs(D) {
+  const ids = new Set(REEF_SURFACES.map((n) => D.surfaces.indexOf(n) + 1).filter((j) => j > 0));
+  D.reefs = (D.reefs ?? []).filter((r) => {
+    const [x0, z0, x1, z1] = r.box;
+    let n = 0;
+    const i0 = Math.max(0, Math.floor((x0 - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 - D.x0) / D.cell));
+    const k0 = Math.max(0, Math.floor((z0 - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 - D.z0) / D.cell));
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (ids.has(D.surf[i + D.nx * k])) n++;
+    r.area = Math.round(n * D.cell * D.cell);
+    return n > 0;
+  });
+}
+
+/**
+ * A reef (the Terrain mode's Reef brush): along the stroke's points, only where there is water over
+ * the ground (water(x, z) over ground(x, z) by REEF_MIN_WATER): its bed shaped and its zones painted
+ * (models/reef.js reefCell: the flat at `depth` under the water, outcrops, a crest along the seaward
+ * edge, the slope back to the deep water; coral, reef sand, sea grass, kelp). Kept in D.reefs (a new
+ * one, or the one it overlaps grown): its sea life when the terrain builds. On land it does nothing:
+ * → cells (empty, .refused = 'land'), else the cells it changed (.land: those it left on land).
+ */
+export function applyReef(D, s, ground, water) {
+  const pts = s.points ?? [];
+  const out = new Map();
+  out.land = 0;
+  if (!pts.length) return out;
+  const radius = s.radius ?? 6;
+  const cells = strokeCells(D, pts, radius, s.falloff ?? 0.6);
+  const depth = Math.max(0.6, Math.min(10, +(s.depth ?? REEF_DEFAULTS.depth) || REEF_DEFAULTS.depth));
+  const crest = Math.max(0, Math.min(4, +(s.crest ?? REEF_DEFAULTS.crest) || 0));
+  const life = Math.max(0, Math.min(3, Number.isFinite(+s.life) ? +s.life : REEF_DEFAULTS.life));
+  const seed = (s.seed ?? 1) | 0 || 1;
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  const levels = [];
+  const plan = [];
+  for (const [c, w] of cells) {
+    const [x, z] = cellCentre(D, c);
+    const g = ground(x, z);
+    const lv = water ? water(x, z) : -Infinity;
+    const r = reefCell({ x, z, g, lv, w, depth, crest, seed });
+    if (!r) {
+      out.land++;
+      continue;
+    }
+    plan.push([c, w, x, z, g, r, lv]);
+    levels.push(lv);
+  }
+  if (!plan.length) {
+    out.refused = 'land';
+    return out;
+  }
+  const zoneIds = new Set(REEF_SURFACES.map((n) => D.surfaces.indexOf(n) + 1).filter((j) => j > 0));
+  for (const [c, w, x, z, g, r, lv] of plan) {
+    // (painted over a reef already: its crest and outcrops kept, not worn down again to the flat)
+    const y = zoneIds.has(D.surf[c]) ? Math.max(r.y, Math.min(g, lv - 0.35)) : r.y;
+    D.dh[c] += y - g;
+    if (r.paint) D.surf[c] = surfaceId(D, r.surface);
+    out.set(c, w);
+    (box[0] = Math.min(box[0], x - D.cell / 2)), (box[1] = Math.min(box[1], z - D.cell / 2)), (box[2] = Math.max(box[2], x + D.cell / 2)), (box[3] = Math.max(box[3], z + D.cell / 2));
+  }
+  levels.sort((a, b) => a - b);
+  const level = r2v(levels[levels.length >> 1]);
+  // (kept: the reef it overlaps grown, or a new one)
+  D.reefs ??= [];
+  const B = box.map(r2v);
+  let R = D.reefs.find((q) => !(q.box[2] < B[0] || q.box[0] > B[2] || q.box[3] < B[1] || q.box[1] > B[3]) && Math.abs((q.level ?? level) - level) < 0.3);
+  if (R) {
+    R.box = [Math.min(R.box[0], B[0]), Math.min(R.box[1], B[1]), Math.max(R.box[2], B[2]), Math.max(R.box[3], B[3])];
+    R.points = [...R.points, ...pts.map((p) => [r2v(p[0]), r2v(p[1])])].slice(-200);
+    Object.assign(R, { depth, crest, life });
+  } else {
+    const n = D.reefs.length + 1;
+    R = { id: String(s.id ?? '').trim() || `reef-${n}`, name: String(s.name ?? `Reef ${n}`).slice(0, 60), points: pts.map((p) => [r2v(p[0]), r2v(p[1])]), radius: r2v(radius), depth, crest, level, life, seed, box: B, area: 0 };
+    D.reefs.push(R);
+  }
+  recountReefs(D);
+  return out;
 }
