@@ -23,6 +23,18 @@
      "type": "model/gltf-binary",
      "size": 15616,
      "url": "library/objects/example-traffic-signal/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 10392,
+     "url": "library/objects/example-traffic-signal/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 4880,
+     "url": "library/objects/example-traffic-signal/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -472,7 +484,8 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "savedAt": "2026-12-17T07:09:53.342Z",
    "kind": "thing",
    "motion": {
     "model": "rigid",
@@ -616,6 +629,40 @@
      "linkedPart": "Pole"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 80,
+      "vertices": 70,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 30,
+      "vertices": 45,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-pole",

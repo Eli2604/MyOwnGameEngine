@@ -1008,15 +1008,6 @@
    "bytes": 16836
   },
   {
-   "id": "traffic-signal",
-   "title": "Traffic signal",
-   "category": "From the code: buildings and props",
-   "thumbnail": "objects/traffic-signal.svg",
-   "file": "objects/traffic-signal.object.json",
-   "summary": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.",
-   "bytes": 12785
-  },
-  {
    "id": "couch",
    "title": "Couch",
    "category": "From the code: buildings and props",
@@ -2635,6 +2626,15 @@
    "file": "objects/traffic-light.object.json",
    "summary": "A traffic light whose three lamps are light pieces: Pole, Housing, Red Light, Amber Light, Green Light. Light clips (rig/pieceLights.js): pulse, redAlert, colourCycle, beacon, switchOn/off, dim;…",
    "bytes": 8880
+  },
+  {
+   "id": "traffic-signal",
+   "title": "Traffic signal",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/traffic-signal.svg",
+   "file": "objects/traffic-signal.object.json",
+   "summary": "The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.",
+   "bytes": 13698
   },
   {
    "id": "humpback-whale",

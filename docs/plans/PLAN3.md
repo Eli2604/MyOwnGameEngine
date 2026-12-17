@@ -9840,6 +9840,21 @@ Branch `filesProps`; FEAT-200 (P0, the files are the source) for this domain, in
   Now 268 objects match their code and 26 are files. Browser (props): armourRange (its stacked crates and drums),
   heliBattle (the tea cup) and windowEntry&mode=objects load with no page or shader errors. Tests: test/fileModels.test.js (the tea cup, the loose things),
   pieceLights, doorsVehicles, rigPickups and worldEditor read the files (scripts/objectFileEdit.mjs readObjectFile).
+- **Lamps, alarms and traffic lights** (after merging plan-humans-world): the flood light's head (render/lamps.js:
+  example-flood-light-pole's Head and Lens, put level in the file at a new head pivot: the code aims it), the siren's
+  Box and Beacon and the bell's Dome, Box and Beacon (example-alarm-siren, example-alarm-bell, regions named, head
+  pivots), the gate camera from example-cctv; their four recipes gone. The city's traffic lights (render/cityLife.js)
+  are example-traffic-signal: pole, back board, housing and visors one instanced draw in the file's colours, each of
+  its three lamps one instanced draw lit or dim by the junction (the old drawing was a pole and one coloured box),
+  facing the cars that come in; its builder in objects/codeObjects.js gone. Now 257 objects match their code and 37
+  are files.
+- **Costs of the small props** (headless Chrome, medium, 1280×720; one session with the five renderers as they were
+  (tea, loose, surveil, lamps, cityLife at their commits' parents), one with the files; the machine shared, its frame
+  times swing ±20 % between sessions): draw calls (max a frame) city 832 → 835 (the signal's three lamps), surveilPost
+  360 → 383, armourRange 559 → 548, heliBattle 1067 → 1067; GPU median ms city 61.9 → 59.7, surveilPost 25.7 → 27.5,
+  armourRange 22.7 → 25.3, heliBattle 35.0 → 33.4; geometries city 538 → 547, surveilPost 763 → 769. Load (wall
+  to ready) varied with the machine (city 86.6 → 57.7 s, armourRange 33.6 → 52.0 s). surveilPost loads with no page
+  errors (its flood light and beam drawn).
 
 **Left** (why each is not a straight swap): the **trees and plants** are the sim's trees (sim segments that burn,
 break and fall, render/trees.js drawing them per segment, batched, swaying, with leaf cards); a file per kind is one
