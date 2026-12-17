@@ -5,6 +5,8 @@ import {
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
+import { libraryEntries, getEntry } from '../models/modelLibrary.js';
+import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
 
 /**
  * The Agent tab's kit section (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -224,7 +226,34 @@ export function mountKitSection(el, o) {
     d = group('head', '⛑ Head and face');
     const headNow = G.head ?? (K.helmet ? 'military' : 'auto');
     d.append(field('Head', sel(Object.entries(HEADGEAR).map(([k, H]) => [k, H.label]), headNow, (v) => (v === 'military' ? setKitField({ helmet: true, gear: normalizeGear({ ...(K.gear ?? {}), head: 'military' }) }) : v === 'auto' ? setGear({ head: undefined }) : (o.setKit({ ...kit(), helmet: false, gear: normalizeGear({ ...(kit().gear ?? {}), head: v }) ?? undefined }), refresh())), 'head')));
-    d.append(field('Face', sel(Object.entries(FACEGEAR).map(([k, F]) => [k, F.label]), G.face ?? 'none', (v) => setGear({ face: v === 'none' ? undefined : v }), 'face')));
+    d.append(field('Face', sel(Object.entries(FACEGEAR).map(([k, F]) => [k, F.label]), G.face ?? 'auto', (v) => setGear({ face: v === 'auto' ? undefined : v }), 'face'), 'Glasses are library objects (Objects: example-glasses, example-sunglasses, example-reading-glasses) worn at his eyes; the soldier wears his sunglasses unless you choose'));
+
+    /* worn objects: any library object at an attach point of the human's rig (FEAT-198) */
+    d = group('worn', '🎒 Worn objects (any object from Objects)');
+    const T = attachPoints();
+    const pts = ATTACH_KEYS.map((k) => [k, pointLabel(T, k)]);
+    const worn = G.worn ?? [];
+    worn.forEach((w, i) => {
+      const r = mk('div', 'agKitRow');
+      r.append(mk('span', 'lab', getEntry(w.object)?.name ?? w.object));
+      r.append(sel(pts, w.at, (v) => setGear({ worn: worn.map((x, j) => (j === i ? { ...x, at: v } : x)) }), `wornAt:${i}`));
+      r.append(button('✕', () => setGear({ worn: worn.filter((_, j) => j !== i) }), 'Take it off', `wornOff:${i}`));
+      d.append(r);
+    });
+    const wornFirst = (e) => (e.tags.some((t) => t.startsWith('worn:')) ? 0 : 1);
+    const objs = libraryEntries().sort((a, b) => wornFirst(a) - wornFirst(b) || a.name.localeCompare(b.name)).map((e) => [e.id, e.name]);
+    if (objs.length && worn.length < 8) {
+      /* the point its tag names (worn:eyes), else the one chosen */
+      const tagAt = (id) => getEntry(id)?.tags.find((t) => t.startsWith('worn:'))?.slice(5);
+      let pick = objs[0][0];
+      let at = null;
+      const r = mk('div', 'agKitRow');
+      r.append(sel(objs, pick, (v) => (pick = v), 'wornPick'));
+      r.append(sel([['auto', 'Its own point'], ...pts], 'auto', (v) => (at = v === 'auto' ? null : v), 'wornPickAt'));
+      r.append(button('Wear', () => setGear({ worn: [...worn, { object: pick, at: at ?? (T[tagAt(pick)] ? tagAt(pick) : 'chest') }] }), 'Put it on him at that point (its weight, its protection from its parts)', 'wornAdd'));
+      d.append(r);
+    }
+    d.append(mk('p', 'hint', 'Or drag an object from the Objects list onto the figure in the Rig. The points are the human rig file’s (Skeleton & IK: Attach points).'));
 
     /* footwear, equipment, wand */
     d = group('feet', '🥾 Footwear');

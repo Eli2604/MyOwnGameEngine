@@ -1989,7 +1989,7 @@ body's impulse, a ship's hull, a soft body's points).
 On it now: **the dragon's walls** (ai/dragonWalls.js reads public/examples/rigs/dragon.rig.json: the `chest`
 contact and the `charge` ram, the `belly` and the `slam`, the tail's six parts swung by the `sweep` motor, the kg
 behind a blow on a man) and **the close combat's strikes and kicks** (sim/closeCombat.js `landClose` lands each
-blow by its limb's contact in fighter.rig.json: fist 3 kg, foot 8 kg, body 5 kg; the file's strike clips carry each
+blow by its limb's contact in human.rig.json (the human figure's file, with his attach points): fist 3 kg, foot 8 kg, body 5 kg; the file's strike clips carry each
 move's moment and speed, checked against ai/martialArts.js). test/fixtures/rigForcesGolden.json holds what the old
 code did in the same scenes (a charge through a garden wall and one stopped by concrete, a sweep with two men, three
 slams, 18 strikes and kicks: what broke, the cracks, the dragon's hurt, the men's injuries with their kN) and the

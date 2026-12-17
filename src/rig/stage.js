@@ -29,7 +29,9 @@
  * The phoenix (rig/phoenix.js): ?phoenix=1 ?pact= ?pzones=1 ?pspan= ?pheat= ?psize= ?pfly= ?phits= ?psteps= ?pspeed= ?pfollow=1 ?pdark=0.
  */
 import { saveFile } from '../ui/saveFile.js';
-import { weaponModel } from '../operator/kitGear.js';
+import { weaponModel, useAttachPoints, kitAttachPoints } from '../operator/kitGear.js';
+import { normalizeGear, MAX_WORN } from '../ai/agentKit.js';
+import { nearestPoint, pointLabel } from './attachPoints.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
 import { registerPane } from '../ui/panes.js';
@@ -541,7 +543,7 @@ export function mountRig(root, opts = {}) {
   let objPropsUI = null;
   if (typeof indexedDB !== 'undefined')
     import('../objects/rigProps.js')
-      .then(({ fillObjectProps }) => fillObjectProps(root.querySelector('[data-id="objPropList"]'), { open: opts.openObject, man: () => selected, onChange: () => agentUI?.touch?.() }))
+      .then(({ fillObjectProps }) => fillObjectProps(root.querySelector('[data-id="objPropList"]'), { open: opts.openObject, man: () => selected, onChange: () => agentUI?.touch?.(), wear: (id) => selected && chooseWornPoint(selected, id, null) }))
       .then((ui) => (objPropsUI = ui))
       .catch(() => {});
   const $$ = (sel) => root.querySelectorAll(sel);
@@ -660,6 +662,8 @@ export function mountRig(root, opts = {}) {
           envState: () => bench?.envState(),
           rigOf: (id) => getEntry(id)?.rig ?? getEntry(`example-${id}`)?.rig ?? null,
           ownPane: (sec) => ownPaneFor(sec),
+          // (an attach point moved in Skeleton & IK: what the figures wear there moves with it, FEAT-198)
+          onAttach: (T) => useAttachPoints(T),
           // (an act of the item's rig file played on the stage: the dragon's, the phoenix's, the helicopter's)
           onAct: (id) => {
             const R = [dragonRig, phoenixRig, heliRig].find((r) => r?.active);
@@ -3611,6 +3615,71 @@ export function mountRig(root, opts = {}) {
       toast(`${zone.label} · ${Math.round(dmg)} dmg`);
     }
   });
+
+  /* ================= wearing a library object (FEAT-198): dragged from the Objects list onto a man, at a point ================= */
+  /** It worn by him at that point: in his kit's gear (saved with his agent), drawn at once. */
+  function wearObjectOn(e, id, at) {
+    const k = currentKit(e);
+    const worn = [...(k.gear?.worn ?? []), { object: id, at }];
+    if (worn.length > MAX_WORN) return toast(`He wears ${MAX_WORN} objects already`);
+    wearKit(e, { ...k, gear: normalizeGear({ ...(k.gear ?? {}), worn }) });
+    onChange();
+    agentUI?.touch?.();
+    objPropsUI?.draw?.();
+    toast(`Worn at the ${pointLabel(kitAttachPoints(), at).toLowerCase()}`);
+  }
+  /** Each of his bones (and his head's frame) as { o, x, y, z } in the world: where his points are now. */
+  const boneFrames = (fig) => (bone) => {
+    const b = bone === 'headFrame' ? fig.headFrame : fig.bones?.[bone];
+    if (!b) return null;
+    b.updateWorldMatrix(true, false);
+    const m = b.matrixWorld.elements;
+    return { o: [m[12], m[13], m[14]], x: [m[0], m[1], m[2]], y: [m[4], m[5], m[6]], z: [m[8], m[9], m[10]] };
+  };
+  /** A small chooser where it was dropped: the point (the nearest to the drop, else its tag's), Wear or not. */
+  function chooseWornPoint(e, id, near, xy = null) {
+    root.querySelector('[data-id="wornChooser"]')?.remove();
+    const T = kitAttachPoints();
+    const tag = getEntry(id)?.tags?.find((t) => t.startsWith('worn:'))?.slice(5);
+    const box = document.createElement('div');
+    box.dataset.id = 'wornChooser';
+    box.className = 'wornChooser';
+    box.style.cssText = `position:absolute;z-index:30;left:${xy?.[0] ?? 40}px;top:${xy?.[1] ?? 40}px;background:#1d232b;border:1px solid #556;padding:6px;border-radius:6px;display:flex;gap:6px;align-items:center`;
+    const s = document.createElement('select');
+    s.dataset.id = 'wornPoint';
+    for (const k of Object.keys(T)) s.add(new Option(pointLabel(T, k), k));
+    s.value = near ?? (T[tag] ? tag : 'chest');
+    const ok = document.createElement('button');
+    ok.textContent = '🧥 Wear';
+    ok.dataset.id = 'wornOk';
+    ok.onclick = () => (box.remove(), wearObjectOn(e, id, s.value));
+    const no = document.createElement('button');
+    no.textContent = '✕';
+    no.onclick = () => box.remove();
+    box.append(document.createTextNode(`${getEntry(id)?.name ?? id} at`), s, ok, no);
+    root.append(box);
+    return box;
+  }
+  const OBJ_MIME = 'application/x-fire-object';
+  renderer.domElement.addEventListener('dragover', (ev) => {
+    if (people() && ev.dataTransfer?.types?.includes(OBJ_MIME)) ev.preventDefault();
+  });
+  renderer.domElement.addEventListener('drop', (ev) => {
+    const id = ev.dataTransfer?.getData(OBJ_MIME);
+    if (!id || !people()) return;
+    ev.preventDefault();
+    const r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    const hit = ray.intersectObjects(soldiers.filter((e) => !e.d.dead).flatMap((e) => e.fig.zones), false)[0];
+    const e = hit?.object.userData.enemy ?? selected;
+    if (!e) return toast('Drop it on a man');
+    if (e !== selected) select(e);
+    const near = hit ? nearestPoint(kitAttachPoints(), hit.point.toArray(), boneFrames(e.fig)) : null;
+    const rr = root.getBoundingClientRect();
+    chooseWornPoint(e, id, near, [ev.clientX - rr.left, ev.clientY - rr.top]);
+  });
+  globalThis.__rigWear = { chooseWornPoint: (id, near = null) => selected && chooseWornPoint(selected, id, near), wearObjectOn: (id, at) => selected && wearObjectOn(selected, id, at), nearest: (pos) => selected && nearestPoint(kitAttachPoints(), pos, boneFrames(selected.fig)) };
 
   /* ================= the dragon (rig/dragon.js, built the first time it is picked) and the vehicles ================= */
   let dragonRig = null;

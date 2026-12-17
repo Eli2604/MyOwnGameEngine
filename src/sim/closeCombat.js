@@ -18,7 +18,7 @@ import { bladeStroke } from './clothCut.js';
  *  - landClose(sim, att, def, res): the result on the two men (ai/closeCombat.js applyClose), and
  *    the world's part: the harm through the guard AI (sim.ai.damage), the blow on the part it lands
  *    on through the anatomy (sim/flung.js flungHit: a stamp on the chest, a boot on the forearm) by the
- *    contact it lands with (his fist, his foot, his body: the fighter's rig file, FEAT-201, its mass behind
+ *    contact it lands with (his fist, his foot, his body: the human's rig file, FEAT-201, its mass behind
  *    the blow: sim/rigForceSinks.js rigBlow), the
  *    man taken down flung as a body with the drive of it (sim/flung.js fling: through the air, onto
  *    the ground, into a wall, a ragdoll near the camera), the weapon struck or kicked out falling or
@@ -145,10 +145,10 @@ export function stepLoose(w, dt) {
 }
 
 /* ---------------- a move landing ---------------- */
-/** A man's contacts and his strikes' and kicks' force clips: the fighter's rig file (FEAT-201, public/examples/rigs/fighter.rig.json). */
+/** A man's contacts and his strikes' and kicks' force clips: the human's rig file (FEAT-201, public/examples/rigs/human.rig.json). */
 export const FIGHTER_FORCES = (() => {
-  const r = rigOf('fighter');
-  return compileRigForces(r.contacts?.body ? r : builtinRigFile('fighter').rigs.fighter);
+  const r = rigOf('human');
+  return compileRigForces(r.contacts?.body ? r : builtinRigFile('human').rigs.human);
 })();
 /** The contact a limb lands with: his fist ('hand'), his foot ('foot'), else his body. */
 export function limbContact(limb) {

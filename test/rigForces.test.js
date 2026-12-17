@@ -55,7 +55,7 @@ test('the format: contacts with a shape and an area, force tracks keyed over tim
 });
 
 test('the rig files carry them: the dragon (its chest, its belly, its tail; the charge, the slam, the sweep) and the fighter (fist, foot, body; his strikes and kicks)', () => {
-  for (const name of ['dragon', 'fighter']) {
+  for (const name of ['dragon', 'human']) {
     const f = readRigFile(BUILTIN_RIG_FILES[name]);
     assert.deepEqual(readRigFile(rigFileText(f)), f);
     const r = Object.values(f.rigs)[0];
@@ -65,7 +65,7 @@ test('the rig files carry them: the dragon (its chest, its belly, its tail; the 
   const D = compileRigForces(rigOf('dragon'));
   assert.equal(rigTrack(D, 'charge', { kind: 'ram' }).share, 0.55);
   assert.equal(D.clips.sweep.tracks.filter((t) => t.by === 'tail').length, 6, 'six parts of the tail swung by its motor');
-  const F = compileRigForces(rigOf('fighter'));
+  const F = compileRigForces(rigOf('human'));
   assert.equal(rigContact(F, 'foot').mass, 8);
   assert.equal(rigContact(F, 'fist').mass, 3);
   // the strikes' clips say when each lands and how fast: the martial arts' own tables
@@ -217,12 +217,12 @@ test('the files are the source: a contact changed in the file changes what the p
   assert.ok(FIGHTER_FORCES.contacts.length >= 3);
 });
 
-test('the Rig: the human’s rig file is the fighter’s; its contacts and forces saved with the editor’s changes', () => {
+test('the Rig: the human’s rig file (his attach points, his contacts and forces); its contacts and forces saved with the editor’s changes', () => {
   const F = rigFileOfItem('human');
-  assert.equal(F?.file, 'fighter');
-  const file = withRigEdits(rigFile('fighter'), { fighter: { contacts: { ...F.rig.contacts, knee: { bone: 'kneeR', shape: 'sphere', size: [0.06], mass: 6 } }, forces: { ...F.rig.forces, kneeStrike: { length: 0.6, tracks: [{ contact: 'knee', kind: 'strike', keys: [[0.3, 5]] }] } } } });
-  assert.ok(file.rigs.fighter.contacts.knee && file.rigs.fighter.forces.kneeStrike);
-  const R = compileRigForces(file.rigs.fighter);
+  assert.equal(F?.file, 'human');
+  const file = withRigEdits(rigFile('human'), { human: { contacts: { ...F.rig.contacts, knee: { bone: 'kneeR', shape: 'sphere', size: [0.06], mass: 6 } }, forces: { ...F.rig.forces, kneeStrike: { length: 0.6, tracks: [{ contact: 'knee', kind: 'strike', keys: [[0.3, 5]] }] } } } });
+  assert.ok(file.rigs.human.contacts.knee && file.rigs.human.forces.kneeStrike && file.rigs.human.attach);
+  const R = compileRigForces(file.rigs.human);
   sampleRigForces(R, 'kneeStrike', 0.2, 0.4);
   assert.equal(R.samples[0].J, 30);
 });
@@ -230,7 +230,7 @@ test('the Rig: the human’s rig file is the fighter’s; its contacts and force
 test('the Rig’s force test: a clip played against a test object (held, slid; holds or breaks in; a motor stalled by a heavy load), its contacts and tracks edited', async () => {
   const { FORCE_TESTS, startForcePreview, stepForcePreview, parseKeys, keysText, addContact, updateContact, removeContact, addForceClip, addForceTrack, updateForceTrack, removeForceTrack } = await import('../src/rig/rigForcesBench.js');
   assert.ok(FORCE_TESTS.crate && FORCE_TESTS.container && FORCE_TESTS.brickWall);
-  const fighter = rigOf('fighter');
+  const fighter = rigOf('human');
   // the shove: 600 N on a 50 kg crate (μ 0.5: 245 N) slides it; on a 24 t container it is held
   let P = startForcePreview(fighter, 'shove', 'crate');
   let f;
@@ -296,14 +296,14 @@ test('the workbench panel: Hit it › Forces plays a clip against an object, the
   assert.match(forceReadout(f), /peak 0\.60 kN/);
   P.stopForces();
   assert.equal(frames.at(-1), null, 'the arrows off');
-  // edited: a knee and its strike, saved into the fighter's file
+  // edited: a knee and its strike, saved into the human's file
   P.addContact({ id: 'knee', bone: 'kneeR', shape: 'sphere', size: [0.06], mass: 6 });
   P.addForceClip('kneeStrike', { length: 0.6 });
   P.addForceTrack('kneeStrike', { contact: 'knee', kind: 'strike', keys: [[0.3, 5]] });
   assert.equal(P.forceClip, 'kneeStrike');
   const file = await P.saveToFile({ download: false });
-  assert.ok(file.rigs.fighter.contacts.knee && file.rigs.fighter.forces.kneeStrike.tracks.length === 1, 'in the file');
-  assert.ok(file.rigs.fighter.forces.sideKick, 'with the rest of it');
+  assert.ok(file.rigs.human.contacts.knee && file.rigs.human.forces.kneeStrike.tracks.length === 1, 'in the file');
+  assert.ok(file.rigs.human.forces.sideKick, 'with the rest of it');
   P.updateForceTrack('kneeStrike', 0, { contact: 'nope' });
   assert.match(P.status, /No contact “nope”/);
 });

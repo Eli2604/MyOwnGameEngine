@@ -1557,7 +1557,7 @@ through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the p
 | cranes | the ship-to-shore crane, the straddle carrier | harbour/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js |
-| fighter | a man's contacts (fist, foot, body) and the force clips of his strikes and kicks (FEAT-201); the Rig's human | sim/closeCombat.js |
+| human | the human figure: his attach points (`attach`: bone, at, rot), where worn objects hang (FEAT-198, operator/kitGear.js); his contacts (fist, foot, body) and the force clips of his strikes, kicks and shove (FEAT-201, sim/closeCombat.js); the Rig's human | operator/kitGear.js, sim/closeCombat.js |
 
 **Opening and saving them.** The 🎬 **Rig events** pane: **Rig file** — 📂 Open (each of its rigs an item to edit),
 💾 Save (the items laid over the file, `withRigEdits`: kept in this browser, fireSim.rigFiles, and downloaded as
@@ -1566,7 +1566,11 @@ the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts 
 an animation (▶, ■, scrub, ×speed, loop: FEAT-171). Its **Skeleton & IK** edits the bones (name, parent, hinge or
 slide, axis, pivot, limits) and IK chains (rig/rigSkeleton.js: `addBone`, `updateBone`, `removeBone`, `setIK`),
 seeded from the file's joints or the entry's pivots; saved as the rig's `skeleton` and, in the file, its `joints`
-(FEAT-175). A file kept in the browser is played from the next load (the drivers read their tables when loaded);
+(FEAT-175). For the **human** (public/examples/rigs/human.rig.json, the bench item `human`) it also lists his
+**attach points** (FEAT-198, PLAN3 GU): head, eyes, face, ears, neck, chest, back, belt, hips, each wrist, hand and
+finger, thighs, feet, each a bone (or his head's frame), an offset (m) and a turn (°). An edit moves what every
+figure wears there at once (`onAttach` → operator/kitGear.js `useAttachPoints`) and is saved into the file's
+`attach` with 💾 Save the rig file (rig/attachPoints.js: `attachPoints`, `setAttachPoint`, `nearestPoint`). A file kept in the browser is played from the next load (the drivers read their tables when loaded);
 put it in public/examples/rigs/ to make it the project's.
 
 **Forces** (FEAT-201, PLAN3 GV). A rig's `contacts` (on a bone, a shape, an area, the mass behind it) and `forces`
@@ -2581,6 +2585,13 @@ regions, welded; `centreOnBase`). Tests: test/riggedObjects.test.js.
   went through it.
   Saved with the agent (ai/agents.js `props`, a human's), handed to his man in a squad (models/squad.js,
   the scene's man `props`) and carried in the world by his full figure (render/enemies.js).
+  **Worn, not carried** (FEAT-198, PLAN3 GU): drag an object from this list onto a man on the stage (or **🧥 Wear**):
+  a small chooser asks at which **attach point** (the one nearest where it was dropped, else the point its
+  `worn:<point>` tag names: example-glasses `worn:eyes`, example-watch `worn:wristL`), **🧥 Wear** puts it in his
+  kit's worn objects (`kit.gear.worn`: object, point, offset, turn, size; up to 8), on him at once and saved with
+  the agent. The Agent tab's Kit › **Worn objects** lists them (the point changed, ✕ off) and adds any library object
+  at a point; its Head and face › **Face** has *Auto* (his own: the soldier's sunglasses), *None (bare-faced)*,
+  clear, sun and reading glasses.
 - **The Story**: a choice's condition **An object (📦 Objects) or an item**: `{ object: 'Strongbox',
   state: 'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }` (story/story.js `objectState`,
   fed by story/runner.js: the placed objects of that name, their voxels, those alight, destroyed when
