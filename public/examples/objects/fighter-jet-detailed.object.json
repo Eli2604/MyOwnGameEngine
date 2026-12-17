@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Fighter jet (detailed)",
- "description": "The fighter jet the world flies (render/jetMesh.js buildJetMesh) baked as an object: fuselage, canopy, wings, tail, fins, engine, gear and its rockets as pieces.",
+ "description": "The fighter jet the world flies, its file its source (FEAT-200): drawn by render/jetMesh.js and moved by its rig file (public/examples/rigs/jet.rig.json). Fuselage, canopy on its hinge, wings with their flaps on theirs, tail, fins, engine, gear and eight rockets on their rails as pieces; its levels of detail.",
  "objects": [
   {
    "id": "example-jet-detailed",
@@ -19,8 +19,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 140140,
+     "size": 156860,
      "url": "library/objects/example-jet-detailed/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 93988,
+     "url": "library/objects/example-jet-detailed/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 24888,
+     "url": "library/objects/example-jet-detailed/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -47,6 +59,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#7a8590",
+      "draw": {
+       "color": "#7a8590",
+       "rough": 0.6,
+       "dirt": 0.15,
+       "wear": 0.1
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -65,6 +88,15 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#606972",
+      "draw": {
+       "color": "#606972",
+       "rough": 0.6
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -83,6 +115,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "steel",
+      "kind": "steel",
+      "color": "#8a8d90",
+      "draw": {
+       "color": "#8a8d90",
+       "rough": 0.35,
+       "maps": false
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -101,6 +143,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "glass",
+      "kind": "glass",
+      "color": "#1b2a33",
+      "draw": {
+       "color": "#1b2a33",
+       "rough": 0.06,
+       "opacity": 0.78
+      }
+     },
      "phys": {
       "role": "glass",
       "body": "glass",
@@ -120,6 +172,15 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "gunmetal",
+      "kind": "gunmetal",
+      "color": "#2b2c2e",
+      "draw": {
+       "color": "#2b2c2e",
+       "rough": 0.45
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -138,6 +199,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -156,6 +227,15 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "rubber",
+      "kind": "rubber",
+      "color": "#0b0b0c",
+      "draw": {
+       "color": "#0b0b0c",
+       "rough": 0.9
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -174,6 +254,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -192,6 +282,15 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "soot",
+      "kind": "soot",
+      "color": "#1a0d06",
+      "draw": {
+       "color": "#1a0d06",
+       "emissive": "#3a1004"
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -210,6 +309,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#7a8590",
+      "draw": {
+       "color": "#7a8590",
+       "rough": 0.6,
+       "dirt": 0.15,
+       "wear": 0.1
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -228,6 +338,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#7a8590",
+      "draw": {
+       "color": "#7a8590",
+       "rough": 0.6,
+       "dirt": 0.15,
+       "wear": 0.1
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -246,6 +367,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#7a8590",
+      "draw": {
+       "color": "#7a8590",
+       "rough": 0.6,
+       "dirt": 0.15,
+       "wear": 0.1
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -264,6 +396,17 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#7a8590",
+      "draw": {
+       "color": "#7a8590",
+       "rough": 0.6,
+       "dirt": 0.15,
+       "wear": 0.1
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -282,6 +425,15 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "rubber",
+      "kind": "rubber",
+      "color": "#0b0b0c",
+      "draw": {
+       "color": "#0b0b0c",
+       "rough": 0.9
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -300,6 +452,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "steel",
+      "kind": "steel",
+      "color": "#8a8d90",
+      "draw": {
+       "color": "#8a8d90",
+       "rough": 0.35,
+       "maps": false
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -318,6 +480,16 @@
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -330,12 +502,21 @@
      }
     },
     {
-     "name": "object / Rockets",
+     "name": "object / Rocket 1",
      "color": "#d8d8d0",
      "material": "steel",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#d8d8d0",
+      "draw": {
+       "color": "#d8d8d0",
+       "rough": 0.5
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -348,12 +529,21 @@
      }
     },
     {
-     "name": "object / Rockets 2",
+     "name": "object / Rocket 1 2",
      "color": "#9a9a92",
      "material": "steel",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#9a9a92",
+      "draw": {
+       "color": "#9a9a92",
+       "rough": 0.5
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -366,12 +556,654 @@
      }
     },
     {
-     "name": "object / Rockets 3",
+     "name": "object / Rocket 1 3",
      "color": "#abb2b8",
      "material": "steel",
      "tags": [
       "physics:rigid"
      ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 2",
+     "color": "#d8d8d0",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#d8d8d0",
+      "draw": {
+       "color": "#d8d8d0",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 2 2",
+     "color": "#9a9a92",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#9a9a92",
+      "draw": {
+       "color": "#9a9a92",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 2 3",
+     "color": "#abb2b8",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 3",
+     "color": "#d8d8d0",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#d8d8d0",
+      "draw": {
+       "color": "#d8d8d0",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 3 2",
+     "color": "#9a9a92",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#9a9a92",
+      "draw": {
+       "color": "#9a9a92",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 3 3",
+     "color": "#abb2b8",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 4",
+     "color": "#d8d8d0",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#d8d8d0",
+      "draw": {
+       "color": "#d8d8d0",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 4 2",
+     "color": "#9a9a92",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#9a9a92",
+      "draw": {
+       "color": "#9a9a92",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 4 3",
+     "color": "#abb2b8",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 5",
+     "color": "#d8d8d0",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#d8d8d0",
+      "draw": {
+       "color": "#d8d8d0",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 5 2",
+     "color": "#9a9a92",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#9a9a92",
+      "draw": {
+       "color": "#9a9a92",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 5 3",
+     "color": "#abb2b8",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 6",
+     "color": "#d8d8d0",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#d8d8d0",
+      "draw": {
+       "color": "#d8d8d0",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 6 2",
+     "color": "#9a9a92",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#9a9a92",
+      "draw": {
+       "color": "#9a9a92",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 6 3",
+     "color": "#abb2b8",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 7",
+     "color": "#d8d8d0",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#d8d8d0",
+      "draw": {
+       "color": "#d8d8d0",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 7 2",
+     "color": "#9a9a92",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#9a9a92",
+      "draw": {
+       "color": "#9a9a92",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 7 3",
+     "color": "#abb2b8",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 8",
+     "color": "#d8d8d0",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#d8d8d0",
+      "draw": {
+       "color": "#d8d8d0",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 8 2",
+     "color": "#9a9a92",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#9a9a92",
+      "draw": {
+       "color": "#9a9a92",
+       "rough": 0.5
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Rocket 8 3",
+     "color": "#abb2b8",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#abb2b8",
+      "draw": {
+       "color": "#abb2b8",
+       "rough": 0.6,
+       "dirt": 0.2
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Flap L",
+     "color": "#7a8590",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#7a8590",
+      "draw": {
+       "color": "#7a8590",
+       "rough": 0.6,
+       "dirt": 0.15,
+       "wear": 0.1
+      }
+     },
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Flap R",
+     "color": "#7a8590",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "look": {
+      "name": "paint",
+      "kind": "paint",
+      "color": "#7a8590",
+      "draw": {
+       "color": "#7a8590",
+       "rough": 0.6,
+       "dirt": 0.15,
+       "wear": 0.1
+      }
+     },
      "phys": {
       "role": "metal part",
       "body": "rigid",
@@ -412,8 +1244,8 @@
      18,
      44
     ],
-    "cells": "zQIABQo7AAUKuwgABQo7AAYKuggABgo6AAYKuggABwo5AAcKuQgACAoDEQESNAAICgETtwgACQo3AAkKtwgACQo3AAkKqwgAAwwJAAoKARECEicABAwIAAoKqggABAwIAAsKKQAEDAgACwqpCAAFDAcADAooAAUMBwAMCqgIAAUMBwAMCgESJwAGDAYADQqnCAAGDAYADQonAAYMBgANCqcIAAcMBQAOCiYABwwFAA4KpggABwwGAA0KJgAHDAUADwqmCAAHDAUADgolAAgMBAAPCvkFAAQOPAAEDjwABA4BEDsAARACDgIQOwAFECgACAwEAA8KJAAJDAMAEAr4BQAEDjwABA48AAQOPQACDjAAGwYdAAMFDwYFAQ0GHAADBQ0GCwEBBgkBHAACBQ8GBgHrAgAHDTkABg06AAUNOwAFDTsABA25AgADBSEGHAADBQUGAwAVAQIAAgYcAAEFAQABBgcACQEEABEBGAADBQcGFwEhAA0NMwAMDTQACw01AAoNNgAJDTgABw05AAYNOgAGDToABQ07AAQNlgIABQYeAAMFIQYcAAEFAQABBgUAHAEeAAEGBAAEAREAEAEUAAMFBAYeAR0ADQ0MAAoBHQAMDbMGAAIFGwYGARwAAwUCBikBEgADBQIGBAEFABQGDgEQAAMFAgYXAQgGDAEjABwBNAAIAaQGAAwGFAEVABoBAwYWAQwAAwEbBhcBCwA1ARkAFgEEBAsBLAAOATgABgSBBAADDj0AAw49AAMOPgABDyQAHQERADYBCgA5AQICAgMDACYBBAQPAQICEgAXAQkECAEqAA8BNgACBAIBBASABAADDj0AAw49AAMOPgABDyQAHAESADYBCgA5AQMCAQMDACYBBAQPAQICEgAXAQkECAEqAA8BNgACBAIBBAQ6AAEFpQUADAYUARUAGwECBhYBDAADARsGFwELADUBGQAWAQQECwEsAA4BOAAGBNMFAAIFHgYBAQIGHAADBQIGKQESAAMFAgYDAQYAFAYOARAAAwUCBhcBCAYMASMAHQEzAAgB8gUABQYeAAMFIQYcAAEFAQABBgUAHAEeAAEGBAAEAREAEAEUAAMFBAYeAR0ADQ0MAAoBHQAMDbIGAAMFIQYcAAMFBQYDABUBAgACBhwAAgUBBgcACQEEABEBGAADBQcGFwEhAA0NMwAMDTQACw01AAoNNgAJDTgABw05AAYNOgAGDToABQ07AAQNTgAEDjwABA48AAQOPQACDjAAGwYdAAMFDwYFAQ0GHAADBQ0GCwEBBgkBHAACBQ8GBgHrAgAHDTkABg06AAUNOwAFDTsABA1OAAQOPAAEDjwABA4BEDsAARACDgIQOwAFECgACAwEAA8LJAAJDAMAEAulCAAHDAUADgslAAgMBAAPC6UIAAcMBgAOCyUABwwFAA8LpQgABwwFAA4LJgAHDAUADgumCAAGDAYADQsnAAYMBgANC6cIAAUMBwAMCwESJwAGDAYADQunCAAFDAcADAsoAAUMBwAMC6gIAAQMCAALCykABAwIAAsLqQgAAwwJAAoLARECEicABAwIAAoLtggACQs3AAkLtwgACAs4AAkLtwgACAsDEQESNAAICwETtwgABws5AAcLuQgABgs6AAYLuggABgs6AAYLuggABQs7AAUL7gUA",
-    "count": 3484,
+    "cells": "zQIABQo7AAUKuwgABQo7AAYKuggABgo6AAYKuggABwo5AAcKuQgACAoDIwEkNAAICgEltwgACQo3AAkKtwgACQo3AAkKqwgAAwwJAAoKAR0CHicABAwIAAoKqggABAwIAAsKKQAEDAgACwqpCAAFDAcADAooAAUMBwAMCqgIAAUMBwAMCgEYJwAGDAYADQqnCAAGDAYADQonAAYMBgANCqcIAAcMBQAOCiYABwwFAA4KpggABwwFAAEpDQomAAcMBQAPCqYIAAcMBAABKQ4KJQAIDAQADwr5BQAEDjwABA48AAQOARA7AAEQAg4CEDsABRAoAAgMAwABKQ8KJAAJDAMAEAr4BQAEDjwABA48AAQOPQACDjAAGwYdAAMFDwYFAQ0GHAADBQ0GCwEBBgkBHAACBQ8GBgHrAgAHDTkABg06AAUNOwAFDTsABA25AgADBSEGHAADBQUGAwAVAQIAAgYcAAEFAQABBgcACQEEABEBGAADBQcGFwEhAA0NMwAMDTQACw01AAoNNgAJDTgABw05AAYNOgAGDToABQ07AAQNlgIABQYeAAMFIQYcAAEFAQABBgUAHAEeAAEGBAAEAREAEAEUAAMFBAYeAR0ADQ0MAAoBHQAMDbMGAAIFGwYGARwAAwUCBikBEgADBQIGBAEFABQGDgEQAAMFAgYXAQgGDAEjABwBNAAIAaQGAAwGFAEVABoBAwYWAQwAAwEbBhcBCwA1ARkAFgEEBAsBLAAOATgABgSBBAADDj0AAw49AAMOPgABDyQAHQERADYBCgA5AQICAgMDACYBBAQPAQICEgAXAQkECAEqAA8BNgACBAIBBASABAADDj0AAw49AAMOPgABDyQAHAESADYBCgA5AQMCAQMDACYBBAQPAQICEgAXAQkECAEqAA8BNgACBAIBBAQ6AAEFpQUADAYUARUAGwECBhYBDAADARsGFwELADUBGQAWAQQECwEsAA4BOAAGBNMFAAIFHgYBAQIGHAADBQIGKQESAAMFAgYDAQYAFAYOARAAAwUCBhcBCAYMASMAHQEzAAgB8gUABQYeAAMFIQYcAAEFAQABBgUAHAEeAAEGBAAEAREAEAEUAAMFBAYeAR0ADQ0MAAoBHQAMDbIGAAMFIQYcAAMFBQYDABUBAgACBhwAAgUBBgcACQEEABEBGAADBQcGFwEhAA0NMwAMDTQACw01AAoNNgAJDTgABw05AAYNOgAGDToABQ07AAQNTgAEDjwABA48AAQOPQACDjAAGwYdAAMFDwYFAQ0GHAADBQ0GCwEBBgkBHAACBQ8GBgHrAgAHDTkABg06AAUNOwAFDTsABA1OAAQOPAAEDjwABA4BEDsAARACDgIQOwAFECgACAwDAAEqDwskAAkMAwAQC6UIAAcMBAABKg4LJQAIDAQADwulCAAHDAUAASoOCyUABwwFAA8LpQgABwwFAA4LJgAHDAUADgumCAAGDAYADQsnAAYMBgANC6cIAAUMBwAMCwEbJwAGDAYADQunCAAFDAcADAsoAAUMBwAMC6gIAAQMCAALCykABAwIAAsLqQgAAwwJAAoLASACIScABAwIAAoLtggACQs3AAkLtwgACAs4AAkLtwgACAsDJgEnNAAICwEotwgABws5AAcLuQgABgs6AAYLuggABgs6AAYLuggABQs7AAUL7gUA",
+    "count": 3490,
     "hull": [
      [
       -0.94657,
@@ -491,7 +1323,7 @@
       0.38337,
       -0.92359,
       0,
-      1.66358
+      1.66359
      ],
      [
       -0.52647,
@@ -524,10 +1356,10 @@
       5.37461
      ],
      [
-      -0.40112,
-      -0.64543,
+      -0.40113,
+      -0.64542,
       0.65002,
-      4.6872
+      4.68724
      ],
      [
       -0.15394,
@@ -566,10 +1398,10 @@
       6.87285
      ],
      [
-      -0.78323,
-      -0.60147,
+      -0.78324,
+      -0.60146,
       0.15741,
-      5.96919
+      5.96927
      ],
      [
       -0.95148,
@@ -748,14 +1580,14 @@
      [
       -0.99122,
       0,
-      0.1322,
+      0.13221,
       8.4375
      ],
      [
       -0.62347,
       -0.76682,
       0.15253,
-      4.43057
+      4.43056
      ],
      [
       -0.95235,
@@ -815,7 +1647,7 @@
       -0.98684,
       0.08984,
       -0.13445,
-      8.55184
+      8.55185
      ],
      [
       -0.99091,
@@ -826,7 +1658,7 @@
      [
       -0.99122,
       0,
-      -0.1322,
+      -0.13221,
       8.4375
      ],
      [
@@ -938,22 +1770,22 @@
       7.96684
      ],
      [
-      -0.78323,
-      -0.60147,
+      -0.78324,
+      -0.60146,
       -0.15741,
-      5.96919
+      5.96927
      ],
      [
       -0.62347,
       -0.76682,
       -0.15253,
-      4.43057
+      4.43056
      ],
      [
-      -0.40112,
-      -0.64543,
+      -0.40113,
+      -0.64542,
       -0.65002,
-      4.6872
+      4.68724
      ],
      [
       -0.00115,
@@ -995,7 +1827,7 @@
       -0.98684,
       0.08984,
       0.13445,
-      8.55184
+      8.55185
      ],
      [
       -0.99091,
@@ -1040,17 +1872,97 @@
       4.50632
      ]
     ],
-    "tris": 3432
+    "tris": 3456
    },
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
+   "rig": {
+    "kind": "pivots",
+    "like": "jet",
+    "forward": "+z",
+    "yaw": 0,
+    "scale": 1,
+    "height": 4.48,
+    "length": 16.68,
+    "width": 11.32,
+    "body": [
+     0.713,
+     2.241,
+     0
+    ],
+    "pivots": [
+     {
+      "name": "canopy",
+      "label": "Canopy",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       2.5,
+       2.33,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": 0,
+      "max": 0.6632,
+      "parts": [
+       "Canopy"
+      ]
+     },
+     {
+      "name": "flapL",
+      "label": "Flap (left)",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       -3.45,
+       1.57,
+       -2.75
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -0.6,
+      "max": 0.1,
+      "parts": [
+       "Flap L"
+      ]
+     },
+     {
+      "name": "flapR",
+      "label": "Flap (right)",
+      "role": "other",
+      "parent": "body",
+      "at": [
+       -3.45,
+       1.57,
+       2.75
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "min": -0.6,
+      "max": 0.1,
+      "parts": [
+       "Flap R"
+      ]
+     }
+    ]
+   },
    "kind": "vehicle",
    "motion": {
-    "model": "rigid",
+    "model": "creature",
     "parts": [
      {
       "name": "Fuselage",
@@ -1262,7 +2174,7 @@
       }
      },
      {
-      "name": "Rockets",
+      "name": "Rocket 1",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1275,7 +2187,7 @@
       }
      },
      {
-      "name": "Rockets 2",
+      "name": "Rocket 1 2",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1288,7 +2200,306 @@
       }
      },
      {
-      "name": "Rockets 3",
+      "name": "Rocket 1 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 2 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 2 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 3 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 3 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 4",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 4 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 4 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 5",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 5 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 5 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 6",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 6 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 6 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 7",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 7 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 7 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 8",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 8 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Rocket 8 3",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Flap L",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Flap R",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1300,7 +2511,87 @@
        "damping": 0
       }
      }
-    ]
+    ],
+    "rig": {
+     "kind": "pivots",
+     "like": "jet",
+     "forward": "+z",
+     "yaw": 0,
+     "scale": 1,
+     "height": 4.48,
+     "length": 16.68,
+     "width": 11.32,
+     "body": [
+      0.713,
+      2.241,
+      0
+     ],
+     "pivots": [
+      {
+       "name": "canopy",
+       "label": "Canopy",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        2.5,
+        2.33,
+        0
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": 0,
+       "max": 0.6632,
+       "parts": [
+        "Canopy"
+       ]
+      },
+      {
+       "name": "flapL",
+       "label": "Flap (left)",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        -3.45,
+        1.57,
+        -2.75
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -0.6,
+       "max": 0.1,
+       "parts": [
+        "Flap L"
+       ]
+      },
+      {
+       "name": "flapR",
+       "label": "Flap (right)",
+       "role": "other",
+       "parent": "body",
+       "at": [
+        -3.45,
+        1.57,
+        2.75
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "min": -0.6,
+       "max": 0.1,
+       "parts": [
+        "Flap R"
+       ]
+      }
+     ]
+    }
    },
    "physics": {
     "environment": "air",
@@ -1314,7 +2605,7 @@
      "name": "Fuselage",
      "shape": "box",
      "center": [
-      0,
+      0.713,
       1.863,
       0
      ],
@@ -1333,7 +2624,7 @@
      "name": "Gear",
      "shape": "box",
      "center": [
-      0.868,
+      1.58,
       0.65,
       0
      ],
@@ -1352,7 +2643,7 @@
      "name": "Engine",
      "shape": "box",
      "center": [
-      -3.363,
+      -2.65,
       1.45,
       0
      ],
@@ -1371,7 +2662,7 @@
      "name": "Fin",
      "shape": "box",
      "center": [
-      -6.082,
+      -5.369,
       3.166,
       0
      ],
@@ -1386,25 +2677,59 @@
      "linkedPart": "Fin"
     },
     {
-     "id": "zone-rockets",
-     "name": "Rockets",
+     "id": "zone-wing-l",
+     "name": "Wing L",
      "shape": "box",
      "center": [
-      -2.879,
-      1.37,
-      0
+      -2.118,
+      1.57,
+      -3.525
      ],
      "size": [
-      2.705,
-      0.301,
-      9.27
+      4.188,
+      0.234,
+      4.27
      ],
      "multiplier": 1.2,
      "hp": 130,
      "effect": "none",
-     "linkedPart": "Rockets"
+     "linkedPart": "Wing L"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 1382,
+      "vertices": 754,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 410,
+      "vertices": 226,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-fuselage",
@@ -1568,14 +2893,199 @@
      "tags": []
     },
     {
-     "id": "piece-rockets",
-     "name": "Rockets",
+     "id": "piece-rocket-1",
+     "name": "Rocket 1",
      "regions": [
       16,
       17,
       18
      ],
      "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-rocket-2",
+     "name": "Rocket 2",
+     "regions": [
+      19,
+      20,
+      21
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-rocket-3",
+     "name": "Rocket 3",
+     "regions": [
+      22,
+      23,
+      24
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-rocket-4",
+     "name": "Rocket 4",
+     "regions": [
+      25,
+      26,
+      27
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-rocket-5",
+     "name": "Rocket 5",
+     "regions": [
+      28,
+      29,
+      30
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-rocket-6",
+     "name": "Rocket 6",
+     "regions": [
+      31,
+      32,
+      33
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-rocket-7",
+     "name": "Rocket 7",
+     "regions": [
+      34,
+      35,
+      36
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-rocket-8",
+     "name": "Rocket 8",
+     "regions": [
+      37,
+      38,
+      39
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-flap-l",
+     "name": "Flap L",
+     "regions": [
+      40
+     ],
+     "material": "aluminium",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-flap-r",
+     "name": "Flap R",
+     "regions": [
+      41
+     ],
+     "material": "aluminium",
      "phys": {
       "role": "metal part",
       "body": "rigid",

@@ -925,11 +925,43 @@ then they sleep again.
 
 ### Ragdolls (physics/ragdoll.js, operator/ragdoll.js)
 
+**A ragdoll is the rig file's** (FEAT-203, PLAN3 HB): a rig's `ragdoll` section
+(public/examples/rigs/<name>.rig.json) gives per part, on one bone: its body (`a`, `b`, `radius`: a
+capsule; `shape: "box"`, `half`, `center`: a plate; `shape: "sphere"`), the bone's rest position
+(`rest`), its share of the mass, the part it hangs from (`parent`) and the joint to it (`ball`: `at`,
+`axis`, `cone`, `twist`; `hinge`: `at`, `axis`, `lower`, `upper`, measured from the rest pose) and
+`drag` (a plate's area against the air: wings, fins, sails of skin; ½ρ·Cd·A·v_n² on its thin axis, the
+section's `drag: { cd, rho }`). The section's `mass` (kg at k = 1), `ageMass`, `frictionScale`,
+`frictionMass`, damping and `root` (the part whose velocity is the body's). Lengths are at k = 1 and
+scale with the item (the dragon's k = length / 9), the mass by k³ × its age, joint friction by its mass
+and k. Its `limbs` (two-bone legs and arms: upper, lower, root, knee, end), `chains` (a spine: its rest
+points and which part carries each span) and `wings` (inner and outer plate: root, wrist, tip, how far
+each folds) say how a pose drawn without a skeleton goes in and is read back. One loader:
+`ragdollSpec(section, { k, age, lod })`, `rigRagdoll('dragon', { k, age, lod })` (cached),
+`limpRigs()` (the rigs that can go limp: the dragon, the human, the horse). `lod: 'far'`: each limb
+one capsule from its root to its end with both parts' mass, its lower bone posed with the upper
+(the human 7 bodies instead of 11, the dragon 18 instead of 22, the horse 9 instead of 13);
+render/enemies.js takes it for a man who dies more than `RAGDOLLS_FROM_FILES.farLod` (45 m) from the
+camera. `ragdollPose(spec, { chains, bones, limbs, fold })` is the pose of a creature drawn from its
+points (the dragon), `Ragdoll.read()` the generic read-back (its bones, its chains' points and rolls,
+its limbs' root, knee and end, its wings' fold and droop). The dragon's and the human's specs were
+code (physics/dragonRagdoll.js, `humanRagdollSpec`) and are now dragon.rig.json's and
+human.rig.json's, the same numbers: test/ragdollGolden.test.js runs the old falls against the
+recorded ones (test/fixtures/ragdollGolden.json) — a 9 m dragon and the man fall exactly as before;
+another size within millimetres to centimetres (a last-digit rounding of the scaled numbers grown by
+the contacts). The horse (horse.rig.json) is the first creature to go limp from its own file
+(test/ragdollRig.test.js). In the Rig workbench the section is edited under Physics & environment
+(each part's body, size, mass share, parent, joint and limits; its mass), its bodies and its joints'
+cones and hinge arcs are drawn in View › Physics parts (rig/ragdollView.js), and 🫠 Go limp drops it
+on the stage from the pose it is in (the human's bones follow it; the dragon from its spine, head and
+fold; another creature from its rest pose in its frame).
+
 `createRagdoll(world, spec, { pose, velocity })`: capsules on the bones of a rig, ball joints with
 swing cones and twist limits (spine, neck, shoulders, hips) and hinges with angle limits (elbows,
 knees), built in the rest pose (so the limits are the body's, whatever pose he is in) and then
-moved to the pose he is in when he goes limp. `soldierRagdollSpec(rest)` maps the operator rig
-(`operator/rig.js` BONES): pelvis, torso, head, upper and fore arms, thighs and shins, 80 kg.
+moved to the pose he is in when he goes limp. The human's (human.rig.json, `rigRagdoll('human')`)
+maps the operator rig (`operator/rig.js` BONES): pelvis, torso, head, upper and fore arms, thighs and
+shins, 80 kg.
 `FigureRagdoll` (operator/ragdoll.js) hands an `OperatorFigure`'s skeleton over to it, blending
 from the animation to the ragdoll in 0.3 s; the bones without a part (chest, head, hands, feet)
 go limp to their rest pose. `render/enemies.js` does this for every soldier who dies (guards and
@@ -942,22 +974,23 @@ sim has him land metres on. Near the camera the sim's own ragdoll has him and it
 ([A body flung](#a-body-flung-simflungjs-plan3-ek)).
 
 **Thrown out of a car** (sim/bodyRagdoll.js) the body is a ragdoll in the simulation itself, not
-the render side's: `throwBody` builds the rig's ragdoll (`humanRagdollSpec`, 80 kg, 4 substeps of
+the render side's: `throwBody` builds the rig's ragdoll (human.rig.json's, `BODY_SPEC`, 80 kg, 4 substeps of
 1/60 s) in a physics world of the sim's, the car's cabin a kinematic hull shaped by its crush, and
 each contact is a blow on the part that takes it (sim/injury.js). Its bones (`m.body.bones`) are
 what is drawn: `simBones` → `applyBones` on the sculpted figure, `posePlain` on a stand-in. The
 crash, the glass and the injuries are in [Vehicles: the people in a crash](vehicles.md#the-people-in-a-crash).
 
-**The dragon** (`physics/dragonRagdoll.js`): `dragonRagdollSpec(d)` builds it straight and level
-from its body plan (`ai/dragon.js` PLAN, bodyRadius) and size: the spine in capsules as thick as
+**The dragon** (dragon.rig.json's ragdoll, `rigRagdoll('dragon', { k, age })`): straight and level
+in its rest frame, as its body plan (`ai/dragon.js` PLAN, bodyRadius) had it at 9 m, scaled by its size: the spine in capsules as thick as
 the body (three for the neck, chest, belly, four for the tail) chained by ball joints with cones
 and twist limits, and the head; the legs sprawled (a ball at the shoulder / hip, a hinge at the
 elbow / knee); the wings as two hinged plates each (the arm plate on a ball joint at the shoulder,
 the hand plate on a hinge at the wrist that folds back); 3000 kg at 9 m (∝ k³, the young lighter,
 the ancient heavier) shared by volume. Air drag on the wing plates lets them trail as it falls.
-When a dragon dies with `sim.rigid` on (`DRAGON_RAGDOLL.on`), `DragonAI.goLimp` builds the ragdoll
+When a dragon dies with `sim.rigid` on (`RAGDOLLS_FROM_FILES.on`), `DragonAI.goLimp` builds the ragdoll
 in the simulation's world from the pose it died in (the legs as they were, by IK), moving as it
-flew; every step `DragonRagdoll.apply` writes its pose back (`d.spine`, `d.rolls`, `d.head`,
+flew (`ragdollPose`: its spine, head, legs and wings' fold); every step `limpPose(d, ragdoll)` (ai/dragon.js, on
+`Ragdoll.read`) writes its pose back (`d.spine`, `d.rolls`, `d.head`,
 `d.ragLegs`, `d.ragWing`), so `render/dragon.js` and the hit zones follow it. Killed in flight it
 plummets; its first hard hit on the ground is the crash (the impact, `dragonDown`, the noise,
 whoever is under it); blasts push it. Without rigid bodies it falls the old way.
@@ -1994,6 +2027,13 @@ move's moment and speed, checked against ai/martialArts.js). test/fixtures/rigFo
 code did in the same scenes (a charge through a garden wall and one stopped by concrete, a sweep with two men, three
 slams, 18 strikes and kicks: what broke, the cracks, the dragon's hurt, the men's injuries with their kN) and the
 test compares.
+
+**The vehicles' rams** are on it too (sim/vehicleForces.js, PLAN3 GX): vehicle.rig.json's `bumper` contact and
+`ram` clip for a car driving into a wall (sim/cars.js `rammed`); tank.rig.json's `hull` and `ram`, and its `glacis`
+and `crush` clip, its tracks' 450 kN push through what gives (sim/tankCrush.js). Each gives the share of its energy
+into the structure and the face it presses with, landed as one `ramStructure` with the vehicles' own voxels skipped.
+test/fixtures/vehicleForcesGolden.json (recorded by test/vehicleForcesGolden.mjs) holds what the hand-coded rams did in
+four scenes; test/vehicleForces.test.js compares.
 
 **The terminal's hoists** (PLAN3 GZ): cranes.rig.json's `stsCrane` has the clips `hoistEmpty` (2.2 m/s) and
 `hoistLoaded` (1.2 m/s), the `straddleCarrier` `hoist` (0.45 m/s): a motor track on the hoist joint each (its drum's

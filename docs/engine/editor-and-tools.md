@@ -636,7 +636,8 @@ view (✎ Draw path / area; click the ground; drag the points; Del deletes the p
       a stiffening frame and dog levers; framed glass doors. They swing open on their hinges,
       darken as they char, lose their glass when it breaks, and give way to the voxels once
       mostly burnt or blown away.
-    - **The jet** (render/jetMesh.js) is a twin-engine fighter in the manner of the MiG-29/35
+    - **The jet** (render/jetMesh.js; since PLAN3 GX drawn from its library file example-jet-detailed and moved by
+      jet.rig.json, FEAT-200) is a twin-engine fighter in the manner of the MiG-29/35
       "Fulcrum": pointed nose with a darker radome, bubble canopy, flat centre body between
       widely spaced nacelles, wedge intakes under the wing-root extensions, swept wings,
       all-moving tailplanes, twin fins on the nacelles, two nozzles, rockets on pylons. Parked

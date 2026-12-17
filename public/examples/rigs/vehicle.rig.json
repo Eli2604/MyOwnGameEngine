@@ -8,6 +8,12 @@
       "label": "Vehicle: enter, drive, leave",
       "object": "example-car",
       "kind": "car",
+      "contacts": {
+        "bumper": {"bone": "body", "shape": "box", "size": [1.53,1.0,0], "at": [2.1,0.7,0], "material": "steel", "min": [0,0,0.6], "minVoxels": [0,0,1.5], "lo": 0.2, "hi": 1.2, "hiOfH": 0.7, "hiMin": 0.8, "widthOf": 0.85, "widthMax": 3.5, "sideOfL": 0.7, "note": "What a car (any vehicle but the tank, whose is its hull) presses on what it drives into (sim/cars.js rammed): across the side it hit with (its front its width, its side 0.7 of its length, at most widthMax, × widthOf), from its bumper (lo) to its bonnet (0.7 of its height, between hiMin and hi), at least 0.6 m and 1.5 voxels into it"}
+      },
+      "forces": {
+        "ram": {"length": 0.35, "tracks": [{"contact": "bumper", "kind": "ram", "mass": 1200, "share": 0.4, "note": "½ m v² of the vehicle (its own mass) closing on what it hit, its share into the structure: its crumple zone takes the rest"}]}
+      },
       "pieces": {
         "doors": "Doors",
         "trunk": "Trunk",

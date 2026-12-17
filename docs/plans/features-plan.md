@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 50 items — 49 open, 1 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-198 in progress in GU; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first; FEAT-202 (the human's rig by the LOD: fingers, toes, face, muscle) added 2026-12-17, P0, after them.)
+Counts: 50 items — 48 open, 2 in progress; P1 1, P2 13, P3 36. (Since: FEAT-190 … FEAT-196 added 2026-12-16 (crews, fleets and machine fleets as groups), all open: P1 3, P2 2, P3 2; FEAT-190 … 192 done in GO; in GR FEAT-178 done, FEAT-171, 175, 176 in progress; FEAT-197 added 2026-12-16 (skin and cloth wet, muddy, stained, sandy), P0, open; in progress in GT; FEAT-198 added 2026-12-16 (worn gear as the library's objects, glasses, watch, jewellery), P0, open; FEAT-199 added 2026-12-16 (levels of detail in the hierarchy and the file), P0; FEAT-181, FEAT-199 and FEAT-180 done in GS; FEAT-198 in progress in GU; FEAT-200 in progress in GX; FEAT-200 (the files are the source) and FEAT-201 (forces from a rig's animation) added 2026-12-17, P0, first; FEAT-202 (the human's rig by the LOD: fingers, toes, face, muscle) added 2026-12-17, P0, after them; FEAT-203 (a ragdoll from the rig file, for any rigged thing) added 2026-12-17, P0; in progress in HB; FEAT-204 (a piece of one figure worn by another) added 2026-12-17, P0; FEAT-205 (scenes from their files) and FEAT-206 (a kind's numbers, layout and routines in its rig) added 2026-12-17 from the audit of src/, P0.)
 
 ## Critical: first to fix (P0)
 
@@ -44,7 +44,7 @@ item and into a group.
   add, move and delete bones, parent them, name them, paint or fix the weights, define IK chains and their targets
   and limits. For example the bat has no skeleton today and its wings should be moved; vehicles made of parts
   (FEAT-176). Builds on rig/beastClips.js `ikHandles` and FEAT-165 (the motion map).
-- **FEAT-176** · in progress ([GR](PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): the pivots are the rig files' joints — the SUV's doors, bonnet and tailgate, the tank's turret, gun and recoil, the rocket truck's turntable and cradle, the bikes' steering, wheels and cranks, the terminal's cranes and carriers —, each driven by a value of the simulation's state, physics or AI (rigFiles.js jointsPose), editable in Skeleton & IK and saved with the file. Left: the car, the jeep, the jet, the helicopter, the boats and the frigates, whose pivots are still in their mesh code) · P0 · M — **Vehicles of parts get a skeleton with IK**: the wheels turn and steer, a turret
+- **FEAT-176** · in progress ([GR](PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): the pivots are the rig files' joints — the SUV's doors, bonnet and tailgate, the tank's turret, gun and recoil, the rocket truck's turntable and cradle, the bikes' steering, wheels and cranks, the terminal's cranes and carriers —, each driven by a value of the simulation's state, physics or AI (rigFiles.js jointsPose), editable in Skeleton & IK and saved with the file. Left: the car, the jeep, the helicopter, the boats and the frigates, whose pivots are still in their mesh code; the jet's canopy and flaps, the rocket truck's and the tank's pivots are their files' since GX) · P0 · M — **Vehicles of parts get a skeleton with IK**: the wheels turn and steer, a turret
   traverses and its gun elevates, a rudder, the tracks; driven by its own clips and by physics so it actually moves.
   The car, the jeep, the tank, the jet, the helicopter, the boats and the frigates (whose pivots, PLAN3 kraken/ship
   rigs, are written by code today: make them editable).
@@ -193,7 +193,7 @@ item and into a group.
   instead of dropping them; (d) the library's objects given their levels (scripts/codeObjects.mjs), checked by the
   objects check; (e) the same levels used by FEAT-197's detail and FEAT-198's small gear.
 
-- **FEAT-200** · open · P0 · L — **The files are the source: no models built in code**. FEAT-177 baked the code-built
+- **FEAT-200** · in progress ([GX](PLAN3.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles): the jet, the rocket truck and the tank drawn from their library files and moved by their rig files, their builders deleted; the crude helicopter and catapult builders deleted, their files the source; `codeObjects.mjs --check` validates such files; objects/vehicleParts.js moved to sim/vehicleGear.js. Left: the helicopter, the cars, the SUV, the bikes, the train and the station, the drone, the spaceship and the catapult the world draws) · P0 · L — **The files are the source: no models built in code**. FEAT-177 baked the code-built
   models into library files (public/library/objects), but the code that builds them is still there and is still what
   the game draws: objects/krakenObject.js copies render/kraken.js's shape, shipObject.js, creatures.js,
   bakedObjects.js, bakedModels.js, primsObject.js, codeObjects.js do the same for the ships, animals, buildings,
@@ -250,6 +250,41 @@ item and into a group.
   the rig file** (a `lod` field: the furthest rung it is simulated and drawn at), editable in the Rig workbench's
   Skeleton & IK and by the assistant's rig tools; the human's file the defaults above; the quality setting can
   only lower it.
+
+- **FEAT-203** · in progress (HB: the ragdolls from the files, the horse, the workbench, the LOD done; the vehicles' and boats' cores left) · P0 · M — **A ragdoll is the rig file's, for any rigged thing**. physics/ragdoll.js is already
+  generic (createRagdoll: capsules on bones, ball and hinge joints with limits, mass shares), but each kind's spec
+  is built in code: physics/dragonRagdoll.js builds the dragon's (its spine, legs and wing plates, their joints,
+  limits and masses, the wings' air drag) from ai/dragon.js PLAN, and humanRagdollSpec (physics/ragdoll.js, used by
+  operator/ragdoll.js and sim/bodyRagdoll.js) the human's; no other creature can go limp. Wanted: a `ragdoll` section
+  in the rig file (per bone: its body's shape and size, its mass share, the joint to its parent with its type and
+  limits; drag plates for wings, fins, sails of skin), edited in the Rig workbench (Skeleton & IK, Physics) and shown
+  in View (FEAT-173: the bodies and the joints' cones); one loader building the ragdoll from it; the dragon's and
+  the human's specs moved into their files with the same results (a golden test: the same fall, the same pose
+  after it), then physics/dragonRagdoll.js and humanRagdollSpec deleted; any rigged creature (an animal, the
+  phoenix, an alien) going limp from its own file. By the LOD (FEAT-202): far off, fewer bodies (a limb one
+  capsule). The same for the vehicles' and boats' cores where their shapes are code (physics/carCore.js,
+  heliCore.js, boatCore.js): their bodies from the object's pieces and rig file (with FEAT-200).
+
+- **FEAT-204** · open · P0 · L — **A piece taken off one figure and worn by another**. An object split into pieces
+  (FEAT-181), such as the pirate made from a picture, has his hat, jacket, trousers and boots as pieces. A piece can
+  already be saved as its own object (objects/library.js promotePiece), and FEAT-198 lets a figure wear any object
+  at an attach point, but rigid on one bone: a jacket taken from the pirate would not fit the soldier, bend with his
+  arms or move as cloth. Wanted: (a) in Objects, a piece saved as an object **tagged by what it is** (garment:
+  headgear, jacket, shirt, trousers, boots, gloves, belt; gear; weapon) and its material, the tag proposed from the
+  piece's name and place on the body, the user's to change; (b) **wearing it on another figure**: a garment is
+  fitted to the new body (retargeted from the source body's surface to the target's by its offset over the skin,
+  sized to his measurements and his sculpted shape), its skin weights taken from the new body, and it moves as
+  cloth where it is cloth (operator/clothFigure.js drapedPiece, sim/clothPattern.js: a jacket's skirt and sleeves,
+  a cloak) and rigid where it is stiff (a hat's brim, a boot's sole, armour plates: FEAT-198's attach points);
+  layered over what he wears (under and over: a jacket over his shirt, his own one hidden where it is covered);
+  (c) in the Rig, drag the object onto the figure (FEAT-198's Wear), or choose it in Gear; saved with his kit and
+  loaded again; (d) the assistant can do it ("give the soldier the pirate's hat and boots"); (e) the wet, mud and
+  stain maps (FEAT-197), the LOD (FEAT-199, FEAT-202) and the ragdoll (FEAT-203) work on it. The test: the pirate from
+  the picture split, his hat, jacket and boots saved and tagged, the soldier wearing them, walking, crouching and
+  falling limp with them on; screenshots side by side.
+
+- **FEAT-205** · open · P0 · L — **Scenes from their files, not from code**. The audit of src/ ([code-to-files.md](code-to-files.md), 2026-12-17): every scene has a file, but src/scenarios.js's `SCENARIOS` and the place builders (smithyPlace, surveilScene, heliBattle, heliTreeFall, rescueTeam, campIsland, portCity, fantasyWorld, the intro, office and spell-hall worlds) are still what runs. (a) Files are the source: main.js, the editor, the film stages and the scripts open the scene files (async); `scenes.mjs check` validates files; the same for stories, groups and agents. (b) The films' named hooks become generic script actions (order or damage a vessel, raise a creature, set a rig control), one film path and one director in cinema/. (c) World land as data (`LANDS`), the railway as scene objects, page scenes (camp.html). (d) The place builders deleted, leaf scenes first. Packages WP-S0, WP-1, WP-7 there.
+- **FEAT-206** · open · P0 · L — **A kind's numbers, layout and routines in its rig file**. The same audit: the kinds' constant tables (`TORPEDO`, `SUB_SIM`, frigate `HULL`/`SAIL`/`GUN`, `TANK`, `BIKES`, `EMU`, `SPIDER`, `TEA`, …), their layouts (frigateLayout, subLayout: stations, hatches, ladders, decks, hull lines) and their routines (smithy, feast, fairground, shipyard, drawbridge, volcano) are code. (a) A `tuning` section (unit, range, note; a table editor in the Rig workbench; `tuningOf`), (b) rig discovery by an index (no code edit for a new kind), (c) a `layout` section, (d) richer rig events on the film script's conditions and actions (clock, timer, kind near, threshold; emit, set, spawn, act sequence), (e) munitions as data (rounds, rockets, missiles, torpedoes). The torpedo, frigate, sub, train, vehicles, creatures and places then move by domain. Packages WP-R0, WP-2 … WP-5 in [code-to-files.md](code-to-files.md).
 
 ## Open requests
 

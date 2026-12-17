@@ -21,6 +21,7 @@ import { PilotFigure } from '../render/pilotFigure.js';
 import { FlareFx } from '../render/flares.js';
 import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
 import { buildCarMesh, buildJet, buildBoatMesh, Sea, disposeTree } from './vehicleMeshes.js';
+import { shadeJetPart } from '../render/jetMesh.js';
 import { buildRowBoatMesh } from '../render/rowBoatMesh.js';
 import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft, thwartsOf, ROWLOCK_X } from '../models/rowBoat.js';
 import { bodyFromSpec, placeAt, stepBody, framePose, makeBody, boxHull } from '../sim/buoyancy.js';
@@ -567,11 +568,12 @@ export class VehicleRig {
       v.wheels.forEach((w, i) => (w.steer.position.y = w.r - 0.12 * this.flat[i]));
     } else if (k === 'jet') {
       const part = { wingL: [v.parts.wingL], wingR: [v.parts.wingR], tail: [v.parts.tail, v.parts.fin], engines: [v.parts.engine], cockpit: [v.canopy] };
-      for (const [z, meshes] of Object.entries(part))
-        for (const m of meshes) {
+      const wreck = this.jd?.state === 'crashed';
+      for (const [z, list] of Object.entries(part))
+        for (const m of list) {
           m.visible = (z === 'engines' || (d[z] ?? 0) < 1) && !(z === 'cockpit' && v.pilot && !v.pilot.group.visible); // (a wing, the tail, the canopy: gone; the canopy jettisoned)
-          m.material.userData.base ??= m.material.color.clone();
-          m.material.color.copy(m.material.userData.base).multiplyScalar((1 - 0.6 * (d[z] ?? 0)) * (this.jd?.state === 'crashed' ? 0.25 : 1));
+          // (× (1 − 0.6 d), a wreck's × 0.25 more)
+          shadeJetPart(m, wreck ? 1 : d[z] ?? 0, wreck ? 1 - 0.25 * (1 - 0.6 * (d[z] ?? 0)) : 0.6);
         }
       v.flaps[0].visible = (d.wingL ?? 0) < 1;
       v.flaps[1].visible = (d.wingR ?? 0) < 1;
@@ -1232,7 +1234,7 @@ function isGround(o) {
 function seatPilot(v) {
   const f = new PilotFigure();
   f.group.scale.setScalar(0.85);
-  f.group.position.set(3.15, 1.62, 0);
+  f.group.position.set(...(v.anchors?.pilot ?? [3.15, 1.62, 0]));
   f.update(1);
   v.group.add(f.group);
   v.pilot = f;

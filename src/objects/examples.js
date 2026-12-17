@@ -74,6 +74,15 @@ export async function exampleObjects(store) {
       out.push({ id, entry: await store.save(e), notes });
       continue;
     }
+    // (an object whose file is its source, FEAT-200: read from the project library as it is, objects/fileObjects.js)
+    if (X.file) {
+      const { readObjectFiles } = await import('./fileObjects.js');
+      const { entry, files } = await readObjectFiles(X.id);
+      const { savedAt: _s, ...E } = entry;
+      await store.putFiles(X.id, files);
+      out.push({ id: X.id, entry: await store.save(E), notes: X.notes });
+      continue;
+    }
     // (a recipe that builds its mesh and its rig: the movie's, rigged; its heading, kind and weight kept)
     const B = X.build ? await X.build() : { mesh: X.mesh() };
     const { id, name, tags, notes, build, mesh, ...meta } = X;

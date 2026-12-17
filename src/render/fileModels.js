@@ -5,7 +5,8 @@
  * is read here without three.js' loader, so node (the tests, the scripts) reads it as the browser does.
  *
  *   fileModel(id)                    → Promise of the object: { id, entry, levels: [mesh, …], thresholds }
- *                                      (a mesh: { pos, nrm, col, regions: [{ name, color, material, index }] });
+ *                                      (a mesh: { pos, nrm, col, regions: [{ name, color, material, index, look }] };
+ *                                      look: the render/materials.js kind and options it was made in, or null);
  *                                      fetched once, shared by every drawing of it (a page's own 📦 copy when
  *                                      it was edited there after the project's was saved)
  *   pieceGeometry(model, pieces, o)  → one BufferGeometry of its pieces (by name, from the entry's pieces;
@@ -68,7 +69,7 @@ export function readGlbMesh(bytes) {
     const f = M.pbrMetallicRoughness?.baseColorFactor;
     const color = M.extras?.color ?? (f ? `#${new THREE.Color().setRGB(f[0], f[1], f[2], THREE.LinearSRGBColorSpace).getHexString()}` : '#999999');
     const ix = acc(p.indices);
-    return { name: M.name ?? `region ${p.material}`, color, material: M.extras?.simMaterial ?? null, index: ix instanceof Uint32Array ? ix : Uint32Array.from(ix ?? []) };
+    return { name: M.name ?? `region ${p.material}`, color, material: M.extras?.simMaterial ?? null, look: M.extras?.look ?? null, index: ix instanceof Uint32Array ? ix : Uint32Array.from(ix ?? []) };
   });
   return { pos, nrm, col, regions };
 }

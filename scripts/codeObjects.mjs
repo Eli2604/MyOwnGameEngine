@@ -12,6 +12,9 @@
  *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it, or an object
  *                                         no code makes (its files the source, FEAT-200) is not whole
  *
+ * An object whose file is its source (FEAT-200: a recipe with `file: true`, objects/fileObjects.js; its code deleted)
+ * is not made again: it is checked as a file with the rest no code makes (objects/fileCheck.js).
+ *
  * Their levels of detail (FEAT-199): objects/exampleLevels.js, made by their recipes (lod1.glb, … beside object.glb).
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -30,17 +33,20 @@ const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
 
 const store = new ModelStore();
 const made = await exampleObjects(store);
+// (the objects whose files are their source: checked, not made: objects/fileObjects.js, FEAT-200)
+const fileIds = new Set(CODE_OBJECT_EXAMPLES.filter((r) => r.file).map((r) => r.id));
 // (their levels of detail, defined up front: objects/exampleLevels.js, made by their recipes, FEAT-199)
 const { saveLod } = await import('../src/objects/library.js');
 const { exampleLevelsOf } = await import('../src/objects/exampleLevels.js');
 for (const x of made) {
+  if (fileIds.has(x.id)) continue;
   const L = exampleLevelsOf(x.id, x.entry);
   // (a textured scan's mesh is read through the browser's image decoder: its levels are made there, not here)
   if (L && !(x.entry?.tags ?? []).includes('scan')) x.entry = await saveLod(store, x.id, { levels: L.levels, thresholds: L.thresholds });
 }
 // (every example object belongs in the project library as a file: the code-built ones, the kit
 // (armour, garments, headgear, shields, weapons, tools) and the movie's kraken and frigates)
-const want = new Set(made.map((x) => x.id));
+const want = new Set(made.filter((x) => !fileIds.has(x.id)).map((x) => x.id));
 const list = [];
 let differ = 0;
 

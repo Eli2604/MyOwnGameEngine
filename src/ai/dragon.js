@@ -6,7 +6,8 @@ import { iceBears } from '../sim/ice.js';
 import { splatter } from '../sim/wounds.js';
 import { stepSnatch, stepFight, stepThrown, startSnatch, startFight, rival, holdCarried, BLOWS } from './dragonAir.js';
 import { sense as senseEvade, stepEvade, evadeRollHit } from './dragonEvade.js';
-import { DragonRagdoll, DRAGON_RAGDOLL } from '../physics/dragonRagdoll.js';
+import { createRagdoll, rigRagdoll, ragdollPose, frameAt, RAGDOLLS_FROM_FILES } from '../physics/ragdoll.js';
+import { qrot } from '../physics/math.js';
 import { WALLS, planBreach, startBreach, stepBreach, heatWall, slam, stepBurns } from './dragonWalls.js';
 
 export const DRAGON_KG = 3000; // what it weighs (k = 1): ice must be ~30 cm to bear it
@@ -50,7 +51,8 @@ import { groundAt as lookup, seaLevelOf } from '../sim/ground.js';
  *    drips from the wound (a trail of drops on the ground where it walks or flies),
  *    sprays onto whatever is behind the hit, and stains its scales there.
  *    Badly hurt it flies back to its lair to rest; killed, it falls (with the simulation's
- *    rigid bodies on it goes limp: a ragdoll from the pose it died in, physics/dragonRagdoll.js).
+ *    rigid bodies on it goes limp: a ragdoll from the pose it died in, built from its rig file's ragdoll
+ *    section (dragon.rig.json; physics/ragdoll.js, FEAT-203).
  *
  *  - Its round: a route of waypoints (`route`: "x,z action; x,z action; ..." in
  *    the zone's metres). Actions: `rest` (lie down a while), `climb` (crawl up and
@@ -185,6 +187,38 @@ const norm = (a) => {
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * dt);
+
+/**
+ * The dragon's pose from its ragdoll now (the read-back, physics/ragdoll.js Ragdoll.read: its spine chain, its
+ * legs, its wings): d.spine, d.rolls, d.chest, d.head, d.mouth, d.eye, d.ragLegs, d.ragWing, so the renderer
+ * draws it and the hit zones follow it as they follow the living animal.
+ */
+export function limpPose(d, R) {
+  const { bones: B, chains, limbs, wings } = R.read(1);
+  const spine = chains.spine.points;
+  const n = spine.length;
+  const iS = d.iShoulder;
+  d.spine = spine;
+  d.rolls = chains.spine.rolls;
+  const C = spine[iS];
+  const tc = norm(sub(spine[iS], spine[Math.min(n - 1, iS + 2)]));
+  d.chest = C;
+  d.p = C.slice();
+  d.forward = tc;
+  if (Math.hypot(tc[0], tc[2]) > 0.2) d.yaw = Math.atan2(tc[0], tc[2]);
+  const H = B.get('head');
+  const dir = qrot([0, 0, 0], H.quaternion, [0, 0, 1]);
+  const up = qrot([0, 0, 0], H.quaternion, [0, 1, 0]);
+  d.head = { p: H.position, dir, up };
+  d.headDir = dir;
+  d.neckOff = sub(H.position, C);
+  const k = d.k, L = PLAN.head * k;
+  d.mouth = [0, 1, 2].map((c) => H.position[c] + dir[c] * L * 0.9 - up[c] * 0.12 * k);
+  d.eye = [0, 1, 2].map((c) => H.position[c] + dir[c] * L * 0.35 + up[c] * 0.18 * k);
+  d.ragLegs = limbs;
+  d.ragWing = wings;
+  return d;
+}
 
 /** Fill in a dragon's state (from the scene object: p, yaw, length, health, startState) and pose it. */
 export function initDragon(d, w) {
@@ -328,7 +362,7 @@ export function clearance(s, k, crouch) {
  * and the mouth. Also used by the renderer between steps and by the hit tests.
  */
 export function pose(d, w, dt) {
-  if (d.ragdoll) return; // (limp: its pose comes from the ragdoll, physics/dragonRagdoll.js)
+  if (d.ragdoll) return; // (limp: its pose comes from the ragdoll, limpPose)
   const k = d.k;
   const ds = PLAN.ds * k;
   const body = resample(d.trail, ds, (PLAN.trunk + PLAN.tail) * k);
@@ -542,7 +576,7 @@ export const canFly = (d) => wingDamage(d)[0] < WING.hurt;
  * Returns { amp, fold, droop } for the wing `key`, from the dragon's own amp and fold.
  */
 export function wingPose(d, key, amp, fold) {
-  // limp (a ragdoll: physics/dragonRagdoll.js): as the ragdoll's wing plates lie
+  // limp (a ragdoll: limpPose): as the ragdoll's wing plates lie
   const rw = d.ragWing?.[key];
   if (rw && d.ragdoll) return { amp: 0, fold: rw.fold, droop: rw.droop };
   const limp = Math.min(1, (d.wingHurt?.[key] ?? 0) / WING.hp);
@@ -1588,7 +1622,7 @@ export class DragonAI {
     d.flapAmp = approach(d.flapAmp, 0, 2, dt);
     d.undulate = 0;
     // with rigid bodies (physics/simPhysics.js) it goes limp: a ragdoll from the pose it died in
-    if (!d.ragdoll && this.sim.rigid && DRAGON_RAGDOLL.on && !d.held && !d.airAct && d.spine) this.goLimp(d, w);
+    if (!d.ragdoll && this.sim.rigid && RAGDOLLS_FROM_FILES.on && !d.held && !d.airAct && d.spine) this.goLimp(d, w);
     if (d.ragdoll) return this.limp(d, w, dt);
     if (d.mode === 'air' || d.mode === 'falling') {
       d.mode = 'falling';
@@ -1625,7 +1659,7 @@ export class DragonAI {
     for (const t of d.trail) t[3] = approach(t[3], 1.25, 1.5, dt);
   }
 
-  /** Killed: its body handed to a ragdoll (physics/dragonRagdoll.js), moving as it was. */
+  /** Killed: its body handed to a ragdoll (its rig file's: dragon.rig.json ragdoll, physics/ragdoll.js), moving as it was. */
   goLimp(d, w) {
     const air = d.mode === 'air' || d.mode === 'falling';
     const v = air ? [Math.sin(d.yaw) * d.speed, d.vy ?? 0, Math.cos(d.yaw) * d.speed] : [0, 0, 0];
@@ -1636,7 +1670,10 @@ export class DragonAI {
       const z = Z.find((q) => q.k === key);
       if (z) legs[key] = z.pts.map((q) => q.p);
     }
-    d.ragdoll = new DragonRagdoll(d, this.sim.rigid.physics, { velocity: v, legs });
+    const spec = rigRagdoll('dragon', { k: d.k ?? 1, age: d.age });
+    const pose = ragdollPose(spec, { chains: { spine: { points: d.spine, rolls: d.rolls } }, bones: { head: frameAt(d.head.p, d.head.dir, d.head.up) }, limbs: legs, fold: d.fold });
+    d.ragdoll = createRagdoll(this.sim.rigid.physics, spec, { pose, velocity: v });
+    for (const b of Object.values(d.ragdoll.bodies)) b.userData.dragon = d;
     d.ragImpacts = [];
     if (!this.ragListen) {
       // (its bodies hitting the ground: the crash)
@@ -1653,7 +1690,7 @@ export class DragonAI {
   limp(d, w, dt) {
     const R = d.ragdoll;
     const v = R.velocity();
-    R.apply(d);
+    limpPose(d, R);
     d.speed = 0;
     d.vy = v[1];
     d.jaw = approach(d.jaw, 0.35, 2, dt);
