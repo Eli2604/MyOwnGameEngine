@@ -26,7 +26,7 @@ export default {
     autoSeal: { value: true, label: 'Doors close themselves when a compartment loses pressure' },
     cargo: { value: true, label: 'Loose cargo (crates, a drum, gas cylinders)' },
   },
-  build(p, { h, rng }) {
+  build(p, { h }) {
     const thin = thinOf(h);
     const L = p.length;
     const B = p.width;
@@ -140,9 +140,14 @@ export default {
       { shape: 'box', min: [m.x0 + 0.8, fl, (m.z0 + m.z1) / 2 + 0.6], max: [m.x1 - 0.8, fl + 0.45, (m.z0 + m.z1) / 2 + 0.95], material: 'foam', color: [0.5, 0.2, 0.2], anchored: true },
     );
     const c = inside['cargo bay'];
+    // (stacked as her file has them: the same at any seed)
+    const R = (x, s) => {
+      const v = Math.sin(x * 12.9898 + s * 78.233) * 43758.5453;
+      return v - Math.floor(v);
+    };
     for (let x = c.x0 + 0.3; x < c.x1 - 0.8; x += 0.8)
-      for (let k = 0; k < 1 + Math.floor(rng() * 3); k++)
-        prims.push({ shape: 'box', min: [x, fl + k * 0.6, c.z1 - 1.4], max: [x + 0.7, fl + (k + 1) * 0.6 - 0.02, c.z1 - 0.2], material: rng() < 0.5 ? 'wood' : 'plastic', density: 0.3, color: [0.55, 0.45, 0.3], variation: 0.2 });
+      for (let k = 0; k < 1 + Math.floor(R(x, 1) * 3); k++)
+        prims.push({ shape: 'box', min: [x, fl + k * 0.6, c.z1 - 1.4], max: [x + 0.7, fl + (k + 1) * 0.6 - 0.02, c.z1 - 0.2], material: R(x, 2 + k) < 0.5 ? 'wood' : 'plastic', density: 0.3, color: [0.55, 0.45, 0.3], variation: 0.2 });
     const lb = inside.lab;
     prims.push(
       { shape: 'box', min: [lb.x0 + 0.2, fl + 0.85, lb.z1 - 0.8], max: [lb.x1 - 0.2, fl + 0.9, lb.z1 - 0.1], material: 'plastic', density: 0.4, color: [0.9, 0.9, 0.9], anchored: true },
@@ -164,8 +169,14 @@ export default {
       );
     }
     const dockP = [ax, fl, hz + 3];
+    // drawn from her file (📦 example-spaceship, render/spaceship.js) when she is as it was made (her size, her
+    // windows, voxels of 0.2 m): her voxels hidden under it, simulated still; where they burn, char or are blown
+    // away the file gives way to them. Her doors are drawn by render/doors.js, the propellant inside its tank is not seen
+    const drawn = Math.abs(h - 0.2) < 1e-6 && L === 30 && B === 9 && H === 4.4 && !!p.windows;
+    if (drawn) for (const q of prims) if (q.mode !== 'carve' && !q.door && q.material !== 'gasoline') q.hidden = true;
     return {
       prims,
+      ...(drawn ? { props: [{ type: 'spaceship', p: [0, 0, 0] }] } : {}),
       vacuum: p.autoSeal === false ? { autoSeal: false } : true,
       loose,
       heaters,

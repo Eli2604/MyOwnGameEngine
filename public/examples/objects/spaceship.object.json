@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Spaceship",
- "description": "The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.",
+ "description": "The spaceship as the world draws her over her hidden voxels (render/spaceship.js, render/voxelShell.js), its file its source (FEAT-200): made on the 0.2 m voxels her place makes of her, her boxes exact; her hull, bulkheads, windows, fittings, engines and dish (her doors are render/doors.js’s).",
  "objects": [
   {
    "id": "example-spaceship",
@@ -20,8 +20,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 486456,
+     "size": 544748,
      "url": "library/objects/example-spaceship/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 253792,
+     "url": "library/objects/example-spaceship/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 88764,
+     "url": "library/objects/example-spaceship/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -42,7 +54,7 @@
    },
    "parts": [
     {
-     "name": "object / Aluminium",
+     "name": "object / Hull",
      "color": "#e5e7ec",
      "material": "aluminium",
      "tags": [
@@ -54,258 +66,6 @@
       "wind": "none",
       "stiffness": 1,
       "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Aluminium 2",
-     "color": "#cee5ed",
-     "material": "aluminium",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Aluminium 3",
-     "color": "#7c89b3",
-     "material": "aluminium",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Aluminium 4",
-     "color": "#e5e6ea",
-     "material": "aluminium",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Steel",
-     "color": "#a09b99",
-     "material": "steel",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Steel 2",
-     "color": "#9599a0",
-     "material": "steel",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Steel 3",
-     "color": "#edda59",
-     "material": "steel",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Plastic",
-     "color": "#6c737c",
-     "material": "plastic",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Plastic 2",
-     "color": "#e7e7e5",
-     "material": "plastic",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Plastic 3",
-     "color": "#c4b395",
-     "material": "plastic",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Plastic 4",
-     "color": "#f3f3f3",
-     "material": "plastic",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Foam",
-     "color": "#9595a0",
-     "material": "foam",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Foam 2",
-     "color": "#89a0c4",
-     "material": "foam",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Foam 3",
-     "color": "#bc7c7c",
-     "material": "foam",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     }
-    },
-    {
-     "name": "object / Paper",
-     "color": "#efeada",
-     "material": "paper",
-     "tags": [
-      "physics:rigid"
-     ],
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0
@@ -330,9 +90,81 @@
      }
     },
     {
-     "name": "object / Ceiling Tile",
-     "color": "#f7f7f3",
-     "material": "plaster",
+     "name": "object / Steel",
+     "color": "#9599a0",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Steel 2",
+     "color": "#e7e7ea",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Bulkheads",
+     "color": "#eff0f1",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Aluminium",
+     "color": "#e5e6ea",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Foam",
+     "color": "#89a0c4",
+     "material": "foam",
      "tags": [
       "physics:rigid"
      ],
@@ -384,7 +216,133 @@
      }
     },
     {
-     "name": "object / Glass",
+     "name": "object / Plastic",
+     "color": "#c4b395",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Aluminium 2",
+     "color": "#7c89b3",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Docking collar",
+     "color": "#edda59",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Foam 2",
+     "color": "#bc7c7c",
+     "material": "foam",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Plastic 2",
+     "color": "#e7e7e5",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Plastic 3",
+     "color": "#f3f3f3",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Paper",
+     "color": "#efeada",
+     "material": "paper",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Windows",
      "color": "#cee5ed",
      "material": "glass",
      "tags": [
@@ -401,146 +359,140 @@
       "damping": 0,
       "breakForce": 120
      }
+    },
+    {
+     "name": "object / Ceiling Tile",
+     "color": "#f7f7f3",
+     "material": "plaster",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Foam 3",
+     "color": "#9595a0",
+     "material": "foam",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Plastic 4",
+     "color": "#6c737c",
+     "material": "plastic",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Engines",
+     "color": "#a09b99",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
+     "name": "object / Dish",
+     "color": "#e5e6ea",
+     "material": "aluminium",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
     }
    ],
    "kg": 90000,
    "shape": {
     "min": [
-     -15.899999618530273,
+     -15.850000381469727,
      0,
-     -4.699999809265137
+     -4.599999904632568
     ],
     "max": [
-     15.899999618530273,
-     5.949999809265137,
-     4.699999809265137
+     15.850000381469727,
+     5.900000095367432,
+     4.599999904632568
     ],
     "size": [
-     31.800000190734863,
-     5.949999833106995,
-     9.399999618530273
+     31.700000762939453,
+     5.899999976158142,
+     9.199999809265137
     ],
-    "cell": 0.49687498807907104,
+    "cell": 0.49531251192092896,
     "origin": [
-     -15.899999618530273,
-     -0.00625002384185791,
-     -4.720312386751175
+     -15.850000381469727,
+     -0.02187502384185791,
+     -4.705468863248825
     ],
     "n": [
      64,
      12,
      19
     ],
-    "cells": "AwA9AQMAPQEDAD0BAwAjAQ0CDQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQGDAQA9AQMACwEODQgBEA4MAQMAMwEEDwYBAwALAQ4NJAEDAD0BAwA9AQMAPQEDAAEBCBA0AQMAPQEDABMBFwMTAYMBAD0BAwAhARAJCAEDCAEBAwAzAQQPAgECCAIBAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwATARcDEwGDAQA9AQMFAQEgBRAJCAUDCAEBAwUBATgFAggBBQEBAwU8AQECAwA8AQECAwA9AQMAPQEDAD0BAwA9AQMAEwEXAxMBgQEAAgU9AQMFAQEgBRAJCAUDCAEBAwUBATgFAggBBQEBAwUBATsFAQIDBTwBAQIDAD0BAwA9AQMAPQEDAD0BAwA9AYABAAMFPQEDBQEBBQYbBRAOCAUDCAEBAwUBAQUGMwUCCAEFAQEDBQEBBQY2BQECAwUBAQUGNgEBAgMAPQEDAD0BAwA9AQMAPQEDAD0BgwEAPQEDBQEBAQYDADAGAgwCBgMIAQEDBQEBAQYDADQGAggBBgEBAwUBAQEGAwA3BgECAwUBAQUGNgEBAgMAPQEDAD0BAwA9AQMAPQEDAD0BgwEAPQEDAAEBAQYDADAGAgwCBgMIAQEDAAEBAQYDADQGAggBBgEBAwABAQEGAwA3BgECAwABAQUGNgEBAgMAPQEDAAoBKBELAQMACgEpEAoBAwA9AQMAPQFlAAQEGgA9AQMAAQEBBgMANAYDCAEBAwABAQEGAwA0BgIIAQYBAQMAAQEBBgMANwYBAgMAAQEFBjYBAQIDAD0BAwAKASgRCwEDAD0BAwA9AQMAPQEnAAIEPAAFBBkAPQEDAAEBAQYDADAGAgwCBgMIAQEDAAEBAQYDADQGAggBBgEBAwABAQEGAwA3BgECAwABAQUGNgEBAgMAPQEDAAoBKBELAQMAPQEDAD0BAwA9AScAAgQ8AAUEGQA9AQMAAQEBBgMAMAYCDAIGAwgBAQMAAQEBBgMANAYCCAEGAQEDAAEBAQYDADcGAQIDAAEBBQY2AQECAwA9AQMACgEoEQsBAwA9AQMAPQEDAD0BZgADBBoAPQEDBQEBAQYDADAGAgwCBgMIAQEDBQEBAQYDADQGAggBBgEBAwUBAQEGAwA3BgECAwUBAQUGNgEBAgMAPQEDAD0BAwA9AQMAPQEDAD0BgAEAAwU9AQMFAQE4BgMIAQEDBQEBOAYCCAEGAQEDBQEBOwYBAgMFAQEFBjYBAQIDAD0BAwA9AQMAPQEDAD0BAwA9AYABAAMFPQEDBQEBOAUDCAEBAwUBATgFAggBBQEBAwUBATsFAQIDBTwBAQIDAD0BAwA9AQMAPQEDAD0BAwA9AYMBAD0BAwUBAQoFBRMCCgQTBgodEwMIAQEDBQEBCgUDEwQKJxMCCAETAQEDBQ4BAworEwECAwA8AQECAwA9AQMAPQEDAD0BAwA9AQMAEwEXAxMBgwEAPQEDAAsBBRMCCgQTBgoLEwsLBxMCCAETAQEDAAsBAxMEChUTCwsHEwIIARMBAQMADgEDCisTAQEDAD0BAwA9AQMAPQEDAAEBCBA0AQMAPQEDABMBFwMTAYMBAD0BAwALAQUTAgoEEwYKCxMLCwoTAQEDAAsBAxMEChUTCwsKFAEBAwAOAQMKKxMBAQMAPQEDAD0BAwA9AQMAAQE7EAEBAwA9AQMAPQGDAQA9AQMAIgEDBxgBAwAiAQMHGAEDACIBAwcYAQMAIgEDBxgBAwAiAQIHGQEDAD0BAwA9AQMAPQEDAD0BgwEAPQEDAD0BAwA9AQMAKQEHAgUBBQIDAQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AYABAA==",
-    "count": 11658,
+    "cells": "AwA9AQMAPQEDAD0BAwAjAQ0RDQEDAD0BAwA9AQMAPQEDAD0BAwA9AcMBAD0BAwABAQgAAgUOBgMABQUQDQEAAgUIAAEBAwABAQgAAgURAAUFEQACBQMQBQABAQMAAQEIAAIFDgYDAAUFEQACBQgAAQEDAAEBCAACBREABQURAAIFCAABAQMAAQEIAAIFEQAFBREAAgUIAAEBAwABAQgAAgURAAUFEQACBQgAAQEDAAEBCQIBBREABQURAAIFCAABAQMAPQEVABkLlQEAPQEDAAEBCAACBQ4GAwAFBRANAQACBQUAAhQBAAEBAwABAQgAAgURAAUFEQACBQMQAgACFAEAAQEDAAEBCAACBQ4GAwAFBREAAgUIAAEBAwABAQgAAgURAAUFEQACBQgAAQEDAAEBCAACBREABQURAAIFCAABAQMAAQEIAAIFEQAFBREAAgUIAAEBAwABAQkCAQURAAUFEQACBQgAAQEDABMBCgUDAQoFEwEVABkLlQEAPQEDFQEBCAACBREABQURAAIFBQACFAEAAQEDFQEBCAACBREABQUQDgEAAgUFAAIUAQABAQMVAQEIAAIFEQAFBREAAgUIAAERAwABAQgAAgURAAUFEQACBQgAAREDAAEBCAACBREABQURAAIFCAABAQMAAQEIAAIFEQAFBREAAgUIAAEBAwABAQgAAgURAAUFEQACBQgAAQEDABMBCgUDAQoFEwEVABkLlQEAPQEDFQEBCAACBREABQURAAIFBQACFAEAAQEDFQEBCAACBREABQUQDgEAAgUFAAIUAQABAQMVAQEIAAIFEQAFBREAAgUIAAERAxUBAQgAAgURAAUFEQACBQgAAREDAAEBCAACBREABQURAAIFCAABAQMAAQEIAAIFEQAFBREAAgUIAAEBAwABAQgAAgURAAUFEQACBQgAAQEDABMBCgUDAQoFEwEVABkLlQEAPQEDFQEBBQMDAAIFEQAFBRANAQACBQUAAhQBAAEBAxUBAQUDAwACBREABQURAAIFBQACFAEAAQEDFQEBBQMDAAIFEQAFBREAAgUIAAERAxUBAQUDAwACBREABQURAAIFCAABEQMAAQEIAAIFEQAFBREAAgUIAAEBAwABAQgAAgURAAUFEQACBQgAAQEDAAEBCAACBREABQURAAIFCAABAQMAPQEVABkLlQEAPQEDFQEBBQMDAAIFEQAFBREAAgUBAAMTAQACFAEAAQEDFQEBBQMDAAIFEQAFBREAAgUFAAIUAQABAQMVAQEFAwMAAgURAAUFEQACBQgAAREDFQEBBQMDAAIFEQAFBREAAgUIAAERAwABAQgAAgURAAUFEQACBQgAAQEDAAEBCAACBREABQURAAIFCAABAQMAAQEIAAIFEQAFBREAAgUIAAEBAwA9AcMBAD0BAwABAQUDAwAKBQEAFQUBAAoFAQADEwEAAhQBAAEBAwABAQUDAwAKBQEAFQUBAAoFBQACFAEAAQEDAAEBBQMDAAoFAQAVBQEACgUIAAERAwABAQUDAwArBQgAAREDAAEBCAArBQgAAQEDAAEBCAArBQgAAQEDAAEBCAABBSkCAQUIAAEBAwA9AaYBAAMWGgA9AQMAAQEFAwMAAgUnAAIFAQADEwEAAhQBAAEBAwABAQUDAwACBScAAgUFAAIUAQABAQMAAQEFAwMAAgUnAAIFCAABEQMAAQEFAwMAAgUnAAIFCAABEQMAAQEIAAIFJwACBQgAAQEDAAEBCAACBScAAgUIAAEBAwABAQgAAQUpAgEFCAABAQMAPQGlAQAFFhkAPQEDAAEBBQMzAAIUAQABAQMAAQEFAzMAAhQBAAEBAwABAQUDNgABEQMAAQEFAwMAAgUnAAIFCAABEQMAAQEIAAIFJwACBQgAAQEDAAEBCAACBScAAgUIAAEBAwABAQgAAgUnEgIFCAABAQMAPQEnAAEWPwABFj0ABRYZAD0BAwABAQUDAwACBScAAgUBAAMTAQACFAEAAQEDAAEBBQMDAAIFJwACBQUAAhQBAAEBAwABAQUDAwACBScAAgUIAAERAwABAQUDAwACBScAAgUIAAERAwABAQgAAgUnAAIFCAABAQMAAQEIAAIFJwACBQgAAQEDAAEBCAACBScSAgUIAAEBAwA9AaUBAAUWGQA9AQMVAQEFAwMACgUBAA8FAQAIBQEABwUBAAMTAQACFAEAAQEDFQEBBQMDAAoFAQAPBQEACAUBAAcFBQACFAEAAQEDFQEBBQMDAAoFAQAPBQEACAUBAAcFCAABEQMAAQEFAwMAKwUIAAERAwABAQgAKwUIAAEBAwABAQgAKwUIAAEBAwABAQgAKwUIAAEBAwA9AacBAAEWGwA9AQMVAQEFAwMAAgURAAUFBQACBQoAAgUFAAIUAQABAQMVAQEFAwMAAgURAAUFBQACBQoAAgUFAAIUAQABAQMVAQEFAwMAAgURAAUFBQACBQoAAgUIAAERAxUBAQUDAwACBREABQUFAAIFCgACBQgAAREDAAEBCAACBREABQUFAAIFCgACBQgAAQEDAAEBCAACBREABQUFAAIFCgACBQgAAQEDAAEBCAACBREABQUFAAIFCgACBQgAAQEDAD0BwwEAPQEDFQEBCAACBREABQUFAAIFCgACBQUAAhQBAAEBAxUBAQgAAgURAAUFBQACBQoAAgUFAAIUAQABAQMVAQEIAAIFEQAFBQUAAgUKAAIFCAABEQMVAQEIAAIFEQAFBQUAAgUKAAIFCAABEQMAAQEIAAIFEQAFBQUAAgUKAAIFCAABAQMAAQEIAAIFEQAFBQUAAgUKAAIFCAABAQMAAQEIAAIFEQAFBQUAAgUKAAIFCAABAQMAPQEVABkLlQEAPQEDFQEBBAAEBAIFAgkBCg4JBQUFAAIFCgACBQUAAhQBAAEBAxUBAQQABAQCBQIKAwAECQIKAgAECQUFBQACBQoAAgUFAAIUAQABAQMVAQEEAAQEAgUCCgMAAgkECgIAAgkCAAUFBQACBQoAAgUIAAERAxUBAQQABAQCBQIKAwACCQQKAgACCQIABQUFAAIFCgACBQgAAREDAAEBCAACBREABQUFAAIFCgACBQgAAQEDAAEBCAACBREABQUFAAIFCgACBQgAAQEDAAEBCAACBREABQUFAAIFCgACBQgAAQEDABMBCgUDAQoFEwEVABkLlQEAPQEDAAEBBAAEBAIFAQkCCg4JBQUFAAIFCgACBQUAAhQBAAEBAwABAQQABAQCBQIKAwABCQUKAgAECQUFBQACBQoPAgUFAAIUAQABAQMAAQEEAAQEAgUCCgMABQkBCgIAAgkCAAUFBQACBQoAAgUIAAEBAwABAQQABAQCBQIKAwACCQQKAgACCQIABQUFAAIFCgACBQgAAQEDAAEBCAACBREABQUFAAIFCgACBQgAAQEDAAEBCAACBREABQUFAAIFCgACBQgAAQEDAAEBCAACBREABQUFAAIFCgACBQgAAQEDABMBCgUDAQoFEwEVABkLlQEAPQEDAAEBBAAEBAIFAQkCCg4JBQUFAAIFCgACBQgAAQEDAAEBBAAEBAIFAgoDAAEJBQoCAAQJBQUFAAIFCg8CBQgAAQEDAAEBBAAEBAIFAgoDAAUJAQoCAAIJAgAFBQUAAgUHAAIRAQACBQgAAQEDAAEBBAAEBAIFAgoDAAIJBAoCAAIJAgAFBQUAAgUKAAIFCAABAQMAAQEIAAIFEQAFBQUAAgUKAAIFCAABAQMAAQEIAAIFEQAFBQUAAgUKAAIFCAABAQMAAQEJAgEFEQAFBQUAAgUKAAIFCAABAQMAEwEKBQMBCgUTARUAGQuVAQA9AQMAHQEDBQMBAQAZAQMAHQEDBQMBAQAZAQMAHQEDBQMBAQAFAQcRBQEFEQMBAwAdAQMFFQEFEQMBAwAdAQMFHQEDAB0BAwUdAQMAHQEDBR0BAwA9ARUAGQuVAQA9AQMAIwEBABkBAwAjAQEAGQEDACMBAQAFAQcRBQEFEQMBAwA1AQURAwEDAD0BAwA9AQMAPQEDAD0BwAEA",
+    "count": 6331,
     "hull": [
-     [
-      0.31856,
-      -0.02204,
-      0.94765,
-      9.11548
-     ],
-     [
-      0.99973,
-      0.02325,
-      0,
-      15.99336
-     ],
-     [
-      1,
-      0,
-      0,
-      15.9
-     ],
-     [
-      0.04541,
-      0,
-      0.99897,
-      5.10157
-     ],
-     [
-      -0.23963,
-      -0.97086,
-      0,
-      3.39309
-     ],
-     [
-      0.11235,
-      0.99328,
-      -0.02794,
-      6.41852
-     ],
-     [
-      -0.73156,
-      0.03064,
-      -0.68109,
-      13.70673
-     ],
-     [
-      0,
-      0.02325,
-      -0.99973,
-      4.79637
-     ],
      [
       0,
       0,
       -1,
-      4.7
+      4.6
      ],
      [
-      -0.02324,
-      0.02219,
-      -0.99948,
-      5.11267
-     ],
-     [
-      -0.00728,
-      0.03814,
-      -0.99925,
-      4.95749
-     ],
-     [
-      0.99723,
-      0.02319,
-      -0.07066,
-      16.26076
-     ],
-     [
-      0.99973,
+      -0.75503,
       0,
-      -0.02325,
-      15.99685
-     ],
-     [
-      0.08286,
-      0.98985,
-      -0.11542,
-      6.31484
-     ],
-     [
-      0.07352,
-      0.98614,
-      -0.14876,
-      6.29464
-     ],
-     [
-      0,
-      0.93201,
-      -0.36242,
-      5.93376
-     ],
-     [
-      -0.00892,
-      0.94549,
-      -0.32553,
-      5.93916
-     ],
-     [
-      0,
-      -0.02325,
-      -0.99973,
-      4.69059
+      -0.65569,
+      13.85086
      ],
      [
       0,
@@ -549,662 +501,554 @@
       0
      ],
      [
+      0.19612,
       0,
-      -0.99973,
-      -0.02325,
-      0.10114
-     ],
-     [
-      -0.27336,
-      -0.96154,
-      -0.02679,
-      3.9884
-     ],
-     [
-      0,
-      -0.99992,
-      0.01239,
-      0.05017
-     ],
-     [
-      -0.02325,
-      -0.99973,
-      0,
-      0.32201
-     ],
-     [
-      0.12315,
-      0.99239,
-      0,
-      6.46456
-     ],
-     [
-      0.11464,
-      0.99312,
-      0.02403,
-      6.42991
-     ],
-     [
-      0.99948,
-      0.02325,
-      0.02218,
-      16.07927
-     ],
-     [
-      0,
-      0.16896,
-      0.98562,
-      5.09634
-     ],
-     [
-      0.02219,
-      0.02324,
-      0.99948,
-      4.84038
-     ],
-     [
-      0,
-      0.93979,
-      0.34174,
-      5.76954
-     ],
-     [
-      0.02674,
-      0.96254,
-      0.26981,
-      5.97267
-     ],
-     [
-      0.99897,
-      0,
-      0.04541,
-      16.06749
-     ],
-     [
-      0.75091,
-      -0.05448,
-      0.65815,
-      14.56687
-     ],
-     [
-      0.87282,
-      -0.22821,
-      0.43139,
-      15.46528
-     ],
-     [
-      -0.70711,
-      0,
-      -0.70711,
-      13.35307
-     ],
-     [
-      -0.02325,
-      0,
-      -0.99973,
-      5.02072
-     ],
-     [
-      0.02325,
-      0,
-      -0.99973,
-      5.06024
-     ],
-     [
-      0.99935,
-      -0.01096,
-      -0.03446,
-      16.03567
-     ],
-     [
-      0.01695,
-      -0.01078,
-      -0.9998,
-      4.95285
-     ],
-     [
-      0.01382,
-      -0.00461,
-      -0.99989,
-      4.90799
-     ],
-     [
-      -0.04884,
-      0.98867,
-      -0.14197,
-      5.84122
-     ],
-     [
-      -0.07303,
-      0.99694,
-      0.02772,
-      5.67694
-     ],
-     [
-      0.01085,
-      -0.02325,
-      -0.99967,
-      4.85523
-     ],
-     [
-      0.01096,
-      -0.99935,
-      -0.03446,
-      0.3204
-     ],
-     [
-      -0.02324,
-      -0.99948,
-      -0.02219,
-      0.41844
-     ],
-     [
-      -0.01096,
-      -0.99935,
-      -0.03446,
-      0.30176
-     ],
-     [
-      0.00057,
-      -0.99973,
-      0.02325,
-      0.10305
-     ],
-     [
-      0.02325,
-      -0.99973,
-      0,
-      0.36153
-     ],
-     [
-      0.04699,
-      -0.99863,
-      0.02322,
-      0.82472
-     ],
-     [
-      0.0427,
-      -0.99908,
-      -0.00272,
-      0.67574
-     ],
-     [
-      0.99908,
-      -0.04269,
-      -0.00272,
-      15.88232
-     ],
-     [
-      0.99973,
-      -0.02325,
-      0,
-      15.88756
-     ],
-     [
-      -0.99946,
-      0.02324,
-      -0.02324,
-      15.98553
-     ],
-     [
-      -0.82159,
-      0.57008,
-      0,
-      14.24935
-     ],
-     [
-      -0.89438,
-      0.3163,
-      -0.3163,
-      15.60268
-     ],
-     [
-      0.02537,
-      0,
-      0.99968,
-      4.79308
+      0.98058,
+      7.22688
      ],
      [
       -1,
       0,
       0,
-      15.9
+      15.85
      ],
      [
-      -0.70857,
-      -0.015,
-      -0.70548,
-      13.3557
-     ],
-     [
-      -0.72534,
-      -0.57324,
-      -0.38114,
-      12.0657
-     ],
-     [
-      -0.99675,
-      -0.07975,
-      -0.01146,
-      15.79092
-     ],
-     [
-      -0.99987,
-      -0.01149,
-      -0.01149,
-      15.91226
-     ],
-     [
-      -0.99973,
+      -0.34274,
+      -0.93943,
       0,
-      -0.02325,
-      15.95731
+      4.91834
      ],
      [
-      -0.99991,
-      -0.0132,
+      -0.8384,
+      0.54506,
       0,
-      15.88475
+      14.42926
      ],
      [
-      -0.99691,
-      -0.07829,
-      -0.00633,
-      15.78324
-     ],
-     [
-      -0.98595,
-      -0.16703,
+      1,
       0,
-      15.55905
+      0,
+      15.85
      ],
      [
-      -0.00971,
-      -0.83811,
-      0.54542,
-      2.51994
-     ],
-     [
-      -0.01847,
-      -0.04213,
-      0.99894,
-      4.63642
-     ],
-     [
-      -0.40035,
-      -0.4285,
-      0.81001,
-      8.95889
-     ],
-     [
-      -0.02322,
-      -0.99863,
-      0.04699,
-      0.51195
-     ],
-     [
-      -0.00042,
-      -0.99972,
-      0.02368,
-      0.10175
-     ],
-     [
-      0.04852,
-      0.9976,
-      0.04942,
-      6.14866
-     ],
-     [
-      0.05752,
-      0.98169,
-      0.1816,
-      6.16178
-     ],
-     [
-      0.08925,
-      0.99202,
-      0.0891,
-      6.30692
-     ],
-     [
-      0.03192,
-      0.99911,
-      0.02763,
-      6.07941
-     ],
-     [
-      0.04967,
-      0.99876,
-      -0.00349,
-      6.15921
-     ],
-     [
-      0.99992,
-      -0.01255,
-      0.00209,
-      15.8984
-     ],
-     [
-      0.40035,
-      0.4285,
-      -0.81001,
-      11.83214
-     ],
-     [
-      0.55104,
-      0.26025,
-      -0.79286,
-      13.38821
-     ],
-     [
-      -0.02208,
-      0.99769,
-      -0.0642,
-      5.9092
-     ],
-     [
-      -0.01621,
-      0.99944,
-      -0.02922,
-      5.90779
-     ],
-     [
-      0.00383,
+      -0.0119,
+      0,
       0.99993,
-      -0.01149,
-      5.96795
+      4.57051
      ],
      [
-      0.00667,
-      0.99988,
-      -0.01374,
-      5.98037
-     ],
-     [
-      0.02462,
-      0.99865,
-      -0.04571,
-      6.07027
-     ],
-     [
-      -0.08091,
-      0.99672,
       0,
-      5.67541
-     ],
-     [
-      -0.07615,
-      0.99682,
-      -0.02328,
-      5.70958
-     ],
-     [
-      -0.83282,
-      0.55273,
-      -0.03006,
-      14.46067
-     ],
-     [
-      -0.01316,
-      -0.00329,
-      -0.99991,
-      4.87602
-     ],
-     [
-      -0.01085,
-      -0.02325,
-      -0.99967,
-      4.83679
-     ],
-     [
-      -0.01695,
-      -0.01078,
-      -0.9998,
-      4.92404
-     ],
-     [
-      -0.99973,
-      0.02325,
       0,
-      15.93638
+      1,
+      4.6
      ],
      [
-      -0.87616,
-      0.44465,
-      0.18608,
-      15.20777
-     ],
-     [
-      -0.01818,
+      0.01818,
       0,
       0.99983,
-      4.65105
+      4.66923
      ],
      [
-      -0.01817,
-      -0.02726,
-      0.99946,
-      4.63978
-     ],
-     [
-      -0.00728,
-      -0.03814,
-      0.99925,
-      4.66381
-     ],
-     [
-      -0.70219,
-      -0.5919,
-      0.39572,
-      11.56341
-     ],
-     [
-      -0.67536,
-      -0.07534,
-      0.73363,
-      12.55532
-     ],
-     [
-      -0.66289,
+      0.37139,
+      0.92848,
       0,
-      0.74872,
-      12.47537
+      9.60045
      ],
      [
       0,
-      1,
+      0.44721,
+      0.89443,
+      5.72433
+     ],
+     [
+      -0.08323,
+      0.99653,
       0,
-      5.95
-     ],
-     [
-      -0.071,
-      0.99684,
-      0.0355,
-      5.67916
-     ],
-     [
-      -0.06463,
-      0.99581,
-      0.06463,
-      5.7021
-     ],
-     [
-      -0.05982,
-      0.99464,
-      0.08434,
-      5.71663
-     ],
-     [
-      -0.99993,
-      0,
-      0.01149,
-      15.92078
-     ],
-     [
-      0.01152,
-      0.0904,
-      0.99584,
-      4.96351
-     ],
-     [
-      0.02325,
-      0,
-      0.99973,
-      4.78475
+      5.57909
      ],
      [
       0,
-      -0.02325,
-      0.99973,
-      4.69059
+      0.93624,
+      -0.35135,
+      5.7357
      ],
      [
-      0.02455,
-      -0.04835,
-      0.99853,
-      4.76701
+      -0.7734,
+      -0.50292,
+      -0.38591,
+      12.87342
      ],
      [
-      0.0253,
-      -0.02324,
+      -0.78674,
+      -0.08057,
+      -0.612,
+      14.10497
+     ],
+     [
+      0.31579,
+      -0.52632,
+      -0.78947,
+      8.32105
+     ],
+     [
+      0,
+      0.12403,
+      0.99228,
+      4.86216
+     ],
+     [
+      0.13691,
+      0.99058,
+      0,
+      6.3917
+     ],
+     [
+      0.37338,
+      0.41487,
+      0.82974,
+      10.85507
+     ],
+     [
+      -0.86953,
+      0.48966,
+      -0.06447,
+      14.92875
+     ],
+     [
+      -0.90121,
+      0.26382,
+      -0.34382,
+      15.6748
+     ],
+     [
+      -0.00833,
+      0.03331,
       0.99941,
-      4.78271
+      4.65017
      ],
      [
-      0.02531,
-      -0.00101,
+      -0.75503,
+      0,
+      0.65569,
+      13.71972
+     ],
+     [
+      -0.81233,
+      0.07612,
+      0.57821,
+      14.50553
+     ],
+     [
+      -0.86914,
+      0.22118,
+      0.44236,
+      15.30321
+     ],
+     [
+      -0.90041,
+      0.34514,
+      0.26484,
+      15.55183
+     ],
+     [
+      -0.80673,
+      -0.35973,
+      0.4688,
+      13.63937
+     ],
+     [
+      -0.51278,
+      -0.85118,
+      0.11206,
+      7.85141
+     ],
+     [
+      0.01562,
+      0.01562,
+      0.99976,
+      4.69339
+     ],
+     [
+      0.01722,
+      -0.05165,
+      0.99852,
+      4.64913
+     ],
+     [
+      -0.02503,
+      0.99965,
+      0.00876,
+      5.80319
+     ],
+     [
+      -0.0036,
+      0.93628,
+      0.35124,
+      5.64645
+     ],
+     [
+      0,
+      0.93002,
+      0.3675,
+      5.63561
+     ],
+     [
+      0.49008,
+      0.54453,
+      0.68067,
+      12.53242
+     ],
+     [
+      -0.06735,
+      0.99545,
+      0.06735,
+      5.62928
+     ],
+     [
+      -0.06145,
+      0.99622,
+      0.06145,
+      5.6534
+     ],
+     [
+      -0.06996,
+      0.99725,
+      0.02448,
+      5.62797
+     ],
+     [
+      -0.0794,
+      0.99671,
+      0.01599,
+      5.59215
+     ],
+     [
+      0.11802,
+      0.99196,
+      -0.04565,
+      6.32721
+     ],
+     [
+      0.11804,
+      0.99215,
+      -0.0413,
+      6.32691
+     ],
+     [
+      0.12018,
+      0.99194,
+      -0.04027,
+      6.33439
+     ],
+     [
+      -0.02503,
       0.99968,
-      4.79178
+      -0.00282,
+      5.80455
      ],
      [
-      0,
-      0,
-      1,
-      4.7
+      -0.02245,
+      0.99965,
+      -0.01411,
+      5.81514
      ],
      [
-      -0.70606,
-      0.05439,
-      0.70606,
-      13.12704
+      -0.08095,
+      0.99668,
+      -0.00912,
+      5.58896
      ],
      [
-      -0.88017,
-      0.30904,
-      0.36029,
-      15.35416
+      -0.07826,
+      0.99673,
+      -0.01994,
+      5.60041
      ],
      [
-      -0.97602,
-      0.15391,
-      0.15391,
-      16.12543
+      -0.06276,
+      0.99725,
+      -0.03944,
+      5.66137
      ],
      [
-      -0.99946,
-      0.02324,
-      0.02324,
-      15.97624
+      -0.06145,
+      0.99622,
+      -0.06145,
+      5.66569
      ],
      [
-      -0.67586,
-      0.01714,
-      0.73683,
-      12.67469
+      -0.06674,
+      0.99554,
+      -0.06674,
+      5.64512
      ],
      [
-      -0.98745,
-      -0.15704,
-      0.01681,
-      15.61585
+      0.05055,
+      0.97465,
+      -0.21796,
+      6.04176
      ],
      [
-      -0.97731,
-      -0.19055,
-      0.09253,
-      15.57118
+      0.06654,
+      0.99215,
+      -0.10589,
+      6.14022
      ],
      [
-      -0.99968,
-      -0.02239,
-      0.01149,
-      15.89329
+      0.09169,
+      0.98952,
+      -0.11158,
+      6.22869
      ],
      [
-      -0.99971,
-      -0.02214,
-      0.00991,
-      15.8909
+      -0.014,
+      0.99215,
+      -0.12427,
+      5.84004
      ],
      [
-      0,
-      0.99973,
-      0.02325,
-      5.95304
+      0.01858,
+      0.98614,
+      -0.16488,
+      5.94922
      ],
      [
-      0.02324,
-      0.99946,
-      0.02324,
-      6.0444
+      0.02055,
+      0.983,
+      -0.18243,
+      5.94939
      ],
      [
-      0.02325,
-      0.01396,
-      0.99963,
-      4.81848
+      -0.0303,
+      0.97473,
+      -0.22131,
+      5.74173
      ],
      [
-      0.02187,
-      0.02324,
-      0.99949,
-      4.83548
+      -0.05107,
+      0.98987,
+      -0.13246,
+      5.69762
      ],
      [
-      0.0218,
-      0.02363,
-      0.99948,
-      4.83613
+      0.04623,
+      0.99622,
+      -0.07358,
+      6.07071
      ],
      [
-      0.01097,
-      0.03446,
-      0.99935,
-      4.82192
+      -0.00876,
+      0.99965,
+      -0.02503,
+      5.86758
      ],
      [
-      0,
-      0.02325,
-      0.99973,
-      4.75569
+      0.00876,
+      0.99965,
+      -0.02503,
+      5.93327
      ],
      [
-      -0.01571,
-      0.02325,
-      0.99961,
-      4.71348
+      0.02448,
+      0.99725,
+      -0.06996,
+      5.99158
      ],
      [
-      -0.01571,
-      0.02325,
-      0.99961,
-      4.71347
+      -0.00973,
+      0.99622,
+      -0.08635,
+      5.86213
+     ],
+     [
+      -0.02448,
+      0.99725,
+      -0.06996,
+      5.80797
+     ],
+     [
+      0.07008,
+      0.98202,
+      0.17528,
+      6.09777
+     ],
+     [
+      0.03772,
+      0.96391,
+      0.26353,
+      5.90819
+     ],
+     [
+      0.09885,
+      0.99024,
+      0.09828,
+      6.23775
+     ],
+     [
+      0.08202,
+      0.99622,
+      -0.0287,
+      6.20044
+     ],
+     [
+      0.06276,
+      0.99725,
+      -0.03944,
+      6.13208
+     ],
+     [
+      0.02245,
+      0.99965,
+      -0.01411,
+      5.98354
+     ],
+     [
+      0.02344,
+      0.96165,
+      0.27328,
+      5.84567
+     ],
+     [
+      0.03723,
+      0.96403,
+      0.26316,
+      5.90668
+     ],
+     [
+      0.06063,
+      0.983,
+      0.17328,
+      6.06412
+     ],
+     [
+      -0.04817,
+      0.9873,
+      0.15138,
+      5.67117
+     ],
+     [
+      -0.03708,
+      0.97874,
+      0.20173,
+      5.68583
+     ],
+     [
+      0.11804,
+      0.99215,
+      0.0413,
+      6.31865
+     ],
+     [
+      0.11941,
+      0.99186,
+      0.04416,
+      6.32293
+     ],
+     [
+      0.12304,
+      0.99179,
+      0.03497,
+      6.33783
+     ],
+     [
+      -0.03944,
+      0.99725,
+      0.06276,
+      5.73862
+     ],
+     [
+      -0.01411,
+      0.99965,
+      0.02245,
+      5.84277
+     ],
+     [
+      0.0548,
+      0.98614,
+      0.15661,
+      6.05291
+     ],
+     [
+      0.06654,
+      0.99215,
+      0.10589,
+      6.11904
+     ],
+     [
+      -0.00973,
+      0.99622,
+      0.08635,
+      5.84486
+     ],
+     [
+      -0.014,
+      0.99215,
+      0.12427,
+      5.81519
+     ],
+     [
+      0.02635,
+      0.99965,
+      0.00297,
+      5.99644
+     ],
+     [
+      0.08202,
+      0.99622,
+      0.0287,
+      6.1947
+     ],
+     [
+      0.07366,
+      0.99725,
+      0.0083,
+      6.16817
+     ],
+     [
+      0.0083,
+      0.99725,
+      0.07366,
+      5.91654
+     ],
+     [
+      0.04623,
+      0.99622,
+      0.07358,
+      6.056
+     ],
+     [
+      0.05241,
+      0.99725,
+      0.05241,
+      6.08409
+     ],
+     [
+      0.01875,
+      0.99965,
+      0.01875,
+      5.96637
+     ],
+     [
+      0.00297,
+      0.99965,
+      0.02635,
+      5.90642
      ]
     ],
-    "tris": 17104
+    "tris": 18222
    },
    "thumb": null,
    "category": "From the code: vehicles",
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "kind": "vehicle",
    "motion": {
     "model": "rigid",
     "parts": [
      {
-      "name": "Aluminium",
+      "name": "Hull",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1217,39 +1061,13 @@
       }
      },
      {
-      "name": "Aluminium 2",
+      "name": "Cable",
       "phys": {
-       "role": "metal part",
+       "role": "wheel",
        "body": "rigid",
        "wind": "none",
        "stiffness": 1,
-       "hit": "armour",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Aluminium 3",
-      "phys": {
-       "role": "metal part",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "armour",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Aluminium 4",
-      "phys": {
-       "role": "metal part",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "armour",
+       "hit": "weak",
        "bounce": 0.1,
        "friction": 0.6,
        "damping": 0
@@ -1282,7 +1100,7 @@
       }
      },
      {
-      "name": "Steel 3",
+      "name": "Bulkheads",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1295,52 +1113,13 @@
       }
      },
      {
-      "name": "Plastic",
+      "name": "Aluminium",
       "phys": {
-       "role": "body",
+       "role": "metal part",
        "body": "rigid",
        "wind": "none",
        "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Plastic 2",
-      "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Plastic 3",
-      "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Plastic 4",
-      "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
+       "hit": "armour",
        "bounce": 0.1,
        "friction": 0.6,
        "damping": 0
@@ -1348,71 +1127,6 @@
      },
      {
       "name": "Foam",
-      "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Foam 2",
-      "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Foam 3",
-      "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Paper",
-      "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Cable",
-      "phys": {
-       "role": "wheel",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "weak",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
-      }
-     },
-     {
-      "name": "Ceiling Tile",
       "phys": {
        "role": "body",
        "body": "rigid",
@@ -1451,7 +1165,98 @@
       }
      },
      {
-      "name": "Glass",
+      "name": "Plastic",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Aluminium 2",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Docking collar",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Foam 2",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Plastic 2",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Plastic 3",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Paper",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Windows",
       "phys": {
        "role": "glass",
        "body": "glass",
@@ -1462,6 +1267,71 @@
        "friction": 0.3,
        "damping": 0,
        "breakForce": 120
+      }
+     },
+     {
+      "name": "Ceiling Tile",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Foam 3",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Plastic 4",
+      "phys": {
+       "role": "body",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "normal",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Engines",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
+      "name": "Dish",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
       }
      }
     ]
@@ -1474,110 +1344,141 @@
    },
    "hitZones": [
     {
-     "id": "zone-aluminium",
-     "name": "Aluminium",
+     "id": "zone-hull",
+     "name": "Hull",
      "shape": "box",
      "center": [
-      0.85,
-      2.975,
-      -0.15
+      0,
+      2.8,
+      0
      ],
      "size": [
-      30.1,
-      5.95,
-      9.1
+      30.2,
+      4.4,
+      9
      ],
      "multiplier": 1,
      "hp": 9000,
      "effect": "none",
-     "linkedPart": "Aluminium"
+     "linkedPart": "Hull"
     },
     {
-     "id": "zone-steel",
-     "name": "Steel",
+     "id": "zone-bulkheads",
+     "name": "Bulkheads",
      "shape": "box",
      "center": [
-      -5.929,
-      1.4,
-      0.85
+      0,
+      2.7,
+      0
      ],
      "size": [
-      19.942,
-      2.784,
-      7.7
+      29.4,
+      3.8,
+      8.6
      ],
      "multiplier": 1.2,
      "hp": 4500,
      "effect": "none",
-     "linkedPart": "Steel"
+     "linkedPart": "Bulkheads"
     },
     {
-     "id": "zone-plastic",
-     "name": "Plastic",
+     "id": "zone-windows",
+     "name": "Windows",
      "shape": "box",
      "center": [
-      3.775,
-      1.015,
-      0.025
+      8.5,
+      2.6,
+      0
      ],
      "size": [
-      21.9,
-      1.78,
-      7.4
+      13.2,
+      1.6,
+      9
      ],
      "multiplier": 1.2,
      "hp": 4500,
-     "effect": "none",
-     "linkedPart": "Plastic"
-    },
-    {
-     "id": "zone-foam",
-     "name": "Foam",
-     "shape": "box",
-     "center": [
-      2,
-      0.885,
-      -1.825
-     ],
-     "size": [
-      21.65,
-      1.52,
-      5.3
-     ],
-     "multiplier": 1.2,
-     "hp": 4500,
-     "effect": "none",
-     "linkedPart": "Foam"
+     "effect": "break",
+     "linkedPart": "Windows"
     },
     {
      "id": "zone-cable",
      "name": "Cable",
      "shape": "box",
      "center": [
-      -1.575,
-      3.6,
-      -0.375
+      -2.2,
+      4.375,
+      0
      ],
      "size": [
-      24.4,
+      24.6,
       0.25,
-      8
+      8.2
      ],
      "multiplier": 1.2,
      "hp": 4500,
      "effect": "none",
      "linkedPart": "Cable"
+    },
+    {
+     "id": "zone-wood",
+     "name": "Wood",
+     "shape": "box",
+     "center": [
+      -5.5,
+      1.7,
+      3.4
+     ],
+     "size": [
+      8,
+      1.8,
+      1.4
+     ],
+     "multiplier": 1.2,
+     "hp": 4500,
+     "effect": "none",
+     "linkedPart": "Wood"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 7289,
+      "vertices": 3732,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 2186,
+      "vertices": 1195,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
-     "id": "piece-aluminium",
-     "name": "Aluminium",
+     "id": "piece-hull",
+     "name": "Hull",
      "regions": [
-      0,
-      1,
-      2,
-      3
+      0
      ],
      "material": "aluminium",
      "phys": {
@@ -1593,93 +1494,10 @@
      "tags": []
     },
     {
-     "id": "piece-steel",
-     "name": "Steel",
-     "regions": [
-      4,
-      5,
-      6
-     ],
-     "material": "steel",
-     "phys": {
-      "role": "metal part",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "armour",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     },
-     "tags": []
-    },
-    {
-     "id": "piece-plastic",
-     "name": "Plastic",
-     "regions": [
-      7,
-      8,
-      9,
-      10
-     ],
-     "material": "plastic",
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     },
-     "tags": []
-    },
-    {
-     "id": "piece-foam",
-     "name": "Foam",
-     "regions": [
-      11,
-      12,
-      13
-     ],
-     "material": "foam",
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     },
-     "tags": []
-    },
-    {
-     "id": "piece-paper",
-     "name": "Paper",
-     "regions": [
-      14
-     ],
-     "material": "paper",
-     "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
-     },
-     "tags": []
-    },
-    {
      "id": "piece-cable",
      "name": "Cable",
      "regions": [
-      15
+      1
      ],
      "material": "rubber",
      "phys": {
@@ -1695,12 +1513,88 @@
      "tags": []
     },
     {
-     "id": "piece-ceiling-tile",
-     "name": "Ceiling Tile",
+     "id": "piece-steel",
+     "name": "Steel",
      "regions": [
-      16
+      2
      ],
-     "material": "plaster",
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-steel-2",
+     "name": "Steel 2",
+     "regions": [
+      3
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-bulkheads",
+     "name": "Bulkheads",
+     "regions": [
+      4
+     ],
+     "material": "aluminium",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-aluminium",
+     "name": "Aluminium",
+     "regions": [
+      5
+     ],
+     "material": "aluminium",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-foam",
+     "name": "Foam",
+     "regions": [
+      6
+     ],
+     "material": "foam",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -1717,7 +1611,7 @@
      "id": "piece-fabric",
      "name": "Fabric",
      "regions": [
-      17
+      7
      ],
      "material": "fabric",
      "phys": {
@@ -1736,7 +1630,7 @@
      "id": "piece-wood",
      "name": "Wood",
      "regions": [
-      18
+      8
      ],
      "material": "wood",
      "phys": {
@@ -1752,10 +1646,143 @@
      "tags": []
     },
     {
-     "id": "piece-glass",
-     "name": "Glass",
+     "id": "piece-plastic",
+     "name": "Plastic",
      "regions": [
-      19
+      9
+     ],
+     "material": "plastic",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-aluminium-2",
+     "name": "Aluminium 2",
+     "regions": [
+      10
+     ],
+     "material": "aluminium",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-docking-collar",
+     "name": "Docking collar",
+     "regions": [
+      11
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-foam-2",
+     "name": "Foam 2",
+     "regions": [
+      12
+     ],
+     "material": "foam",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-plastic-2",
+     "name": "Plastic 2",
+     "regions": [
+      13
+     ],
+     "material": "plastic",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-plastic-3",
+     "name": "Plastic 3",
+     "regions": [
+      14
+     ],
+     "material": "plastic",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-paper",
+     "name": "Paper",
+     "regions": [
+      15
+     ],
+     "material": "paper",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-windows",
+     "name": "Windows",
+     "regions": [
+      16
      ],
      "material": "glass",
      "phys": {
@@ -1768,6 +1795,101 @@
       "friction": 0.3,
       "damping": 0,
       "breakForce": 120
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-ceiling-tile",
+     "name": "Ceiling Tile",
+     "regions": [
+      17
+     ],
+     "material": "plaster",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-foam-3",
+     "name": "Foam 3",
+     "regions": [
+      18
+     ],
+     "material": "foam",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-plastic-4",
+     "name": "Plastic 4",
+     "regions": [
+      19
+     ],
+     "material": "plastic",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-engines",
+     "name": "Engines",
+     "regions": [
+      20
+     ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-dish",
+     "name": "Dish",
+     "regions": [
+      21
+     ],
+     "material": "aluminium",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
      },
      "tags": []
     }

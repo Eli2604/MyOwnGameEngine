@@ -4,6 +4,7 @@ import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
 import { matUnique } from './materials.js';
 import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from './objectFiles.js';
+import { VoxelShell } from './voxelShell.js';
 
 /**
  * The catapults as seen (sim/catapult.js): the throwing arm on its axle, turning with the shot
@@ -14,13 +15,16 @@ import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from './obje
  * Drawn from their files (FEAT-200, PLAN3 GX): the arm, its cup and its axle (example-catapult-arm, made for an arm
  * of ARM_MADE m: its beam fitted to each catapult's length, its cup moved to its end), the bolt (example-catapult-bolt:
  * shaft, iron head and the tow behind it, one material for all the tow, lit together) and the torch's handle
- * (example-catapult-torch; its flame a glow of the fire's). Before their files are read: nothing, then drawn.
+ * (example-catapult-torch; its flame a glow of the fire's), and its frame over its hidden voxels (example-catapult-frame:
+ * beams, wheels, uprights, crossbar, windlass; render/voxelShell.js: where they burn or are blown away the file gives way
+ * to them); the pile of bolts as bolts. Before their files are read: nothing, then drawn.
  */
 
 const ARM = 'example-catapult-arm';
 const BOLT = 'example-catapult-bolt';
 const TORCH = 'example-catapult-torch';
-export const CATAPULT_OBJECTS = [ARM, BOLT, TORCH];
+const FRAME = 'example-catapult-frame';
+export const CATAPULT_OBJECTS = [ARM, BOLT, TORCH, FRAME];
 drawsFrom(...CATAPULT_OBJECTS);
 /** The arm's length its file is made at (from the axle to the cup; the beam runs on 0.4 m behind the axle). */
 const ARM_MADE = 4;
@@ -92,17 +96,26 @@ export class CatapultRenderer {
       }
       // a light for the burning head
       const glow = new RigPointLight(0xff7a30, 0, 6, 2);
-      g.add(pivot, rope, pile, glow);
+      // its frame: its origin under the axle, 0.5 m behind it
+      const heading = Math.atan2(C.fwd[0], C.fwd[2]);
+      const at = [C.pivot[0] + C.fwd[0] * 0.5, C.pivot[1] - 1.5, C.pivot[2] + C.fwd[2] * 0.5];
+      const frame = new VoxelShell(world, C.owner, FRAME, { at, heading });
+      frame.group.position.set(...at);
+      frame.group.rotation.y = heading;
+      g.add(pivot, rope, pile, glow, frame.group);
       this.group.add(g);
-      this.items.push({ C, g, pivot, bolt, rope, glow, carried: new Map() });
+      this.items.push({ C, g, pivot, bolt, rope, glow, frame, carried: new Map() });
     }
   }
 
   update(time) {
     const w = this.world;
     if (!w) return;
+    const dt = Math.min(1, Math.max(0, time - (this.time ?? time)));
+    this.time = time;
     for (const it of this.items) {
       const C = it.C;
+      it.frame.update(dt);
       const th = ((C.theta ?? 30) * Math.PI) / 180;
       it.pivot.rotation.x = th;
       // the bolt in the cup: from its loading to its loosing

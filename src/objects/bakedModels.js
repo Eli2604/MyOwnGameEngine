@@ -392,7 +392,7 @@ async function campPiece(which) {
   };
   const shift = (P, c) => (P.root.position.set(-c[0], 0, -c[2]), P);
   if (which === 'desk') {
-    const P = shift(primsObject(prims.filter((p) => near(p, pr.desk ? [2.6, 0, 0] : [0, 0, 0], 1.7) && /wood|steel/.test(p.material) && !p.hidden), { partOf: (p) => (p.material === 'wood' ? 'Desk' : 'Desk frame') }), [2.6, 0, 0]);
+    const P = shift(primsObject(prims.filter((p) => near(p, pr.desk ? [2.6, 0, 0] : [0, 0, 0], 1.7) && /wood|steel/.test(p.material) && p.shape === 'box'), { partOf: (p) => (p.material === 'wood' ? 'Desk' : 'Desk frame') }), [2.6, 0, 0]);
     const skip = [mast, ...(jams ? [jams] : []), ...(drones ? [drones] : [])];
     return bake(together(P, { root: D.group, parts: [['Chair', chair], ['Monitors', D.group]], material: { Chair: 'plastic', Monitors: 'plastic' } }), { skip, hp: 80, zones: 3, effect: 'break' });
   }
@@ -541,7 +541,6 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-solar-row', name: 'Solar panel row', tags: ['solar', 'panel', 'power'], category: P, kind: 'thing', kg: 800, notes: 'A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.', build: solarRow },
   // vehicles
   { id: 'example-submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
-  { id: 'example-spaceship', name: 'Spaceship', tags: ['spaceship', 'ship', 'space', 'vehicle'], category: V, kind: 'vehicle', kg: 90000, notes: 'The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.', build: M('spaceship', {}, { skip: (p) => !p.material || p.material === 'gasoline' || p.vessel, hp: 9000, zones: 5, physics: { environment: 'air', gravity: 0, buoyancy: 0, wind: 0 } }) },
   // buildings
   { id: 'example-garage', name: 'Garage', tags: ['garage', 'building', 'rigged'], category: B, kind: 'building', kg: 30000, notes: 'The garage of models/garage.js baked as an object: walls and roof, its up-and-over door on a pivot at its head.', build: M('garage', {}, { partOf: (p) => (p.material === 'steel' ? 'Door' : 'Garage'), pivots: [{ name: 'door', label: 'Door', role: 'door', at: [2.9, 2.05, 0], axis: [0, 0, 1], min: 0, max: 1.5, parts: ['Door'] }], hp: 3000, zones: 3 }) },
   { id: 'example-tiled-shed', name: 'Tiled shed', tags: ['shed', 'building', 'wood'], category: B, kind: 'building', kg: 3000, notes: 'The tiled shed of models/tiledShed.js baked as an object: pine walls and a tiled gable roof.', build: M('tiledShed', {}, { hp: 1500, zones: 2 }) },

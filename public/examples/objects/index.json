@@ -1854,15 +1854,6 @@
    "bytes": 142855
   },
   {
-   "id": "spaceship",
-   "title": "Spaceship",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/spaceship.svg",
-   "file": "objects/spaceship.object.json",
-   "summary": "The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.",
-   "bytes": 29660
-  },
-  {
    "id": "garage",
    "title": "Garage",
    "category": "From the code: buildings and props",
@@ -2070,49 +2061,31 @@
    "bytes": 57291
   },
   {
-   "id": "train-car-front-cab",
-   "title": "Train car (front cab)",
+   "id": "train-car-body",
+   "title": "Train car body",
    "category": "From the code: vehicles",
-   "thumbnail": "objects/train-car-front-cab.svg",
-   "file": "objects/train-car-front-cab.object.json",
-   "summary": "The front car (its cab at its front; powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf),…",
-   "bytes": 55670
+   "thumbnail": "objects/train-car-body.svg",
+   "file": "objects/train-car-body.object.json",
+   "summary": "The body of a car of the Port city railway’s train (render/railTrain.js puts each car together from it, a cab and the pantograph), its file its source (FEAT-200): the body with its windows and…",
+   "bytes": 66219
   },
   {
-   "id": "train-car-middle",
-   "title": "Train car (middle)",
+   "id": "train-cab",
+   "title": "Train cab",
    "category": "From the code: vehicles",
-   "thumbnail": "objects/train-car-middle.svg",
-   "file": "objects/train-car-middle.object.json",
-   "summary": "A middle car (gangways at both ends): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf), its file its…",
-   "bytes": 42485
+   "thumbnail": "objects/train-cab.svg",
+   "file": "objects/train-cab.object.json",
+   "summary": "A cab end of the train (render/railTrain.js: at a car’s front, turned round at its back), its file its source (FEAT-200): the nose, the windscreen, the lights, the coupler and the plough, the cab’s…",
+   "bytes": 34316
   },
   {
-   "id": "train-car-middle-pantograph",
-   "title": "Train car (middle, pantograph)",
+   "id": "train-pantograph",
+   "title": "Train pantograph",
    "category": "From the code: vehicles",
-   "thumbnail": "objects/train-car-middle-pantograph.svg",
-   "file": "objects/train-car-middle-pantograph.object.json",
-   "summary": "The middle car with the pantograph (powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf),…",
-   "bytes": 45072
-  },
-  {
-   "id": "train-car-back-cab",
-   "title": "Train car (back cab)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/train-car-back-cab.svg",
-   "file": "objects/train-car-back-cab.object.json",
-   "summary": "The back car (its cab at its back): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf), its file its…",
-   "bytes": 55287
-  },
-  {
-   "id": "train-car-back-cab-pantograph",
-   "title": "Train car (back cab, pantograph)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/train-car-back-cab-pantograph.svg",
-   "file": "objects/train-car-back-cab-pantograph.object.json",
-   "summary": "The back car of two (its cab at its back, the pantograph on its roof; powered bogies): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from…",
-   "bytes": 58382
+   "thumbnail": "objects/train-pantograph.svg",
+   "file": "objects/train-pantograph.object.json",
+   "summary": "The train’s pantograph (render/railTrain.js: on its car’s roof, raised to the contact wire), its file its source (FEAT-200): its insulators, frame, arms and head, and the air-conditioning units of…",
+   "bytes": 9257
   },
   {
    "id": "train-door-leaf",
@@ -2158,6 +2131,33 @@
    "file": "objects/torch-carried.object.json",
    "summary": "The torch the catapult’s torch man carries (render/catapult.js), its file its source (FEAT-200): its handle; its flame the fire’s glow.",
    "bytes": 4679
+  },
+  {
+   "id": "catapult-frame",
+   "title": "Catapult frame",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/catapult-frame.svg",
+   "file": "objects/catapult-frame.object.json",
+   "summary": "The catapult’s frame as the world draws it over its hidden voxels (render/catapult.js; render/voxelShell.js), its file its source (FEAT-200): oak beams and wheels, uprights, the padded crossbar and…",
+   "bytes": 10849
+  },
+  {
+   "id": "drone-camp-grounds",
+   "title": "Drone camp grounds",
+   "category": "From the code: props",
+   "thumbnail": "objects/drone-camp-grounds.svg",
+   "file": "objects/drone-camp-grounds.object.json",
+   "summary": "The drone camp’s ground at its default params as the world draws it over its hidden voxels (render/campPower.js, render/voxelShell.js), its file its source (FEAT-200): the bastions, three tents…",
+   "bytes": 36094
+  },
+  {
+   "id": "spaceship",
+   "title": "Spaceship",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/spaceship.svg",
+   "file": "objects/spaceship.object.json",
+   "summary": "The spaceship as the world draws her over her hidden voxels (render/spaceship.js, render/voxelShell.js), its file its source (FEAT-200): made on the 0.2 m voxels her place makes of her, her boxes…",
+   "bytes": 35607
   },
   {
    "id": "quadcopter-drone",

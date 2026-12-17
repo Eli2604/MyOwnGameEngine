@@ -6,9 +6,13 @@ import { mat, matUnique } from './materials.js';
 import { mergeByMaterial } from './mergeStatic.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
 import { drawsFrom, objectModel, objectFileReady, wantObjectFile } from './objectFiles.js';
+import { VoxelShell } from './voxelShell.js';
 
 const DRONE = 'example-drone';
 drawsFrom(DRONE);
+/** The camp's ground: bastions, tents, desk, pads, cases, sandbags (FEAT-200), as its model makes them at its params' defaults. */
+const CAMP_GROUND = 'example-drone-camp-ground';
+drawsFrom(CAMP_GROUND);
 
 /**
  * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
@@ -422,11 +426,19 @@ export class CampDrawing extends Drawing {
     const lit = new Set([...this.screens, ...this.lamps, ...this.leds, ...this.jamLeds, this.beacon]);
     mergeByMaterial(this.group, new Set([...lit, ...this.detail, ...this.fine]));
     for (const n of [chair, mast, jams]) mergeByMaterial(n, lit);
+    // its bastions, tents, desk, pads, cases and sandbags from their file over their hidden voxels (📦 example-drone-camp-ground,
+    // render/voxelShell.js: where they burn or are blown away the file gives way to them); a camp of other params: its voxels
+    // (none without a world: its pieces baked, objects/bakedModels.js campPiece)
+    if (world?.mat) {
+      this.ground = new VoxelShell(world, pr.owner, CAMP_GROUND, { at: pr.p, heading: pr.heading ?? 0, fits: !!pr.drawn });
+      this.group.add(this.ground.group);
+    }
     this.update(0);
   }
 
   update(dt) {
     this.t = (this.t ?? 0) + dt;
+    this.ground?.update(dt);
     const go = this.pickLevel([0, 1.5, 0], (this.pr.ring ?? 9) + 1);
     if (!go && this.ops !== undefined) return;
     const grid = this.world?.power?.[this.pr.grid];

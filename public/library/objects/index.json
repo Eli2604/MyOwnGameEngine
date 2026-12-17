@@ -517,6 +517,17 @@
    ]
   },
   {
+   "id": "example-catapult-frame",
+   "name": "Catapult frame",
+   "rev": 2,
+   "savedAt": "2026-12-17T19:53:20.814Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-cenote",
    "name": "Cenote",
    "rev": 2,
@@ -899,6 +910,17 @@
    "name": "Dress",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.121Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-drone-camp-ground",
+   "name": "Drone camp grounds",
+   "rev": 2,
+   "savedAt": "2026-12-17T19:53:20.694Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2651,7 +2673,7 @@
    "id": "example-spaceship",
    "name": "Spaceship",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.176Z",
+   "savedAt": "2026-12-17T19:35:29.037Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3034,6 +3056,17 @@
    ]
   },
   {
+   "id": "example-train-cab",
+   "name": "Train cab",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:45:40.260Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-train-car",
    "name": "Train car",
    "rev": 4,
@@ -3045,54 +3078,10 @@
    ]
   },
   {
-   "id": "example-train-car-back-pantograph",
-   "name": "Train car (back cab, pantograph)",
+   "id": "example-train-car-body",
+   "name": "Train car body",
    "rev": 4,
-   "savedAt": "2026-12-17T18:09:58.706Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "example-train-car-back",
-   "name": "Train car (back cab)",
-   "rev": 4,
-   "savedAt": "2026-12-17T18:09:58.357Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "example-train-car-front",
-   "name": "Train car (front cab)",
-   "rev": 4,
-   "savedAt": "2026-12-17T18:09:57.515Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "example-train-car-pantograph",
-   "name": "Train car (middle, pantograph)",
-   "rev": 4,
-   "savedAt": "2026-12-17T18:09:58.061Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "example-train-car-middle",
-   "name": "Train car (middle)",
-   "rev": 4,
-   "savedAt": "2026-12-17T18:09:57.780Z",
+   "savedAt": "2026-12-17T18:45:40.089Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3104,6 +3093,17 @@
    "name": "Train door leaf",
    "rev": 4,
    "savedAt": "2026-12-17T18:09:56.826Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-train-pantograph",
+   "name": "Train pantograph",
+   "rev": 4,
+   "savedAt": "2026-12-17T18:45:40.332Z",
    "files": [
     "object.glb",
     "lod1.glb",

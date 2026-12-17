@@ -101,6 +101,10 @@ export default {
     const gx = Math.cos(gateDir) * (R - 1.6);
     const gz = Math.sin(gateDir) * (R - 1.6);
     prims.push({ shape: 'box', min: [gx - 0.4, 0, gz - 1.2], max: [gx + 0.4, 0.9, gz - 0.4], material: 'quarrySand', color: [0.62, 0.55, 0.4], anchored: true });
+    // drawn from its file (📦 example-drone-camp-ground, render/campPower.js) at its params' defaults: its boxes' voxels
+    // hidden under it, simulated still (the canvas burns, a blast tears the bastions); else drawn as its voxels
+    const drawn = R === 9 && p.gate === 90 && p.drones === 4 && p.jammers === 2;
+    if (drawn) for (const q of prims) if (q.shape === 'box') q.hidden = true;
     return {
       prims,
       loads: [{ grid: p.grid, ops: p.opsLoad * 1000, lights: p.lightsLoad * 1000, p: desk.slice(), label: 'drone camp' }],
@@ -118,6 +122,7 @@ export default {
           lamps,
           panel,
           ring: R,
+          drawn,
         },
       ],
     };

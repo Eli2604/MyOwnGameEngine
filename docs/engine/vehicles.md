@@ -2795,7 +2795,9 @@ wheel's slip on its own).
 
 ## Drawn from their files (PLAN3 GX, FEAT-200)
 
-The jet, the rocket truck, the tank, the helicopter, the plain car (and the jeep, the truck, the cart) and the luxury SUV are drawn from their 📦 library objects, not built in code: the file
+The jet, the rocket truck, the tank, the helicopter, the plain car (and the jeep, the truck, the cart), the luxury SUV,
+the shaped cars, the motorcycle and the bicycle, the train, the drones, the world's catapult and the city traffic's
+bodies are drawn from their 📦 library objects, not built in code: the file
 (public/library/objects/<id>/: object.glb, its levels lod1.glb and lod2.glb, entry.json) is the source the
 user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
 
@@ -2862,6 +2864,40 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   image once (`createImageBitmap`, not flipped) and puts it where the look says `'own'`. In node (scripts, tests) a
   .glb's images are left out of three.js' loader (models/meshTools.js); writeGlb keeps an image once when the same
   bytes come again (a level's regions read back with their own copies).
+- **The motorcycle and the bicycle** (rig/motorcycleMesh.js, motorcycle.rig.json `objects`): example-motorcycle and
+  example-bicycle, their pieces (frame, steering, wheels, stand; the bicycle's cranks and pedals) placed at the
+  builder's nodes (head, rake, steer, wheels, stand, cranks); each region's `look.bike` (roughness, metal, mud, clear
+  coat, the lamp's light; `tint`: the bike's paint) laid into its vertices (`color`, `aPbr`, `aEmit`) for the one
+  material every bike shares (rig/bikeKit.js bikeMaterial), the mud by height. Near and far are its levels 0–1 and 2.
+- **The train** (render/railTrain.js): `TRAIN_OBJECTS` its parts' files: the car body (example-train-car-body), a cab
+  end (example-train-cab: at the front as it is, at the back turned 180°), the pantograph (example-train-pantograph) and
+  the door leaf (example-train-door, mirrored, scale ±1, for the other leaf and side; slides as before). `carLayout(k, n)`
+  says what each car has (a cab at either end, a pantograph, powered bogies); `buildCar` hides the body's pieces a cab
+  or the pantograph stands in for (its gangway at that end, its roof units), places the parts and merges them a
+  material (a table kept small: it moves into the rig's `layout` with FEAT-206). The body's pieces named `… inside`
+  throw no shadow; Doors shut hide while a door is open. example-train-car (a car alone) stays for the scenes that place one. Its looks are the railway's render/pbr.js materials: a file keeps such a
+  look as `{ pbr, draw }` (the layer and its options; render/pbr.js keeps `userData.pbrOpts`), render/objectFiles.js
+  draws it with `pbr.material` (one a look, shared). `buildTrain` is null until its files are read (`trainFiles()`).
+- **The spaceship** (render/spaceship.js, a `spaceship` prop of models/spaceship.js): drawn from example-spaceship
+  over her voxels, which her model hides (simulated still: the air, the fire, a breach). Her file was made on her
+  voxels (at the bake, its code since deleted: her boxes exact, each snapped to the 0.2 m voxels her place makes of it, faces
+  cut every 0.6 m) so the drawn floors and walls are where the simulated ones are. Each triangle knows the voxels just
+  behind it; once one is gone or they have charred, the triangle is dropped and what is left of them shown (the hole,
+  the char, what flies off in the draught). Her doors stay render/doors.js's; the propellant in its tank is not drawn.
+  Another size, or another voxel or place, and she is her voxels as before (`drawn` in her model).
+- **The drones**: the camp's quadcopters (render/campPower.js: example-drone on each pad, its piece Light one material
+  a camp switched with its power; merged per material as before); the operator's kit (operator/rig.js `DRONE_KIT`:
+  example-drone-fpv, its props its pivots, spun in flight; example-fpv-goggles; example-drone-controller), filled in
+  once read.
+- **The world's catapult** (render/catapult.js): example-catapult-arm made for a 4 m arm (`ARM_MADE`), its beam's
+  points stretched from its foot to each catapult's cup and the cup moved to its end; example-catapult-bolt (in the cup,
+  in the pile, carried: one tow material, lit with the shot); example-catapult-torch (its flame a glow, code).
+- **The city traffic** (render/carBodies.js `carFamily`, `FAMILY_OBJECTS`): example-city-sedan, -van and -bus, each
+  piece (Paint, Glass, Detail) merged into one geometry with its vertex colours, instanced by render/cityLife.js over
+  every car of the family as before (`familyBody` for a car under the dynamics); null until read (`carFamilies()`).
+- **Normals**: a file's normals are split at its crease (objects/library.js `creaseOf`: its design's `crease`, else
+  35°). The objects above carry the crease that matches their builders' normals (61°; the goggles 75°), so round
+  parts of few sides stay smooth and boxes flat.
 - render/cars.js, render/vehicles.js, render/flights.js and render/helis.js wait for a vehicle's file before drawing it.
 - **The check**: objects/fileObjects.js lists the objects whose files are their source; `scripts/codeObjects.mjs
   --check` checks them as files with the rest no code makes (objects/fileCheck.js: whole, its pieces' regions and its

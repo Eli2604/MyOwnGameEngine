@@ -10017,16 +10017,59 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
   gone). A car of another size gets its family's file fitted along the family's lines (sim/carShape.js shapeFor, which
   the sim keeps for the winter's panes, the windscreen and the seats). Against the builder at 15 sizes the scenes use:
   0 mm at the file's size; glass within 3 cm (mostly under 5 mm); paint median 0.4–1.8 cm, 95th percentile 2–8 cm,
-  the worst points the trucks' raked nose corners (0.2 m) and the 11 m truck's front arch (0.36 m, under its cab: past
-  the family's range); the seats within 2–6 cm (the rear bench of a tall jeep 16 cm). The triangles per tier the same
+  the worst points the trucks' raked nose corners (0.2 m); a truck whose front arch would reach behind its cab (the 11 m
+  one of scenarios.js) drawn from a long truck's file of its own (example-truck-long, 11 m, family `truck`: a family's file
+  picked by the order of its lines, then the nearest length; the arches and seats give way where they would cross the
+  body's lines): exact at 11 m, 10–12 m within 17 cm, its glass exact; the seats within 2–6 cm (the rear bench of a tall jeep 16 cm). The triangles per tier the same
   (sedan 5,980 / 4,916 / 3,476). Side by side (a page of their own: the four families at scene sizes, a lit and a rimed
   car, a van at tier 1) the same look; the van's cab roof now flush (the builder's showed a notch at the bulkhead).
   Tests: carShape 6, bakedObjects 9, rigFiles 9, officeJump's van cab.
 - **Tests**: officeJump 8 (the helicopter from its file), objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
   oneVehicles 7, rigStandIn 9, bakedObjects 9, partPhysicsBodies 6, sceneryPolish 8, rigobjects 7.
 
-**Left**: the city traffic's instanced bodies (render/carBodies.js), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
-and the catapult the world draws.
+- **The motorcycle and the bicycle** (rig/motorcycleMesh.js, motorcycle.rig.json `objects`): example-motorcycle and
+  example-bicycle re-baked with their pieces (frame, steering, wheels, stand; the bicycle's cranks and pedals) and pivots,
+  each region's look (colour, roughness, metal, mud, clear coat, the lamp's light: `look.bike`) laid into its vertices for
+  the bikes' one shared material; rig/bikeKit.js keeps only that material (its parts and shapes deleted). The same
+  triangles (motorcycle 62,784 / 50,812 / 17,256) and bounds, the area-weighted looks the same; bikeLook counts
+  triangles (the file's welded vertices are fewer).
+- **The train** (render/railTrain.js): a car is drawn from its parts' files: the car body (example-train-car-body), a
+  cab end (example-train-cab, at the back turned 180°), the pantograph (example-train-pantograph) and the door leaf
+  (example-train-door, mirrored for the other leaf and side); a small table in the code (`carLayout`) says which a car
+  has and hides the body's gangway or roof units where they stand (for the rig's `layout`, FEAT-206). The files for each
+  place in a train (-front, -middle, -pantograph, -back, -back-pantograph) are gone; example-train-car (a car alone) stays.
+  Against the builder: the same bounds and draws; triangles +0.4 to 0.7 % (the body's sides cut where a cab meets them);
+  the train's files 3.2 MB in all. The railway's textured materials (render/pbr.js) are kept in a file as its
+  regions' looks (`look.pbr` and its options; render/objectFiles.js draws them so, shared). Against the builder (1 to 4
+  cars, shut and open): every point on the builder's, the same draws (148 for four cars shut, 108 with shadows) and
+  triangles (51,400). The destination display and the saloon's lamp stay the code's.
+- **The drones**: the camp's quadcopter (render/campPower.js, example-drone re-baked with its looks and its status light
+  as the piece Light, one material a camp switched with its power) and the operator's kit (operator/rig.js:
+  example-drone-fpv with its four props on pivots, example-fpv-goggles, example-drone-controller); their builders
+  deleted. Bounds the same; the camp 28 draws and 1,862 triangles, as before.
+- **The world's catapult** (render/catapult.js): example-catapult-arm (beam, cup and axle, made for a 4 m arm: each
+  catapult's beam fitted to its length, its cup moved to its end), example-catapult-bolt (shaft, head and the tow, one
+  material lit for all of it) and example-catapult-torch (its flame a glow of the fire's). Against the builder at 2.5, 4
+  and 7 m: bounds the same, 28 draws and 1,068 triangles.
+- **The city traffic** (render/carBodies.js, render/cityLife.js): example-city-sedan, -van and -bus, each its Paint, Glass
+  and Detail pieces with their colours in their vertices, drawn instanced as before (the InstancedMeshes get their
+  shapes once the files are read); the lofting deleted. Every point on the builder's, the same triangles.
+- **Their normals**: a file's normals are split at its crease (35° unless its design says): the builders' rounded
+  parts (6–10-sided cylinders, the bolt's tow) came out faceted. Each object here got the crease that best matches the
+  builder's normals (61°, the goggles 75°): mean deviation from 4–27° down to 0.6–5°.
+- **The spaceship** (render/spaceship.js): drawn from example-spaceship over her hidden voxels; her file made on the
+  voxels her place makes (objects/boxShell.js at the bake, then deleted with the recipe), each triangle dropped and its
+  voxels shown once one of them is gone or charred (a breach, the cable fire). Her doors stay render/doors.js's. Against her voxels (the scene from outside, medium): the frame’s triangles 441k → 245k, draws 140 → 154 before her inside stopped throwing shadows (21 meshes, 7 cast; ~140 now); her file 0.9 MB.
+- **The other voxel vehicles**: the car, the motorcycle and bicycle, the tank and the rocket truck are hidden under their
+  files already (sim/cars.js restamp, render/cars.js showShaped) and shown as voxels only while they burn or once most of
+  them is gone. The catapult's frame and wheels (example-catapult-frame, render/catapult.js; the pile of bolts drawn as bolts)
+  and the drone camp's ground (example-drone-camp-ground, render/campPower.js: bastions, tents with gable roofs where
+  the voxels stepped, desk, rack, pads, cases, panel, sandbags; at the camp's default params, else its voxels) are drawn
+  over their hidden voxels the same way (render/voxelShell.js). Left as voxels: the catapult's brazier (models/brazier.js,
+  the props'; its coals are the fire's look) and the railway bridge's concrete deck and abutments (the railway's
+  ground; the bridge prop draws the rest). The station is GZ's.
+
+**Left**: nothing drawn as voxels in the vehicles’ domain but the fallback (burning, holed, other params); the brazier and the railway bridge’s concrete (above) are the props’ and the railway’s.
 
 ## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)
 
