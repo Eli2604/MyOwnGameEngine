@@ -1,10 +1,11 @@
-import { buildJetMesh } from './jetMesh.js';
+import { buildJetMesh, JET_OBJECT } from './jetMesh.js';
+import { objectFileReady, wantObjectFile } from './objectFiles.js';
 import { mergeByMaterial } from './mergeStatic.js';
 
 /**
  * Parked vehicles drawn as objects: the jet on the flight deck is simulated as
  * voxels (aluminium airframe, fuel tank, rockets) that are hidden; this draws the
- * aircraft itself over them. It darkens with the charring of its voxels and is
+ * aircraft itself over them (its 📦 object's file, render/jetMesh.js: at its level of detail). It darkens with the charring of its voxels and is
  * gone once most of them have burnt or been blown away.
  */
 export class VehicleRenderer {
@@ -30,6 +31,11 @@ export class VehicleRenderer {
       if (v.type !== 'jet') continue;
       live.add(v);
       let it = this.items.get(v);
+      if (!it && !objectFileReady(JET_OBJECT)) {
+        // (its file not read yet: main.js reads the world's before a scene opens; else drawn once it is)
+        wantObjectFile(JET_OBJECT).catch((e) => console.warn('jet file', e?.message ?? e));
+        continue;
+      }
       if (!it) {
         it = buildJetMesh(v.color ?? '#7a8590', v.rockets ?? 0);
         it.flame.visible = false;
@@ -40,11 +46,14 @@ export class VehicleRenderer {
         for (let k = 0; k < w.solidCount; k++) if (w.owner[w.solids[k]] === v.owner) it.voxels.push(w.solids[k]);
         it.n0 = Math.max(1, it.voxels.length);
         if (this.mergeParts) mergeByMaterial(it.group, new Set([it.flame]), { alike: true });
+        else it.model.lodAt(v.base[0], v.base[1] + 2, v.base[2]);
         this.scene.add(it.group);
         this.items.set(v, it);
       }
       if (Math.floor(time * 2) !== it.tick) {
         it.tick = Math.floor(time * 2);
+        // (its level of detail: by its size on the screen, twice a second; not once merged into the place's)
+        if (!this.mergeParts) it.model.lodAt(v.base[0], v.base[1] + 2, v.base[2]);
         let left = 0;
         let ch = 0;
         for (const i of it.voxels)

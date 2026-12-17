@@ -1,7 +1,7 @@
 import { keysLevel } from '../ui/analog.js';
 import * as THREE from 'three';
 import { explode } from '../sim/explosions.js';
-import { buildJetMesh } from '../render/jetMesh.js';
+import { buildJetMesh, shadeJetPart } from '../render/jetMesh.js';
 import { placeObject } from '../models/voxelizer.js';
 import { MAT } from '../sim/materials.js';
 import { deriveWeather } from '../sim/weather.js';
@@ -780,9 +780,7 @@ export class Flight {
     for (const k of ['wingL', 'wingR', 'tail', 'engine']) {
       const m = this.parts[k];
       m.visible = D[k] < 1 || k === 'engine';
-      if (!m.userData.base) m.userData.base = m.material.color.clone();
-      m.material.color.copy(m.userData.base).multiplyScalar(1 - 0.75 * D[k]);
-      m.material.roughness = 0.45 + D[k] * 0.5;
+      shadeJetPart(m, D[k], 0.75, 0.5);
     }
     this.parts.fin.visible = D.tail < 1;
     // smoke from damage, flames from a fire on board

@@ -45,6 +45,7 @@ import NINJA from '../../public/examples/rigs/ninja.rig.json' with { type: 'json
 import HEALTH from '../../public/examples/rigs/health-crate.rig.json' with { type: 'json' };
 import POWER from '../../public/examples/rigs/power-up.rig.json' with { type: 'json' };
 import PALM from '../../public/examples/rigs/palm-tree.rig.json' with { type: 'json' };
+import JET from '../../public/examples/rigs/jet.rig.json' with { type: 'json' };
 
 export const RIG_FILE_KIND = 'fireSim.rigEvents';
 export const RIG_FILE_VERSION = 1;
@@ -75,6 +76,8 @@ export const BUILTIN_RIG_FILES = {
   'power-up': POWER,
   // (FEAT-181: an object prepared for rigging from its parts in the 📦 Objects editor, objects/rigPrep.js)
   'palm-tree': PALM,
+  // (FEAT-200, PLAN3 GX: the vehicles drawn from their files, moved by these)
+  jet: JET,
 };
 export const RIG_FILE_NAMES = Object.keys(BUILTIN_RIG_FILES);
 

@@ -348,6 +348,7 @@ export function mat(kind, opts = {}) {
     return m;
   }
   m = build(r);
+  m.userData.matSrc = { kind, opts };
   m.userData.matShared = true;
   m.dispose = noDispose;
   // (a clone is one of its own, with the patch: three's clone drops the patch)
@@ -360,6 +361,8 @@ export function mat(kind, opts = {}) {
 /** One of its own (its fields changed later: a colour by team, a flicker), the same program as mat()'s. */
 export function matUnique(kind, opts = {}) {
   const m = build(resolve(kind, opts));
+  // (what it was made from: a builder's mesh baked into a library file keeps its look, objects/bakedObjects.js; FEAT-200)
+  m.userData.matSrc = { kind, opts };
   m.clone = () => matUnique(kind, opts);
   STATS.unique++;
   return m;
