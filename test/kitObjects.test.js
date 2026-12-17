@@ -8,6 +8,7 @@ import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign } from '../src/objects/library.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 import { KIT_EXAMPLES, KIT_CATEGORY } from '../src/objects/kit/index.js';
+import { libraryId } from '../src/objects/libraryIds.js';
 import { HAND_WEAPONS, SHIELD_KINDS, HEADGEAR, ARMOUR_LAYERS, OVER, TOOLS } from '../src/ai/agentKit.js';
 
 test('kit examples: every kit object is one recipe with category, kind and a mesh', () => {
@@ -30,7 +31,7 @@ test('kit extraction covers the code gear: hand weapons, shields, helmets, armou
   // light pieces: the lantern and torch carry a Light piece
   assert.ok(ids.has('example-lantern'));
   // shields (every SHIELD_KINDS key except none)
-  for (const k of Object.keys(SHIELD_KINDS).filter((k) => k !== 'none')) assert.ok(ids.has(`example-${k}-shield`) || ids.has(`example-${k === 'round' ? 'round-shield' : k}`), k);
+  for (const k of Object.keys(SHIELD_KINDS).filter((k) => k !== 'none')) assert.ok(ids.has(libraryId(`${k}-shield`)) || ids.has(libraryId(k === 'round' ? 'round-shield' : k)), k);
   // helmets (every HEADGEAR key that is a thing; auto/none are not objects)
   assert.ok(ids.has('example-military-helmet'));
   assert.ok(ids.has('example-great-helm'));
@@ -39,10 +40,10 @@ test('kit extraction covers the code gear: hand weapons, shields, helmets, armou
   assert.ok(ids.has('example-hat'));
   assert.ok(ids.has('example-hood'));
   // armour layers and over-garments
-  for (const k of Object.keys(ARMOUR_LAYERS)) assert.ok(ids.has(`example-${k}`), k);
-  for (const k of Object.keys(OVER).filter((k) => k !== 'none')) assert.ok(ids.has(`example-${k}`), k);
+  for (const k of Object.keys(ARMOUR_LAYERS)) assert.ok(ids.has(libraryId(k)), k);
+  for (const k of Object.keys(OVER).filter((k) => k !== 'none')) assert.ok(ids.has(libraryId(k)), k);
   // tools (every TOOLS key)
-  for (const k of Object.keys(TOOLS)) assert.ok(ids.has(`example-${k}`), k);
+  for (const k of Object.keys(TOOLS)) assert.ok(ids.has(libraryId(k)), k);
 });
 
 test('kit objects save as pieces: names, materials and physics come from their regions', async () => {

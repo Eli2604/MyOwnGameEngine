@@ -114,6 +114,7 @@ import GUI from 'lil-gui';
 import { routeToggleButton } from '../ui/routeToggle.js';
 import { mk } from '../ui/dom.js';
 import { lifeOf } from '../operator/faceAnim.js';
+import { libraryId } from '../objects/libraryIds.js';
 
 /* Layout: full-bleed field; tabbed control panel docked left; FPS readout top-right; build progress centered */
 const CSS = `
@@ -660,7 +661,7 @@ export function mountRig(root, opts = {}) {
           onPush: (dv) => bench?.impulse(dv),
           onTow: (on) => bench?.tow(on),
           envState: () => bench?.envState(),
-          rigOf: (id) => getEntry(id)?.rig ?? getEntry(`example-${id}`)?.rig ?? null,
+          rigOf: (id) => getEntry(id)?.rig ?? getEntry(libraryId(id))?.rig ?? null,
           ownPane: (sec) => ownPaneFor(sec),
           // (an attach point moved in Skeleton & IK: what the figures wear there moves with it, FEAT-198)
           onAttach: (T) => useAttachPoints(T),
@@ -4152,7 +4153,7 @@ export function mountRig(root, opts = {}) {
   function seedZones(id) {
     const D = defaultZones(id);
     if (D.length) return D;
-    return getEntry(id)?.hitZones ?? getEntry(`example-${id}`)?.hitZones ?? [];
+    return getEntry(id)?.hitZones ?? getEntry(libraryId(id))?.hitZones ?? [];
   }
   /** The user's zones of the item: in force in the simulation's tables, kept on its 📦 entry, drawn. */
   function zonesInForce(id, zones) {

@@ -13,6 +13,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centreOnBase } from './meshBuild.js';
 import { guessMaterial } from '../models/modelLibrary.js';
 import { bakeMaterial } from './library.js';
+import { libraryId } from './libraryIds.js';
 
 const TAU = Math.PI * 2;
 const r3 = (v) => v.map((x) => +x.toFixed(3));
@@ -542,12 +543,12 @@ const BIRDS = new Set(['songbird', 'starling', 'owl', 'bat', 'swallow', 'chicken
 
 export const BAKED_RECIPES = [
   ...Object.entries(SPECIES_NAMES).map(([sp, name]) => ({
-    id: `example-${sp.replace(/([A-Z])/g, '-$1').toLowerCase()}`, name, tags: [sp, BIRDS.has(sp) ? 'bird' : 'animal', 'animal', 'creature', 'rigged'].filter((t, i, a) => a.indexOf(t) === i), category: C, kind: 'creature', kg: SPECIES_KG[sp],
+    id: libraryId(sp.replace(/([A-Z])/g, '-$1').toLowerCase()), name, tags: [sp, BIRDS.has(sp) ? 'bird' : 'animal', 'animal', 'creature', 'rigged'].filter((t, i, a) => a.indexOf(t) === i), category: C, kind: 'creature', kg: SPECIES_KG[sp],
     notes: `The ${name.toLowerCase()} as the world builds it (render/animals.js buildAnimal, at rest: objects/creatures.js creatureMesh), baked as an object: its parts as pieces, hit zones; four-legged ones rigged (objects/rigFit.js fitQuadruped).`,
     build: () => creature(`sp:${sp}`),
   })),
   ...Object.entries(BREED_NAMES).map(([k, name]) => ({
-    id: `example-dog-${k}`, name, tags: [k, 'dog', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: k === 'wolf' ? 40 : 30,
+    id: libraryId(`dog-${k}`), name, tags: [k, 'dog', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: k === 'wolf' ? 40 : 30,
     notes: `The ${name} as the world builds it (render/dogs.js buildDog, standing), baked as an object: its parts as pieces, hit zones, rigged as a four-legged animal (objects/rigFit.js fitQuadruped).`,
     build: () => creature(`dog:${k}`),
   })),
@@ -555,7 +556,7 @@ export const BAKED_RECIPES = [
   { id: 'example-gorilla-silverback', name: 'Gorilla (silverback)', tags: ['gorilla', 'silverback', 'ape', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: 170, notes: 'A silverback gorilla as the world sculpts him (render/creatureSculpt.js apeSculpt, render/apeAnatomy.js silverback, the medium preset’s grid) at his skeleton’s rest: his skin in his coat’s colours (the silver saddle), his limbs as pieces on pivots (neck, shoulders, elbows, wrists, hips, knees, ankles). His hair is not in it: the world draws it as shells by its own shader (render/apes.js coatMaterial).', build: () => primate('ape', 'silverback') },
   { id: 'example-chimpanzee', name: 'Chimpanzee', tags: ['chimpanzee', 'chimp', 'ape', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: 55, notes: 'A chimpanzee as the world sculpts him (render/creatureSculpt.js apeSculpt, render/apeAnatomy.js chimpanzee, 0.92 of a gorilla as render/apes.js draws him) at his skeleton’s rest: his skin in his coat’s colours, his pale face, his limbs as pieces on pivots. His hair: the world’s shells (render/apes.js), not in it.', build: () => primate('ape', 'chimpanzee', 0.92) },
   ...[['macaque', 'Macaque', 8], ['capuchin', 'Capuchin', 3.5], ['langur', 'Langur', 12]].map(([k, name, kg]) => ({
-    id: `example-monkey-${k}`, name, tags: [k, 'monkey', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg,
+    id: libraryId(`monkey-${k}`), name, tags: [k, 'monkey', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg,
     notes: `A ${name.toLowerCase()} as the world sculpts it (render/creatureSculpt.js monkeySculpt, render/monkeyAnatomy.js ${k}) at its skeleton’s rest, its tail straight out behind: its skin in its coat’s colours, its limbs and tail as pieces on pivots. Its hair: the world’s shells (render/monkeys.js), not in it.`,
     build: () => primate('monkey', k),
   })),
@@ -574,7 +575,7 @@ export const BAKED_RECIPES = [
   { id: 'example-village-house', name: 'Village house (stone, two storeys)', tags: ['house', 'village', 'building', 'stone'], category: B, kind: 'building', kg: 60000, notes: 'A village house as the world builds it (render/villageHouse.js buildHouse): stone ground floor, jettied upper storey, tiled roof; walls, timbers, windows, door and roof as pieces.', build: () => village('house', { width: 7, depth: 5.5, storeys: 2, ground: 'stone', roof: 'tile', jetty: 0.4, seed: 3 }) },
   { id: 'example-village-cottage', name: 'Village cottage (thatched)', tags: ['house', 'cottage', 'village', 'building', 'thatch'], category: B, kind: 'building', kg: 30000, notes: 'A thatched one-storey cottage (render/villageHouse.js buildHouse): plastered walls, thatched roof.', build: () => village('house', { width: 6, depth: 4.5, storeys: 1, ground: 'plaster', roof: 'thatch', jetty: 0, seed: 7 }) },
   ...[['barrel', 'Barrels', 60, { count: 3 }], ['crate', 'Crates', 40, { count: 4 }], ['cart', 'Hand cart', 150, {}], ['well', 'Well', 3000, {}], ['fence', 'Village fence', 40, { length: 4 }], ['woodpile', 'Woodpile', 300, {}], ['sacks', 'Sacks', 100, {}], ['lantern', 'Lantern post', 20, {}], ['stall', 'Market stall', 120, {}], ['forge', 'Forge', 2000, {}], ['hive', 'Beehive', 25, {}]].map(([k, name, kg, p]) => ({
-    id: `example-village-${k}`, name, tags: [k, 'village', 'prop'], category: B, kind: 'thing', kg,
+    id: libraryId(`village-${k}`), name, tags: [k, 'village', 'prop'], category: B, kind: 'thing', kg,
     notes: `The village’s ${name.toLowerCase()} as the world builds it (render/villageProps.js buildProp ${k}) baked as an object: its parts as pieces, hit zones.`,
     build: () => village(k, { seed: 1, ...p }),
   })),

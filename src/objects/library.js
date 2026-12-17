@@ -27,14 +27,16 @@ import { normalizeLayers, hasLayers, bakedMaps } from './materialLayers.js';
 import { writeGlb, compactRegions, glbRegionMaterials } from './glb.js';
 import { regionMaps, regionSlotMaps, uvFlipFor } from './textures.js';
 import { animFileName, animMetaOf } from './animTexture.js';
+import { objectFolder, folderLabel } from './libraryIds.js';
 
 /** The picker's headings, by source (an entry's own category first). */
 export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos', imported: 'Imported files' };
 export const DESIGN_FILE = 'object.glb';
 
 // (an imported file sculpted is kept as a designed one (its .glb this module writes) but still listed
-// and labelled where it came from: design.imported, its file's name)
-export const categoryOf = (e) => e.category || (e.design?.imported ? SOURCE_HEADINGS.imported : SOURCE_HEADINGS[e.source]) || 'Imported files';
+// and labelled where it came from: design.imported, its file's name); an object of the project's library in its
+// folder (its id its path, PLAN3 HC): the folder's heading, Vehicles › Road
+export const categoryOf = (e) => (objectFolder(e.id) && folderLabel(objectFolder(e.id))) || e.category || (e.design?.imported ? SOURCE_HEADINGS.imported : SOURCE_HEADINGS[e.source]) || 'Imported files';
 export const isDesigned = (e) => e?.source === 'designed' || e?.source === 'scan' || e?.source === 'photo';
 
 /**

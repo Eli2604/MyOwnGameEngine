@@ -2,8 +2,8 @@
  * The 📦 Objects' examples (PLAN3 FW): designed objects made from the code (a primitive shaped,
  * cut with a boolean, its regions painted and made of a material), as the Objects module designs
  * them (objects/design.js, objects/csg.js; kept as its .glb: objects/library.js saveDesign).
- * scripts/scenes.mjs writes them to public/examples/objects/ as .object.json files
- * (editor/libraryFiles.js); the Open dialog's Examples for 📦 Objects lists them.
+ * scripts/codeObjects.mjs writes them to the project's 📦 library (public/library/objects/<folder>/<name>/, each
+ * id its path: objects/libraryIds.js, PLAN3 HC); the Open dialog's Examples for 📦 Objects lists that library.
  *
  * And the intro movie's kraken and frigates (OBJECT_EXAMPLES' build: baked from the code that builds them,
  * objects/krakenObject.js, objects/shipObject.js) under *From the intro movie (rigged)*: the kraken rigged as an

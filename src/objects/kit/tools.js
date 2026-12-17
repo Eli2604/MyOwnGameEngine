@@ -5,6 +5,7 @@
  */
 import { TOOLS, WANDS } from '../../ai/agentKit.js';
 import { mergeAll, pbox, pcyl, psph, ptorus, pcone, BLADE, METAL, GRIP, WOODPART, STEEL, DARKSTEEL, BRASS, WOOD } from './pieceHelpers.js';
+import { libraryId } from '../libraryIds.js';
 
 const R90 = [0, 0, Math.PI / 2];
 
@@ -127,7 +128,7 @@ export function scabbardMesh() {
 const TOOL_MESH = { hammer: hammerMesh, pickaxe: pickaxeMesh, shovel: shovelMesh, crowbar: crowbarMesh, lantern: lanternMesh, torch: torchMesh, rope: ropeMesh, flask: flaskMesh, pouch: pouchMesh, radio: radioMesh };
 export const TOOL_EXAMPLES = [
   ...Object.keys(TOOLS).map((k) => ({
-    id: `example-${k === 'crowbar' ? 'crowbar' : k}`, name: TOOLS[k].label.replace(/ \(.*\)$/, ''), tags: ['gear', 'tool', k], kind: 'gear', kg: TOOLS[k].kg,
+    id: libraryId(k), name: TOOLS[k].label.replace(/ \(.*\)$/, ''), tags: ['gear', 'tool', k], kind: 'gear', kg: TOOLS[k].kg,
     notes: `${TOOLS[k].label} as an object of pieces (TOOLS ${k}: ${TOOLS[k].use}).${k === 'lantern' || k === 'torch' ? ' Its Light piece is a light (rig/pieceLights.js).' : ''}`,
     mesh: TOOL_MESH[k],
   })),

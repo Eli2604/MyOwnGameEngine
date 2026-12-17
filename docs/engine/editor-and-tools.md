@@ -943,10 +943,11 @@ my-range/
 - `showcase` (an example's): its card in showcase.html.
 
 **The examples' folder** (`public/examples/`, its README.md says the same): `scenes/` (the example projects
-and their `index.json`), `agents/`, `groups/`, `objects/`, `stories/` (each kind's examples and its `index.json`),
+and their `index.json`), `agents/`, `groups/`, `stories/` (each kind's examples and its `index.json`),
 all written by `node scripts/scenes.mjs export`, and `rigs/` (rig event files, written by hand: rig/rigEvents.js);
-nothing else (`check` says of anything else that it is not an example). The objects' examples name their `.glb`
-in the project's object library, `public/library/objects/<id>/` (📦 Objects, below), instead of carrying it. The
+nothing else (`check` says of anything else that it is not an example). The objects' examples are the project's
+object library itself, `public/library/objects/` (📦 Objects, below: *The library in folders*; its `objects/` of
+copies was dropped, PLAN3 HC). The
 example projects were at `public/examples/<id>/` before (FEAT-177's third pass moved them): an index or a file not
 found under `scenes/` is read from there, and an old address (`?scene=examples/<id>/<id>.scene.json`) from `scenes/`
 (editor/project.js exampleUrls, movedExampleUrl; editor/fileMenu.js fetchFirst).
@@ -2301,6 +2302,28 @@ before.
 **Levels defined up front** (FEAT-199, PLAN3 GS): each level keeps its recipe in the entry — `method` (`LOD_METHODS`: decimate { ratio of the level it is made from }, quad remesh { faces }, voxel remesh { voxel m }, billboard { planes: crossed cards }, hand-made, an imported file), `params`, `from` (the level it is made from, 0 the full mesh), `drop` (connected bits smaller than this share of its size dropped: buttons, straps), `materials` (at most this many, the rest merged into the nearest in colour), `locked` and `stale`; an older entry reads as decimate at its old ratios (`normalizeLodSpec`). objects/lodMake.js makes a level (`makeLevelMesh`); objects/library.js `saveLod(store, id, { levels | count, thresholds, remake })` makes them, `remakeLod` after an edit of the full mesh (the unlocked made again, the locked kept and marked stale), `saveLevelMesh` a level given by hand, `importLevelFile` one from a file, `setLevelRecipe` one recipe changed. In the Objects outliner a **Levels** node lists LOD 0 (full), LOD 1, …: faces, method, screen size, an eye (shown on the stage) and a lock; picking a level makes it the mesh being edited (its own undo; saved to its file as hand-made, locked); the LOD tab sets each level's method, parameters, source, dropped bits, materials, lock, screen size, **Edit it**, **Import a file…**, **+ Level** and **Make again**. An edit of the full mesh no longer drops the levels: once saved, they are made again a moment later (not while it is being changed). The library objects' levels are code (objects/exampleLevels.js `EXAMPLE_LEVELS`), made and checked by `node scripts/codeObjects.mjs [--check]`.
 
 **The files are the source** (FEAT-200, PLAN3 GZ): an object no code makes any more is its folder (public/library/objects/<id>/), edited in the Objects module and saved to the project; the world reads it with render/fileModels.js (`fileModel(id)`: its entry, its .glb and levels read without three.js' loader, so node reads them too; `pieceGeometry(model, pieces, { level, at, only, except })`: its pieces' triangles in their colours per vertex, about a joint, a region a level dropped taken from the level before; `cachedPieceGeometry` shared by every drawing). `node scripts/codeObjects.mjs --check` checks such an object as a file (objects/fileCheck.js: its entry reads, its files are there, its main file a mesh, its pieces' regions and its rig's parts real, each level's file a mesh, in the index) instead of comparing it with code; `node scripts/codeObjects.mjs` leaves it as it is. So far: the STS crane, the straddle carrier, the wind turbine and the radio mast.
+
+**The library in folders** (PLAN3 HC): `public/library/objects/<category>/[<subcategory>/]<name>/`, each object's id
+its path there (`vehicles/road/suv`, `kit/headgear/hat`, `nature/trees/oak`, `creatures/animals/dog-husky`), two deep
+at most: vehicles (road, military, air, rail, two-wheel, siege), ships (ships, boats, parts), creatures (animals,
+birds, sea, insects, fantasy, humans), buildings (and parts: doors, gates, walls), furniture, props (lights, signs,
+containers, village, city, range, pickups), machines (harbour, energy, comms), nature (trees, plants, rocks), kit
+(weapons, shields, armour, garments, headgear, jewellery, tools), scans and imported (the user's own).
+`public/library/layout.json` is the one source: the folders and their names, and every old id (the flat
+`example-<thing>` ones, a user's own with its random end) with its id now. `node scripts/libraryLayout.mjs` (`--dry`,
+`--check`) places every object by it (one it does not know, by its entry's tags: `folderFor`), moves the folders
+(git mv), rewrites the old ids in the repo's text files, the entries and the index, writes
+src/objects/libraryAliases.js and removes `public/examples/objects/`; it does nothing when it is done, so it is run
+again after a merge that brings objects or ids of the old kind. src/objects/libraryIds.js: `resolveObjectId` (an old
+id → its id now), `libraryId(name)` (code names an object by its plain name: `libraryId('hat')`, the kit's, the
+animals', the trees'), `renameObjectIds` (a scene file's), `objectFolder`, `folderLabel` (Vehicles › Road). An old id
+still works: the registry (models/modelLibrary.js `getEntry`), the files (render/fileModels.js `fileModel`), this
+browser's library (editor/modelStore.js `get`, `files`; objects/projectLibrary.js `migrateOldIds` moves the objects
+it kept under an old id to their ids, as edited, before the project's are loaded), a scene file
+(editor/sceneFile.js `readSceneFile`) and the rig files (rig/rigFiles.js `rigsOfObject`). File › **Open…** shows
+the objects as a tree: a heading per top folder, folding its sub-folders' headings, a chip per top folder
+(editor/openDialog.js); its *Examples* are the project's library itself (editor/libraryFileMenu.js `libraryIndex`:
+an object opened from there is its entry as a file, its `.glb` named by url).
 
 **Creatures as objects** (src/objects/creatures.js). File › **Open…** › *yours* (and the picker's **🐾
 Creatures: dogs, animals, a human…**) lists, after your objects and read-only, every dog breed, every animal

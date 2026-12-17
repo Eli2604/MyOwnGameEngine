@@ -44,6 +44,7 @@ import { normalizePhys, normalizeKind, normalizeHitZone } from '../objects/partP
 import { normalizePieces } from '../objects/pieces.js';
 import { normalizeMotion } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
+import { resolveObjectId } from '../objects/libraryIds.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -183,8 +184,9 @@ export function registerEntries(list) {
 export function unregisterEntry(id) {
   REG.delete(id);
 }
+/** An entry by its id (an old id of the 📦 library, PLAN3 HC: the one it names now, objects/libraryIds.js). */
 export function getEntry(id) {
-  return REG.get(id) ?? null;
+  return REG.get(id) ?? REG.get(resolveObjectId(id)) ?? null;
 }
 export function libraryEntries() {
   return [...REG.values()];

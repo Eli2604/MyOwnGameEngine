@@ -7,6 +7,7 @@
  */
 import { ARMOUR_LAYERS, OVER } from '../../ai/agentKit.js';
 import { mergeAll, pbox, pcyl, psph, ARMOUR, CLOTH, CLOTHSTILL, STEEL, DARKSTEEL, BRASS } from './pieceHelpers.js';
+import { libraryId } from '../libraryIds.js';
 
 /** The gambeson (quilted): a padded torso with sleeves. */
 export function gambesonMesh() {
@@ -119,11 +120,11 @@ const OVER_MESH = { cloak: cloakMesh, mantle: mantleMesh, surcoat: surcoatMesh, 
 
 export const ARMOUR_EXAMPLES = [
   ...Object.keys(ARMOUR_LAYERS).map((k) => ({
-    id: `example-${k}`, name: ARMOUR_LAYERS[k].label.replace(/ \(.*\)$/, ''), tags: ['garment', 'armour', k], kind: 'garment', kg: ARMOUR_LAYERS[k].kg,
+    id: libraryId(k), name: ARMOUR_LAYERS[k].label.replace(/ \(.*\)$/, ''), tags: ['garment', 'armour', k], kind: 'garment', kg: ARMOUR_LAYERS[k].kg,
     notes: LAYER_NOTES[k], mesh: LAYER_MESH[k],
   })),
   ...Object.keys(OVER_MESH).map((k) => ({
-    id: `example-${k}`, name: OVER[k].label.replace(/ \(.*\)$/, ''), tags: ['garment', 'cloth', k], kind: 'garment', kg: OVER[k].kg,
+    id: libraryId(k), name: OVER[k].label.replace(/ \(.*\)$/, ''), tags: ['garment', 'cloth', k], kind: 'garment', kg: OVER[k].kg,
     notes: OVER_NOTES[k], mesh: OVER_MESH[k],
   })),
 ];

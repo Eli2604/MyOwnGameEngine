@@ -24,6 +24,8 @@ import { filterExamples, categoriesOf, EXAMPLES_DIR, SCENES_DIR } from './projec
 import { fail } from '../ui/dialogs.js';
 
 const START_TAG = { movie: '🎬 Film', edit: '✎ Edit', environment: '' };
+/** A category in a category (the 📦 library's folders, PLAN3 HC: objects/libraryIds.js folderLabel). */
+const FOLDER = ' › ';
 
 /** The scenes' dialog: the example projects, a folder or a scene file of one's own. */
 function sceneDialog(files) {
@@ -116,13 +118,49 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
       const chips = el('div', { class: 'openChips' });
       const grid = el('div', { class: 'openGrid' });
       const chip = (name, n) => el('button', { class: state.category === name ? 'on' : '', 'data-category': name ?? '', onclick: () => ((state.category = name), draw()) }, `${name ?? 'All'} `, el('span', { class: 'n' }, String(n)));
-      chips.append(chip(null, filterExamples(I.projects).length), ...categoriesOf(I).map((c) => chip(c.name, c.n)));
+      // (folders, PLAN3 HC: a category "Vehicles › Road" is a folder in a folder; a chip a top folder)
+      const cats = categoriesOf(I);
+      const tree = cats.some((c) => c.name.includes(FOLDER));
+      const topCats = [];
+      for (const c of cats) {
+        const t = c.name.split(FOLDER)[0];
+        const had = topCats.find((q) => q.name === t);
+        if (had) had.n += c.n;
+        else topCats.push({ name: t, n: c.n });
+      }
+      chips.append(chip(null, filterExamples(I.projects).length), ...(tree ? topCats : cats).map((c) => chip(c.name, c.n)));
       const fill = () => {
         const list = filterExamples(I.projects, state);
         const none = mine ? D.yoursEmpty ?? 'Nothing in your library yet.' : `No examples found (${D.indexPath ?? 'public/examples/scenes/index.json'}).`;
-        // (All, not searched: by category, each heading folding as it was, ui/tree.js; else the cards found)
-        const grouped = !state.category && !state.query && list.length;
+        // (All, not searched: by category, each heading folding as it was, ui/tree.js; else the cards found; folders:
+        // a top folder's chip shows its tree too)
+        const grouped = (!state.category || tree) && !state.query && list.length;
         grid.classList.toggle('grouped', !!grouped);
+        if (grouped && tree) {
+          // (a tree: each top folder a heading folding its sub-folders' headings, each folding its cards)
+          const top = new Map();
+          for (const e of list) {
+            const [t, ...rest] = String(e.category ?? 'Other').split(FOLDER);
+            const sub = rest.join(FOLDER);
+            const T = top.get(t) ?? top.set(t, new Map()).get(t);
+            (T.get(sub) ?? T.set(sub, []).get(sub)).push(e);
+          }
+          const key = `open.${D.kind ?? 'scene'}.${mine ? 'yours' : 'examples'}`;
+          const parts = [];
+          for (const [t, subs] of top) {
+            const n = [...subs.values()].reduce((a, L) => a + L.length, 0);
+            const box = el('div', { class: 'openFolder', 'data-folder': t });
+            for (const [sub, L] of [...subs].sort((a, b) => (a[0] === '' ? -1 : b[0] === '' ? 1 : a[0].localeCompare(b[0])))) {
+              if (sub) box.append(el('h5', { class: 'openCat openSubCat', 'data-fold': `${t}${FOLDER}${sub}` }, `${sub} `, el('span', { class: 'n' }, String(L.length))));
+              box.append(el('div', { class: 'openGrid' }, ...L.map((e) => card(e, mine))));
+            }
+            foldHeadings(box, key, { heading: 'h5' });
+            parts.push(el('h4', { class: 'openCat', 'data-fold': t }, `${t} `, el('span', { class: 'n' }, String(n))), box);
+          }
+          grid.replaceChildren(...parts);
+          foldHeadings(grid, key);
+          return;
+        }
         if (grouped) {
           const by = new Map();
           for (const e of list) (by.get(e.category ?? 'Other') ?? by.set(e.category ?? 'Other', []).get(e.category ?? 'Other')).push(e);

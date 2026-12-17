@@ -38,6 +38,8 @@ const LAYOUT = join(ROOT, 'public', 'library', 'layout.json');
 const ALIASES = join(ROOT, 'src', 'objects', 'libraryAliases.js');
 const POINTERS = join(ROOT, 'public', 'examples', 'objects');
 const posix = (p) => p.split(sep).join('/');
+/** A text's line ends as LF (git may check them out as CRLF). */
+const lf = (t) => (t == null ? t : t.replace(/\r\n/g, '\n'));
 
 /** The files the rewrite leaves (the layout itself, what is made from it, what tests the old ids). */
 const KEEP_FILES = new Set(['public/library/layout.json', 'src/objects/libraryAliases.js', 'scripts/libraryLayout.mjs', 'src/objects/libraryIds.js', 'test/libraryLayout.test.js']);
@@ -300,12 +302,12 @@ export async function run({ dry = false, check = false, log = console.log } = {}
   // 5. the aliases' module
   const mod = aliasesModule(L);
   const had = await readFile(ALIASES, 'utf8').catch(() => null);
-  if (had !== mod) {
+  if (lf(had) !== mod) {
     todo.push('write: src/objects/libraryAliases.js');
     if (write) await writeFile(ALIASES, mod);
   }
   const layoutText = JSON.stringify({ ...L, objects: Object.fromEntries(Object.entries(L.objects).sort((a, b) => a[1].localeCompare(b[1]))) }, null, 1) + '\n';
-  if (layoutText !== (await readFile(LAYOUT, 'utf8'))) {
+  if (layoutText !== lf(await readFile(LAYOUT, 'utf8'))) {
     todo.push('write: public/library/layout.json');
     if (write) await writeFile(LAYOUT, layoutText);
   }

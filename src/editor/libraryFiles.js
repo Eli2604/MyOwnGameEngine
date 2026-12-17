@@ -50,6 +50,7 @@ import { normalizeAgent, uniqueName as uniqueAgentName, KINDS as AGENT_KINDS } f
 import { normalizeGroup, uniqueGroupName, GROUP_KINDS, formationSlots } from '../ai/groups.js';
 import { normalizeEntry, libraryToJson, libraryFromJson, LIBRARY_FORMAT, newId as newObjectId, toBase64 } from '../models/modelLibrary.js';
 import { normalizeNodes } from '../story/story.js';
+import { objectPath, objectFolder, folderLabel } from '../objects/libraryIds.js';
 
 export const ITEM_FORMAT = 'fireSim.item';
 export const ITEM_VERSION = 1;
@@ -142,8 +143,8 @@ function normalizeItem(kind, it) {
 
 /* ------------------------------------------------------------------ files kept elsewhere (the repo's examples) */
 
-/** The URL (from the site's root) of a file of an object of the project's library (public/library/objects/<id>/<name>). */
-export const projectFileUrl = (id, name) => `library/objects/${encodeURIComponent(id)}/${encodeURIComponent(name)}`;
+/** The URL (from the site's root) of a file of an object of the project's library (public/library/objects/<id>/<name>; its id its path there). */
+export const projectFileUrl = (id, name) => `library/objects/${objectPath(id)}/${encodeURIComponent(name)}`;
 
 /** An object's record with its files as references (url, no data): the repo's examples, their meshes kept once in the project library. */
 export function referenceFiles(rec, urlOf = projectFileUrl) {
@@ -662,6 +663,8 @@ export function itemSummary(kind, it) {
 export function itemCategory(kind, it) {
   if (kind === 'agent') return { human: 'Humans', dog: 'Dogs', animal: 'Animals', vehicle: 'Vehicles' }[it.kind] ?? 'Agents';
   if (kind === 'group') return { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops', things: 'Rigged objects' }[GROUP_KINDS[it.kind]?.cat] ?? 'Groups';
+  // (a 📦 object of the project's library: its folder, PLAN3 HC: Vehicles › Road)
+  if (kind === 'object' && objectFolder(it.id)) return folderLabel(objectFolder(it.id));
   if (kind === 'object') return it.category ?? ({ designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos' }[it.source] ?? 'Imported files');
   if (kind === 'story') return 'Storylines';
   return 'Other';

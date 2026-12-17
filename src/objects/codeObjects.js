@@ -13,6 +13,7 @@ import { SPECIES } from '../models/animal.js';
 import { piece as furniturePiece } from '../models/furniturePieces.js';
 import { BAKED_RECIPES } from './bakedObjects.js';
 import { BAKED_MODEL_RECIPES, TREE_RECIPES } from './bakedModels.js';
+import { libraryId } from './libraryIds.js';
 
 const TAU = Math.PI * 2;
 
@@ -1282,12 +1283,12 @@ const recipes = [
   ...['horse', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'elephant'].map((sp) => {
     const S = SPECIES[sp];
     const names = { horse: 'Horse', deer: 'Red deer', cattle: 'Cow', sheep: 'Sheep', boar: 'Wild boar', fox: 'Red fox', elephant: 'Elephant' };
-    return { id: `example-${sp}`, name: names[sp], tags: [sp, 'animal', 'creature', 'rigged', sp === 'deer' || sp === 'boar' ? 'ungulate' : ''].filter(Boolean), category: C, kind: 'creature', kg: S.kg, notes: `The ${sp} of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.`, build: () => quadruped(sp) };
+    return { id: libraryId(sp), name: names[sp], tags: [sp, 'animal', 'creature', 'rigged', sp === 'deer' || sp === 'boar' ? 'ungulate' : ''].filter(Boolean), category: C, kind: 'creature', kg: S.kg, notes: `The ${sp} of models/animal.js (render/beasts.js) baked as an object: body, head, legs and tail as pieces, its four-legged skeleton fitted to the mesh, part physics and head, body and leg hit zones.`, build: () => quadruped(sp) };
   }),
   ...Object.keys(BIRD).map((sp) => {
     const P = BIRD[sp];
     const names = { crow: 'Crow', gull: 'Gull', pigeon: 'Pigeon', buzzard: 'Buzzard', eagle: 'Golden eagle' };
-    return { id: `example-${sp}`, name: names[sp], tags: [sp, 'bird', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: P.kg, notes: `The ${sp} of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.`, build: () => bird(sp) };
+    return { id: libraryId(sp), name: names[sp], tags: [sp, 'bird', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: P.kg, notes: `The ${sp} of models/animal.js (render/animals.js) baked as an object: body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones.`, build: () => bird(sp) };
   }),
   { id: 'example-dragon', name: 'Dragon', tags: ['dragon', 'creature', 'rigged', 'fantasy'], category: C, kind: 'creature', kg: 900, notes: 'The dragon in code (models/dragon.js, render/dragon.js) baked as an object: body, neck, head, spread wings, three tail segments and legs; neck, head, wings and tail on pivots, part physics and hit zones.', build: dragon },
   { id: 'example-phoenix', name: 'Phoenix', tags: ['phoenix', 'bird', 'creature', 'rigged', 'fantasy'], category: C, kind: 'creature', kg: 7, notes: 'The phoenix in code (models/phoenixPerch.js) baked as an object: body, head, crest, spread wings, three tail feathers and legs, on pivots that flap and turn, with part physics and hit zones.', build: phoenix },
@@ -1295,7 +1296,7 @@ const recipes = [
   { id: 'example-brazier', name: 'Brazier', tags: ['brazier', 'fire', 'iron', 'prop'], category: B, kind: 'thing', kg: 24, notes: 'The iron brazier in code (models/brazier.js) baked as an object: bowl, coals and legs as pieces; the coals catch fire when hit.', build: brazier },
     { id: 'example-fence', name: 'Wooden fence', tags: ['fence', 'wood', 'prop'], category: B, kind: 'thing', kg: 38, notes: 'The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.', build: fence },
   { id: 'example-brick-house', name: 'Brick house', tags: ['house', 'building', 'brick', 'rigged', 'furnished'], category: B, kind: 'building', kg: 85000, notes: 'A brick house in the manner of models/furnishedHouse.js baked as an object: brick walls, plaster skin, flat concrete roof, chimney, framed windows, hinged front door and kitchen units inside; every part a piece.', build: brickHouse },
-  ...[['chair','Chair',12],['armchair','Armchair',14],['sofa','Sofa',35],['coffeeTable','Coffee table',14],['diningTable','Dining table',28],['desk','Desk',22],['wardrobe','Wardrobe',45],['bookshelf','Bookshelf',30],['bed','Bed',40],['floorLamp','Floor lamp',6],['tableLamp','Table lamp',3]].map(([fk, name, kg]) => ({ id: `example-${fk.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}`, name, tags: ['furniture', fk, 'prop'], category: B, kind: 'thing', kg, notes: `The ${name.toLowerCase()} of models/furniturePieces.js baked as an object: its parts grouped by material into pieces${fk.includes('Lamp') ? ', its bulb a light piece' : ''}.`, build: () => furnitureObject(fk) })),
+  ...[['chair','Chair',12],['armchair','Armchair',14],['sofa','Sofa',35],['coffeeTable','Coffee table',14],['diningTable','Dining table',28],['desk','Desk',22],['wardrobe','Wardrobe',45],['bookshelf','Bookshelf',30],['bed','Bed',40],['floorLamp','Floor lamp',6],['tableLamp','Table lamp',3]].map(([fk, name, kg]) => ({ id: libraryId(fk.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()), name, tags: ['furniture', fk, 'prop'], category: B, kind: 'thing', kg, notes: `The ${name.toLowerCase()} of models/furniturePieces.js baked as an object: its parts grouped by material into pieces${fk.includes('Lamp') ? ', its bulb a light piece' : ''}.`, build: () => furnitureObject(fk) })),
   { id: 'example-station', name: 'Train station', tags: ['station', 'train', 'railway', 'building', 'rigged'], category: B, kind: 'building', kg: 900000, notes: 'The train station in code (render/rail.js, rail/plan.js) baked as an object, 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.', build: station },
   { id: 'example-traffic-signal', name: 'Traffic signal', tags: ['traffic', 'signal', 'light', 'street', 'rigged'], category: B, kind: 'thing', kg: 18, notes: 'The traffic lights in code (render/cityLife.js) baked as an object: pole, housing, back board and visors, with Red, Amber and Green Light pieces (rig/pieceLights.js) that switch, pulse and cycle.', build: trafficSignal },
 ];

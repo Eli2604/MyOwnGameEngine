@@ -37,6 +37,7 @@
  *
  * No DOM, no three.js (the tests and scripts/scenes.mjs use it in node).
  */
+import { renameObjectIds } from '../objects/libraryIds.js';
 
 export const SCENE_FORMAT = 'fireSim.scene';
 export const SCENE_VERSION = 1;
@@ -135,6 +136,8 @@ export function readSceneFile(text) {
     throw new Error(`Not a scene file (not JSON: ${e.message})`);
   }
   if (!d || typeof d !== 'object') throw new Error('Not a scene file');
+  // (a 📦 object named by an old id, before the library was in folders: the id it has now, PLAN3 HC)
+  d = renameObjectIds(d);
   const legacy = d.format === undefined && isSceneDesc(d);
   if (legacy) d = toSceneFile(d, {});
   else if (d.format !== SCENE_FORMAT) throw new Error(`Not a scene file (format ${JSON.stringify(d.format ?? null)})`);

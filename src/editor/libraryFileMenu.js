@@ -4,7 +4,8 @@
  *
  *   New …            a new agent, group, object or storyline (the module's own + New…)
  *   Open…  Ctrl+O    the Open dialog (editor/openDialog.js) filtered to the kind: its examples
- *                    (public/examples/<agents|groups|objects|stories>/, their thumbnails, categories,
+ *                    (public/examples/<agents|groups|stories>/; the objects' the project's 📦 library itself,
+ *                    public/library/objects/ in its folders), their thumbnails, categories,
  *                    search), yours (the library in this browser), or a file on this computer
  *   Export “X”…  Ctrl+S   the one selected as its file (<name>.agent.json …: editor/libraryFiles.js),
  *                    what it needs with it (a group's agents, an agent's clips and props, a story's
@@ -19,13 +20,15 @@
  *
  *   const LF = new LibraryFileMenu(ed);  LF.menu('agent', m, item);  LF.openDialog('group');
  */
-import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, readKindIndex, resolveItemFiles, hasFileRefs, projectFileUrl, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from './libraryFiles.js';
+import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, referenceFiles, readKindIndex, resolveItemFiles, hasFileRefs, projectFileUrl, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from './libraryFiles.js';
 import { EXAMPLES_DIR } from './project.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
 import { ensureGroups, saveGroups } from '../ai/groups.js';
 import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { modelStore } from './modelStore.js';
+import { PROJECT_LIBRARY } from '../objects/projectLibrary.js';
+import { objectPath, resolveObjectId } from '../objects/libraryIds.js';
 import { el } from '../ui/dom.js';
 import { fail, notify } from '../ui/dialogs.js';
 
@@ -274,19 +277,55 @@ export class LibraryFileMenu {
   async examplesIndex(kind) {
     if (this.indexes[kind]) return this.indexes[kind];
     try {
-      const r = await fetch(`${EXAMPLES_DIR}${KIND_DIRS[kind]}/index.json`, { cache: 'no-cache' });
-      if (!r.ok) throw new Error(r.status);
-      this.indexes[kind] = readKindIndex(await r.json(), kind);
+      if (kind === 'object') this.indexes[kind] = await this.libraryIndex();
+      else {
+        const r = await fetch(`${EXAMPLES_DIR}${KIND_DIRS[kind]}/index.json`, { cache: 'no-cache' });
+        if (!r.ok) throw new Error(r.status);
+        this.indexes[kind] = readKindIndex(await r.json(), kind);
+      }
     } catch {
       this.indexes[kind] = { kind, categories: [], projects: [] };
     }
     return this.indexes[kind];
   }
-  /** An example's file's text (by its id). */
+  /**
+   * The objects' examples: the project's 📦 library itself (public/library/objects/index.json, PLAN3 HC), each object
+   * under its folder (Vehicles › Road), its picture its own or drawn from its entry (this browser's copy).
+   */
+  async libraryIndex() {
+    const r = await fetch(`${PROJECT_LIBRARY.base}index.json`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    const I = await r.json();
+    const have = new Map((await this.objects().list().catch(() => [])).map((e) => [e.id, e]));
+    const projects = (I.items ?? []).map((it) => {
+      const E = have.get(it.id) ?? { id: it.id, name: it.name };
+      return {
+        id: it.id,
+        name: it.name,
+        title: it.name,
+        category: itemCategory('object', E),
+        summary: E.shape ? itemSummary('object', E) : '',
+        thumbnailUrl: it.thumb ? `${PROJECT_LIBRARY.base}${objectPath(it.id)}/${encodeURIComponent(it.thumb)}` : E.thumb && !String(E.thumb).startsWith('data:') ? E.thumb : svgUrl(itemThumbnail('object', E)),
+      };
+    });
+    projects.sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+    return { kind: 'object', categories: [...new Set(projects.map((p) => p.category))], projects };
+  }
+  /** An object of the project's library as a file (its entry, its files named by url: editor/libraryFiles.js referenceFiles). */
+  async libraryObjectText(id) {
+    const r = await fetch(`${PROJECT_LIBRARY.base}${objectPath(id)}/entry.json`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`${id}: ${r.status}`);
+    const E = await r.json();
+    delete E.thumbFile;
+    return itemFileText(toItemFile('object', [referenceFiles(objectRecord(E))]));
+  }
+  /** An example's file's text (by its id; an object: its id, an old id, its name or its name's file name). */
   async exampleText(kind, id) {
     const I = await this.examplesIndex(kind);
-    const e = I.projects.find((q) => q.id === id || q.title === id);
+    const slug = (s) => itemFileName(kind, s).slice(0, -ITEM_KINDS[kind].ext.length);
+    const e = I.projects.find((q) => q.id === id || q.title === id) ?? (kind === 'object' ? I.projects.find((q) => q.id === resolveObjectId(id) || slug(q.title) === id) : null);
     if (!e) throw new Error(`No ${kind} example "${id}" (listExamples lists them)`);
+    if (kind === 'object') return this.libraryObjectText(e.id);
     const r = await fetch(`${EXAMPLES_DIR}${e.file}`, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${e.file}: ${r.status}`);
     return r.text();
@@ -323,7 +362,7 @@ export class LibraryFileMenu {
         noun: `${K.plural} examples`,
         yoursNoun: `your ${K.plural}`,
         yoursEmpty: `No ${K.plural} in your library yet: open an example, or make one (New).`,
-        indexPath: `public/examples/${KIND_DIRS[kind]}/index.json`,
+        indexPath: kind === 'object' ? 'public/library/objects/index.json' : `public/examples/${KIND_DIRS[kind]}/index.json`,
         examples: () => me.examplesIndex(kind),
         async yours() {
           const list = await me.list(kind);

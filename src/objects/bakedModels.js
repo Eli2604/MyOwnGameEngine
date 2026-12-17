@@ -14,6 +14,7 @@ import { bakeObject } from './bakedObjects.js';
 import { primsObject, buildModel } from './primsObject.js';
 import { bakeMaterial } from './library.js';
 import { TREE_KINDS } from '../models/treeKinds.js';
+import { libraryId } from './libraryIds.js';
 
 const TAU = Math.PI * 2;
 
@@ -676,7 +677,7 @@ const kebab = (s) => s.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 /** Every kind of tree (models/treeKinds.js): its recipe. */
 function treeRecipes() {
   return Object.entries(TREE_KINDS).map(([k, K]) => ({
-    id: k === 'treeFern' ? 'example-treefern' : `example-tree-${kebab(k)}`, name: TREE_LABEL[k] ?? K.label, tags: [k, 'tree', 'nature', 'plant'], category: N, kind: 'thing', kg: TREE_KG[k] ?? 1000,
+    id: libraryId(k === 'treeFern' ? 'treefern' : `tree-${kebab(k)}`), name: TREE_LABEL[k] ?? K.label, tags: [k, 'tree', 'nature', 'plant'], category: N, kind: 'thing', kg: TREE_KG[k] ?? 1000,
     notes: `The ${(TREE_LABEL[k] ?? K.label).toLowerCase()} the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js ${k}Tree) baked as an object: trunk, branches${K.form === 'pine' ? ', dead lower branches' : ''} and its foliage's clumps where its leaf prims are.`,
     build: () => tree(k),
   }));
@@ -747,7 +748,7 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-church', name: 'Church', tags: ['church', 'building', 'stone'], category: B, kind: 'building', kg: 2000000, notes: 'The church of models/church.js baked as an object (its voxels: ashlar walls, windows, tiled roofs and tower).', build: M('church', {}, { hp: 30000, zones: 4 }) },
   { id: 'example-office-block', name: 'Office block', tags: ['office', 'building'], category: B, kind: 'building', kg: 1500000, notes: 'The office block of models/officeBlock.js (unfurnished) baked as an object: its concrete frame, plaster walls and doors.', build: M('officeBlock', { furnished: false }, { hp: 30000, zones: 4 }) },
   ...[['shop', 'Shop', { width: 10, depth: 8, floors: 1 }], ['house', 'Town house', { width: 8, depth: 8, floors: 2 }], ['apartments', 'Apartments', { width: 14, depth: 10, floors: 3 }]].map(([k, name, p]) => ({
-    id: `example-city-${k}`, name: `City building (${name.toLowerCase()})`, tags: ['city', k, 'building'], category: B, kind: 'building', kg: 500000,
+    id: libraryId(`city-${k}`), name: `City building (${name.toLowerCase()})`, tags: ['city', k, 'building'], category: B, kind: 'building', kg: 500000,
     notes: `A city building (models/cityBuilding.js ${k}, shell) baked as an object: its walls, windows and floors by what they are made of.`,
     build: M('cityBuilding', { kind: k, detail: 'shell', ...p }, { hp: 20000, zones: 4 }),
   })),
@@ -759,7 +760,7 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-operator-desk', name: 'Drone operator desk', tags: ['desk', 'monitors', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 80, notes: 'The drone camp’s operator desk (models/droneCamp.js) with its monitors, map and chair as the world draws them (render/campPower.js CampDrawing).', build: () => campPiece('desk') },
   { id: 'example-jammer', name: 'Jammer', tags: ['jammer', 'radio', 'drone', 'camp', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'The drone camp’s jammer (render/campPower.js CampDrawing): its case and its array of whip antennas.', build: () => campPiece('jammer') },
   ...[[0, '40'], [1, '20']].map(([tw, ft]) => ({
-    id: `example-container-${ft}`, name: `Shipping container (${ft} ft)`, tags: ['container', 'shipping', 'port', 'steel'], category: S, kind: 'thing', kg: ft === '40' ? 3700 : 2200,
+    id: libraryId(`container-${ft}`), name: `Shipping container (${ft} ft)`, tags: ['container', 'shipping', 'port', 'steel'], category: S, kind: 'thing', kg: ft === '40' ? 3700 : 2200,
     notes: `A ${ft} ft box of the container terminal (models/port.js containerBlock, one box) baked as an object.`,
     build: M('containerBlock', { bays: 1, rows: 1, tiers: 1, fill: 1, twenty: tw, seed: 2 }, { keep: (p, i) => i === 0, partOf: () => 'Container', hp: 3000, zones: 1 }),
   })),

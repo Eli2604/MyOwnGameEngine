@@ -154,7 +154,8 @@ export function filterExamples(list, { query = '', category = null } = {}) {
   const words = String(query).toLowerCase().trim().split(/\s+/).filter(Boolean);
   return (list ?? []).filter((e) => {
     if (e.page === 'rig.html') return false; // (the Rig is a mode of the editor, not a project)
-    if (category && (e.category ?? OTHER) !== category) return false;
+    // (a folder's category: its sub-folders' too, Vehicles › Road under Vehicles: PLAN3 HC)
+    if (category && (e.category ?? OTHER) !== category && !String(e.category ?? '').startsWith(category + ' › ')) return false;
     const text = `${e.title ?? ''} ${e.summary ?? ''} ${e.category ?? ''} ${e.id}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
