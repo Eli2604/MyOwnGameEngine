@@ -10,13 +10,16 @@
  *   bench.playHit(result, at)                                   (FEAT-174: the zone's effect plays)
  *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
  *   bench.drawForces(frame)                                     (FEAT-201: a force clip's arrows, its test object)
+ *   bench.goLimp(on) → its ragdoll's bodies, or null              (FEAT-203: the 🫠 Go limp, from its rig file's ragdoll)
+ *   bench.setRagdoll(section)                                    (the ragdoll as the workbench edits it)
  *   bench.update(dt)                                            (each frame, after the rigs)
  *
  * The view: the object (its meshes hidden or shown), its skeleton (its bones: three's
  * SkeletonHelper; a kind without bones: what its target says its skeleton is, else its parts' tree),
  * its hit zones (the kind's own drawing, which follows its bones and pivots, and the zones the user
  * added, drawn in its frame), its IK handles (the ends of its chains: hands, feet, head, the tips of
- * its parts' tree) and its physics parts (each part's box). The effects of a hit: blood, oil or fuel,
+ * its parts' tree) and its physics parts (each part's box; with a ragdoll in its rig file, FEAT-203, its bodies
+ * and its joints' cones and arcs too, in the rest pose or as it falls limp). The effects of a hit: blood, oil or fuel,
  * fire, smoke as particles at the zone; a part broken off falls; slow staggers it; kill drops it.
  * The environment (FEAT-179): its root moved by physics under its own animation: on land gravity
  * and friction, on the sea Archimedes (sim/buoyancy.js: a hull of its size and mass, the waves of
@@ -28,6 +31,10 @@ import { boxHull, makeBody, placeAt, stepBody, framePose, waveSpectrum } from '.
 import { gustAt } from '../sim/wind.js';
 import { FORCES } from '../models/hitZones.js';
 import { normalizeEnvironment } from './rigWorkbench.js';
+import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
+import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
+import { ragdollLines } from './ragdollView.js';
+import { rigFileOfItem } from './rigFiles.js';
 
 const WEATHER_WIND = { clear: 3, breeze: 6, windy: 11, rain: 7, storm: 18, snow: 5 }; // m/s at wind 1
 const FX_COLOURS = { bleed: ['#8a0d0d', false], leak: ['#141210', false], fuel: ['#c9a227', false], fire: ['#ffa040', true], smoke: ['#5d5852', false], break: ['#8d8a83', false] };
@@ -107,7 +114,7 @@ export class RigBench {
     this.layer.renderOrder = 20;
     scene.add(this.layer);
     this.fx = new Burst(scene);
-    this.mat = { skel: LINE('#7fe0ff'), zone: LINE('#ff66cc'), pick: LINE('#ffffff'), phys: LINE('#9cff7a', 0.7), ik: new THREE.PointsMaterial({ color: '#ffd24a', size: 9, sizeAttenuation: false, depthTest: false, transparent: true }) };
+    this.mat = { skel: LINE('#7fe0ff'), zone: LINE('#ff66cc'), pick: LINE('#ffffff'), phys: LINE('#9cff7a', 0.7), rag: LINE('#ffb347'), cone: LINE('#ff5f5f', 0.8), ik: new THREE.PointsMaterial({ color: '#ffd24a', size: 9, sizeAttenuation: false, depthTest: false, transparent: true }) };
     this.hidden = new Set();
     this.env = normalizeEnvironment({});
     this.body = null; // (the environment's state: offset, velocity, a floating hull)
@@ -124,6 +131,8 @@ export class RigBench {
       this.T = T;
       return;
     }
+    this.goLimp(false);
+    this.ragEdit = null;
     this.unwrap();
     this.showObject(true);
     this.restoreBroken();
@@ -158,7 +167,7 @@ export class RigBench {
       c.geometry?.dispose?.();
       c.dispose?.();
     }
-    this.skel = this.ikPts = this.phys = this.extra = null;
+    this.skel = this.ikPts = this.phys = this.extra = this.ragBodies = this.ragJoints = null;
   }
   /** The object's own meshes hidden (only its skeleton, zones…) or shown again. */
   showObject(on) {
@@ -260,6 +269,7 @@ export class RigBench {
       this.phys.userData.n = B.length;
     } else if (this.phys) this.phys.visible = false;
     for (const o of [this.skel, this.ikPts, this.phys]) if (o) o.visible = o === this.skel ? !!this.view.skeleton : o === this.ikPts ? !!this.view.ik : !!this.view.physics;
+    this.drawRagdoll(full);
     // the zones the user added (no table row: the kind's own drawing does not know them), in its frame
     const extras = this.view.zones ? this.zones.filter((z) => this.T?.isExtra?.(z.id) ?? true) : [];
     if (extras.length) {
@@ -294,8 +304,117 @@ export class RigBench {
       ik: this.ikPts?.visible ? this.ikPts.userData.n : 0,
       physics: this.phys?.visible ? this.phys.userData.n : 0,
       zones: this.extra?.visible ? this.extra.userData.n : 0,
+      ragdoll: this.ragBodies?.visible ? this.ragBodies.userData.n : 0,
+      cones: this.ragJoints?.visible ? this.ragJoints.userData.n : 0,
+      limp: !!this.limp,
       hidden: this.hidden.size,
     };
+  }
+
+  /* ---------------- the ragdoll (FEAT-203) ---------------- */
+  /** Its ragdoll section: as edited here, its target's own, else its rig file's (null: it cannot go limp). */
+  ragdollSection() {
+    return this.ragEdit ?? this.T?.ragdoll?.() ?? rigFileOfItem(this.T?.item)?.rig?.ragdoll ?? null;
+  }
+  /** The ragdoll as the workbench edits it (null: its file's again). */
+  setRagdoll(section) {
+    this.ragEdit = section ?? null;
+    this.ragSpec = null;
+    if (this.limp) this.goLimp(false);
+    this.clearLayer();
+  }
+  /** Its spec (physics/ragdoll.js ragdollSpec) at its size. */
+  ragdoll() {
+    const sec = this.ragdollSection();
+    if (!sec) return null;
+    const k = this.T?.ragdollK?.() ?? 1;
+    if (!this.ragSpec || this.ragSpec.section !== sec || this.ragSpec.k !== k) {
+      this.ragSpec = ragdollSpec(sec, { k });
+      this.ragSpec.section = sec;
+    }
+    return this.ragSpec;
+  }
+  /** The frame its rest pose is drawn in (the human's figure, the horse's root: feet at its origin, facing +z). */
+  ragFrame() {
+    return this.T?.frame?.() ?? this.root();
+  }
+  /**
+   * 🫠 Go limp: its ragdoll (its rig file's) built in a world of its own with the ground under it, from the pose
+   * it is in (its target's limpPose, else its rest pose in its frame), nudged over; the bones follow it when its
+   * target can take them (limpApply: the human's figure), else its bodies are drawn in its place. Off: it stands
+   * up (its target's reset). → { bodies, joints, kg } or null (no ragdoll).
+   */
+  goLimp(on = true) {
+    if (!on) {
+      if (!this.limp) return null;
+      this.limp.rd.remove();
+      this.limp = null;
+      this.T?.limpApply?.(null);
+      this.showObject(true);
+      if (!this.view.object) this.showObject(false);
+      this.T?.reset?.();
+      this.clearLayer();
+      return null;
+    }
+    this.goLimp(false);
+    const spec = this.ragdoll();
+    const F = this.ragFrame();
+    if (!spec || !F) return null;
+    F.updateMatrixWorld(true);
+    const ground = this.T?.groundY?.() ?? F.getWorldPosition(new THREE.Vector3()).y;
+    const world = new PhysicsWorld({ collider: new VoxelGridCollider({ h: 0.25, nx: 1, ny: 1, nz: 1, solid: () => false, origin: [0, ground, 0] }), substeps: 3 });
+    const fq = F.getWorldQuaternion(new THREE.Quaternion());
+    const qa = [fq.x, fq.y, fq.z, fq.w];
+    const pose = this.T?.limpPose?.(spec) ?? ((bone) => ({ position: F.localToWorld(new THREE.Vector3(...(spec.rest[bone] ?? [0, 0, 0]))).toArray(), quaternion: qa }));
+    // (nudged over: towards its left, a little)
+    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(fq).multiplyScalar(1.1);
+    const rd = createRagdoll(world, spec, { pose, velocity: (bone) => (spec.rest[bone]?.[1] ?? 0) > 0.6 * (spec.k ?? 1) ? side.toArray() : [0, 0, 0] });
+    this.limp = { world, rd, t: 0 };
+    if (!this.T?.limpApply) this.showObject(false);
+    this.clearLayer();
+    return { bodies: spec.parts.length, joints: rd.joints.length, kg: Math.round(spec.mass) };
+  }
+  /** Its ragdoll drawn: its bodies and its joints' cones (View › Physics parts; always while it is limp and not posed). */
+  drawRagdoll(full = true) {
+    const limp = this.limp;
+    const show = this.view.physics || (limp && !this.T?.limpApply);
+    const spec = show ? (limp ? limp.rd.spec : this.ragdoll()) : null;
+    if (!spec) {
+      if (this.ragBodies) this.ragBodies.visible = this.ragJoints.visible = false;
+      return;
+    }
+    if (!limp && !full && this.ragBodies?.visible) return;
+    let L, M = null;
+    if (limp) L = ragdollLines(spec, limp.rd.bones(), { joints: this.view.physics });
+    else if (this.T?.limpPose) {
+      // (on the pose it is in now: the bodies as they would be if it went limp this moment)
+      const pose = this.T.limpPose(spec);
+      L = ragdollLines(spec, new Map(spec.parts.map((p) => [p.bone, pose(p.bone)]).filter(([, f]) => f)));
+    } else {
+      const F = this.ragFrame();
+      if (!F) return;
+      F.updateMatrixWorld(true);
+      L = ragdollLines(spec);
+      M = F.matrixWorld;
+    }
+    if (!this.ragBodies) {
+      this.ragBodies = new THREE.LineSegments(new THREE.BufferGeometry(), this.mat.rag);
+      this.ragJoints = new THREE.LineSegments(new THREE.BufferGeometry(), this.mat.cone);
+      for (const o of [this.ragBodies, this.ragJoints]) {
+        o.name = o === this.ragBodies ? 'rigBench.ragdoll' : 'rigBench.ragdollJoints';
+        o.renderOrder = 33;
+        o.frustumCulled = false;
+        this.layer.add(o);
+      }
+    }
+    for (const [o, arr] of [[this.ragBodies, L.bodies], [this.ragJoints, L.joints]]) {
+      o.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
+      o.matrixAutoUpdate = false;
+      o.matrix.copy(M ?? new THREE.Matrix4());
+      o.matrixWorldNeedsUpdate = true;
+      o.visible = arr.length > 0;
+      o.userData.n = arr.length / 6;
+    }
   }
 
   /* ---------------- hit it (FEAT-174) ---------------- */
@@ -653,7 +772,13 @@ export class RigBench {
   /* ---------------- each frame ---------------- */
   update(dt) {
     if (!this.T) return;
-    this.stepEnv(dt);
+    if (this.limp) {
+      // limp: its world stepped, its bones from the ragdoll (blended in over 0.3 s)
+      const L = this.limp;
+      L.t += dt;
+      L.world.step(Math.min(dt, 1 / 20));
+      this.T.limpApply?.(L.rd.bones(), Math.min(1, L.t / 0.3));
+    } else this.stepEnv(dt);
     // (the walks over all its meshes, hiding them and boxing them, four times a second: a tank has hundreds)
     this.slow = (this.slow ?? 0) - dt;
     const slow = this.slow <= 0;
@@ -685,6 +810,7 @@ export class RigBench {
     this.fx.update(dt);
   }
   dispose() {
+    this.goLimp(false);
     this.drawForces(null);
     this.unwrap();
     this.showObject(true);

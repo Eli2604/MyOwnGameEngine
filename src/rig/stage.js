@@ -103,6 +103,9 @@ import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../si
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
 import { RigBench } from './rigBench.js';
+import { applyBones } from '../operator/ragdoll.js';
+import { ragdollPose, frameAt } from '../physics/ragdoll.js';
+import { rigFileOfItem } from './rigFiles.js';
 import { FORCES, toLibraryZone, listZones as listZonesOf } from '../models/hitZones.js';
 import { defaultZones, applyItemZones, applyStoredZones, tableOf } from '../sim/zoneTables.js';
 import { setItemZones, storedItemZones } from '../sim/itemZones.js';
@@ -659,6 +662,10 @@ export function mountRig(root, opts = {}) {
           onEnvironment: (env) => bench?.setEnvironment(env),
           onPush: (dv) => bench?.impulse(dv),
           onTow: (on) => bench?.tow(on),
+          // (FEAT-203: 🫠 Go limp from its rig file's ragdoll; the ragdoll as edited here)
+          onLimp: (on) => bench?.goLimp(on) ?? null,
+          onRagdoll: (sec) => bench?.setRagdoll(sec),
+          ragdollOf: () => bench?.ragdoll() ?? null,
           envState: () => bench?.envState(),
           rigOf: (id) => getEntry(id)?.rig ?? getEntry(`example-${id}`)?.rig ?? null,
           ownPane: (sec) => ownPaneFor(sec),
@@ -3886,6 +3893,8 @@ export function mountRig(root, opts = {}) {
     if (man && standInFor) {
       const S = () => standIn;
       return Object.assign(T, {
+        // (FEAT-203: its species' own rig file's ragdoll, a horse's; else its kind's)
+        ragdoll: () => rigFileOfItem(standInAgent?.animal?.species ?? standInAgent?.kind)?.rig?.ragdoll ?? null,
         root: () => S()?.root, flesh: standInAgent?.kind !== 'vehicle' && standInAgent?.kind !== 'rigged', frameScale: item === 'dog' || item === 'animal' ? (S()?.tall ?? 1) * 0.8 : 1, sways: 0.6,
         ownZones: (on) => setStandInZones(on),
         zoneAt: (k) => {
@@ -3903,6 +3912,17 @@ export function mountRig(root, opts = {}) {
     if (man) {
       return Object.assign(T, {
         root: () => selected?.fig.group, frame: () => selected?.fig.group, flesh: true, sways: 0.05,
+        // (FEAT-203: 🫠 Go limp: his ragdoll from the pose his bones are in, his bones from it, blended in)
+        limpPose: () => {
+          const f = selected?.fig;
+          f?.group.updateMatrixWorld(true);
+          return (name) => {
+            const b = f.bones[name];
+            const q = b.getWorldQuaternion(new THREE.Quaternion());
+            return { position: b.getWorldPosition(new THREE.Vector3()).toArray(), quaternion: [q.x, q.y, q.z, q.w] };
+          };
+        },
+        limpApply: (B, w = 1) => B && selected?.fig && applyBones(selected.fig, B, w),
         ownZones: (on) => ((zonesByHand = on), showHitZones()),
         zoneAt: (k) => {
           const m = selected?.fig.zones.find((q) => q.userData.zone?.k === k);
@@ -3922,6 +3942,18 @@ export function mountRig(root, opts = {}) {
       const st = dragonRig.stage;
       return Object.assign(T, {
         root: () => dragonRig.group, noEnv: true, flesh: true,
+        // (FEAT-203: its ragdoll from the pose it is in: its spine, its head, its wings' fold, at its size)
+        ragdollK: () => st.dragon?.k ?? 1,
+        frame: () => dragonRig.group,
+        groundY: () => dragonRig.group.getWorldPosition(new THREE.Vector3()).y,
+        limpPose: (spec) => {
+          const d = st.dragon, g = dragonRig.group;
+          g.updateMatrixWorld(true);
+          const q = g.getWorldQuaternion(new THREE.Quaternion());
+          const P = (v) => g.localToWorld(new THREE.Vector3(...v)).toArray();
+          const D = (v) => new THREE.Vector3(...v).applyQuaternion(q).toArray();
+          return ragdollPose(spec, { chains: { spine: { points: d.spine.map(P), rolls: d.rolls } }, bones: { head: frameAt(P(d.head.p), D(d.head.dir), D(d.head.up)) }, fold: d.fold });
+        },
         ownZones: (on) => (dragonRig.showZones = on),
         zoneAt: (k) => {
           const Z = dragonZones(st.dragon, st.world).find((z) => z.k === k);
