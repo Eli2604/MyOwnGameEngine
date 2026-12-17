@@ -1,5 +1,6 @@
 import { MATERIALS } from './materials.js';
-import { ramStructure, tensileOf, RAM_SHARE } from './crush.js';
+import { tensileOf } from './crush.js';
+import { TANK_CRUSH, landRam } from './vehicleForces.js';
 import { fellTree } from './trees.js';
 import { crashGlass, burstSideWindow } from './crashGlass.js';
 import { waterAt } from './shake.js';
@@ -36,7 +37,7 @@ import { pushVehicle } from './reaction.js';
  *   rideHeight(c, x, z)          what it rides on at a point (a crushed car's top), or -Infinity
  *   breaksInBending(M, t, F, y)  does a thing of t m thick break under F N at y m
  */
-export const TANK_PUSH = 4.5e5; // N
+export const TANK_PUSH = TANK_CRUSH.push; // N: its tracks' push, tank.rig.json crush (FEAT-201; 4.5e5)
 export const SNAP_R = 0.22; // m: the thickest trunk it snaps
 export const CAR_ROOF = 3; // a roof's strength over its car's weight
 /** m: the highest step its tracks climb (a main battle tank's vertical obstacle: sim/tankDynamics.js rides over what is lower). */
@@ -236,12 +237,13 @@ export function tankCrush(c, ctx) {
   if (!blocked && weak) {
     const dt = clamp((c.t ?? 0) - (c.td.ramT ?? (c.t ?? 0) - 0.15), 0.05, 0.3);
     c.td.ramT = c.t ?? 0;
-    const E = TANK_PUSH * Math.max(0.5, u) * dt * RAM_SHARE.tank;
+    const E = TANK_PUSH * Math.max(0.5, u) * dt * TANK_CRUSH.track.share;
     const skip = new Set([...(w.carOwners ?? []), ...trees]);
     // (its glacis and hull front, over what its tracks climb: the stump below is ridden over)
-    const lo = CLIMB * 0.8, hi = Math.min(c.spec.H ?? 2.5, 2.7);
+    const G = TANK_CRUSH.contact;
+    const lo = CLIMB * G.loOfClimb, hi = Math.min(c.spec.H ?? 2.5, G.hi);
     const q = [c.x + f[0] * (bow - 0.2), c.y + (lo + hi) / 2, c.z + f[2] * (bow - 0.2)];
-    const got = ramStructure(sim, q, f, E, { width: W, height: hi - lo, depth: Math.max(1, w.h * 1.5), speed: u + 1.5, skip });
+    const got = landRam(sim, G, q, f, E, { width: W, height: hi - lo, speed: u + 1.5, skip });
     c.td.rammed = (c.td.rammed ?? 0) + got.broke;
     // (the work done on it is the wall's resistance over the way it went: F = E / (u dt) against
     // its 62 t; its tracks drive it on again, so through a house it crawls)

@@ -20,6 +20,9 @@ SIM_OPTIONS.rigidBodies = new URLSearchParams(location.search).get('rigid') !== 
 loadMark('modules'); // (every module fetched and evaluated: ui/loadTimes.js)
 // (the voxels' relief atlas kept from the last load read back meanwhile: render/patterns.js)
 const patternsKept = preloadPatternAtlas();
+// (the 📦 objects the world draws from their files, FEAT-200: read before any scene is built, render/objectFiles.js)
+await loadObjectFiles(worldObjectFiles()).catch((e) => console.warn('object files', e?.message ?? e));
+loadMark('objects');
 import { MODELS, defaultParams } from './models/index.js';
 import { liftPlaces, flattenObjects } from './models/composite.js';
 import { defaultWeather, SEASONS, EXPOSURES, VARY, INSIDE_AIR, exposureOf, liveWeather, WeatherDrift, WATER_SETTINGS } from './sim/weather.js';
@@ -90,6 +93,7 @@ import { sceneSound } from './audio/sceneSound.js';
 import { sceneKit } from './audio/ambience.js';
 import { cursor } from './sim/events.js';
 import { Owned } from './render/rendererSet.js';
+import { loadObjectFiles, worldObjectFiles } from './render/objectFiles.js';
 import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes

@@ -1004,7 +1004,7 @@ export class DragonRenderer {
       const along = (u < 0.62 ? 0.35 - (0.7 * u) / 0.62 : -0.35 + (0.7 * (u - 0.62)) / 0.38) * k;
       foot = root.clone().addScaledVector(out, 0.55 * k).addScaledVector(fr.u, -(fr.ry + 0.15 * k)).addScaledVector(fwd, along + (L.front ? 0.3 : 0) * k);
     } else foot = this.tucked(fr, L, root, k);
-    // limp (a ragdoll: physics/dragonRagdoll.js): the leg where the ragdoll has it
+    // limp (a ragdoll: ai/dragon.js limpPose): the leg where the ragdoll has it
     const RL = d.ragdoll && d.ragLegs?.[(L.front ? 'fore' : 'hind') + (L.side > 0 ? 'L' : 'R')];
     if (RL) {
       root.set(...RL.root);

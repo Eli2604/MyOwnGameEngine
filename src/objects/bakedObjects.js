@@ -1,10 +1,12 @@
 /**
  * More code-built objects as library files (FEAT-177): what the world draws with its own builders (render/*:
- * the creatures' figures, the detailed helicopter and jet, the train, the shaped cars, the village's houses and
+ * the creatures' figures, the detailed helicopter, the train, the shaped cars, the village's houses and
  * props, the docks' boat and sheers, the dolphin and the whale) baked as they are built, not rewritten: the
  * builder's Object3D (or its villageKit Parts) read into a design mesh (objects/design.js' form), a region
  * per part and colour, a piece per part, its moving groups as pivots, hit zones round its biggest pieces.
- * objects/codeObjects.js adds these recipes to CODE_OBJECT_EXAMPLES; scripts/codeObjects.mjs writes them.
+ * objects/codeObjects.js adds these recipes to CODE_OBJECT_EXAMPLES; scripts/codeObjects.mjs writes them. (FEAT-200: an
+ * object whose builder is gone is its file, objects/fileObjects.js: the jet, the rocket truck, the tank.)
+ * o.looks keeps each region's look (its render/materials.js kind and options), o.frame 'own' the builder's frame.
  *
  * Node or a browser (the builders lazily imported, each only when its object is made).
  */
@@ -48,10 +50,12 @@ export function bakeObject(root, parts = [], o = {}) {
     const reg = (mi) => {
       const M = mats[mi] ?? mats[0];
       const color = M?.color?.isColor ? `#${M.color.getHexString()}` : '#999999';
-      const k = `${part}|${color}`;
+      // (o.looks: the look it is drawn with kept in the file, its render/materials.js kind and options, FEAT-200)
+      const look = o.looks ? lookOf(M) : null;
+      const k = `${part}|${color}${look ? `|${JSON.stringify(look)}` : ''}`;
       if (!regOf.has(k)) {
         regOf.set(k, regions.length);
-        regions.push({ name: `${part} / ${color}`, color, material: o.material?.[part] ?? guessMaterial(part, color, { metalness: M?.metalness ?? 0, opacity: M?.transparent ? M.opacity ?? 1 : 1 }), _col: M?.color?.isColor ? [M.color.r, M.color.g, M.color.b] : [0.6, 0.6, 0.6] });
+        regions.push({ name: `${part} / ${color}`, color, ...(look ? { look } : {}), material: o.material?.[part] ?? guessMaterial(part, color, { metalness: M?.metalness ?? 0, opacity: M?.transparent ? M.opacity ?? 1 : 1 }), _col: M?.color?.isColor ? [M.color.r, M.color.g, M.color.b] : [0.6, 0.6, 0.6] });
       }
       return regOf.get(k);
     };
@@ -94,6 +98,23 @@ export function bakeObject(root, parts = [], o = {}) {
   return finish(mesh, root, o);
 }
 
+/** The look a builder's material was made with (render/materials.js mat/matUnique: its kind and options; userData.matSrc),
+ * as a region's look in the file: { name, kind, color, draw: its options, plain values only }; null: not one of the library's. */
+function lookOf(M) {
+  const S = M?.userData?.matSrc;
+  if (!S) return null;
+  const draw = {};
+  for (const [k, v] of Object.entries(S.opts ?? {})) {
+    if (v == null) continue;
+    if (k === 'color' || k === 'emissive') {
+      const c = v?.isColor ? v : Array.isArray(v) ? new THREE.Color().setRGB(v[0], v[1], v[2], THREE.SRGBColorSpace) : new THREE.Color(v);
+      draw[k] = `#${c.getHexString()}`;
+    } else if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') draw[k] = v;
+    // (a texture, a function: not kept; it draws without it)
+  }
+  return { name: S.kind, kind: S.kind, ...(draw.color ? { color: draw.color } : {}), draw };
+}
+
 /** A geometry's points welded by position (and colour), so a builder's unindexed triangles keep the file small; one of
  * several materials kept as it is (its groups count its triangles as they are). */
 function weld(geo, keep) {
@@ -110,20 +131,21 @@ function finish(mesh, root, o) {
   const keep = new Map(), regions = [], partNames = [];
   const map = mesh.regions.map((r) => {
     const part = r.name.split(' / ')[0];
-    const k = `${part}|${r.color}`;
+    const k = `${part}|${r.color}${r.look ? `|${JSON.stringify(r.look)}` : ''}`;
     if (!keep.has(k)) {
       if (!partNames.includes(part)) partNames.push(part);
       const same = regions.filter((q) => q.part === part).length;
       const material = o.material?.[part] ?? r.material ?? guessMaterial(part, r.color);
       keep.set(k, regions.length);
-      regions.push({ part, name: same ? `${part} ${same + 1}` : part, color: r.color, material });
+      regions.push({ part, name: same ? `${part} ${same + 1}` : part, color: r.color, material, ...(r.look ? { look: r.look } : {}) });
     }
     return keep.get(k);
   });
   if (regions.length > 255) throw new Error(`${regions.length} regions: more than a mesh holds`);
   mesh.reg = Uint8Array.from(mesh.reg, (r) => map[r]);
   mesh.regions = regions.map(({ part: _p, ...r }) => ({ ...r, phys: { role: roleOf(r.material) } }));
-  const d = centreOnBase(mesh);
+  // (o.frame 'own': the builder's frame kept, the one the simulation places it in; else centred on its base)
+  const d = o.frame === 'own' ? [0, 0, 0] : centreOnBase(mesh);
   const pieces = partNames.map((name) => {
     const idx = regions.map((r, k) => (r.part === name ? k : -1)).filter((k) => k >= 0);
     const material = regions[idx[0]].material;
@@ -260,20 +282,6 @@ async function heliDetailed() {
     ],
     physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 },
     hp: 240,
-  });
-}
-
-async function jetDetailed() {
-  const { buildJetMesh } = await import('../render/jetMesh.js');
-  const J = buildJetMesh('#7a8590', 8);
-  const P = J.parts;
-  const parts = [['Canopy', J.canopy], ['Wing L', P.wingL], ['Wing R', P.wingR], ['Tail', P.tail], ['Fin', P.fin], ['Engine', P.engine], ['Gear', J.gear], ['Rockets', J.racks], ['Fuselage', J.group]];
-  return bakeObject(J.group, parts, {
-    skip: [J.flame],
-    material: { Canopy: 'glass', 'Wing L': 'aluminium', 'Wing R': 'aluminium', Tail: 'aluminium', Fin: 'aluminium', Engine: 'steel', Gear: 'steel', Rockets: 'steel', Fuselage: 'aluminium' },
-    like: 'jet',
-    physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 },
-    hp: 260,
   });
 }
 
@@ -535,7 +543,6 @@ export const BAKED_RECIPES = [
     build: () => primate('monkey', k),
   })),
   { id: 'example-helicopter-detailed', name: 'Helicopter (detailed)', tags: ['helicopter', 'aircraft', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 6000, notes: 'The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.', build: heliDetailed },
-  { id: 'example-jet-detailed', name: 'Fighter jet (detailed)', tags: ['jet', 'aircraft', 'vehicle'], category: V, kind: 'vehicle', kg: 12000, notes: 'The fighter jet the world flies (render/jetMesh.js buildJetMesh) baked as an object: fuselage, canopy, wings, tail, fins, engine, gear and its rockets as pieces.', build: jetDetailed },
   { id: 'example-train-car', name: 'Train car', tags: ['train', 'rail', 'vehicle'], category: V, kind: 'vehicle', kg: 45000, notes: 'A car of the train (render/railTrain.js buildTrain) baked as an object (its doors shut, as it stands at a platform).', build: train },
   { id: 'example-sedan', name: 'Sedan (shaped)', tags: ['car', 'sedan', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 1300, notes: 'The shaped sedan the city drives (render/carShape.js buildShapedCar) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 4.4, W: 1.8, H: 1.45 }, '#2f5fa8') },
   { id: 'example-suv', name: 'SUV (shaped)', tags: ['car', 'suv', 'jeep', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2100, notes: 'The shaped SUV (render/carShape.js buildShapedCar, family suv) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 4.7, W: 1.9, H: 1.75 }, '#4a5a3a') },

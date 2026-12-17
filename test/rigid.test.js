@@ -5,7 +5,7 @@ import {
   BallJoint, HingeJoint, FixedJoint, DistanceJoint, SliderJoint, surfaceOf, buoyancy, RaycastVehicle, RotorForce,
 } from '../src/physics/index.js';
 import { qaxis, qrot } from '../src/physics/math.js';
-import { createRagdoll, soldierRagdollSpec } from '../src/physics/ragdoll.js';
+import { createRagdoll, rigRagdoll } from '../src/physics/ragdoll.js';
 import { enableRigidBodies } from '../src/physics/simPhysics.js';
 import { World } from '../src/sim/world.js';
 import { Simulation } from '../src/sim/simulation.js';
@@ -299,7 +299,7 @@ test('ragdoll: the soldier falls in a heap without exploding', () => {
   const R = Object.fromEntries(Object.entries(REST).map(([k, v]) => [k, v.toArray()]));
   const w = new PhysicsWorld({ collider: floor(0.1, 60) });
   const q = qaxis([], [1, 0, 0.3], 0.25);
-  const rd = createRagdoll(w, soldierRagdollSpec(R), { pose: (b) => { const p = qrot([], q, R[b]); return { position: [p[0] + 3, p[1] + 0.2, p[2] + 3], quaternion: q }; }, velocity: [0.6, 0, 1.2] });
+  const rd = createRagdoll(w, rigRagdoll('human'), { pose: (b) => { const p = qrot([], q, R[b]); return { position: [p[0] + 3, p[1] + 0.2, p[2] + 3], quaternion: q }; }, velocity: [0.6, 0, 1.2] });
   assert.equal(Object.keys(rd.bodies).length, 11);
   assert.ok(Math.abs(Object.values(rd.bodies).reduce((s, b) => s + b.mass, 0) - 80) < 1e-6, '80 kg');
   let maxV = 0, gap = 0;

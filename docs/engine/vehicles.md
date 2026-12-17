@@ -2776,6 +2776,46 @@ events; the AI does not change a wheel by the road (only at a lap's pit); a stri
 officer to throw it); a car's dragging corner is on the axle model's mean grip of the axle (not each
 wheel's slip on its own).
 
+## Drawn from their files (PLAN3 GX, FEAT-200)
+
+The jet, the rocket truck and the tank are drawn from their 📦 library objects, not built in code: the file
+(public/library/objects/<id>/: object.glb, its levels lod1.glb and lod2.glb, entry.json) is the source the
+user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
+
+- **render/objectFiles.js** reads a file once through render/fileModels.js `fileModel` (the shared reader, GZ: node
+  or a page, a page's newer 📦 copy; `loadObjectFiles`; main.js reads every file the world's renderers say they draw
+  from, `drawsFrom`, before a scene opens) and makes it ready to draw rigged: each region of the glb its own compact
+  geometry (its own points, a 16-bit index where it fits; shared by every copy, never disposed by one), its look
+  (the render/materials.js kind and options it was made with, kept by the bake: `looks`), and its pieces.
+  `objectModel(id, { tint, unique, apart, level })` is a copy to draw: its pivots (entry.rig.pivots, nested by
+  their parents) as nodes, each piece under its pivot, a mesh per region per level built when that level is
+  first wanted; `lodAt(x, y, z)` picks the level by its size on the screen (render/lod.js, FEAT-199); a level
+  whose materials were merged is drawn whole. Materials come from `mat()` (shared) or `matUnique()` (`unique`:
+  for parts that darken with damage); `tint` recolours a kind (the paint) from the colour the file was made in.
+- **The jet** (render/jetMesh.js, jet.rig.json): the canopy and the flaps are the file's pivots, the rig's
+  joints drive them (`canopy`, `flaps`); its parts (wings, tail, fin, engine: the pieces that darken with damage,
+  `shadeJetPart`), its gear, its eight rockets, its paint and anchors (the flame, the glow, the pilot) are the rig
+  file's. The afterburner flame stays a code effect. The Rig's canopy hinge is the file's pivot (FEAT-176).
+- **The rocket truck** (rig/rocketTruckMesh.js, rocket-truck.rig.json): the turntable and the cradle (on the
+  turntable) and the six wheels are the file's pivots; the tubes are pieces, drawn in the rig's `emptied` look once
+  fired; the muzzle flash at `anchors.flash`.
+- **The tank** (rig/tankMesh.js, tank.rig.json): hull, turret and gun (its recoil a slide in code), seven road
+  wheels, a sprocket and an idler a side on their pivots, off the springs with the return rollers. Near, the
+  track's shoes run round their loop (an instanced code effect); at its farther levels the file's still track is
+  drawn instead and the shoes are not posed.
+- render/cars.js, render/vehicles.js and render/flights.js wait for a vehicle's file before drawing it.
+- **The check**: objects/fileObjects.js lists the objects whose files are their source; `scripts/codeObjects.mjs
+  --check` checks them as files with the rest no code makes (objects/fileCheck.js: whole, its pieces' regions and its
+  pivots' parts there, its levels, the index) instead of comparing them with code. The crude code builders of the jet, the tank,
+  the helicopter and the catapult are deleted with it.
+- The running gear built from a vehicle's pieces moved to sim/vehicleGear.js (was objects/vehicleParts.js).
+- **Their rams are their rig files' too** (FEAT-201, sim/vehicleForces.js): what a car presses on a wall it drives
+  into (vehicle.rig.json: the `bumper` contact, its face across the side it hit with from its bumper to its bonnet;
+  the `ram` clip: 0.4 of ½ m v² into the structure), the tank's at speed (tank.rig.json `hull`, 0.85) and its
+  tracks' push through what gives (`glacis`, the `crush` clip's 450 kN, its work × 0.85 broken out). The same
+  results as the hand-coded numbers in four scenes (test/vehicleForces.test.js against
+  test/fixtures/vehicleForcesGolden.json).
+
 ## Known limits
 
 What the vehicles and ships do not do yet, and what still looks wrong (moved from docs/TODO.md on

@@ -7,8 +7,8 @@
  *             and the rescue team's people (scenes/rescueTeam.js: Lena, Tom, Ines, Ravi, Kaya, Jonas)
  *   groups    the presets (ai/groups.js GROUP_PRESETS), the rescue team and the ships' crews
  *             (src/ship/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
- *   objects   designed objects (objects/examples.js: a crate, a drum, a cone, a ball, a pot cut by a boolean,
- *             the kit, the movie's, the code-built ones): each file's mesh a reference to the project's
+ *   objects   the kit, the movie's and the code-built ones (objects/examples.js) and the objects whose files
+ *             are the source (FEAT-200: the crate, the drum, the doors, the crane…, read from the library): each file's mesh a reference to the project's
  *             library (public/library/objects/<id>/object.glb, scripts/codeObjects.mjs writes it), not
  *             inside (editor/libraryFiles.js referenceFiles): the mesh is kept once
  *   stories   story/examples.js (the castle gate, the riots: their ids stable, as the Story seeds them)
@@ -47,6 +47,21 @@ async function rescueTeam() {
   return { groups: defs.map((def) => normalizeGroup({ ...def, id: `rescue-${slug(def.name)}` })), agents };
 }
 
+/** The project library's objects no code makes (their files the source, FEAT-200), read from public/library/objects/. */
+async function fileObjects(made) {
+  const { readFile } = await import('node:fs/promises');
+  const dir = new URL('../../public/library/objects/', import.meta.url);
+  const index = JSON.parse(await readFile(new URL('index.json', dir), 'utf8').catch(() => '{"items":[]}'));
+  const out = [];
+  for (const it of index.items ?? []) {
+    if (made.has(it.id)) continue;
+    const entry = JSON.parse(await readFile(new URL(`${it.id}/entry.json`, dir), 'utf8'));
+    const files = await Promise.all((entry.files ?? []).map(async (q) => ({ name: q.name, data: new Uint8Array(await readFile(new URL(`${it.id}/${q.name}`, dir))) })));
+    out.push({ entry, files });
+  }
+  return out.sort((p, q) => p.entry.id.localeCompare(q.entry.id));
+}
+
 /** Each kind's examples: [{ id, item, deps, category, title }]. */
 export async function itemExampleList() {
   const team = await rescueTeam();
@@ -67,6 +82,9 @@ export async function itemExampleList() {
   const store = new ModelStore();
   const objects = [];
   for (const x of await exampleObjects(store)) objects.push({ item: referenceFiles(objectRecord(x.entry, await store.files(x.id))), category: itemCategory('object', x.entry), notes: x.notes });
+  // (and the objects whose files are the source, FEAT-200: no code makes them, the project library's files are them)
+  const made = new Set(objects.map((o) => o.item.id));
+  for (const x of await fileObjects(made)) objects.push({ item: referenceFiles(objectRecord(x.entry, x.files)), category: itemCategory('object', x.entry), notes: x.entry.notes });
   const out = { agent: agents, group: groups, object: objects, story: stories };
   for (const k of KIND_NAMES)
     for (const e of out[k]) {

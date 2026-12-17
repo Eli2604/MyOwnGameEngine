@@ -759,5 +759,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.357Z"
+ "savedAt": "2026-12-17T07:09:54.357Z",
+ "notes": "The terminal’s straddle carrier (models/port.js straddleCarrier) baked as an object: its frame, cab, spreader and the box it carries; the spreader (its hoist ropes and the box with it) slides up and down its legs on a slide joint (objects/rigFit.js joint slide: the Rig’s hoist clip)."
 }
