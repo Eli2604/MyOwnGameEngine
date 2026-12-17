@@ -186,7 +186,7 @@ item and into a group.
   instead of dropping them; (d) the library's objects given their levels (scripts/codeObjects.mjs), checked by the
   objects check; (e) the same levels used by FEAT-197's detail and FEAT-198's small gear.
 
-- **FEAT-200** · open · P0 · L — **The files are the source: no models built in code**. FEAT-177 baked the code-built
+- **FEAT-200** · in progress ([GW](PLAN3.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships): the ships and the sea: the kraken drawn and moved from its file (example-kraken and its rig file kraken.rig.json; objects/krakenObject.js and the renderer's body and eye builders deleted; `codeObjects.mjs --check` checks its files, objects/seaFiles.js). Left in that domain: the frigates and the pirate, the boats, the submarine, the torpedo, the gun, anchor and capstan, the whale and dolphin, the shipyard and docks) · P0 · L — **The files are the source: no models built in code**. FEAT-177 baked the code-built
   models into library files (public/library/objects), but the code that builds them is still there and is still what
   the game draws: objects/krakenObject.js copies render/kraken.js's shape, shipObject.js, creatures.js,
   bakedObjects.js, bakedModels.js, primsObject.js, codeObjects.js do the same for the ships, animals, buildings,
