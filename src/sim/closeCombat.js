@@ -2,7 +2,10 @@ import { CLOSE, resolveClose, applyClose, startClose, pickClose, counterFor, mel
 import { idleStance, midMove } from '../ai/martialArts.js';
 import { MELEE, pickMelee, startMelee, resolveMelee, applyMelee, stepKnocked, defendAgainst, FIGHT_D } from '../ai/melee.js';
 import { experienceOf } from '../ai/experience.js';
-import { fling, flungHit } from './flung.js';
+import { fling } from './flung.js';
+import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
+import { compileRigForces } from './rigForces.js';
+import { rigBlow } from './rigForceSinks.js';
 import { floorBelow, solidAt } from './brass.js';
 import { emit } from './events.js';
 import { simRandom } from './rng.js';
@@ -14,7 +17,9 @@ import { bladeStroke } from './clothCut.js';
  *
  *  - landClose(sim, att, def, res): the result on the two men (ai/closeCombat.js applyClose), and
  *    the world's part: the harm through the guard AI (sim.ai.damage), the blow on the part it lands
- *    on through the anatomy (sim/flung.js flungHit: a stamp on the chest, a boot on the forearm), the
+ *    on through the anatomy (sim/flung.js flungHit: a stamp on the chest, a boot on the forearm) by the
+ *    contact it lands with (his fist, his foot, his body: the fighter's rig file, FEAT-201, its mass behind
+ *    the blow: sim/rigForceSinks.js rigBlow), the
  *    man taken down flung as a body with the drive of it (sim/flung.js fling: through the air, onto
  *    the ground, into a wall, a ragdoll near the camera), the weapon struck or kicked out falling or
  *    flying onto the floor (a loose weapon), the sound of it (an 'impact' event), the news (a 'close'
@@ -140,7 +145,17 @@ export function stepLoose(w, dt) {
 }
 
 /* ---------------- a move landing ---------------- */
-const PART_KG = { foot: 8, hand: 3 };
+/** A man's contacts and his strikes' and kicks' force clips: the fighter's rig file (FEAT-201, public/examples/rigs/fighter.rig.json). */
+export const FIGHTER_FORCES = (() => {
+  const r = rigOf('fighter');
+  return compileRigForces(r.contacts?.body ? r : builtinRigFile('fighter').rigs.fighter);
+})();
+/** The contact a limb lands with: his fist ('hand'), his foot ('foot'), else his body. */
+export function limbContact(limb) {
+  const C = FIGHTER_FORCES.contacts;
+  for (let i = 0; i < C.length; i++) if (C[i].limb === limb) return C[i];
+  return C[FIGHTER_FORCES.index.body];
+}
 /** Where the weapon in his hand is (his right hand, out in front of him a little). */
 function handAt(m) {
   const s = Math.sin(m.yaw ?? 0), c = Math.cos(m.yaw ?? 0);
@@ -188,7 +203,7 @@ export function landClose(sim, att, def, res) {
   const y = M?.zone === 'head' ? 1.6 : M?.zone === 'arms' ? 1.1 : res.down ? 0.5 : 1.15;
   emit(w, { type: 'impact', pos: [def.p[0], def.p[1] + y, def.p[2]], materials: [M?.limb === 'foot' ? 'boot' : 'flesh', 'flesh'], energy: res.down ? 160 : 90, mass: M?.limb === 'foot' ? 4 : 1.5, speed: res.v || 5, radius: 0.04, size: 0.4, time: now, kind: 'blow' });
   // the anatomy: the part it lands on, the speed of the foot or the hand, what comes in behind it
-  if (res.part && res.v) flungHit(sim, def, { part: res.part, v: res.v * (strengthOf(att) ** 0.5), surface: 'flesh', mass: PART_KG[M?.limb] ?? 5, kind: 'blow', bruise: false, event: false, at: [def.p[0], def.p[1] + y, def.p[2]], name: M?.label });
+  if (res.part && res.v) rigBlow(sim, def, limbContact(M?.limb), { part: res.part, v: res.v * (strengthOf(att) ** 0.5), at: [def.p[0], def.p[1] + y, def.p[2]], name: M?.label });
   // taken down: as a body, driven the way the move takes him
   if (res.down && w.enemies.includes(def) && res.drive) flingDown(sim, def, res.drive, res.kind === 'tackle' ? 2.6 : res.kind === 'doubleLeg' ? 1.8 : M?.art ? 1.0 + 0.22 * (M.v ?? 5) : 1.4, res.stun, M?.art ? null : att);
   // the weapon out of his hand: onto the floor, or flying off across it
