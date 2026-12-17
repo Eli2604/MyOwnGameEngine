@@ -271,7 +271,7 @@ test('the submarine against her file: each of its pivots where the drawing turns
   for (const sub of ['ships', 'boats', 'parts']) for (const d of await readdir(new URL(`ships/${sub}/`, lib))) ships.push(`ships/${sub}/${d}`);
   for (const id of ships) {
     const F = JSON.parse(await readFile(new URL(`${id}/entry.json`, lib), 'utf8'));
-    for (const P of F.rig?.pivots ?? []) for (const n of P.parts ?? []) assert.ok(F.parts.some((e) => e.name === `object / ${n}` || e.name === n), `${id}: ${P.name}'s part ${n} is in the file`);
+    for (const P of F.rig?.pivots ?? []) for (const n of P.parts ?? []) assert.ok(F.parts.some((e) => e.name === `object / ${n}` || e.name === n) || (F.pieces ?? []).some((q) => q.name === n), `${id}: ${P.name}'s part ${n} is in the file (a part or a piece of it, as objects/fileCheck.js has it)`);
   }
 });
 
