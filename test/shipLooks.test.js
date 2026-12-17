@@ -195,7 +195,10 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: exampl
   const d = new FrigateDrawing({ p: [0, 0, 0], params: { seed: 1 } }, null);
   assert.equal(!!d.partsFitted, false);
   assert.equal(d.gunBarrels.geometry.attributes.position.count, 0, 'drawn empty');
-  const mats = [d.capstanDrum.material, ...d.rig.children.filter((m) => /^frigate:rig:/.test(m.name)).map((m) => m.material)];
+  const mats = [d.capstanDrum.material, ...d.wheelMeshes, ...d.rudderMeshes].map((m) => m.material ?? m);
+  const still = new Set(d.still.mats.values());
+  const hullMats = new Set(d.hull.meshes.map((m) => m.material));
+  assert.ok(!d.hull.parts.list.some((p) => p.name === 'figurehead'), 'her hull built bare: no lion yet');
   const P = await frigateParts();
   assert.ok(frigatePartsReady());
   d.update(0);
@@ -210,11 +213,28 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: exampl
   assert.ok(P.carriage.attributes.color && !P.barrel.attributes.color, "the carriage's paint its file's; the barrel the drawing's iron");
   assert.equal(d.partsFitted, true, 'fitted once they are in');
   assert.equal(d.capstanDrum.material, mats[0], 'no material made late (made with the drawing: one made later drew white)');
-  for (const m of d.rig.children.filter((q) => /^frigate:rig:/.test(q.name))) assert.ok(mats.includes(m.material), m.name + ': merged again with its own material');
+  assert.deepEqual([d.capstanDrum, ...d.wheelMeshes, ...d.rudderMeshes].map((m) => m.material), mats, 'the capstan, wheel and rudder keep the materials made with the drawing');
+  for (const m of d.rig.children.filter((q) => /^frigate:rig:/.test(q.name))) assert.ok(still.has(m.material), m.name + ': merged again with a material made with the drawing');
   assert.equal(tris(d.gunBarrels.geometry), 648);
   assert.equal(new FrigateDrawing({ p: [0, 0, 0], params: { seed: 2 } }, null).partsFitted, true, 'one made after: fitted as it is built');
   assert.deepEqual([d.capstanDrum, d.capstanHoops, d.capstanBars].map((m) => tris(m.geometry)), [1264, 240, 320], 'the drum and head, the hoops, the bars');
   assert.equal(d.capstan.children.length, 3);
+  // the fittings (FEAT-200: example-port-lid, -ship-wheel, -rudder, -gun-deck-lantern, -stern-lantern, -figurehead-lion, -ships-launch)
+  assert.equal(tris(d.lids.geometry), 60, 'a port lid, hinged at its head');
+  assert.deepEqual(d.wheelMeshes.map((m) => tris(m.geometry)), [2400, 384], 'the wheel (its rims, spokes and drum) and its gilt hubs, as the old code built them');
+  assert.deepEqual(d.rudderMeshes.map((m) => tris(m.geometry)), [50, 110, 28], 'the rudder: copper, black, the tiller');
+  assert.equal(tris(d.lanternGlass.geometry), 200, "the seven lanterns' glass");
+  const { buildFrigateHull } = await import('../src/render/frigateHull.js');
+  const { frigateLayout } = await import('../src/ship/frigateLayout.js');
+  const B = buildFrigateHull(frigateLayout(), 1, P);
+  assert.ok(B.list.some((p) => p.name === 'figurehead'), 'the lion on the knee of the head, a part of her hull');
+  assert.equal(B.list.filter((p) => p.name.startsWith('launch: ')).length, 6, "the launch's regions, parts of her hull");
+  assert.ok(!buildFrigateHull(frigateLayout(), 1, null).list.some((p) => p.name === 'figurehead'), 'without its files: built without them');
+  // (the one built before they were in: her hull built again with them, the lion and the launch drawn: none were in the page)
+  assert.ok(d.hull.parts.list.some((p) => p.name === 'figurehead'), 'her hull built again with the lion');
+  assert.equal(d.hull.parts.list.filter((p) => p.name.startsWith('launch: ')).length, 6, 'and the launch');
+  assert.ok(d.group.children.includes(d.hull.group) && d.group.children.filter((g) => /^village:/.test(g.name)).length === 1, 'the new hull in place of the bare one');
+  for (const m of d.hull.meshes) assert.ok(hullMats.has(m.material), 'the hull built again with the bare one\'s materials (none made late)');
   // the scene waits for them where a frigate is drawn
   const R = new PropsRenderer(new THREE.Group());
   R.drawings = [d];

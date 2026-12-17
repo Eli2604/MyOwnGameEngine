@@ -382,9 +382,19 @@ class FrigateHullDrawing extends VillageDrawing {
 /** The barrel's length the layout's guns are scaled from (an 18-pounder's, as its file has it); the anchor's shank, ring to crown. */
 const BARREL_LENGTH = 2.75;
 const ANCHOR_SHANK = 4.7;
+/** The stern lantern's file is the centre one's (0.75 m): the smaller ones at the quarters are it scaled. */
+const STERN_LANTERN = 0.75;
+/** The files, in the order loadParts reads them. */
+const PART_FILES = ['example-ship-gun', 'example-bower-anchor', 'example-capstan', 'example-port-lid', 'example-ship-wheel', 'example-rudder', 'example-gun-deck-lantern', 'example-stern-lantern', 'example-figurehead-lion', 'example-ships-launch'];
+/** The launch's regions as parts of the hull: [region, the palette's material, fine detail]. */
+const LAUNCH_REGIONS = [['Hull outside', 'shipBlack', false], ['Hull inside', 'shipWood', false], ['Strakes', 'shipOchre', true], ['Transom', 'shipBlack', false], ['Thwarts', 'shipWood', false], ['Oars', 'shipWood', true]];
 let PARTS = null, PARTS_P = null, PARTS_FAILED = false;
 
-/** The shapes (a promise, once): { barrel, carriage, anchorIron, anchorStock, drum, hoops, bars, rim, pawls } (non-indexed). */
+/**
+ * The shapes (a promise, once), non-indexed, each in the frame the drawing moves it in: { barrel, carriage, anchorIron,
+ * anchorStock, drum, hoops, bars, rim, pawls, lid, wheel, wheelHubs, wheelStands, rudderCopper, rudderBlade, tiller,
+ * gunLantern, sternLantern, lion, launch } (the lion and the launch: render/frigateHull.js makes them parts of the hull).
+ */
 export function frigateParts() {
   PARTS_P ??= loadParts().then(
     (P) => (PARTS = P),
@@ -408,7 +418,7 @@ if (typeof window !== 'undefined') frigateParts();
 
 async function loadParts() {
   const { fileModel, pieceGeometry } = await import('./fileModels.js');
-  const [G, A, C] = await Promise.all(['example-ship-gun', 'example-bower-anchor', 'example-capstan'].map((id) => fileModel(id)));
+  const [G, A, C, Lid, W, Rd, GL, SL, Lion, Ln] = await Promise.all(PART_FILES.map((id) => fileModel(id)));
   const pivot = (M, name) => M.entry.rig?.pivots?.find((p) => p.name === name)?.at ?? [0, 0, 0];
   const piece = (M, only, at, colours = false) => {
     const g = pieceGeometry(M, null, { only: [only], at });
@@ -424,7 +434,24 @@ async function loadParts() {
   const sc = G0.length / BARREL_LENGTH, s = Math.sign(G0.axis[2]);
   const on = [(G0.trunnion[0] - G0.at[0]) / sc, (G0.trunnion[1] - G0.at[1]) / sc, (s * (G0.trunnion[2] - G0.at[2])) / sc];
   const ring = pivot(A, 'ring'), axis = pivot(C, 'capstan');
+  const colour = (M, only) => {
+    const g = pieceGeometry(M, null, { only: [only] });
+    const c = g.attributes.color;
+    return c?.count ? [c.getX(0), c.getY(0), c.getZ(0)] : [1, 1, 1];
+  };
+  const SL_AT = pivot(SL, 'mount');
   return {
+    lid: piece(Lid, 'Lid', pivot(Lid, 'hinge'), true),
+    wheel: piece(W, 'Wheel', pivot(W, 'wheel'), true),
+    wheelHubs: piece(W, 'Hubs', pivot(W, 'wheel'), true),
+    wheelStands: piece(W, 'Stands', pivot(W, 'wheel')),
+    rudderCopper: piece(Rd, 'Blade (copper)', pivot(Rd, 'rudder'), true),
+    rudderBlade: piece(Rd, 'Blade', pivot(Rd, 'rudder'), true),
+    tiller: piece(Rd, 'Tiller', pivot(Rd, 'rudder'), true),
+    gunLantern: { frame: piece(GL, 'Frame', pivot(GL, 'mount')), glass: piece(GL, 'Glass', pivot(GL, 'mount')) },
+    sternLantern: { frame: piece(SL, 'Frame', SL_AT), glass: piece(SL, 'Glass', SL_AT), bracket: piece(SL, 'Bracket', SL_AT), size: STERN_LANTERN },
+    lion: piece(Lion, 'Lion', pivot(Lion, 'mount')),
+    launch: LAUNCH_REGIONS.map(([name, key, detail]) => ({ name, key, detail, geo: piece(Ln, name, pivot(Ln, 'mount')), tint: colour(Ln, name) })),
     barrel: piece(G, 'Barrel', tr),
     carriage: piece(G, 'Carriage', [tr[0] - on[0], tr[1] - on[1], tr[2] - on[2]], true),
     anchorIron: piece(A, 'Shank and arms', ring),
@@ -435,6 +462,32 @@ async function loadParts() {
     rim: piece(C, 'Pawl rim', axis),
     pawls: piece(C, 'Pawls', axis),
   };
+}
+
+/**
+ * A stern lantern's bracket laid from the taffrail to it: the file's (the centre lantern's, size s0: from (0.6, -0.5 s0, 0)
+ * to (0.05, -0.75 s0, 0) about its middle) turned and stretched onto this lantern's (from its taffrail, a little in
+ * towards the middle, to under it), its section kept.
+ */
+function bracketMatrix(Lt, s0) {
+  const s = Lt.size, [x, y, z] = Lt.at;
+  const a0 = V(0.6, -0.5 * s0, 0), b0 = V(0.05, -0.75 * s0, 0);
+  const a = V(x + 0.6, y - 0.5 * s, z * 0.85), b = V(x + 0.05, y - 0.75 * s, z);
+  const d0 = b0.clone().sub(a0), d = b.clone().sub(a);
+  const k = d.length() / d0.length();
+  d0.normalize();
+  d.normalize();
+  // (stretched along its length only: I + (k - 1) d0 d0ᵀ)
+  const S = new THREE.Matrix4().set(
+    1 + (k - 1) * d0.x * d0.x, (k - 1) * d0.x * d0.y, (k - 1) * d0.x * d0.z, 0,
+    (k - 1) * d0.y * d0.x, 1 + (k - 1) * d0.y * d0.y, (k - 1) * d0.y * d0.z, 0,
+    (k - 1) * d0.z * d0.x, (k - 1) * d0.z * d0.y, 1 + (k - 1) * d0.z * d0.z, 0,
+    0, 0, 0, 1,
+  );
+  return new THREE.Matrix4().makeTranslation(a.x, a.y, a.z)
+    .multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(d0, d)))
+    .multiply(S)
+    .multiply(new THREE.Matrix4().makeTranslation(-a0.x, -a0.y, -a0.z));
 }
 
 /** A shape of nothing (an instanced mesh's till its file is in). */
@@ -463,7 +516,11 @@ export class FrigateDrawing {
     // follow; drawn as built, tied to them once she is berthed: render/frigateSail.js)
     const F = world?.frigates?.find((f) => f.pr === pr);
     const free = !!pr.away || (F && F.mode !== 'berth');
-    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed) });
+    // (her lion and launch are parts of the hull from their files: built without them if those are not in yet, and
+    // built again with them once they are, fitParts)
+    this.seed = seed;
+    this.hullBare = !frigatePartsNow();
+    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed, frigatePartsNow()) });
     this.group.add(this.hull.group);
     // her side darkened where the sea washes it (render/frigateHull.js wetBandGeometry), and glossy:
     // wet paint mirrors the sky (on her black boot-top a darkening alone could not be seen)
@@ -1056,15 +1113,10 @@ export class FrigateDrawing {
       this.setGun(G.id, {});
     });
     this.rig.add(this.gunBarrels, this.gunCarriages);
-    // the port lids (the gun deck's): their outer face the band's ochre, inside red; hinged at the head
-    const lid = (() => {
-      const w = 0.9, h = 0.83, t = 0.07;
-      const g = [coloured(box(w, h, 0.005, 0, -h / 2, t), [0.92, 0.64, 0.27]), coloured(box(w, h, 0.005, 0, -h / 2, 0), [0.66, 0.2, 0.13]), coloured(box(w - 0.01, h - 0.01, t, 0, -h / 2, t / 2), [0.66, 0.2, 0.13])];
-      for (const x of [-0.25, 0.25]) g.push(coloured(box(0.05, 0.6, 0.012, x, -0.3, t + 0.006), [0.15, 0.15, 0.15]));
-      return mergeColoured(g);
-    })();
+    // the port lids (the gun deck's): their file's (example-port-lid: the outer face the band's ochre, inside red),
+    // hinged at the head (its pivot)
     this.lidGuns = L.guns.filter((G) => G.deck === 'gun');
-    this.lids = instancedColoured(lid, 'shipPaint', this.lidGuns.length, 'frigate:port lids');
+    this.lids = instancedColoured(noGeometry(true), 'shipPaint', this.lidGuns.length, 'frigate:port lids');
     this.lidIdx = {};
     this.lidGuns.forEach((G, k) => {
       this.lidIdx[G.id] = k;
@@ -1150,72 +1202,32 @@ export class FrigateDrawing {
   // ---------------------------------------------------------------- wheel, rudder, tiller
 
   buildHelm() {
+    // the double wheel on its drum, its stands; the rudder on its pintles with the tiller from its head forward in the
+    // cabin: their files' (example-ship-wheel, example-rudder; fitted once in: fitParts), each about its pivot
     const L = this.L;
-    const W = L.wheel;
-    const [cx, cy, cz] = W.centre;
-    const turn = new Collect();
-    for (const dx of [-0.42, 0.42]) {
-      // (its axis along x: rims in the y-z plane)
-      turn.add('shipOak', ring(W.radius, 0.045, 32, 6).rotateY(Math.PI / 2).translate(dx, 0, 0));
-      turn.add('shipGilt', ring(0.18, 0.04, 16, 6).rotateY(Math.PI / 2).translate(dx, 0, 0));
-      for (let k = 0; k < W.spokes; k++) {
-        const a = (k / W.spokes) * Math.PI * 2;
-        const e = [dx, Math.cos(a), Math.sin(a)];
-        turn.add('shipOak', rod([dx, e[1] * 0.18, e[2] * 0.18], [dx, e[1] * (W.radius + 0.22), e[2] * (W.radius + 0.22)], 0.03, 0.025, 6));
-        turn.add('shipOak', lathe([[0.03, 0], [0.045, 0.06], [0.03, 0.16], [0.001, 0.18]], 6).applyMatrix4(new THREE.Matrix4().makeRotationX(a)).translate(dx, e[1] * (W.radius + 0.2), e[2] * (W.radius + 0.2)));
-      }
-    }
-    turn.add('shipOak', rod([-0.55, 0, 0], [0.55, 0, 0], W.drum.radius, W.drum.radius, 12));
-    for (let k = 0; k < 4; k++) turn.add('shipOak', ring(W.drum.radius + 0.02, 0.02, 12, 4).rotateY(Math.PI / 2).translate(-0.3 + k * 0.2, 0, 0), [1.0, 0.9, 0.72]);
+    const mesh = (key, name) => {
+      const m = new THREE.Mesh(noGeometry(true), villageMaterial(key, true));
+      m.name = name;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    };
     this.wheel = new THREE.Group();
     this.wheel.name = 'frigate:wheel';
-    this.wheel.position.set(cx, cy, cz);
-    for (const m of turn.meshes('frigate:wheel')) this.wheel.add(m);
+    this.wheel.position.set(...L.wheel.centre);
+    this.wheelMeshes = [mesh('shipOak', 'frigate:wheel:shipOak'), mesh('shipGilt', 'frigate:wheel:shipGilt')];
+    this.wheel.add(...this.wheelMeshes);
     this.rig.add(this.wheel);
-    // its stands
-    const stand = this.still;
-    for (const dx of [-0.62, 0.62]) {
-      stand.add('shipOak', beam([cx + dx, W.at[1], -0.35], [cx + dx * 0.95, cy + 0.05, 0], 0.1, 0.12, 0.01));
-      stand.add('shipOak', beam([cx + dx, W.at[1], 0.35], [cx + dx * 0.95, cy + 0.05, 0], 0.1, 0.12, 0.01));
-      stand.add('shipOak', box(0.12, 0.08, 0.9, cx + dx, W.at[1] + 0.04, 0));
-    }
-    // the rudder on its pintles, the tiller from its head forward in the cabin (one group: it turns about the sternpost)
     const Rd = L.rudder;
     const a = V(...Rd.axis[0]);
-    const b = V(...Rd.axis[1]);
-    const ax = b.clone().sub(a);
-    const len = ax.length();
-    ax.normalize();
-    this.rudderAxis = ax;
+    this.rudderAxis = V(...Rd.axis[1]).sub(a).normalize();
     this.rudder = new THREE.Group();
     this.rudder.name = 'frigate:rudder';
     this.rudder.position.copy(a);
-    const blade = new Collect();
-    const n = 10;
-    const rows = [];
-    for (let k = 0; k <= n; k++) {
-      const t = k / n;
-      const y = t * len;
-      const chord = Rd.chord * (1 - 0.55 * t * t) + 0.05;
-      const th = 0.18 - 0.05 * t;
-      rows.push([[0.02, y, th], [-chord * 0.97, y, th * 0.7], [-chord, y, 0], [-chord * 0.97, y, -th * 0.7], [0.02, y, -th], [0.02, y, th]]);
-    }
-    // (in a frame with y up the axis: the blade aft of it; its copper under the waterline, black over)
-    const toAxis = new THREE.Quaternion().setFromUnitVectors(UP, ax);
-    const wl = (-Rd.axis[0][1]) / ax.y;
-    const split = (lo, hi, key) => {
-      const rr = rows.filter((r) => r[0][1] >= lo - 1e-6 && r[0][1] <= hi + 1e-6);
-      if (rr.length > 1) blade.add(key, gridGeo(rr, true).applyQuaternion(toAxis));
-    };
-    const mid = Math.round((wl / len) * n) / n * len;
-    split(0, mid, 'shipCopper');
-    split(mid, len, 'shipBlack');
-    for (let k = 1; k < 6; k++) blade.add('shipBlack', box(0.6, 0.05, 0.4, -0.25, (k / 6) * len * 0.9, 0).applyQuaternion(toAxis));
-    // the tiller: from the rudder's head forward along the cabin's deckhead
-    const head = V(...Rd.head).sub(a);
-    blade.add('shipOak', beam([head.x, L.tiller.y - a.y, 0], [head.x + L.tiller.length, L.tiller.y - a.y + 0.1, 0], 0.16, 0.18, 0.02));
-    for (const m of blade.meshes('frigate:rudder')) this.rudder.add(m);
+    this.rudderMeshes = [mesh('shipCopper', 'frigate:rudder:shipCopper'), mesh('shipBlack', 'frigate:rudder:shipBlack'), mesh('shipOak', 'frigate:rudder:shipOak')];
+    this.rudder.add(...this.rudderMeshes);
     this.rig.add(this.rudder);
+    for (const key of ['shipGilt', 'shipIron']) this.still.mats.has(key) || this.still.mats.set(key, villageMaterial(key, true));
   }
 
   setWheel(angle) {
@@ -1282,6 +1294,7 @@ export class FrigateDrawing {
   fitParts(P = PARTS) {
     if (this.partsFitted || !P) return false;
     this.partsFitted = true;
+    if (this.hullBare) this.rebuildHull(P);
     const give = (m, g) => {
       const q = g.clone();
       q.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(m.count), 1));
@@ -1304,6 +1317,24 @@ export class FrigateDrawing {
     const [x, y, z] = this.L.capstan.at;
     this.still.add('shipOak', P.rim.clone().translate(x, y, z));
     this.still.add('shipIron', P.pawls.clone().translate(x, y, z));
+    // the port lids, the wheel and its stands, the rudder and tiller
+    give(this.lids, P.lid);
+    own(this.wheelMeshes[0], P.wheel);
+    own(this.wheelMeshes[1], P.wheelHubs);
+    this.still.add('shipOak', P.wheelStands.clone().translate(...this.L.wheel.centre));
+    [P.rudderCopper, P.rudderBlade, P.tiller].forEach((g, k) => own(this.rudderMeshes[k], g));
+    // the lanterns: each at its place (a stern lantern scaled to its size, its bracket laid from the taffrail to it)
+    const glass = [];
+    for (const Lt of this.L.lanterns) {
+      const gun = Lt.deck === 'gun', F = gun ? P.gunLantern : P.sternLantern;
+      const k = gun ? 1 : Lt.size / F.size;
+      const m = new THREE.Matrix4().compose(V(...Lt.at), Q.identity(), S3.set(k, k, k));
+      this.still.add(gun ? 'shipIron' : 'shipGilt', F.frame.clone().applyMatrix4(m));
+      glass.push(F.glass.clone().applyMatrix4(m));
+      if (!gun) this.still.add('shipIron', F.bracket.clone().applyMatrix4(bracketMatrix(Lt, F.size)));
+    }
+    this.lanternGlass.geometry.dispose();
+    this.lanternGlass.geometry = merge(glass);
     if (this.stillBuilt) this.mergeStill();
     return true;
   }
@@ -1325,27 +1356,11 @@ export class FrigateDrawing {
   // ---------------------------------------------------------------- lanterns and flags
 
   buildLanterns() {
-    const body = this.still;
-    const glass = [];
-    for (const Lt of this.L.lanterns) {
-      const [x, y, z] = Lt.at;
-      const s = Lt.size;
-      if (Lt.deck === 'gun') {
-        body.add('shipIron', merge([lathe([[0.001, s * 0.55], [s * 0.3, s * 0.45], [s * 0.32, s * 0.4]], 8), box(s * 0.6, 0.02, s * 0.6, 0, -s * 0.4, 0), rod([0, s * 0.55, 0], [0, s * 1.1, 0], 0.01, 0.01, 4)]).translate(x, y, z));
-        glass.push(clean(new THREE.CylinderGeometry(s * 0.27, s * 0.27, s * 0.78, 8)).translate(x, y, z));
-        continue;
-      }
-      // a stern lantern: a gilt frame, six-sided, a dome and a finial, on an iron bracket from the taffrail
-      body.add('shipGilt', merge([lathe([[0.001, -s * 0.75], [s * 0.18, -s * 0.72], [s * 0.36, -s * 0.5], [s * 0.4, -s * 0.45]], 6), lathe([[s * 0.48, s * 0.45], [s * 0.38, s * 0.62], [s * 0.15, s * 0.8], [s * 0.04, s * 1.05], [0.001, s * 1.12]], 6)]).translate(x, y, z));
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2;
-        body.add('shipGilt', rod([x + Math.cos(a) * s * 0.4, y - s * 0.45, z + Math.sin(a) * s * 0.4], [x + Math.cos(a) * s * 0.47, y + s * 0.45, z + Math.sin(a) * s * 0.47], 0.018, 0.018, 4));
-      }
-      body.add('shipIron', beam([x + 0.6, y - s * 0.5, z * 0.85], [x + 0.05, y - s * 0.75, z], 0.05, 0.05, 0.005));
-      glass.push(clean(new THREE.CylinderGeometry(s * 0.46, s * 0.4, s * 0.9, 6)).translate(x, y, z));
-    }
+    // the gun deck's lanterns and the stern's (gilt, six-sided, on iron brackets from the taffrail): their files'
+    // (example-gun-deck-lantern, example-stern-lantern; fitted once in: fitParts), their frames with what stands
+    // still, their glass one mesh
     const gm = matUnique('glass', { color: 0xffe0b0, emissive: 0xffa040, emissiveIntensity: 0.35, rough: 0.15, opacity: 0.8 });
-    this.lanternGlass = new THREE.Mesh(merge(glass), gm);
+    this.lanternGlass = new THREE.Mesh(noGeometry(), gm);
     this.lanternGlass.name = 'frigate:lantern glass';
     this.lanternGlass.userData.noShadow = true;
     this.rig.add(this.lanternGlass);
@@ -1457,6 +1472,23 @@ export class FrigateDrawing {
       this._sph = { x: p[0] + cs * c.x + s * c.z, y: p[1] + c.y, z: p[2] - s * c.x + cs * c.z, r: this.box.getSize(V()).length() / 2 };
     }
     return this._sph;
+  }
+
+  /**
+   * The hull built again with the lion and the launch (built before their files were in): over the same voxels, with
+   * the bare hull's materials (none made late: a material compiling draws plain meanwhile), at its level, as tied.
+   */
+  rebuildHull(P) {
+    const old = this.hull;
+    const h = new FrigateHullDrawing(old.pr, old.world, { parts: buildFrigateHull(this.L, this.seed, P), mats: old.mats });
+    if (old.world) h.bound = old.bound;
+    h.setLevel(old.level);
+    this.group.remove(old.group);
+    this.group.add(h.group);
+    for (const m of old.meshes ?? []) m.geometry.dispose();
+    this.hull = h;
+    this.hullBare = false;
+    this._launchParts = undefined;
   }
 
   /** 0 everything; 1 no ratlines, lanyards or footropes, the hull's fine detail off, no shadow from the lines; 2 the running rigging, blocks, deadeyes and guns off too. */

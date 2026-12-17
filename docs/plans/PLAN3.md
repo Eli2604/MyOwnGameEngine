@@ -10124,6 +10124,34 @@ checks the files. Started with the kraken.
   vary run to run: 385 to 397 over three after-runs; the drawing itself the same in node), frame median 116.7 →
   116.4 ms, load 38.5 → 36.4 s; the sea battle 149 → 149 calls, 931 955 triangles both, 33.3 → 16.9 ms median, load
   47.2 → 27.1 s (the machine's load). The files fetched: 0.2 MB.
+- **Her fittings from their files.** The port lids, the wheel and its stands, the rudder and tiller, the gun deck's
+  and the stern's lanterns, the figurehead and the launch on the booms: seven files of the library, each baked once
+  from the old code and its builder deleted (render/frigate.js buildGuns' lid, buildHelm, buildLanterns;
+  render/frigateHull.js's lion and the launch's shell, strakes, transom, thwarts and oars): example-port-lid (its
+  `hinge` pivot at its head), example-ship-wheel (`wheel`), example-rudder (`rudder`, about its stock),
+  example-gun-deck-lantern, example-stern-lantern (`mount`: its centre; the quarters' smaller lanterns are it scaled,
+  its bracket a region laid from the taffrail to each), example-figurehead-lion (`mount` on the knee of the head) and
+  example-ships-launch (`mount` on its keel at the chocks). The lids, wheel, rudder and lanterns as before
+  (instanced lids, the wheel's and rudder's meshes turning on their groups, the lanterns' frames with what stands
+  still and their glass one mesh), every material made with the drawing; the lion and the launch's regions parts
+  of her hull as they were (they char and burn with the voxels under them; render/frigateDamage.js lifts the launch
+  off her booms by its parts' names), `buildFrigateHull(L, seed, P)` given the shapes (none: built without them).
+  In a page her drawing is made before the files are in: her hull is built bare and built again with them once
+  (FrigateDrawing.rebuildHull, over the same voxels with the bare hull's materials: none made late; the first shots
+  after the change showed neither the lion nor the launch, the tests having had the files in before building her).
+  The booms and chocks, the lanterns' light and the lion's place stay the layout's. Checked against the old code
+  drawing both: the same triangles (lids 1 560, wheel 2 784, rudder 188, glass 200, what stands still 8 304, the
+  lion 940, the launch 3 744), every one within a centimetre of where it was (the quarters' lanterns' rods a little
+  thinner, scaled with them; their brackets laid again), the same draw calls per level (59, 51, 44). Two things
+  differ: the lion's lumps were random by each ship's seed, now every frigate has the file's (seed 1's); the launch's
+  thwarts share one tint (they had one each, drawn from the hull's stream, which now draws less: the planks' random
+  tints after it are drawn anew, the same spread). The golden passes; test/shipLooks.test.js and
+  test/frigateSeaDamage.test.js (the launch off her booms) read the fittings. Cost (the frigate scene, headless GPU
+  Chrome, before from the main checkout then after from this branch, each run checked to be served from its own tree):
+  load 37.5 → 32.3 s, 384 → 400 calls, 1 770 498 → 1 769 307 triangles, frame median 133 → 150 ms, P90 216 → 200 ms
+  (the frame times noise under the machine's load; the calls a few more: the launch's strakes a hull group of their own,
+  fine detail, the rest the crew and shadows moving between the two runs); the shots of the capstan, gun, anchor, helm,
+  stern lanterns, lion, launch and lids the same.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
@@ -10143,8 +10171,8 @@ kept docks).
 **Left** (this domain): the frigates and the pirate frigate beyond their gun, anchor and capstan (render/frigate.js,
 frigateHull.js, frigateSail.js, frigateDamage.js, models/frigate.js, objects/shipObject.js: the hull's ~4 400
 planking and fitting parts lofted on the layout over voxels that char, each bound to its own; the rig's merged spars
-and instanced lines, blocks and deadeyes; the sails' cloth; the port lids, wheel, rudder, lanterns and flags; the
-library's example-frigate is a separate 9 000-triangle bake of shipObject.js, not what the world draws (375 000)); the row boat, canoe, motor boat, sailing
+and instanced lines, blocks and deadeyes; the sails' cloth; the flags; the hull's format (per-part ranges bound to
+voxels) to be decided with WP-2's `layout`; the library's example-frigate is a separate 9 000-triangle bake of shipObject.js, not what the world draws (375 000)); the row boat, canoe, motor boat, sailing
 dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
 submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the shipyard and docks.
 

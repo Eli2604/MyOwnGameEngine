@@ -28,6 +28,13 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'example-ship-gun', file: true, notes: 'The frigate’s 18-pounder on its carriage, its file its source (FEAT-200): render/frigate.js draws every gun of both frigates from it (the barrel about its trunnions, the 8-pounders scaled; the carriage red, its trucks oak). The barrel elevates on its pivot.' },
   { id: 'example-bower-anchor', file: true, notes: 'The frigate’s bower anchor, its file its source (FEAT-200): shank, arms and palms of iron, its oak stock banded; render/frigate.js draws both of each frigate’s from it, hung from its ring (its pivot).' },
   { id: 'example-capstan', file: true, notes: 'The frigate’s capstan, its file its source (FEAT-200): drum with its whelps and the cable’s turns, head and hoops, bars shipped, the pawls and their rim; render/frigate.js draws it, the drum, head and bars turning on its pivot.' },
+  { id: 'example-port-lid', file: true, notes: 'A gun deck port’s lid, its file its source (FEAT-200): ochre outside, red inside, its hinges; render/frigate.js draws every one of both frigates from it, swung on its hinge (its pivot, at its head).' },
+  { id: 'example-ship-wheel', file: true, notes: 'The frigate’s double wheel on its drum with its stands, its file its source (FEAT-200): render/frigate.js draws it, the wheel turning on its pivot.' },
+  { id: 'example-rudder', file: true, notes: 'The frigate’s rudder (copper under the waterline) and its tiller, its file its source (FEAT-200): render/frigate.js draws it turning about its stock (its pivot).' },
+  { id: 'example-gun-deck-lantern', file: true, notes: 'A lantern of the frigate’s gun deck, its file its source (FEAT-200): its iron frame and its glass; render/frigate.js hangs one under each of her beams that has one.' },
+  { id: 'example-stern-lantern', file: true, notes: 'The frigate’s stern lantern, its file its source (FEAT-200): gilt, six-sided, a dome and a finial, its glass, its iron bracket; render/frigate.js draws the three on her taffrail from it (the quarters’ smaller), the bracket laid to each.' },
+  { id: 'example-figurehead-lion', file: true, notes: 'The frigate’s figurehead, a crowned lion rampant in gilt, its file its source (FEAT-200): render/frigateHull.js sets it on the knee of the head (its mount), a part of her hull (it chars and burns with her).' },
+  { id: 'example-ships-launch', file: true, notes: 'The frigate’s launch on the booms, its file its source (FEAT-200): its shell black outside with an ochre strake, oiled inside, its transom, thwarts and oars; render/frigateHull.js sets it on its chocks (its mount), its regions parts of her hull.' },
 ].map((R) => ({ ...R, file: true }));
 
 const BASE = 'library/objects/';
