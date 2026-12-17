@@ -2343,7 +2343,11 @@ in ~35 s; a motor boat swamps at once.
   rail, the periscope standards; the deck gun; the jumping wires; the bollards; the tubes' muzzles.
   What moves: the bow and stern planes and the rudder as her planesmen and helmsman have them, the
   two bronze screws turning, the hatches' lids, the tubes' outer doors, the periscopes raised at
-  periscope depth, her ensign surfaced.
+  periscope depth, her ensign surfaced. The planes, the rudder, the screws and the hatches' lids are the 📦 library object
+  ships/ships/submarine's, its file their source since FEAT-200 (`subParts`: each part about its pivot as the
+  file has it, the fixed fins ahead of the stern planes a stern plane's foil sized; drawn empty and unculled
+  till the file is in, the scene ready once it is); her hull with its holes, her inside and her crew are still
+  drawn from this code.
 - **Inside** (within 70 m of the camera): the pressure hull's inside painted cream on its frames,
   the decks' tread plates, the bulkheads and their oval doors swung open, the ladders, each
   compartment's fittings (see her decks above), the pipes and cable runs along the deckhead, the

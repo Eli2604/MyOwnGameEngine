@@ -432,27 +432,8 @@ async function filmCamera() {
 
 /* ------------------------------------------------------------------ vehicles */
 
-async function submarine() {
-  const { Submarine } = await import('../sub/subSim.js');
-  const { SubmarineDrawing } = await import('../render/submarine.js');
-  const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
-  const G = D.group;
-  const list = (x) => (Array.isArray(x) ? x : x ? Object.values(x) : []).map((o) => o?.group ?? o?.pivot ?? o).filter((o) => o?.isObject3D);
-  const bow = list(D.bowPlanes), stern = list(D.sternPlanes), props = list(D.props), hatches = list(D.hatches), scopes = list(D.scopes);
-  const rudder = [D.rudder].flat().map((o) => o?.group ?? o?.pivot ?? o).filter((o) => o?.isObject3D);
-  const parts = [...bow.map((o, k) => [`Bow plane ${k + 1}`, o]), ...stern.map((o, k) => [`Stern plane ${k + 1}`, o]), ...rudder.map((o, k) => [`Rudder${k ? ` ${k + 1}` : ''}`, o]), ...props.map((o, k) => [`Screw ${k + 1}`, o]), ...hatches.map((o, k) => [`Hatch ${k + 1}`, o]), ...scopes.map((o, k) => [`Periscope ${k + 1}`, o]), ['Hull', G]];
-  const P = (name, objs, axis, min, max, role = 'other') => objs.map((o, k) => ({ name: `${name}${k + 1}`, label: `${title(name)} ${k + 1}`, role, of: o, axis, min, max, parts: [parts.find((p) => p[1] === o)?.[0]].filter(Boolean) }));
-  const skip = [];
-  G.traverse((o) => /crew|jumping wires/.test(o.name) && skip.push(o));
-  return bake({ root: G, parts, material: Object.fromEntries(parts.map(([n]) => [n, 'steel'])) }, {
-    skip,
-    like: 'boat',
-    pivots: [...P('bowPlane', bow, [0, 0, 1], -0.4, 0.4), ...P('sternPlane', stern, [0, 0, 1], -0.4, 0.4), ...P('rudder', rudder, [0, 1, 0], -0.6, 0.6), ...P('screw', props, [1, 0, 0], -TAU, TAU, 'wheel'), ...P('hatch', hatches, [0, 0, 1], 0, 1.8)],
-    physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 0 },
-    hp: 6000, zones: 4,
-  });
-}
-const title = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+// (the submarine: her file the source, FEAT-200: objects/fileObjects.js FILE_OBJECT_RECIPES, her parts drawn from it by
+// render/submarine.js)
 
 /* ------------------------------------------------------------------ the mill's wheel */
 
@@ -537,7 +518,6 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'buildings/parts/wall-razor', name: 'Wall segment (concrete, razor wire)', tags: ['wall', 'concrete', 'wire', 'building', 'prop'], category: P, kind: 'thing', kg: 2500, notes: 'A concrete wall (models/wall.js) baked as an object.', build: M('wall', { material: 'concrete', height: 2.2 }, { partOf: () => 'Wall', hp: 4000, zones: 1 }) },
   { id: 'props/wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
   // vehicles
-  { id: 'ships/ships/submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
   // buildings
   { id: 'buildings/deck', name: 'Lookout deck', tags: ['deck', 'lookout', 'building'], category: B, kind: 'building', kg: 40000, notes: 'The raised deck of models/deck.js baked as an object: its concrete frame, stairs and glass balustrade.', build: M('deck', {}, { hp: 3000, zones: 3 }) },
   { id: 'buildings/mill', name: 'Water mill', tags: ['mill', 'water', 'wheel', 'building', 'rigged'], category: B, kind: 'building', kg: 120000, notes: 'The water mill of models/mill.js baked as an object (its voxels, windows and doors cut), with the wheel the world turns (render/waterworks.js buildWheel) on its pivot.', build: mill },
