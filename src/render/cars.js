@@ -4,7 +4,7 @@ import { deformBody, hideTorn, cutGlass, shatterScreen, buildAirbags, poseAirbag
 import { dimsOf } from '../sim/crashDeform.js';
 import { windscreenOf } from '../sim/crashGlass.js';
 import { carToWorld } from '../sim/carPhysics.js';
-import { buildSuvMesh, poseSuvParts } from '../rig/suvMesh.js';
+import { buildSuvMesh, poseSuvParts, suvDebris, SUV_OBJECT } from '../rig/suvMesh.js';
 import { buildTankMesh, TANK_OBJECT } from '../rig/tankMesh.js';
 import { buildRocketTruckMesh, ROCKET_TRUCK_OBJECT } from '../rig/rocketTruckMesh.js';
 import { objectFileReady, wantObjectFile } from './objectFiles.js';
@@ -13,7 +13,7 @@ import { riderAnim, bikeToWorld } from '../sim/bikeDynamics.js';
 import { riderIK } from './riderIK.js';
 import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
-import { buildCarMesh } from '../rig/vehicleMeshes.js';
+import { buildCarMesh, carDebris, CAR_OBJECT } from '../rig/vehicleMeshes.js';
 import { mat, matUnique, isSharedMaterial } from './materials.js';
 import { bodyLeft } from '../sim/carBody.js';
 import { SEAT_DROP, SHAPE_LEFT } from '../sim/cars.js';
@@ -288,7 +288,10 @@ export class CarRenderer {
     for (const q of w?.carParts ?? []) {
       let pm = this.partMeshes.get(q);
       if (!pm) {
-        pm = partMesh(q, q.car?.params?.bodyColor);
+        // (from its car's file: its own pieces, FEAT-200; else a slab of its size)
+        const C = q.car;
+        const fromFile = !C || C.bk || C.spec?.dyn === 'tracked' || C.rl ? null : C.spec?.dyn === 'multibody' ? suvDebris(q, C.params?.bodyColor) : carDebris(q);
+        pm = fromFile ?? partMesh(q, q.car?.params?.bodyColor);
         pm.rotation.order = 'YXZ';
         this.group.add(pm);
         this.partMeshes.set(q, pm);
@@ -322,8 +325,8 @@ export class CarRenderer {
         this.items.set(c, m);
         m.tick = -1;
       }
-      // (a tank or a rocket truck drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
-      const fileOf = c.bk || c.spec?.dyn === 'multibody' ? null : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : null;
+      // (a tank, a rocket truck, the SUV or a plain car drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
+      const fileOf = c.bk ? null : c.spec?.dyn === 'multibody' ? SUV_OBJECT : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : CAR_OBJECT;
       if (!m && fileOf && !objectFileReady(fileOf)) {
         wantObjectFile(fileOf).catch((e) => console.warn('vehicle file', fileOf, e?.message ?? e));
         live.delete(c);

@@ -42,8 +42,9 @@ test('extraction: each piece of furniture is an object with pieces by material; 
 });
 
 test('extraction: the train station is an object with platforms, building, canopies, footbridge and doors', async () => {
-  const B = await build('example-station');
-  assert.ok(B.mesh.pos.length > 0);
+  // (its file, FEAT-200: no code builds it)
+  const B = (await readObjectFile('example-station')).entry;
+  assert.ok(B.files.some((f) => f.name === 'object.glb'));
   for (const n of ['Platforms', 'Paving', 'Building', 'Glazing', 'Roofs', 'Canopies', 'Footbridge', 'Ballast', 'Benches', 'Doors']) assert.ok(names(B).includes(n), n);
   assert.ok(B.rig.pivots.some((p) => p.name === 'doorL') && B.rig.pivots.some((p) => p.name === 'doorR'));
   assert.ok(B.hitZones.length >= 3);

@@ -1,6 +1,6 @@
 /**
- * The rig's vehicles as meshes with moving parts. The car is drawn from its simulation model
- * (models/car.js: the same boxes and wheels its voxels are made of), the jet is render/jetMesh.js
+ * The rig's vehicles as meshes with moving parts. The car is drawn from its library object (FEAT-200: example-car-plain,
+ * the boxes and wheels of its simulation model, models/car.js, sized by its rig file car.rig.json), the jet is render/jetMesh.js
  * (the one that flies, from its 📦 object's file: its flaps are the file's pieces on its hinges), the boat is the island's rowing-boat size with a small
  * cabin and an outboard (the island's boats are only voxels). Frame: front +x, left -z, up +y.
  * Each returns { group, ..., dispose() } (dispose frees its geometries and materials).
@@ -11,13 +11,16 @@ import car from '../models/car.js';
 import { buildJetMesh } from '../render/jetMesh.js';
 import { RigPointLight } from '../render/lightRig.js';
 import { mat, matUnique } from '../render/materials.js';
+import { drawsFrom, objectModel, pieceDebris } from '../render/objectFiles.js';
+import { powertrainOf, tankLiters } from '../sim/carPhysics.js';
+import { rigOf } from './rigFiles.js';
 
-/** Frees every geometry and material under `o`. */
-export function disposeTree(o) {
+/** Frees every geometry and material under `o` (but those in keep: a library object's, every copy's). */
+export function disposeTree(o, keep = null) {
   const mats = new Set();
   o.traverse((m) => {
-    m.geometry?.dispose();
-    for (const x of [m.material].flat()) if (x) mats.add(x);
+    if (m.geometry && !keep?.has(m.geometry)) m.geometry.dispose();
+    for (const x of [m.material].flat()) if (x && !keep?.has(x)) mats.add(x);
   });
   for (const m of mats) {
     m.map?.dispose();
@@ -26,98 +29,102 @@ export function disposeTree(o) {
 }
 
 const shadow = (m) => ((m.castShadow = m.receiveShadow = true), m);
-const rgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
 
 /* ---------------------------------------------------------------- the car */
+/** The plain car's rig (public/examples/rigs/car.rig.json): its object, its sizes, joints, paint, glass and seats. */
+const CAR_RIG = rigOf('car');
+export const CAR_OBJECT = CAR_RIG.object;
+drawsFrom(CAR_OBJECT);
+
+/**
+ * The plain car (and the jeep, the truck, the cart: models/car.js at its size) drawn from its library object
+ * (FEAT-200: public/library/objects/example-car-plain, made at 4.2 × 1.8 × 1.45 m), sized by its rig (car.rig.json
+ * sizes): its body's pieces stretched to the car's length and width, its glasshouse and roof also to its height above
+ * the belt line; its doors' hinges and wheels placed along it, kept at its sides; the wheels and the roof gun their own
+ * size. Its paint and glass its own (render/cars.js darkens the paint as it chars, cracks the glass); the doors a shade
+ * darker; the seats in its upholstery; the roof gun, the fuel tank and the electric pack drawn as its parameters say.
+ * The doors' pivots and the wheels' (a spin group in a steer group) are the file's. Throws when the file is not read
+ * yet (main.js reads it before a scene opens: render/objectFiles.js drawsFrom).
+ */
 export function buildCarMesh(params = {}) {
   const p = Object.fromEntries(Object.entries(car.params).map(([k, s]) => [k, params[k] ?? s.value]));
-  const { prims } = car.build(p, { h: 0.05 });
-  const L = p.length;
-  const W = p.width;
+  const model = objectModel(CAR_OBJECT);
+  if (!model) throw new Error(`buildCarMesh: ${CAR_OBJECT}'s files are not read yet (render/objectFiles.js loadObjectFiles)`);
+  const R = CAR_RIG, S = R.sizes, M0 = S.made;
+  const L = p.length, W = p.width, H = p.height;
+  const sx = L / M0.length, sz = W / M0.width, sy = (H - S.belt) / (M0.height - S.belt);
   const group = new THREE.Group();
   const body = new THREE.Group(); // (sways on its springs; the wheels stay)
   group.add(body);
-  // (its own: the Rig and the cars darken it as it chars, rig/vehicles.js, render/cars.js)
-  const paint = matUnique('carPaint', { color: p.bodyColor, rough: 0.38 });
-  const mats = {
-    glass: wearRain(matUnique('glass', { color: 0x223038, rough: 0.05, opacity: 0.45 })),
-    foam: mat('fabric', { color: p.upholstery, rain: 0 }),
-    plastic: mat('plasticMatte', { color: 0x1d1e20, rough: 0.7 }),
-    aluminium: mat('aluminium', { color: 0x9a9da0, rough: 0.35 }),
-    fabric: mat('fabric', { color: 0x333438, rain: 0 }),
-    rubber: mat('rubber', { color: 0x111112, dirt: 0.25 }),
-  };
-  const boxes = [];
-  const wheels = new Map();
-  for (const q of prims) {
-    if (q.mode === 'carve' || q.vesselRole === 'contents') continue;
-    if (q.shape === 'cylinder') {
-      // a tyre and its rim: one wheel per corner
-      const key = `${q.a[0]},${Math.sign(q.b[2])}`;
-      if (!wheels.has(key)) wheels.set(key, { x: q.a[0], s: Math.sign(q.b[2]), z: (q.a[2] + q.b[2]) / 2, w: Math.abs(q.b[2] - q.a[2]), r: q.r, rim: null });
-      if (q.material === 'aluminium') wheels.get(key).rim = q.r;
-      else wheels.get(key).r = q.r;
-      continue;
-    }
-    if (q.shape !== 'box') continue;
-    // a box inside one already drawn: the same stuff is that box (a lid, the firewall); other stuff sits just proud of it
-    const outer = boxes.find((b) => [0, 1, 2].every((i) => q.min[i] >= b.min[i] - 1e-6 && q.max[i] <= b.max[i] + 1e-6));
-    if (outer && outer.material === q.material && !q.vessel) continue;
-    const e = outer ? 0.003 : 0;
-    const size = [0, 1, 2].map((i) => q.max[i] - q.min[i] + 2 * e);
-    const m = q.material === 'steel' ? (q.color ? paint : mats.aluminium) : q.material === 'plastic' && q.color ? mat('plasticMatte', { color: rgb(q.color), rough: 0.7 }) : mats[q.material] ?? mats.plastic;
-    const mesh = shadow(new THREE.Mesh(new THREE.BoxGeometry(...size), m));
-    mesh.position.set((q.min[0] + q.max[0]) / 2, (q.min[1] + q.max[1]) / 2, (q.min[2] + q.max[2]) / 2);
-    if (m === mats.glass) mesh.castShadow = false;
-    body.add(mesh);
-    boxes.push({ ...q, mesh });
-  }
-  const glass = boxes.filter((b) => b.material === 'glass').map((b) => b.mesh);
-  // lights, the grille, the doors (their own meshes: they open)
-  const belt = 0.95;
-  const floor = 0.28;
-  const cx1 = L * 0.2;
-  const lamp = (x, z, c, em) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.3), mat('plastic', { color: c, emissive: em, emissiveIntensity: 0.6 }));
-    m.position.set(x, 0.76, z);
-    body.add(m);
-  };
-  for (const s of [-1, 1]) {
-    lamp(L / 2 + 0.01, s * (W / 2 - 0.28), 0xfff4d8, 0x665c40);
-    lamp(-L / 2 - 0.01, s * (W / 2 - 0.25), 0xb3221a, 0x400806);
-  }
-  const grille = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.26, W - 0.9), mats.plastic);
-  grille.position.set(L / 2 + 0.01, 0.68, 0);
-  body.add(grille);
+  body.add(model.group);
+  // (the file's geometries are every copy's, its looks the library's: kept when this one is freed)
+  const keep = new Set(model.materials);
+  model.group.traverse((m) => m.isMesh && keep.add(m.geometry));
+  // its own paint, glass and seats
+  const paint = matUnique(R.paint.kind, { ...R.paint.draw, color: p.bodyColor });
   const doorMat = paint.clone();
-  doorMat.color.multiplyScalar(0.94);
-  const doors = [-1, 1].map((s) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(cx1 - 0.03, 0, s * (W / 2 + 0.025));
-    const panel = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.0, belt - floor - 0.06, 0.04), doorMat));
-    panel.position.set(-0.5, (belt + floor) / 2, 0);
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.03), mats.aluminium);
-    handle.position.set(-0.85, belt - 0.12, s * 0.03);
-    pivot.add(panel, handle);
-    pivot.userData.side = s;
-    body.add(pivot);
-    return pivot;
-  });
-  // the wheels: a spin group in a steer group
-  const wheelList = [];
-  for (const wl of wheels.values()) {
-    const steer = new THREE.Group();
-    steer.position.set(wl.x, wl.r, wl.z);
-    const spin = new THREE.Group();
-    const tyre = shadow(new THREE.Mesh(new THREE.CylinderGeometry(wl.r, wl.r, wl.w, 24).rotateX(Math.PI / 2), mats.rubber));
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(wl.rim ?? wl.r * 0.6, wl.rim ?? wl.r * 0.6, wl.w + 0.02, 10).rotateX(Math.PI / 2), mats.aluminium);
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(wl.r * 1.1, 0.06, wl.w + 0.03), mats.plastic);
-    spin.add(tyre, rim, spoke);
-    steer.add(spin);
-    group.add(steer);
-    wheelList.push({ steer, spin, front: wl.x > 0, side: wl.s, r: wl.r, x: wl.x });
+  doorMat.color.multiplyScalar(R.paint.doors);
+  const glassMat = wearRain(matUnique(R.glass.kind, R.glass.draw));
+  const seatMat = mat(R.upholstery.kind, { ...R.upholstery.draw, color: p.upholstery });
+  const glass = [];
+  for (const [name, g] of model.pieces)
+    g.traverse((m) => {
+      if (!m.isMesh) return;
+      if (R.glass.pieces.includes(name)) (m.material = glassMat), (m.castShadow = false), glass.push(m);
+      else if (R.upholstery.pieces.includes(name)) m.material = seatMat;
+      else if (m.material.userData?.matSrc?.kind === R.paint.kind) m.material = S.doors.includes(name) ? doorMat : paint;
+      // (a crash folds its shell: render/crashDamage.js divides its triangles first)
+      if (S.dent.includes(name)) m.userData.splitToDent = R.glass.pieces.includes(name) ? 'all' : 'zone';
+    });
+  // its size: each piece stretched about the file's origin (or its pivot); the cabin also up from the belt
+  const own = new Set(S.own);
+  for (const [name, g] of model.pieces) {
+    if (own.has(name)) continue;
+    const at = g.parent === model.group ? [0, 0, 0] : g.parent.userData.at;
+    const s = S.doors.includes(name) ? [sx, 1, 1] : S.cabin.includes(name) ? [sx, sy, sz] : [sx, 1, sz];
+    const o = S.cabin.includes(name) ? [0, S.belt * (1 - sy), 0] : [0, 0, 0];
+    g.scale.set(...s);
+    g.position.set(o[0] - s[0] * at[0], o[1] - s[1] * at[1], o[2] - s[2] * at[2]);
   }
-  return { group, body, paint, doors, wheels: wheelList, glass, dims: [L, p.height, W], params: p, dispose: () => disposeTree(group) };
+  // the pivots along it (at the sides: kept there), the wheels on the ground, not on the springs
+  const place = (n, J) => {
+    const a = n.userData.at;
+    n.position.set(a[0] * sx, a[1], a[2] + (J.edge ? Math.sign(a[2]) * (W - M0.width) / 2 : 0));
+  };
+  const doors = [];
+  const wheels = [];
+  for (const [name, J] of Object.entries(R.joints)) {
+    const n = model.nodes.get(name);
+    if (!n || J.parent !== 'body') continue;
+    place(n, J);
+    if (J.wheel) {
+      group.add(n);
+      const spin = model.nodes.get(J.wheel);
+      wheels.push({ steer: n, spin, front: !!J.drive, side: Math.sign(n.userData.at[2]), r: n.userData.at[1], x: n.position.x });
+    } else {
+      n.userData.side = J.side;
+      doors.push(n);
+    }
+  }
+  // the roof gun at its place along the roof, on top of it
+  for (const name of S.gun.pieces) model.pieces.get(name)?.position.set(S.gun.ofLength * (L - M0.length), H - M0.height, 0);
+  // what its parameters show
+  const shows = (Q) => (Q.param ? (Q.is != null ? p[Q.param] === Q.is : p[Q.param] !== Q.not) : Q.fuel ? tankLiters(p) > 0 : Q.powertrain ? powertrainOf(p) === Q.powertrain : true);
+  for (const [name, Q] of Object.entries(R.show)) if (model.pieces.has(name)) model.pieces.get(name).visible = shows(Q);
+  return {
+    group, body, paint, doors, wheels, glass, model,
+    dims: [L, H, W],
+    params: p,
+    dispose: () => disposeTree(group, keep),
+  };
+}
+
+/** What a crash tore off a plain car (world.carParts: a part's record, its id), drawn from its pieces at the car's size; null: none of its pieces. */
+export function carDebris(rec) {
+  const names = CAR_RIG.debris?.[rec.id];
+  if (!names) return null;
+  const M0 = CAR_RIG.sizes.made, P = rec.car?.params ?? {};
+  return pieceDebris(CAR_OBJECT, names, { scale: [(P.length ?? M0.length) / M0.length, 1, (P.width ?? M0.width) / M0.width] });
 }
 
 /* ---------------------------------------------------------------- the jet */

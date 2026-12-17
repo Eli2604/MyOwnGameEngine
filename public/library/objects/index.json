@@ -429,6 +429,17 @@
    ]
   },
   {
+   "id": "example-car-plain",
+   "name": "Car (plain)",
+   "rev": 2,
+   "savedAt": "2026-12-17T13:17:12.451Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-drawbridge",
    "name": "Castle drawbridge",
    "rev": 2,
@@ -1366,7 +1377,7 @@
    "id": "example-helicopter-detailed",
    "name": "Helicopter (detailed)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.550Z",
+   "savedAt": "2026-12-17T11:08:42.267Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2796,6 +2807,17 @@
    "name": "Surcoat",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.108Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-suv-luxury",
+   "name": "SUV (luxury)",
+   "rev": 2,
+   "savedAt": "2026-12-17T13:58:58.252Z",
    "files": [
     "object.glb",
     "lod1.glb",

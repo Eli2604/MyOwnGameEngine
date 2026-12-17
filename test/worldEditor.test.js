@@ -17,8 +17,8 @@ import {
   addRigEvent, updateRigEvent, removeRigEvent, dueRigEvents, rigDoorExample, rigVehicleExample, rigHorseExample, rigEventPresets, loadRigEvents, saveRigEvents,
 } from '../src/rig/rigEvents.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
+import { FILE_OBJECT_RECIPES } from '../src/objects/fileObjects.js';
 import { readObjectFile } from '../scripts/objectFileEdit.mjs';
-import { CODE_OBJECT_EXAMPLES } from '../src/objects/codeObjects.js';
 import { mountRigEventsPanel } from '../src/rig/rigEventsPanel.js';
 import { installFakeDom } from './fakeDom.js';
 import { TOOLS, TOOL_GROUPS } from '../src/editor/assistantTools.js';
@@ -325,12 +325,11 @@ test('rig events: vehicle and horse presets match their files; F / signals trigg
   assert.equal(dueRigEvents(H, { signals: ['ride'] })[0].animation.clip, 'rideHorse');
   assert.equal(dueRigEvents(H, { signals: ['dismount'] })[0].animation.clip, 'dismountHorse');
 
-  // the car is an object of pieces
-  const S = new ModelStore();
-  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === 'example-car');
-  assert.ok(R, 'example-car recipe');
-  const b = R.build();
-  const E = await saveDesign(S, b.mesh, { name: R.name, tags: R.tags });
+  // the car is an object of pieces (its file, FEAT-200: no code builds it)
+  const { entry: E } = await readObjectFile('example-car');
+  assert.ok(FILE_OBJECT_RECIPES.some((r) => r.id === 'example-car'), 'example-car is a file');
+  // (each wheel's pivot turns its rim and its tyre, pieces of the file)
+  for (const P of E.rig.pivots) for (const n of P.parts) assert.ok(E.pieces.some((p) => p.name === n), `${P.name}: ${n}`);
   assert.ok(E.tags.includes('gear'));
   assert.deepEqual(E.pieces.map((p) => p.name).sort(), ['Body', 'Doors', 'Glass', 'Suspension FL', 'Suspension FR', 'Suspension RL', 'Suspension RR', 'Trunk', 'Trunk Box', 'Tyre FL', 'Tyre FR', 'Tyre RL', 'Tyre RR', 'Wheel FL', 'Wheel FR', 'Wheel RL', 'Wheel RR']);
   assert.equal(E.pieces.find((p) => p.name === 'Doors').phys.role, 'door');

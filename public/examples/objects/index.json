@@ -693,15 +693,6 @@
    "bytes": 28403
   },
   {
-   "id": "car",
-   "title": "Car",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/car.svg",
-   "file": "objects/car.object.json",
-   "summary": "The plain car in code baked as an object: body, doors, trunk (lid and box), glass and wheels as pieces; its four wheels on pivots; hit zones. Its rig events (public/examples/rigs/vehicle.rig.json):…",
-   "bytes": 27836
-  },
-  {
    "id": "rowing-boat",
    "title": "Rowing boat",
    "category": "From the code: vehicles",
@@ -934,15 +925,6 @@
    "file": "objects/table-lamp.object.json",
    "summary": "The table lamp of models/furniturePieces.js baked as an object: its parts grouped by material into pieces, its bulb a light piece.",
    "bytes": 8952
-  },
-  {
-   "id": "train-station",
-   "title": "Train station",
-   "category": "From the code: buildings and props",
-   "thumbnail": "objects/train-station.svg",
-   "file": "objects/train-station.object.json",
-   "summary": "The train station in code (render/rail.js, rail/plan.js) baked as an object, 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and…",
-   "bytes": 16836
   },
   {
    "id": "couch",
@@ -1222,15 +1204,6 @@
    "file": "objects/langur.object.json",
    "summary": "A langur as the world sculpts it (render/creatureSculpt.js monkeySculpt, render/monkeyAnatomy.js langur) at its skeleton’s rest, its tail straight out behind: its skin in its coat’s colours, its…",
    "bytes": 66531
-  },
-  {
-   "id": "helicopter-detailed",
-   "title": "Helicopter (detailed)",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/helicopter-detailed.svg",
-   "file": "objects/helicopter-detailed.object.json",
-   "summary": "The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.",
-   "bytes": 38214
   },
   {
    "id": "train-car",
@@ -2142,6 +2115,15 @@
    "bytes": 71342
   },
   {
+   "id": "helicopter-detailed",
+   "title": "Helicopter (detailed)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/helicopter-detailed.svg",
+   "file": "objects/helicopter-detailed.object.json",
+   "summary": "The helicopter the world flies, its file its source (FEAT-200): drawn by render/heliMesh.js and moved by its rig file (public/examples/rigs/heli.rig.json, heliMesh). Fuselage (its panels’ texture…",
+   "bytes": 63475
+  },
+  {
    "id": "helicopter",
    "title": "Helicopter",
    "category": "From the code: vehicles",
@@ -2167,6 +2149,42 @@
    "file": "objects/fighter-jet.object.json",
    "summary": "A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it…",
    "bytes": 23164
+  },
+  {
+   "id": "car",
+   "title": "Car",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/car.svg",
+   "file": "objects/car.object.json",
+   "summary": "The plain car, its file its source (FEAT-200): body, doors, trunk (lid and box), glass and each wheel its rim, tyre and spring as pieces (their physics: rigid, soft, spring); its four wheels on…",
+   "bytes": 28947
+  },
+  {
+   "id": "car-plain",
+   "title": "Car (plain)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/car-plain.svg",
+   "file": "objects/car-plain.object.json",
+   "summary": "The plain car the world drives (and its jeep, truck and cart: one file, sized by its rig), its file its source (FEAT-200): drawn by rig/vehicleMeshes.js buildCarMesh and sized and moved by its rig…",
+   "bytes": 52588
+  },
+  {
+   "id": "suv-luxury",
+   "title": "SUV (luxury)",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/suv-luxury.svg",
+   "file": "objects/suv-luxury.object.json",
+   "summary": "The luxury SUV the world drives (models/suv.js: per-wheel dynamics, its parts dented, sprung open and torn off), its file its source (FEAT-200): drawn by rig/suvMesh.js and moved by its rig file…",
+   "bytes": 73972
+  },
+  {
+   "id": "train-station",
+   "title": "Train station",
+   "category": "From the code: buildings and props",
+   "thumbnail": "objects/train-station.svg",
+   "file": "objects/train-station.object.json",
+   "summary": "The train station, its file its source (FEAT-200), 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.",
+   "bytes": 17670
   },
   {
    "id": "torpedo",

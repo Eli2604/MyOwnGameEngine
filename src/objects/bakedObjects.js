@@ -5,8 +5,10 @@
  * builder's Object3D (or its villageKit Parts) read into a design mesh (objects/design.js' form), a region
  * per part and colour, a piece per part, its moving groups as pivots, hit zones round its biggest pieces.
  * objects/codeObjects.js adds these recipes to CODE_OBJECT_EXAMPLES; scripts/codeObjects.mjs writes them. (FEAT-200: an
- * object whose builder is gone is its file, objects/fileObjects.js: the jet, the rocket truck, the tank.)
- * o.looks keeps each region's look (its render/materials.js kind and options), o.frame 'own' the builder's frame.
+ * object whose builder is gone is its file, objects/fileObjects.js: the jet, the rocket truck, the tank, the detailed helicopter.)
+ * o.looks keeps each region's look (its render/materials.js kind and options), its uv and its own texture (a builder's
+ * DataTexture, its map or its bump: kept by bakedTextures as the region's map, a PNG in the .glb), o.frame 'own' the
+ * builder's frame.
  *
  * Node or a browser (the builders lazily imported, each only when its object is made).
  */
@@ -15,6 +17,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centreOnBase } from './meshBuild.js';
 import { guessMaterial } from '../models/modelLibrary.js';
 import { bakeMaterial } from './library.js';
+import { encodePng } from './materialLayers.js';
 
 const TAU = Math.PI * 2;
 const r3 = (v) => v.map((x) => +x.toFixed(3));
@@ -37,8 +40,8 @@ export function bakeObject(root, parts = [], o = {}) {
   };
   // (a region per part and colour: each mesh's triangles, by its material groups, moved into the root's frame;
   // not objects/design.js fromObject3D, whose region a mesh is: a house of hundreds of meshes would pass 255)
-  const P = [], C = [], I = [], R = [], regions = [], regOf = new Map();
-  let anyCol = false;
+  const P = [], C = [], I = [], R = [], UV = [], regions = [], regOf = new Map();
+  let anyCol = false, anyUv = false;
   const v = new THREE.Vector3();
   root.traverse((m) => {
     if (!m.isMesh || m.isInstancedMesh || !shown(m) || !m.geometry?.getAttribute('position')) return;
@@ -46,16 +49,18 @@ export function bakeObject(root, parts = [], o = {}) {
     for (let q = m; q && !part; q = q.parent) part = partOf.get(q) ?? null;
     part ??= 'Body';
     const mats = Array.isArray(m.material) ? m.material : [m.material];
-    const g = weld(m.geometry, mats.length > 1), pos = g.getAttribute('position'), col = g.getAttribute('color'), idx = g.index;
+    const g = weld(m.geometry, mats.length > 1, !!o.looks), pos = g.getAttribute('position'), col = g.getAttribute('color'), idx = g.index;
+    const uvA = o.looks ? g.getAttribute('uv') : null;
     const reg = (mi) => {
       const M = mats[mi] ?? mats[0];
       const color = M?.color?.isColor ? `#${M.color.getHexString()}` : '#999999';
       // (o.looks: the look it is drawn with kept in the file, its render/materials.js kind and options, FEAT-200)
       const look = o.looks ? lookOf(M) : null;
-      const k = `${part}|${color}${look ? `|${JSON.stringify(look)}` : ''}`;
+      const tex = o.looks ? ownTexture(M) : null;
+      const k = `${part}|${color}${look ? `|${JSON.stringify(look)}` : ''}${tex ? `|${tex.uuid}` : ''}`;
       if (!regOf.has(k)) {
         regOf.set(k, regions.length);
-        regions.push({ name: `${part} / ${color}`, color, ...(look ? { look } : {}), material: o.material?.[part] ?? guessMaterial(part, color, { metalness: M?.metalness ?? 0, opacity: M?.transparent ? M.opacity ?? 1 : 1 }), _col: M?.color?.isColor ? [M.color.r, M.color.g, M.color.b] : [0.6, 0.6, 0.6] });
+        regions.push({ name: `${part} / ${color}`, color, ...(look ? { look } : {}), ...(tex ? { _tex: tex } : {}), material: o.material?.[part] ?? guessMaterial(part, color, { metalness: M?.metalness ?? 0, opacity: M?.transparent ? M.opacity ?? 1 : 1 }), _col: M?.color?.isColor ? [M.color.r, M.color.g, M.color.b] : [0.6, 0.6, 0.6] });
       }
       return regOf.get(k);
     };
@@ -65,6 +70,10 @@ export function bakeObject(root, parts = [], o = {}) {
       P.push(v.x, v.y, v.z);
       if (col) (anyCol = true), C.push(col.getX(i), col.getY(i), col.getZ(i));
       else C.push(-1, -1, -1);
+      if (o.looks) {
+        if (uvA) (anyUv = true), UV.push(uvA.getX(i), uvA.getY(i));
+        else UV.push(0, 0);
+      }
     }
     const flip = m.matrixWorld.determinant() < 0;
     const count = idx ? idx.count : pos.count;
@@ -94,7 +103,7 @@ export function bakeObject(root, parts = [], o = {}) {
     for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) if (colArr[I[t + k] * 3] < 0) colArr.set(regions[R[t / 3]]._col, I[t + k] * 3);
   }
   for (const r of regions) delete r._col;
-  const mesh = { pos: Float32Array.from(P), idx: Uint32Array.from(I), reg: Uint8Array.from(R), regions, col: colArr, uv: null, texture: null };
+  const mesh = { pos: Float32Array.from(P), idx: Uint32Array.from(I), reg: Uint8Array.from(R), regions, col: colArr, uv: anyUv ? Float32Array.from(UV) : null, texture: null };
   return finish(mesh, root, o);
 }
 
@@ -110,17 +119,52 @@ function lookOf(M) {
       const c = v?.isColor ? v : Array.isArray(v) ? new THREE.Color().setRGB(v[0], v[1], v[2], THREE.SRGBColorSpace) : new THREE.Color(v);
       draw[k] = `#${c.getHexString()}`;
     } else if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') draw[k] = v;
-    // (a texture, a function: not kept; it draws without it)
+    // (a texture, a function: not kept; it draws without it; the builder's own map and bump: the region's map, 'own')
+  }
+  if (ownTexture(M)) {
+    draw.map = 'own';
+    if (S.opts.bumpMap === S.opts.map) draw.bumpMap = 'own';
   }
   return { name: S.kind, kind: S.kind, ...(draw.color ? { color: draw.color } : {}), draw };
 }
 
+/** The builder's own texture of a material (given to render/materials.js as its map: a DataTexture, its pixels at hand). */
+function ownTexture(M) {
+  const T = M?.userData?.matSrc?.opts?.map;
+  return T?.isTexture && T.image?.data && T.image.width && T.image.height ? T : null;
+}
+
+const PNGS = new WeakMap();
+/** A DataTexture as PNG bytes, its rows turned over (a DataTexture's first row is v = 0; a glTF image's top is). */
+function texturePng(T) {
+  if (!PNGS.has(T)) {
+    const { data, width: w, height: h } = T.image;
+    const rgba = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) rgba.set(data.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+    const name = `${String(T.name || 'texture').replace(/[^\w-]+/g, '-')}.png`;
+    PNGS.set(T, encodePng(rgba, w, h).then((data) => ({ name, mime: 'image/png', data })));
+  }
+  return PNGS.get(T);
+}
+
+/** A baked object's regions' own textures (o.looks: the builder's DataTextures) made their maps, PNGs the .glb keeps
+ * (objects/glb.js writeGlb: the region's own map, with the mesh's uv). → the same object. */
+export async function bakedTextures(B) {
+  for (const r of B.mesh.regions) {
+    if (!r._tex) continue;
+    r.map = await texturePng(r._tex);
+    delete r._tex;
+  }
+  return B;
+}
+
 /** A geometry's points welded by position (and colour), so a builder's unindexed triangles keep the file small; one of
  * several materials kept as it is (its groups count its triangles as they are). */
-function weld(geo, keep) {
+function weld(geo, keep, uv = false) {
   if (keep) return geo;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', geo.getAttribute('position'));
+  if (uv && geo.getAttribute('uv')) g.setAttribute('uv', geo.getAttribute('uv'));
   if (geo.getAttribute('color')) g.setAttribute('color', geo.getAttribute('color'));
   if (geo.index) g.setIndex(geo.index);
   return mergeVertices(g, 1e-5);
@@ -131,13 +175,13 @@ function finish(mesh, root, o) {
   const keep = new Map(), regions = [], partNames = [];
   const map = mesh.regions.map((r) => {
     const part = r.name.split(' / ')[0];
-    const k = `${part}|${r.color}${r.look ? `|${JSON.stringify(r.look)}` : ''}`;
+    const k = `${part}|${r.color}${r.look ? `|${JSON.stringify(r.look)}` : ''}${r._tex ? `|${r._tex.uuid}` : ''}`;
     if (!keep.has(k)) {
       if (!partNames.includes(part)) partNames.push(part);
       const same = regions.filter((q) => q.part === part).length;
       const material = o.material?.[part] ?? r.material ?? guessMaterial(part, r.color);
       keep.set(k, regions.length);
-      regions.push({ part, name: same ? `${part} ${same + 1}` : part, color: r.color, material, ...(r.look ? { look: r.look } : {}) });
+      regions.push({ part, name: same ? `${part} ${same + 1}` : part, color: r.color, material, ...(r.look ? { look: r.look } : {}), ...(r._tex ? { _tex: r._tex } : {}) });
     }
     return keep.get(k);
   });
@@ -265,24 +309,6 @@ async function creature(pick) {
   mesh.regions = mesh.regions.map((r) => ({ ...r, name: `${r.name.replace(/ \d+$/, '').replace(/ \(bone\)$/, '')} / ${r.name}` }));
   const B = finish(mesh, null, { rig, effect: 'blood', hp: 60, zones: 4 });
   return B;
-}
-
-async function heliDetailed() {
-  const { buildHeliMesh } = await import('../render/heliMesh.js');
-  const m = buildHeliMesh({ detail: 1 });
-  const P = m.parts;
-  const parts = [['Glass', P.glass], ['Doors', Object.values(m.doors ?? {})], ['Main rotor', [m.rotor]], ['Tail rotor', [m.tailRotor]], ['Fin', P.fin], ['Tail', P.tail], ['Engines', P.engines], ['Skids', P.skids], ['Fuselage', [P.fuselage, P.liner, m.body]]];
-  return bakeObject(m.group, parts, {
-    skip: [m.disc, m.tailDisc].filter(Boolean),
-    material: { Glass: 'glass', Doors: 'aluminium', 'Main rotor': 'steel', 'Tail rotor': 'steel', Fin: 'aluminium', Tail: 'aluminium', Engines: 'steel', Skids: 'steel', Fuselage: 'aluminium' },
-    like: 'helicopter',
-    pivots: [
-      { name: 'mainRotor', label: 'Main rotor', of: m.rotor, axis: [0, 1, 0], parts: ['Main rotor'] },
-      { name: 'tailRotor', label: 'Tail rotor', of: m.tailRotor, axis: [0, 0, 1], parts: ['Tail rotor'] },
-    ],
-    physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 },
-    hp: 240,
-  });
 }
 
 async function train() {
@@ -542,7 +568,6 @@ export const BAKED_RECIPES = [
     notes: `A ${name.toLowerCase()} as the world sculpts it (render/creatureSculpt.js monkeySculpt, render/monkeyAnatomy.js ${k}) at its skeleton’s rest, its tail straight out behind: its skin in its coat’s colours, its limbs and tail as pieces on pivots. Its hair: the world’s shells (render/monkeys.js), not in it.`,
     build: () => primate('monkey', k),
   })),
-  { id: 'example-helicopter-detailed', name: 'Helicopter (detailed)', tags: ['helicopter', 'aircraft', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 6000, notes: 'The helicopter the world flies (render/heliMesh.js buildHeliMesh) baked as an object: fuselage, glass, doors, engines, tail, fin, skids; main and tail rotors on pivots.', build: heliDetailed },
   { id: 'example-train-car', name: 'Train car', tags: ['train', 'rail', 'vehicle'], category: V, kind: 'vehicle', kg: 45000, notes: 'A car of the train (render/railTrain.js buildTrain) baked as an object (its doors shut, as it stands at a platform).', build: train },
   { id: 'example-sedan', name: 'Sedan (shaped)', tags: ['car', 'sedan', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 1300, notes: 'The shaped sedan the city drives (render/carShape.js buildShapedCar) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 4.4, W: 1.8, H: 1.45 }, '#2f5fa8') },
   { id: 'example-suv', name: 'SUV (shaped)', tags: ['car', 'suv', 'jeep', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 2100, notes: 'The shaped SUV (render/carShape.js buildShapedCar, family suv) baked as an object: body, glass and four wheels on pivots.', build: () => shapedCar({ L: 4.7, W: 1.9, H: 1.75 }, '#4a5a3a') },

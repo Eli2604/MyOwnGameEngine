@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The helicopter's rig on the Rig's stage: the 📦 object example-helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
+  "note": "heliMesh: the helicopter as the world draws it (FEAT-200, PLAN3 GX): the 📦 object example-helicopter-detailed (its pieces, its levels, its pivots — the rotors', the blades' flaps, the sliding doors' — are the object's file), moved by this rig (render/heliMesh.js plays it): its joints driven by the state given (rotorAngle, tailAngle, droop, doors.L/R: open 0..1), its blades, the pieces its paint is (tinted from the file's colour) and those that fall with the tail boom, where the blur discs are. heli: the helicopter's rig on the Rig's stage: the 📦 object example-helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
   "rigs": {
     "heli": {
       "id": "heli",
@@ -79,6 +79,38 @@
       "roundDamage": {
         "mg": 34,
         "rifle": 25
+      },
+      "animations": [],
+      "events": []
+    },
+    "heliMesh": {
+      "id": "heliMesh",
+      "label": "Helicopter (its file's pieces)",
+      "object": "example-helicopter-detailed",
+      "driver": "render/heliMesh.js",
+      "joints": {
+        "mainRotor": { "label": "Main rotor", "axis": "y", "drive": "rotorAngle" },
+        "tailRotor": { "label": "Tail rotor", "axis": "z", "drive": "tailAngle" },
+        "blade1": { "label": "Blade 1 (flap)", "axis": "z", "drive": "droop", "min": -0.2, "max": 0.2 },
+        "blade2": { "label": "Blade 2 (flap)", "axis": "x", "drive": "droop", "min": -0.2, "max": 0.2 },
+        "blade3": { "label": "Blade 3 (flap)", "axis": "z", "drive": "droop", "scale": -1, "min": -0.2, "max": 0.2 },
+        "blade4": { "label": "Blade 4 (flap)", "axis": "x", "drive": "droop", "scale": -1, "min": -0.2, "max": 0.2 },
+        "doorL": { "label": "Door (left)", "type": "slide", "axis": "x", "drive": "doors.L", "scale": -1.75, "min": -1.75, "max": 0 },
+        "doorR": { "label": "Door (right)", "type": "slide", "axis": "x", "drive": "doors.R", "scale": -1.75, "min": -1.75, "max": 0 }
+      },
+      "blades": ["blade1", "blade2", "blade3", "blade4"],
+      "tailBlades": "Tail blades",
+      "glass": "Glass",
+      "stub": "Stub",
+      "torn": "Torn end",
+      "painted": ["Fuselage", "Engines", "Tail", "Door L", "Door R", "Stub"],
+      "tailPieces": ["Tail", "Tail rotor", "Tail blades", "Torn end"],
+      "debrisBlade": "Blade 1",
+      "paint": { "kind": "paint", "color": "#4a5240" },
+      "anchors": {
+        "disc": [0, 0, 0],
+        "tailDisc": [0, 0, 0.06],
+        "tailDiscR": 1.65
       },
       "animations": [],
       "events": []

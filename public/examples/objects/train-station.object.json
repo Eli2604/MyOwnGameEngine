@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Train station",
- "description": "The train station in code (render/rail.js, rail/plan.js) baked as an object, 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.",
+ "description": "The train station, its file its source (FEAT-200), 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.",
  "objects": [
   {
    "id": "example-station",
@@ -23,6 +23,18 @@
      "type": "model/gltf-binary",
      "size": 68572,
      "url": "library/objects/example-station/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 34392,
+     "url": "library/objects/example-station/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 8916,
+     "url": "library/objects/example-station/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -425,7 +437,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "building",
@@ -746,6 +758,40 @@
      "linkedPart": "Footbridge"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 452,
+      "vertices": 368,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 78,
+      "vertices": 117,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-platforms",

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
-import { buildCarMesh } from '../rig/vehicleMeshes.js';
+import { buildCarMesh, CAR_OBJECT } from '../rig/vehicleMeshes.js';
+import { objectFileReady, wantObjectFile } from './objectFiles.js';
 import { lightOf } from '../city/streets.js';
 import { posNow } from '../city/life.js';
 import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
@@ -270,6 +271,11 @@ export class CityLifeRenderer {
   carMesh(P, c = null, flash = 0) {
     let m = this.meshes.get(P);
     if (!m) {
+      // (its frame the plain car's, from its file: once it is read, FEAT-200; main.js reads it before a scene opens)
+      if (!objectFileReady(CAR_OBJECT)) {
+        wantObjectFile(CAR_OBJECT).catch((e) => console.warn('car file', e?.message ?? e));
+        return;
+      }
       m = buildCarMesh(P.params ?? {});
       m.group.rotation.order = 'YZX';
       m.body.rotation.order = 'ZXY';

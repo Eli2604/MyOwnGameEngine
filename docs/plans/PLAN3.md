@@ -9959,15 +9959,63 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
 - **The rams on the forces engine** (FEAT-201, after the merge of GV): the car's ram into a wall and the tank's, at
   speed and its tracks' push through what gives, are vehicle.rig.json's and tank.rig.json's contacts and force clips
   (sim/vehicleForces.js; sim/cars.js `rammed`, sim/tankCrush.js), the same results as the hand-coded numbers in four
-  scenes (test/vehicleForcesGolden.mjs recorded them first; test/vehicleForces.test.js).
-- **Tests**: objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
+  scenes (test/vehicleForcesGolden.mjs recorded them first; test/vehicleForces.test.js). They land through
+  sim/rigRam.js `rigRam` (the dragon's path, re-exported by sim/rigForceSinks.js), its own module so sim/cars.js and
+  sim/tankCrush.js reach it without the import cycle through sim/flung.js; it passes `skip` (a vehicle's own voxels).
+- **The carrier measured again, quietly** (before and after back to back, alternating): before 87.1 / 92.5 / 91.4 ms
+  CPU, 83.7 / 99.9 / 99.9 ms frame; after the first conversion 89.5 / 97.5 CPU, 99.9 / 100 frame — a rise of a few ms
+  CPU. The cause: render/jetMesh.js `shadeJetPart` walked each part's pieces (every level's meshes) and reset their
+  colours every frame for every jet. Now its meshes are found once (again when a level is built) and its materials
+  touched only when its damage changes: after 74.0 / 73.3 ms CPU, 83.2 / 83.2 ms frame (GPU 30–32 ms throughout;
+  draw calls 1332 → 1067, geometries 1070 → 279).
+- **The bake keeps uv and textures**: objects/bakedObjects.js `looks` keeps each mesh's uv and the builder's own
+  texture (a DataTexture given as its map; its bump when the same), `bakedTextures` writes it as the region's map (a
+  PNG in the glb, its rows turned over for glTF), the look says `map: 'own'` (`bumpMap: 'own'`). The shared reader
+  gives a level its `uv` and a region its `image`; render/objectFiles.js decodes it once (`createImageBitmap`) and
+  puts it where the look says. objects/glb.js keeps an image once when the same bytes come again (a level's regions
+  read back with their own copies: the helicopter's lod1 1.34 MB → 0.62 MB); models/meshTools.js leaves a .glb's
+  images out of three.js' loader in node (no image decoder there; the regions' maps are read from the bytes).
+- **The helicopter** (render/heliMesh.js, heli.rig.json `heliMesh`): example-helicopter-detailed re-baked with its
+  looks, uv and the panels' texture (1024 × 512, its bump from it), the main rotor, its four blades (each its flap
+  about its own chord), the boom, the tail rotor on it and the two sliding doors as pivots (the doors a slide); the
+  stub and torn end as pieces. The rig's joints drive them (`rotorAngle`, `tailAngle`, `droop`, `doors.L/R`,
+  FEAT-176); the falling boom and a flying blade are the file with only those pieces shown. The blur discs, the door
+  guns and an armed one's weapons stay engine effects. Its levels keep their pieces (no merged materials), so its
+  rotors turn and its blades hide at every distance: 15398 triangles in 41 regions near (the builder's 15630 in
+  101 meshes, its discs and guns among them), 6045 and 1811 farther. Its builder (the loft, the panels' texture, the parts' shapes, 846 → 354
+  lines) and its bake recipe deleted; the quality tier no longer rebuilds it (its detail is its levels).
+  heliBattle (four helicopters over the carrier, its jets), before and after back to back on a shared machine: frame
+  116.5 → 101.5 ms, CPU 104.3 → 103.3 ms, GPU 35.0 → 36.2 ms, draw calls (most) 1331 → 1067, geometries 1070 → 278,
+  load 40.1 → 54.9 s (the machine busy with other agents' browsers: a second pair could not run); no page or shader errors.
+- **The car and the station objects** (example-car, example-station): their crude builders in codeObjects.js deleted,
+  their files the source (objects/fileObjects.js); the car's wheel pivots fixed in its file (each turns its rim and
+  tyre: they named a `Wheels` piece it has not, objects/fileCheck.js' warning). The tests that built them
+  (partPhysicsBodies, worldEditor, extractedPieces) read the files.
+- **The plain car, the jeep, the truck and the cart** (rig/vehicleMeshes.js buildCarMesh, car.rig.json `carPlain`): one
+  file, example-car-plain, baked once from the builder at models/car.js' defaults with its pieces split out (body,
+  glasshouse, roof, seats, fuel tank, bumpers, headlights, tail lights, doors on their hinges, four wheels each a spin in a
+  steer, the roof gun MG and HMG, the electric pack), then the builder's boxes deleted. The sizes are the rig's: each piece
+  stretched to the car's length and width, the cabin to its height above the belt, the pivots placed along it and kept
+  at its sides, the wheels and the gun their own size (against the boxes at 4.2, 4.4 × 1.9 × 1.9, 5.5 × 2.2 × 2 and
+  2.8 × 1.6 × 1.1 m: every look's bounds within 4 cm at the jeep's size, the engine block under the bonnet 23 cm off at
+  the cart's). Paint, glass, seats and doors as before, the gun now drawn as a gun. A crash's fold divides a file
+  region's triangles where the blows reach (render/crashDamage.js `splitLong`): fewer triangles than the boxes' cells.
+  Draws: 31 meshes a car (the builder's 47).
+- **The luxury SUV** (rig/suvMesh.js, suv.rig.json): example-suv-luxury baked once from its builder with its pieces and
+  pivots (the four doors, the bonnet and the tailgate on their hinges, each wheel a spin in a steer with its calliper),
+  then the loft and the builder deleted (387 → 130 lines); its paint, glass, mirrors and debris the rig's. Against the
+  builder: every look's bounds the same (0 mm), the same 24,634 triangles, 47 meshes instead of 120. What comes off it,
+  and off a plain car (its bumpers, its headlights), is drawn from the file's pieces (render/objectFiles.js
+  `pieceDebris`), no longer a slab of its size. Side by side with the builders' (a page of their own: the four plain cars,
+  the jeep with its gun, the SUV with a door and the bonnet open) the same look, but for the jeep's gun (drawn now, not
+  a painted box over the roof). Tests: suvParts 6, crashDamage 7, mirrors 7, carSeat 6, bodyRagdoll 8, cars 16, rigParts 6,
+  rigStandIn 9, rigFiles 9, oneVehicles 7, inspectVehicles 6.
+- **Tests**: officeJump 8 (the helicopter from its file), objectFiles (new, 6), vehicleForces (new, 2), oneVehicles 7, carGate 7, rigForces 11, extractedPieces 6, worldEditor 16, propsMerge 3, flight 9, rigParts 6, rigFiles 9, rigPrep 7, military 4, routes 5,
   oneVehicles 7, rigStandIn 9, bakedObjects 9, partPhysicsBodies 6, sceneryPolish 8, rigobjects 7.
 
-**Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no
-UVs or textures yet; its blur discs, weapons and sliding doors), the shaped cars (render/carShape.js, their paint,
-winter and crash looks), the SUV (rig/suvMesh.js and its parts torn off), the plain car and the jeep (their pivots
-still in their mesh code), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
-and the catapult the world draws; the crude example-car and example-station builders (tests build them).
+**Left**: the shaped cars (render/carShape.js, their paint,
+winter and crash looks), the motorcycle and the bicycle, the train cars and the station, the drone, the spaceship
+and the catapult the world draws.
 
 ## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)
 

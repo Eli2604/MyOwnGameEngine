@@ -2794,7 +2794,7 @@ wheel's slip on its own).
 
 ## Drawn from their files (PLAN3 GX, FEAT-200)
 
-The jet, the rocket truck and the tank are drawn from their 📦 library objects, not built in code: the file
+The jet, the rocket truck, the tank, the helicopter, the plain car (and the jeep, the truck, the cart) and the luxury SUV are drawn from their 📦 library objects, not built in code: the file
 (public/library/objects/<id>/: object.glb, its levels lod1.glb and lod2.glb, entry.json) is the source the
 user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
 
@@ -2819,11 +2819,54 @@ user edits, its rig file (public/examples/rigs/<name>.rig.json) moves it.
   wheels, a sprocket and an idler a side on their pivots, off the springs with the return rollers. Near, the
   track's shoes run round their loop (an instanced code effect); at its farther levels the file's still track is
   drawn instead and the shoes are not posed.
-- render/cars.js, render/vehicles.js and render/flights.js wait for a vehicle's file before drawing it.
+- **The helicopter** (render/heliMesh.js, heli.rig.json `heliMesh`): the lofted fuselage, its glass, engines,
+  skids and tail as pieces; the main rotor, its four blades (each its flap, about its own chord), the tail boom, the
+  tail rotor (on the boom) and the two sliding doors are the file's pivots (the doors' a slide), the rig's joints
+  drive them (`rotorAngle`, `tailAngle`, `droop`, `doors.L/R`, FEAT-176). The panels' texture and its bump are the
+  file's: the bake keeps the builder's uv and its own DataTexture as the region's map (a PNG in the glb), and the look
+  says `map: 'own'`, `bumpMap: 'own'`. The stub and torn end the boom leaves are pieces shown when it is shot
+  through; the falling boom and a flying blade are the same file with only those pieces shown. Its far level keeps its
+  pieces (no merged materials: its rotors turn and its blades hide at every distance; objects/exampleLevels.js). The
+  blur discs, the door guns and an armed one's weapons stay engine effects; its detail is its levels (the quality
+  tier no longer rebuilds it).
+- **The plain car** (rig/vehicleMeshes.js buildCarMesh, car.rig.json `carPlain`): one file (example-car-plain, made at
+  models/car.js' defaults, 4.2 × 1.8 × 1.45 m) for every plain car, jeep, truck and cart, sized by its rig's `sizes`:
+  its pieces stretched to the car's length and width about the file's origin (a door about its hinge, along its length
+  only), its glasshouse and roof (`cabin`) also to its height above the belt line; the doors' hinges and the wheels'
+  pivots placed along it and kept at its sides (`edge`); the wheels (a spin in a steer, the file's pivots) and the roof
+  gun (`own`) their own size, the gun at a fifth of its length behind the middle on its roof. Its paint and glass are its
+  own per car (render/cars.js chars the paint, cracks the glass), the doors a shade darker, the seats in its
+  upholstery; `show` draws the roof gun (MG or HMG: before, a gun's cylinders were taken for wheels and its receiver
+  drawn in the body's paint), the fuel tank and the electric pack only when its parameters say so. The bumpers and
+  headlights are their own pieces, so a crash tears them off (render/crashDamage.js hideTorn). A crash folds the
+  shell's pieces (`dent`): render/crashDamage.js `splitLong` divides a file region's triangles where the blows reach
+  (an edge split at its middle by its length alone, so the twins either side split alike and nothing gapes; again as
+  later blows reach further; the glass whole, its holes cut from it), as it divided the builder's boxes: 17.7k
+  triangles after a 40 km/h wall and a rear knock (the boxes': 25.6k). Its files are read before a scene opens
+  (`drawsFrom`); render/cars.js and render/cityLife.js wait for them, rig/standIn.js reads them.
+- **The luxury SUV** (rig/suvMesh.js buildSuvMesh, suv.rig.json `suv`): example-suv-luxury, baked once from the builder
+  that lofted it (the same 24.6k triangles, in 47 meshes instead of 120), then that builder deleted. Its four doors, the
+  bonnet and the tailgate are the file's pivots (`parts[id]`, turned by `poseSuvParts` from the rig's joints), the
+  bumpers its pieces; its wheels a spin in a steer, the calliper on the steer. The rig gives its paint (another colour
+  tinted from the one it was made in), its glass (its own per car, on the glass of every piece: the cabin, the doors'
+  windows, the tailgate's), the mirrors render/carMirrors.js replaces (`suv:mirror`), and `debris`: what comes off it
+  (a door, the bonnet, the tailgate, a bumper, a headlight, a wheel and its calliper) is drawn from those pieces
+  (render/objectFiles.js `pieceDebris`: the file's geometries centred on their middle) instead of a slab of its size;
+  the plain car's bumpers and headlights too (car.rig.json `debris`, at the car's size). Its pieces are as finely
+  divided as the loft was, so its dents (render/suvParts.js) are as before. Its profile (`BODY`: the seats and the
+  ragdoll's car fit by it) stays in code.
+- **Textures in a baked file**: objects/bakedObjects.js `o.looks` keeps each mesh's uv and the builder's own map
+  (its DataTexture), `bakedTextures(B)` makes them PNGs (rows turned over: glTF's v runs down the image); the shared
+  reader (render/fileModels.js) gives a region its `image` and the level its `uv`; render/objectFiles.js decodes the
+  image once (`createImageBitmap`, not flipped) and puts it where the look says `'own'`. In node (scripts, tests) a
+  .glb's images are left out of three.js' loader (models/meshTools.js); writeGlb keeps an image once when the same
+  bytes come again (a level's regions read back with their own copies).
+- render/cars.js, render/vehicles.js, render/flights.js and render/helis.js wait for a vehicle's file before drawing it.
 - **The check**: objects/fileObjects.js lists the objects whose files are their source; `scripts/codeObjects.mjs
   --check` checks them as files with the rest no code makes (objects/fileCheck.js: whole, its pieces' regions and its
   pivots' parts there, its levels, the index) instead of comparing them with code. The crude code builders of the jet, the tank,
-  the helicopter and the catapult are deleted with it.
+  the helicopter, the catapult, the car (example-car) and the station (example-station) are deleted with it; the car's
+  file's wheel pivots each turn their own rim and tyre (they named a `Wheels` the file has not: fileCheck's warning).
 - The running gear built from a vehicle's pieces moved to sim/vehicleGear.js (was objects/vehicleParts.js).
 - **Their rams are their rig files' too** (FEAT-201, sim/vehicleForces.js): what a car presses on a wall it drives
   into (vehicle.rig.json: the `bumper` contact, its face across the side it hit with from its bumper to its bonnet;
