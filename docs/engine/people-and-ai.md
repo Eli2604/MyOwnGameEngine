@@ -3138,10 +3138,10 @@ what every figure wears (a new revision of the entry: the wearers dressed again,
   ears, neck, chest, back, belt, hips, wristL/R, handL/R, fingerL/R, thighL/R, footL/R, each `{ label, bone, at [m],
   rot [°] }`, the bone one of operator/rig.js BONES or `headFrame` (the sculpted head's frame: x his left, y up, z
   forward, scaled with his head: a woman's, a child's). Edited in the Rig's Skeleton & IK ([editor](editor-and-tools.md#rig-files-every-items-rig-as-a-file-plan3-gr-feat-171-175-176)).
-- **Kit items as objects** (ai/agentKit.js `KIT_OBJECTS`): head `hat` → example-hat, `cap` → example-cap, `nasal` →
-  example-nasal-helm (at `head`); face `glasses` → example-glasses (clear), `sunglasses` → example-sunglasses,
-  `reading` → example-reading-glasses (at `eyes`, small); accessories `watch` → example-watch (`wristL`), `ringL`,
-  `ringR` → example-ring (`fingerL/R`), `necklace` → example-necklace (`neck`), `earrings` → example-earrings
+- **Kit items as objects** (ai/agentKit.js `KIT_OBJECTS`): head `hat` → kit/headgear/hat, `cap` → kit/headgear/cap, `nasal` →
+  kit/headgear/nasal-helm (at `head`); face `glasses` → kit/headgear/glasses (clear), `sunglasses` → kit/headgear/sunglasses,
+  `reading` → kit/headgear/reading-glasses (at `eyes`, small); accessories `watch` → kit/jewellery/watch (`wristL`), `ringL`,
+  `ringR` → kit/jewellery/ring (`fingerL/R`), `necklace` → kit/jewellery/necklace (`neck`), `earrings` → kit/jewellery/earrings
   (`ears`). Their recipes are code (src/objects/kit/worn.js, headgear.js) written into the library by
   scripts/codeObjects.mjs (the hat, cap and helm with a decimated level). **Any object** worn at any point:
   `gear.worn` [{ object, at, name, offset, rot, scale }] (`normalizeWorn`, at most `MAX_WORN` 8).
@@ -3152,7 +3152,7 @@ what every figure wears (a new revision of the entry: the wearers dressed again,
   the kit, his head's frame, the objects' revisions and the points': `SHARED`), so a squad in the same kit uploads them
   once. Glasses' lenses take the traces (`traceGlass`, FEAT-197: `fig.glasses`, the hard layer on the lens).
 - **The soldier's sunglasses** are no longer modelled into his sculpted head (operator/sculpt.js: his eyes of his
-  own under them): the head marked `soldierFace` wears example-sunglasses as an object by default (`wearDefaultFace`,
+  own under them): the head marked `soldierFace` wears kit/headgear/sunglasses as an object by default (`wearDefaultFace`,
   `fig.faceWorn`) unless his kit says a face (`Face` *None* bare-faced, or other glasses), a gas mask or a helm that
   hides the face.
 - **By the ladder**: worn small things (glasses, a watch, rings, a necklace, earrings, the default sunglasses) at the

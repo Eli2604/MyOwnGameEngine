@@ -110,6 +110,6 @@ const HELMETS = [
 ];
 export const HEADGEAR_EXAMPLES = [
   ...HELMETS.map(([key, name, mesh, notes]) => ({ id: libraryId(key === 'greatHelm' ? 'great-helm' : key === 'nasal' ? 'nasal-helm' : key === 'military' ? 'military-helmet' : key), name, tags: ['garment', 'helmet', key === 'cap' || key === 'hat' || key === 'hood' ? 'cloth' : 'steel', ...(WORN_HEAD.has(key) ? ['worn:head'] : [])], kind: 'garment', kg: HEADGEAR[key]?.kg ?? 0, ...(WORN_HEAD.has(key) ? { transform: HEAD_SEAT } : {}), notes, mesh })),
-  { id: 'example-gas-mask', name: 'Gas mask', tags: ['garment', 'mask', 'gear', 'rubber'], kind: 'garment', kg: 0.7, notes: 'A gas mask as an object of pieces: Mask, two Filters and a Lens; facegear that leaves him ¾ of his view.', mesh: gasMaskMesh },
-  { id: 'example-ritual-mask', name: 'Ritual mask', tags: ['garment', 'mask', 'wood'], kind: 'garment', kg: 0.6, notes: 'A carved wooden ritual mask as an object of pieces: Mask, Eye slit and Mouth slit; it hides his face.', mesh: ritualMaskMesh },
+  { id: 'kit/headgear/gas-mask', name: 'Gas mask', tags: ['garment', 'mask', 'gear', 'rubber'], kind: 'garment', kg: 0.7, notes: 'A gas mask as an object of pieces: Mask, two Filters and a Lens; facegear that leaves him ¾ of his view.', mesh: gasMaskMesh },
+  { id: 'kit/headgear/ritual-mask', name: 'Ritual mask', tags: ['garment', 'mask', 'wood'], kind: 'garment', kg: 0.6, notes: 'A carved wooden ritual mask as an object of pieces: Mask, Eye slit and Mouth slit; it hides his face.', mesh: ritualMaskMesh },
 ];

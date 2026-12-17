@@ -238,7 +238,7 @@ test('the frigate as a figure: her rudder, wheel, yards, gaff, capstan and guns 
 });
 
 test('in the Rig: a rigged octopus or ship opens on its own stand-in, with its moves and its rig', () => {
-  const E = { id: 'example-kraken', name: 'Kraken', rev: 1, rig: KX.rig };
+  const E = { id: 'creatures/fantasy/kraken', name: 'Kraken', rev: 1, rig: KX.rig };
   const T = rigTargetForEntry(E);
   assert.equal(T.kind, 'human');
   assert.equal(T.standIn.kind, 'rigged');

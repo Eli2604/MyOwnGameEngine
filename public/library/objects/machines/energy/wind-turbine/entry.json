@@ -1,5 +1,5 @@
 {
- "id": "example-wind-turbine",
+ "id": "machines/energy/wind-turbine",
  "name": "Wind turbine",
  "tags": [
   "wind",

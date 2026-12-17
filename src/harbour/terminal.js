@@ -38,8 +38,8 @@ import { compileRigForces, rigTrack, answerMotor, G } from '../sim/rigForces.js'
  *    one direction at a time (a lock on each).
  */
 /**
- * The machines are their rig files' (public/examples/rigs/cranes.rig.json: the 📦 objects example-sts-crane and
- * example-straddle-carrier): a crane's joints (the gantry x, the trolley tz, the hoist ys, each with its motion) and
+ * The machines are their rig files' (public/examples/rigs/cranes.rig.json: the 📦 objects machines/harbour/sts-crane and
+ * machines/harbour/straddle-carrier): a crane's joints (the gantry x, the trolley tz, the hoist ys, each with its motion) and
  * its machine values; the carrier's. The scheduler moves a crane by its joints (doOp: an op names the joint's drive),
  * render/terminal.js poses each by the same joints.
  */

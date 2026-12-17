@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The project library’s palm (palm-tree-kjkfv9: a photo made 3D by TRELLIS, one merged mesh) prepared for rigging in the 📦 Objects editor (FEAT-181, objects/rigPrep.js): Separate plant found its trunk up its axis to the crown and cut the crown in six fronds; Prepare rig gave the trunk a chain of four bones with an IK chain and each frond a bone fluttering from the trunk’s top. Each bone is driven by the item’s pose (pose.<bone>). Its pieces are in the object’s entry when it is saved from the editor; here, by its triangles’ shape.",
+  "note": "The project library’s palm (imported/palm-tree: a photo made 3D by TRELLIS, one merged mesh) prepared for rigging in the 📦 Objects editor (FEAT-181, objects/rigPrep.js): Separate plant found its trunk up its axis to the crown and cut the crown in six fronds; Prepare rig gave the trunk a chain of four bones with an IK chain and each frond a bone fluttering from the trunk’s top. Each bone is driven by the item’s pose (pose.<bone>). Its pieces are in the object’s entry when it is saved from the editor; here, by its triangles’ shape.",
   "rigs": {
     "palmTree": {
       "id": "palmTree",
       "label": "Palm tree",
-      "object": "palm-tree-kjkfv9",
+      "object": "imported/palm-tree",
       "driver": "objects/rigPrep.js",
       "skeleton": {
         "bones": [

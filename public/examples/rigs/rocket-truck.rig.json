@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The rocket launcher truck's rig (rig/rocketTruckMesh.js): the launcher's turntable over the rear axles and the cradle that lifts the pod about its rear, on the 📦 object example-rocket-truck; each a joint (pivot in its parent's frame, axis, drive: the launcher's state in the simulation, sim/launchers.js c.rl). The pod sits at podAt in the cradle.",
+  "note": "The rocket launcher truck's rig (rig/rocketTruckMesh.js): the launcher's turntable over the rear axles and the cradle that lifts the pod about its rear, on the 📦 object vehicles/military/rocket-truck; each a joint (pivot in its parent's frame, axis, drive: the launcher's state in the simulation, sim/launchers.js c.rl). The pod sits at podAt in the cradle.",
   "rigs": {
     "rocketTruck": {
       "id": "rocketTruck",
       "label": "Rocket truck (launcher)",
-      "object": "example-rocket-truck",
+      "object": "vehicles/military/rocket-truck",
       "driver": "rig/rocketTruckMesh.js",
       "joints": {
         "turntable": {

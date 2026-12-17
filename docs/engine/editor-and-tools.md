@@ -1522,7 +1522,7 @@ through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the p
   "defaults": { "openTime": { "hinge": 0.9, "slide": 1.1 } },
   "rigs": {
     "tank": {
-      "id": "tankMesh", "label": "Tank (turret and gun)", "object": "example-tank", "driver": "rig/tankMesh.js",
+      "id": "tankMesh", "label": "Tank (turret and gun)", "object": "vehicles/military/tank", "driver": "rig/tankMesh.js",
       "joints": {
         "turret": { "label": "Turret (traverse)", "parent": "body", "pivot": [-0.35, 1.78, 0], "axis": "y", "drive": "td.turret", "rate": 0.698 },
         "gun": { "parent": "turret", "pivot": [1.2, 0.4, 0], "axis": "z", "drive": "td.gunEl" }
@@ -2612,7 +2612,7 @@ regions, welded; `centreOnBase`). Tests: test/riggedObjects.test.js.
   the scene's man `props`) and carried in the world by his full figure (render/enemies.js).
   **Worn, not carried** (FEAT-198, PLAN3 GU): drag an object from this list onto a man on the stage (or **🧥 Wear**):
   a small chooser asks at which **attach point** (the one nearest where it was dropped, else the point its
-  `worn:<point>` tag names: example-glasses `worn:eyes`, example-watch `worn:wristL`), **🧥 Wear** puts it in his
+  `worn:<point>` tag names: kit/headgear/glasses `worn:eyes`, kit/jewellery/watch `worn:wristL`), **🧥 Wear** puts it in his
   kit's worn objects (`kit.gear.worn`: object, point, offset, turn, size; up to 8), on him at once and saved with
   the agent. The Agent tab's Kit › **Worn objects** lists them (the point changed, ✕ off) and adds any library object
   at a point; its Head and face › **Face** has *Auto* (his own: the soldier's sunglasses), *None (bare-faced)*,

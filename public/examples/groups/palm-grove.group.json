@@ -13,7 +13,7 @@
    "unit": "Alpha",
    "members": [
     {
-     "object": "palm-tree-kjkfv9",
+     "object": "imported/palm-tree",
      "count": 5,
      "rig": "palm-tree#palmTree",
      "label": "Palm tree"

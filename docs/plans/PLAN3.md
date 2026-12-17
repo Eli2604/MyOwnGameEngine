@@ -9415,7 +9415,7 @@ JS importing nothing bare.
 
 | mesh | operation | faces | quads | closed | time |
 |---|---|---|---|---|---|
-| TRELLIS camel (camel-mn0xsf), 145 830 triangles, not closed | voxel 0.02 m | 66 152 triangles | | yes | 4.6 s |
+| TRELLIS camel (imported/camel), 145 830 triangles, not closed | voxel 0.02 m | 66 152 triangles | | yes | 4.6 s |
 | | quads 3 000 | 3 221 (5 886 triangles) | 83 % | yes | 5.0 s |
 | | quads 3 000, symmetric (across its length: a stress) | 3 156 (5 852 triangles) | 85 % | yes | 13.9 s |
 | | quads 8 000 | 7 986 (14 822 triangles) | 86 % | yes | 10.8 s |
@@ -9744,7 +9744,7 @@ face and his small things are 📦 library objects, one copy: an edit in Objects
   and near rungs) and kitCover (a helm hides a hat) as they were. `gear.worn`: any object at any point (`normalizeWorn`,
   up to 8).
 - **The sunglasses out of the sculpted head** (operator/sculpt.js): the soldier's eyes his own; his head marked
-  `soldierFace` wears example-sunglasses by default (`wearDefaultFace`), *None* in the kit's Face leaves him bare-faced.
+  `soldierFace` wears kit/headgear/sunglasses by default (`wearDefaultFace`), *None* in the kit's Face leaves him bare-faced.
   The clear glasses still read the traces (`traceGlass`, FEAT-197: test/wineInFace.test.js green).
 - **Wearing any object in the Rig**: an object of the Rig's Objects list dragged onto a man (or 🧥 Wear) asks the point
   (the nearest to the drop, else its `worn:` tag's) and goes into his kit (rig/stage.js `chooseWornPoint`,

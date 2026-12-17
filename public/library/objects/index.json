@@ -3,7 +3,7 @@
  "version": 1,
  "items": [
   {
-   "id": "example-ship-gun",
+   "id": "ships/parts/ship-gun",
    "name": "18-pounder on its carriage",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.462Z",
@@ -12,7 +12,7 @@
    ]
   },
   {
-   "id": "example-adder",
+   "id": "creatures/animals/adder",
    "name": "Adder",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.136Z",
@@ -21,7 +21,7 @@
    ]
   },
   {
-   "id": "example-alarm-bell",
+   "id": "props/city/alarm-bell",
    "name": "Alarm (bell)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.199Z",
@@ -30,7 +30,7 @@
    ]
   },
   {
-   "id": "example-alarm-siren",
+   "id": "props/city/alarm-siren",
    "name": "Alarm (siren)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.196Z",
@@ -39,7 +39,7 @@
    ]
   },
   {
-   "id": "example-tree-ancient-oak",
+   "id": "nature/trees/ancient-oak",
    "name": "Ancient oak",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.130Z",
@@ -48,7 +48,7 @@
    ]
   },
   {
-   "id": "example-tree-apple",
+   "id": "nature/trees/apple",
    "name": "Apple tree",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.089Z",
@@ -57,7 +57,7 @@
    ]
   },
   {
-   "id": "example-armchair",
+   "id": "furniture/armchair",
    "name": "Armchair",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.015Z",
@@ -66,7 +66,7 @@
    ]
   },
   {
-   "id": "example-aspis",
+   "id": "kit/shields/aspis",
    "name": "Aspis",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.538Z",
@@ -75,7 +75,7 @@
    ]
   },
   {
-   "id": "example-tree-bamboo",
+   "id": "nature/trees/bamboo",
    "name": "Bamboo (a clump of culms)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.148Z",
@@ -84,7 +84,7 @@
    ]
   },
   {
-   "id": "example-tree-banana",
+   "id": "nature/trees/banana",
    "name": "Banana (large broad-leaved plant)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.141Z",
@@ -93,7 +93,7 @@
    ]
   },
   {
-   "id": "example-village-barrel",
+   "id": "props/village/barrel",
    "name": "Barrels",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.397Z",
@@ -102,7 +102,7 @@
    ]
   },
   {
-   "id": "example-bat",
+   "id": "creatures/animals/bat",
    "name": "Bat",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.182Z",
@@ -111,7 +111,7 @@
    ]
   },
   {
-   "id": "example-bed",
+   "id": "furniture/bed",
    "name": "Bed",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.047Z",
@@ -120,7 +120,7 @@
    ]
   },
   {
-   "id": "example-tree-beech",
+   "id": "nature/trees/beech",
    "name": "Beech",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.133Z",
@@ -129,7 +129,7 @@
    ]
   },
   {
-   "id": "example-village-hive",
+   "id": "props/village/hive",
    "name": "Beehive",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.473Z",
@@ -138,7 +138,7 @@
    ]
   },
   {
-   "id": "example-belt",
+   "id": "kit/garments/belt",
    "name": "Belt with pouches",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.700Z",
@@ -147,7 +147,7 @@
    ]
   },
   {
-   "id": "example-bicycle",
+   "id": "vehicles/two-wheel/bicycle",
    "name": "Bicycle",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.349Z",
@@ -156,7 +156,7 @@
    ]
   },
   {
-   "id": "example-tree-birch",
+   "id": "nature/trees/birch",
    "name": "Birch",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.043Z",
@@ -165,7 +165,7 @@
    ]
   },
   {
-   "id": "example-bookshelf",
+   "id": "furniture/bookshelf",
    "name": "Bookshelf",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.043Z",
@@ -174,7 +174,7 @@
    ]
   },
   {
-   "id": "example-boots",
+   "id": "kit/garments/boots",
    "name": "Boots",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.677Z",
@@ -183,7 +183,7 @@
    ]
   },
   {
-   "id": "example-boulder",
+   "id": "nature/rocks/boulder",
    "name": "Boulder",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.178Z",
@@ -192,7 +192,7 @@
    ]
   },
   {
-   "id": "example-bow",
+   "id": "kit/weapons/bow",
    "name": "Bow",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.461Z",
@@ -201,7 +201,7 @@
    ]
   },
   {
-   "id": "example-bower-anchor",
+   "id": "ships/parts/bower-anchor",
    "name": "Bower anchor",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.469Z",
@@ -210,7 +210,7 @@
    ]
   },
   {
-   "id": "scan-brass-candelabrum",
+   "id": "scans/brass-candelabrum",
    "name": "Brass candelabrum, seven arms (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.801Z",
@@ -219,7 +219,7 @@
    ]
   },
   {
-   "id": "scan-brass-candleholder-three",
+   "id": "scans/brass-candleholder-three",
    "name": "Brass candleholder, three candles (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.817Z",
@@ -228,7 +228,7 @@
    ]
   },
   {
-   "id": "scan-brass-candlestick",
+   "id": "scans/brass-candlestick",
    "name": "Brass candlestick (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.832Z",
@@ -237,7 +237,7 @@
    ]
   },
   {
-   "id": "scan-brass-vase",
+   "id": "scans/brass-vase",
    "name": "Brass vase (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.712Z",
@@ -246,7 +246,7 @@
    ]
   },
   {
-   "id": "example-brazier",
+   "id": "props/lights/brazier",
    "name": "Brazier",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.996Z",
@@ -255,7 +255,7 @@
    ]
   },
   {
-   "id": "example-breastplate",
+   "id": "kit/armour/breastplate",
    "name": "Breastplate",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.614Z",
@@ -264,7 +264,7 @@
    ]
   },
   {
-   "id": "example-brick-house",
+   "id": "buildings/brick-house",
    "name": "Brick house",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.006Z",
@@ -273,7 +273,7 @@
    ]
   },
   {
-   "id": "example-buckler",
+   "id": "kit/shields/buckler",
    "name": "Buckler",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.511Z",
@@ -282,7 +282,7 @@
    ]
   },
   {
-   "id": "example-buzzard",
+   "id": "creatures/birds/buzzard",
    "name": "Buzzard",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.966Z",
@@ -291,7 +291,7 @@
    ]
   },
   {
-   "id": "camel-mn0xsf",
+   "id": "imported/camel",
    "name": "Camel",
    "rev": 3,
    "savedAt": "2026-12-12T18:48:34.227Z",
@@ -301,7 +301,7 @@
    "thumb": "thumb.webp"
   },
   {
-   "id": "example-candle",
+   "id": "props/lights/candle",
    "name": "Candle",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.204Z",
@@ -310,7 +310,7 @@
    ]
   },
   {
-   "id": "example-canoe",
+   "id": "ships/boats/canoe",
    "name": "Canoe",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.907Z",
@@ -319,7 +319,7 @@
    ]
   },
   {
-   "id": "example-cap",
+   "id": "kit/headgear/cap",
    "name": "Cap",
    "rev": 2,
    "savedAt": "2026-12-17T07:57:19.338Z",
@@ -329,7 +329,7 @@
    ]
   },
   {
-   "id": "example-capstan",
+   "id": "ships/parts/capstan",
    "name": "Capstan",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.478Z",
@@ -338,7 +338,7 @@
    ]
   },
   {
-   "id": "example-monkey-capuchin",
+   "id": "creatures/animals/monkey-capuchin",
    "name": "Capuchin",
    "rev": 1,
    "savedAt": "2026-12-16T15:13:22.097Z",
@@ -347,7 +347,7 @@
    ]
   },
   {
-   "id": "example-car",
+   "id": "vehicles/road/car",
    "name": "Car",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.870Z",
@@ -356,7 +356,7 @@
    ]
   },
   {
-   "id": "example-drawbridge",
+   "id": "buildings/parts/drawbridge",
    "name": "Castle drawbridge",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.794Z",
@@ -365,7 +365,7 @@
    ]
   },
   {
-   "id": "example-castle-gate",
+   "id": "buildings/parts/castle-gate",
    "name": "Castle gate",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.789Z",
@@ -374,7 +374,7 @@
    ]
   },
   {
-   "id": "example-portcullis",
+   "id": "buildings/parts/portcullis",
    "name": "Castle iron fence (portcullis)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.799Z",
@@ -383,7 +383,7 @@
    ]
   },
   {
-   "id": "example-cat",
+   "id": "creatures/animals/cat",
    "name": "Cat",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.098Z",
@@ -392,7 +392,7 @@
    ]
   },
   {
-   "id": "example-catapult",
+   "id": "vehicles/siege/catapult",
    "name": "Catapult",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.912Z",
@@ -401,7 +401,7 @@
    ]
   },
   {
-   "id": "example-cenote",
+   "id": "nature/rocks/cenote",
    "name": "Cenote",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.087Z",
@@ -410,7 +410,7 @@
    ]
   },
   {
-   "id": "example-chair",
+   "id": "furniture/chair",
    "name": "Chair",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.011Z",
@@ -419,7 +419,7 @@
    ]
   },
   {
-   "id": "example-chicken",
+   "id": "creatures/birds/chicken",
    "name": "Chicken",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.195Z",
@@ -428,7 +428,7 @@
    ]
   },
   {
-   "id": "example-chimpanzee",
+   "id": "creatures/animals/chimpanzee",
    "name": "Chimpanzee",
    "rev": 1,
    "savedAt": "2026-12-16T15:13:22.086Z",
@@ -437,7 +437,7 @@
    ]
   },
   {
-   "id": "example-church",
+   "id": "buildings/church",
    "name": "Church",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.407Z",
@@ -446,7 +446,7 @@
    ]
   },
   {
-   "id": "example-city-apartments",
+   "id": "buildings/city-apartments",
    "name": "City building (apartments)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.456Z",
@@ -455,7 +455,7 @@
    ]
   },
   {
-   "id": "example-city-shop",
+   "id": "buildings/city-shop",
    "name": "City building (shop)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.438Z",
@@ -464,7 +464,7 @@
    ]
   },
   {
-   "id": "example-city-house",
+   "id": "buildings/city-house",
    "name": "City building (town house)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.448Z",
@@ -473,7 +473,7 @@
    ]
   },
   {
-   "id": "example-pot",
+   "id": "props/containers/pot",
    "name": "Clay pot",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.368Z",
@@ -482,7 +482,7 @@
    ]
   },
   {
-   "id": "example-climb-rock",
+   "id": "nature/rocks/climb-rock",
    "name": "Climbing boulder",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.182Z",
@@ -491,7 +491,7 @@
    ]
   },
   {
-   "id": "example-climb-gym",
+   "id": "buildings/climb-gym",
    "name": "Climbing gym",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.092Z",
@@ -500,7 +500,7 @@
    ]
   },
   {
-   "id": "example-harness",
+   "id": "kit/tools/harness",
    "name": "Climbing harness",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.705Z",
@@ -509,7 +509,7 @@
    ]
   },
   {
-   "id": "example-cloak",
+   "id": "kit/garments/cloak",
    "name": "Cloak",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.632Z",
@@ -518,7 +518,7 @@
    ]
   },
   {
-   "id": "example-clothesline",
+   "id": "props/city/clothesline",
    "name": "Clothesline",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.281Z",
@@ -527,7 +527,7 @@
    ]
   },
   {
-   "id": "example-coffee-table",
+   "id": "furniture/coffee-table",
    "name": "Coffee table",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.024Z",
@@ -536,7 +536,7 @@
    ]
   },
   {
-   "id": "example-couch",
+   "id": "furniture/couch",
    "name": "Couch",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.073Z",
@@ -545,7 +545,7 @@
    ]
   },
   {
-   "id": "example-cattle",
+   "id": "creatures/animals/cattle",
    "name": "Cow",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.926Z",
@@ -554,7 +554,7 @@
    ]
   },
   {
-   "id": "example-loose-crate",
+   "id": "props/containers/loose-crate",
    "name": "Crate (loose)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.316Z",
@@ -563,7 +563,7 @@
    ]
   },
   {
-   "id": "example-village-crate",
+   "id": "props/village/crate",
    "name": "Crates",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.404Z",
@@ -572,7 +572,7 @@
    ]
   },
   {
-   "id": "example-crossbow",
+   "id": "kit/weapons/crossbow",
    "name": "Crossbow",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.479Z",
@@ -581,7 +581,7 @@
    ]
   },
   {
-   "id": "example-crow",
+   "id": "creatures/birds/crow",
    "name": "Crow",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.951Z",
@@ -590,7 +590,7 @@
    ]
   },
   {
-   "id": "example-crowbar",
+   "id": "kit/tools/crowbar",
    "name": "Crowbar",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.728Z",
@@ -599,7 +599,7 @@
    ]
   },
   {
-   "id": "example-curtain",
+   "id": "furniture/curtain",
    "name": "Curtains",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.284Z",
@@ -608,7 +608,7 @@
    ]
   },
   {
-   "id": "example-dagger",
+   "id": "kit/weapons/dagger",
    "name": "Dagger",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.396Z",
@@ -617,7 +617,7 @@
    ]
   },
   {
-   "id": "example-dead-log",
+   "id": "nature/trees/dead-log",
    "name": "Dead log",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.169Z",
@@ -626,7 +626,7 @@
    ]
   },
   {
-   "id": "example-desk",
+   "id": "furniture/desk",
    "name": "Desk",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.033Z",
@@ -635,7 +635,7 @@
    ]
   },
   {
-   "id": "example-dining-table",
+   "id": "furniture/dining-table",
    "name": "Dining table",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.029Z",
@@ -644,7 +644,7 @@
    ]
   },
   {
-   "id": "example-dog",
+   "id": "creatures/animals/dog",
    "name": "Dog (feelings)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.857Z",
@@ -653,7 +653,7 @@
    ]
   },
   {
-   "id": "example-dolphin",
+   "id": "creatures/sea/dolphin",
    "name": "Dolphin",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.232Z",
@@ -662,7 +662,7 @@
    ]
   },
   {
-   "id": "example-door",
+   "id": "buildings/parts/door",
    "name": "Door",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.376Z",
@@ -671,7 +671,7 @@
    ]
   },
   {
-   "id": "example-dragon",
+   "id": "creatures/fantasy/dragon",
    "name": "Dragon",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.980Z",
@@ -680,7 +680,7 @@
    ]
   },
   {
-   "id": "example-dress",
+   "id": "kit/garments/dress",
    "name": "Dress",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.671Z",
@@ -689,7 +689,7 @@
    ]
   },
   {
-   "id": "example-operator-desk",
+   "id": "machines/comms/operator-desk",
    "name": "Drone operator desk",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.487Z",
@@ -698,7 +698,7 @@
    ]
   },
   {
-   "id": "example-tree-dwarf-pine",
+   "id": "nature/trees/dwarf-pine",
    "name": "Dwarf pine",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.116Z",
@@ -707,7 +707,7 @@
    ]
   },
   {
-   "id": "example-earrings",
+   "id": "kit/jewellery/earrings",
    "name": "Earrings",
    "rev": 2,
    "savedAt": "2026-12-17T08:35:16.161Z",
@@ -718,7 +718,7 @@
    ]
   },
   {
-   "id": "example-elephant",
+   "id": "creatures/animals/elephant",
    "name": "Elephant",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.946Z",
@@ -727,7 +727,7 @@
    ]
   },
   {
-   "id": "example-hat",
+   "id": "kit/headgear/hat",
    "name": "Felt hat",
    "rev": 2,
    "savedAt": "2026-12-17T07:57:19.342Z",
@@ -737,7 +737,7 @@
    ]
   },
   {
-   "id": "example-tree-fern",
+   "id": "nature/trees/fern",
    "name": "Fern (ground fern)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.144Z",
@@ -746,7 +746,7 @@
    ]
   },
   {
-   "id": "example-tree-fig",
+   "id": "nature/trees/fig",
    "name": "Fig tree",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.102Z",
@@ -755,7 +755,7 @@
    ]
   },
   {
-   "id": "example-jet",
+   "id": "vehicles/air/jet",
    "name": "Fighter jet",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.887Z",
@@ -764,7 +764,7 @@
    ]
   },
   {
-   "id": "example-jet-detailed",
+   "id": "vehicles/air/jet-detailed",
    "name": "Fighter jet (detailed)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.256Z",
@@ -773,7 +773,7 @@
    ]
   },
   {
-   "id": "example-film-camera",
+   "id": "props/film-camera",
    "name": "Film camera",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.264Z",
@@ -782,7 +782,7 @@
    ]
   },
   {
-   "id": "example-tree-fir",
+   "id": "nature/trees/fir",
    "name": "Fir",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.081Z",
@@ -791,7 +791,7 @@
    ]
   },
   {
-   "id": "example-mace",
+   "id": "kit/weapons/mace",
    "name": "Flanged mace",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.452Z",
@@ -800,7 +800,7 @@
    ]
   },
   {
-   "id": "example-flood-light-pole",
+   "id": "props/lights/flood-light-pole",
    "name": "Flood light (pole)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.247Z",
@@ -809,7 +809,7 @@
    ]
   },
   {
-   "id": "example-flood-light-wall",
+   "id": "props/lights/flood-light-wall",
    "name": "Flood light (wall bracket)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.253Z",
@@ -818,7 +818,7 @@
    ]
   },
   {
-   "id": "example-floor-lamp",
+   "id": "furniture/floor-lamp",
    "name": "Floor lamp",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.051Z",
@@ -827,7 +827,7 @@
    ]
   },
   {
-   "id": "example-flower-bed",
+   "id": "nature/plants/flower-bed",
    "name": "Flower bed (sample)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.192Z",
@@ -836,7 +836,7 @@
    ]
   },
   {
-   "id": "example-village-forge",
+   "id": "props/village/forge",
    "name": "Forge",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.467Z",
@@ -845,7 +845,7 @@
    ]
   },
   {
-   "id": "example-frigate",
+   "id": "ships/ships/frigate",
    "name": "Frigate",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.840Z",
@@ -854,7 +854,7 @@
    ]
   },
   {
-   "id": "example-gambeson",
+   "id": "kit/armour/gambeson",
    "name": "Gambeson",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.593Z",
@@ -863,7 +863,7 @@
    ]
   },
   {
-   "id": "example-garage",
+   "id": "buildings/garage",
    "name": "Garage",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.367Z",
@@ -872,7 +872,7 @@
    ]
   },
   {
-   "id": "example-garden-fountain",
+   "id": "props/city/garden-fountain",
    "name": "Garden fountain",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.288Z",
@@ -881,7 +881,7 @@
    ]
   },
   {
-   "id": "example-burner",
+   "id": "props/lights/burner",
    "name": "Gas burner",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.201Z",
@@ -890,7 +890,7 @@
    ]
   },
   {
-   "id": "example-gas-cylinder",
+   "id": "props/containers/gas-cylinder",
    "name": "Gas cylinder",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.216Z",
@@ -899,7 +899,7 @@
    ]
   },
   {
-   "id": "example-gas-mask",
+   "id": "kit/headgear/gas-mask",
    "name": "Gas mask",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.582Z",
@@ -908,7 +908,7 @@
    ]
   },
   {
-   "id": "example-dog-shepherd",
+   "id": "creatures/animals/dog-shepherd",
    "name": "German shepherd",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.200Z",
@@ -917,7 +917,7 @@
    ]
   },
   {
-   "id": "example-giant-spider",
+   "id": "creatures/fantasy/giant-spider",
    "name": "Giant spider",
    "rev": 1,
    "savedAt": "2026-12-16T15:13:22.057Z",
@@ -926,7 +926,7 @@
    ]
   },
   {
-   "id": "example-glasses",
+   "id": "kit/headgear/glasses",
    "name": "Glasses (clear)",
    "rev": 2,
    "savedAt": "2026-12-17T08:35:16.025Z",
@@ -937,7 +937,7 @@
    ]
   },
   {
-   "id": "example-gloves",
+   "id": "kit/garments/gloves",
    "name": "Gloves",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.687Z",
@@ -946,7 +946,7 @@
    ]
   },
   {
-   "id": "example-eagle",
+   "id": "creatures/birds/eagle",
    "name": "Golden eagle",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.973Z",
@@ -955,7 +955,7 @@
    ]
   },
   {
-   "id": "example-gorilla-silverback",
+   "id": "creatures/animals/gorilla-silverback",
    "name": "Gorilla (silverback)",
    "rev": 1,
    "savedAt": "2026-12-16T15:13:22.079Z",
@@ -964,7 +964,7 @@
    ]
   },
   {
-   "id": "scan-gothic-statue",
+   "id": "scans/gothic-statue",
    "name": "Gothic statue (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.783Z",
@@ -973,7 +973,7 @@
    ]
   },
   {
-   "id": "example-grass-snake",
+   "id": "creatures/animals/grass-snake",
    "name": "Grass snake",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.147Z",
@@ -982,7 +982,7 @@
    ]
   },
   {
-   "id": "example-grass-tufts",
+   "id": "nature/plants/grass-tufts",
    "name": "Grass tufts",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.188Z",
@@ -991,7 +991,7 @@
    ]
   },
   {
-   "id": "example-greenhouse",
+   "id": "buildings/greenhouse",
    "name": "Greenhouse",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.375Z",
@@ -1000,7 +1000,7 @@
    ]
   },
   {
-   "id": "example-gull",
+   "id": "creatures/birds/gull",
    "name": "Gull",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.956Z",
@@ -1009,7 +1009,7 @@
    ]
   },
   {
-   "id": "example-gun-rest",
+   "id": "props/range/gun-rest",
    "name": "Gun rest",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.237Z",
@@ -1018,7 +1018,7 @@
    ]
   },
   {
-   "id": "example-halberd",
+   "id": "kit/weapons/halberd",
    "name": "Halberd",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.433Z",
@@ -1027,7 +1027,7 @@
    ]
   },
   {
-   "id": "example-hammer",
+   "id": "kit/tools/hammer",
    "name": "Hammer",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.712Z",
@@ -1036,7 +1036,7 @@
    ]
   },
   {
-   "id": "example-hand-axe",
+   "id": "kit/weapons/hand-axe",
    "name": "Hand axe",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.440Z",
@@ -1045,7 +1045,7 @@
    ]
   },
   {
-   "id": "example-village-cart",
+   "id": "props/village/cart",
    "name": "Hand cart",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.415Z",
@@ -1054,7 +1054,7 @@
    ]
   },
   {
-   "id": "example-health-crate",
+   "id": "props/pickups/health-crate",
    "name": "Health crate",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.814Z",
@@ -1063,7 +1063,7 @@
    ]
   },
   {
-   "id": "example-heater-shield",
+   "id": "kit/shields/heater-shield",
    "name": "Heater shield",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.499Z",
@@ -1072,7 +1072,7 @@
    ]
   },
   {
-   "id": "example-hedge",
+   "id": "nature/plants/hedge",
    "name": "Hedge (conifer)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.156Z",
@@ -1081,7 +1081,7 @@
    ]
   },
   {
-   "id": "example-hedge-privet",
+   "id": "nature/plants/hedge-privet",
    "name": "Hedge (privet)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.163Z",
@@ -1090,7 +1090,7 @@
    ]
   },
   {
-   "id": "example-helicopter",
+   "id": "vehicles/air/helicopter",
    "name": "Helicopter",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.883Z",
@@ -1099,7 +1099,7 @@
    ]
   },
   {
-   "id": "example-helicopter-detailed",
+   "id": "vehicles/air/helicopter-detailed",
    "name": "Helicopter (detailed)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.248Z",
@@ -1108,7 +1108,7 @@
    ]
   },
   {
-   "id": "example-hood",
+   "id": "kit/headgear/hood",
    "name": "Hood",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.575Z",
@@ -1117,7 +1117,7 @@
    ]
   },
   {
-   "id": "example-horse",
+   "id": "creatures/animals/horse",
    "name": "Horse",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.917Z",
@@ -1126,7 +1126,7 @@
    ]
   },
   {
-   "id": "example-house",
+   "id": "buildings/house",
    "name": "House",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.989Z",
@@ -1135,7 +1135,7 @@
    ]
   },
   {
-   "id": "example-human-face",
+   "id": "creatures/humans/human-face",
    "name": "Human face (feelings)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.864Z",
@@ -1144,7 +1144,7 @@
    ]
   },
   {
-   "id": "example-whale",
+   "id": "creatures/sea/whale",
    "name": "Humpback whale",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.238Z",
@@ -1153,7 +1153,7 @@
    ]
   },
   {
-   "id": "example-dog-husky",
+   "id": "creatures/animals/dog-husky",
    "name": "Husky",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.218Z",
@@ -1162,7 +1162,7 @@
    ]
   },
   {
-   "id": "example-jammer",
+   "id": "machines/comms/jammer",
    "name": "Jammer",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.491Z",
@@ -1171,7 +1171,7 @@
    ]
   },
   {
-   "id": "example-tree-sakura",
+   "id": "nature/trees/sakura",
    "name": "Japanese cherry (sakura)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.151Z",
@@ -1180,7 +1180,7 @@
    ]
   },
   {
-   "id": "example-tree-jungle-giant",
+   "id": "nature/trees/jungle-giant",
    "name": "Jungle giant",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.137Z",
@@ -1189,7 +1189,7 @@
    ]
   },
   {
-   "id": "example-tree-juniper",
+   "id": "nature/trees/juniper",
    "name": "Juniper (shrub)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.119Z",
@@ -1198,7 +1198,7 @@
    ]
   },
   {
-   "id": "example-tree-kapok",
+   "id": "nature/trees/kapok",
    "name": "Kapok (rainforest giant)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.098Z",
@@ -1207,7 +1207,7 @@
    ]
   },
   {
-   "id": "example-katana",
+   "id": "kit/weapons/katana",
    "name": "Katana",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.403Z",
@@ -1216,7 +1216,7 @@
    ]
   },
   {
-   "id": "example-kite-shield",
+   "id": "kit/shields/kite-shield",
    "name": "Kite shield",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.524Z",
@@ -1225,7 +1225,7 @@
    ]
   },
   {
-   "id": "example-great-helm",
+   "id": "kit/headgear/great-helm",
    "name": "Knight’s great helm",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.552Z",
@@ -1234,7 +1234,7 @@
    ]
   },
   {
-   "id": "example-kraken",
+   "id": "creatures/fantasy/kraken",
    "name": "Kraken",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.824Z",
@@ -1243,7 +1243,7 @@
    ]
   },
   {
-   "id": "example-dog-labrador",
+   "id": "creatures/animals/dog-labrador",
    "name": "Labrador",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.212Z",
@@ -1252,7 +1252,7 @@
    ]
   },
   {
-   "id": "example-lamellar",
+   "id": "kit/armour/lamellar",
    "name": "Lamellar",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.606Z",
@@ -1261,7 +1261,7 @@
    ]
   },
   {
-   "id": "example-monkey-langur",
+   "id": "creatures/animals/monkey-langur",
    "name": "Langur",
    "rev": 1,
    "savedAt": "2026-12-16T15:13:22.103Z",
@@ -1270,7 +1270,7 @@
    ]
   },
   {
-   "id": "example-lantern",
+   "id": "kit/tools/lantern",
    "name": "Lantern",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.734Z",
@@ -1279,7 +1279,7 @@
    ]
   },
   {
-   "id": "example-village-lantern",
+   "id": "props/village/lantern",
    "name": "Lantern post",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.453Z",
@@ -1288,7 +1288,7 @@
    ]
   },
   {
-   "id": "example-tree-larch",
+   "id": "nature/trees/larch",
    "name": "Larch",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.113Z",
@@ -1297,7 +1297,7 @@
    ]
   },
   {
-   "id": "example-leopard",
+   "id": "creatures/animals/leopard",
    "name": "Leopard",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.110Z",
@@ -1306,7 +1306,7 @@
    ]
   },
   {
-   "id": "example-lion",
+   "id": "creatures/animals/lion",
    "name": "Lion",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.115Z",
@@ -1315,7 +1315,7 @@
    ]
   },
   {
-   "id": "example-tree-poplar",
+   "id": "nature/trees/poplar",
    "name": "Lombardy poplar",
    "rev": 2,
    "savedAt": "2026-12-16T21:54:32.525Z",
@@ -1327,7 +1327,7 @@
    ]
   },
   {
-   "id": "example-longsword",
+   "id": "kit/weapons/longsword",
    "name": "Longsword",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.390Z",
@@ -1336,7 +1336,7 @@
    ]
   },
   {
-   "id": "example-deck",
+   "id": "buildings/deck",
    "name": "Lookout deck",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.382Z",
@@ -1345,7 +1345,7 @@
    ]
   },
   {
-   "id": "example-monkey-macaque",
+   "id": "creatures/animals/monkey-macaque",
    "name": "Macaque",
    "rev": 1,
    "savedAt": "2026-12-16T15:13:22.091Z",
@@ -1354,7 +1354,7 @@
    ]
   },
   {
-   "id": "example-mail",
+   "id": "kit/armour/mail",
    "name": "Mail",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.600Z",
@@ -1363,7 +1363,7 @@
    ]
   },
   {
-   "id": "example-tank",
+   "id": "vehicles/military/tank",
    "name": "Main battle tank",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.877Z",
@@ -1372,7 +1372,7 @@
    ]
   },
   {
-   "id": "example-dog-malinois",
+   "id": "creatures/animals/dog-malinois",
    "name": "Malinois",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.206Z",
@@ -1381,7 +1381,7 @@
    ]
   },
   {
-   "id": "example-mantle",
+   "id": "kit/garments/mantle",
    "name": "Mantle",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.636Z",
@@ -1390,7 +1390,7 @@
    ]
   },
   {
-   "id": "example-tree-maple",
+   "id": "nature/trees/maple",
    "name": "Maple",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.048Z",
@@ -1399,7 +1399,7 @@
    ]
   },
   {
-   "id": "example-village-stall",
+   "id": "props/village/stall",
    "name": "Market stall",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.459Z",
@@ -1408,7 +1408,7 @@
    ]
   },
   {
-   "id": "example-metal-bar",
+   "id": "props/metal-bar",
    "name": "Metal bar on bricks",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.213Z",
@@ -1417,7 +1417,7 @@
    ]
   },
   {
-   "id": "scan-jerrycan",
+   "id": "scans/jerrycan",
    "name": "Metal jerrycan (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.753Z",
@@ -1426,7 +1426,7 @@
    ]
   },
   {
-   "id": "example-military-helmet",
+   "id": "kit/headgear/military-helmet",
    "name": "Military helmet",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.546Z",
@@ -1435,7 +1435,7 @@
    ]
   },
   {
-   "id": "example-glass-door",
+   "id": "buildings/parts/glass-door",
    "name": "Modern glass door",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.804Z",
@@ -1444,7 +1444,7 @@
    ]
   },
   {
-   "id": "example-motorboat",
+   "id": "ships/boats/motorboat",
    "name": "Motor boat",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.898Z",
@@ -1453,7 +1453,7 @@
    ]
   },
   {
-   "id": "example-motorcycle",
+   "id": "vehicles/two-wheel/motorcycle",
    "name": "Motorcycle",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.337Z",
@@ -1462,7 +1462,7 @@
    ]
   },
   {
-   "id": "example-mouse",
+   "id": "creatures/animals/mouse",
    "name": "Mouse",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.130Z",
@@ -1471,7 +1471,7 @@
    ]
   },
   {
-   "id": "example-mushrooms",
+   "id": "nature/plants/mushrooms",
    "name": "Mushrooms",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.185Z",
@@ -1480,7 +1480,7 @@
    ]
   },
   {
-   "id": "example-nasal-helm",
+   "id": "kit/headgear/nasal-helm",
    "name": "Nasal helm",
    "rev": 2,
    "savedAt": "2026-12-17T07:57:19.322Z",
@@ -1490,7 +1490,7 @@
    ]
   },
   {
-   "id": "example-necklace",
+   "id": "kit/jewellery/necklace",
    "name": "Necklace",
    "rev": 2,
    "savedAt": "2026-12-17T08:35:16.146Z",
@@ -1501,7 +1501,7 @@
    ]
   },
   {
-   "id": "example-tree-oak",
+   "id": "nature/trees/oak",
    "name": "Oak",
    "rev": 2,
    "savedAt": "2026-12-16T21:54:32.489Z",
@@ -1513,7 +1513,7 @@
    ]
   },
   {
-   "id": "example-office-block",
+   "id": "buildings/office-block",
    "name": "Office block",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.425Z",
@@ -1522,7 +1522,7 @@
    ]
   },
   {
-   "id": "example-owl",
+   "id": "creatures/birds/owl",
    "name": "Owl",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.176Z",
@@ -1531,7 +1531,7 @@
    ]
   },
   {
-   "id": "scan-painted-bench",
+   "id": "scans/painted-bench",
    "name": "Painted wooden bench (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.728Z",
@@ -1540,7 +1540,7 @@
    ]
   },
   {
-   "id": "example-tree-palm",
+   "id": "nature/trees/palm",
    "name": "Palm",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.095Z",
@@ -1549,7 +1549,7 @@
    ]
   },
   {
-   "id": "palm-tree-kjkfv9",
+   "id": "imported/palm-tree",
    "name": "Palm tree",
    "rev": 0,
    "savedAt": "2026-12-12T21:24:20.304Z",
@@ -1559,7 +1559,7 @@
    "thumb": "thumb.webp"
   },
   {
-   "id": "example-phoenix",
+   "id": "creatures/fantasy/phoenix",
    "name": "Phoenix",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.985Z",
@@ -1568,7 +1568,7 @@
    ]
   },
   {
-   "id": "example-pickaxe",
+   "id": "kit/tools/pickaxe",
    "name": "Pickaxe",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.719Z",
@@ -1577,7 +1577,7 @@
    ]
   },
   {
-   "id": "example-pigeon",
+   "id": "creatures/birds/pigeon",
    "name": "Pigeon",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.962Z",
@@ -1586,7 +1586,7 @@
    ]
   },
   {
-   "id": "example-tree-pine",
+   "id": "nature/trees/pine",
    "name": "Pine",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.032Z",
@@ -1595,7 +1595,7 @@
    ]
   },
   {
-   "id": "example-pirate-frigate",
+   "id": "ships/ships/pirate-frigate",
    "name": "Pirate frigate",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.851Z",
@@ -1604,7 +1604,7 @@
    ]
   },
   {
-   "id": "example-pistol",
+   "id": "kit/weapons/pistol",
    "name": "Pistol",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.472Z",
@@ -1613,7 +1613,7 @@
    ]
   },
   {
-   "id": "example-tree-plane",
+   "id": "nature/trees/plane",
    "name": "Plane tree",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.052Z",
@@ -1622,7 +1622,7 @@
    ]
   },
   {
-   "id": "example-plateArms",
+   "id": "kit/armour/plate-arms",
    "name": "Plate arms",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.619Z",
@@ -1631,7 +1631,7 @@
    ]
   },
   {
-   "id": "example-plateLegs",
+   "id": "kit/armour/plate-legs",
    "name": "Plate legs",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.626Z",
@@ -1640,7 +1640,7 @@
    ]
   },
   {
-   "id": "example-pouch",
+   "id": "kit/tools/pouch",
    "name": "Pouch",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.754Z",
@@ -1649,7 +1649,7 @@
    ]
   },
   {
-   "id": "example-power-cell",
+   "id": "props/pickups/power-cell",
    "name": "Power cell",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.818Z",
@@ -1658,7 +1658,7 @@
    ]
   },
   {
-   "id": "example-drone",
+   "id": "vehicles/air/drone",
    "name": "Quadcopter drone",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.484Z",
@@ -1667,7 +1667,7 @@
    ]
   },
   {
-   "id": "example-rabbit",
+   "id": "creatures/animals/rabbit",
    "name": "Rabbit",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.125Z",
@@ -1676,7 +1676,7 @@
    ]
   },
   {
-   "id": "example-radio",
+   "id": "kit/tools/radio",
    "name": "Radio",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.759Z",
@@ -1685,7 +1685,7 @@
    ]
   },
   {
-   "id": "example-radio-mast",
+   "id": "machines/comms/radio-mast",
    "name": "Radio mast",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.495Z",
@@ -1694,7 +1694,7 @@
    ]
   },
   {
-   "id": "example-range-target-wood",
+   "id": "props/range/range-target-wood",
    "name": "Range target (pine)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.234Z",
@@ -1703,7 +1703,7 @@
    ]
   },
   {
-   "id": "example-range-target",
+   "id": "props/range/range-target",
    "name": "Range target (steel)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.232Z",
@@ -1712,7 +1712,7 @@
    ]
   },
   {
-   "id": "example-reading-glasses",
+   "id": "kit/headgear/reading-glasses",
    "name": "Reading glasses",
    "rev": 2,
    "savedAt": "2026-12-17T08:35:16.081Z",
@@ -1723,7 +1723,7 @@
    ]
   },
   {
-   "id": "example-deer",
+   "id": "creatures/animals/deer",
    "name": "Red deer",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.920Z",
@@ -1732,7 +1732,7 @@
    ]
   },
   {
-   "id": "example-fox",
+   "id": "creatures/animals/fox",
    "name": "Red fox",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.941Z",
@@ -1741,7 +1741,7 @@
    ]
   },
   {
-   "id": "example-rifle",
+   "id": "kit/weapons/rifle",
    "name": "Rifle",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.466Z",
@@ -1750,7 +1750,7 @@
    ]
   },
   {
-   "id": "example-ring",
+   "id": "kit/jewellery/ring",
    "name": "Ring",
    "rev": 2,
    "savedAt": "2026-12-17T08:35:16.116Z",
@@ -1761,7 +1761,7 @@
    ]
   },
   {
-   "id": "example-riot-shield",
+   "id": "kit/shields/riot-shield",
    "name": "Riot shield",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.518Z",
@@ -1770,7 +1770,7 @@
    ]
   },
   {
-   "id": "example-ritual-mask",
+   "id": "kit/headgear/ritual-mask",
    "name": "Ritual mask",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.587Z",
@@ -1779,7 +1779,7 @@
    ]
   },
   {
-   "id": "example-rocket-truck",
+   "id": "vehicles/military/rocket-truck",
    "name": "Rocket launcher truck",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.352Z",
@@ -1788,7 +1788,7 @@
    ]
   },
   {
-   "id": "example-rope",
+   "id": "kit/tools/rope",
    "name": "Rope coil",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.744Z",
@@ -1797,7 +1797,7 @@
    ]
   },
   {
-   "id": "example-round-shield",
+   "id": "kit/shields/round-shield",
    "name": "Round shield",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.491Z",
@@ -1806,7 +1806,7 @@
    ]
   },
   {
-   "id": "example-rowboat",
+   "id": "ships/boats/rowboat",
    "name": "Rowing boat",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.893Z",
@@ -1815,7 +1815,7 @@
    ]
   },
   {
-   "id": "example-rowboat-detailed",
+   "id": "ships/boats/rowboat-detailed",
    "name": "Rowing boat (detailed)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.318Z",
@@ -1824,7 +1824,7 @@
    ]
   },
   {
-   "id": "example-ball",
+   "id": "props/ball",
    "name": "Rubber ball",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.361Z",
@@ -1833,7 +1833,7 @@
    ]
   },
   {
-   "id": "example-village-sacks",
+   "id": "props/village/sacks",
    "name": "Sacks",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.446Z",
@@ -1842,7 +1842,7 @@
    ]
   },
   {
-   "id": "example-sailing-dinghy",
+   "id": "ships/boats/sailing-dinghy",
    "name": "Sailing dinghy",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.902Z",
@@ -1851,7 +1851,7 @@
    ]
   },
   {
-   "id": "example-sandals",
+   "id": "kit/garments/sandals",
    "name": "Sandals",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.682Z",
@@ -1860,7 +1860,7 @@
    ]
   },
   {
-   "id": "example-scabbard",
+   "id": "kit/weapons/scabbard",
    "name": "Scabbard",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.775Z",
@@ -1869,7 +1869,7 @@
    ]
   },
   {
-   "id": "example-scarf",
+   "id": "kit/garments/scarf",
    "name": "Scarf",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.694Z",
@@ -1878,7 +1878,7 @@
    ]
   },
   {
-   "id": "example-scutum",
+   "id": "kit/shields/scutum",
    "name": "Scutum",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.533Z",
@@ -1887,7 +1887,7 @@
    ]
   },
   {
-   "id": "example-cctv",
+   "id": "props/city/cctv",
    "name": "Security camera",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.267Z",
@@ -1896,7 +1896,7 @@
    ]
   },
   {
-   "id": "example-cctv-dome",
+   "id": "props/city/cctv-dome",
    "name": "Security camera (dome)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.270Z",
@@ -1905,7 +1905,7 @@
    ]
   },
   {
-   "id": "example-sedan",
+   "id": "vehicles/road/sedan",
    "name": "Sedan (shaped)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.284Z",
@@ -1914,7 +1914,7 @@
    ]
   },
   {
-   "id": "example-sheep",
+   "id": "creatures/animals/sheep",
    "name": "Sheep",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.931Z",
@@ -1923,7 +1923,7 @@
    ]
   },
   {
-   "id": "example-dock-sheers",
+   "id": "machines/harbour/dock-sheers",
    "name": "Sheer legs",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.336Z",
@@ -1932,7 +1932,7 @@
    ]
   },
   {
-   "id": "example-shipobject",
+   "id": "ships/ships/hull",
    "name": "Ship (generic frigate hull)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.833Z",
@@ -1941,7 +1941,7 @@
    ]
   },
   {
-   "id": "example-sts-crane",
+   "id": "machines/harbour/sts-crane",
    "name": "Ship-to-shore gantry crane",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.504Z",
@@ -1950,7 +1950,7 @@
    ]
   },
   {
-   "id": "example-container-20",
+   "id": "props/containers/container-20",
    "name": "Shipping container (20 ft)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.501Z",
@@ -1959,7 +1959,7 @@
    ]
   },
   {
-   "id": "example-container-40",
+   "id": "props/containers/container-40",
    "name": "Shipping container (40 ft)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.498Z",
@@ -1968,7 +1968,7 @@
    ]
   },
   {
-   "id": "example-shipyard",
+   "id": "buildings/shipyard",
    "name": "Shipyard",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.079Z",
@@ -1977,7 +1977,7 @@
    ]
   },
   {
-   "id": "example-dock-launch",
+   "id": "ships/boats/dock-launch",
    "name": "Shipyard launch",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.324Z",
@@ -1986,7 +1986,7 @@
    ]
   },
   {
-   "id": "example-shirt",
+   "id": "kit/garments/shirt",
    "name": "Shirt",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.658Z",
@@ -1995,7 +1995,7 @@
    ]
   },
   {
-   "id": "example-short-sword",
+   "id": "kit/weapons/short-sword",
    "name": "Short sword",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.384Z",
@@ -2004,7 +2004,7 @@
    ]
   },
   {
-   "id": "example-shovel",
+   "id": "kit/tools/shovel",
    "name": "Shovel",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.723Z",
@@ -2013,7 +2013,7 @@
    ]
   },
   {
-   "id": "example-tree-shrub",
+   "id": "nature/plants/shrub",
    "name": "Shrub (broadleaf bush)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.122Z",
@@ -2022,7 +2022,7 @@
    ]
   },
   {
-   "id": "example-shuriken",
+   "id": "kit/weapons/shuriken",
    "name": "Shuriken (throwing star)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.485Z",
@@ -2031,7 +2031,7 @@
    ]
   },
   {
-   "id": "example-side-table",
+   "id": "furniture/side-table",
    "name": "Side table",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.277Z",
@@ -2040,7 +2040,7 @@
    ]
   },
   {
-   "id": "example-sliding-door",
+   "id": "buildings/parts/sliding-door",
    "name": "Sliding building door",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.810Z",
@@ -2049,7 +2049,7 @@
    ]
   },
   {
-   "id": "example-smithy",
+   "id": "buildings/smithy",
    "name": "Smithy",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.394Z",
@@ -2058,7 +2058,7 @@
    ]
   },
   {
-   "id": "example-sofa",
+   "id": "furniture/sofa",
    "name": "Sofa",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.020Z",
@@ -2067,7 +2067,7 @@
    ]
   },
   {
-   "id": "example-solar-row",
+   "id": "machines/energy/solar-row",
    "name": "Solar panel row",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.324Z",
@@ -2076,7 +2076,7 @@
    ]
   },
   {
-   "id": "example-songbird",
+   "id": "creatures/birds/songbird",
    "name": "Songbird",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.153Z",
@@ -2085,7 +2085,7 @@
    ]
   },
   {
-   "id": "example-spaceship",
+   "id": "vehicles/air/spaceship",
    "name": "Spaceship",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.364Z",
@@ -2094,7 +2094,7 @@
    ]
   },
   {
-   "id": "example-spear",
+   "id": "kit/weapons/spear",
    "name": "Spear",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.425Z",
@@ -2103,7 +2103,7 @@
    ]
   },
   {
-   "id": "example-spider-web-orb",
+   "id": "nature/spider-web-orb",
    "name": "Spider web (orb)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.225Z",
@@ -2112,7 +2112,7 @@
    ]
   },
   {
-   "id": "example-spider-web-tangle",
+   "id": "nature/spider-web-tangle",
    "name": "Spider web (tangle)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.228Z",
@@ -2121,7 +2121,7 @@
    ]
   },
   {
-   "id": "example-spike-strip",
+   "id": "props/signs/spike-strip",
    "name": "Spike strip",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.220Z",
@@ -2130,7 +2130,7 @@
    ]
   },
   {
-   "id": "example-tree-spruce",
+   "id": "nature/trees/spruce",
    "name": "Spruce",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.069Z",
@@ -2139,7 +2139,7 @@
    ]
   },
   {
-   "id": "example-squirrel",
+   "id": "creatures/animals/squirrel",
    "name": "Squirrel",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.119Z",
@@ -2148,7 +2148,7 @@
    ]
   },
   {
-   "id": "example-staff",
+   "id": "kit/weapons/staff",
    "name": "Staff",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.770Z",
@@ -2157,7 +2157,7 @@
    ]
   },
   {
-   "id": "example-starling",
+   "id": "creatures/birds/starling",
    "name": "Starling",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.165Z",
@@ -2166,7 +2166,7 @@
    ]
   },
   {
-   "id": "scan-barrel",
+   "id": "scans/barrel",
    "name": "Steel barrel (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.738Z",
@@ -2175,7 +2175,7 @@
    ]
   },
   {
-   "id": "example-barrel",
+   "id": "props/containers/barrel",
    "name": "Steel drum",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.348Z",
@@ -2184,7 +2184,7 @@
    ]
   },
   {
-   "id": "example-loose-drum",
+   "id": "props/containers/loose-drum",
    "name": "Steel drum (loose)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.313Z",
@@ -2193,7 +2193,7 @@
    ]
   },
   {
-   "id": "example-straddle-carrier",
+   "id": "machines/harbour/straddle-carrier",
    "name": "Straddle carrier",
    "rev": 1,
    "savedAt": "2026-12-16T15:13:22.654Z",
@@ -2202,7 +2202,7 @@
    ]
   },
   {
-   "id": "example-street-lamp",
+   "id": "props/lights/street-lamp",
    "name": "Street lamp",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.780Z",
@@ -2211,7 +2211,7 @@
    ]
   },
   {
-   "id": "example-submarine",
+   "id": "ships/ships/submarine",
    "name": "Submarine",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.360Z",
@@ -2220,7 +2220,7 @@
    ]
   },
   {
-   "id": "example-sunglasses",
+   "id": "kit/headgear/sunglasses",
    "name": "Sunglasses",
    "rev": 2,
    "savedAt": "2026-12-17T08:35:16.063Z",
@@ -2231,7 +2231,7 @@
    ]
   },
   {
-   "id": "example-surcoat",
+   "id": "kit/garments/surcoat",
    "name": "Surcoat",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.641Z",
@@ -2240,7 +2240,7 @@
    ]
   },
   {
-   "id": "example-suv",
+   "id": "vehicles/road/suv",
    "name": "SUV (shaped)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.295Z",
@@ -2249,7 +2249,7 @@
    ]
   },
   {
-   "id": "example-swallow",
+   "id": "creatures/birds/swallow",
    "name": "Swallow",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.188Z",
@@ -2258,7 +2258,7 @@
    ]
   },
   {
-   "id": "example-sword-grip",
+   "id": "kit/weapons/sword-grip",
    "name": "Sword grip",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.415Z",
@@ -2267,7 +2267,7 @@
    ]
   },
   {
-   "id": "example-tabard",
+   "id": "kit/garments/tabard",
    "name": "Tabard",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.647Z",
@@ -2276,7 +2276,7 @@
    ]
   },
   {
-   "id": "example-table-lamp",
+   "id": "furniture/table-lamp",
    "name": "Table lamp",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.055Z",
@@ -2285,7 +2285,7 @@
    ]
   },
   {
-   "id": "example-tea-cup",
+   "id": "props/tea-cup",
    "name": "Tea cup",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.209Z",
@@ -2294,7 +2294,7 @@
    ]
   },
   {
-   "id": "example-temple",
+   "id": "buildings/temple",
    "name": "Temple",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.399Z",
@@ -2303,7 +2303,7 @@
    ]
   },
   {
-   "id": "example-terminal",
+   "id": "buildings/terminal",
    "name": "Terminal",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.083Z",
@@ -2312,7 +2312,7 @@
    ]
   },
   {
-   "id": "example-tiger",
+   "id": "creatures/animals/tiger",
    "name": "Tiger",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.103Z",
@@ -2321,7 +2321,7 @@
    ]
   },
   {
-   "id": "example-tiled-shed",
+   "id": "buildings/tiled-shed",
    "name": "Tiled shed",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.369Z",
@@ -2330,7 +2330,7 @@
    ]
   },
   {
-   "id": "example-torch",
+   "id": "kit/tools/torch",
    "name": "Torch",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.738Z",
@@ -2339,7 +2339,7 @@
    ]
   },
   {
-   "id": "example-torpedo",
+   "id": "vehicles/military/torpedo",
    "name": "Torpedo",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.069Z",
@@ -2348,7 +2348,7 @@
    ]
   },
   {
-   "id": "example-tower-shield",
+   "id": "kit/shields/tower-shield",
    "name": "Tower shield",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.503Z",
@@ -2357,7 +2357,7 @@
    ]
   },
   {
-   "id": "example-cone",
+   "id": "props/signs/cone",
    "name": "Traffic cone",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.355Z",
@@ -2366,7 +2366,7 @@
    ]
   },
   {
-   "id": "example-traffic-light",
+   "id": "props/signs/traffic-light",
    "name": "Traffic light",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.784Z",
@@ -2375,7 +2375,7 @@
    ]
   },
   {
-   "id": "example-traffic-signal",
+   "id": "props/signs/traffic-signal",
    "name": "Traffic signal",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.064Z",
@@ -2384,7 +2384,7 @@
    ]
   },
   {
-   "id": "example-train-car",
+   "id": "vehicles/rail/train-car",
    "name": "Train car",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.271Z",
@@ -2393,7 +2393,7 @@
    ]
   },
   {
-   "id": "example-station",
+   "id": "buildings/station",
    "name": "Train station",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.060Z",
@@ -2402,7 +2402,7 @@
    ]
   },
   {
-   "id": "example-training-dummy",
+   "id": "props/range/training-dummy",
    "name": "Training dummy",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.242Z",
@@ -2411,7 +2411,7 @@
    ]
   },
   {
-   "id": "example-treefern",
+   "id": "nature/trees/tree-fern",
    "name": "Tree fern",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.105Z",
@@ -2420,7 +2420,7 @@
    ]
   },
   {
-   "id": "example-dead-stump",
+   "id": "nature/trees/dead-stump",
    "name": "Tree stump",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.175Z",
@@ -2429,7 +2429,7 @@
    ]
   },
   {
-   "id": "example-trousers",
+   "id": "kit/garments/trousers",
    "name": "Trousers",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.665Z",
@@ -2438,7 +2438,7 @@
    ]
   },
   {
-   "id": "example-truck",
+   "id": "vehicles/road/truck",
    "name": "Truck (shaped)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.313Z",
@@ -2447,7 +2447,7 @@
    ]
   },
   {
-   "id": "example-tunic",
+   "id": "kit/garments/tunic",
    "name": "Tunic",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.652Z",
@@ -2456,7 +2456,7 @@
    ]
   },
   {
-   "id": "example-van",
+   "id": "vehicles/road/van",
    "name": "Van (shaped)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.302Z",
@@ -2465,7 +2465,7 @@
    ]
   },
   {
-   "id": "example-veranda",
+   "id": "buildings/veranda",
    "name": "Veranda",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.378Z",
@@ -2474,7 +2474,7 @@
    ]
   },
   {
-   "id": "example-village-cottage",
+   "id": "buildings/cottage",
    "name": "Village cottage (thatched)",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.386Z",
@@ -2483,7 +2483,7 @@
    ]
   },
   {
-   "id": "example-village-fence",
+   "id": "props/village/fence",
    "name": "Village fence",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.434Z",
@@ -2492,7 +2492,7 @@
    ]
   },
   {
-   "id": "example-village-house",
+   "id": "buildings/stone-house",
    "name": "Village house (stone, two storeys)",
    "rev": 2,
    "savedAt": "2026-12-16T21:54:32.430Z",
@@ -2503,7 +2503,7 @@
    ]
   },
   {
-   "id": "example-wall-segment",
+   "id": "buildings/parts/wall-segment",
    "name": "Wall segment (brick)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.299Z",
@@ -2512,7 +2512,7 @@
    ]
   },
   {
-   "id": "example-wall-razor",
+   "id": "buildings/parts/wall-razor",
    "name": "Wall segment (concrete, razor wire)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.302Z",
@@ -2521,7 +2521,7 @@
    ]
   },
   {
-   "id": "example-wand",
+   "id": "kit/weapons/wand",
    "name": "Wand",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.764Z",
@@ -2530,7 +2530,7 @@
    ]
   },
   {
-   "id": "example-wardrobe",
+   "id": "furniture/wardrobe",
    "name": "Wardrobe",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.037Z",
@@ -2539,7 +2539,7 @@
    ]
   },
   {
-   "id": "example-flask",
+   "id": "kit/tools/flask",
    "name": "Water flask",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.748Z",
@@ -2548,7 +2548,7 @@
    ]
   },
   {
-   "id": "example-mill",
+   "id": "buildings/mill",
    "name": "Water mill",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.389Z",
@@ -2557,7 +2557,7 @@
    ]
   },
   {
-   "id": "example-tree-willow",
+   "id": "nature/trees/willow",
    "name": "Weeping willow",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.026Z",
@@ -2566,7 +2566,7 @@
    ]
   },
   {
-   "id": "example-village-well",
+   "id": "props/village/well",
    "name": "Well",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.424Z",
@@ -2575,7 +2575,7 @@
    ]
   },
   {
-   "id": "example-boar",
+   "id": "creatures/animals/boar",
    "name": "Wild boar",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.935Z",
@@ -2584,7 +2584,7 @@
    ]
   },
   {
-   "id": "example-wind-turbine",
+   "id": "machines/energy/wind-turbine",
    "name": "Wind turbine",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.319Z",
@@ -2593,7 +2593,7 @@
    ]
   },
   {
-   "id": "example-window",
+   "id": "buildings/parts/window",
    "name": "Window",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.295Z",
@@ -2602,7 +2602,7 @@
    ]
   },
   {
-   "id": "example-dog-wolf",
+   "id": "creatures/animals/dog-wolf",
    "name": "Wolf",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.227Z",
@@ -2611,7 +2611,7 @@
    ]
   },
   {
-   "id": "example-wood-pile",
+   "id": "props/wood-pile",
    "name": "Wood pile (fire)",
    "rev": 1,
    "savedAt": "2026-12-16T11:52:10.306Z",
@@ -2620,7 +2620,7 @@
    ]
   },
   {
-   "id": "scan-wooden-chair",
+   "id": "scans/wooden-chair",
    "name": "Wooden chair (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.667Z",
@@ -2629,7 +2629,7 @@
    ]
   },
   {
-   "id": "example-crate",
+   "id": "props/containers/crate",
    "name": "Wooden crate",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:00.314Z",
@@ -2638,7 +2638,7 @@
    ]
   },
   {
-   "id": "example-fence",
+   "id": "buildings/parts/fence",
    "name": "Wooden fence",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.002Z",
@@ -2647,7 +2647,7 @@
    ]
   },
   {
-   "id": "scan-wooden-table",
+   "id": "scans/wooden-table",
    "name": "Wooden table (scan)",
    "rev": 0,
    "savedAt": "2026-12-16T15:13:22.760Z",
@@ -2656,7 +2656,7 @@
    ]
   },
   {
-   "id": "example-village-woodpile",
+   "id": "props/village/woodpile",
    "name": "Woodpile",
    "rev": 1,
    "savedAt": "2026-12-16T10:47:01.441Z",
@@ -2665,7 +2665,7 @@
    ]
   },
   {
-   "id": "example-watch",
+   "id": "kit/jewellery/watch",
    "name": "Wristwatch",
    "rev": 2,
    "savedAt": "2026-12-17T08:35:16.102Z",

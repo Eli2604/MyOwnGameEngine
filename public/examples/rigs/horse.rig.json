@@ -1,21 +1,21 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The horse example: the 📦 object example-horse (objects/codeObjects.js) with the agent's mountHorse, rideHorse and dismountHorse animations, triggered by F, the signal ride and the signal dismount (rig/rigEvents.js rigHorseExample).",
+  "note": "The horse example: the 📦 object creatures/animals/horse (objects/codeObjects.js) with the agent's mountHorse, rideHorse and dismountHorse animations, triggered by F, the signal ride and the signal dismount (rig/rigEvents.js rigHorseExample).",
   "rigs": {
     "horse": {
       "id": "horse",
       "label": "Horse: mount, ride, dismount",
-      "object": "example-horse",
+      "object": "creatures/animals/horse",
       "animations": [
         { "id": "anim-horse-mount", "name": "Agent mounts the horse", "target": "agent", "clip": "mountHorse", "length": 1.2, "loop": false, "speed": 1 },
         { "id": "anim-horse-ride", "name": "Agent rides", "target": "agent", "clip": "rideHorse", "length": 1.0, "loop": true, "speed": 1 },
         { "id": "anim-horse-dismount", "name": "Agent dismounts", "target": "agent", "clip": "dismountHorse", "length": 1.0, "loop": false, "speed": 1 }
       ],
       "events": [
-        { "id": "event-horse-mount", "name": "Mount the horse (F)", "trigger": "press", "when": { "key": "F", "agent": "user" }, "action": { "animation": "anim-horse-mount", "object": "example-horse" }, "enabled": true },
-        { "id": "event-horse-ride", "name": "Signal: ride", "trigger": "signal", "when": { "signal": "ride" }, "action": { "animation": "anim-horse-ride", "object": "example-horse" }, "enabled": true },
-        { "id": "event-horse-dismount", "name": "Signal: dismount", "trigger": "signal", "when": { "signal": "dismount" }, "action": { "animation": "anim-horse-dismount", "object": "example-horse" }, "enabled": true }
+        { "id": "event-horse-mount", "name": "Mount the horse (F)", "trigger": "press", "when": { "key": "F", "agent": "user" }, "action": { "animation": "anim-horse-mount", "object": "creatures/animals/horse" }, "enabled": true },
+        { "id": "event-horse-ride", "name": "Signal: ride", "trigger": "signal", "when": { "signal": "ride" }, "action": { "animation": "anim-horse-ride", "object": "creatures/animals/horse" }, "enabled": true },
+        { "id": "event-horse-dismount", "name": "Signal: dismount", "trigger": "signal", "when": { "signal": "dismount" }, "action": { "animation": "anim-horse-dismount", "object": "creatures/animals/horse" }, "enabled": true }
       ]
     }
   }

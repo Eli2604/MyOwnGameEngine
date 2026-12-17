@@ -1,5 +1,5 @@
 {
- "id": "example-health-crate",
+ "id": "props/pickups/health-crate",
  "name": "Health crate",
  "tags": [
   "pickup",

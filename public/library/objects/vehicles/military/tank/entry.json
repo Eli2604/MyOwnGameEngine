@@ -1,5 +1,5 @@
 {
- "id": "example-tank",
+ "id": "vehicles/military/tank",
  "name": "Main battle tank",
  "tags": [
   "tank",

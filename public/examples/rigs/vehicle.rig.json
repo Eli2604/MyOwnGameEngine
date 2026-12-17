@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The vehicle example: the 📦 object example-car (objects/codeObjects.js: pieces Body, Doors, Trunk, Trunk Box, Glass, Wheels) with the agent's enterCar, driveCar and leaveCar animations, triggered by F, the signal drive and the signal leave (rig/rigEvents.js rigVehicleExample). The trunk: T lifts or shuts its lid, signals putInTrunk and takeFromTrunk put things in and drag them out (rig/vehicleInteractions.js). The tank (tankEnter) and the row boat (boatEnter) as well: their pieces, animations and events (rig/vehicleInteractions.js plays them).",
+  "note": "The vehicle example: the 📦 object vehicles/road/car (objects/codeObjects.js: pieces Body, Doors, Trunk, Trunk Box, Glass, Wheels) with the agent's enterCar, driveCar and leaveCar animations, triggered by F, the signal drive and the signal leave (rig/rigEvents.js rigVehicleExample). The trunk: T lifts or shuts its lid, signals putInTrunk and takeFromTrunk put things in and drag them out (rig/vehicleInteractions.js). The tank (tankEnter) and the row boat (boatEnter) as well: their pieces, animations and events (rig/vehicleInteractions.js plays them).",
   "rigs": {
     "vehicle": {
       "id": "vehicle",
       "label": "Vehicle: enter, drive, leave",
-      "object": "example-car",
+      "object": "vehicles/road/car",
       "kind": "car",
       "pieces": {
         "doors": "Doors",
@@ -114,7 +114,7 @@
           },
           "action": {
             "animation": "anim-car-enter",
-            "object": "example-car",
+            "object": "vehicles/road/car",
             "also": ["anim-car-door-open"]
           }
         },
@@ -127,7 +127,7 @@
           },
           "action": {
             "animation": "anim-car-drive",
-            "object": "example-car"
+            "object": "vehicles/road/car"
           }
         },
         {
@@ -139,7 +139,7 @@
           },
           "action": {
             "animation": "anim-car-leave",
-            "object": "example-car",
+            "object": "vehicles/road/car",
             "also": ["anim-car-door-open"]
           }
         },
@@ -153,7 +153,7 @@
           },
           "action": {
             "animation": "anim-car-trunk-open",
-            "object": "example-car",
+            "object": "vehicles/road/car",
             "also": ["anim-car-trunk-close"]
           }
         },
@@ -166,7 +166,7 @@
           },
           "action": {
             "animation": "anim-agent-put-in",
-            "object": "example-car"
+            "object": "vehicles/road/car"
           }
         },
         {
@@ -178,7 +178,7 @@
           },
           "action": {
             "animation": "anim-agent-drag-out",
-            "object": "example-car"
+            "object": "vehicles/road/car"
           }
         }
       ],
@@ -187,7 +187,7 @@
     "tankEnter": {
       "id": "tankEnter",
       "label": "Tank: hatch, enter, drive",
-      "object": "example-tank",
+      "object": "vehicles/military/tank",
       "kind": "tank",
       "pieces": {
         "doors": "Turret",
@@ -238,7 +238,7 @@
           },
           "action": {
             "animation": "anim-tank-enter",
-            "object": "example-tank",
+            "object": "vehicles/military/tank",
             "also": ["anim-tank-hatch-open"]
           }
         },
@@ -251,7 +251,7 @@
           },
           "action": {
             "animation": "anim-tank-drive",
-            "object": "example-tank"
+            "object": "vehicles/military/tank"
           }
         },
         {
@@ -263,7 +263,7 @@
           },
           "action": {
             "animation": "anim-tank-leave",
-            "object": "example-tank",
+            "object": "vehicles/military/tank",
             "also": ["anim-tank-hatch-open"]
           }
         }
@@ -273,7 +273,7 @@
     "boatEnter": {
       "id": "boatEnter",
       "label": "Row boat: step aboard, row, leave",
-      "object": "example-rowboat",
+      "object": "ships/boats/rowboat",
       "kind": "boat",
       "pieces": {
         "doors": "Hull",
@@ -316,7 +316,7 @@
           },
           "action": {
             "animation": "anim-boat-enter",
-            "object": "example-rowboat"
+            "object": "ships/boats/rowboat"
           }
         },
         {
@@ -328,7 +328,7 @@
           },
           "action": {
             "animation": "anim-boat-row",
-            "object": "example-rowboat"
+            "object": "ships/boats/rowboat"
           }
         },
         {
@@ -340,7 +340,7 @@
           },
           "action": {
             "animation": "anim-boat-leave",
-            "object": "example-rowboat"
+            "object": "ships/boats/rowboat"
           }
         }
       ],

@@ -18,7 +18,7 @@ import { OBJECT_VIEWS } from '../src/editor/assistantTools.js';
 const add = (a, b) => a + b;
 /** The car example saved with its pieces, rig and physics, as the Examples dialog saves it. */
 async function saveCar(S, name = 'Car', tags = ['vehicle', 'gear']) {
-  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === 'example-car');
+  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === 'vehicles/road/car');
   const { mesh, ...built } = R.build();
   return saveDesign(S, mesh, { entry: { ...built, id: `car-${Math.random().toString(36).slice(2, 8)}`, name, tags, created: 1, rev: 0 }, name, tags });
 }

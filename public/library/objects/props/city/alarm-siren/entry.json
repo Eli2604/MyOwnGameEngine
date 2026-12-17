@@ -1,5 +1,5 @@
 {
- "id": "example-alarm-siren",
+ "id": "props/city/alarm-siren",
  "name": "Alarm (siren)",
  "tags": [
   "alarm",

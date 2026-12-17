@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The dragon's rig: the 📦 object example-dragon, what it does as the Rig's buttons (its acts: each played by the simulation's own dragon code, rig/dragonStage.js; ground: it lands first; evade: the evasion it flies, ai/dragonEvade.js). Its hit zones are ai/dragon.js DRAGON_ZONES, the user's own saved on the rig (hitZones).",
+  "note": "The dragon's rig: the 📦 object creatures/fantasy/dragon, what it does as the Rig's buttons (its acts: each played by the simulation's own dragon code, rig/dragonStage.js; ground: it lands first; evade: the evasion it flies, ai/dragonEvade.js). Its hit zones are ai/dragon.js DRAGON_ZONES, the user's own saved on the rig (hitZones).",
   "rigs": {
     "dragon": {
       "id": "dragon",
       "label": "Dragon",
-      "object": "example-dragon",
+      "object": "creatures/fantasy/dragon",
       "driver": "rig/dragonStage.js",
       "acts": [
         {

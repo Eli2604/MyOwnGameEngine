@@ -1,17 +1,17 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "A power upgrade pickup: the 📦 object example-power-cell (pieces Cell and Cap). On E the agent uses it, the cell disappears and the agent's power goes up by 15 (capped by maxPower) (rig/rigEvents.js rigPowerUpExample).",
+  "note": "A power upgrade pickup: the 📦 object props/pickups/power-cell (pieces Cell and Cap). On E the agent uses it, the cell disappears and the agent's power goes up by 15 (capped by maxPower) (rig/rigEvents.js rigPowerUpExample).",
   "rigs": {
     "powerUp": {
       "id": "powerUp",
       "label": "Power upgrade pickup",
-      "object": "example-power-cell",
+      "object": "props/pickups/power-cell",
       "animations": [
         { "id": "anim-power-use", "name": "Agent uses the power cell", "target": "agent", "clip": "usePower", "length": 1.0, "loop": false, "speed": 1 }
       ],
       "events": [
-        { "id": "event-power", "name": "Use the power cell (E)", "trigger": "press", "when": { "key": "E", "agent": "user" }, "action": { "animation": "anim-power-use", "object": "example-power-cell" }, "result": { "hideSelf": true, "target": "agent", "updates": { "power": 15 } }, "enabled": true }
+        { "id": "event-power", "name": "Use the power cell (E)", "trigger": "press", "when": { "key": "E", "agent": "user" }, "action": { "animation": "anim-power-use", "object": "props/pickups/power-cell" }, "result": { "hideSelf": true, "target": "agent", "updates": { "power": 15 } }, "enabled": true }
       ]
     }
   }

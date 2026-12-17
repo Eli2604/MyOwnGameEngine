@@ -134,18 +134,18 @@ test('a light piece can be moved and turned by the piece clips (lampSway) and gi
 });
 
 test('street lamp and traffic light: light pieces are saved, base colours by name, and their rig lights work', async () => {
-  const lamp = await objectPieces('example-street-lamp');
+  const lamp = await objectPieces('props/lights/street-lamp');
   assert.deepEqual(lightPiecesOf(lamp.pieces).map((p) => p.name), ['Light']);
   assert.ok(lamp.E.tags.includes('light'));
   assert.ok(lamp.pieces.find((p) => p.name === 'Light').tags.includes('light'));
-  const D = normalizeRigDef(lightRigDef('example-street-lamp', lamp.pieces));
+  const D = normalizeRigDef(lightRigDef('props/lights/street-lamp', lamp.pieces));
   assert.deepEqual(D, normalizeRigDef(D));
   assert.ok(D.animations.some((a) => a.clip === 'switchOn' && a.target === 'Light'));
   assert.equal(dueRigEvents(D, { keys: ['E'] })[0].animation.clip, 'switchOn');
   assert.equal(dueRigEvents(D, { signals: ['colour'] })[0].animation.clip, 'colourCycle');
   assert.ok(dueRigEvents(D, { signals: ['alert'] })[0]);
   // traffic light: three light pieces
-  const traffic = await objectPieces('example-traffic-light');
+  const traffic = await objectPieces('props/signs/traffic-light');
   assert.deepEqual(lightPiecesOf(traffic.pieces).map((p) => p.name), ['Red Light', 'Amber Light', 'Green Light']);
   assert.equal(baseLightOf(traffic.pieces.find((p) => p.name === 'Amber Light')).colour, '#ffae00');
   const all = resolveLightClip('pulse', traffic.pieces);

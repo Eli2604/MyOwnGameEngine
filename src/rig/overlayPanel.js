@@ -3,7 +3,7 @@
  * in one picture (rig/multiFrame.js), so you see how the dog's ears, hair or jaw — or a human
  * face's brows, mouth or arm — change over time at one glance.
  *
- * Controls: object (example-dog, example-human-face), clip (feelings, then the single piece clips),
+ * Controls: object (creatures/animals/dog, creatures/humans/human-face), clip (feelings, then the single piece clips),
  * number of frames, the frame shown strong, and a canvas with the ghost frames.
  * mountFrameOverlayPanel({ host, storage }) → panel API (open, toggle, setObject, setClip,
  * setFrames, selectFrame, build, render, panel, button, status, …).
@@ -29,8 +29,8 @@ const CSS = `
 `;
 
 const OBJECTS = [
-  { id: 'example-dog', label: 'Dog (feelings)', kind: 'dog' },
-  { id: 'example-human-face', label: 'Human face (feelings)', kind: 'human' },
+  { id: 'creatures/animals/dog', label: 'Dog (feelings)', kind: 'dog' },
+  { id: 'creatures/humans/human-face', label: 'Human face (feelings)', kind: 'human' },
 ];
 
 /** The clip choices for one object: the feelings of its kind first, then the shared piece clips it has. */

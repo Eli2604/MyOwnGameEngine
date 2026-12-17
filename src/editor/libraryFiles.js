@@ -30,7 +30,7 @@
  *
  * The repo's object examples (public/examples/objects/) do not carry their meshes: each file of theirs
  * is a reference to the project's 📦 Objects library, where the same file is kept once:
- *   { "name": "object.glb", "type": "model/gltf-binary", "size": 44364, "url": "library/objects/example-adder/object.glb" }
+ *   { "name": "object.glb", "type": "model/gltf-binary", "size": 44364, "url": "library/objects/creatures/animals/adder/object.glb" }
  * (the url from the site's root). readItemFile keeps the url; resolveItemFiles fetches the files in
  * (the Open dialog, the examples, the assistant's openExample do). A file exported from the editor
  * carries its files inside (base64): it is whole wherever it goes. Files with the data inside read as before.

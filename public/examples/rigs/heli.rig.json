@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The helicopter's rig on the Rig's stage: the 📦 object example-helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
+  "note": "The helicopter's rig on the Rig's stage: the 📦 object vehicles/air/helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
   "rigs": {
     "heli": {
       "id": "heli",
       "label": "Helicopter",
-      "object": "example-helicopter",
+      "object": "vehicles/air/helicopter",
       "driver": "rig/heliStage.js",
       "acts": [
         {

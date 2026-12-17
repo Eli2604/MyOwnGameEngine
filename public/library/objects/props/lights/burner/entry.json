@@ -1,5 +1,5 @@
 {
- "id": "example-burner",
+ "id": "props/lights/burner",
  "name": "Gas burner",
  "tags": [
   "burner",

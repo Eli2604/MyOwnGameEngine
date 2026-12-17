@@ -132,7 +132,7 @@ export const TOOL_EXAMPLES = [
     notes: `${TOOLS[k].label} as an object of pieces (TOOLS ${k}: ${TOOLS[k].use}).${k === 'lantern' || k === 'torch' ? ' Its Light piece is a light (rig/pieceLights.js).' : ''}`,
     mesh: TOOL_MESH[k],
   })),
-  { id: 'example-wand', name: 'Wand', tags: ['gear', 'wand', 'magic'], kind: 'gear', kg: WANDS.wand.kg, notes: 'A magician’s wand as an object of pieces: a Wand shaft and a Crystal. It gives his spells focus (ai/magic.js).', mesh: wandMesh },
-  { id: 'example-staff', name: 'Staff', tags: ['gear', 'staff', 'magic'], kind: 'gear', kg: WANDS.staff.kg, notes: 'A magician’s staff as an object of pieces: Staff shaft, a glowing Stone and its band.', mesh: staffMesh },
-  { id: 'example-scabbard', name: 'Scabbard', tags: ['gear', 'scabbard', 'sword'], kind: 'gear', kg: 0.4, notes: 'A blade’s scabbard as an object of pieces: Scabbard and Throat; a sheathed sword rides in it on the hip, back or thigh (gear.sheath).', mesh: scabbardMesh },
+  { id: 'kit/weapons/wand', name: 'Wand', tags: ['gear', 'wand', 'magic'], kind: 'gear', kg: WANDS.wand.kg, notes: 'A magician’s wand as an object of pieces: a Wand shaft and a Crystal. It gives his spells focus (ai/magic.js).', mesh: wandMesh },
+  { id: 'kit/weapons/staff', name: 'Staff', tags: ['gear', 'staff', 'magic'], kind: 'gear', kg: WANDS.staff.kg, notes: 'A magician’s staff as an object of pieces: Staff shaft, a glowing Stone and its band.', mesh: staffMesh },
+  { id: 'kit/weapons/scabbard', name: 'Scabbard', tags: ['gear', 'scabbard', 'sword'], kind: 'gear', kg: 0.4, notes: 'A blade’s scabbard as an object of pieces: Scabbard and Throat; a sheathed sword rides in it on the hip, back or thigh (gear.sheath).', mesh: scabbardMesh },
 ];

@@ -6,27 +6,27 @@
     "vehicles": {
       "id": "vehicles",
       "label": "Vehicles (the Rig stage)",
-      "object": "example-car",
+      "object": "vehicles/road/car",
       "driver": "rig/vehicles.js",
       "vehicles": {
         "car": {
           "name": "Car",
-          "object": "example-car",
+          "object": "vehicles/road/car",
           "camera": [[6.4,3,8.2],[0,0.7,0]]
         },
         "jet": {
           "name": "Jet",
-          "object": "example-jet",
+          "object": "vehicles/air/jet",
           "camera": [[19,8.5,24],[-1.5,1.8,1.5]]
         },
         "boat": {
           "name": "Boat",
-          "object": "example-motorboat",
+          "object": "ships/boats/motorboat",
           "camera": [[7.5,3.6,9.5],[0,0.4,0]]
         },
         "jetFlight": {
           "name": "Jet flight",
-          "object": "example-jet",
+          "object": "vehicles/air/jet",
           "camera": [[80,50,110],[0,24,0]]
         },
         "pilot": {
@@ -35,7 +35,7 @@
         },
         "rowBoat": {
           "name": "Row boat",
-          "object": "example-rowboat",
+          "object": "ships/boats/rowboat",
           "camera": [[6,2.8,7.5],[0,0.3,0]]
         }
       },

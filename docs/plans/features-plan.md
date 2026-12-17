@@ -164,7 +164,7 @@ item and into a group.
   (e) weight and head protection from the object's parts. Left: weapons, shields, armour, cloaks, the great and
   military helmets, the gas mask, tools, belt and pouches still procedural; the looks' jewellery apart) · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
   weapons, shields, armour layers, cloaks, headgear, face gear, footwear, tools, accessories) is drawn by
-  operator/kitGear.js from primitives in code, while the same things are library objects (example-hat, -boots,
+  operator/kitGear.js from primitives in code, while the same things are library objects (kit/headgear/hat, -boots,
   -gloves, -gas-mask, -belt, -pouch, -shirt, -trousers, -cloak, -breastplate, -military-helmet, -rifle, -pistol…)
   that the figure does not use: editing one in Objects changes nothing he wears. The soldier's sunglasses are
   modelled into his sculpted head (operator/sculpt.js), and there are no glasses, watch or jewellery to wear. Wanted:
@@ -176,7 +176,7 @@ item and into a group.
   sunglasses taken out of the sculpted head into an object; (d) an object from Objects (any, a user's own) can be
   worn by dragging it onto a figure in the Rig and choosing the point; (e) the gear's weight, protection and effects
   read from the object's parts where it has them (its material and mass), the tables the defaults. The FEAT-197
-  wine-in-the-face case then uses real glasses. The test: change example-hat in Objects and see the figure wear the
+  wine-in-the-face case then uses real glasses. The test: change kit/headgear/hat in Objects and see the figure wear the
   changed hat; put glasses and a watch on a figure, save, reload.
 
 - **FEAT-199** · done ([GS](PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects): a recipe per level in the entry and the file — method (decimate, quad or voxel remesh, billboard, hand-made, imported), params, from, drop, materials, locked, stale; old entries read as decimate; the Levels node in the outliner with eye and lock, a level edited as the mesh; the full mesh's edit remakes the unlocked levels and marks the locked stale; every library object given levels by scripts/codeObjects.mjs (the user's choice, 2026-12-17: 275 objects, +32 MB in the repository; trees and plants end in cards, the rest in two decimations: objects/exampleLevels.js), checked; the 10 textured scans left (made in the browser only); (e) left to FEAT-197 and FEAT-198) · P0 · M — **Levels of detail defined up front, in the hierarchy and in the file**. Today LOD is a

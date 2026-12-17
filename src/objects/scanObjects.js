@@ -12,17 +12,17 @@
 
 /** The scans: id, name, polyhaven (its Poly Haven id), node (one node of a scan of several), file, by, kg, material, tags. */
 export const SCANS = [
-  { id: 'scan-wooden-chair', name: 'Wooden chair (scan)', polyhaven: 'WoodenChair_01', by: 'Jake Mobley', kg: 30, material: 'oak', tags: ['chair', 'throne', 'furniture', 'wood'] },
-  { id: 'scan-brass-vase', name: 'Brass vase (scan)', polyhaven: 'brass_vase_02', by: 'Rico Cilliers', kg: 1.2, material: 'brass', tags: ['vase', 'brass', 'metal'] },
-  { id: 'scan-painted-bench', name: 'Painted wooden bench (scan)', polyhaven: 'painted_wooden_bench', by: 'Kirill Sannikov', kg: 12, material: 'wood', tags: ['bench', 'furniture', 'wood'] },
-  { id: 'scan-barrel', name: 'Steel barrel (scan)', polyhaven: 'Barrel_01', by: 'Jorge Camacho', kg: 18, material: 'steel', tags: ['barrel', 'drum', 'steel'] },
-  { id: 'scan-jerrycan', name: 'Metal jerrycan (scan)', polyhaven: 'metal_jerrycan', by: 'Sean Buckley', kg: 4, material: 'steel', tags: ['jerrycan', 'fuel', 'steel'] },
-  { id: 'scan-wooden-table', name: 'Wooden table (scan)', polyhaven: 'WoodenTable_01', by: 'Ethan Place', kg: 25, material: 'wood', tags: ['table', 'furniture', 'wood'] },
-  { id: 'scan-gothic-statue', name: 'Gothic statue (scan)', polyhaven: 'gothic_statue', by: 'Benny Weimer', kg: 180, material: 'sandstone', tags: ['statue', 'stone', 'sandstone'] },
+  { id: 'scans/wooden-chair', name: 'Wooden chair (scan)', polyhaven: 'WoodenChair_01', by: 'Jake Mobley', kg: 30, material: 'oak', tags: ['chair', 'throne', 'furniture', 'wood'] },
+  { id: 'scans/brass-vase', name: 'Brass vase (scan)', polyhaven: 'brass_vase_02', by: 'Rico Cilliers', kg: 1.2, material: 'brass', tags: ['vase', 'brass', 'metal'] },
+  { id: 'scans/painted-bench', name: 'Painted wooden bench (scan)', polyhaven: 'painted_wooden_bench', by: 'Kirill Sannikov', kg: 12, material: 'wood', tags: ['bench', 'furniture', 'wood'] },
+  { id: 'scans/barrel', name: 'Steel barrel (scan)', polyhaven: 'Barrel_01', by: 'Jorge Camacho', kg: 18, material: 'steel', tags: ['barrel', 'drum', 'steel'] },
+  { id: 'scans/jerrycan', name: 'Metal jerrycan (scan)', polyhaven: 'metal_jerrycan', by: 'Sean Buckley', kg: 4, material: 'steel', tags: ['jerrycan', 'fuel', 'steel'] },
+  { id: 'scans/wooden-table', name: 'Wooden table (scan)', polyhaven: 'WoodenTable_01', by: 'Ethan Place', kg: 25, material: 'wood', tags: ['table', 'furniture', 'wood'] },
+  { id: 'scans/gothic-statue', name: 'Gothic statue (scan)', polyhaven: 'gothic_statue', by: 'Benny Weimer', kg: 180, material: 'sandstone', tags: ['statue', 'stone', 'sandstone'] },
   // (the brass candleholders: its three nodes, in the scan's frame each where it stood: put together, the scan)
-  { id: 'scan-brass-candelabrum', name: 'Brass candelabrum, seven arms (scan)', polyhaven: 'brass_candleholders', node: 'brass_candleholder_03', by: 'Tina', kg: 3, material: 'brass', tags: ['candelabra', 'candle', 'brass'] },
-  { id: 'scan-brass-candleholder-three', name: 'Brass candleholder, three candles (scan)', polyhaven: 'brass_candleholders', node: 'brass_candleholder_02', by: 'Tina', kg: 1, material: 'brass', tags: ['candelabra', 'candle', 'brass'] },
-  { id: 'scan-brass-candlestick', name: 'Brass candlestick (scan)', polyhaven: 'brass_candleholders', node: 'brass_candleholder_01', by: 'Tina', kg: 0.5, material: 'brass', tags: ['candelabra', 'candle', 'brass'] },
+  { id: 'scans/brass-candelabrum', name: 'Brass candelabrum, seven arms (scan)', polyhaven: 'brass_candleholders', node: 'brass_candleholder_03', by: 'Tina', kg: 3, material: 'brass', tags: ['candelabra', 'candle', 'brass'] },
+  { id: 'scans/brass-candleholder-three', name: 'Brass candleholder, three candles (scan)', polyhaven: 'brass_candleholders', node: 'brass_candleholder_02', by: 'Tina', kg: 1, material: 'brass', tags: ['candelabra', 'candle', 'brass'] },
+  { id: 'scans/brass-candlestick', name: 'Brass candlestick (scan)', polyhaven: 'brass_candleholders', node: 'brass_candleholder_01', by: 'Tina', kg: 0.5, material: 'brass', tags: ['candelabra', 'candle', 'brass'] },
 ];
 
 /** Its .glb's name: the Poly Haven id (and its node's). */

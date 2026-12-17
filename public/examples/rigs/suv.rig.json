@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The SUV mesh's rig (rig/suvMesh.js builds it, render/cars.js poses it each frame): its hinged parts as joints on the 📦 object example-suv. A door hangs from a pivot at its front edge (span: [front x, back x] along the body, side: -1 left, 1 right) and turns about y by side × its opening; the bonnet's front rises (z, × 0.8), the tailgate swings up and back (z, × -1). drive: the part's opening in the simulation (sim/suvParts.js c.parts[id].open). Its doors as the Rig opens them are in parts.rig.json (suv).",
+  "note": "The SUV mesh's rig (rig/suvMesh.js builds it, render/cars.js poses it each frame): its hinged parts as joints on the 📦 object vehicles/road/suv. A door hangs from a pivot at its front edge (span: [front x, back x] along the body, side: -1 left, 1 right) and turns about y by side × its opening; the bonnet's front rises (z, × 0.8), the tailgate swings up and back (z, × -1). drive: the part's opening in the simulation (sim/suvParts.js c.parts[id].open). Its doors as the Rig opens them are in parts.rig.json (suv).",
   "rigs": {
     "suv": {
       "id": "suvMesh",
       "label": "SUV (its mesh's hinges)",
-      "object": "example-suv",
+      "object": "vehicles/road/suv",
       "driver": "rig/suvMesh.js",
       "joints": {
         "doorFL": {

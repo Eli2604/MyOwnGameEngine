@@ -1,12 +1,12 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The tank mesh's rig (rig/tankMesh.js): the turret on its ring and the gun in its mantlet on the 📦 object example-tank, each a joint (pivot in its parent's frame, axis, drive: the simulation's laid angle, sim/tankDrive c.td; rate: how fast the drawn one follows, rad/s) and the barrel's recoil (a slide back along x, travel m). Its hatches are in parts.rig.json (tank).",
+  "note": "The tank mesh's rig (rig/tankMesh.js): the turret on its ring and the gun in its mantlet on the 📦 object vehicles/military/tank, each a joint (pivot in its parent's frame, axis, drive: the simulation's laid angle, sim/tankDrive c.td; rate: how fast the drawn one follows, rad/s) and the barrel's recoil (a slide back along x, travel m). Its hatches are in parts.rig.json (tank).",
   "rigs": {
     "tank": {
       "id": "tankMesh",
       "label": "Tank (turret and gun)",
-      "object": "example-tank",
+      "object": "vehicles/military/tank",
       "driver": "rig/tankMesh.js",
       "joints": {
         "turret": {

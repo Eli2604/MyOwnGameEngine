@@ -6,7 +6,7 @@
     "beasts": {
       "id": "beasts",
       "label": "Animals and dogs (clips by keys)",
-      "object": "example-horse",
+      "object": "creatures/animals/horse",
       "driver": "rig/beastClips.js",
       "gaits": ["walk","trot","canter","gallop","run","stalk","hop","bound","scurry","swim","fly"],
       "actLength": {
