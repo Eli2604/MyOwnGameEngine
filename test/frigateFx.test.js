@@ -84,3 +84,13 @@ test("the sea's spray at night: lit by the night sky's light greyed, not a satur
   const u = R.material.uniforms.uAmb.value;
   assert.ok(Math.abs(u.b / u.r - g.b / g.r) < 1e-6);
 });
+
+test('the spray’s program compiled with the scene’s: its points drawn empty the first frame (not culled), then culled by their sphere', () => {
+  const R = new WaveSprayRenderer(new THREE.Group());
+  const P = R.points;
+  assert.equal(P.frustumCulled, false, 'not culled till first drawn');
+  assert.equal(P.geometry.drawRange.count, 0, 'empty');
+  P.onBeforeRender();
+  assert.equal(P.frustumCulled, true, 'culled again once drawn');
+  assert.equal(P.onBeforeRender, THREE.Object3D.prototype.onBeforeRender);
+});

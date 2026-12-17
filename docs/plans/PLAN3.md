@@ -10149,7 +10149,7 @@ checks the files. Started with the kraken.
   normal) for the running and the racked torpedoes (instanced, the same grey steel, no new material; drawn empty
   till it is in, the scene waiting on it). Checked against the deleted code: its 472 triangles the same, each one's
   normal the same.
-  Measured in the submarine scene (before from the main checkout, after from this branch): frame median 33.3 → 33.3 ms, draw calls 173 → 172, triangles 716k → 640k (the drop is not the torpedo, whose 472 triangles are unchanged; the two checkouts differ in other domains' work), load 17.3 → 17.6 s, no page errors. Measured again on one tree (this branch with only render/submarine.js put back as it was before the torpedo's file, then as it is, each run checked to be served from this tree): frame median 33.4 → 33.4 ms, P90 50 → 50 ms, draw calls 172 → 172, triangles 722k → 658k, load 22.9 → 24.2 s (noise), the shots the same. The triangles' drop came again with only that file changed, so it is not the other domains'; the torpedo's own 472 a piece cannot make 64k of it (12 racked, at most 32 running): not yet explained, likely what the scene has running at the moment it is sampled (to look into with the submarine's own conversion).
+  Measured in the submarine scene (before from the main checkout, after from this branch): frame median 33.3 → 33.3 ms, draw calls 173 → 172, triangles 716k → 640k (the drop is not the torpedo, whose 472 triangles are unchanged; the two checkouts differ in other domains' work), load 17.3 → 17.6 s, no page errors. Measured again on one tree (this branch with only render/submarine.js put back as it was before the torpedo's file, then as it is, each run checked to be served from this tree): frame median 33.4 → 33.4 ms, P90 50 → 50 ms, draw calls 172 → 172, triangles 722k → 658k, load 22.9 → 24.2 s (noise), the shots the same. The triangles' drop came again with only that file changed, so it is not the other domains'; the torpedo's own 472 a piece cannot make 64k of it (12 racked, at most 32 running): explained since: the sun's shadow map (below, the submarine).
 - **The frigate's golden, before she moves.** test/frigateDrawingGolden.mjs recorded from the old code (two runs, the
   same bytes): GN's sea battle on the seeded stream, every 100 steps each frigate's place, roll and damage (her holes
   and where, marks, water, each sail's tear, each mast's hits), and her drawing's state (shot holes and stove-in
@@ -10261,6 +10261,21 @@ checks the files. Started with the kraken.
   frigate when the library has looks for an object (with the train's parts): the other nations' flags (a pattern
   over the ensign's triangles, not a colour per region). The motor boat, dinghy and canoe are the same hull function
   at other sizes and with other fittings (a transomless canoe): kept, ~55-61 KB each.
+- **The submarine against her file; the torpedo's triangles explained; the spray's program with the scene's.**
+  The 722k → 658k triangles of the torpedo's A/B were not the torpedo: counted per object at the moment the bench
+  samples (ropes-work/sub-tris.mjs, every draw of a frame by its object and pass), the code-built torpedo and the
+  file's give the same frame, 769 004 triangles both, the torpedoes 944 (two running) and the racked 4 248 (nine).
+  What moves the number is the sun's shadow map: on medium it is drawn again at most every second frame
+  (quality.js `shadowEvery: 2`, view.js `shadowUpdate`, and not when nothing moved), and a frame that draws it
+  draws ~110 000 triangles more (664 257 without it, five seconds on); the bench's mean over 120 frames is
+  as much the share of frames that drew the shadow as the scene. The submarine's file (ships/ships/submarine): its
+  pivots are where the drawing turns its planes, rudder, screws and hatches, all by one shift (0.075, 5, 0: the bake
+  stands her on her keel); its screws were not in it (the bake left out what was named like /crew/, and s-crew is),
+  their pivots naming no part: the skip now whole names, the file baked again (object.glb 889 744 → 898 460 B), a test
+  that every pivot of the ships' files names a part the file has. (Six props of another domain's have pivots naming a
+  part their file lacks too: the alarm bell and siren, the two flood lights, the two cameras.) The hull spray's points
+  (render/waveSpray.js) are drawn empty, not culled, the first frame they are in the scene: their program compiled
+  with the scene's, not at the first spray ~10 s after the scene said ready (test/frigateFx.test.js).
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
@@ -10283,7 +10298,8 @@ planking and fitting parts lofted on the layout over voxels that char, each boun
 and instanced lines, blocks and deadeyes; the sails' cloth; the flags; the hull's format (per-part ranges bound to
 voxels) to be decided with WP-2's `layout`; the library's ships/ships/frigate is a separate 9 000-triangle bake of shipObject.js, not what the world draws (375 000)); the row boat, canoe, motor boat, sailing
 dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
-submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the shipyard and docks.
+submarine (drawn by render/submarine.js; her file's pivots agree with it, her hull with its holes, inside and crew not
+yet from it), the shipyard and docks.
 
 
 ## Phase GY — The creatures from their files (`filesCreatures`)

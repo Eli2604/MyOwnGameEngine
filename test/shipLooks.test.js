@@ -246,3 +246,31 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
   // the scene waits for them where a frigate is drawn
   assert.equal(R.filesReady(), true);
 });
+
+test('the submarine against her file: each of its pivots where the drawing turns that part (one shift: the bake stands her on her keel), each naming a part the file has; the ships’ files likewise', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const { Submarine } = await import('../src/sub/subSim.js');
+  const { SubmarineDrawing } = await import('../src/render/submarine.js');
+  const lib = new URL('../public/library/objects/', import.meta.url);
+  const E = JSON.parse(await readFile(new URL('ships/ships/submarine/entry.json', lib), 'utf8'));
+  const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
+  D.group.updateMatrixWorld(true);
+  const of = { bowPlane: D.bowPlanes, sternPlane: D.sternPlanes, rudder: [D.rudder], screw: D.props, hatch: Object.values(D.hatches) };
+  let shift = null;
+  for (const P of E.rig.pivots) {
+    const [, k, i] = P.name.match(/^(\D+)(\d+)$/);
+    const o = of[k]?.[i - 1];
+    assert.ok(o, `${P.name}: a part the drawing turns`);
+    const w = o.getWorldPosition(new THREE.Vector3()).toArray();
+    const d = P.at.map((v, j) => v - w[j]);
+    shift ??= d;
+    for (let j = 0; j < 3; j++) assert.ok(Math.abs(d[j] - shift[j]) < 1e-3, `${P.name}: at ${P.at} (the drawing's ${w.map((v) => v.toFixed(3))})`);
+  }
+  assert.ok(E.rig.pivots.some((P) => P.name === 'screw1'), 'the screws on their pivots');
+  const ships = [];
+  for (const sub of ['ships', 'boats', 'parts']) for (const d of await readdir(new URL(`ships/${sub}/`, lib))) ships.push(`ships/${sub}/${d}`);
+  for (const id of ships) {
+    const F = JSON.parse(await readFile(new URL(`${id}/entry.json`, lib), 'utf8'));
+    for (const P of F.rig?.pivots ?? []) for (const n of P.parts ?? []) assert.ok(F.parts.some((e) => e.name === `object / ${n}` || e.name === n), `${id}: ${P.name}'s part ${n} is in the file`);
+  }
+});

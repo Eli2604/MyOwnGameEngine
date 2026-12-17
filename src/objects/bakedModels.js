@@ -525,7 +525,8 @@ async function submarine() {
   const parts = [...bow.map((o, k) => [`Bow plane ${k + 1}`, o]), ...stern.map((o, k) => [`Stern plane ${k + 1}`, o]), ...rudder.map((o, k) => [`Rudder${k ? ` ${k + 1}` : ''}`, o]), ...props.map((o, k) => [`Screw ${k + 1}`, o]), ...hatches.map((o, k) => [`Hatch ${k + 1}`, o]), ...scopes.map((o, k) => [`Periscope ${k + 1}`, o]), ['Hull', G]];
   const P = (name, objs, axis, min, max, role = 'other') => objs.map((o, k) => ({ name: `${name}${k + 1}`, label: `${title(name)} ${k + 1}`, role, of: o, axis, min, max, parts: [parts.find((p) => p[1] === o)?.[0]].filter(Boolean) }));
   const skip = [];
-  G.traverse((o) => /crew|jumping wires/.test(o.name) && skip.push(o));
+  // (her crew and the wires' lines left out; whole names: /crew/ took the screws, s-crew, and their pivots named no part)
+  G.traverse((o) => /^submarine:(crew|jumping wires)$/.test(o.name) && skip.push(o));
   return bake({ root: G, parts, material: Object.fromEntries(parts.map(([n]) => [n, 'steel'])) }, {
     skip,
     like: 'boat',

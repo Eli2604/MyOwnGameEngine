@@ -178,6 +178,15 @@ export class WaveSprayRenderer {
     });
     this.points = new THREE.Points(geo, this.material);
     cullDynamic(this.points, { pad: 10 }); // (the sphere round the spray alive; a breaker's sheets are metres across)
+    // (its program compiled with the scene's, not at the first spray after the scene said ready: drawn empty once,
+    // not culled, the first frame it is in the scene; then culled by its sphere again)
+    if (this.points.frustumCulled) {
+      this.points.frustumCulled = false;
+      this.points.onBeforeRender = () => {
+        this.points.frustumCulled = true;
+        this.points.onBeforeRender = THREE.Object3D.prototype.onBeforeRender;
+      };
+    }
     this.points.renderOrder = 4;
     root.add(this.points);
     this.lastId = 0;
