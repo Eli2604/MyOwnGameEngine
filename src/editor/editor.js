@@ -31,7 +31,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
-import { cloneScene } from '../scenarios.js';
+import { cloneScene, pageScenes } from './sceneKeys.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
@@ -552,14 +552,15 @@ export class Editor {
         : m === 'story'
         ? (async () => {
             const { mountStory } = await import('../story/storyPage.js');
-            const { SCENARIOS } = await import('../scenarios.js');
+            // (the scenes of their own in the examples' index: public/examples/scenes/, PLAN3 HE)
+            const own = await pageScenes().scenes();
             return mountStory(box, {
               // its tools in the bar's second row; the storyline picked in the bar (editor/topBar.js)
               toolbar: this.topBar.tools('story'),
               storyId: this.storyId,
               files: this.libraryFiles,
               onStory: (S) => this.setStory(S, true),
-              scenes: Object.entries(SCENARIOS).filter(([, s]) => !s.page).map(([k, s]) => [k, s.name]),
+              scenes: own.filter((e) => !e.page).map((e) => [e.id, e.title]),
               // ▶ Run: the storyline from its start, in Play (main.js runs it: story/runner.js)
               play: async (S, at = null) => {
                 const R = this.ctx.story;

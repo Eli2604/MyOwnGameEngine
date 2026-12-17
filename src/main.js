@@ -13,7 +13,8 @@ import { carryFrigate, shipPlaceAt } from './ship/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
-import { SCENARIOS, cloneScene, resolveScenario, openScenario, placeOrigin, surroundingsOf, LAKESIDE_WINTER } from './scenarios.js';
+// (the scenes are their files, public/examples/scenes/: opened by key here, read once each; PLAN3 HE)
+import { placeOrigin, surroundingsOf, WEATHERS, pageScenes } from './editor/sceneKeys.js';
 import { createSimulation, SIM_OPTIONS } from './sim/createSimulation.js';
 // in the app what breaks loose falls as rigid bodies (physics/simPhysics.js); ?rigid=0 for the old voxel-by-voxel fall
 SIM_OPTIONS.rigidBodies = new URLSearchParams(location.search).get('rigid') !== '0';
@@ -79,14 +80,9 @@ import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { anatReady } from './operator/clothFigure.js';
 import { people } from './render/people.js';
 import { IntroPlayer } from './intro/introPlayer.js';
-import { OFFICE_FILM } from './office/officeFilm.js';
-import { officeScript } from './office/officeScript.js';
-import { SPELL_FILM } from './spellHall/spellHallFilm.js';
-import { spellFilm, spellScript } from './spellHall/spellFilm.js';
 import { workers } from './ui/workers.js';
-/** A scene that is a film played by the intro's player: the intro, the office raid, the spell hall. */
-const isFilm = (sc) => !!(sc?.intro || sc?.officeMovie || sc?.spellHall);
-import { introScript } from './intro/introScript.js';
+/** A scene that is a film played by the intro's player (the intro, the office raid, the spell hall), by its kind: cinema/films.js (PLAN3 HE). */
+import { isFilm, filmOf, filmEndTitle } from './cinema/films.js';
 import { followShips } from './render/followShips.js';
 import { warmScene } from './ui/showcaseWarm.js';
 import { sceneSound } from './audio/sceneSound.js';
@@ -124,6 +120,10 @@ const prebuild = new Prebuild(); // their worlds built ahead, in a worker (never
 // the scene file's bake (sim/bake.js, editor/fileMenu.js): its places' worlds built ahead and kept;
 // a place it holds as it is now starts from it (load, zoneSim), else it is built as ever
 const bakes = new BakeStore();
+/** The scene files (public/examples/scenes/: the index read here, each scene's file when it is opened; PLAN3 HE). */
+const SCENES = pageScenes();
+/** The scenes of their own in the index ({ id, title, page, movie, … }): the game menu's, the story's. */
+const SCENE_LIST = await SCENES.scenes();
 let lastBuild = null; // { ms, baked } (how long the world took: a capture reads it)
 prebuild.onReady = () => updateProxies(true);
 
@@ -1012,9 +1012,10 @@ function scheduleRestart() {
 // GUI
 const gui = new GUI({ title: 'Play' });
 // (the game menu's scenes: its own list, the game's; the editor lists none: PLAN3 EP)
-const scenarioNames = Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [v.name, k]));
+// (the scenes of their own in the examples' index: the variants, places of a world, are opened by their keys)
+const scenarioNames = Object.fromEntries(SCENE_LIST.map((e) => [e.title, e.id]));
 // (the rig and the drone camp are modes of the editor: stages of their own)
-const pageMode = (k) => ({ 'rig.html': 'rig', 'camp.html': 'camp' })[SCENARIOS[k]?.page];
+const pageMode = (k) => ({ 'rig.html': 'rig', 'camp.html': 'camp' })[SCENE_LIST.find((e) => e.id === k)?.page];
 // (a scene: a project opened, an example or one's own, through the Open dialog: editor/openDialog.js; no list of scenes here, PLAN3 EP)
 gui.add({ open: () => editor.files.openDialog() }, 'open').name('📂 Open… (an example or a project)');
 gui.add({ restart }, 'restart').name('↺ Restart scene');
@@ -1193,7 +1194,7 @@ function buildWeatherFolder() {
   fP.add({ thaw: () => setWeather({ ambient: 5, rain: 0, windSpeed: 2, humidity: 0.7, fog: 0, sunshine: 1 }) }, 'thaw').name('Thaw (+5 °C, sunny: the snow melts)');
   if (menu.has('weather.ice')) fP.add({ frost: () => (setWeather({ ambient: -12, rain: 0, windSpeed: 3, humidity: 0.75, fog: 0, sunshine: 0.6 }), setIce(0.15)) }, 'frost').name('Hard frost (−12 °C: 15 cm of ice, it bears you)');
   // a cold snap (the lake house's winter, the old Tea by the lake in winter): the lake frozen over, snow lying
-  if (menu.has('preset.coldSnap')) fP.add({ lakeWinter: () => (Object.assign(settingsNow(), LAKESIDE_WINTER), restart(), wUpdate()) }, 'lakeWinter').name('Cold snap (−4 °C, snow lying, the lake frozen over: it bears you)');
+  if (menu.has('preset.coldSnap')) fP.add({ lakeWinter: () => (Object.assign(settingsNow(), WEATHERS.LAKESIDE_WINTER), restart(), wUpdate()) }, 'lakeWinter').name('Cold snap (−4 °C, snow lying, the lake frozen over: it bears you)');
   if (menu.has('weather.ice')) fP.add({ freeze: () => (setWeather({ ambient: -15, rain: 0, windSpeed: 4, humidity: 0.7, fog: 0, sunshine: 0.3, iceSpeed: 600 }), setIce(0)) }, 'freeze').name('Watch it freeze (−15 °C, ice forming 600× faster)');
 }
 
@@ -1891,11 +1892,18 @@ const story = new StoryRunner({
   getSim: () => sim,
   place: () => scene.zone ?? state.scenario,
   load: (k, place) => {
-    if (k && k !== state.scenario && SCENARIOS[k] && !SCENARIOS[k].page) {
-      state.scenario = k;
-      editor.open(cloneScene(SCENARIOS[k]), k);
-    }
-    if (place && scene.zones?.[place]) activateZone(place);
+    const go = () => place && scene.zones?.[place] && activateZone(place);
+    if (!k || k === state.scenario) return go();
+    // (its file read first: a scene of its own, not a page's nor a variant)
+    SCENES.open(k)
+      .then((o) => {
+        if (o && !o.page && !o.base && k !== state.scenario) {
+          state.scenario = k;
+          editor.open(o.scene, k);
+        }
+        go();
+      })
+      .catch((e) => toast(`Could not open ${k}: ${e.message}`));
   },
   say: (t) => (walk.active ? walk.say(t, 4) : toast(t)),
   player: () => (walk.active ? [walk.pos.x, walk.pos.y, walk.pos.z] : null),
@@ -1916,13 +1924,19 @@ const story = new StoryRunner({
  */
 function playStoryMovie(m, done) {
   if (m.film) {
-    const S = SCENARIOS[m.film];
-    if (!S || !isFilm(S)) return false;
-    if (state.scenario !== m.film || !isFilm(scene)) {
-      state.scenario = m.film;
-      editor.open(cloneScene(S), m.film);
-    }
-    return !!playIntro({ skippable: m.skip !== false, onEnd: (how) => done(how) });
+    if (!SCENE_LIST.some((e) => e.id === m.film && e.movie)) return false;
+    const play = () => playIntro({ skippable: m.skip !== false, onEnd: (how) => done(how) });
+    if (state.scenario === m.film && isFilm(scene)) return !!play();
+    // (its file read first: a film's scene opened, then played; not a film: the story goes on)
+    SCENES.open(m.film)
+      .then((o) => {
+        if (!o || !isFilm(o.scene)) return done('missing');
+        state.scenario = m.film;
+        editor.open(o.scene, m.film);
+        if (!play()) done('missing');
+      })
+      .catch(() => done('missing'));
+    return true;
   }
   const D = view.cinema;
   if (m.sequence == null || !D) return false;
@@ -2002,8 +2016,8 @@ const gameMenu = new GameMenu({
     }
     // (the loading screen while it is built: ui/loading.js)
     loading
-      .run(t('load.scene', { name: SCENARIOS[k].name }), [
-        [t('load.world'), () => editor.open(cloneScene(SCENARIOS[k]), k), 4],
+      .run(t('load.scene', { name: SCENE_LIST.find((e) => e.id === k)?.title ?? k }), [
+        [t('load.world'), async () => editor.open((await SCENES.open(k)).scene, k), 4],
         [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex), 1],
         [t('load.settle'), () => settleScene(), 2],
       ])
@@ -2120,13 +2134,14 @@ const saves = {
         raw = b[0] === 0x1f && b[1] === 0x8b ? await gunzip(b) : b;
         meta = readMeta(raw);
       }],
-      [t('load.world'), () => {
+      [t('load.world'), async () => {
         gameMenu.close();
         dialogueBox.isOpen && dialogueBox.back?.();
         if (walk.active) walk.exit();
         if (editor.mode !== 'play') editor.setMode('play');
-        const desc = meta.scene ?? cloneScene(SCENARIOS[meta.scenario]);
-        editor.open(desc, SCENARIOS[meta.scenario] ? meta.scenario : null);
+        const known = meta.scenario ? await SCENES.open(meta.scenario) : null;
+        const desc = meta.scene ?? known?.scene;
+        editor.open(desc, known ? meta.scenario : null);
         if (meta.zone && scene.zones?.[meta.zone] && scene.zone !== meta.zone) activateZone(meta.zone);
       }, 4],
       [t('load.restore'), () => {
@@ -2243,13 +2258,15 @@ function sceneFileQuery(q) {
   return { id: p ? s ?? p : s, url: !p && /[/.]/.test(s) };
 }
 
-function sceneOfQuery(qs) {
+async function sceneOfQuery(qs) {
   if (qs.get('warm') && !qs.get('scenario')) return warmScene();
   // ...&project=<example>, &scene=<example id or a .scene.json's address>: a scene file (opened once the page is up: below), a small ground till then
   if (sceneFileQuery(qs)) return { name: 'Opening…', world: { size: [8, 4, 8], h: 0.25, ground: 'soil' }, objects: [] };
-  const asked = resolveScenario(qs.get('scenario'));
-  if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
-  const sc = asked?.scenario === state.scenario ? openScenario(qs.get('scenario')) : cloneScene(SCENARIOS[state.scenario]);
+  // (the key's scene file, public/examples/scenes/: a variant opens its world at its place, PLAN3 HE; a page's, as the rig: the carrier behind it)
+  const asked = await SCENES.open(qs.get('scenario'));
+  const own = asked && !asked.page ? asked : null;
+  if (own) state.scenario = own.base ?? own.id;
+  const sc = own?.scene ?? (await SCENES.open(state.scenario)).scene;
   const zone = qs.get('zone');
   if (sc.zones && sc.zones[zone]) sc.startZone = zone;
   // ...&cam=x,y,z&look=x,y,z: the camera (and what it looks at) in the place it starts in, its frame
@@ -2295,7 +2312,7 @@ function sceneOfQuery(qs) {
   }
   return sc;
 }
-load(sceneOfQuery(qs));
+load(await sceneOfQuery(qs));
 /**
  * What a link asks for once its scene is loaded: the snow, the weather, a blast, a riot, where you
  * are put down, walking (&walk=1&at=…), the scene run on (&advance=s). At the page's start and after
@@ -2417,23 +2434,6 @@ document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had not
  * the engine (src/intro/introPlayer.js); at its end, or skipped (Esc), you walk from where you woke.
  */
 let intro = null;
-/** The film the scene plays: its own script (scene.film: from its file, as the editor left it: PLAN3 DO) through its code's hooks. */
-function filmOfScene(sc) {
-  // (the spell hall: its film made from the skill tree, over the one saved with the scene: spellHall/spellFilm.js;
-  // kept on the scene for the film pane, one beat per spell)
-  if (sc.spellHall) {
-    sc.film = spellFilm(sc.film);
-    return { ...SPELL_FILM, script: spellScript(sc.film) };
-  }
-  const base = sc.officeMovie ? OFFICE_FILM : {};
-  if (!sc.film?.beats?.length) return base;
-  try {
-    return { ...base, script: sc.officeMovie ? officeScript(sc.film) : introScript(sc.film) };
-  } catch (e) {
-    console.warn('the film script of this scene does not play (its code hooks?):', e);
-    return base;
-  }
-}
 /** opts: { skippable (false: a story's movie that cannot be skipped), onEnd(how: 'ended' | 'skipped') } */
 function playIntro(opts = {}) {
   if (!isFilm(scene)) return null;
@@ -2450,7 +2450,7 @@ function playIntro(opts = {}) {
     startWalk: (h) => {
       if (h?.p) sim.spawn = { p: h.p.slice(), yaw: h.yaw ?? 0 };
       startWalk();
-      walk.say(scene.spellHall ? 'The spell hall' : scene.officeMovie ? 'The lab' : 'Wreck Point', 4);
+      walk.say(filmEndTitle(scene), 4);
     },
     held: () => loading.busy,
     ready: () => figuresStatus().ready,
@@ -2463,7 +2463,7 @@ function playIntro(opts = {}) {
     },
     skippable: opts.skippable,
     // (the office movie: the same player with its own director and script, src/office/officeFilm.js)
-  }, filmOfScene(scene)).start();
+  }, filmOf(scene)).start();
   return intro;
 }
 if (isFilm(scene) && !['edit', 'rig', 'camp', 'terrain', 'story', 'groups', 'objects'].includes(qs.get('mode'))) {
@@ -2588,9 +2588,9 @@ async function openPage(search) {
     return true;
   }
   const key = q.get('scenario');
-  const asked = resolveScenario(key);
-  const S = asked && SCENARIOS[asked.scenario];
-  if (!S || S.page || pageMode(key) || q.get('mode') || isFilm(S) || intro || isFilm(scene)) return false;
+  const asked = key ? await SCENES.open(key) : null;
+  const S = asked?.scene;
+  if (!S || asked.page || pageMode(key) || q.get('mode') || isFilm(S) || intro || isFilm(scene)) return false;
   // (the scene before it still coming in, the warm-up's: it finishes first, its programs kept)
   view.paused = false;
   while (loading.busy) await new Promise((r) => setTimeout(r, 100));
@@ -2599,7 +2599,7 @@ async function openPage(search) {
   view.paused = false;
   loadReset(); // (its own load measured: ui/loadTimes.js)
   await loading.run(t('load.scene', { name: S.name }), [
-    [t('load.world'), () => editor.open(sceneOfQuery(q), asked.scenario), 4],
+    [t('load.world'), async () => editor.open(await sceneOfQuery(q), asked.base ?? asked.id), 4],
     [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
     [t('load.settle'), () => settleScene(), 2],
   ]);
@@ -2673,4 +2673,4 @@ if (sceneFileQuery(qs)) {
   (fq.url ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
-window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };

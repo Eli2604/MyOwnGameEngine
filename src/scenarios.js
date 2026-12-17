@@ -2,6 +2,7 @@ import { defaultWeather } from './sim/weather.js';
 import { officeWindows } from './models/officeShell.js';
 import { carrierObject } from './models/carrier.js';
 import { liftPlaces } from './models/composite.js';
+import { resolveKey, openKey, WEATHERS, cloneScene } from './editor/sceneKeys.js';
 import { campIslandZone, CAMP_ISLAND_SEA, HQ_PLACE } from './campIsland.js';
 import { fantasyWorld } from './fantasyWorld.js';
 import { heliBattleScene } from './heliBattle.js';
@@ -44,156 +45,13 @@ import { HELI_TREE_FALL_SCENE } from './scenes/heliTreeFall.js';
  */
 const w = (o = {}) => ({ ...defaultWeather(), ...o });
 
-/**
- * Old scenario keys that are now a place in a world: ?scenario=laundry opens the carrier's world
- * at the garden by the lake house (its washing line), ?scenario=catacombs the Fantasy world under
- * the church on the dragon island, ?scenario=foggyForest its forest in the fog valley.
- * weather: what the place starts in instead of its own (winterTea: the lake frozen over).
- */
-export const SCENARIO_ALIASES = {
-  teaGarden: { scenario: 'carrier', zone: 'lake' },
-  laundry: { scenario: 'carrier', zone: 'garden' },
-  winterTea: { scenario: 'carrier', zone: 'lake', weather: 'LAKESIDE_WINTER' },
-  grassFire: { scenario: 'carrier', zone: 'meadow' },
-  threeTrees: { scenario: 'carrier', zone: 'trees' },
-  // (the dragon island, its catacombs and the forest in fog: places of the Fantasy world, src/fantasyWorld.js)
-  catacombs: { scenario: 'fantasy', zone: 'catacombs' },
-  foggyForest: { scenario: 'fantasy', zone: 'forest' },
-  temple: { scenario: 'fantasy', zone: 'temple' },
-  catapult: { scenario: 'fantasy', zone: 'siege' },
-  greatForest: { scenario: 'fantasy', zone: 'greatForest' },
-  // the colossus in the sea off the great forest's west coast, the causeway out to it (src/fantasyWorld.js)
-  colossus: { scenario: 'fantasy', zone: 'colossus' },
-  // the frigate at anchor in the bay south-west of the village (src/fantasyWorld.js, models/frigate.js)
-  frigate: { scenario: 'fantasy', zone: 'frigate' },
-  // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
-  riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [63, 8, 58], target: [75, 4, 44] }, walkStart: { p: [64, null, 33], yaw: -2.29 } }, // (facing the camp's fire, 16 m off: yaw 2.4 faced away from it; the camera clear of the crown at (61, 10, 61), whose leaves filled the view)
-  metalBars: { scenario: 'fantasy', zone: 'smithy' },
-  // camera spots of the Fantasy world's places (their frames; not walking): the castle's cherry avenue
-  // up the spur, the drawbridge under the blossom, the courtyard (the pond, the ancient oak, the
-  // fountain wall); the harbour tavern, The Anchor, from the landing stage and inside
-  // (castleAvenue: on the road's middle below the first pair of cherries, outside their crowns, looking up the avenue to the gate)
-  castleAvenue: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 10.3, 0.4], target: [16, 12.0, 14], walk: false } },
-  castleBridge: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 11.6, 9.4], target: [16, 11.4, 18], walk: false } },
-  castleCourt: { scenario: 'fantasy', zone: 'castle', view: { camera: [19.5, 13.4, 25], target: [14.5, 11.2, 33.5], walk: false } },
-  castleFountain: { scenario: 'fantasy', zone: 'castle', view: { camera: [17.2, 11.9, 29.2], target: [15.4, 11.3, 34.2], walk: false } },
-  tavern: { scenario: 'fantasy', zone: 'village', view: { camera: [16, 4.4, 23.5], target: [12.3, 4.4, 17.2], walk: false } },
-  tavernInside: { scenario: 'fantasy', zone: 'village', view: { camera: [12.3, 5.5, 18.5], target: [11.4, 4.5, 15.2], walk: false } },
-  campIsland: { scenario: 'carrier', zone: 'camp' },
-  // the base at night: its flood lights on, the gate camera watching the road (sim/alarms.js)
-  campNight: { scenario: 'carrier', zone: 'camp', weather: 'CAMP_NIGHT' },
-  carHouse: { scenario: 'carrier', zone: 'carHouse' },
-  neighbourhood: { scenario: 'carrier', zone: 'dryGarden' },
-  // (a house fire in the rain: the lake house in steady rain, light a fire in it; the car fire's
-  // fuel tank: the street's car with a steel tank and a blocked vent, both its parameters)
-  rainyHouse: { scenario: 'carrier', zone: 'lake', weather: 'LAKESIDE_RAIN' },
-  tankRupture: { scenario: 'carrier', zone: 'carHouse' },
-  // (the hallway with sprinklers: the corridor inside the headquarters of the military base on the
-  // camp island, a place of its own: src/campIsland.js, models/militaryBase.js)
-  hallwaySprinklers: { scenario: 'carrier', zone: HQ_PLACE },
-  // (the gas cylinders in a bonfire: gas cylinders are objects now, sim/vessels.js; a rack of them
-  // in the store room below deck in the carrier, off the main passageway whose gas line bursts and
-  // burns; the office hallway's gas pipe burst: that passageway, its sprinklers)
-  gasCylinders: { scenario: 'carrier', zone: 'below' },
-  hallway: { scenario: 'carrier', zone: 'below' },
-  // the helicopter battle's attack on the convoy at the military base
-  heliBattleCamp: { scenario: 'heliBattle', zone: 'camp' },
-  // the Port city world's places (src/portCity.js): the container terminal, the highway, the city
-  harbour: { scenario: 'portCity', zone: 'harbour' },
-  highway: { scenario: 'portCity', zone: 'highway' },
-  city: { scenario: 'portCity', zone: 'city' },
-  // (the railway east along the coast, Eastgate at its end: src/rail/line.js)
-  railway: { scenario: 'portCity', zone: 'railway' },
-  city2: { scenario: 'portCity', zone: 'city2' },
-  eastgate: { scenario: 'portCity', zone: 'city2' },
-  // the climbing gym in the city (PLAN3 DR, models/climbGym.js; the Crag that was a scene of its own):
-  // inside, on a busy evening (its own clock), from the lobby over the bouldering hall; walking in by the door
-  crag: { scenario: 'portCity', zone: 'climbGym' },
-  climbGym: { scenario: 'portCity', zone: 'climbGym' },
-};
-
-/** A scenario key (old or new) as { scenario, zone, weather? } (zone: null for the scenario's start). */
-export function resolveScenario(key) {
-  if (SCENARIO_ALIASES[key]) return { ...SCENARIO_ALIASES[key] };
-  return SCENARIOS[key] ? { scenario: key, zone: null } : null;
-}
-
-/**
- * The scene a scenario key opens (a copy, to edit): an old key that is now a place of a world
- * opens that world starting in that place (in the weather the old scene had). null: unknown.
- */
-export function openScenario(key) {
-  const r = resolveScenario(key);
-  if (!r) return null;
-  const sc = cloneScene(SCENARIOS[r.scenario]);
-  if (r.zone && sc.zones?.[r.zone]) {
-    sc.startZone = r.zone;
-    if (r.weather) {
-      const zd = sc.zones[r.zone];
-      const src = sc.zones[zd.weatherOf] ?? zd; // (the place whose weather it shares)
-      src.weather = { ...(src.weather ?? {}), ...WEATHERS[r.weather] };
-    }
-    // (where it opens: its own camera, where you start walking)
-    if (r.view) sc.zones[r.zone].view = { ...(sc.zones[r.zone].view ?? {}), ...r.view };
-    if (r.walkStart) sc.zones[r.zone].walkStart = { ...r.walkStart, p: r.walkStart.p.slice() };
-  }
-  return sc;
-}
-
-/** One zone of a zoned scene as a scene of its own (tests, headless runs). */
-export function zoneScene(scene, zone) {
-  const zd = scene.zones[zone];
-  const own = zd.weather ?? scene.zones[zd.weatherOf]?.weather;
-  return { name: `${scene.name} – ${zd.name}`, world: zd.world, weather: { ...(scene.weather ?? {}), ...(own ?? {}) }, timeScale: zd.timeScale ?? scene.timeScale, view: zd.view ?? scene.view, indoor: zd.indoor, exposure: zd.exposure, objects: zd.objects };
-}
-
-/**
- * Where a place of a world sits in the world frame: its `origin` (it is there: the jet, the
- * boats and the stand-ins go by it), else its `box` (a schematic spot for the overview only:
- * below deck inside the hull, the catacombs under the church). null: nowhere.
- */
-export function placeOrigin(zd) {
-  return zd?.origin ?? zd?.box ?? null;
-}
-
-/**
- * The place drawn round an indoor place (its surroundings: main.js updateProxies): the place in the open it is
- * `within`, when the indoor place's box lies on what holds it (a place lifted from an object's children,
- * models/composite.js liftPlaces: the HQ corridor in the headquarters, a city building's inside in the city), so
- * that its world drawn round it at that box puts the camp, the street, beyond its walls where they are. Not:
- *  - a place with an origin of its own (it is in the open), or no box, or a hand-placed schematic one (no
- *    `within`: the catacombs under the church, a spot for the overview only);
- *  - a place whose frame is turned in the one it is in (`boxTurned`: its box, square to the world, is not its outline);
- *  - one within another indoor place (the lower decks, in below deck) or within a place with no origin;
- *  - one within a ship afloat (its world's sea has a `ship`: the carrier's below deck; the hull is drawn as a
- *    whole mesh round its slice, render/hull.js, that would close over the place, and the ship heels and settles);
- *  - one whose view says `surroundings: false`.
- * worldOf(name): the outer place's world (built, or built ahead), or null: not drawn until it is there (its
- * placeholder, a hill or a box, would stand over the place). Returns { name, world } or null.
- */
-export function surroundingsOf(zones, name, worldOf = () => null) {
-  const zd = zones?.[name];
-  if (!zd?.indoor || zd.origin || !zd.box || !zd.within || zd.boxTurned || zd.view?.surroundings === false) return null;
-  const out = zones[zd.within];
-  if (!out?.origin || out.indoor) return null;
-  const world = worldOf(zd.within);
-  if (!world || world.sea?.ship) return null;
-  return { name: zd.within, world };
-}
-
-/**
- * The places of a world (zones with an origin, or a schematic box) as boxes:
- * { name, label, min, max, schematic } in world metres.
- */
-export function placeBoxes(scene) {
-  if (!scene.zones) return [];
-  return Object.entries(scene.zones)
-    .filter(([, z]) => placeOrigin(z) && !z.interior)
-    .map(([name, z]) => {
-      const o = placeOrigin(z);
-      return { name, label: z.label ?? z.name, min: o.slice(), max: o.map((v, k) => v + z.world.size[k]), schematic: !z.origin };
-    });
-}
+// The scene helpers, the old keys' table and the named weathers are the editor's now (src/editor/sceneKeys.js,
+// src/data/weathers.json: PLAN3 HE): the page opens the scene files; this table is what they were written from.
+export { SCENARIO_ALIASES, zoneScene, placeOrigin, surroundingsOf, placeBoxes, cloneScene, WEATHERS } from './editor/sceneKeys.js';
+/** A scenario key (old or new) over this table as { scenario, zone, weather? } (zone: null for the scenario's start). */
+export const resolveScenario = (key) => resolveKey(key, SCENARIOS);
+/** The scene a scenario key opens from this table (a copy, to edit); the page opens it from its file (editor/sceneKeys.js openScene). */
+export const openScenario = (key) => openKey(key, SCENARIOS);
 
 /**
  * Tea by the lake: a small island with a lake in it, a veranda on its shore looking out over
@@ -203,21 +61,7 @@ export function placeBoxes(scene) {
  * the tea steaming in the frost: Weather › Presets, or ?scenario=winterTea).
  * (boats: where they go; '' none)
  */
-export const LAKESIDE_AUTUMN = { ambient: 19, humidity: 0.45, windSpeed: 2.5, windDir: 20, rain: 0, fog: 0, sunshine: 0.8, season: 'autumn', snowCover: 0, iceCover: 0 };
-export const LAKESIDE_WINTER = { ambient: -4, humidity: 0.85, windSpeed: 1.5, windDir: 60, rain: 0.5, fog: 0.05, sunshine: 0.35, season: 'winter', snowCover: 0.12, iceCover: 0.1 };
-/** Named weathers an old scenario key can start a place in. */
-/** Steady rain at the lake house (the old House fire in the rain): Weather › Presets › Rain. */
-export const LAKESIDE_RAIN = { ...LAKESIDE_AUTUMN, ambient: 10, humidity: 0.9, windSpeed: 1, rain: 15, fog: 0, sunshine: 0.2 };
-/** The camp at night (Places › the camp island: its flood lights on): a clear night, the clock stopped. */
-export const CAMP_NIGHT = w({ ambient: 12, humidity: 0.7, windSpeed: 4, windDir: 20, time: 23.5, clock: 'fixed', sunshine: 0.9, clouds: 0.15 });
-/**
- * Dawn on the great forest's river (?scenario=riverPatrol): the patrols' camp at 07:45 on the
- * Fantasy world's late-summer day, warm and humid, still; the sky's clock running a minute a
- * second, so the day trips (out at 08:00, the halt till 15:30, back by the evening) go by in
- * minutes (ai/patrol.js `till`, sim/boatPatrol.js).
- */
-export const RIVER_DAWN = w({ ambient: 22, humidity: 0.85, windSpeed: 1.2, windDir: 270, day: 245, time: 7.75, clock: 'running', timeSpeed: 60, sunshine: 0.7, fog: 0.1 });
-export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN };
+export const { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN } = WEATHERS;
 function lakesideObjects({ boatTo = '', boatLabel = 'Boat', ferryTo = '', ferryLabel = 'Boat' } = {}) {
   return [
     { type: 'island', params: { width: 20, depth: 17, seaLevel: 1.0, hill: 1.2, plateau: 0.9, plateauEast: 0.7, canal: false, pond: true, pondX: 0.05, pondZ: -0.3, pondRadius: 4.2, pondRadiusZ: 2.4, pondDepth: 0.8, pierLength: 4, catacombs: '', hut: false, boatTo, boatLabel, ferryTo, ferryLabel, seed: 21 }, x: 11, z: 9.5 },
@@ -2108,7 +1952,3 @@ export const CRAG_ROCKS = {
   ],
 };
 
-/** A copy of a scene to edit (its places in objects zones again: models/composite.js). */
-export function cloneScene(s) {
-  return liftPlaces(JSON.parse(JSON.stringify(s)));
-}
