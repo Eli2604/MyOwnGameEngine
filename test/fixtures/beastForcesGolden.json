@@ -1,0 +1,115 @@
+{
+ "onPlayer": {
+  "events": [
+   {
+    "type": "animalCharge",
+    "time": 1.2,
+    "pos": [
+     59.7618256,
+     0.25,
+     40.2527864
+    ],
+    "why": "cornered"
+   },
+   {
+    "type": "animalGore",
+    "time": 1.5,
+    "pos": [
+     57.8618402,
+     0.25,
+     40.2453472
+    ],
+    "why": null
+   }
+  ],
+  "hits": [
+   {
+    "zone": "legs",
+    "time": 1.5,
+    "weapon": "gore",
+    "from": [
+     57.8618402,
+     0.25,
+     40.2453472
+    ]
+   }
+  ],
+  "boar": {
+   "p": [
+    94.4615596,
+    0.25,
+    40.38865
+   ],
+   "fear": true,
+   "charged": 1.5
+  }
+ },
+ "onPlayerBig": {
+  "events": [
+   {
+    "type": "animalCharge",
+    "time": 1.2,
+    "pos": [
+     59.7618256,
+     0.25,
+     40.2527864
+    ],
+    "why": "cornered"
+   },
+   {
+    "type": "animalGore",
+    "time": 1.5,
+    "pos": [
+     57.8618402,
+     0.25,
+     40.2453472
+    ],
+    "why": null
+   }
+  ],
+  "hits": [
+   {
+    "zone": "legs",
+    "time": 1.5,
+    "weapon": "gore",
+    "from": [
+     57.8618402,
+     0.25,
+     40.2453472
+    ]
+   }
+  ],
+  "boar": {
+   "p": [
+    94.4615596,
+    0.25,
+    40.38865
+   ],
+   "fear": true,
+   "charged": 1.5
+  }
+ },
+ "onMan": {
+  "events": [
+   {
+    "type": "animalGore",
+    "time": 1.2,
+    "pos": [
+     59.1401384,
+     0.25,
+     39.7767405
+    ],
+    "why": null
+   }
+  ],
+  "health": 72,
+  "stunnedUntil": 2.4,
+  "healthOver": [
+   100,
+   72
+  ],
+  "boar": {
+   "charged": 1.2
+  }
+ }
+}
