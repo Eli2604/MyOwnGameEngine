@@ -4,7 +4,8 @@ import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
 import { RigPointLight } from './lightRig.js';
 import { mat, matUnique } from './materials.js';
 import { mergeByMaterial } from './mergeStatic.js';
-import { fileModel, cachedPieceGeometry } from './fileModels.js';
+import { fileModel, pieceGeometry, cachedPieceGeometry } from './fileModels.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
  * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
@@ -174,7 +175,83 @@ export class TurbineDrawing extends Drawing {
   }
 }
 
-/** A solar park: the panels (instanced), their frames, the cable to the camp. */
+/**
+ * A solar park from its files (FEAT-200): every panel the one machines/energy/solar-panel (its Panel's glass and its Frame,
+ * each one instanced draw over the park, the panel's middle at each of the park's points), the rack the one
+ * machines/energy/solar-strut stretched along each rail and post of the park's layout (one merged draw). The layout (the
+ * panels' points, the tilt, the rails and posts) is the park's (models/solarPark.js), the shapes the files'.
+ */
+export const PARK_FILES = { panel: 'machines/energy/solar-panel', strut: 'machines/energy/solar-strut' };
+
+/** The rack's rails and posts, each [a, b, radius] in the park's frame (models/solarPark.js: as its voxels). */
+export function parkRack(pr) {
+  const out = [];
+  const width = pr.columns * (pr.PW + 0.03);
+  const run = pr.PL * Math.cos(pr.tilt);
+  const rise = pr.PL * Math.sin(pr.tilt);
+  const at = (u, v, y) => [pr.a[0] * u + pr.f[0] * v, y, pr.a[2] * u + pr.f[2] * v];
+  for (let r = 0; r < pr.rows; r++) {
+    const v0 = (r - (pr.rows - 1) / 2) * pr.rowSpacing;
+    out.push([at(-width / 2, v0 + run / 2 - 0.1, pr.low), at(width / 2, v0 + run / 2 - 0.1, pr.low), 0.035]);
+    out.push([at(-width / 2, v0 - run / 2 + 0.1, pr.low + rise - 0.06), at(width / 2, v0 - run / 2 + 0.1, pr.low + rise - 0.06), 0.035]);
+    const posts = Math.max(2, Math.ceil(width / 2.2) + 1);
+    for (let k = 0; k < posts; k++) {
+      const u = -width / 2 + (width * k) / (posts - 1);
+      out.push([at(u, v0 + run / 2 - 0.1, 0), at(u, v0 + run / 2 - 0.1, pr.low), 0.045]);
+      out.push([at(u, v0 - run / 2 + 0.1, 0), at(u, v0 - run / 2 + 0.1, pr.low + rise - 0.06), 0.045]);
+    }
+  }
+  return out;
+}
+
+/** The park's shapes from its files: { panel, frame, rack } geometries (the panel's and frame's shared, the rack its own). */
+const _parkParts = new Map();
+export function parkGeometries(pr) {
+  const panelOf = (_parkParts.get('panel') ?? _parkParts.set('panel', fileModel(PARK_FILES.panel).then((M) => {
+    // (about the glass's middle: the park's points are the panels' middles)
+    const glass = pieceGeometry(M, 'Panel');
+    glass.computeBoundingBox();
+    const c = glass.boundingBox.getCenter(new THREE.Vector3());
+    const panel = cachedPieceGeometry(M, 'Panel', { at: [c.x, c.y, c.z] });
+    const frame = cachedPieceGeometry(M, 'Frame', { at: [c.x, c.y, c.z] });
+    glass.dispose();
+    // (the cells' map across its top: u along the row, v up the slope)
+    if (!panel.getAttribute('uv')) {
+      panel.computeBoundingBox();
+      const b = panel.boundingBox, P = panel.getAttribute('position'), uv = new Float32Array(P.count * 2);
+      for (let i = 0; i < P.count; i++) (uv[i * 2] = (P.getX(i) - b.min.x) / (b.max.x - b.min.x || 1)), (uv[i * 2 + 1] = (P.getZ(i) - b.min.z) / (b.max.z - b.min.z || 1));
+      panel.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
+    return { panel, frame };
+  })).get('panel'));
+  const strutOf = _parkParts.get('strut') ?? _parkParts.set('strut', fileModel(PARK_FILES.strut).then((M) => {
+    const g = cachedPieceGeometry(M, 'Strut');
+    g.computeBoundingBox();
+    const b = g.boundingBox;
+    // (its foot at its base's middle, its length up y, its radius across)
+    return { g, foot: [(b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2], len: b.max.y - b.min.y || 1, r: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2 || 0.04 };
+  })).get('strut');
+  return Promise.all([panelOf, strutOf]).then(([P, S]) => {
+    const parts = [];
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), A = new THREE.Vector3(), d = new THREE.Vector3();
+    const foot = new THREE.Matrix4().makeTranslation(-S.foot[0], -S.foot[1], -S.foot[2]);
+    for (const [a, b, r] of parkRack(pr)) {
+      A.set(...a);
+      d.set(...b).sub(A);
+      const L = d.length();
+      if (L < 1e-6) continue;
+      q.setFromUnitVectors(up, d.normalize());
+      m.compose(A, q, sc.set(r / S.r, L / S.len, r / S.r)).multiply(foot);
+      parts.push(S.g.clone().applyMatrix4(m));
+    }
+    const rack = parts.length ? mergeGeometries(parts, false) : new THREE.BufferGeometry();
+    for (const g of parts) g.dispose();
+    rack.computeBoundingSphere();
+    return { panel: P.panel, frame: P.frame, rack };
+  });
+}
+
+/** A solar park: the panels (instanced), their frames, its rack, the cable to the camp. */
 export class ParkDrawing extends Drawing {
   constructor(pr, world) {
     super(pr, world, PARK_LOD);
@@ -200,42 +277,36 @@ export class ParkDrawing extends Drawing {
         cells.color.set(0xffffff);
       }
     }
-    const frameMat = std(0xb9bfc4, 0.4, 0.8, {}, 'aluminium');
-    const geo = new THREE.BoxGeometry(pr.PW, 0.04, pr.PL);
-    this.panels = new THREE.InstancedMesh(geo, cells, n);
-    this.frames = new THREE.InstancedMesh(new THREE.BoxGeometry(pr.PW + 0.04, 0.03, pr.PL + 0.04), frameMat, n);
+    // (the frame in the file's colour; the glass the cells' map)
+    const frameMat = mat('aluminium', { color: 0xffffff, vertexColors: true, rough: 0.4, metal: 0.8 });
+    const none = new THREE.BufferGeometry();
+    this.panels = new THREE.InstancedMesh(none, cells, n);
+    this.frames = new THREE.InstancedMesh(none, frameMat, n);
     const psi = Math.atan2(pr.f[0], pr.f[2]);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pr.tilt, psi, 0, 'YXZ'));
     // (the panels' middles in the model's frame, as the prop's group is: models/solarPark.js)
     this.mats = pr.panels.map((c) => new THREE.Matrix4().compose(new THREE.Vector3(...c), q, new THREE.Vector3(1, 1, 1)));
     this.mats.forEach((mm, k) => {
       this.panels.setMatrixAt(k, mm);
-      const f = mm.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.03, 0));
-      this.frames.setMatrixAt(k, f);
+      this.frames.setMatrixAt(k, mm);
     });
     this.group.add(this.panels, this.frames);
-    // the frames: a rail under the top and the bottom of each row, posts (as the voxels: models/solarPark.js)
-    const steel = std(0x8e9397, 0.5, 0.7, { dirt: 0.2 }, 'steel');
-    const rails = new THREE.Group();
-    const width = pr.columns * (pr.PW + 0.03);
-    const run = pr.PL * Math.cos(pr.tilt);
-    const rise = pr.PL * Math.sin(pr.tilt);
-    const at = (u, v, y) => [pr.a[0] * u + pr.f[0] * v, y, pr.a[2] * u + pr.f[2] * v];
-    for (let r = 0; r < pr.rows; r++) {
-      const v0 = (r - (pr.rows - 1) / 2) * pr.rowSpacing;
-      strut(rails, at(-width / 2, v0 + run / 2 - 0.1, pr.low), at(width / 2, v0 + run / 2 - 0.1, pr.low), 0.035, steel);
-      strut(rails, at(-width / 2, v0 - run / 2 + 0.1, pr.low + rise - 0.06), at(width / 2, v0 - run / 2 + 0.1, pr.low + rise - 0.06), 0.035, steel);
-      const posts = Math.max(2, Math.ceil(width / 2.2) + 1);
-      for (let k = 0; k < posts; k++) {
-        const u = -width / 2 + (width * k) / (posts - 1);
-        strut(rails, at(u, v0 + run / 2 - 0.1, 0), at(u, v0 + run / 2 - 0.1, pr.low), 0.045, steel);
-        strut(rails, at(u, v0 - run / 2 + 0.1, 0), at(u, v0 - run / 2 + 0.1, pr.low + rise - 0.06), 0.045, steel);
-      }
-    }
-    this.group.add(rails);
-    // (the rails and posts one mesh, not one a strut: PLAN3 GK, ENG-90)
-    mergeByMaterial(rails);
+    // the rack: a rail under the top and the bottom of each row, posts (as the voxels: models/solarPark.js), one mesh
+    const steel = mat('steel', { color: 0xffffff, vertexColors: true, rough: 0.5, metal: 0.7, dirt: 0.2 });
+    const rails = mesh(none, steel, this.group);
     this.detail.push(rails);
+    this.panels.visible = this.frames.visible = rails.visible = false;
+    this.ready = parkGeometries(pr)
+      .then((G) => {
+        this.panels.geometry = G.panel;
+        this.frames.geometry = G.frame;
+        rails.geometry = G.rack;
+        this.panels.computeBoundingSphere();
+        this.frames.computeBoundingSphere();
+        this.panels.visible = this.frames.visible = true;
+        rails.visible = this.level < 1;
+      })
+      .catch((e) => console.warn('solar park: its files', e));
     // the inverter's status light on the container, the cable to the camp
     const c = pr.container;
     this.led = mesh(new THREE.SphereGeometry(0.06, 8, 6), std(0x30ff60, 0.4, 0, { emissive: 0x30ff60, emissiveIntensity: 1.5 }), this.group, c[0], 2.2, c[2] + (pr.containerExt?.[1] ?? 1.5) + 0.02);
@@ -255,7 +326,7 @@ export class ParkDrawing extends Drawing {
       const zero = new THREE.Matrix4().makeScale(0, 0, 0);
       dead.forEach((d, k) => {
         this.panels.setMatrixAt(k, d ? zero : this.mats[k]);
-        this.frames.setMatrixAt(k, d ? zero : this.mats[k].clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.03, 0)));
+        this.frames.setMatrixAt(k, d ? zero : this.mats[k]);
       });
       this.panels.instanceMatrix.needsUpdate = true;
       this.frames.instanceMatrix.needsUpdate = true;

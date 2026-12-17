@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 95548
+   "size": 95552
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 52196
+   "size": 52200
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 18488
+   "size": 18496
   }
  ],
  "main": "object.glb",
@@ -64,15 +64,15 @@
   {
    "name": "object / Kindling",
    "color": "#ceb895",
-   "material": "wood",
+   "material": "twigs",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
+    "role": "branch",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
+    "wind": "bend",
+    "stiffness": 0.35,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -1388,7 +1388,7 @@
  "rev": 2,
  "kind": "thing",
  "motion": {
-  "model": "rigid",
+  "model": "plant",
   "parts": [
    {
     "name": "Logs",
@@ -1406,10 +1406,10 @@
    {
     "name": "Kindling",
     "phys": {
-     "role": "body",
+     "role": "branch",
      "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
+     "wind": "bend",
+     "stiffness": 0.35,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -1537,12 +1537,12 @@
    "regions": [
     1
    ],
-   "material": "wood",
+   "material": "twigs",
    "phys": {
-    "role": "body",
+    "role": "branch",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
+    "wind": "bend",
+    "stiffness": 0.35,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -1570,5 +1570,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.067Z"
+ "savedAt": "2026-12-17T19:11:42.964Z"
 }

@@ -13,9 +13,28 @@
  *   - it is in the index.
  *
  * checkObjectFiles(read, id, index) → [problems] (none: it is whole). read(id, name) → the file's bytes, or null.
+ *
+ * checkPartMaterials(entry) → [problems]: every object's (made by code or a file): a part or piece whose name says it
+ * is a plant's or hair's (leaf, needle, grass, foliage, flower, moss, fur) made of wood, oak, pine, skin or plastic
+ * (objects/partMaterials.js materialMismatch): placed in the world it would burn as timber, not as a fine fuel.
  */
 import { readGlbMesh } from '../render/fileModels.js';
 import { FIGURE_FILE, checkFigure } from './figureFile.js';
+import { materialMismatch } from './partMaterials.js';
+
+export function checkPartMaterials(E) {
+  const bad = [];
+  // (a part's name is its region's: 'object / Leaves', 'object / Leaves 2')
+  for (const p of E?.parts ?? []) {
+    const why = materialMismatch(String(p.name ?? '').split(' / ').pop(), p.material, E.tags ?? []);
+    if (why) bad.push(`${E.id}: ${why}`);
+  }
+  for (const p of E?.pieces ?? []) {
+    const why = p.material && materialMismatch(p.name, p.material, E.tags ?? []);
+    if (why) bad.push(`${E.id}: its piece ${why.slice(4)}`);
+  }
+  return bad;
+}
 
 export async function checkObjectFiles(read, id, index = null) {
   const bad = [];

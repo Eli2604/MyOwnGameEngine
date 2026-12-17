@@ -190,3 +190,28 @@ test('the city’s traffic lights drawn from their file: the body one draw, each
   assert.equal(lit.filter((v) => v > 0.5).length, 1, 'one lamp lit');
   assert.equal(SIGNAL_LIGHTS.length, 3);
 });
+
+test('the solar park drawn from its files: one panel file instanced at every panel, the rack one strut file stretched rail by rail', async () => {
+  const THREE = await import('three');
+  const { ParkDrawing, parkRack, PARK_FILES } = await import('../src/render/campPower.js');
+  const P = await fileModel(PARK_FILES.panel);
+  assert.deepEqual(P.entry.pieces.map((p) => p.name), ['Panel', 'Frame']);
+  const pr = { type: 'solarPark', p: [0, 0, 0], panels: [[-0.54, 0.9, 0], [0.54, 0.9, 0]], f: [0, 0, 1], a: [1, 0, 0], tilt: 0.5, PW: 1.05, PL: 1.75, low: 0.5, rows: 1, columns: 2, rowSpacing: 4, container: [3, 0, 3], cable: null };
+  const D = new ParkDrawing(pr, null);
+  await D.ready;
+  assert.equal(D.panels.count, 2);
+  // (the glass about its middle: the park's point is the panel's middle)
+  D.panels.geometry.computeBoundingBox();
+  const c = D.panels.geometry.boundingBox.getCenter(new THREE.Vector3());
+  assert.ok(c.length() < 1e-6, `the glass about its middle (${c.toArray()})`);
+  assert.ok(D.panels.geometry.getAttribute('uv'), 'the cells mapped');
+  // (the rack: each rail and post as long as the layout says, as thick)
+  const rack = D.group.children.find((m) => m.isMesh && !m.isInstancedMesh && m.geometry.getAttribute('position')?.count > 100);
+  rack.geometry.computeBoundingBox();
+  const R = parkRack(pr);
+  assert.equal(R.length, 2 + 2 * 2);
+  const w = 2 * (1.05 + 0.03);
+  const mx = rack.geometry.boundingBox.max.x;
+  assert.ok(mx > w / 2 + 0.03 && mx < w / 2 + 0.046, `the rack as wide as the row, its posts as thick (${mx})`);
+  assert.ok(Math.abs(rack.geometry.boundingBox.min.y) < 1e-6, 'its posts on the ground');
+});

@@ -204,7 +204,7 @@ a gusty 11 m/s side wind; yours on chains at the start).
 
 ### Exhaust and the car in winter
 
-(sim/exhaust.js, sim/carWinter.js, render/carWinter.js, models/garage.js; PLAN3 CE.) Try it:
+(sim/exhaust.js, sim/carWinter.js, render/carWinter.js, the garage: library buildings/garage, models/buildingFile.js; PLAN3 CE.) Try it:
 `?scenario=winterMorning` (a yard after a night at −7 °C).
 
 - **The driver who walks to his car** (`crewBoard: 'walk in'`, sim/occupants.js): placed on the

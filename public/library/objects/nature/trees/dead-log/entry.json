@@ -13,22 +13,22 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 21492
+   "size": 21496
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 15360
+   "size": 15364
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 6448
+   "size": 6452
   },
   {
    "name": "lod3.glb",
    "type": "model/gltf-binary",
-   "size": 1716
+   "size": 1720
   }
  ],
  "main": "object.glb",
@@ -51,7 +51,7 @@
   {
    "name": "object / Log",
    "color": "#929277",
-   "material": "wood",
+   "material": "deadWood",
    "tags": [
     "physics:rigid"
    ],
@@ -1552,7 +1552,7 @@
    "regions": [
     0
    ],
-   "material": "wood",
+   "material": "deadWood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1566,5 +1566,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.864Z"
+ "savedAt": "2026-12-17T19:11:42.172Z"
 }

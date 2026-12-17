@@ -258,7 +258,8 @@ async function tree(kind) {
     root.add(g);
     parts.push(['Leaves', g]);
   }
-  return bakeObject(root, parts, { material: { ...W.material, Leaves: 'wood' }, hp: 400, zones: 3, effect: 'fire' });
+  // (its foliage the kind's: leaves or needles, a fine fuel; sim/materials.js)
+  return bakeObject(root, parts, { material: { ...W.material, Leaves: TREE_KINDS[kind]?.leaves ?? 'leaves' }, hp: 400, zones: 3, effect: 'fire' });
 }
 
 /* ------------------------------------------------------------------ nature */
@@ -278,7 +279,8 @@ async function groundCover(kind) {
     root.add(g);
     parts.push([k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()), g]);
   });
-  const material = Object.fromEntries(parts.map(([n]) => [n, kind === 'mushrooms' ? 'skin' : 'wood']));
+  // (grass the sim's grass; flowers and mushrooms living, moist plant tissue: leaves)
+  const material = Object.fromEntries(parts.map(([n]) => [n, kind === 'grass' ? 'grass' : 'leaves']));
   return bakeObject(root, parts, { material, hp: 5, zones: 2 });
 }
 
@@ -395,13 +397,6 @@ async function campDrawing(type, params, edit = (pr) => pr) {
   const pr = edit({ ...pr0, p: [0, 0, 0], cable: null });
   const D = C.campPowerDrawing(pr, null);
   return { D, pr };
-}
-
-async function solarRow() {
-  const { D } = await campDrawing('solarPark', { rows: 1, columns: 8 });
-  const T = { root: D.group, parts: [['Panels', D.panels], ['Frames', D.frames], ['Rack', D.group]], material: { Panels: 'glass', Frames: 'aluminium', Rack: 'steel' } };
-  const out = bake(T, { hp: 400, zones: 3, effect: 'break' });
-  return out;
 }
 
 /** The drone camp's drawing (render/campPower.js CampDrawing) for one of its pieces. */
@@ -618,17 +613,12 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'buildings/parts/wall-segment', name: 'Wall segment (brick)', tags: ['wall', 'brick', 'building', 'prop'], category: P, kind: 'thing', kg: 1800, notes: 'A brick garden wall (models/wall.js, 3 m) baked as an object.', build: M('wall', {}, { partOf: () => 'Wall', hp: 3000, zones: 1 }) },
   { id: 'buildings/parts/wall-razor', name: 'Wall segment (concrete, razor wire)', tags: ['wall', 'concrete', 'wire', 'building', 'prop'], category: P, kind: 'thing', kg: 2500, notes: 'A concrete wall (models/wall.js) baked as an object.', build: M('wall', { material: 'concrete', height: 2.2 }, { partOf: () => 'Wall', hp: 4000, zones: 1 }) },
   { id: 'props/wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
-  { id: 'machines/energy/solar-row', name: 'Solar panel row', tags: ['solar', 'panel', 'power'], category: P, kind: 'thing', kg: 800, notes: 'A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.', build: solarRow },
   // vehicles
   { id: 'vehicles/two-wheel/motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
   { id: 'vehicles/two-wheel/bicycle', name: 'Bicycle', tags: ['bicycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 13, notes: 'The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.', build: () => bike('bicycle') },
   { id: 'ships/ships/submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
   { id: 'vehicles/air/spaceship', name: 'Spaceship', tags: ['spaceship', 'ship', 'space', 'vehicle'], category: V, kind: 'vehicle', kg: 90000, notes: 'The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.', build: M('spaceship', {}, { skip: (p) => !p.material || p.material === 'gasoline' || p.vessel, hp: 9000, zones: 5, physics: { environment: 'air', gravity: 0, buoyancy: 0, wind: 0 } }) },
   // buildings
-  { id: 'buildings/garage', name: 'Garage', tags: ['garage', 'building', 'rigged'], category: B, kind: 'building', kg: 30000, notes: 'The garage of models/garage.js baked as an object: walls and roof, its up-and-over door on a pivot at its head.', build: M('garage', {}, { partOf: (p) => (p.material === 'steel' ? 'Door' : 'Garage'), pivots: [{ name: 'door', label: 'Door', role: 'door', at: [2.9, 2.05, 0], axis: [0, 0, 1], min: 0, max: 1.5, parts: ['Door'] }], hp: 3000, zones: 3 }) },
-  { id: 'buildings/tiled-shed', name: 'Tiled shed', tags: ['shed', 'building', 'wood'], category: B, kind: 'building', kg: 3000, notes: 'The tiled shed of models/tiledShed.js baked as an object: pine walls and a tiled gable roof.', build: M('tiledShed', {}, { hp: 1500, zones: 2 }) },
-  { id: 'buildings/greenhouse', name: 'Greenhouse', tags: ['greenhouse', 'glass', 'building'], category: B, kind: 'building', kg: 4000, notes: 'The greenhouse of models/greenhouse.js baked as an object: brick base, glass walls and roof, pine frame, its bed.', build: M('greenhouse', {}, { hp: 1200, zones: 3 }) },
-  { id: 'buildings/veranda', name: 'Veranda', tags: ['veranda', 'porch', 'building', 'wood'], category: B, kind: 'building', kg: 1500, notes: 'The veranda of models/veranda.js baked as an object: posts, beams and its shingled roof.', build: M('veranda', {}, { hp: 800, zones: 2 }) },
   { id: 'buildings/deck', name: 'Lookout deck', tags: ['deck', 'lookout', 'building'], category: B, kind: 'building', kg: 40000, notes: 'The raised deck of models/deck.js baked as an object: its concrete frame, stairs and glass balustrade.', build: M('deck', {}, { hp: 3000, zones: 3 }) },
   { id: 'buildings/mill', name: 'Water mill', tags: ['mill', 'water', 'wheel', 'building', 'rigged'], category: B, kind: 'building', kg: 120000, notes: 'The water mill of models/mill.js baked as an object (its voxels, windows and doors cut), with the wheel the world turns (render/waterworks.js buildWheel) on its pivot.', build: mill },
   { id: 'buildings/smithy', name: 'Smithy', tags: ['smithy', 'forge', 'building'], category: B, kind: 'building', kg: 90000, notes: 'The smithy of models/smithy.js baked as an object: its walls, forge, anvil and trough by what they are made of.', build: M('smithy', {}, { hp: 4000, zones: 4 }) },

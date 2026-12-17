@@ -2615,10 +2615,21 @@
    ]
   },
   {
-   "id": "machines/energy/solar-row",
-   "name": "Solar panel row",
+   "id": "machines/energy/solar-panel",
+   "name": "Solar panel",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.098Z",
+   "savedAt": "2026-12-17T18:46:10.231Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "machines/energy/solar-strut",
+   "name": "Solar rack strut",
+   "rev": 2,
+   "savedAt": "2026-12-17T18:44:16.719Z",
    "files": [
     "object.glb",
     "lod1.glb",
