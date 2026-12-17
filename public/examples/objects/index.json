@@ -2050,15 +2050,6 @@
    "bytes": 10215
   },
   {
-   "id": "tea-cup",
-   "title": "Tea cup",
-   "category": "From the code: props",
-   "thumbnail": "objects/tea-cup.svg",
-   "file": "objects/tea-cup.object.json",
-   "summary": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).",
-   "bytes": 15018
-  },
-  {
    "id": "metal-bar-on-bricks",
    "title": "Metal bar on bricks",
    "category": "From the code: props",
