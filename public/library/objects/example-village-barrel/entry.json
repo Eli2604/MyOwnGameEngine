@@ -13,6 +13,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 207444
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 89508
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 37888
   }
  ],
  "main": "object.glb",
@@ -2125,7 +2135,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -2269,6 +2279,40 @@
    "linkedPart": "Head"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 2574,
+    "vertices": 2272,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 771,
+    "vertices": 938,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-stave",
@@ -2348,5 +2392,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T10:47:01.397Z"
+ "savedAt": "2026-12-17T07:09:53.646Z"
 }

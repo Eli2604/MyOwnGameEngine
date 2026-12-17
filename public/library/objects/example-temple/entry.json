@@ -13,6 +13,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 1036748
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 471416
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 199268
   }
  ],
  "main": "object.glb",
@@ -780,7 +790,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "building",
  "motion": {
   "model": "rigid",
@@ -936,6 +946,40 @@
    "linkedPart": "Brass"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 14274,
+    "vertices": 7109,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4262,
+    "vertices": 2099,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-ashlar",
@@ -1015,5 +1059,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.399Z"
+ "savedAt": "2026-12-17T07:09:54.241Z"
 }

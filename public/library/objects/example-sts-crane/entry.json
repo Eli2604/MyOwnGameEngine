@@ -14,6 +14,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 51184
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 30228
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 11048
   }
  ],
  "main": "object.glb",
@@ -493,7 +503,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "rig": {
   "kind": "pivots",
   "like": "other",
@@ -794,6 +804,40 @@
    "linkedPart": "Trolley"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 390,
+    "vertices": 263,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 116,
+    "vertices": 128,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-portal",
@@ -878,5 +922,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.504Z"
+ "savedAt": "2026-12-17T07:09:54.353Z"
 }

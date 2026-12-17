@@ -14,6 +14,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 25584
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 13940
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 7952
   }
  ],
  "main": "object.glb",
@@ -457,7 +467,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "motion": {
   "parts": [
    {
@@ -515,6 +525,40 @@
   ]
  },
  "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 284,
+    "vertices": 148,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 84,
+    "vertices": 48,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-0",
@@ -600,5 +644,5 @@
    ]
   }
  ],
- "savedAt": "2026-12-16T10:47:00.538Z"
+ "savedAt": "2026-12-17T07:09:53.060Z"
 }

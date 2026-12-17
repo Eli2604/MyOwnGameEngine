@@ -13,6 +13,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 150420
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 92756
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 33288
   }
  ],
  "main": "object.glb",
@@ -1260,7 +1270,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -1435,6 +1445,40 @@
    "linkedPart": "Entrance"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 1534,
+    "vertices": 817,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 460,
+    "vertices": 280,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-bench",
@@ -1532,5 +1576,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T10:47:01.473Z"
+ "savedAt": "2026-12-17T07:09:53.707Z"
 }

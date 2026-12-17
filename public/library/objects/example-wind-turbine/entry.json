@@ -14,6 +14,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 23916
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 16520
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6276
   }
  ],
  "main": "object.glb",
@@ -457,7 +467,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "rig": {
   "kind": "pivots",
   "like": "other",
@@ -727,6 +737,40 @@
    "linkedPart": "Foundation"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 208,
+    "vertices": 122,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 60,
+    "vertices": 46,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-foundation",
@@ -807,5 +851,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.319Z"
+ "savedAt": "2026-12-17T07:09:54.090Z"
 }

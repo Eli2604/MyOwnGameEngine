@@ -13,6 +13,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 38592
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 21128
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 7824
   }
  ],
  "main": "object.glb",
@@ -630,7 +640,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -709,6 +719,40 @@
    "linkedPart": "Stock"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 330,
+    "vertices": 206,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 100,
+    "vertices": 71,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-shank-and-arms",
@@ -749,5 +793,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.469Z"
+ "savedAt": "2026-12-17T07:09:54.316Z"
 }

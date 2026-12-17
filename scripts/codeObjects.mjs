@@ -33,8 +33,9 @@ const made = await exampleObjects(store);
 const { saveLod } = await import('../src/objects/library.js');
 const { exampleLevelsOf } = await import('../src/objects/exampleLevels.js');
 for (const x of made) {
-  const L = exampleLevelsOf(x.id);
-  if (L) x.entry = await saveLod(store, x.id, { levels: L.levels, thresholds: L.thresholds });
+  const L = exampleLevelsOf(x.id, x.entry);
+  // (a textured scan's mesh is read through the browser's image decoder: its levels are made there, not here)
+  if (L && !(x.entry?.tags ?? []).includes('scan')) x.entry = await saveLod(store, x.id, { levels: L.levels, thresholds: L.thresholds });
 }
 // (every example object belongs in the project library as a file: the code-built ones, the kit
 // (armour, garments, headgear, shields, weapons, tools) and the movie's kraken and frigates)

@@ -16,27 +16,31 @@ export const DEFAULT_LEVELS = {
   ],
 };
 
-/**
- * The objects with levels: id → { thresholds, levels } (true: DEFAULT_LEVELS). Measured 2026-12-16: DEFAULT_LEVELS
- * for all 285 example objects would add about 33 MB of files to the 74 MB of their full meshes (the giant spider
- * 2.0 MB, the motorcycle 1.7 MB, the church and office block 1.2 MB each); so a few first, the trees' cards and a house.
- */
-export const EXAMPLE_LEVELS = {
-  'example-tree-oak': true,
-  'example-tree-poplar': true,
-  // (a house: no cards (its walls are seen from the side); its small bits dropped, its materials merged, far)
-  'example-village-house': {
-    thresholds: [80, 20],
-    levels: [
-      { method: 'decimate', params: { ratio: 0.4 } },
-      { method: 'decimate', params: { ratio: 0.3 }, from: 1, drop: 0.03, materials: 3 },
-    ],
-  },
+/** A solid object's (a building, a vehicle, a weapon, an animal…): no cards (it is seen from every side), its small bits
+ * dropped and its materials merged at the far level. */
+export const SOLID_LEVELS = {
+  thresholds: [80, 20],
+  levels: [
+    { method: 'decimate', params: { ratio: 0.4 } },
+    { method: 'decimate', params: { ratio: 0.3 }, from: 1, drop: 0.03, materials: 3 },
+  ],
 };
 
+/** The tags whose objects end in cards (DEFAULT_LEVELS): trees and plants, whose crowns read as cards far off. */
+const CARD_TAGS = new Set(['tree', 'nature', 'hedge', 'grass', 'tuft', 'flowers', 'flowerbed', 'shrub', 'fern', 'mushroom', 'fungus']);
+
+/**
+ * Every example object has levels (the user's choice, 2026-12-17: all of them kept in the repository, about 33 MB
+ * measured on 2026-12-16 over the 74 MB of their full meshes): its own recipes when listed here (false: none), else
+ * DEFAULT_LEVELS for trees and plants (by its tags) and SOLID_LEVELS for the rest.
+ */
+export const EXAMPLE_LEVELS = {};
+
 /** An example object's levels ({ thresholds, levels }), or null. */
-export function exampleLevelsOf(id) {
+export function exampleLevelsOf(id, entry = null) {
   const L = EXAMPLE_LEVELS[id];
-  if (!L) return null;
-  return L === true ? DEFAULT_LEVELS : L;
+  if (L === false) return null;
+  if (L && L !== true) return L;
+  if (L === true) return DEFAULT_LEVELS;
+  return (entry?.tags ?? []).some((t) => CARD_TAGS.has(t)) ? DEFAULT_LEVELS : SOLID_LEVELS;
 }

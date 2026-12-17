@@ -14,6 +14,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 2446156
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 1273868
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 347372
   }
  ],
  "main": "object.glb",
@@ -1465,7 +1475,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "rig": {
   "kind": "pivots",
   "like": "motorcycle",
@@ -1770,6 +1780,40 @@
    "linkedPart": "Front wheel"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 20324,
+    "vertices": 12385,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4377,
+    "vertices": 2846,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-front-wheel",
@@ -1848,5 +1892,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.337Z"
+ "savedAt": "2026-12-17T07:09:54.124Z"
 }

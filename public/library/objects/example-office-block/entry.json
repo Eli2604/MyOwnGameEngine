@@ -12,6 +12,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 1998840
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 845676
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 311480
   }
  ],
  "main": "object.glb",
@@ -995,7 +1005,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "building",
  "motion": {
   "model": "rigid",
@@ -1229,6 +1239,40 @@
    "linkedPart": "Wood"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 30178,
+    "vertices": 15143,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 9052,
+    "vertices": 4580,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-concrete",
@@ -1314,5 +1358,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.425Z"
+ "savedAt": "2026-12-17T07:09:54.260Z"
 }

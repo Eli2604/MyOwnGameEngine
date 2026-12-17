@@ -15,6 +15,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 184344
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 119872
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 45660
   }
  ],
  "main": "object.glb",
@@ -2030,7 +2040,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "rig": {
   "kind": "quadruped",
   "like": "deer",
@@ -2636,6 +2646,40 @@
    "linkedPart": "Head"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 1752,
+    "vertices": 1563,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 520,
+    "vertices": 594,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-body",
@@ -2791,5 +2835,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T10:47:01.218Z"
+ "savedAt": "2026-12-17T07:09:53.445Z"
 }

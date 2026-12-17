@@ -15,6 +15,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 4099528
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 1559768
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 449128
   }
  ],
  "main": "object.glb",
@@ -3212,7 +3222,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "rig": {
   "kind": "pivots",
   "like": "spider",
@@ -5328,6 +5338,40 @@
    "linkedPart": "Leg L4 femur"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 50766,
+    "vertices": 9185,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 15179,
+    "vertices": 2267,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-carapace",
@@ -6147,5 +6191,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T15:13:22.057Z"
+ "savedAt": "2026-12-17T07:09:53.469Z"
 }

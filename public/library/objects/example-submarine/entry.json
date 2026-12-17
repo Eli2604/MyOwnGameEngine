@@ -15,6 +15,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 889744
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 447616
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 71788
   }
  ],
  "main": "object.glb",
@@ -9950,7 +9960,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "rig": {
   "kind": "pivots",
   "like": "boat",
@@ -10651,6 +10661,40 @@
    "linkedPart": "Periscope 2"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 11038,
+    "vertices": 6436,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 2105,
+    "vertices": 1127,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-hull",
@@ -10863,5 +10907,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.360Z"
+ "savedAt": "2026-12-17T07:09:54.154Z"
 }

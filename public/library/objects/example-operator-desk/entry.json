@@ -15,6 +15,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 18004
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 10648
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 5264
   }
  ],
  "main": "object.glb",
@@ -398,7 +408,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -561,6 +571,40 @@
    "linkedPart": "Chair"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 96,
+    "vertices": 103,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 34,
+    "vertices": 51,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-desk",
@@ -642,5 +686,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.487Z"
+ "savedAt": "2026-12-17T07:09:54.331Z"
 }

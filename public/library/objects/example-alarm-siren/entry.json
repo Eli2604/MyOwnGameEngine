@@ -14,6 +14,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 6496
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 5236
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3220
   }
  ],
  "main": "object.glb",
@@ -319,7 +329,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -424,6 +434,40 @@
    "linkedPart": "Siren"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 34,
+    "vertices": 25,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 10,
+    "vertices": 13,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-pole",
@@ -484,5 +528,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.196Z"
+ "savedAt": "2026-12-17T07:09:53.912Z"
 }

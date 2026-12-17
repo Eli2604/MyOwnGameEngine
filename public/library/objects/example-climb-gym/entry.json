@@ -15,6 +15,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 47360
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 25420
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 7528
   }
  ],
  "main": "object.glb",
@@ -315,7 +325,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "rig": {
   "kind": "pivots",
   "like": "building",
@@ -613,6 +623,40 @@
    "linkedPart": "Rope wall"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 282,
+    "vertices": 247,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 80,
+    "vertices": 66,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-hall-walls",
@@ -812,5 +856,5 @@
    ]
   }
  ],
- "savedAt": "2026-12-16T10:47:01.092Z"
+ "savedAt": "2026-12-17T07:09:53.359Z"
 }

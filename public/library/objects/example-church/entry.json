@@ -13,6 +13,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 1678244
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 858432
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 311240
   }
  ],
  "main": "object.glb",
@@ -1285,7 +1295,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "building",
  "motion": {
   "model": "rigid",
@@ -1494,6 +1504,40 @@
    "linkedPart": "Glass"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 19628,
+    "vertices": 9816,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 5770,
+    "vertices": 2811,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-ashlar",
@@ -1596,5 +1640,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.407Z"
+ "savedAt": "2026-12-17T07:09:54.250Z"
 }

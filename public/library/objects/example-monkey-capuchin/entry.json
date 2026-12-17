@@ -16,6 +16,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 954684
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 495104
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 176560
   }
  ],
  "main": "object.glb",
@@ -4515,7 +4525,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "rig": {
   "kind": "pivots",
   "like": "monkey",
@@ -5423,6 +5433,40 @@
    "linkedPart": "Upper arm L"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 8257,
+    "vertices": 4283,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 2442,
+    "vertices": 1201,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-tail",
@@ -5710,5 +5754,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T15:13:22.097Z"
+ "savedAt": "2026-12-17T07:09:53.515Z"
 }

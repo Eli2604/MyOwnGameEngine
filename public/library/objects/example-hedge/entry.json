@@ -13,6 +13,21 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 10444
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 8444
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3988
+  },
+  {
+   "name": "lod3.glb",
+   "type": "model/gltf-binary",
+   "size": 1732
   }
  ],
  "main": "object.glb",
@@ -810,7 +825,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -889,6 +904,54 @@
    "linkedPart": "Stems"
   }
  ],
+ "lod": {
+  "thresholds": [
+   90,
+   30,
+   8
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 124,
+    "vertices": 68,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 36,
+    "vertices": 24,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.02,
+    "materials": 4
+   },
+   {
+    "file": "lod3.glb",
+    "triangles": 8,
+    "vertices": 8,
+    "method": "billboard",
+    "params": {
+     "planes": 2
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 2
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-stems",
@@ -929,5 +992,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T11:52:10.156Z"
+ "savedAt": "2026-12-17T07:09:53.857Z"
 }

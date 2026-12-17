@@ -13,6 +13,16 @@
    "name": "object.glb",
    "type": "model/gltf-binary",
    "size": 140140
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 75532
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 23716
   }
  ],
  "main": "object.glb",
@@ -1039,7 +1049,7 @@
  "design": {
   "from": "example"
  },
- "rev": 1,
+ "rev": 2,
  "kind": "vehicle",
  "motion": {
   "model": "rigid",
@@ -1397,6 +1407,40 @@
    "linkedPart": "Rockets"
   }
  ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 1372,
+    "vertices": 746,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 398,
+    "vertices": 216,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
  "pieces": [
   {
    "id": "piece-fuselage",
@@ -1581,5 +1625,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-16T10:47:01.256Z"
+ "savedAt": "2026-12-17T07:09:53.559Z"
 }
