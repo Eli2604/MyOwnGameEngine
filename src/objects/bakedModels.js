@@ -398,13 +398,6 @@ async function campDrawing(type, params, edit = (pr) => pr) {
   return { D, pr };
 }
 
-async function solarRow() {
-  const { D } = await campDrawing('solarPark', { rows: 1, columns: 8 });
-  const T = { root: D.group, parts: [['Panels', D.panels], ['Frames', D.frames], ['Rack', D.group]], material: { Panels: 'glass', Frames: 'aluminium', Rack: 'steel' } };
-  const out = bake(T, { hp: 400, zones: 3, effect: 'break' });
-  return out;
-}
-
 /** The drone camp's drawing (render/campPower.js CampDrawing) for one of its pieces. */
 async function campPiece(which) {
   const { D, pr } = await campDrawing('droneCamp', {}, (pr) => ({
@@ -619,7 +612,6 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-wall-segment', name: 'Wall segment (brick)', tags: ['wall', 'brick', 'building', 'prop'], category: P, kind: 'thing', kg: 1800, notes: 'A brick garden wall (models/wall.js, 3 m) baked as an object.', build: M('wall', {}, { partOf: () => 'Wall', hp: 3000, zones: 1 }) },
   { id: 'example-wall-razor', name: 'Wall segment (concrete, razor wire)', tags: ['wall', 'concrete', 'wire', 'building', 'prop'], category: P, kind: 'thing', kg: 2500, notes: 'A concrete wall (models/wall.js) baked as an object.', build: M('wall', { material: 'concrete', height: 2.2 }, { partOf: () => 'Wall', hp: 4000, zones: 1 }) },
   { id: 'example-wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
-  { id: 'example-solar-row', name: 'Solar panel row', tags: ['solar', 'panel', 'power'], category: P, kind: 'thing', kg: 800, notes: 'A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.', build: solarRow },
   // vehicles
   { id: 'example-motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
   { id: 'example-bicycle', name: 'Bicycle', tags: ['bicycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 13, notes: 'The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.', build: () => bike('bicycle') },

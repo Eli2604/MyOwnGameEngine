@@ -1845,15 +1845,6 @@
    "bytes": 23949
   },
   {
-   "id": "solar-panel-row",
-   "title": "Solar panel row",
-   "category": "From the code: props",
-   "thumbnail": "objects/solar-panel-row.svg",
-   "file": "objects/solar-panel-row.object.json",
-   "summary": "A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.",
-   "bytes": 11300
-  },
-  {
    "id": "motorcycle",
    "title": "Motorcycle",
    "category": "From the code: vehicles",
@@ -2671,6 +2662,24 @@
    "file": "objects/sliding-building-door.object.json",
    "summary": "A building door with two sliding panels in a frame. Its rig (rig/doors.js slidingDoor): the panels slide sideways on E or when someone walks up; pieces Frame, Panel L, Panel R, Handle.",
    "bytes": 7330
+  },
+  {
+   "id": "solar-panel",
+   "title": "Solar panel",
+   "category": "From the code: props",
+   "thumbnail": "objects/solar-panel.svg",
+   "file": "objects/solar-panel.object.json",
+   "summary": "One solar panel of the solar park (models/solarPark.js), its file its source (FEAT-200): its glass (the cells) and its aluminium frame, lying flat about its middle. render/campPower.js ParkDrawing…",
+   "bytes": 5658
+  },
+  {
+   "id": "solar-rack-strut",
+   "title": "Solar rack strut",
+   "category": "From the code: props",
+   "thumbnail": "objects/solar-rack-strut.svg",
+   "file": "objects/solar-rack-strut.object.json",
+   "summary": "A steel strut of the solar park’s rack (models/solarPark.js), its file its source (FEAT-200): a 1 m length of tube, 4 cm in radius. render/campPower.js ParkDrawing makes the rack of it: each rail…",
+   "bytes": 4436
   },
   {
    "id": "straddle-carrier",
