@@ -1041,6 +1041,11 @@ island runs a **ridge** (11 m), and behind it, in the east, a grassy **landing g
   puts you down walking on the landing ground, the island's walk-in start, out of sight of the
   camp and its patrol (the ridge is between: test/campIsland.test.js traces every line of sight).
   Like every place it is also a box in the overview (click it), and the jet can fly there.
+- **From their files** (FEAT-200, PLAN3 GZ): the turbine's tower, nacelle and rotor are the pieces of
+  public/library/objects/example-wind-turbine on its entry's pivots (yaw, rotor), at the drawing's level of
+  detail (its lod1, lod2; a piece a level dropped, the thin rotor, drawn from the level before), scaled to the
+  hub height; its foundation is the sim's voxels. The camp's radio mast is example-radio-mast's Mast piece, its
+  red region the blinking beacon.
 - **Level of detail** (render/campPower.js): the rotor, the panels (one instanced mesh) and the
   camp's screens and lights by their size on the screen; frames, cables, drones and antennas go
   first; the soldiers are the characters' own (render/enemies.js).
@@ -1148,10 +1153,13 @@ a machine a step), whatever the world's clock does.
 - **The dispatcher**: a box set down under a crane to the nearest free carrier (with a stack for
   it); a crane waiting for an export box, a carrier sent to a stack for one; the rest to the queue.
 - **Drawn** (render/terminal.js, seven draw calls for all of it): the cranes' portal, boom and
-  A-frame one geometry made from the model's own prims (`stsCrane` `bare`, its colours per vertex)
-  as instances where their gantries are; the trolleys with their cabs; the spreaders on their ropes
-  (swinging with the pendulum); the carriers' frames (`straddleCarrier` `bare`) at their poses, their
-  spreaders at their hoists' heights; every box one instance of a ribbed steel box in its line's
+  A-frame one geometry read from the crane's 📦 file (public/library/objects/example-sts-crane: its Portal and
+  Boom pieces, their colours per vertex; render/fileModels.js, FEAT-200) as instances where their gantries are;
+  the trolleys with their cabs (its Trolley piece, about its joint); the spreaders on their ropes
+  (swinging with the pendulum); the carriers' frames and cabs (example-straddle-carrier's Frame and Cab) at
+  their poses, their spreaders at their hoists' heights. The rig file (cranes.rig.json) gives each machine's
+  `origin`: where its own origin (between its rails, on the quay) is in its object's frame. No code builds them:
+  an edit of the object in the Objects module is what the terminal draws; every box one instance of a ribbed steel box in its line's
   colour, on the deck, in the blocks, on the apron, on a spreader.
 - Tests: test/portTerminal.test.js (two ships worked in two hours, every box accounted for, the
   carriers' speeds and accelerations within their limits, kept apart, the cranes 22 m apart, no box

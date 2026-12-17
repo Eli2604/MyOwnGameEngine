@@ -198,6 +198,12 @@ item and into a group.
   levels made) instead of comparing them with code. Engine code that only lived beside the models moves to its
   domain (objects/vehicleParts.js: a vehicle's running gear from its pieces, to src/sim). Measured per domain:
   load time, draw calls, frame time before and after.
+  *In progress, buildings, props, trees and machines (PLAN3 GZ, `filesProps`)*: render/fileModels.js reads an
+  object's files (its .glb and levels, in node too) and makes its pieces' geometries; the terminal's STS crane and
+  straddle carrier, the camp's wind turbine and radio mast are drawn from their files (their builders and recipes
+  gone), and `codeObjects.mjs --check` checks an object no code makes as a file (objects/fileCheck.js). Left: the
+  trees and plants, the voxel buildings, the village and city kits, furniture, lamps and the other props (GZ's
+  "Left" says why each is not a straight swap).
 - **FEAT-201** · open · P0 · L — **Forces from a rig's animation, in its rig file, handled by the physics**. Today the
   simulation moves the joints (FEAT-176), and where an animation pushes on something it is coded by hand per
   creature or machine: the kraken's arms gripping and pulling the ship (sim/kraken.js, 2 MN of muscle), the dragon
