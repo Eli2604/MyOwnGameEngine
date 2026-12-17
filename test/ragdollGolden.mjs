@@ -9,6 +9,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { PhysicsWorld, VoxelGridCollider } from '../src/physics/index.js';
 import { createRagdoll } from '../src/physics/ragdoll.js';
 import { qaxis, qrot } from '../src/physics/math.js';
+import { seedRandom } from '../src/sim/rng.js';
 
 const floorCollider = (h = 0.1, n = 60) => new VoxelGridCollider({ h, nx: n, ny: 30, nz: n, solid: (x, y) => y === 0, material: () => 0 });
 const r6 = (x) => (typeof x === 'number' ? +x.toPrecision(9) : x);
@@ -17,7 +18,20 @@ export const round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v ===
 const bodiesOf = (R) => Object.entries(R.bodies).map(([name, b]) => ({ name, mass: b.mass, pos: b.pos.slice(), quat: b.quat.slice() }));
 
 /** The dragon killed: in flight (start 'fly') or on the ground; its ragdoll's masses, start and where it ends. */
-function dragon({ start = 'fly', length = 9, age = undefined, steps = 140 } = {}) {
+function dragon(o = {}) {
+  // (the simulation's random stream, src/sim/rng.js simRandom, is seeded from Math.random when that module loads,
+  // before any test could seed Math.random: unseeded, a dragon on the ground draws its idle timer and tongue flicks
+  // differently every run and its head may have turned by the time it dies. Seeded here, each case the same every
+  // run, whatever ran before it.)
+  const rng = seedRandom(1);
+  try {
+    return dragonRun(o);
+  } finally {
+    rng.restore();
+  }
+}
+
+function dragonRun({ start = 'fly', length = 9, age = undefined, steps = 140 } = {}) {
   const sim = createSimulation({ world: { size: [60, 8, 40], h: 0.4, ground: 'soil' }, objects: [{ type: 'dragon', params: { ...(start ? { start } : {}), length, ...(age ? { age } : {}) }, x: 15, z: 20, rotation: 90 }], noFire: true, rigidBodies: true });
   const w = sim.world;
   const d = w.dragons[0];

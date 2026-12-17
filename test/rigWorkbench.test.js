@@ -74,9 +74,10 @@ test('FEAT-174: hit it: force × multiplier, hp falls, the effect plays when bro
 });
 
 test('FEAT-173: view: five switches, any mix, never all off', () => {
-  assert.deepEqual(VIEW_PARTS, ['object', 'skeleton', 'zones', 'ik', 'physics']);
+  assert.deepEqual(VIEW_PARTS, ['object', 'skeleton', 'zones', 'ik', 'physics', 'forces', 'lod']);
   let v = normalizeView({});
-  assert.ok(VIEW_PARTS.every((k) => v[k] === true));
+  assert.ok(VIEW_PARTS.every((k) => v[k] === !['forces', 'lod'].includes(k)), 'the five on, the forces and the LOD off until asked for');
+  assert.ok(normalizeView({ forces: true, lod: true }).lod);
   v = toggleView(v, 'object');
   assert.equal(v.object, false);
   v = normalizeView({ object: false, skeleton: false, zones: false, ik: false, physics: false });

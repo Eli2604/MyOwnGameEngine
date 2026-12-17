@@ -30,6 +30,7 @@ import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistant
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
 import { objectMethods, objectPlans, objectTarget, objectPart, applyObject, OBJECT_LIBRARY } from './assistantObjects.js';
 import { rigEventMethods, rigEventPlans, RIG_EVENT_LIBRARY } from '../rig/rigEvents.js';
+import { rigDetailMethods, rigDetailPlans, RIG_DETAIL_LIBRARY } from '../rig/rigDetail.js';
 import { speechMethods, speechPlans, SPEECH_LIBRARY } from './assistantSpeech.js';
 import { sceneMethods, scenePlans, SCENE_TOOL_LIBRARY } from './assistantSceneTools.js';
 import { generateMethods } from './assistantGenerate.js';
@@ -732,7 +733,7 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
+const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...RIG_DETAIL_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
 /** The library a tool edits (a name; or by its arguments: the script tools, a story's or a film's); null: the scene. */
 const libraryOf = (name, args) => {
   const L = LIBRARY_TOOLS[name];
@@ -1068,9 +1069,9 @@ Object.assign(AssistantApi.prototype, {
 Object.assign(AssistantApi.prototype, studioMethods);
 Object.assign(AssistantApi.prototype.plans, studioPlans);
 // the scripts' tools (PLAN3 FT: editor/assistantScripts.js) and the authoring tools (editor/assistantAuthoring.js)
-Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods, rigEventMethods, sceneMethods, speechMethods);
+Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods, rigEventMethods, rigDetailMethods, sceneMethods, speechMethods);
 Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans, libraryFilePlans);
-Object.assign(AssistantApi.prototype.plans, rigEventPlans, scenePlans, speechPlans);
+Object.assign(AssistantApi.prototype.plans, rigEventPlans, rigDetailPlans, scenePlans, speechPlans);
 // the 📦 Objects' tools (PLAN3 GE: editor/assistantObjects.js)
 Object.assign(AssistantApi.prototype, objectMethods);
 // the generation tools (FEAT-3, FEAT-4: editor/assistantGenerate.js): done when called

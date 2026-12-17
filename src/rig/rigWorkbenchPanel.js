@@ -47,6 +47,7 @@ import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalize
 import { ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollSummary } from './ragdollView.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
+import { detailItems, setDetailLod as setDetailLodOf, LOD_RUNGS } from './rigDetail.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -184,7 +185,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const r = F.rig;
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...(r.ragdoll ? { ragdoll: r.ragdoll } : {}) });
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles'].filter((k) => r[k]).map((k) => [k, r[k]])) });
       this.saveRig();
       this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
       this.render();
@@ -662,6 +663,34 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.status = `View: ${VIEW_PARTS.filter((k) => it.view[k]).join(', ')}.`;
       this.render();
     },
+    /** View › LOD's preview: a rung forced (0 close … 3 crowd) or null (by the camera's distance). */
+    lodForce(r) {
+      this.lodForced = r == null ? null : +r;
+      o.onLodForce?.(this.lodForced);
+      this.status = this.lodForced == null ? 'LOD: by the camera’s distance.' : `LOD: forced to the ${['close', 'near', 'figure', 'crowd'][this.lodForced]} rung.`;
+      this.render();
+    },
+    /* ---------- the level of detail of its bones, digits, chains and muscles (FEAT-202: rig/rigDetail.js) ---------- */
+    /** Its detail tables: the ones edited here, else its rig file's. */
+    detailDef() {
+      const D = this.curRig(), F = this.fileOf()?.rig ?? {};
+      const pick = (k) => D[k] ?? F[k];
+      return { bones: pick('bones'), digits: pick('digits'), chains: pick('chains'), poses: pick('poses'), muscles: pick('muscles') };
+    },
+    /** One item's lod (kind: bone, digit, chain, muscle) and a chain's whole: on the figure at once, saved with the rig. */
+    setDetailLod(kind, id, lod, extra = {}) {
+      try {
+        const R = setDetailLodOf(this.detailDef(), kind, id, lod, extra);
+        this.rigs[this.id] = { ...this.curRig(), bones: R.bones, digits: R.digits, chains: R.chains, poses: R.poses, muscles: R.muscles };
+        this.saveRig();
+        o.onDetail?.(this.detailDef(), this.id);
+        this.status = `${kind} “${id}”: ${lod}${extra.whole ? ` (whole to ${extra.whole})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      } catch (e) {
+        return this.fail(e.message);
+      }
+      this.render();
+      return this.detailDef();
+    },
     // physics
     setEnvironment(patch = {}) {
       const it = this.curItem();
@@ -873,10 +902,14 @@ export function mountRigWorkbenchPanel(o = {}) {
         for (const k of VIEW_PARTS) {
           B.append(el('label', { class: 'wbRow' },
             el('input', { type: 'checkbox', checked: !!it.view[k], onchange: () => this.toggleView(k) }),
-            el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k[0].toUpperCase() + k.slice(1)),
-            el('span', { class: 'wbSmall' }, { object: 'the item as it is', skeleton: 'only its skeleton (and bones)', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts' }[k])));
+            el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k === 'lod' ? 'LOD' : k[0].toUpperCase() + k.slice(1)),
+            el('span', { class: 'wbSmall' }, { object: 'the item as it is', skeleton: 'only its skeleton (and bones)', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts', forces: 'the forces on it as a clip plays: where, which way, how hard, the pressure on each contact', lod: 'each bone, digit, chain and muscle by its lod; the rung it is at now' }[k])));
         }
-        B.append(el('p', { class: 'wbSmall' }, 'The same five switches for every kind: any mix works.'));
+        // (FEAT-202: the ladder forced to preview a rung: every figure's, while View › LOD is on)
+        const lf = el('select', { 'data-id': 'wbLodForce', title: 'Preview a rung of the level of detail (by distance: as the camera has it)', onchange: (e) => this.lodForce(e.target.value === '' ? null : +e.target.value) },
+          el('option', { value: '', selected: this.lodForced == null }, 'by the camera’s distance'), ...['close', 'near', 'figure', 'crowd'].map((n, k) => el('option', { value: k, selected: this.lodForced === k }, `forced: ${n}`)));
+        B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'LOD preview'), lf));
+        B.append(el('p', { class: 'wbSmall' }, 'The same switches for every kind: any mix works.'));
       } else if (sec === 'hit') {
         const zones = listZones(it.entry);
         this.force = FORCE_KEYS.includes(this.force) ? this.force : 'bullet';
@@ -952,6 +985,25 @@ export function mountRigWorkbenchPanel(o = {}) {
               el('select', { title: 'The bone it hangs from', onchange: (e) => this.setAttachPoint(k, { bone: e.target.value }) }, ...ATTACH_BONES.map((n) => el('option', { value: n, selected: n === p.bone }, n))),
               ...[0, 1, 2].map((j) => el('input', { type: 'number', step: 0.005, value: p.at[j], style: 'width:62px', title: `Offset ${'xyz'[j]} (m)`, onchange: (e) => this.setAttachPoint(k, { at: p.at.map((v, i) => (i === j ? +e.target.value : v)) }) })),
               ...[0, 1, 2].map((j) => el('input', { type: 'number', step: 5, value: p.rot[j], style: 'width:52px', title: `Turn about ${'xyz'[j]} (°)`, onchange: (e) => this.setAttachPoint(k, { rot: p.rot.map((v, i) => (i === j ? +e.target.value : v)) }) }))));
+          }
+        }
+        // (FEAT-202: the level of detail of each bone, digit, chain and muscle: the furthest rung it runs at)
+        {
+          const DD = this.detailDef();
+          const items = detailItems(DD);
+          for (const b of S.bones) if (!items.some((i) => i.kind === 'bone' && i.id === b.name)) items.push({ kind: 'bone', id: b.name, label: b.label ?? b.name, lod: 'crowd' });
+          if (items.length) {
+            B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Level of detail'), el('span', { class: 'wbSmall' }, 'each item’s lod: the furthest rung it is simulated and drawn at (close, near, figure, crowd); the quality can only lower it. View › LOD shows it.')));
+            const sel = (i, key = 'lod') => el('select', { title: key === 'whole' ? 'Posed as a whole (no joint simulated) out to' : 'Runs out to', 'data-lod': `${i.kind}:${i.id}${key === 'whole' ? ':whole' : ''}`, onchange: (e) => (key === 'whole' ? this.setDetailLod(i.kind, i.id, i.lod, { whole: e.target.value }) : this.setDetailLod(i.kind, i.id, e.target.value)) },
+              ...LOD_RUNGS.map((n) => el('option', { value: n, selected: n === (i[key] ?? 'crowd') }, n)));
+            const order = { chain: 0, digit: 1, muscle: 2, bone: 3 };
+            for (const i of items.sort((a, b) => order[a.kind] - order[b.kind])) {
+              B.append(el('div', { class: 'wbRow', 'data-detail': `${i.kind}:${i.id}` },
+                el('span', { class: 'wbSmall', style: 'width:52px' }, i.kind),
+                el('span', { style: 'width:150px', title: i.id }, i.label || i.id),
+                sel(i), ...(i.kind === 'chain' ? [el('span', { class: 'wbSmall' }, 'whole to'), sel(i, 'whole')] : []),
+                i.kind === 'digit' ? el('span', { class: 'wbSmall' }, `${i.joints.length} joints on ${i.parent}`) : i.kind === 'muscle' ? el('span', { class: 'wbSmall' }, `works ${i.joint}`) : ''));
+            }
           }
         }
         void pivotSkeleton;
