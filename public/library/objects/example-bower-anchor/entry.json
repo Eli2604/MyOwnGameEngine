@@ -641,9 +641,48 @@
   "from": "example"
  },
  "rev": 2,
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 4.83,
+  "length": 2.82,
+  "width": 4.4,
+  "body": [
+   0,
+   2.417,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "ring",
+    "label": "Ring (hangs from it)",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0,
+     4.8,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "min": -1.2,
+    "max": 1.2,
+    "parts": [
+     "Shank and arms",
+     "Stock"
+    ]
+   }
+  ]
+ },
  "kind": "thing",
  "motion": {
-  "model": "rigid",
+  "model": "creature",
   "parts": [
    {
     "name": "Shank and arms",
@@ -671,7 +710,46 @@
      "damping": 0
     }
    }
-  ]
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 4.83,
+   "length": 2.82,
+   "width": 4.4,
+   "body": [
+    0,
+    2.417,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "ring",
+     "label": "Ring (hangs from it)",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0,
+      4.8,
+      0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "min": -1.2,
+     "max": 1.2,
+     "parts": [
+      "Shank and arms",
+      "Stock"
+     ]
+    }
+   ]
+  }
  },
  "physics": {
   "environment": "land",
@@ -793,5 +871,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.316Z"
+ "savedAt": "2026-12-17T13:00:35.868Z"
 }

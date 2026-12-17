@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "object",
  "name": "Capstan",
- "description": "The frigate’s capstan (render/frigate.js buildCapstan): drum with its whelps, head, bars shipped, the pawls’ rim; the drum and head on its pivot.",
+ "description": "The frigate’s capstan, its file its source (FEAT-200): drum with its whelps and the cable’s turns, head and hoops, bars shipped, the pawls and their rim; render/frigate.js draws it, the drum, head and bars turning on its pivot.",
  "objects": [
   {
    "id": "example-capstan",
@@ -20,8 +20,20 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 109180,
+     "size": 109600,
      "url": "library/objects/example-capstan/object.glb"
+    },
+    {
+     "name": "lod1.glb",
+     "type": "model/gltf-binary",
+     "size": 62816,
+     "url": "library/objects/example-capstan/lod1.glb"
+    },
+    {
+     "name": "lod2.glb",
+     "type": "model/gltf-binary",
+     "size": 18104,
+     "url": "library/objects/example-capstan/lod2.glb"
     }
    ],
    "main": "object.glb",
@@ -60,6 +72,24 @@
      }
     },
     {
+     "name": "object / Hoops",
+     "color": "#ffffff",
+     "material": "steel",
+     "tags": [
+      "physics:rigid"
+     ],
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     }
+    },
+    {
      "name": "object / Bars",
      "color": "#ffffff",
      "material": "wood",
@@ -78,25 +108,25 @@
      }
     },
     {
-     "name": "object / Pawls",
+     "name": "object / Pawl rim",
      "color": "#8a6e4e",
-     "material": "steel",
+     "material": "oak",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "metal part",
+      "role": "body",
       "body": "rigid",
       "wind": "none",
       "stiffness": 1,
-      "hit": "armour",
+      "hit": "normal",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0
      }
     },
     {
-     "name": "object / Pawls 2",
+     "name": "object / Pawls",
      "color": "#3a3a3c",
      "material": "steel",
      "tags": [
@@ -142,7 +172,7 @@
      10,
      31
     ],
-    "cells": "8gEAAgIHAAICvwIAAgIHAAICvwIAAgIHAAICwAIAAQIHAAECwQIAAgIFAAICuAIAAQIIAAICBQACAggAAQKvAgADAgcAAQIFAAECBwADArACAAMCBgACAgMAAgIGAAMCswIAAgIFAAICAwACAgUAAgK2AgADAgQAAQIDAAECBAADAlkAAQPeAQADAgMAAgIBAAICAwADAlcABwMcAAMDogEAAwEYAAMCAgABAgMBAQICAAMCGAADATwACQMYAAEEAgMBAAEBAQACAwEEGgAFARwABQEcAAUBHAAFARsABwEYAAICAwEBAgMBAgIYAAcBOgACAwEEAwMBBAIDGAABBAEDBQEBAwEEGQAHARoABwEaAAcBGgAHARoABwEZAAECAQEFAgEBAQIZAAMBAQADARsABQEaAAkDGAABAwEABQEBAAEDGQAHARoABwEaAAcBGgAHARkABAEBAAQBGAACAQUCAgEYAAMBAwADARoABQEZAAsDFwABAwcBAQMZAAcBGgAHARoABwEaAAcBGQADAQMAAwEMAAwCAQEHAgEBDAIMAAIBBQACARoABQEaAAkDGAABAwEABQEBAAEDGQAHARoABwEaAAcBGgAHARkABAEBAAQBGAACAQUCAgEYAAMBAwADARoABQEaAAIDAQQDAwEEAgMYAAEEAQMFAQEDAQQZAAcBGgAHARoABwEaAAcBGgAHARkAAQIBAQUCAQEBAhkAAwEBAAMBGwAFARoACQMYAAEEAgMBAAEBAQACAwEEGgAFARwABQEcAAUBHAAFARsABwEYAAICAwEBAgMBAgIYAAcBOwAHAxwAAwOiAQADARgAAwICAAECAwEBAgIAAwIYAAMBQAABA94BAAMCAwACAgEAAgIDAAMCuAIAAwIEAAECAwABAgQAAwK2AgACAgUAAgIDAAICBQACArMCAAMCBgACAgMAAgIGAAMCsAIAAwIHAAECBQABAgcAAwKvAgABAggAAgIFAAICCAABArgCAAICBQACAsECAAECBwABAsACAAICBwACAr8CAAICBwACAr8CAAICBwACAk0A",
+    "cells": "8gEAAgMHAAIDvwIAAgMHAAIDvwIAAgMHAAIDwAIAAQMHAAEDwQIAAgMFAAIDuAIAAQMIAAIDBQACAwgAAQOvAgADAwcAAQMFAAEDBwADA7ACAAMDBgACAwMAAgMGAAMDswIAAgMFAAIDAwACAwUAAgO2AgADAwQAAQMDAAEDBAADA1kAAQTeAQADAwMAAgMBAAIDAwADA1cABwQcAAMEogEAAwEYAAMDAgABAwMBAQMCAAMDGAADATwACQQYAAEFAgQBAAEBAQACBAEFGgAFARwABQEcAAUBHAAFARsABwEYAAIDAwEBAwMBAgMYAAcBOgACBAEFAwQBBQIEGAABBQEEBQEBBAEFGQAHARoABwEaAAcBGgAHARoABwEZAAEDAQEFAwEBAQMZAAMBAQADARsABQEaAAkEGAABBAEABQEBAAEEGQAHARoABwEaAAcBGgAHARkABAEBAAQBGAACAQUDAgEYAAMBAwADARoABQEZAAsEFwABBAcBAQQZAAcBGgAHARoABwEaAAcBGQADAQMAAwEMAAwDAQEHAwEBDAMMAAIBBQACARoABQEaAAkEGAABBAEABQEBAAEEGQAHARoABwEaAAcBGgAHARkABAEBAAQBGAACAQUDAgEYAAMBAwADARoABQEaAAIEAQUDBAEFAgQYAAEFAQQFAQEEAQUZAAcBGgAHARoABwEaAAcBGgAHARkAAQMBAQUDAQEBAxkAAwEBAAMBGwAFARoACQQYAAEFAgQBAAEBAQACBAEFGgAFARwABQEcAAUBHAAFARsABwEYAAIDAwEBAwMBAgMYAAcBOwAHBBwAAwSiAQADARgAAwMCAAEDAwEBAwIAAwMYAAMBQAABBN4BAAMDAwACAwEAAgMDAAMDuAIAAwMEAAEDAwABAwQAAwO2AgACAwUAAgMDAAIDBQACA7MCAAMDBgACAwMAAgMGAAMDsAIAAwMHAAEDBQABAwcAAwOvAgABAwgAAgMFAAIDCAABA7gCAAIDBQACA8ECAAEDBwABA8ACAAIDBwACA78CAAIDBwACA78CAAIDBwACA00A",
     "count": 700,
     "hull": [
      [
@@ -999,7 +1029,7 @@
    "design": {
     "from": "example"
    },
-   "rev": 1,
+   "rev": 2,
    "rig": {
     "kind": "pivots",
     "like": "other",
@@ -1034,6 +1064,7 @@
       "max": 6.283185307179586,
       "parts": [
        "Drum and head",
+       "Hoops",
        "Bars"
       ]
      }
@@ -1057,6 +1088,19 @@
       }
      },
      {
+      "name": "Hoops",
+      "phys": {
+       "role": "metal part",
+       "body": "rigid",
+       "wind": "none",
+       "stiffness": 1,
+       "hit": "armour",
+       "bounce": 0.1,
+       "friction": 0.6,
+       "damping": 0
+      }
+     },
+     {
       "name": "Bars",
       "phys": {
        "role": "body",
@@ -1070,20 +1114,20 @@
       }
      },
      {
-      "name": "Pawls",
+      "name": "Pawl rim",
       "phys": {
-       "role": "metal part",
+       "role": "body",
        "body": "rigid",
        "wind": "none",
        "stiffness": 1,
-       "hit": "armour",
+       "hit": "normal",
        "bounce": 0.1,
        "friction": 0.6,
        "damping": 0
       }
      },
      {
-      "name": "Pawls 2",
+      "name": "Pawls",
       "phys": {
        "role": "metal part",
        "body": "rigid",
@@ -1130,6 +1174,7 @@
        "max": 6.283185307179586,
        "parts": [
         "Drum and head",
+        "Hoops",
         "Bars"
        ]
       }
@@ -1174,7 +1219,7 @@
      "size": [
       1.27,
       1.43,
-      1.264
+      1.242
      ],
      "multiplier": 1.2,
      "hp": 400,
@@ -1182,6 +1227,40 @@
      "linkedPart": "Drum and head"
     }
    ],
+   "lod": {
+    "thresholds": [
+     80,
+     20
+    ],
+    "levels": [
+     {
+      "file": "lod1.glb",
+      "triangles": 797,
+      "vertices": 493,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.4
+      },
+      "from": 0,
+      "locked": false,
+      "drop": 0,
+      "materials": 0
+     },
+     {
+      "file": "lod2.glb",
+      "triangles": 239,
+      "vertices": 68,
+      "method": "decimate",
+      "params": {
+       "ratio": 0.3
+      },
+      "from": 1,
+      "locked": false,
+      "drop": 0.03,
+      "materials": 3
+     }
+    ]
+   },
    "pieces": [
     {
      "id": "piece-drum-and-head",
@@ -1203,12 +1282,50 @@
      "tags": []
     },
     {
-     "id": "piece-bars",
-     "name": "Bars",
+     "id": "piece-hoops",
+     "name": "Hoops",
      "regions": [
       1
      ],
+     "material": "steel",
+     "phys": {
+      "role": "metal part",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "armour",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-bars",
+     "name": "Bars",
+     "regions": [
+      2
+     ],
      "material": "wood",
+     "phys": {
+      "role": "body",
+      "body": "rigid",
+      "wind": "none",
+      "stiffness": 1,
+      "hit": "normal",
+      "bounce": 0.1,
+      "friction": 0.6,
+      "damping": 0
+     },
+     "tags": []
+    },
+    {
+     "id": "piece-pawl-rim",
+     "name": "Pawl rim",
+     "regions": [
+      3
+     ],
+     "material": "oak",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -1225,8 +1342,7 @@
      "id": "piece-pawls",
      "name": "Pawls",
      "regions": [
-      2,
-      3
+      4
      ],
      "material": "steel",
      "phys": {

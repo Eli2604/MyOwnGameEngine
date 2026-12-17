@@ -15,8 +15,8 @@ test('the sea battle as the old code fought it, step for step: the shot, the hol
   assert.deepEqual(N.track, GOLD.battle.track);
 });
 
-test('her drawing does what it did: the holes on her side facing out, a sail torn, shot away and mended, a mast lost; no dearer', () => {
-  const G = GOLD.drawing, N = frigateDrawing();
+test('her drawing does what it did: the holes on her side facing out, a sail torn, shot away and mended, a mast lost; no dearer', async () => {
+  const G = GOLD.drawing, N = await frigateDrawing();
   assert.deepEqual(Object.keys(N.sails), Object.keys(G.sails), 'the same sails');
   for (const id of Object.keys(G.sails)) assert.equal(N.sails[id].nu, G.sails[id].nu, `${id}: its cloth's grid`);
   assert.equal(N.holes.length, G.holes.length);

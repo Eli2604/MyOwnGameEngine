@@ -10080,6 +10080,33 @@ checks the files. Started with the kraken.
   planks placed on her planking facing out, a sail torn, shot away and mended, a mast lost, draw calls and triangles
   per level). test/frigateDrawingGolden.test.js compares the battle exactly and the drawing by what it does (holes
   within 0.12 m, no more draw calls, no more than a tenth more triangles).
+- **The frigate's gun, bower anchor and capstan from their files.** render/frigate.js no longer builds them
+  (buildGuns' barrel lathe and carriage, buildAnchors' iron and stock, buildCapstan's drum, whelps, head, hoops,
+  cable turns, bars, pawls and rim: deleted, and objects/bakedModels.js's recipes that baked them from it):
+  example-ship-gun, example-bower-anchor and example-capstan are their own source (objects/fileObjects.js), read
+  once for every frigate (`frigateParts`), each piece in the frame the drawing moves it in, from the files' rigs:
+  the barrel about its trunnions (the gun's `elevation` pivot), the carriage under them (the trunnions where the
+  layout has them on it, so frigateLayout's guns still place and scale them: WP-2's `layout` untouched), the
+  anchor from its ring (a `ring` pivot, re-baked once from the old code for it), the capstan about its axis (re-baked
+  once so its iron hoops are a region of their own, not merged into the oak; the pawls and their rim named). The
+  barrels, carriages, anchors and stocks stay instanced (the same instance tints, the carriage's paint the file's
+  vertex colours); the capstan's drum, hoops and bars three meshes as before (the bars one mesh, its tint the file's);
+  the pawls and rim merged with what stands still. Till the files are in the meshes are empty and fitted on the next
+  frame (`fitParts`); every material is made with the drawing (meshes made after the files came in drew white in the
+  browser: their geometry is swapped onto the drawing's own, the still parts' materials kept across merges); the
+  page asks for the files as the module loads; the scene waits for them (render/props.js `filesReady`).
+  Checked against the old code drawing both (the old from the main checkout): every triangle in the same place in her
+  frame, the same counts (guns 40 608, anchors 1 656, capstan 1 824, what stands still 8 304), the same draw calls
+  per level (59, 51, 44); the normals the files' (the library's 35° crease: the muzzle's face and the carriage's
+  edges flat where the old lathes smoothed across them). The golden passes (the battle exact; the drawing's holes,
+  sails, tears, mast lost, calls and triangles); test/shipLooks.test.js checks the pieces' triangles and frames,
+  the late fit and that no material is made late. Shots before and after (the capstan, a gun, the bow anchor, the
+  ship from the quay: the same).
+  Cost (headless GPU Chrome, medium, before from the main checkout and after from this branch, one after the other
+  under the other agents' load): the frigate scene 389 → 397 calls and 1.74 → 1.78 M triangles (its crew and LOD
+  vary run to run: 385 to 397 over three after-runs; the drawing itself the same in node), frame median 116.7 →
+  116.4 ms, load 38.5 → 36.4 s; the sea battle 149 → 149 calls, 931 955 triangles both, 33.3 → 16.9 ms median, load
+  47.2 → 27.1 s (the machine's load). The files fetched: 0.2 MB.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
@@ -10096,9 +10123,10 @@ test/sprayFoam.test.js, test/rigFiles.test.js (kraken.rig.json read and bundled)
 test/waterLook.test.js has one failure that is not this branch's (it reads render/view.js's source for the intro's
 kept docks).
 
-**Left** (this domain): the frigates and the pirate frigate (render/frigate.js, frigateHull.js, frigateSail.js,
-frigateDamage.js, models/frigate.js, objects/shipObject.js: their hull over voxels that char, the sails on the
-cloth, the breaches of GN; the file's pieces to give the part physics), the row boat, canoe, motor boat, sailing
+**Left** (this domain): the frigates and the pirate frigate beyond their gun, anchor and capstan (render/frigate.js,
+frigateHull.js, frigateSail.js, frigateDamage.js, models/frigate.js, objects/shipObject.js: the hull's ~4 400
+planking and fitting parts lofted on the layout over voxels that char, each bound to its own; the rig's merged spars
+and instanced lines, blocks and deadeyes; the sails' cloth; the port lids, wheel, rudder, lanterns and flags; the
+library's example-frigate is a separate 9 000-triangle bake of shipObject.js, not what the world draws (375 000)); the row boat, canoe, motor boat, sailing
 dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
-submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the ship gun, bower anchor and
-capstan (built inside render/frigate.js: with the frigate), the shipyard and docks.
+submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the shipyard and docks.
