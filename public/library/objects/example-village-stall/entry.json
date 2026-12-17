@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 250880
+   "size": 250884
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 121224
+   "size": 121236
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 32484
+   "size": 32488
   }
  ],
  "main": "object.glb",
@@ -135,37 +135,37 @@
   {
    "name": "object / Basket",
    "color": "#c9a458",
-   "material": "wood",
+   "material": "grass",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    }
   },
   {
    "name": "object / Petal",
    "color": "#d85e4d",
-   "material": "fabric",
+   "material": "leaves",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    }
   },
   {
@@ -745,7 +745,7 @@
  "rev": 2,
  "kind": "thing",
  "motion": {
-  "model": "rigid",
+  "model": "plant",
   "parts": [
    {
     "name": "Post",
@@ -815,27 +815,27 @@
    {
     "name": "Basket",
     "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
     }
    },
    {
     "name": "Petal",
     "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
     }
    },
    {
@@ -1105,16 +1105,16 @@
    "regions": [
     5
    ],
-   "material": "wood",
+   "material": "grass",
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    },
    "tags": []
   },
@@ -1124,16 +1124,16 @@
    "regions": [
     6
    ],
-   "material": "fabric",
+   "material": "leaves",
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    },
    "tags": []
   },
@@ -1176,5 +1176,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.695Z"
+ "savedAt": "2026-12-17T19:11:40.084Z"
 }

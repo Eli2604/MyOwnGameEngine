@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 715076,
+     "size": 715084,
      "url": "library/objects/example-village-house/object.glb"
     }
    ],
@@ -62,7 +62,7 @@
     {
      "name": "object / Plinth",
      "color": "#a9a295",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -80,7 +80,7 @@
     {
      "name": "object / Quoin",
      "color": "#b2ab9b",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -296,7 +296,7 @@
     {
      "name": "object / Step",
      "color": "#a7a092",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -314,7 +314,7 @@
     {
      "name": "object / Door Lintel",
      "color": "#afa696",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -531,19 +531,19 @@
     {
      "name": "object / Mattress",
      "color": "#d3b567",
-     "material": "wood",
+     "material": "grass",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     }
    ],
@@ -1219,7 +1219,7 @@
    "rev": 1,
    "kind": "building",
    "motion": {
-    "model": "rigid",
+    "model": "plant",
     "parts": [
      {
       "name": "Wall",
@@ -1576,14 +1576,14 @@
      {
       "name": "Mattress",
       "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
+       "role": "leaves",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
       }
      },
      {
@@ -1853,7 +1853,7 @@
      "regions": [
       1
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -1872,7 +1872,7 @@
      "regions": [
       2
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -2157,7 +2157,7 @@
      "regions": [
       17
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -2176,7 +2176,7 @@
      "regions": [
       18
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -2405,7 +2405,7 @@
      "regions": [
       30
      ],
-     "material": "wood",
+     "material": "shingles",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -2519,16 +2519,16 @@
      "regions": [
       36
      ],
-     "material": "wood",
+     "material": "grass",
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     }

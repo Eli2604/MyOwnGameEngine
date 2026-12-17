@@ -33,7 +33,7 @@ The question: which code in src/ is not engine code but a kind's behaviour (it b
 - **R3. `layout`:** named frames and points (stations, mounts, hatches, ladders, doors, seats), walk boxes, compartments and tanks, hull offsets tables (replacing frigateLayout `halfBreadth`/`stemX`, subLayout `outerHalf`).
 - **R4. Richer events:** clock, timer, kind-within-r and threshold triggers; conditions and state; actions to emit, set a control, spawn/throw, apply an effect, start an act sequence. Reuse cinema/filmScript.js's `Cond` and `ACTIONS`.
 - **R5. Munitions data kind:** rounds, rockets, missiles, torpedoes (calibre, mass, v0, drag, penetration, warhead, seeker), shared by tankGun, heliArms, torpedo and ship guns.
-- **T, V** (FEAT-200 props): trees grown from a file skeleton; voxel buildings voxelized from the file's mesh.
+- **T, V** (FEAT-200 props): trees grown from a file skeleton; voxel buildings voxelized from the file's mesh. How a model reaches the voxels today, and what is still drawn straight from the grid: [fire-and-air.md](../engine/fire-and-air.md#how-a-model-reaches-the-simulation).
 
 ## Inventory (size S < 1 day, M 1–3, L > 3)
 

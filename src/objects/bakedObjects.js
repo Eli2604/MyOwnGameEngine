@@ -231,19 +231,19 @@ function finish(mesh, root, o) {
   return { mesh, ...(rig ? { rig } : {}), pieces, hitZones, physics: o.physics ?? { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 } };
 }
 
-const ROLE = { glass: 'glass', steel: 'metal part', aluminium: 'metal part', brass: 'metal part', copper: 'metal part', rubber: 'wheel' };
+const ROLE = { glass: 'glass', steel: 'metal part', aluminium: 'metal part', brass: 'metal part', copper: 'metal part', rubber: 'wheel', leaves: 'leaves', needles: 'leaves', grass: 'leaves', twigs: 'branch', bark: 'trunk' };
 const roleOf = (m) => ROLE[m] ?? 'body';
 
 /* ------------------------------------------------------------------ the village's Parts (render/villageKit.js) */
 
 /** A palette key's colour and sim material (render/villageDrawing.js PALETTE: its library material, as a plain colour). */
 const PALETTE = {
-  stone: ['#8a8580', 'stone'], ashlar: ['#b8b2a6', 'stone'], plaster: ['#d8cfbf', 'plaster'], oak: ['#6b4e33', 'wood'], board: ['#8a6a48', 'wood'],
-  tile: ['#a4553a', 'ceramic'], shingle: ['#6e5a48', 'wood'], thatch: ['#b59a5c', 'wood'], straw: ['#d8c07a', 'wood'], iron: ['#3a3836', 'steel'],
-  steel: ['#8a8d90', 'steel'], glass: ['#9fb0b0', 'glass'], soil: ['#5a4632', 'stone'], leaf: ['#5d8a3c', 'wood'], petal: ['#e8e0e0', 'fabric'],
-  bark: ['#5a4634', 'wood'], wood: ['#9a7a56', 'wood'], endgrain: ['#c8a878', 'wood'], cloth: ['#c8bca8', 'fabric'], rope: ['#a8946a', 'fabric'],
+  stone: ['#8a8580', 'stone'], ashlar: ['#b8b2a6', 'ashlar'], plaster: ['#d8cfbf', 'plaster'], oak: ['#6b4e33', 'wood'], board: ['#8a6a48', 'wood'],
+  tile: ['#a4553a', 'tiles'], shingle: ['#6e5a48', 'shingles'], thatch: ['#b59a5c', 'grass'], straw: ['#d8c07a', 'grass'], iron: ['#3a3836', 'steel'],
+  steel: ['#8a8d90', 'steel'], glass: ['#9fb0b0', 'glass'], soil: ['#5a4632', 'stone'], leaf: ['#5d8a3c', 'leaves'], petal: ['#e8e0e0', 'leaves'],
+  bark: ['#5a4634', 'bark'], wood: ['#9a7a56', 'wood'], endgrain: ['#c8a878', 'wood'], cloth: ['#c8bca8', 'fabric'], rope: ['#a8946a', 'fabric'],
   net: ['#8a7a5a', 'fabric'], sack: ['#b8a888', 'fabric'], leather: ['#6a4a30', 'skin'], coal: ['#202020', 'stone'], cobble: ['#7a7570', 'stone'],
-  weed: ['#4a5a30', 'wood'], barnacle: ['#c8c4b8', 'stone'], water: ['#33473f', 'glass'], brick: ['#9a4a38', 'brick'],
+  weed: ['#4a5a30', 'seaweed'], barnacle: ['#c8c4b8', 'stone'], water: ['#33473f', 'glass'], brick: ['#9a4a38', 'brick'],
 };
 
 /** villageKit Parts as an Object3D: a mesh per part (its name, else its palette key), coloured by its key and tint. */

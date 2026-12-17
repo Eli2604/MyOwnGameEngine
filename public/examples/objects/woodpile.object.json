@@ -19,7 +19,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 134956,
+     "size": 134960,
      "url": "library/objects/example-village-woodpile/object.glb"
     }
    ],
@@ -43,16 +43,16 @@
     {
      "name": "object / Log",
      "color": "#584331",
-     "material": "wood",
+     "material": "bark",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
+      "role": "trunk",
       "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
+      "wind": "bend",
+      "stiffness": 0.6,
+      "hit": "vital",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0
@@ -61,16 +61,16 @@
     {
      "name": "object / Post",
      "color": "#543e2b",
-     "material": "wood",
+     "material": "bark",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
+      "role": "trunk",
       "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
+      "wind": "bend",
+      "stiffness": 0.6,
+      "hit": "vital",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0
@@ -97,16 +97,16 @@
     {
      "name": "object / Block",
      "color": "#543e2b",
-     "material": "wood",
+     "material": "bark",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
+      "role": "trunk",
       "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
+      "wind": "bend",
+      "stiffness": 0.6,
+      "hit": "vital",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0
@@ -917,16 +917,16 @@
    "rev": 1,
    "kind": "thing",
    "motion": {
-    "model": "rigid",
+    "model": "plant",
     "parts": [
      {
       "name": "Log",
       "phys": {
-       "role": "body",
+       "role": "trunk",
        "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
+       "wind": "bend",
+       "stiffness": 0.6,
+       "hit": "vital",
        "bounce": 0.1,
        "friction": 0.6,
        "damping": 0
@@ -935,11 +935,11 @@
      {
       "name": "Post",
       "phys": {
-       "role": "body",
+       "role": "trunk",
        "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
+       "wind": "bend",
+       "stiffness": 0.6,
+       "hit": "vital",
        "bounce": 0.1,
        "friction": 0.6,
        "damping": 0
@@ -961,11 +961,11 @@
      {
       "name": "Block",
       "phys": {
-       "role": "body",
+       "role": "trunk",
        "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
+       "wind": "bend",
+       "stiffness": 0.6,
+       "hit": "vital",
        "bounce": 0.1,
        "friction": 0.6,
        "damping": 0
@@ -1135,13 +1135,13 @@
      "regions": [
       0
      ],
-     "material": "wood",
+     "material": "bark",
      "phys": {
-      "role": "body",
+      "role": "trunk",
       "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
+      "wind": "bend",
+      "stiffness": 0.6,
+      "hit": "vital",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0
@@ -1154,13 +1154,13 @@
      "regions": [
       1
      ],
-     "material": "wood",
+     "material": "bark",
      "phys": {
-      "role": "body",
+      "role": "trunk",
       "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
+      "wind": "bend",
+      "stiffness": 0.6,
+      "hit": "vital",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0
@@ -1192,13 +1192,13 @@
      "regions": [
       3
      ],
-     "material": "wood",
+     "material": "bark",
      "phys": {
-      "role": "body",
+      "role": "trunk",
       "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
+      "wind": "bend",
+      "stiffness": 0.6,
+      "hit": "vital",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0

@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 10692
+   "size": 10696
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 5860
+   "size": 5864
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 2604
+   "size": 2608
   }
  ],
  "main": "object.glb",
@@ -82,7 +82,7 @@
   {
    "name": "object / Shingles",
    "color": "#958e89",
-   "material": "wood",
+   "material": "shingles",
    "tags": [
     "physics:rigid"
    ],
@@ -386,7 +386,7 @@
    "regions": [
     2
    ],
-   "material": "wood",
+   "material": "shingles",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -400,5 +400,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.212Z"
+ "savedAt": "2026-12-17T19:11:43.512Z"
 }

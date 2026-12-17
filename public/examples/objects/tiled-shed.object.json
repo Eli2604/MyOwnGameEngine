@@ -61,7 +61,7 @@
     {
      "name": "object / Tiles",
      "color": "#cb8e76",
-     "material": "ceramic",
+     "material": "tiles",
      "tags": [
       "physics:rigid"
      ],
@@ -287,7 +287,7 @@
      "regions": [
       1
      ],
-     "material": "ceramic",
+     "material": "tiles",
      "phys": {
       "role": "body",
       "body": "rigid",

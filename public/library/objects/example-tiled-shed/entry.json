@@ -17,7 +17,7 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 3288
+   "size": 3284
   },
   {
    "name": "lod2.glb",
@@ -63,7 +63,7 @@
   {
    "name": "object / Tiles",
    "color": "#cb8e76",
-   "material": "ceramic",
+   "material": "tiles",
    "tags": [
     "physics:rigid"
    ],
@@ -323,7 +323,7 @@
    "regions": [
     1
    ],
-   "material": "ceramic",
+   "material": "tiles",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -337,5 +337,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.199Z"
+ "savedAt": "2026-12-17T19:11:43.305Z"
 }

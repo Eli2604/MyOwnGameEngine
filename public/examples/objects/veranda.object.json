@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 10692,
+     "size": 10696,
      "url": "library/objects/example-veranda/object.glb"
     }
    ],
@@ -80,7 +80,7 @@
     {
      "name": "object / Shingles",
      "color": "#958e89",
-     "material": "wood",
+     "material": "shingles",
      "tags": [
       "physics:rigid"
      ],
@@ -350,7 +350,7 @@
      "regions": [
       2
      ],
-     "material": "wood",
+     "material": "shingles",
      "phys": {
       "role": "body",
       "body": "rigid",

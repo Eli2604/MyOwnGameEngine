@@ -17,12 +17,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 471416
+   "size": 471420
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 199268
+   "size": 199272
   }
  ],
  "main": "object.glb",
@@ -45,7 +45,7 @@
   {
    "name": "object / Ashlar",
    "color": "#cec8bc",
-   "material": "stone",
+   "material": "ashlar",
    "tags": [
     "physics:rigid"
    ],
@@ -63,7 +63,7 @@
   {
    "name": "object / Ashlar 2",
    "color": "#ebe6da",
-   "material": "stone",
+   "material": "ashlar",
    "tags": [
     "physics:rigid"
    ],
@@ -988,7 +988,7 @@
     0,
     1
    ],
-   "material": "stone",
+   "material": "ashlar",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1059,5 +1059,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.241Z"
+ "savedAt": "2026-12-17T19:11:43.930Z"
 }

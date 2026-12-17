@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 38400,
+     "size": 38404,
      "url": "library/objects/example-dead-stump/object.glb"
     }
    ],
@@ -44,7 +44,7 @@
     {
      "name": "object / Stump",
      "color": "#929277",
-     "material": "wood",
+     "material": "deadWood",
      "tags": [
       "physics:rigid"
      ],
@@ -1503,7 +1503,7 @@
      "regions": [
       0
      ],
-     "material": "wood",
+     "material": "deadWood",
      "phys": {
       "role": "body",
       "body": "rigid",

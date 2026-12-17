@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 103296,
+     "size": 103308,
      "url": "library/objects/example-grass-tufts/object.glb"
     }
    ],
@@ -44,73 +44,73 @@
     {
      "name": "object / Tussock",
      "color": "#ffffff",
-     "material": "wood",
+     "material": "grass",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Seed Heads",
      "color": "#ffffff",
-     "material": "wood",
+     "material": "grass",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Sedge",
      "color": "#ffffff",
-     "material": "wood",
+     "material": "grass",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
      "name": "object / Fescue",
      "color": "#ffffff",
-     "material": "wood",
+     "material": "grass",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     }
    ],
@@ -1164,58 +1164,58 @@
    "rev": 1,
    "kind": "thing",
    "motion": {
-    "model": "rigid",
+    "model": "plant",
     "parts": [
      {
       "name": "Tussock",
       "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
+       "role": "leaves",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
       }
      },
      {
       "name": "Seed Heads",
       "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
+       "role": "leaves",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
       }
      },
      {
       "name": "Sedge",
       "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
+       "role": "leaves",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
       }
      },
      {
       "name": "Fescue",
       "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
+       "role": "leaves",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
       }
      }
     ]
@@ -1273,16 +1273,16 @@
      "regions": [
       0
      ],
-     "material": "wood",
+     "material": "grass",
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -1292,16 +1292,16 @@
      "regions": [
       1
      ],
-     "material": "wood",
+     "material": "grass",
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -1311,16 +1311,16 @@
      "regions": [
       2
      ],
-     "material": "wood",
+     "material": "grass",
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },
@@ -1330,16 +1330,16 @@
      "regions": [
       3
      ],
-     "material": "wood",
+     "material": "grass",
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     }

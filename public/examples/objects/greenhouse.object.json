@@ -19,7 +19,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 14244,
+     "size": 14248,
      "url": "library/objects/example-greenhouse/object.glb"
     }
    ],
@@ -98,19 +98,19 @@
     {
      "name": "object / Grass",
      "color": "#95c481",
-     "material": "wood",
+     "material": "grass",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      }
     },
     {
@@ -216,7 +216,7 @@
    "rev": 1,
    "kind": "building",
    "motion": {
-    "model": "rigid",
+    "model": "plant",
     "parts": [
      {
       "name": "Brick",
@@ -261,14 +261,14 @@
      {
       "name": "Grass",
       "phys": {
-       "role": "body",
-       "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
-       "bounce": 0.1,
-       "friction": 0.6,
-       "damping": 0
+       "role": "leaves",
+       "body": "cloth",
+       "wind": "flutter",
+       "stiffness": 0.1,
+       "hit": "weak",
+       "bounce": 0,
+       "friction": 0.5,
+       "damping": 0.5
       }
      },
      {
@@ -416,16 +416,16 @@
      "regions": [
       3
      ],
-     "material": "wood",
+     "material": "grass",
      "phys": {
-      "role": "body",
-      "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
-      "bounce": 0.1,
-      "friction": 0.6,
-      "damping": 0
+      "role": "leaves",
+      "body": "cloth",
+      "wind": "flutter",
+      "stiffness": 0.1,
+      "hit": "weak",
+      "bounce": 0,
+      "friction": 0.5,
+      "damping": 0.5
      },
      "tags": []
     },

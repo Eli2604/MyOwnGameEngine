@@ -13,22 +13,22 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 38400
+   "size": 38404
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 21968
+   "size": 21972
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 8452
+   "size": 8456
   },
   {
    "name": "lod3.glb",
    "type": "model/gltf-binary",
-   "size": 1724
+   "size": 1728
   }
  ],
  "main": "object.glb",
@@ -51,7 +51,7 @@
   {
    "name": "object / Stump",
    "color": "#929277",
-   "material": "wood",
+   "material": "deadWood",
    "tags": [
     "physics:rigid"
    ],
@@ -1558,7 +1558,7 @@
    "regions": [
     0
    ],
-   "material": "wood",
+   "material": "deadWood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1572,5 +1572,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.870Z"
+ "savedAt": "2026-12-17T19:11:42.221Z"
 }

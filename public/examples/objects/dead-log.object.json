@@ -20,7 +20,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 21492,
+     "size": 21496,
      "url": "library/objects/example-dead-log/object.glb"
     }
    ],
@@ -44,7 +44,7 @@
     {
      "name": "object / Log",
      "color": "#929277",
-     "material": "wood",
+     "material": "deadWood",
      "tags": [
       "physics:rigid"
      ],
@@ -1497,7 +1497,7 @@
      "regions": [
       0
      ],
-     "material": "wood",
+     "material": "deadWood",
      "phys": {
       "role": "body",
       "body": "rigid",

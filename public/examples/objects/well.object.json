@@ -19,7 +19,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 393292,
+     "size": 393300,
      "url": "library/objects/example-village-well/object.glb"
     }
    ],
@@ -61,7 +61,7 @@
     {
      "name": "object / Coping",
      "color": "#a7a194",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -260,7 +260,7 @@
     {
      "name": "object / Shingle",
      "color": "#67523e",
-     "material": "wood",
+     "material": "shingles",
      "tags": [
       "physics:rigid"
      ],
@@ -2109,7 +2109,7 @@
      "regions": [
       1
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -2319,7 +2319,7 @@
      "regions": [
       12
      ],
-     "material": "wood",
+     "material": "shingles",
      "phys": {
       "role": "body",
       "body": "rigid",

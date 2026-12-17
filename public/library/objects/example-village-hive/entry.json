@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 150420
+   "size": 150424
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 92756
+   "size": 92764
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 33288
+   "size": 33296
   }
  ],
  "main": "object.glb",
@@ -81,34 +81,34 @@
   {
    "name": "object / Skep",
    "color": "#dbb862",
-   "material": "wood",
+   "material": "grass",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    }
   },
   {
    "name": "object / Bark",
    "color": "#4c331f",
-   "material": "wood",
+   "material": "bark",
    "tags": [
     "physics:rigid"
    ],
    "phys": {
-    "role": "body",
+    "role": "trunk",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -1273,7 +1273,7 @@
  "rev": 2,
  "kind": "thing",
  "motion": {
-  "model": "rigid",
+  "model": "plant",
   "parts": [
    {
     "name": "Bench",
@@ -1304,24 +1304,24 @@
    {
     "name": "Skep",
     "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
     }
    },
    {
     "name": "Bark",
     "phys": {
-     "role": "body",
+     "role": "trunk",
      "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -1524,16 +1524,16 @@
    "regions": [
     2
    ],
-   "material": "wood",
+   "material": "grass",
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    },
    "tags": []
   },
@@ -1543,13 +1543,13 @@
    "regions": [
     3
    ],
-   "material": "wood",
+   "material": "bark",
    "phys": {
-    "role": "body",
+    "role": "trunk",
     "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -1576,5 +1576,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.707Z"
+ "savedAt": "2026-12-17T19:11:40.176Z"
 }

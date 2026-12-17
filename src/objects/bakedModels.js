@@ -257,7 +257,8 @@ async function tree(kind) {
     root.add(g);
     parts.push(['Leaves', g]);
   }
-  return bakeObject(root, parts, { material: { ...W.material, Leaves: 'wood' }, hp: 400, zones: 3, effect: 'fire' });
+  // (its foliage the kind's: leaves or needles, a fine fuel; sim/materials.js)
+  return bakeObject(root, parts, { material: { ...W.material, Leaves: TREE_KINDS[kind]?.leaves ?? 'leaves' }, hp: 400, zones: 3, effect: 'fire' });
 }
 
 /* ------------------------------------------------------------------ nature */
@@ -277,7 +278,8 @@ async function groundCover(kind) {
     root.add(g);
     parts.push([k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()), g]);
   });
-  const material = Object.fromEntries(parts.map(([n]) => [n, kind === 'mushrooms' ? 'skin' : 'wood']));
+  // (grass the sim's grass; flowers and mushrooms living, moist plant tissue: leaves)
+  const material = Object.fromEntries(parts.map(([n]) => [n, kind === 'grass' ? 'grass' : 'leaves']));
   return bakeObject(root, parts, { material, hp: 5, zones: 2 });
 }
 

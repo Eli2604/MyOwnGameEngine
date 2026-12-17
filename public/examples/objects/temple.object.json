@@ -43,7 +43,7 @@
     {
      "name": "object / Ashlar",
      "color": "#cec8bc",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -61,7 +61,7 @@
     {
      "name": "object / Ashlar 2",
      "color": "#ebe6da",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -952,7 +952,7 @@
       0,
       1
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",

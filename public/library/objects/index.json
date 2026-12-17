@@ -50,7 +50,7 @@
    "id": "example-tree-ancient-oak",
    "name": "Ancient oak",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.825Z",
+   "savedAt": "2026-12-17T19:11:41.662Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -62,7 +62,7 @@
    "id": "example-tree-apple",
    "name": "Apple tree",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.764Z",
+   "savedAt": "2026-12-17T19:11:41.053Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -96,7 +96,7 @@
    "id": "example-tree-bamboo",
    "name": "Bamboo (a clump of culms)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.848Z",
+   "savedAt": "2026-12-17T19:11:41.901Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -108,7 +108,7 @@
    "id": "example-tree-banana",
    "name": "Banana (large broad-leaved plant)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.838Z",
+   "savedAt": "2026-12-17T19:11:41.770Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -153,7 +153,7 @@
    "id": "example-tree-beech",
    "name": "Beech",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.829Z",
+   "savedAt": "2026-12-17T19:11:41.707Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -165,7 +165,7 @@
    "id": "example-village-hive",
    "name": "Beehive",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.707Z",
+   "savedAt": "2026-12-17T19:11:40.176Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -198,7 +198,7 @@
    "id": "example-tree-birch",
    "name": "Birch",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.727Z",
+   "savedAt": "2026-12-17T19:11:40.563Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -543,7 +543,7 @@
    "id": "example-church",
    "name": "Church",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.250Z",
+   "savedAt": "2026-12-17T19:11:44.149Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -765,7 +765,7 @@
    "id": "example-dead-log",
    "name": "Dead log",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.864Z",
+   "savedAt": "2026-12-17T19:11:42.172Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -865,7 +865,7 @@
    "id": "example-tree-dwarf-pine",
    "name": "Dwarf pine",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.809Z",
+   "savedAt": "2026-12-17T19:11:41.442Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -910,7 +910,7 @@
    "id": "example-tree-fern",
    "name": "Fern (ground fern)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.842Z",
+   "savedAt": "2026-12-17T19:11:41.822Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -922,7 +922,7 @@
    "id": "example-tree-fig",
    "name": "Fig tree",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.786Z",
+   "savedAt": "2026-12-17T19:11:41.269Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -978,7 +978,7 @@
    "id": "example-tree-fir",
    "name": "Fir",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.759Z",
+   "savedAt": "2026-12-17T19:11:40.959Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1034,7 +1034,7 @@
    "id": "example-flower-bed",
    "name": "Flower bed (sample)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.907Z",
+   "savedAt": "2026-12-17T19:11:42.428Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1046,7 +1046,7 @@
    "id": "example-village-forge",
    "name": "Forge",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.700Z",
+   "savedAt": "2026-12-17T19:11:40.133Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1220,7 +1220,7 @@
    "id": "example-grass-tufts",
    "name": "Grass tufts",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.900Z",
+   "savedAt": "2026-12-17T19:11:42.358Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1232,7 +1232,7 @@
    "id": "example-greenhouse",
    "name": "Greenhouse",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.206Z",
+   "savedAt": "2026-12-17T19:11:43.424Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1342,7 +1342,7 @@
    "id": "example-hedge",
    "name": "Hedge (conifer)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.857Z",
+   "savedAt": "2026-12-17T19:11:42.049Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1354,7 +1354,7 @@
    "id": "example-hedge-privet",
    "name": "Hedge (privet)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.861Z",
+   "savedAt": "2026-12-17T19:11:42.122Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1466,7 +1466,7 @@
    "id": "example-tree-sakura",
    "name": "Japanese cherry (sakura)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.853Z",
+   "savedAt": "2026-12-17T19:11:41.982Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1478,7 +1478,7 @@
    "id": "example-tree-jungle-giant",
    "name": "Jungle giant",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.833Z",
+   "savedAt": "2026-12-17T19:11:41.740Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1490,7 +1490,7 @@
    "id": "example-tree-juniper",
    "name": "Juniper (shrub)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.813Z",
+   "savedAt": "2026-12-17T19:11:41.481Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1502,7 +1502,7 @@
    "id": "example-tree-kapok",
    "name": "Kapok (rainforest giant)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.776Z",
+   "savedAt": "2026-12-17T19:11:41.226Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1611,7 +1611,7 @@
    "id": "example-tree-larch",
    "name": "Larch",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.803Z",
+   "savedAt": "2026-12-17T19:11:41.381Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1645,7 +1645,7 @@
    "id": "example-tree-poplar",
    "name": "Lombardy poplar",
    "rev": 2,
-   "savedAt": "2026-12-16T21:54:32.525Z",
+   "savedAt": "2026-12-17T19:11:40.678Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1745,7 +1745,7 @@
    "id": "example-tree-maple",
    "name": "Maple",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.732Z",
+   "savedAt": "2026-12-17T19:11:40.599Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1757,7 +1757,7 @@
    "id": "example-village-stall",
    "name": "Market stall",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.695Z",
+   "savedAt": "2026-12-17T19:11:40.084Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1843,7 +1843,7 @@
    "id": "example-mushrooms",
    "name": "Mushrooms",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.891Z",
+   "savedAt": "2026-12-17T19:11:42.291Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1876,7 +1876,7 @@
    "id": "example-tree-oak",
    "name": "Oak",
    "rev": 2,
-   "savedAt": "2026-12-16T21:54:32.489Z",
+   "savedAt": "2026-12-17T19:11:40.290Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1919,7 +1919,7 @@
    "id": "example-tree-palm",
    "name": "Palm",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.769Z",
+   "savedAt": "2026-12-17T19:11:41.160Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1974,7 +1974,7 @@
    "id": "example-tree-pine",
    "name": "Pine",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.721Z",
+   "savedAt": "2026-12-17T19:11:40.503Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2008,7 +2008,7 @@
    "id": "example-tree-plane",
    "name": "Plane tree",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.737Z",
+   "savedAt": "2026-12-17T19:11:40.636Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2408,7 +2408,7 @@
    "id": "example-dock-sheers",
    "name": "Sheer legs",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.628Z",
+   "savedAt": "2026-12-17T19:11:39.489Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2540,7 +2540,7 @@
    "id": "example-tree-shrub",
    "name": "Shrub (broadleaf bush)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.818Z",
+   "savedAt": "2026-12-17T19:11:41.548Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2686,7 +2686,7 @@
    "id": "example-tree-spruce",
    "name": "Spruce",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.750Z",
+   "savedAt": "2026-12-17T19:11:40.800Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2905,7 +2905,7 @@
    "id": "example-temple",
    "name": "Temple",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.241Z",
+   "savedAt": "2026-12-17T19:11:43.930Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2938,7 +2938,7 @@
    "id": "example-tiled-shed",
    "name": "Tiled shed",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.199Z",
+   "savedAt": "2026-12-17T19:11:43.305Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3037,7 +3037,7 @@
    "id": "example-training-dummy",
    "name": "Training dummy",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.988Z",
+   "savedAt": "2026-12-17T19:11:42.700Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3048,7 +3048,7 @@
    "id": "example-treefern",
    "name": "Tree fern",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.792Z",
+   "savedAt": "2026-12-17T19:11:41.304Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3060,7 +3060,7 @@
    "id": "example-dead-stump",
    "name": "Tree stump",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.870Z",
+   "savedAt": "2026-12-17T19:11:42.221Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3116,7 +3116,7 @@
    "id": "example-veranda",
    "name": "Veranda",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.212Z",
+   "savedAt": "2026-12-17T19:11:43.512Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3127,7 +3127,7 @@
    "id": "example-village-cottage",
    "name": "Village cottage (thatched)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.642Z",
+   "savedAt": "2026-12-17T19:11:39.831Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3138,7 +3138,7 @@
    "id": "example-village-fence",
    "name": "Village fence",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.668Z",
+   "savedAt": "2026-12-17T19:11:39.974Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3149,7 +3149,7 @@
    "id": "example-village-house",
    "name": "Village house (stone, two storeys)",
    "rev": 2,
-   "savedAt": "2026-12-16T21:54:32.430Z",
+   "savedAt": "2026-12-17T19:11:39.741Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3226,7 +3226,7 @@
    "id": "example-tree-willow",
    "name": "Weeping willow",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.715Z",
+   "savedAt": "2026-12-17T19:11:40.402Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3238,7 +3238,7 @@
    "id": "example-village-well",
    "name": "Well",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.664Z",
+   "savedAt": "2026-12-17T19:11:39.948Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3294,7 +3294,7 @@
    "id": "example-wood-pile",
    "name": "Wood pile (fire)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.067Z",
+   "savedAt": "2026-12-17T19:11:42.964Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3345,7 +3345,7 @@
    "id": "example-village-woodpile",
    "name": "Woodpile",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.679Z",
+   "savedAt": "2026-12-17T19:11:40.002Z",
    "files": [
     "object.glb",
     "lod1.glb",

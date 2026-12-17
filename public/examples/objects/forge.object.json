@@ -19,7 +19,7 @@
     {
      "name": "object.glb",
      "type": "model/gltf-binary",
-     "size": 502464,
+     "size": 502472,
      "url": "library/objects/example-village-forge/object.glb"
     }
    ],
@@ -79,7 +79,7 @@
     {
      "name": "object / Coping",
      "color": "#aba394",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -151,7 +151,7 @@
     {
      "name": "object / Shingle",
      "color": "#67513d",
-     "material": "wood",
+     "material": "shingles",
      "tags": [
       "physics:rigid"
      ],
@@ -187,7 +187,7 @@
     {
      "name": "object / Hearth Top",
      "color": "#928b7e",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -241,7 +241,7 @@
     {
      "name": "object / Chimney Cap",
      "color": "#8c8479",
-     "material": "stone",
+     "material": "ashlar",
      "tags": [
       "physics:rigid"
      ],
@@ -331,16 +331,16 @@
     {
      "name": "object / Stump",
      "color": "#583f2b",
-     "material": "wood",
+     "material": "bark",
      "tags": [
       "physics:rigid"
      ],
      "phys": {
-      "role": "body",
+      "role": "trunk",
       "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
+      "wind": "bend",
+      "stiffness": 0.6,
+      "hit": "vital",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0
@@ -1020,7 +1020,7 @@
    "rev": 1,
    "kind": "thing",
    "motion": {
-    "model": "rigid",
+    "model": "plant",
     "parts": [
      {
       "name": "Wall",
@@ -1233,11 +1233,11 @@
      {
       "name": "Stump",
       "phys": {
-       "role": "body",
+       "role": "trunk",
        "body": "rigid",
-       "wind": "none",
-       "stiffness": 1,
-       "hit": "normal",
+       "wind": "bend",
+       "stiffness": 0.6,
+       "hit": "vital",
        "bounce": 0.1,
        "friction": 0.6,
        "damping": 0
@@ -1485,7 +1485,7 @@
      "regions": [
       2
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -1561,7 +1561,7 @@
      "regions": [
       6
      ],
-     "material": "wood",
+     "material": "shingles",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -1599,7 +1599,7 @@
      "regions": [
       8
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -1656,7 +1656,7 @@
      "regions": [
       11
      ],
-     "material": "stone",
+     "material": "ashlar",
      "phys": {
       "role": "body",
       "body": "rigid",
@@ -1751,13 +1751,13 @@
      "regions": [
       16
      ],
-     "material": "wood",
+     "material": "bark",
      "phys": {
-      "role": "body",
+      "role": "trunk",
       "body": "rigid",
-      "wind": "none",
-      "stiffness": 1,
-      "hit": "normal",
+      "wind": "bend",
+      "stiffness": 0.6,
+      "hit": "vital",
       "bounce": 0.1,
       "friction": 0.6,
       "damping": 0

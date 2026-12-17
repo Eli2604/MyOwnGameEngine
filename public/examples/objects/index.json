@@ -1239,7 +1239,7 @@
    "thumbnail": "objects/sheer-legs.svg",
    "file": "objects/sheer-legs.object.json",
    "summary": "The shipyard’s sheer legs (render/docks.js buildDockPiece sheers): two spars lashed at the head, a tackle hanging from it.",
-   "bytes": 11756
+   "bytes": 11762
   },
   {
    "id": "village-house-stone-two-storeys",
@@ -1248,7 +1248,7 @@
    "thumbnail": "objects/village-house-stone-two-storeys.svg",
    "file": "objects/village-house-stone-two-storeys.object.json",
    "summary": "A village house as the world builds it (render/villageHouse.js buildHouse): stone ground floor, jettied upper storey, tiled roof; walls, timbers, windows, door and roof as pieces.",
-   "bytes": 49170
+   "bytes": 49199
   },
   {
    "id": "village-cottage-thatched",
@@ -1257,7 +1257,7 @@
    "thumbnail": "objects/village-cottage-thatched.svg",
    "file": "objects/village-cottage-thatched.object.json",
    "summary": "A thatched one-storey cottage (render/villageHouse.js buildHouse): plastered walls, thatched roof.",
-   "bytes": 46171
+   "bytes": 46256
   },
   {
    "id": "barrels",
@@ -1293,7 +1293,7 @@
    "thumbnail": "objects/well.svg",
    "file": "objects/well.object.json",
    "summary": "The village’s well as the world builds it (render/villageProps.js buildProp well) baked as an object: its parts as pieces, hit zones.",
-   "bytes": 36193
+   "bytes": 36203
   },
   {
    "id": "village-fence",
@@ -1302,7 +1302,7 @@
    "thumbnail": "objects/village-fence.svg",
    "file": "objects/village-fence.object.json",
    "summary": "The village’s village fence as the world builds it (render/villageProps.js buildProp fence) baked as an object: its parts as pieces, hit zones.",
-   "bytes": 12044
+   "bytes": 12050
   },
   {
    "id": "woodpile",
@@ -1311,7 +1311,7 @@
    "thumbnail": "objects/woodpile.svg",
    "file": "objects/woodpile.object.json",
    "summary": "The village’s woodpile as the world builds it (render/villageProps.js buildProp woodpile) baked as an object: its parts as pieces, hit zones.",
-   "bytes": 20362
+   "bytes": 20380
   },
   {
    "id": "sacks",
@@ -1338,7 +1338,7 @@
    "thumbnail": "objects/market-stall.svg",
    "file": "objects/market-stall.object.json",
    "summary": "The village’s market stall as the world builds it (render/villageProps.js buildProp stall) baked as an object: its parts as pieces, hit zones.",
-   "bytes": 19023
+   "bytes": 19055
   },
   {
    "id": "forge",
@@ -1347,7 +1347,7 @@
    "thumbnail": "objects/forge.svg",
    "file": "objects/forge.object.json",
    "summary": "The village’s forge as the world builds it (render/villageProps.js buildProp forge) baked as an object: its parts as pieces, hit zones.",
-   "bytes": 36762
+   "bytes": 36782
   },
   {
    "id": "beehive",
@@ -1356,7 +1356,7 @@
    "thumbnail": "objects/beehive.svg",
    "file": "objects/beehive.object.json",
    "summary": "The village’s beehive as the world builds it (render/villageProps.js buildProp hive) baked as an object: its parts as pieces, hit zones.",
-   "bytes": 22570
+   "bytes": 22593
   },
   {
    "id": "oak",
@@ -1365,7 +1365,7 @@
    "thumbnail": "objects/oak.svg",
    "file": "objects/oak.object.json",
    "summary": "The oak the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js oakTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 23988
+   "bytes": 24013
   },
   {
    "id": "weeping-willow",
@@ -1374,7 +1374,7 @@
    "thumbnail": "objects/weeping-willow.svg",
    "file": "objects/weeping-willow.object.json",
    "summary": "The weeping willow the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js willowTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 31356
+   "bytes": 31385
   },
   {
    "id": "pine",
@@ -1383,7 +1383,7 @@
    "thumbnail": "objects/pine.svg",
    "file": "objects/pine.object.json",
    "summary": "The pine the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js pineTree) baked as an object: trunk, branches, dead lower branches and its foliage's clumps where its leaf…",
-   "bytes": 23026
+   "bytes": 23061
   },
   {
    "id": "birch",
@@ -1392,7 +1392,7 @@
    "thumbnail": "objects/birch.svg",
    "file": "objects/birch.object.json",
    "summary": "The birch the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js birchTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 26312
+   "bytes": 26341
   },
   {
    "id": "maple",
@@ -1401,7 +1401,7 @@
    "thumbnail": "objects/maple.svg",
    "file": "objects/maple.object.json",
    "summary": "The maple the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js mapleTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 19818
+   "bytes": 19843
   },
   {
    "id": "plane-tree",
@@ -1410,7 +1410,7 @@
    "thumbnail": "objects/plane-tree.svg",
    "file": "objects/plane-tree.object.json",
    "summary": "The plane tree the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js planeTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 19680
+   "bytes": 19705
   },
   {
    "id": "lombardy-poplar",
@@ -1419,7 +1419,7 @@
    "thumbnail": "objects/lombardy-poplar.svg",
    "file": "objects/lombardy-poplar.object.json",
    "summary": "The lombardy poplar the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js poplarTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 22234
+   "bytes": 22263
   },
   {
    "id": "spruce",
@@ -1428,7 +1428,7 @@
    "thumbnail": "objects/spruce.svg",
    "file": "objects/spruce.object.json",
    "summary": "The spruce the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js spruceTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 24206
+   "bytes": 24241
   },
   {
    "id": "fir",
@@ -1437,7 +1437,7 @@
    "thumbnail": "objects/fir.svg",
    "file": "objects/fir.object.json",
    "summary": "The fir the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js firTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 22775
+   "bytes": 22810
   },
   {
    "id": "apple-tree",
@@ -1446,7 +1446,7 @@
    "thumbnail": "objects/apple-tree.svg",
    "file": "objects/apple-tree.object.json",
    "summary": "The apple tree the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js appleTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 19823
+   "bytes": 19848
   },
   {
    "id": "palm",
@@ -1455,7 +1455,7 @@
    "thumbnail": "objects/palm.svg",
    "file": "objects/palm.object.json",
    "summary": "The palm the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js palmTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 17689
+   "bytes": 17722
   },
   {
    "id": "kapok-rainforest-giant",
@@ -1464,7 +1464,7 @@
    "thumbnail": "objects/kapok-rainforest-giant.svg",
    "file": "objects/kapok-rainforest-giant.object.json",
    "summary": "The kapok (rainforest giant) the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js kapokTree) baked as an object: trunk, branches and its foliage's clumps where its leaf…",
-   "bytes": 21148
+   "bytes": 21173
   },
   {
    "id": "fig-tree",
@@ -1473,7 +1473,7 @@
    "thumbnail": "objects/fig-tree.svg",
    "file": "objects/fig-tree.object.json",
    "summary": "The fig tree the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js figTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 25822
+   "bytes": 25847
   },
   {
    "id": "tree-fern",
@@ -1482,7 +1482,7 @@
    "thumbnail": "objects/tree-fern.svg",
    "file": "objects/tree-fern.object.json",
    "summary": "The tree fern the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js treeFernTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 17010
+   "bytes": 17043
   },
   {
    "id": "larch",
@@ -1491,7 +1491,7 @@
    "thumbnail": "objects/larch.svg",
    "file": "objects/larch.object.json",
    "summary": "The larch the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js larchTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 26014
+   "bytes": 26049
   },
   {
    "id": "dwarf-pine",
@@ -1500,7 +1500,7 @@
    "thumbnail": "objects/dwarf-pine.svg",
    "file": "objects/dwarf-pine.object.json",
    "summary": "The dwarf pine the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js dwarfPineTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 23570
+   "bytes": 23605
   },
   {
    "id": "juniper-shrub",
@@ -1509,7 +1509,7 @@
    "thumbnail": "objects/juniper-shrub.svg",
    "file": "objects/juniper-shrub.object.json",
    "summary": "The juniper (shrub) the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js juniperTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims…",
-   "bytes": 17135
+   "bytes": 17162
   },
   {
    "id": "shrub-broadleaf-bush",
@@ -1518,7 +1518,7 @@
    "thumbnail": "objects/shrub-broadleaf-bush.svg",
    "file": "objects/shrub-broadleaf-bush.object.json",
    "summary": "The shrub (broadleaf bush) the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js shrubTree) baked as an object: trunk, branches and its foliage's clumps where its leaf…",
-   "bytes": 15570
+   "bytes": 15599
   },
   {
    "id": "ancient-oak",
@@ -1527,7 +1527,7 @@
    "thumbnail": "objects/ancient-oak.svg",
    "file": "objects/ancient-oak.object.json",
    "summary": "The ancient oak the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js ancientOakTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 34799
+   "bytes": 34832
   },
   {
    "id": "beech",
@@ -1536,7 +1536,7 @@
    "thumbnail": "objects/beech.svg",
    "file": "objects/beech.object.json",
    "summary": "The beech the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js beechTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims are.",
-   "bytes": 28513
+   "bytes": 28538
   },
   {
    "id": "jungle-giant",
@@ -1545,7 +1545,7 @@
    "thumbnail": "objects/jungle-giant.svg",
    "file": "objects/jungle-giant.object.json",
    "summary": "The jungle giant the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js jungleGiantTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims…",
-   "bytes": 29124
+   "bytes": 29149
   },
   {
    "id": "banana-large-broad-leaved-plant",
@@ -1554,7 +1554,7 @@
    "thumbnail": "objects/banana-large-broad-leaved-plant.svg",
    "file": "objects/banana-large-broad-leaved-plant.object.json",
    "summary": "The banana (large broad-leaved plant) the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js bananaTree) baked as an object: trunk, branches and its foliage's clumps…",
-   "bytes": 16063
+   "bytes": 16096
   },
   {
    "id": "fern-ground-fern",
@@ -1563,7 +1563,7 @@
    "thumbnail": "objects/fern-ground-fern.svg",
    "file": "objects/fern-ground-fern.object.json",
    "summary": "The fern (ground fern) the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js fernTree) baked as an object: trunk, branches and its foliage's clumps where its leaf prims…",
-   "bytes": 15322
+   "bytes": 15347
   },
   {
    "id": "bamboo-a-clump-of-culms",
@@ -1572,7 +1572,7 @@
    "thumbnail": "objects/bamboo-a-clump-of-culms.svg",
    "file": "objects/bamboo-a-clump-of-culms.object.json",
    "summary": "The bamboo (a clump of culms) the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js bambooTree) baked as an object: trunk, branches and its foliage's clumps where its…",
-   "bytes": 29318
+   "bytes": 29349
   },
   {
    "id": "japanese-cherry-sakura",
@@ -1581,7 +1581,7 @@
    "thumbnail": "objects/japanese-cherry-sakura.svg",
    "file": "objects/japanese-cherry-sakura.object.json",
    "summary": "The japanese cherry (sakura) the world grows (models/tree.js, its kind's own parameters: models/treeObjects.js sakuraTree) baked as an object: trunk, branches and its foliage's clumps where its…",
-   "bytes": 21290
+   "bytes": 21315
   },
   {
    "id": "hedge-conifer",
@@ -1590,7 +1590,7 @@
    "thumbnail": "objects/hedge-conifer.svg",
    "file": "objects/hedge-conifer.object.json",
    "summary": "The hedge of models/hedge.js (conifer, 6 m) baked as an object: its stems and its foliage.",
-   "bytes": 13259
+   "bytes": 13286
   },
   {
    "id": "hedge-privet",
@@ -1599,7 +1599,7 @@
    "thumbnail": "objects/hedge-privet.svg",
    "file": "objects/hedge-privet.object.json",
    "summary": "The privet hedge of models/hedge.js baked as an object: its stems and its foliage.",
-   "bytes": 13277
+   "bytes": 13302
   },
   {
    "id": "dead-log",
@@ -1608,7 +1608,7 @@
    "thumbnail": "objects/dead-log.svg",
    "file": "objects/dead-log.object.json",
    "summary": "A fallen log (models/deadWood.js, log) baked as an object.",
-   "bytes": 19810
+   "bytes": 19818
   },
   {
    "id": "tree-stump",
@@ -1617,7 +1617,7 @@
    "thumbnail": "objects/tree-stump.svg",
    "file": "objects/tree-stump.object.json",
    "summary": "A rotting stump (models/deadWood.js, stump) baked as an object.",
-   "bytes": 22858
+   "bytes": 22866
   },
   {
    "id": "boulder",
@@ -1644,7 +1644,7 @@
    "thumbnail": "objects/mushrooms.svg",
    "file": "objects/mushrooms.object.json",
    "summary": "The forest floor’s mushrooms (render/groundCoverMeshes.js MUSHROOM_MESHES): fly agaric, porcini, chanterelle, honey fungus, champignon and a bracket, each a piece.",
-   "bytes": 30992
+   "bytes": 31106
   },
   {
    "id": "grass-tufts",
@@ -1653,7 +1653,7 @@
    "thumbnail": "objects/grass-tufts.svg",
    "file": "objects/grass-tufts.object.json",
    "summary": "The ground cover’s grasses (render/groundCoverMeshes.js GRASS_MESHES): a tussock, seed heads, sedge and fescue, each a piece.",
-   "bytes": 21455
+   "bytes": 21523
   },
   {
    "id": "flower-bed-sample",
@@ -1662,7 +1662,7 @@
    "thumbnail": "objects/flower-bed-sample.svg",
    "file": "objects/flower-bed-sample.object.json",
    "summary": "The wild flowers the world draws in its beds and meadows (render/groundCoverMeshes.js FLOWER_MESHES): daisy, poppy, cornflower, buttercup, bluebell, clover and foxglove, each a piece.",
-   "bytes": 18444
+   "bytes": 18577
   },
   {
    "id": "gas-burner",
@@ -1761,7 +1761,7 @@
    "thumbnail": "objects/training-dummy.svg",
    "file": "objects/training-dummy.object.json",
    "summary": "A straw training dummy (models/trainingDummy.js) baked as an object: post, sack body, head and arms.",
-   "bytes": 14773
+   "bytes": 14790
   },
   {
    "id": "film-camera",
@@ -1842,7 +1842,7 @@
    "thumbnail": "objects/wood-pile-fire.svg",
    "file": "objects/wood-pile-fire.object.json",
    "summary": "The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.",
-   "bytes": 23932
+   "bytes": 23949
   },
   {
    "id": "solar-panel-row",
@@ -1905,7 +1905,7 @@
    "thumbnail": "objects/tiled-shed.svg",
    "file": "objects/tiled-shed.object.json",
    "summary": "The tiled shed of models/tiledShed.js baked as an object: pine walls and a tiled gable roof.",
-   "bytes": 8928
+   "bytes": 8924
   },
   {
    "id": "greenhouse",
@@ -1914,7 +1914,7 @@
    "thumbnail": "objects/greenhouse.svg",
    "file": "objects/greenhouse.object.json",
    "summary": "The greenhouse of models/greenhouse.js baked as an object: brick base, glass walls and roof, pine frame, its bed.",
-   "bytes": 9056
+   "bytes": 9073
   },
   {
    "id": "veranda",
@@ -1923,7 +1923,7 @@
    "thumbnail": "objects/veranda.svg",
    "file": "objects/veranda.object.json",
    "summary": "The veranda of models/veranda.js baked as an object: posts, beams and its shingled roof.",
-   "bytes": 8500
+   "bytes": 8508
   },
   {
    "id": "lookout-deck",
@@ -1959,7 +1959,7 @@
    "thumbnail": "objects/temple.svg",
    "file": "objects/temple.object.json",
    "summary": "The temple of models/temple.js baked as an object (its ashlar walls with their doors and slits cut, its altar and furniture).",
-   "bytes": 26001
+   "bytes": 26004
   },
   {
    "id": "church",
