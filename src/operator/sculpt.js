@@ -272,7 +272,8 @@ function gFace(x,y,z){
   d=smin(d,sdE(x,y+.0497,z-.0953,.0195,.003,.0042),.0025);
   d=smin(d,sdE(x,y+.0567,z-.0943,.0178,.004,.0047),.0025);
   d=smin(d,sdCap(x,y,z,[0,-.06,-.005],[0,-.2,.0],.05,.056),.03);
-  if(BARE)for(var ex=-1;ex<=1;ex+=2){
+  // (the soldier's face too: his sunglasses are an object he wears now, FEAT-198 (objects/kit/worn.js), his eyes under them)
+  for(var ex=-1;ex<=1;ex+=2){
     // an eye's socket; with the face's rig (faceRig.js: an eyeball and lids of their own in it) a pit for them
     // (the hollow of the orbit round it first: between the brow, the nose's bridge and the cheekbone)
     if(REAL){d=smax(d,-sdE(x-ex*FC.HOLLOW[0],y-FC.HOLLOW[1],z-FC.HOLLOW[2],FC.HOLLOW[3],FC.HOLLOW[4],FC.HOLLOW[5]),.012);
@@ -282,7 +283,7 @@ function gFace(x,y,z){
     d=smax(d,-sdE(x-ex*.093,y-.004,z+.01,.006,.016,.009),.004); // its hollow
   }
   U(d,1);
-  if(BARE&&!REAL)for(var ey=-1;ey<=1;ey+=2)U(sdSph(x-ey*.031,y-.017,z-.071,.0122),16); // the eyes (painted over: garment.js)
+  if(!REAL)for(var ey=-1;ey<=1;ey+=2)U(sdSph(x-ey*.031,y-.017,z-.071,.0122),16); // the eyes (painted over: garment.js)
   // short hair under helmet at the back/sides
   var hth=Math.atan2(x,z),hc=Math.cos(hth),hs=Math.abs(Math.sin(hth));
   var hline=.068*Math.max(0,hc)*Math.max(0,hc)+.026*hs*(hc>-0.2?1:0)-.045*Math.max(0,-hc)*Math.max(0,-hc);
@@ -300,18 +301,8 @@ function gFace(x,y,z){
   b=smin(b,sdCap(x,y,z,[-.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   b=smin(b,sdCap(x,y,z,[.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   S(b,2,.004);
-  // sunglasses: two lenses wrapped round the face (a shell cut to each eye's shape: a rounded box seen from
-  // the front), a frame round each, the bridge over the nose, the arms back to the ears (a flat band of
-  // one lens across the face read as a black stripe)
-  var shl=sdE(x,y-.022,z-.0115,.087,.098,.1),ax=Math.abs(x); // (3.5 mm clear of the brow and the cheeks)
-  var lqx=Math.abs(ax-.0345)-.0145,lqy=Math.abs(y-.0215+.0025*(ax-.0345)/.02)-.0075;
-  var l2=Math.sqrt(Math.max(lqx,0)*Math.max(lqx,0)+Math.max(lqy,0)*Math.max(lqy,0))+Math.min(Math.max(lqx,lqy),0)-.0085;
-  var gl=Math.max(Math.max(Math.abs(shl)-.0016,l2),.014-z);
-  U(gl,7);
-  var fr=Math.max(Math.max(Math.abs(shl-.0004)-.0025,Math.abs(l2)-.002),.014-z);
-  fr=Math.min(fr,sdCap(x,y,z,[-.0105,.0285,.1097],[.0105,.0285,.1097],.0019,.0019));
-  for(var gs=-1;gs<=1;gs+=2)fr=Math.min(fr,sdCap(x,y,z,[gs*.0745,.0305,.058],[gs*.083,.029,-.008],.0016,.0016));
-  U(fr,5);
+  // (his sunglasses: no longer sculpted into his head; an object he wears at his eyes (FEAT-198: objects/kit/worn.js
+  // example-sunglasses, the same lenses on the same shell round his face; operator/kitGear.js puts them on him))
 }
 function gHelmet(x,y,z){
   var C=HF.C;
@@ -772,7 +763,7 @@ function polygonize(name,prog,hOverride){
   var I32=nv>65535?new Uint32Array(idx):new Uint16Array(idx);
   var out={lb:LB,ao:AO,pos:P32,nrm:Nm,id:Id,uv:UV,idx:I32,evals:evals,grid:[nx,ny,nz]};if(SK)out.sk=SK;
   // the face's rig (faceRig.js): the mouth cut, its inside and teeth; a bare head's eyeballs and lids
-  if(REAL){REAL=false;addFaceParts(out,{eyes:name==='faceBare',detail:h<=.0025});}
+  if(REAL){REAL=false;addFaceParts(out,{eyes:name==='faceBare'||name==='face',detail:h<=.0025});}
   return out;
 }
 // mapReal: a chunk's field as the face's rig sculpts it (REAL: the eyes' pits, faceRig.js), for the tests

@@ -154,7 +154,8 @@ export function armourStops(e, zone, kind, rand = simRandom) {
   const G = e.gearArmour?.[zone];
   if (G && rand() > (G.pen[kind === 'bullet' ? 'rifle' : kind] ?? G.pen.rifle ?? 1)) return true;
   if (zone === 'head' && e.headgear && !e.helmetOff) {
-    const p = headPen(e.headgear, kind);
+    // (an object on his head protects by what it is made of when its kit item has no table: FEAT-198 e)
+    const p = headPen(e.headgear, kind, e.headStop ?? null);
     if (p != null) return rand() > p;
   }
   // (a level from his loadout, ai/loadout.js ARMOUR: a soft vest, heavy armour with side plates and

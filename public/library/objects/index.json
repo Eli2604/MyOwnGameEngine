@@ -389,11 +389,10 @@
    "id": "example-cap",
    "name": "Cap",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.071Z",
+   "savedAt": "2026-12-17T07:57:19.338Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -863,6 +862,17 @@
    ]
   },
   {
+   "id": "example-earrings",
+   "name": "Earrings",
+   "rev": 2,
+   "savedAt": "2026-12-17T08:35:16.161Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-elephant",
    "name": "Elephant",
    "rev": 2,
@@ -877,11 +887,10 @@
    "id": "example-hat",
    "name": "Felt hat",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.074Z",
+   "savedAt": "2026-12-17T07:57:19.342Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -1113,6 +1122,17 @@
    "name": "Giant spider",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.469Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-glasses",
+   "name": "Glasses (clear)",
+   "rev": 2,
+   "savedAt": "2026-12-17T08:35:16.025Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1790,7 +1810,17 @@
    "id": "example-nasal-helm",
    "name": "Nasal helm",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.068Z",
+   "savedAt": "2026-12-17T07:57:19.322Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
+  },
+  {
+   "id": "example-necklace",
+   "name": "Necklace",
+   "rev": 2,
+   "savedAt": "2026-12-17T08:35:16.146Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2052,6 +2082,17 @@
    ]
   },
   {
+   "id": "example-reading-glasses",
+   "name": "Reading glasses",
+   "rev": 2,
+   "savedAt": "2026-12-17T08:35:16.081Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-deer",
    "name": "Red deer",
    "rev": 2,
@@ -2078,6 +2119,17 @@
    "name": "Rifle",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.028Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-ring",
+   "name": "Ring",
+   "rev": 2,
+   "savedAt": "2026-12-17T08:35:16.116Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2648,6 +2700,17 @@
    ]
   },
   {
+   "id": "example-sunglasses",
+   "name": "Sunglasses",
+   "rev": 2,
+   "savedAt": "2026-12-17T08:35:16.063Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "example-surcoat",
    "name": "Surcoat",
    "rev": 2,
@@ -3168,6 +3231,17 @@
    "name": "Woodpile",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.679Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "example-watch",
+   "name": "Wristwatch",
+   "rev": 2,
+   "savedAt": "2026-12-17T08:35:16.102Z",
    "files": [
     "object.glb",
     "lod1.glb",
