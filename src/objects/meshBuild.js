@@ -1,6 +1,6 @@
 /**
  * A designed object's mesh (objects/design.js: { pos, idx, reg, regions }) put together from pieces: a model built
- * by code (the kraken, the frigate of the intro movie: objects/krakenObject.js, objects/shipObject.js) baked into an
+ * by code (the frigate of the intro movie: objects/shipObject.js; the kraken was, its file now the source: objects/seaFiles.js) baked into an
  * object of the 📦 Objects library, each piece in its region (its name, colour and sim material: a part of the object).
  *
  *   const M = new MeshBuild();

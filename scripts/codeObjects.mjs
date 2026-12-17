@@ -12,6 +12,10 @@
  *   node scripts/codeObjects.mjs --check  exit 1 if any file or entry is not as the code makes it
  *
  * Their levels of detail (FEAT-199): objects/exampleLevels.js, made by their recipes (lod1.glb, … beside object.glb).
+ *
+ * The objects whose files are the source (FEAT-200: no model built in code; objects/seaFiles.js SEA_FILE_OBJECTS, the
+ * kraken …) are not made here: their files are checked (valid, rigged, their levels there, their rig file naming
+ * them), both ways, and left as they are.
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -28,7 +32,8 @@ const { exampleObjects } = await import('../src/objects/examples.js');
 const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
 
 const store = new ModelStore();
-const made = await exampleObjects(store);
+// (those whose files are the source are read, not made: checked below, never written)
+const made = (await exampleObjects(store)).filter((x) => !x.fromFile);
 // (their levels of detail, defined up front: objects/exampleLevels.js, made by their recipes, FEAT-199)
 const { saveLod } = await import('../src/objects/library.js');
 const { exampleLevelsOf } = await import('../src/objects/exampleLevels.js');
@@ -88,6 +93,14 @@ for (const { id, entry } of made.filter((x) => want.has(x.id))) {
   index.items = [...index.items.filter((x) => x.id !== id), item].sort((a, b) => a.name.localeCompare(b.name));
   list.push({ id, files: written });
 }
+// (the objects whose files are the source: checked, never written; objects/seaFiles.js)
+const { SEA_FILE_OBJECTS, checkFileObject } = await import('../src/objects/seaFiles.js');
+const fromFiles = SEA_FILE_OBJECTS;
+for (const { id, rig } of fromFiles) {
+  const bad = await checkFileObject(id, rig);
+  for (const b of bad) console.error(`code objects: ${b}`);
+  if (bad.length) differ++;
+}
 if (!checkOnly) {
   await writeFile(base('index.json') + '.tmp', JSON.stringify(index, null, 1) + '\n');
   await rename(base('index.json') + '.tmp', base('index.json'));
@@ -97,5 +110,5 @@ if (!checkOnly) {
     console.error(`code objects: ${differ} differ from the code (run node scripts/codeObjects.mjs)`);
     process.exit(1);
   }
-  console.log(`code objects: ${want.size} match the code`);
+  console.log(`code objects: ${want.size} match the code, ${fromFiles.length} from their files are good`);
 }

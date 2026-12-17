@@ -718,15 +718,6 @@
    "bytes": 7571
   },
   {
-   "id": "kraken",
-   "title": "Kraken",
-   "category": "From the intro movie (rigged)",
-   "thumbnail": "objects/kraken.svg",
-   "file": "objects/kraken.object.json",
-   "summary": "The intro movie’s kraken (sim/kraken.js, render/kraken.js): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its tip), its head and mantle;…",
-   "bytes": 34049
-  },
-  {
    "id": "ship-generic-frigate-hull",
    "title": "Ship (generic frigate hull)",
    "category": "From the intro movie (rigged)",
@@ -2579,6 +2570,15 @@
    "file": "objects/brass-candlestick-scan.object.json",
    "summary": "CC0 (public domain) scan by Tina, Poly Haven: https://polyhaven.com/a/brass_candleholders (its node brass_candleholder_01); the 1k glTF packed as one .glb, as is.",
    "bytes": 6664
+  },
+  {
+   "id": "kraken",
+   "title": "Kraken",
+   "category": "From the intro movie (rigged)",
+   "thumbnail": "objects/kraken.svg",
+   "file": "objects/kraken.object.json",
+   "summary": "The intro movie’s kraken (sim/kraken.js, render/kraken.js draw and move this file): a 30 m mantle, eight 63 m arms spread round it. Rigged as an octopus: each arm a chain of 6 bones (IK on its…",
+   "bytes": 38261
   }
  ]
 }

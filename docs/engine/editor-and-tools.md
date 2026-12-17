@@ -1072,7 +1072,7 @@ items: id, title, category, thumbnail, file, summary, size). Made from the code 
 people (Lena, Tom, Ines, Ravi, Kaya the dog, Jonas: scenes/rescueTeam.js), the groups' presets and the rescue team's
 two groups (Rescue team, Casualty), five designed objects (objects/examples.js: a pine crate, a steel drum, a traffic
 cone, a rubber ball, a clay pot cut by a boolean) and, under *From the intro movie (rigged)*, the kraken, the frigate
-and the pirate frigate (objects/krakenObject.js, objects/shipObject.js: below, in 📦 Objects), the two stories of story/examples.js (their generated ids made
+and the pirate frigate (objects/shipObject.js: below, in 📦 Objects; the kraken is in the project library as its file, FEAT-200), the two stories of story/examples.js (their generated ids made
 stable). Tests: test/libraryFiles.test.js, test/libraryFileMenu.test.js.
 
 **Adding an example:** write the scene in src/scenarios.js as before (and give it a card in
@@ -2530,10 +2530,14 @@ as any object's); their moves play in the Rig (below and in the Rig's section).
 **The movie's kraken and frigates as examples** (File › Open… › Examples › *From the intro movie (rigged)*;
 objects/examples.js `build()`):
 
-- **Kraken** (objects/krakenObject.js `krakenMesh`): the film's body and eyes (render/kraken.js
-  `bodyGeometry`, `eyeGeometry`), its mantle leaning back, eight tapered arms lying out round it with their tips
-  curled; regions Head, Mantle, Underside, Eyes, Arms, Arm undersides (suckers), all of skin; about 5 600
-  triangles, 123 × 29 × 123 m. Rigged by `fitOctopus` from its own vertices, as any object would be.
+- **Kraken** (its file is the source, FEAT-200: public/library/objects/example-kraken/, no longer made by code; the
+  game draws its body and eyes from it, render/kraken.js, with its rig file public/examples/rigs/kraken.rig.json):
+  the film's body and eyes at the film's own detail (its body 72 × 48), its mantle leaning back, eight tapered arms
+  lying out round it with their tips curled; regions Head, Mantle, Underside, Eyes, Arms, Arm undersides (suckers),
+  all of skin; about 12 600 triangles (its levels 4 851 and 1 395), 123 × 29 × 123 m. Rigged by `fitOctopus` from
+  its own vertices when it was made; edited as any object (📦 Objects, the Rig). `node scripts/codeObjects.mjs
+  --check` checks its files (objects/seaFiles.js `checkFileObject`: they read, its levels are there, its rig is
+  whole, its rig file names it and finds its body and eyes, its weight is the rig file's, the index lists it).
 - **Frigate** and **Pirate frigate** (objects/shipObject.js `shipMesh({ nation })`): the frigate's hull lofted
   from ship/frigateLayout.js (render/frigateHull.js `hullPoint`; copper, the wales, the ochre strake, oak),
   decks, masts, tops and yards (oak, pine), the sails as the film sets them (`sailGrid`, cotton canvas: thin

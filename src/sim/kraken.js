@@ -6,6 +6,7 @@ import { emitSound } from '../ai/perception.js';
 import { snatchMan, releaseMan, stepSnatched } from './bodyRagdoll.js';
 import { cursor } from './events.js';
 import { simRandom } from './rng.js';
+import { rigOf } from '../rig/rigFiles.js';
 /**
  * What the kraken knows of its prey, a ship (ENG-134: the engine imports no ship): her shape (her
  * half-breadth, rail, stem, stern, keel, decks), what its blows do to her (her hull struck, her rig
@@ -106,12 +107,14 @@ export const PREY = {};
  *   K.state, K.visible, K.health, K.target, K.arms[i] { x (Float32Array 3·n), grips, task }
  *   stepKrakens(sim, dt)       (sim/simulation.js, after the frigates' step)
  */
+/** Its body as its rig file has it (public/examples/rigs/kraken.rig.json body, FEAT-200: the file is the source; its look is its 📦 library object's, example-kraken). */
+const BODY = rigOf('kraken').body;
 export const KRAKEN = {
-  size: 30, // m: the mantle's length
-  arm: 2.1, // × size: an arm's length
-  nodes: 32, // points of an arm
-  armR0: 0.06, // × size: an arm's radius at its root
-  armR1: 0.006, // at its tip
+  size: BODY.size, // m: the mantle's length
+  arm: BODY.arm, // × size: an arm's length
+  nodes: BODY.nodes, // points of an arm
+  armR0: BODY.armR0, // × size: an arm's radius at its root
+  armR1: BODY.armR1, // at its tip
   depth: 60, // m under the sea: where it lurks
   speed: 12, // m/s: its best pace (it overhauls a frigate)
   cruise: 2, // roaming
@@ -119,7 +122,7 @@ export const KRAKEN = {
   accel: 2.6, // m/s²: its thrust on its mass (jet and arms)
   sink: 4.2, // m/s²: what it bears down with, a ship in its arms
   dt: 1 / 30, // s: its step at most (the simulation's is cut up)
-  mass: 4.6e6, // kg
+  mass: BODY.mass, // kg (its object's weight: its 📦 entry's kg, scripts/codeObjects.mjs checks they agree)
   added: 1.0, // the water moved with it
   reach: 11, // m/s: an arm laid along its path (slower where it has to get round her)
   Tmax: 2.0e6, // N: an arm's pull
