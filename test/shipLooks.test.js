@@ -187,3 +187,36 @@ test('the torpedo from its file (FEAT-200: public/library/objects/example-torped
   fx.update({ subs: [], torpedoes: [] }, 0, 0.016, new THREE.PerspectiveCamera());
   assert.equal(fx.torps.geometry, g, 'the running torpedoes drawn from it');
 });
+
+test("the frigate's guns, anchors and capstan from their files (FEAT-200: example-ship-gun, example-bower-anchor, example-capstan; no code builds them), each in the frame the drawing moves it in", async () => {
+  const { FrigateDrawing, frigateParts, frigatePartsReady } = await import('../src/render/frigate.js');
+  const { PropsRenderer } = await import('../src/render/props.js');
+  // a drawing made before they are in (the first in this run): drawn empty, fitted on its next frame
+  const d = new FrigateDrawing({ p: [0, 0, 0], params: { seed: 1 } }, null);
+  assert.equal(!!d.partsFitted, false);
+  assert.equal(d.gunBarrels.geometry.attributes.position.count, 0, 'drawn empty');
+  const mats = [d.capstanDrum.material, ...d.rig.children.filter((m) => /^frigate:rig:/.test(m.name)).map((m) => m.material)];
+  const P = await frigateParts();
+  assert.ok(frigatePartsReady());
+  d.update(0);
+  const tris = (g) => g.attributes.position.count / 3;
+  // the shapes as the old code built them (render/frigate.js buildGuns, buildAnchors, buildCapstan): their triangles, and where
+  assert.deepEqual([P.barrel, P.carriage, P.anchorIron, P.anchorStock, P.drum, P.hoops, P.bars, P.rim, P.pawls].map(tris), [648, 480, 800, 28, 1264, 240, 320, 120, 48]);
+  const box = (g) => (g.computeBoundingBox(), [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()].map((v) => +v.toFixed(2) + 0));
+  assert.deepEqual(box(P.barrel), [-0.32, -0.27, -1.04, 0.32, 0.27, 1.71], 'the barrel about its trunnions, the muzzle along +z');
+  assert.deepEqual(box(P.carriage), [-0.5, 0, -0.75, 0.5, 0.94, 0.75], 'the carriage on its trucks, under them');
+  assert.deepEqual(box(P.anchorIron).slice(1, 5), [-4.8, -1.43, 1.41, 0.03], 'the anchor from its ring, the shank down');
+  assert.deepEqual(box(P.drum).slice(1, 5), [0.12, -0.62, 0.63, 1.55], 'the capstan about its axis, on the deck');
+  assert.ok(P.carriage.attributes.color && !P.barrel.attributes.color, "the carriage's paint its file's; the barrel the drawing's iron");
+  assert.equal(d.partsFitted, true, 'fitted once they are in');
+  assert.equal(d.capstanDrum.material, mats[0], 'no material made late (made with the drawing: one made later drew white)');
+  for (const m of d.rig.children.filter((q) => /^frigate:rig:/.test(q.name))) assert.ok(mats.includes(m.material), m.name + ': merged again with its own material');
+  assert.equal(tris(d.gunBarrels.geometry), 648);
+  assert.equal(new FrigateDrawing({ p: [0, 0, 0], params: { seed: 2 } }, null).partsFitted, true, 'one made after: fitted as it is built');
+  assert.deepEqual([d.capstanDrum, d.capstanHoops, d.capstanBars].map((m) => tris(m.geometry)), [1264, 240, 320], 'the drum and head, the hoops, the bars');
+  assert.equal(d.capstan.children.length, 3);
+  // the scene waits for them where a frigate is drawn
+  const R = new PropsRenderer(new THREE.Group());
+  R.drawings = [d];
+  assert.equal(R.filesReady(), true);
+});

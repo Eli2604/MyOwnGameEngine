@@ -36,6 +36,9 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'example-station', file: true, notes: 'The train station, its file its source (FEAT-200), 75 m long: platforms, paving, station building with glazing and roofs, canopies, footbridge over the ballast and benches; its doors on hinge pivots.' },
   // the ships and the sea (PLAN3 GW)
   { id: 'example-torpedo', file: true, notes: 'The torpedo the submarines fire and rack, its file its source (FEAT-200): drawn by render/submarine.js (faceted, instanced, every torpedo running or racked). Its body (the warhead’s ogive, the tail cone) and its fins, 7.2 m; warhead, body and motor hit zones; it floats.' },
+  { id: 'example-ship-gun', file: true, notes: 'The frigate’s 18-pounder on its carriage, its file its source (FEAT-200): render/frigate.js draws every gun of both frigates from it (the barrel about its trunnions, the 8-pounders scaled; the carriage red, its trucks oak). The barrel elevates on its pivot.' },
+  { id: 'example-bower-anchor', file: true, notes: 'The frigate’s bower anchor, its file its source (FEAT-200): shank, arms and palms of iron, its oak stock banded; render/frigate.js draws both of each frigate’s from it, hung from its ring (its pivot).' },
+  { id: 'example-capstan', file: true, notes: 'The frigate’s capstan, its file its source (FEAT-200): drum with its whelps and the cable’s turns, head and hoops, bars shipped, the pawls and their rim; render/frigate.js draws it, the drum, head and bars turning on its pivot.' },
 ].map((R) => ({ ...R, file: true }));
 
 const BASE = 'library/objects/';
