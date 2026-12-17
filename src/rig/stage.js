@@ -4030,7 +4030,8 @@ export function mountRig(root, opts = {}) {
         const v = new THREE.Vector3();
         for (const d of m.drips) {
           bindToWorld(f, d.p, Math.max(0, regionAt(d.p)), v);
-          SPLAT.drips.spawn([v.x, v.y, v.z], [0, -0.2, 0], 0, 0.006 + Math.min(0.01, d.a * 0.05), 1.2);
+          const col = d.col ? d.col.map((c) => c ** 2.2 * 0.8) : null;
+          SPLAT.drips.spawn([v.x, v.y, v.z], [0, -0.15, 0], 0, 0.007 + Math.min(0.012, d.a * 0.08), 1.4, col ? 0.9 : 0.6, 1, col);
         }
         m.drips.length = 0;
       }

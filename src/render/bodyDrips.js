@@ -23,6 +23,7 @@ export class BodyDrips {
     this.alpha = new Float32Array(max);
     this.a0 = new Float32Array(max);
     this.grav = new Float32Array(max);
+    this.col = new Float32Array(max * 3).fill(-1); // (a drop's own colour, linear; -1: the water's)
     this.n = 0;
     const geo = new THREE.BufferGeometry();
     this.posAttr = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
@@ -46,8 +47,8 @@ export class BodyDrips {
     this.light = 1;
   }
 
-  /** A drop at p (world), velocity v, falling to floor (m), its size (m), how long it may last (s); grav: 0 a snowflake (falls at its own pace). */
-  spawn(p, v = [0, 0, 0], floor = 0, size = 0.012, life = 1.5, alpha = 0.6, grav = 1) {
+  /** A drop at p (world), velocity v, falling to floor (m), its size (m), how long it may last (s); grav: 0 a snowflake (falls at its own pace); col: its colour (linear rgb: wine, blood; none: water's). */
+  spawn(p, v = [0, 0, 0], floor = 0, size = 0.012, life = 1.5, alpha = 0.6, grav = 1, col = null) {
     if (this.n >= this.max) return false;
     const i = this.n++;
     for (let c = 0; c < 3; c++) {
@@ -60,6 +61,7 @@ export class BodyDrips {
     this.s0[i] = size;
     this.a0[i] = alpha;
     this.grav[i] = grav;
+    for (let c = 0; c < 3; c++) this.col[i * 3 + c] = col ? col[c] : -1;
     this.size[i] = size;
     this.alpha[i] = 0;
     return true;
@@ -119,7 +121,10 @@ export class BodyDrips {
       const S = (this.stream ??= fx.stream('bodyDrips', 'splash', this.pos.length / 3));
       const c = this.material.uniforms.uColor.value, L = Math.max(0.05, this.light ?? 1);
       S.begin();
-      for (let i = 0; i < this.n; i++) S.add(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2], this.size[i], c.r, c.g, c.b, this.alpha[i] / L);
+      for (let i = 0; i < this.n; i++) {
+        const own = this.col[i * 3] >= 0;
+        S.add(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2], this.size[i], own ? this.col[i * 3] : c.r, own ? this.col[i * 3 + 1] : c.g, own ? this.col[i * 3 + 2] : c.b, this.alpha[i] / L);
+      }
       S.end();
       this.points.visible = false;
     }
@@ -129,6 +134,7 @@ export class BodyDrips {
     for (let c = 0; c < 3; c++) {
       this.pos[j * 3 + c] = this.pos[i * 3 + c];
       this.vel[j * 3 + c] = this.vel[i * 3 + c];
+      this.col[j * 3 + c] = this.col[i * 3 + c];
     }
     this.age[j] = this.age[i];
     this.life[j] = this.life[i];

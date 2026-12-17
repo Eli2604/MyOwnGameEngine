@@ -893,10 +893,16 @@ The masks above are one value a region. A near figure has a **trace map** as wel
   quality's `traceN`, `traceNear`, `traceMax` (ultra 128 texels / 12 m / 8 figures … low 32 / 3 m / 2, lowest none);
   a close-up (`e.closeUp`: the portrait's throw) always. Fed by `e.splats` (a preset or a throw), rain, wading, mud and
   sand underfoot.
-- **Cost** (the browser, quality high, N 64, the wineInFace scene): one figure's map 0.1–1.4 ms a frame while the wine
-  runs (100–540 texels in use; up to 4 ms on the frame of the throw, washed clean first), nothing once it has dried
-  and settled; a step of the map itself 0.1–0.5 ms; a texture upload (128 KB) only on a step that
-  changed it (10 Hz at most). Middle distance: one uniform array (18 vec4) a figure; far: nothing.
+- **Runs, wicking, drips** (the second pass): cloth wicks without making water (down most, across less, up least) and
+  soaks till full, the rest running on down in streaks (a texel's hold varies by its column); a drop off him lands on
+  what is below (`proxyHit` straight down: the chin's onto the collar) and is drawn in its fluid's colour
+  (render/bodyDrips.js, a colour a drop); `map.dripN` and TraceFx `stats.drips` count them. The lookups (`trUV`) are
+  warped by a coherent noise a little over a texel: no texel blocks, a soft edge. Hair and beard read the skin under
+  them too.
+- **Cost** (the browser, quality high, N 128, the wineInFace scene, one figure): 0.3–1.1 ms a frame while the wine runs
+  (300–1500 texels in use), 0 once it has settled; the map's own step 0.2–0.7 ms; 4–6 ms on the frame of the throw itself (the
+  drops traced and splatted; a Reset writes only what had something on it: it was 19 ms); uploads only the changed rows (about 75 of 512 rows, ~75 KB, per step at 10 Hz at
+  most). Middle distance: one uniform array (18 vec4) a figure; far: nothing.
 - Tests: test/traceMap.test.js, test/wineInFace.test.js (the user's case: wine in the face of a man in glasses).
 
 ### Faces that move

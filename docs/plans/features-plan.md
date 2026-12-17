@@ -149,9 +149,11 @@ item and into a group.
   throw, run, soak, spread, drip, dry, wash, rain, wading, mud and sand that stick), on the skin, painted clothes,
   garments (their colour, cling and weight) and hair (wet locks, drying from the roots), by the LOD and the quality;
   the middle distance's stain tint; clear glasses as face gear; the Splat tool in the Rig workbench beside Hit it and
-  the `splat` assistant tool; the wine case. **Left**: animals' fur and feathers' own maps (the fur chunk takes the
+  the `splat` assistant tool; the wine case. Second pass: streaks from where it hit, soft edges, maps 128 a side at
+  high, drips that land and are coloured, hair and beard taking the wine, mud and sand that show on dark cloth.
+  **Left**: animals' fur and feathers' own maps (the fur chunk takes the
   wet only), objects' cloth (sails, tents, flags), the hair frizzing as it dries, snow lying on hair, a Splat tool on
-  the Objects editor's library objects (it works on the Rig's figure), drips coloured by their fluid.
+  the Objects editor's library objects (it works on the Rig's figure).
 
 - **FEAT-198** · open · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
   weapons, shields, armour layers, cloaks, headgear, face gear, footwear, tools, accessories) is drawn by

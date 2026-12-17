@@ -176,7 +176,7 @@ void wxSurf(vec3 p,int id,float up){
  // the traces close up (FEAT-197: his map, skin and clothes folded; the glasses' own layer): wet and mud by the texel
  vec4 ta=vec4(0.),tc=vec4(0.);bool hard=id==7||id==5;
  if(uTrOn.x>.5){vec2 tuv=trUV(p,rg);if(hard){ta=trA(tuv,3.);tc=trB(tuv,3.);tc.rgb=pow(tc.rgb*tc.rgb,vec3(2.2));}else trBody(tuv,ta,tc);
-  float tn=.6+.8*vn(p*90.);ta.w=clamp(ta.w*tn,0.,1.);ta.y=clamp(ta.y*tn,0.,1.);
+  float tn=.6+.8*vn(p*90.);ta.w=clamp(ta.w*tn,0.,1.);ta.y=clamp(sqrt(ta.y)*tn,0.,1.);
   if(!hard){W.x=max(W.x,smoothstep(.05,.6,ta.x*tn));W.y=max(W.y,ta.y);}}
  if(W.x+W.y+W.z+W.w+rime+ta.x+ta.z+ta.w+WS.w<=0.)return;
  bool skin=id==1||id==16||id==20;
@@ -192,7 +192,7 @@ void wxSurf(vec3 p,int id,float up){
  // mud: caked earth, broken by its noise, its colour the ground's (uWxE[0]); drying paler and cracking
  // (where the coarse mud (uMud) is on, it draws it: not twice)
  if(W.y>0.&&uMud.x+uMud.y+uMud.z<=0.){float mn=fbm(p*18.)*.6+fbm(p*55.)*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));
-  vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?lin(uWxE[0].rgb):lin(vec3(.42,.34,.24));float dr=uWxE[0].w;
+  vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?lin(uWxE[0].rgb):lin(vec3(.42,.34,.24));float dr=max(uWxE[0].w,ta.y>.01?1.-smoothstep(.1,.5,ta.x):0.);
   mc=mix(mc*.72,mix(mc,vec3(dot(mc,vec3(.33))),.25)*1.45,dr);
   // (caked dry: hairline cracks, and flakes gone where it has broken off)
   float ck=dr*(1.-smoothstep(0.,.06,abs(vn(p*70.)-.5)));mf*=1.-.55*ck-dr*.35*step(.72,vn(p*24.));

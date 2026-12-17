@@ -55,6 +55,8 @@ const nz = (a) => mul(a, 1 / (len(a) || 1));
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 const HF = SC.P.H;
+/** The weave's wicking by direction (the neighbours' order: left, right, down, up): down most, across, up least. */
+const WICK = [0.4, 0.4, 1, 0.2];
 /** A point in his head's frame (the head turned to its aim in the bind pose: operator/garment.js headL). */
 export const toHead = (p) => {
   const q = sub(p, HF.o);
@@ -310,9 +312,9 @@ const FK = FLUID_KEYS;
 /** Per layer: soak (a second), hold (what stays before it runs), run (how fast), dry (a second), spread (along the weave), film (the stain a passing liquid leaves), evap. */
 export const LAYER_PROPS = [
   { soak: 0.3, hold: 0.06, run: 7, dry: 1 / 150, spread: 0, film: 0.55, evap: 1 / 40 }, // skin
-  { soak: 4, hold: 0.75, run: 2.5, dry: 1 / 700, spread: 0.9, film: 1, evap: 0 }, // cloth
+  { soak: 2.5, hold: 0.3, run: 6, dry: 1 / 700, spread: 0.9, film: 1, evap: 0 }, // cloth
   { soak: 1.4, hold: 0.32, run: 4, dry: 1 / 420, spread: 0.25, film: 0.7, evap: 0 }, // hair
-  { soak: 0, hold: 0.05, run: 9, dry: 0, spread: 0, film: 0.12, evap: 1 / 70 }, // hard: glass, metal
+  { soak: 0, hold: 0.05, run: 9, dry: 0, spread: 0, film: 0.12, evap: 1 / 30 }, // hard: glass, metal
 ];
 
 /* ---------------- a figure's map ---------------- */
@@ -347,6 +349,9 @@ export class TraceMap {
     this.dirty = new Uint8Array(T);
     this.dirtyList = [];
     this.drips = [];
+    this.dripN = 0; // (drips off him so far)
+    this.rows = new Uint8Array(N * 4); // (the texture's rows encoded since the last upload: rowList)
+    this.rowList = [];
     this.acc = 0;
     this.version = 0;
     this.env = { dry: 1 };
@@ -419,7 +424,9 @@ export class TraceMap {
     const hold = Math.max(this.W[g] * 1.3, this.M[g], this.F[g] * 3);
     if (fl.sand) {
       // sand sticks to what is wet or muddy; off a dry surface most of it bounces
-      this.Sd[g] = Math.min(1, this.Sd[g] + a * (0.08 + 0.92 * clamp01(hold)));
+      // (cloth's weave catches some even dry; skin and glass little)
+      const layer = (g / this.L.NN) | 0;
+      this.Sd[g] = Math.min(1, this.Sd[g] + a * ((layer === 1 ? 0.3 : 0.08) + 0.7 * clamp01(hold)));
       this.touch(g);
       return;
     }
@@ -518,12 +525,15 @@ export class TraceMap {
 
   /** Clean and dry (Reset). */
   clear() {
+    // (only what has something on it marked to be written again: a few hundred texels, not the whole map)
+    const { W, M, Sd, F, St, Ag } = this;
+    if (this.dirtyList) {
+      for (let g = 0; g < this.L.T; g++) if ((W[g] || M[g] || Sd[g] || F[g] || St[g] || Ag[g]) && !this.dirty[g]) (this.dirty[g] = 1), this.dirtyList.push(g);
+    }
     for (const a of [this.W, this.M, this.Sd, this.F, this.St, this.C, this.Ag]) a.fill(0);
     this.Fk.fill(0);
     for (const g of this.act) this.on[g] = 0;
     this.act.length = 0;
-    this.dirty.fill(1);
-    this.dirtyList = null; // (all of it)
     this.drips.length = 0;
     this.version++;
   }
@@ -558,6 +568,7 @@ export class TraceMap {
     const list = this.act;
     this.act = [];
     const dryK = this.env.dry ?? 1;
+    const fall = [];
     for (let i = 0; i < list.length; i++) {
       const g = list[i];
       this.on[g] = 0;
@@ -566,7 +577,8 @@ export class TraceMap {
       const fl = FLUIDS[FK[Fk[g]]] ?? FLUIDS.water;
       if (F[g] > 1e-4) {
         // soaking in (a garment, hair; skin a little)
-        const a = F[g] * Math.min(1, P.soak * h);
+        // (cloth and hair soak it up till they are full: a soaked patch lets the rest run on down in streaks)
+        const a = F[g] * Math.min(1, P.soak * h) * (layer === 1 || layer === 2 ? Math.max(0.04, 1 - W[g] * 1.08) : 1);
         F[g] -= a;
         if (layer !== 3) W[g] = Math.min(1, W[g] + a * (0.4 + fl.water * 1.2));
         // the pigment it leaves as it sits or passes: the soaked share, and a film
@@ -578,7 +590,10 @@ export class TraceMap {
           }
         }
         // running down: what is more than it holds, towards its link (another texel, another layer, off him)
-        const hold = P.hold * (fl.visc < 0.5 ? 1.6 : 1);
+        // (the weave and the skin not even: a texel holds more or less, by its column most (the runs find channels: streaks))
+        const tx = t % L.N, ty = (t / L.N) | 0;
+        const ir = 0.7 * (((Math.imul(tx * 73856093 + 11, 2654435761) >>> 0) % 1000) / 1000) + 0.3 * (((Math.imul(tx * 73856093 ^ (ty * 19349663), 2654435761) >>> 0) % 1000) / 1000);
+        const hold = P.hold * (fl.visc < 0.5 ? 1.6 : 1) * (layer === 1 ? 0.45 + 1.1 * ir : 1);
         if (F[g] > hold && fl.visc > 0) {
           const e = (F[g] - hold) * Math.min(1, P.run * fl.visc * h);
           F[g] -= e;
@@ -591,7 +606,7 @@ export class TraceMap {
             // (its colour along with it: the run's trail is its colour)
             if (St[g] > 0.01) {
               const c = [C[g * 3], C[g * 3 + 1], C[g * 3 + 2]];
-              const s = mv * fl.pig * 0.3;
+              const s = mv * fl.pig * (layer === 1 ? 0.6 : 0.3);
               this.mixCol(b, c, s);
               St[b] = Math.min(1, St[b] + s);
               Ag[b] *= 0.5;
@@ -600,7 +615,13 @@ export class TraceMap {
             Fk[b] = Fk[g];
             this.touch(b);
           }
-          if (drip > 0.002 && this.drips.length < TR.maxDrips) this.drips.push({ p: [L.P[t * 3], L.P[t * 3 + 1], L.P[t * 3 + 2]], layer, a: drip, col: St[g] > 0.02 ? [C[g * 3], C[g * 3 + 1], C[g * 3 + 2]] : null });
+          // (a drop falling off him lands on what is below it: off the chin onto the collar and the shirt front, off a
+          // lens onto the cheek; from there it runs on)
+          if (drip > 0.003 && fall.length < 24) fall.push(t, drip, Fk[g], layer);
+          if (drip > 0.002 && this.drips.length < TR.maxDrips) {
+            this.drips.push({ p: [L.P[t * 3], L.P[t * 3 + 1], L.P[t * 3 + 2]], layer, a: drip, col: St[g] > 0.02 ? [C[g * 3], C[g * 3 + 1], C[g * 3 + 2]] : fl.col });
+            this.dripN++;
+          }
         }
         // into the air: off glass and skin (and fuel anywhere)
         const ev = (P.evap + (fl.evap ?? 0)) * h;
@@ -612,24 +633,25 @@ export class TraceMap {
         }
         if (F[g] < 1e-4) F[g] = 0;
       }
-      // spreading along the weave (cloth, a little in hair): to drier neighbours, across faster than down
-      if (P.spread > 0 && W[g] > 0.3) {
+      // wicking along the weave (cloth, a little in hair): the water shared with drier neighbours (none made: what one
+      // gains the other loses), down most (gravity), across less, up least; the pigment carried with the water's share,
+      // some of it left behind (the darker edge a stain dries to). It stops once it is spread thin.
+      if (P.spread > 0 && W[g] > 0.32) {
         for (let k = 0; k < 4; k++) {
           const n = L.nb[t * 4 + k];
           if (n < 0) continue;
           const b = layer * NN + n;
           if (!L.mask[b]) continue;
           const dW = W[g] - W[b];
-          if (dW > 0.04) {
-            const m = dW * P.spread * h * (k < 2 ? 1 : 0.65) * 0.5;
+          if (dW > 0.05) {
+            const m = Math.min(dW * 0.45, dW * P.spread * h * WICK[k]);
             W[b] += m;
-            W[g] -= m * 0.35;
-            const dS = St[g] - St[b];
-            if (dS > 0.02 && Ag[g] < 0.5) {
-              const s = dS * P.spread * h * (k < 2 ? 1 : 0.65) * 0.45;
+            W[g] -= m;
+            if (St[g] > 0.02 && Ag[g] < 0.5) {
+              const s = St[g] * Math.min(0.5, m / Math.max(0.1, W[g] + m)) * 0.8;
               this.mixCol(b, [C[g * 3], C[g * 3 + 1], C[g * 3 + 2]], s);
-              St[b] += s;
-              St[g] -= s * 0.25;
+              St[b] = Math.min(1, St[b] + s);
+              St[g] -= s * 0.6;
             }
             this.touch(b);
           }
@@ -667,6 +689,13 @@ export class TraceMap {
       if (!this.dirty[g]) (this.dirty[g] = 1), this.dirtyList?.push(g);
       if (live && !this.on[g]) (this.on[g] = 1), this.act.push(g);
     }
+    for (let i = 0; i < fall.length; i += 4) {
+      const t = fall[i], a = fall[i + 1], fk = FK[fall[i + 2]];
+      // (from just out in front of where it left him, straight down)
+      const o = [L.P[t * 3] + L.Nx[t] * 0.012, L.P[t * 3 + 1] - 0.004, L.P[t * 3 + 2] + L.Nz[t] * 0.012];
+      const hit = proxyHit(o, [0, -1, 0], this.L.cov);
+      if (hit && hit.p[1] < o[1] - 0.01 && o[1] - hit.p[1] < 0.6) this.splat(hit.layer, hit.p, { fluid: fk, amount: Math.min(1.5, a * 9), radius: 0.008 + Math.min(0.012, a * 0.1) });
+    }
     this.cost.steps++;
     this.cost.texels += list.length;
   }
@@ -683,6 +712,7 @@ export class TraceMap {
       const y = Math.floor(t / N), x = t - y * N;
       const row = layer * N + y;
       const a = (row * W2 + x) * 4, b = a + N * 4;
+      if (!this.rows[row]) (this.rows[row] = 1), this.rowList.push(row);
       const wet = layer === 3 ? Math.min(1, this.F[g] * 4) : Math.min(1, this.W[g] + this.F[g] * 1.5);
       out[a] = Math.round(wet * 255);
       out[a + 1] = Math.round(clamp01(this.M[g]) * 255);
@@ -766,7 +796,7 @@ export class TraceMap {
       if (this.St[g] > 0.05) o.stain++;
       if (this.F[g] > 0.02) o.flow++;
     }
-    return { N: L.N, layers: out, active: this.act.length, drips: this.drips.length };
+    return { N: L.N, layers: out, active: this.act.length, drips: this.dripN };
   }
 }
 
@@ -857,7 +887,7 @@ function rayEllipsoid(o, d, c, R) {
  */
 export const TR_QUALITY = {
   ultra: { N: 128, near: 12, max: 8, mid: 40 },
-  high: { N: 64, near: 8, max: 6, mid: 30 },
+  high: { N: 128, near: 8, max: 6, mid: 30 },
   medium: { N: 64, near: 5, max: 3, mid: 23 },
   low: { N: 32, near: 3, max: 2, mid: 18 },
   lowest: { N: 0, near: 0, max: 0, mid: 14 },
@@ -890,7 +920,7 @@ export function traceTiers(dists, q = TR_QUALITY.high, always = []) {
 /* ---------------- the replayable throws (public/examples/scenes: a scene's splats; the Splat tool's presets) ---------------- */
 /** A throw's presets (the Splat tool's list, the examples): fluid, amount, spread, from and at in the bind pose. */
 export const THROWS = {
-  wineInFace: { label: 'A glass of wine in the face', fluid: 'wine', amount: 0.45, spread: 0.1, from: [0.05, 1.62, 0.9], at: [0, 1.64, 0.1] },
+  wineInFace: { label: 'A glass of wine in the face', fluid: 'wine', amount: 0.45, spread: 0.17, from: [0.404, 1.707, 0.813], at: [0.041, 1.669, 0.1] }, // (square to his face: the head's frame turns in the bind pose)
   mudFall: { label: 'Fallen in the mud (his right side)', fluid: 'mud', amount: 0.9, spread: 0.5, from: [-0.9, 0.7, 0.1], at: [-0.1, 0.75, 0] },
   bloodSpatter: { label: 'Blood spatter across the chest', fluid: 'blood', amount: 0.35, spread: 0.25, from: [0.4, 1.4, 0.8], at: [0, 1.3, 0.1] },
   bucket: { label: 'A bucket of water over the head', fluid: 'water', amount: 1, spread: 0.35, from: [0, 2.6, 0.2], at: [0, 1.6, 0] },

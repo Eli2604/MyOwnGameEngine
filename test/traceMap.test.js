@@ -55,9 +55,23 @@ test('a splat soaks into cloth and spreads along the weave; on skin it runs down
   const s0 = m.stats().layers[1].stain;
   steps(m, 6);
   const r = m.read(1, chest);
-  assert.ok(r.wet > 0.4, `soaked: ${r.wet}`);
+  assert.ok(r.wet > 0.25, `soaked: ${r.wet}`);
   assert.ok(r.stain > 0.2, 'stained');
   assert.ok(m.stats().layers[1].stain > s0 * 1.3, `spread: ${s0} → ${m.stats().layers[1].stain}`);
+  // (by gravity: more below where it landed than above it; and no more water than was thrown: none made by the wicking)
+  const gm = new TraceMap(128, { cloth: SHIRT, hair: false });
+  gm.splat(1, chest, { fluid: 'wine', amount: 2, radius: 0.03 });
+  steps(gm, 6);
+  const dn = gm.read(1, [0.02, 1.25, 0.15]), up = gm.read(1, [0.02, 1.35, 0.15]);
+  assert.ok(dn.stain + dn.wet > (up.stain + up.wet) * 1.5, `down ${dn.stain + dn.wet} up ${up.stain + up.wet}`);
+  let wsum = 0;
+  for (let g = m.L.NN; g < 2 * m.L.NN; g++) wsum += m.W[g];
+  const big = new TraceMap(64, { cloth: SHIRT, hair: false });
+  big.splat(1, chest, { fluid: 'wine', amount: 1, radius: 0.03 });
+  steps(big, 0.4);
+  let w0 = 0;
+  for (let g = big.L.NN; g < 2 * big.L.NN; g++) w0 += big.W[g] + big.F[g];
+  assert.ok(wsum < w0 * 1.6, `the wet spread, not made: ${w0.toFixed(1)} → ${wsum.toFixed(1)}`);
   // skin (a bare forearm): runs down below where it landed, drips off
   const k = new TraceMap(64, { hair: false });
   const cheek = fromHead([0.05, -0.02, 0.085]);
@@ -137,10 +151,13 @@ test('cost: only the texels with something going on are stepped; a clean map cos
   m.throwFluid(THROWS.wineInFace);
   steps(m, 10);
   assert.ok(m.cost.texels / m.cost.steps < 1500, `per step ${m.cost.texels / m.cost.steps}`);
-  // encode: all once, then only what changed
+  // encode: only what changed (a clear only what had something on it, written clean again)
   const out = new Uint8Array(64 * 2 * 64 * 4 * 4);
+  m.encode(out);
   m.clear();
-  assert.equal(m.encode(out), m.L.T);
+  const nc = m.encode(out);
+  assert.ok(nc > 0 && nc < m.L.T / 4, `cleared: ${nc} of ${m.L.T}`);
+  assert.ok(out.every((x) => x === 0), 'clean');
   m.splat(0, [0, 1.3, 0.15], { fluid: 'water', amount: 1, radius: 0.02 });
   const n = m.encode(out);
   assert.ok(n > 0 && n < 200, `changed only: ${n}`);

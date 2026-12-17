@@ -130,10 +130,12 @@ export class TraceFx {
   /** The drips off him (where a run left him: off the chin, the lenses' rims, the hair's ends), as drops. */
   dripsOff(fig, map, drips, parent, floor) {
     for (const d of map.drips) {
-      if (d.a < 0.004 || Math.random() > 0.6) continue;
+      if (d.a < 0.003) continue;
       bindToWorld(fig, d.p, Math.max(0, regionAt(d.p)), _v);
       if (parent) parent.worldToLocal(_v);
-      drips.spawn([_v.x, _v.y, _v.z], [0, -0.2, 0], floor, 0.006 + Math.min(0.01, d.a * 0.05), 1.2);
+      // (its fluid's colour: wine red, blood dark red, mud brown; water clear)
+      const col = d.col ? [d.col[0] ** 2.2 * 0.8, d.col[1] ** 2.2 * 0.8, d.col[2] ** 2.2 * 0.8] : null;
+      if (drips.spawn([_v.x, _v.y, _v.z], [0, -0.15, 0], floor, 0.007 + Math.min(0.012, d.a * 0.08), 1.4, col ? 0.9 : 0.6, 1, col)) this.stats.drips = (this.stats.drips ?? 0) + 1;
     }
   }
 
