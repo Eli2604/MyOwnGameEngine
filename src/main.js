@@ -2533,7 +2533,19 @@ function loadWatch() {
   if (!loadHas('figures') && figuresStatus().people.ready) loadMark('figures');
 }
 /** The scene all in (figuresStatus: the figures, the world's surface, every program compiled): for captures and the loading screen. */
-const sceneReady = () => figuresStatus();
+/**
+ * The scene's readiness (window.fire.sceneReady, the loading screen): once it has been ready for a world it stays so
+ * (readyNow: as it is this moment). Things first drawn later (insects come out, trees come into view, a stand-in made
+ * again) compile their programs then, and the scene said ready, then not, then ready again: a capture or the films'
+ * hold taking that for a scene still loading (PLAN3 GW).
+ */
+const READY_SEEN = new WeakSet();
+const sceneReady = () => {
+  const s = figuresStatus();
+  const w = sim?.world;
+  if (s.ready && w) READY_SEEN.add(w);
+  return { ...s, readyNow: s.ready, ready: s.ready || (!!w && READY_SEEN.has(w)) };
+};
 /**
  * The loading screen held till the scene is in: the world's surface meshed and every shader program
  * drawn so far compiled (render/asyncCompile.js: in the background, the frames going on behind the

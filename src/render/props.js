@@ -8,7 +8,7 @@ import { lod } from './lod.js';
 import { campPowerDrawing } from './campPower.js';
 import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
-import { FrigateDrawing, frigatePartsReady } from './frigate.js';
+import { FrigateDrawing, frigatePartsFailed } from './frigate.js';
 import { villageDecals } from './decals.js';
 import { railDrawing } from './rail.js';
 import { ShipyardDrawing } from './shipyardDrawing.js';
@@ -518,9 +518,13 @@ export class PropsRenderer {
     }
   }
 
-  /** Its things drawn from their files once those are in (FEAT-200): a frigate's gun, anchor and capstan (render/frigate.js). */
+  /**
+   * Its things drawn from their files once those are in (FEAT-200): every frigate's parts fitted (render/frigate.js
+   * fitParts, her hull built again with them), not only read: the scene is not ready while her drawing is still to
+   * change (its readiness must not go back).
+   */
   filesReady() {
-    return !this.drawings.some((d) => d instanceof FrigateDrawing) || frigatePartsReady();
+    return this.drawings.every((d) => !(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed());
   }
 
   update(dt) {

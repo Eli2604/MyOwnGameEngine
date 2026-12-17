@@ -5,6 +5,7 @@ import { NATIONS } from '../ship/nations.js';
 import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
 import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
 import { buildFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
+import { waitingForFile, unwaiting } from './fileWait.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
 import { driveFrigate } from './frigateSail.js';
@@ -413,6 +414,8 @@ export function frigatePartsNow() {
 }
 /** In (or never to be: drawn without them). */
 export const frigatePartsReady = () => !!PARTS || PARTS_FAILED;
+/** Never to be in (drawn without them). */
+export const frigatePartsFailed = () => PARTS_FAILED;
 // (in a page, asked for as this module loads: in long before the world's frigates are built)
 if (typeof window !== 'undefined') frigateParts();
 
@@ -552,6 +555,9 @@ export class FrigateDrawing {
     this.buildFlags();
     // (at anchor her sails furled; set, their rest shape)
     if ((pr.params?.sails ?? 'set') === 'furled') for (const id of Object.keys(this.sails)) this.setSailSet(id, 0);
+    // (drawn empty till their files are in, never culled meanwhile: their materials' programs compile with the rest
+    // of the scene, not when the shapes come in after it has said it is ready: unwaiting)
+    waitingForFile(this.group);
     this.fitParts(frigatePartsNow());
     this.mergeStill();
     // (its bounds: the hull's and the rig's, for its level of detail)
@@ -1336,6 +1342,7 @@ export class FrigateDrawing {
     this.lanternGlass.geometry.dispose();
     this.lanternGlass.geometry = merge(glass);
     if (this.stillBuilt) this.mergeStill();
+    unwaiting(this.group);
     return true;
   }
 

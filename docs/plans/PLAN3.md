@@ -10233,6 +10233,22 @@ checks the files. Started with the kraken.
   391 calls (393 before), 1.77 M triangles (1.75 M: the crew and the sea's moving parts), frame P90 166.7 → 166.6 ms;
   the outboard and the oars drawn, none white. Tests: boatKinds 7 (the fittings: drawn as they come, the shaft, the
   mast), inspectVehicles 6 (its oar picked: its file's).
+- **The scene's readiness never goes back.** In ?scenario=frigate `sceneReady()` said ready, then not, then ready
+  again (a capture taken just after READY read ready:false). Watched every 100 ms from the page's start till 25 s after
+  it first said ready (ropes-work/ready-probe.mjs, every material drawn for the first time after that listed): it went
+  back five times, each time with new programs compiling (render/asyncCompile.js counts a program in when it is drawn,
+  and the scene ready only with none new for 1.5 s). Three causes, three fixes:
+  - the meshes drawn empty till their file is in (the frigate's guns, anchors, capstan, wheel, rudder, lanterns; the
+    boats' oars, rowlocks, outboard, paddle, spars) were culled by their empty bounds, their programs never drawn: they
+    compiled when their shapes came in, after the scene had said it was ready. Now never culled meanwhile
+    (render/fileWait.js `waitingForFile`, `unwaiting`), and render/props.js `filesReady` waits for every frigate's parts
+    to be fitted (her hull built again with them), not only read;
+  - the colossus's stand-in beyond its area (render/proxies.js `statueStandIn`) was made again every few seconds, each
+    time with two new materials (rock, ashlar): new programs to asyncCompile, never let go either. Now one pair for
+    every stand-in;
+  - what is first drawn later (the insects coming out, trees coming into view, a few shader materials) compiles then:
+    main.js `sceneReady` now stays ready once it has been for a world (`readyNow`: as it is this moment).
+  Before: five drops; after the first two fixes two (the insects, trees and shader materials), none of them the ships'.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no

@@ -256,7 +256,11 @@ test("the boats' fittings from their files (FEAT-200: example-oar, -rowlock, -ou
   const mats = [];
   early.group.traverse((o) => o.isMesh && mats.push(o.material));
   const n0 = count(early);
+  const waiting = [];
+  early.group.traverse((o) => o.isMesh && o.userData.waitsFile && waiting.push(o));
+  assert.ok(waiting.length >= 3 && waiting.every((o) => !o.frustumCulled), 'its empty fittings not culled meanwhile (their programs compile with the scene)');
   const F = await boatFittings();
+  assert.ok(waiting.every((o) => o.frustumCulled && !o.userData.waitsFile), 'culled by their bounds once in');
   assert.ok(F && boatFittingsReady());
   assert.ok(count(early) > n0, 'given its fittings as they came');
   const after = [];

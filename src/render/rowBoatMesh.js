@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { rowBoatHull } from '../sim/buoyancy.js';
 import { thwartsOf, sailRigOf, ROWLOCK_X, BOAT_PRESETS } from '../models/rowBoat.js';
 import { mat, matUnique } from './materials.js';
+import { waitingForFile, unwaiting } from './fileWait.js';
 
 // ------------------------------------------------------------------ its fittings: their files
 
@@ -276,7 +277,9 @@ export function buildRowBoatMesh(params = {}) {
   const fit = (F) => {
     if (!F) return;
     for (const fn of fits) fn(F);
+    unwaiting(group);
   };
+  waitingForFile(group);
   if (FITS) fit(FITS);
   else if (!FITS_FAILED) {
     WAITING.add(fit);
