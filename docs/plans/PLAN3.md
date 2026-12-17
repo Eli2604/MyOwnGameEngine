@@ -10317,8 +10317,8 @@ checks the files. Started with the kraken.
   pivots are where the drawing turns its planes, rudder, screws and hatches, all by one shift (0.075, 5, 0: the bake
   stands her on her keel); its screws were not in it (the bake left out what was named like /crew/, and s-crew is),
   their pivots naming no part: the skip now whole names, the file baked again (object.glb 889 744 → 898 460 B), a test
-  that every pivot of the ships' files names a part the file has. (Six props of another domain's have pivots naming a
-  part their file lacks too: the alarm bell and siren, the two flood lights, the two cameras.) The hull spray's points
+  that every pivot of the ships' files names a part the file has. (Six props of another domain's, the alarm bell and siren, the two flood lights and the two cameras, have
+  pivots naming a piece, not a part: as the format has it, objects/fileCheck.js; the test takes a piece too.) The hull spray's points
   (render/waveSpray.js) are drawn empty, not culled, the first frame they are in the scene: their program compiled
   with the scene's, not at the first spray ~10 s after the scene said ready (test/frigateFx.test.js).
 - **The submarine's moving parts from her file.** ships/ships/submarine is now a file of its own (objects/fileObjects.js;
