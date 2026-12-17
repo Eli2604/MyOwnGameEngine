@@ -215,40 +215,6 @@ function car() {
   };
 }
 
-function tank() {
-  const M = new MeshBuild();
-  const armour = M.region('Armour', '#5b6142', 'steel', { phys: { role: 'armour' } });
-  const tracks = M.region('Tracks', '#242522', 'rubber', { phys: { role: 'wheel' } });
-  const turret = M.region('Turret', '#666d4b', 'steel', { phys: { role: 'armour' } });
-  const gun = M.region('Gun', '#3e4237', 'steel', { phys: { role: 'metal part' } });
-  M.geometry(block([7.2, 1.05, 3.3], [0, 1.0, 0]), armour);
-  M.geometry(block([6.6, 0.45, 3.0], [0, 0.52, 0]), armour);
-  for (const z of [-1.62, 1.62]) {
-    M.geometry(block([7.25, 0.78, 0.55], [0, 0.46, z]), tracks);
-    for (let i = 0; i < 6; i++) M.geometry(bar([-2.8 + i * 1.12, 0.46, z - 0.3], [-2.8 + i * 1.12, 0.46, z + 0.3], 0.33, 0.33, 10), tracks);
-  }
-  M.geometry(block([2.65, 0.85, 2.0], [-0.2, 2.0, 0]), turret);
-  M.geometry(bar([-0.2, 2.5, 0], [-0.2, 2.72, 0], 0.42, 0.36, 10), turret);
-  M.geometry(bar([1.0, 2.15, 0], [6.3, 2.15, 0], 0.13, 0.095, 10), gun);
-  M.geometry(bar([5.5, 2.15, 0], [5.8, 2.15, 0], 0.17, 0.17, 10), gun);
-  const { m, d } = (() => { const m = M.mesh(), d = centreOnBase(m); return { m, d }; })();
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'tank', height: 2.7, length: 7.5, width: 3.8, body: [0, 1.0, 0], pivots: [
-      { name: 'turret', label: 'Turret (traverse)', role: 'other', at: [-0.2, 1.72, 0], axis: [0, 1, 0], min: -Math.PI, max: Math.PI, parts: ['Turret'] },
-      { name: 'gun', label: 'Gun (elevation)', role: 'gun', parent: 'turret', at: [1.0, 2.15, 0], axis: [0, 0, 1], min: -0.14, max: 0.35, parts: ['Gun'] },
-    ] }, d),
-    pieces: piecesOf(m, [['Armour', ['Armour'], 'steel', { role: 'armour' }, ['vehicle body']], ['Tracks', ['Tracks'], 'rubber', { role: 'wheel' }, ['gear']], ['Turret', ['Turret'], 'steel', { role: 'armour' }], ['Gun', ['Gun'], 'steel', { role: 'metal part' }, ['gear']]]),
-    hitZones: [
-      { id: 'zone-hull', name: 'Hull', shape: 'box', center: [0, 1.0, 0], size: [7.2, 1.5, 3.4], multiplier: 0.6, hp: 900, effect: 'none', linkedPart: 'Armour' },
-      { id: 'zone-tracks', name: 'Tracks', shape: 'box', center: [0, 0.46, 0], size: [7.3, 0.8, 3.9], multiplier: 1.4, hp: 180, effect: 'slow', linkedPart: 'Tracks' },
-      { id: 'zone-turret', name: 'Turret', shape: 'box', center: [-0.2, 2.0, 0], size: [2.7, 0.9, 2.0], multiplier: 0.8, hp: 350, effect: 'none', linkedPart: 'Turret' },
-      { id: 'zone-gun', name: 'Gun', shape: 'box', center: [3.0, 2.15, 0], size: [5.2, 0.3, 0.3], multiplier: 1.2, hp: 120, effect: 'none', linkedPart: 'Gun' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
-
 function helicopter() {
   const M = new MeshBuild();
   const body = M.region('Fuselage', '#425343', 'steel', { phys: { role: 'body' } });
@@ -1236,7 +1202,6 @@ const recipes = [
   { id: 'example-dog', name: 'Dog (feelings)', tags: ['dog', 'animal', 'creature', 'emotion'], category: C, kind: 'creature', kg: 30, notes: 'A dog of pieces: ears, eyes, pupils, eyelids, brows, jaw, mouth, hair and tail. Its feelings are piece animations (rig/pieceAnim.js): angry and growling with hair up, cautious with ears up listening, happy with tail wagging, scared.', build: dogFace },
   { id: 'example-human-face', name: 'Human face (feelings)', tags: ['human', 'creature', 'emotion'], category: C, kind: 'creature', kg: 5, notes: 'A human face of pieces (with a right arm to wave): brows, eyelids, pupils, jaw, mouth and hair. Its feelings are piece animations: happy, angry, sad, surprised and waving.', build: humanFace },
   { id: 'example-car', name: 'Car', tags: ['car', 'vehicle', 'gear', 'rigged'], category: V, kind: 'vehicle', kg: 1200, notes: 'The plain car in code baked as an object: body, doors, trunk (lid and box), glass and wheels as pieces; its four wheels on pivots; hit zones. Its rig events (public/examples/rigs/vehicle.rig.json): enter the car (F), drive and leave.', build: car },
-  { id: 'example-tank', name: 'Main battle tank', tags: ['tank', 'vehicle', 'armour', 'rigged'], category: V, kind: 'vehicle', kg: 62000, notes: 'The tank in code (models/tank.js) baked as an object: armoured hull and tracks, its turret and gun on pivots, and hit zones for the hull, tracks, turret and gun.', build: tank },
   { id: 'example-helicopter', name: 'Helicopter', tags: ['helicopter', 'aircraft', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 6000, notes: 'The helicopter in code (models/helicopter.js) baked as an object: fuselage, glass, tail, skids, and main and tail rotors on pivots that turn.', build: helicopter },
   { id: 'example-rowboat', name: 'Rowing boat', tags: ['boat', 'rowboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 180, notes: 'The rowing boat’s hull (sim/buoyancy.js rowBoatHull) baked as an object: hull, deck, thwarts and oars, the oars on a pivot; it floats (buoyancy 1).', build: () => boat('rowboat') },
   { id: 'example-motorboat', name: 'Motor boat', tags: ['boat', 'motorboat', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 420, notes: 'A motor boat from the same hull with cabin, windscreen and outboard motor on a steering pivot; floats.', build: () => boat('motorboat') },

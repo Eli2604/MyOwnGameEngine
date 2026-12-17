@@ -781,15 +781,6 @@
    "bytes": 27836
   },
   {
-   "id": "main-battle-tank",
-   "title": "Main battle tank",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/main-battle-tank.svg",
-   "file": "objects/main-battle-tank.object.json",
-   "summary": "The tank in code (models/tank.js) baked as an object: armoured hull and tracks, its turret and gun on pivots, and hit zones for the hull, tracks, turret and gun.",
-   "bytes": 14366
-  },
-  {
    "id": "helicopter",
    "title": "Helicopter",
    "category": "From the code: vehicles",
@@ -2480,6 +2471,15 @@
    "file": "objects/rocket-launcher-truck.object.json",
    "summary": "The rocket launcher truck the world drives, its file its source (FEAT-200): drawn by rig/rocketTruckMesh.js and moved by its rig file (public/examples/rigs/rocket-truck.rig.json). Truck, the…",
    "bytes": 43253
+  },
+  {
+   "id": "main-battle-tank",
+   "title": "Main battle tank",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/main-battle-tank.svg",
+   "file": "objects/main-battle-tank.object.json",
+   "summary": "The main battle tank the world drives, its file its source (FEAT-200): drawn by rig/tankMesh.js and moved by its rig file (public/examples/rigs/tank.rig.json; its hatches parts.rig.json, its crew…",
+   "bytes": 71342
   },
   {
    "id": "fighter-jet",

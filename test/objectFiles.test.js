@@ -8,7 +8,7 @@ import { rigsOfObject } from '../src/rig/rigFiles.js';
 import { readFileSync } from 'node:fs';
 
 const JET = 'example-jet-detailed';
-await loadObjectFiles([JET, 'example-rocket-truck']);
+await loadObjectFiles([JET, 'example-rocket-truck', 'example-tank']);
 
 test('a file read once: a geometry a region (its own points and bounds), its look; its pieces by name', () => {
   const F = objectFile(JET);
@@ -95,6 +95,23 @@ test('the rocket truck as the world draws it: the pod round and up on the fileâ€
   assert.equal(wheels.length, 6);
   assert.ok(wheels.every((w) => w.rotation.z === -1));
   assert.ok(m.paint && m.paint.color.getHexString() !== '5e6448', 'its paint tinted');
+  m.dispose();
+});
+
+test('the tank as the world draws it: turret, gun and recoil on the fileâ€™s pivots, its wheels and shoes running, the still track far off', async () => {
+  const { buildTankMesh } = await import('../src/rig/tankMesh.js');
+  const m = buildTankMesh({});
+  assert.equal(m.gun.parent, m.turret, 'the gun rides the turret');
+  assert.equal(m.trackWheels.length, 18, 'seven road wheels, a sprocket and an idler a side');
+  assert.ok(m.trackWheels.every((w) => w.g.parent === m.group), 'the running gear off the springs');
+  const box = new THREE.Box3().setFromObject(m.group);
+  assert.ok(box.max.x - box.min.x > 9 && box.min.y > -0.05 && box.max.y < 3.2, 'in the car frame (the gun forward), on its tracks');
+  m.animate({ td: { turret: 1, gunEl: 0.05, track: [0.7, 0.7] }, x: 0, y: 0, z: 5 }, 0);
+  assert.equal(m.turret.rotation.y, 1, '(a big change set, not turned)');
+  assert.ok(Math.abs(m.trackWheels[0].g.rotation.z + 0.7 / m.trackWheels[0].r) < 1e-9);
+  assert.ok(m.shoes.visible && !m.model.pieces.get('Tracks').visible, 'near: the shoes run round');
+  m.model.setLevel(1);
+  assert.equal(m.model.level, 1);
   m.dispose();
 });
 

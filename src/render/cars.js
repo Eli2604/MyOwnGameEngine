@@ -5,7 +5,7 @@ import { dimsOf } from '../sim/crashDeform.js';
 import { windscreenOf } from '../sim/crashGlass.js';
 import { carToWorld } from '../sim/carPhysics.js';
 import { buildSuvMesh, poseSuvParts } from '../rig/suvMesh.js';
-import { buildTankMesh } from '../rig/tankMesh.js';
+import { buildTankMesh, TANK_OBJECT } from '../rig/tankMesh.js';
 import { buildRocketTruckMesh, ROCKET_TRUCK_OBJECT } from '../rig/rocketTruckMesh.js';
 import { objectFileReady, wantObjectFile } from './objectFiles.js';
 import { buildMotorcycleMesh } from '../rig/motorcycleMesh.js';
@@ -322,9 +322,10 @@ export class CarRenderer {
         this.items.set(c, m);
         m.tick = -1;
       }
-      // (a rocket truck drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
-      if (!m && c.rl && !c.bk && !objectFileReady(ROCKET_TRUCK_OBJECT)) {
-        wantObjectFile(ROCKET_TRUCK_OBJECT).catch((e) => console.warn('rocket truck file', e?.message ?? e));
+      // (a tank or a rocket truck drawn from its file, FEAT-200: once it is read; main.js reads it before a scene opens)
+      const fileOf = c.bk || c.spec?.dyn === 'multibody' ? null : c.spec?.dyn === 'tracked' ? TANK_OBJECT : c.rl ? ROCKET_TRUCK_OBJECT : null;
+      if (!m && fileOf && !objectFileReady(fileOf)) {
+        wantObjectFile(fileOf).catch((e) => console.warn('vehicle file', fileOf, e?.message ?? e));
         live.delete(c);
         continue;
       }
