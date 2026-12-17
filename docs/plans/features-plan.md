@@ -288,6 +288,8 @@ item and into a group.
 
 ## Open requests
 
+- **FEAT-207** · open · P1 · M — **A reef painted with the terrain editor, where there is sea**. Requested 2026-12-17: the reef (the Reef scene's coast, models/seaLife.js `reefCoast`, built in code) is something to draw in Terrain mode. Today Paint has a coral surface and the areas a "Reef" preset (terrainPanel.js: an ellipse 2.5 m down, painted coral). (a) A Reef brush and area that act only under water (where the sea or a lake is; on land nothing, or a warning): the bed lowered to a few metres, rocky outcrops, a crest along the seaward edge, the slope to deep water, coral heads, seagrass, kelp on the slope; strength and size as the other brushes. (b) The reef's life comes with it: the area carries a sea-life population of kind `reef` (fish schools, a grouper, an octopus, crabs, jellies, a shark further out), scaled by the area and spawned only near the camera (the LOD), saved with the terrain layer. (c) The Reef scene rebuilt as a terrain with a painted reef area (its `reefCoast` code deleted: FEAT-205). (d) The assistant can do it ("put a reef off the beach"). Test: paint a reef in the sea off the beach of a new terrain; it refuses on land; the fish appear when swimming there; cost before and after.
+
 - **FEAT-1** (was TODO 53) · open · P1 · L — **The teaser as a build film** (requested 2026-12-11; planned in
   [docs/showcase/rescue-team-script.md](../showcase/rescue-team-script.md) "The teaser, to be made"; the first teaser was
   taken out): the whole build-up at a quick pace like a LEGO or construction time-lapse — one agent from a single shape
