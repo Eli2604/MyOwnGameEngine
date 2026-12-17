@@ -248,7 +248,13 @@ a gusty 11 m/s side wind; yours on chains at the start).
   a lofted body over its hidden voxels (sedan, SUV, van or truck by its size: bonnet, raked screen,
   glasshouse, wheel arches, lamps, grille, mirrors, the seats and dash through the glass, clear-coated
   paint; the glasshouse's A, B and C pillars and a roof panel with its drip rails: without them the roof
-  floated as a plate over a clear glass wedge), dented where its voxels are gone, its paint burnt as they char. The frost is fern frost
+  floated as a plate over a clear glass wedge), dented where its voxels are gone, its paint burnt as they char.
+  Each family is drawn from its library object (FEAT-200: example-sedan, example-suv, example-van, example-truck;
+  public/examples/rigs/shaped-cars.rig.json), fitted to the car's size along its family's lines (sim/carShape.js
+  shapeFor at the file's size and at the car's: each line moved where it is, between them stretched), so the winter's
+  sheets, the windscreen that cracks and the seats lie on it as on the sim's shape; the wheels keep their size at
+  the axles. The tiers' bodies (`carBody` 2, 1, 0) are the file's levels; the paint's look (clear coat, vertex
+  colours) is the file's, the rime patch and the char's base colours render/carShape.js's. The frost is fern frost
   grown from scratches and specks (render/frostCrystals.js); snow lies as cushions on its lines: on
   the roof, the bonnet sloping to its nose and the boot, deepest in the middle and rounded off to
   nothing at the edges, ragged where it thins. The cushions are lit as the ground's snow is (the sun,

@@ -13,6 +13,11 @@ import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
 import { carryCar, landCarried } from '../src/sim/areas.js';
 import { captureBody } from '../src/sim/carBody.js';
 import { vehicleCollider } from '../src/physics/vehicleCore.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 // PLAN3 GF (docs/plans/engine-plan.md ENG-13): the crossing between areas side by side made ahead or kept, so the frames
 // round it stay within about twice a frame; the areas past a gap built ahead however full the budget; a neighbour city's

@@ -10,6 +10,11 @@ import { crashGlass, windscreenThrough, GLASS_DV } from '../src/sim/crashGlass.j
 import { deformBody, hideTorn, pieceBox, cutGlass } from '../src/render/crashDamage.js';
 import { CarRenderer } from '../src/render/cars.js';
 import car from '../src/models/car.js';
+import { worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 /**
  * What a crash does to a vehicle's shape and glass (sim/crashDeform.js, sim/crashGlass.js,

@@ -9,6 +9,11 @@ import { stepBatteries, packState, cellsOf, crushCells, onsetOf, FRESH } from '.
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { shoot } from '../src/sim/wounds.js';
 import { operatorClips, solve, pose0, weaponKit, carClipPose, wheelHands, CAR_WHEEL, LABELS } from '../src/operator/rig.js';
+import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
+import '../src/render/cars.js';
+
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
+await loadObjectFiles(worldObjectFiles());
 
 /** Run a car on flat open ground (no world) for T s with the controls from fn(c, t). */
 function run(c, T, fn, env = {}, dt = 0.02) {
