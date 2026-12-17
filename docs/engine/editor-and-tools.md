@@ -1540,7 +1540,13 @@ rig/rigBench.js draws and plays it on the stage.
 An item's rig is a file, not code: **public/examples/rigs/<name>.rig.json**, attached to its 📦 library
 object. The code in src/rig/ only drives it (rig/dragonStage.js plays the dragon's acts, rig/rigParts.js the
 parts' pivots and clips, rig/doors.js the doors' rules, harbour/terminal.js the cranes…), reading its tables
-through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the page and the tests read the same.
+through **src/rig/rigFiles.js**, which finds them by the folder's index, **public/examples/rigs/index.json**
+(`{ kind: 'fireSim.rigIndex', version: 1, files: [name], items: { benchItem: 'file#rig' } }`: PLAN3 HH, R2): node
+reads them from the disk, the page and its module workers fetch them before any driver starts, so the page and the
+tests read the same. A new kind is a file and a line in the index, no code. A rig is named by data, `'file#rig'`
+(`rigRef`); a scene object may name its own (`rig`, `driver` on the object: `sceneObjectRig`), else its model's
+default (`MODELS[type].rig`), and the model's build gets it as `ctx.rig`; drivers register by name
+(`registerRigDriver`, `rigDriver`).
 
 **The format** (one for all, the rig events' own):
 
@@ -1563,6 +1569,10 @@ through **src/rig/rigFiles.js**, which bundles the files (JSON imports) so the p
 ```
 
 - `object`: the 📦 library object it rigs (public/library/objects/<id>/); `driver`: the code that plays it.
+- `tuning` (PLAN3 HH, R1): the kind's numbers, `{ key: { value, unit, min, max, step, note } }` or `key: value`
+  (rig/rigTuning.js: `tuningOf(rig, defaults)`, `tuned(ref)` live, `setTuningValue`, `checkTuning`). The
+  workbench's **Tuning** section edits them (clamped to the range, live on the drivers, saved with 💾). The tea cup
+  (tea.rig.json, sim/tea.js `TEA`) and the gun rest (gun-rest.rig.json) are theirs.
 - `animations`, `events`: as rig/rigEvents.js has them (the 🎬 Rig events pane).
 - The driver's own tables: `acts` (the buttons: `{ id, name }` and flags, e.g. the dragon's `ground`, `evade`;
   the helicopter's `guns`, `crash`), `params` (sliders: label, min, max, value), `parts` (rigParts.js: hinge or

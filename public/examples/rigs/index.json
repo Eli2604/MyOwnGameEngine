@@ -28,7 +28,9 @@
     "jet",
     "car",
     "shaped-cars",
-    "human"
+    "human",
+    "tea",
+    "gun-rest"
   ],
   "items": {
     "dragon": "dragon#dragon",

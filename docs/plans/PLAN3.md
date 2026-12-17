@@ -10564,3 +10564,17 @@ warning. A new kind is a file and a line in the index, no code. A rig is named b
 placeObject). Drivers by name: `registerRigDriver(name, impl)`, `rigDriver(rig)`. Tests: test/rigIndex.test.js
 (the index lists the folder and nothing is imported; a bad index refused; the worker's base; references, a scene
 object's and a model's rig, drivers; the rig reaching a build), test/rigFiles.test.js.
+
+**R1, tuning (done).** A rig's `tuning`: `{ key: { value, unit, min, max, step, note } }` (or `key: value`), a number
+kept within its range, any JSON value (a word, a list, a table) read as it is. src/rig/rigTuning.js: `tuningOf(rig,
+defaults)` (the defaults with the file's values over them), `tuned(ref, defaults)` (the same kept live: `retune`
+sets the driver's table again in place), `setTuningValue`, `checkTuning`, `tuningRows`. `tuning`, `layout` and
+`munitions` are in `RIG_EDIT_KEYS`. The Rig workbench has a **Tuning** section: the item's rig file's table (key,
+value, unit, range, note), an edit clamped, live on the drivers at once (`onTuning` too), saved with 💾 Save the rig
+file, ↺ the file's values again. Moved: sim/tea.js `TEA` → public/examples/rigs/tea.rig.json (and the cup's wall,
+infrared taken, the fall and blast that break it, numbers that were inline); the gun rest's muzzle height, muzzle
+offset, first-shot delay and range → gun-rest.rig.json (models/gunRest.js names its kind's rig, `rig:
+'gun-rest#gunRest'`; a scene object's own rig overrides what it names; the built entity carries its `tune`).
+Golden tests (test/rigTuning.test.js, seeded): the cup in a room, a frost and by a fire, and the losses, and the
+range's first rounds (the strikes' stuff, outcome and point) the same to 1e-9 as with the numbers in code (recorded
+at e258a3bc).
