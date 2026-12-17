@@ -82,9 +82,16 @@ export const partMeshes = (p) => {
   return out;
 };
 
-/** A part darkened by its damage (0..1: × 1 − dark × d), its roughness raised by rough × d (its own materials). */
+/** A part darkened by its damage (0..1: × 1 − dark × d), its roughness raised by rough × d (its own materials).
+ * Every frame: its meshes found once (its levels built so far), its materials touched only when d changes. */
 export function shadeJetPart(p, d, dark = 0.6, rough = 0) {
-  for (const m of partMeshes(p)) {
+  if (!p) return;
+  const S = (p._shade ??= { d: 0, n: -1, meshes: null });
+  const n = p.isPart ? p.pieces.reduce((s, q) => s + q.children.length, 0) : p.children?.length ?? 0;
+  if (S.n !== n) (S.meshes = partMeshes(p)), (S.n = n), (S.d = NaN);
+  if (S.d === d) return;
+  S.d = d;
+  for (const m of S.meshes) {
     const M = m.material;
     M.userData.base ??= M.color.clone();
     M.userData.rough0 ??= M.roughness;
