@@ -187,7 +187,7 @@
    "id": "example-bicycle",
    "name": "Bicycle",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.140Z",
+   "savedAt": "2026-12-17T17:15:47.698Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1799,7 +1799,7 @@
    "id": "example-motorcycle",
    "name": "Motorcycle",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.124Z",
+   "savedAt": "2026-12-17T17:15:47.650Z",
    "files": [
     "object.glb",
     "lod1.glb",

@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 2446156
+   "size": 2750952
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 1273868
+   "size": 2475852
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 347372
+   "size": 873732
   }
  ],
  "main": "object.glb",
@@ -45,11 +45,215 @@
  "parts": [
   {
    "name": "object / Front wheel",
+   "color": "#ebebeb",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.88,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.88,
+     "metal": 0,
+     "mud": 1,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 1
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Front wheel 2",
+   "color": "#ebebeb",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.85,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.8
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Front wheel 3",
    "color": "#ffffff",
    "material": "rubber",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.9,
+     "mud": 0.5,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.5
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Front wheel 4",
+   "color": "#ffffff",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.38,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.38,
+     "metal": 1,
+     "mud": 0.7,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.5
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Front wheel 5",
+   "color": "#ffffff",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.38,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.38,
+     "metal": 1,
+     "mud": 0.7,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.4
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Front wheel 6",
+   "color": "#ffffff",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.9,
+     "mud": 0.5,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.4
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -68,6 +272,528 @@
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.9,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 2",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.85,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 3",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.34,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.34,
+     "metal": 1,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 4",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.26,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.26,
+     "metal": 1,
+     "mud": 0.4,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 5",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.55,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.55,
+     "metal": 0,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 6",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.5,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.5,
+     "metal": 0.9,
+     "mud": 0.8,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 7",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.38,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.38,
+     "metal": 1,
+     "mud": 0.7,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 8",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.42,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.42,
+     "metal": 0.9,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 9",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.7,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.7,
+     "metal": 0,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 10",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.8,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.8,
+     "metal": 0,
+     "mud": 0.1,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 11",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.07,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.07,
+     "metal": 1,
+     "mud": 0.3,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 12",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.03,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.03,
+     "metal": 1,
+     "mud": 0,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 13",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.42,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.42,
+     "metal": 0,
+     "mud": 0.6,
+     "clear": 0.2,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 14",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.05,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.05,
+     "metal": 0,
+     "mud": 0,
+     "clear": 1,
+     "emit": 2.2
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Steering 15",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.5,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.5,
+     "metal": 0,
+     "mud": 0.3,
+     "clear": 0.2,
+     "emit": 0
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -81,11 +807,30 @@
   },
   {
    "name": "object / Rear wheel",
-   "color": "#ffffff",
+   "color": "#ebebeb",
    "material": "rubber",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.88,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.88,
+     "metal": 0,
+     "mud": 1,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 1
+    }
+   },
    "phys": {
     "role": "wheel",
     "body": "rigid",
@@ -98,12 +843,1008 @@
    }
   },
   {
-   "name": "object / Frame",
+   "name": "object / Rear wheel 2",
+   "color": "#ebebeb",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.85,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.8
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rear wheel 3",
+   "color": "#ffffff",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.9,
+     "mud": 0.5,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.5
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rear wheel 4",
+   "color": "#ffffff",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.38,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.38,
+     "metal": 1,
+     "mud": 0.7,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.5
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rear wheel 5",
+   "color": "#ffffff",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.38,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.38,
+     "metal": 1,
+     "mud": 0.7,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.4
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rear wheel 6",
+   "color": "#ffffff",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.9,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0,
+     "mudFlat": 0.6
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stand",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.4,
+     "metal": 0.35
+    },
+    "bike": {
+     "rough": 0.4,
+     "metal": 0.35,
+     "mud": 0.7,
+     "clear": 0.6,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stand 2",
    "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.38,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.38,
+     "metal": 1,
+     "mud": 0.7,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.4,
+     "metal": 0.35
+    },
+    "bike": {
+     "rough": 0.4,
+     "metal": 0.35,
+     "mud": 0.7,
+     "clear": 0.6,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 2",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.55,
+     "metal": 0.35
+    },
+    "bike": {
+     "rough": 0.55,
+     "metal": 0.35,
+     "mud": 0.7,
+     "clear": 0.6,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 3",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.38,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.38,
+     "metal": 1,
+     "mud": 0.7,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 4",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.5,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.5,
+     "metal": 0.9,
+     "mud": 0.8,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 5",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.34,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.34,
+     "metal": 1,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 6",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.42,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.42,
+     "metal": 0.9,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 7",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0,
+     "mud": 0,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 8",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.88,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.88,
+     "metal": 0,
+     "mud": 1,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 9",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.55,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.55,
+     "metal": 0,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 10",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.5,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.5,
+     "metal": 1,
+     "mud": 0.9,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 11",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.28,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.28,
+     "metal": 1,
+     "mud": 0.7,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 12",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.07,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.07,
+     "metal": 1,
+     "mud": 0.3,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 13",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.32,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.32,
+     "metal": 0,
+     "mud": 0.5,
+     "clear": 1,
+     "emit": 0,
+     "tint": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 14",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.42,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.42,
+     "metal": 0,
+     "mud": 0.6,
+     "clear": 0.2,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 15",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.78,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.78,
+     "metal": 0,
+     "mud": 0.15,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 16",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.5,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.5,
+     "metal": 0,
+     "mud": 0.3,
+     "clear": 0.2,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 17",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.1,
+     "metal": 0
+    },
+    "bike": {
+     "rough": 0.1,
+     "metal": 0,
+     "mud": 0.1,
+     "clear": 1,
+     "emit": 1.4
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 18",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.85,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 19",
+   "color": "#ebebeb",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.4
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.4,
+     "mud": 0.5,
+     "clear": 0.8,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 20",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.3,
+     "metal": 0.9
+    },
+    "bike": {
+     "rough": 0.3,
+     "metal": 0.9,
+     "mud": 0.6,
+     "clear": 0,
+     "emit": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame 21",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bike",
+    "kind": "paint",
+    "color": "#ffffff",
+    "draw": {
+     "vertexColors": true,
+     "color": "#ffffff",
+     "rough": 0.26,
+     "metal": 1
+    },
+    "bike": {
+     "rough": 0.26,
+     "metal": 1,
+     "mud": 0.4,
+     "clear": 0,
+     "emit": 0
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -121,22 +1862,22 @@
   "min": [
    -1.1279109716415405,
    0,
-   -0.37200093269348145
+   -0.37200096249580383
   ],
   "max": [
    1.1279109716415405,
-   1.232051134109497,
-   0.37200093269348145
+   1.2319819927215576,
+   0.37200096249580383
   ],
   "size": [
    2.255821943283081,
-   1.2320511479079723,
-   0.7440018653869629
+   1.2319819740951061,
+   0.7440019249916077
   ],
   "cell": 0.07,
   "origin": [
    -1.155,
-   -0.01397443294525158,
+   -0.014009003639221307,
    -0.385
   ],
   "n": [
@@ -144,296 +1885,410 @@
    18,
    11
   ],
-  "cells": "4wMAAgIfAAMCHQACAh8AAgK9AQACBK8CAAICHwADAh0AAgIfAAICvQEAAgQZAAIECAABBEQAAwQdAAUEHAAGBBsABgQfAAIEPgACAh8AAwIeAAECHwABAhkAAgRBAAEEIAABBBcABAQCAAQECwACAgoADQQIAAICDAAJBAEAAQQHAAICDQACBAIABQQJAAICDgABBAEABAQKAAMCDQAHBAYAAQQDAAMCCwAIBAYABAQDAgsADAQDAAQEAwILABMEAwILAAUEBgAIBAMCGQAEBAMCHgACAk8ABAMFAAIECgAEAQYACAMEAAEECAAHAQUAAwMCAAMDBAABBAcAAwEEAAIBAwAKAwIACAQBAAIBAQAGAQMAAgMBAAQDAQQCAwsEBwEBAAIBAgACAwEABAMBBAIDCwQHAQEAAgECAAoDCQQCAAIBAQAGAQICAgADAwIAAwMBAAgEAwADAQICAgACAQICAgAIAwkEBAAHAQICBQAEAwcEAQAEBAQAAQIEAQICAgABBAUACQQBAAQEAwAHAgMAFAQDAAMCCQAVBAMCCwATBAMCGAAFBAQCHQACAk8ABAMQAAUBBgAIAw0ABwEFAAgDBQAEBAMACQEDAAoDAgAIBAEACgECAAoDAQAKBAoBAgAKAwsECgECAAoDAgQGAAEEAQABBAoBAQICAAgDCQQCAAEECQECAgIACAMJBAMAAQQHAQICBQAEAw0EAQACBAUBAwIJAAEEAgAKBAEAAQQHAgMAAwQBABEEAQABBAMCCAAWBAECAQQBAgsAFQQBAhcABgQCAgEAAQIdAAICTwAEAxEABAEGAAgDDQAHAQUAAwMCAAMDDAADAQQAAgEDAAoDAgAIBAEAAgECAAEBAgACAQMAAgMBAAQDAQQCAwEACgQCAQEAAwECAAIBAgACAwEABAMBBAIDCwQCAQEAAwECAAIBAgAKAwkEAgACAQEAAQIBAQIAAgECAgIAAwMCAAMDAQAKBAEAAwECAgIAAgECAgIACAMJBAEAAQQCAAcBAgIFAAQDBwQBAAUEAwABAgQBAgICAAEEBQAJBAEABQQCAAcCAwAUBAMAAwIJABUEAwILABMEAwIYAAUEBAIdAAIC1AEABAQCAAMEAQACBAkAAgIKAA0ECAACAgwAAgQCAAoEBAACAg0AAgQCAAoEBAACAg4AAQQBAAYEBAABBAMAAwINAAcEBgABBAMAAwILAAgEBgAEBAMCCgANBAMABAQDAgoAFAQDAgsABQQGAAgEAwIZAAQEBAIcAAMC/QEAAgQBAAEEFwACBCMAAQQgAAEECAADBBIABAQHAAUEDgAHBAcABgQLAAcECQAGBAsAAwQRAAIEPgADAh4AAwIeAAECHwABAr4BAAIErwIAAgIfAAMCHQACAh8AAgLuAwACAh8AAwIdAAICHwACAgsA",
-  "count": 1423,
+  "cells": "4wMAARABDh8AARABDgEJHQACCx8AAgu9AQACIK8CAAEQAQ4fAAEQAQ4BCR0AAgsfAAILvQEAAiAZAAIgCAABJUQAAyodAAIqAyYcAAMqAiYBKhsAAisEKh4AASsCKj4AAgkfAAMJHgABER8AAQsZAAIdQQABHCAAARwXAAIgAiECAAMeARwLAAIMCgACIAQhAx4EIAgAAQoBCwwAAR4BIAImAx4CIwEAASAHAAIKDQACHgIAAx4CIwkAAgoOAAEeAQAEHgoAAggBCw0AASsBHgErAR4BKwIeBgABKgMAAggBCwsACCsGAAQqAwcLAAkrAywDAAQqAwcLAAkrBSwCKgMmAggBEwsABSwGAAIsBCoCJgIIARMZAAQqAgcBCB4AAQkBCE8ABBYFAAEdARwKAAQBBgAIFgQAARwIAAcBBQADFgIAAxYEAAEcBwADAQQAAgEDAAMWARsCGQEbAxYCAAEeARwBHQUeAQACAQEAAQUCBAEFAgEDAAIWAQABGwIYARsBIQIWAScCHgEcBCECHgEiAgEBBQMDAQUBAAIBAgACFgEAARkCGAEZASECFgEhAh4CIAQhAiICAQEFAwMBBQEAAgECAAMWARsCGQEbAxYBIQIeAiAEIQIAAgEBAAEFAQQCBQIBAhMCAAMWAgADFgEAAh4DIAMhAwADAQIKAgACAQITAgAIFgQeBSEEAAcBAhMFAAQWAx4BJgIeASYBAAQhBAABCAQBAhMCAAErBQAEHgImAh4BJgEABCEDAAMHBBMDAAQrCx4BLAMhASMDAAMHCQACKwEeAysHJgIsBioCCAERCwAMLAMqAiwCKgIIARMYAAUqAgcBCAETHQABCQEITwAEFhAABQEGAAMWAhcDFg0ABwEFAAIWARcCGQEXAhYFAAQiAwADAQECAgQDAQMAAhYBFwQZARcCFgIABiECIgEAAgEBAgQEAwECAAEWARcCGQIYAhkBFwEWAQAIIQIeAgEBBAMDAQQBAgIBAgABFgEXAhkCGAIZARcBFgEhASAHIQIeAgEBBAMDAQQBAgIBAgACFgEXBBkBFwIWAiEGAAEhAQABHgIBAQIEBAMBARMCAAIWARcCGQEXAhYBMAEpByECAAEeAwEBAgIEAwECEwIAAxYCFwMWAyYGIQMAAR4HAQITBQAEFgMmAi8BJQIiBCEBKAEAAh4FAQMTCQABJgIAAi8CHgEiBCECAAEeAwcEEwMAAysBAAEeAiwCJgQsBB4CIQEjASQBAAEeAwcIAAEuAisBHgMrByYIHgELAR4BCwsADCwCKgEsBh4BExcAAyoCIgEqAgcBAAETHQACD08ABBYRAAQBBgAIFg0ABwEFAAMWAgADFgwAAwEEAAIBAwADFgEaARkCGgMWAgAIHgEAAgECAAEEAgACAQMAAhYBAAEZAhgBGQEhAhYBAAMeAyABIQIeASICAQEAAwMCAAIBAgACFgEAARkCGAEZASECFgEhAh4CIAEhASACIQIiAgEBAAMDAgACAQIAAxYBGgEZAhoDFgEhAh4CIAEhASACIQIAAgEBAAEKAQQCAAIBAhMCAAMWAgADFgEAAh4CIQMgASECKAEAAwECCgIAAgECEwIACBYEHgUhAQABKAIABwECEwUABBYDHgEmAh4BJgEABCEBKAMAAQgEAQITAgABKwUABB4CJgIeASYBAAQhAwADBwQTAwAEKwseASwDIQEjAwADBwkAAisBHgMrByYCLAYqAggBEQsADCwDKgIsAioCCAETGAAFKgIHAQgBEx0AAQkBCNQBAAIgAiECAAMeAQACIgkAAgwKAAIgBCEDHgMgASIIAAEKAQsMAAEeASACAAMeASADIgEjASgFAAIKDQACHgIAAx4BIwIiAiMCKAQAAgoOAAEeAQAEHgIjBAABKAMAAggBCw0AASsBHgEiAR4BIgIeBgABKgMAAggBCwsAAiIBIAQiASsGAAQqAwcKAAQiASACIgMrAywDAAQqAwcKAAEjAiIHKwUsAioDJgIIARMLAAUsBgACLAQqAiYCCAETGQAEKgIHAQgBExwAAwj9AQACIAEAASAXAAIgIwABICAAASAIAAMqEgABIwMiBwACKgMmDgAHIgcAAyoCJgEqCwAGIgEjCQACKwQqCwABIwIiEAABKwIqPgACCQELHgACCAEJHgABER8AAQu+AQACIK8CAAILHwACCwEJHQACCx8AAgvuAwABEAEOHwABEAEOAQkdAAILHwACCwsA",
+  "count": 1422,
   "hull": [
    [
-    0.55884,
-    0.82927,
-    0.00061,
-    1.18754
+    0.55604,
+    0.83115,
+    -0.00097,
+    1.18888
    ],
    [
-    -0.07434,
-    -0.37456,
-    -0.92422,
-    0.10113
+    0.70659,
+    0.70054,
+    -0.09986,
+    1.15587
    ],
    [
-    0.07915,
-    -0.3541,
-    -0.93185,
-    0.07788
+    0.71827,
+    0.66734,
+    -0.19686,
+    1.148
    ],
    [
-    0.27319,
-    -0.18602,
-    -0.9438,
-    0.271
+    0.70338,
+    0.69875,
+    -0.13041,
+    1.15201
    ],
    [
-    0.44344,
-    -0.0004,
-    -0.8963,
-    0.53808
+    -0.1723,
+    -0.05741,
+    -0.98337,
+    0.23839
    ],
    [
-    -0.47328,
-    0.32384,
-    0.81923,
-    0.84457
+    -0.15875,
+    -0.1801,
+    -0.97075,
+    0.18453
    ],
    [
-    -0.62075,
-    0.68801,
-    0.37591,
-    1.24437
+    -0.0565,
+    0.11137,
+    -0.99217,
+    0.46052
    ],
    [
-    0.58991,
-    0.80596,
-    -0.04937,
-    1.18444
+    0.2275,
+    -0.21325,
+    -0.95014,
+    0.22594
    ],
    [
-    0.70296,
-    0.69974,
-    -0.12731,
-    1.15282
+    0.83302,
+    -0.40636,
+    -0.37544,
+    0.75767
    ],
    [
-    0.60342,
-    0.79532,
-    -0.05784,
-    1.18259
+    0.26545,
+    -0.18789,
+    -0.94564,
+    0.26657
    ],
    [
-    0.70637,
-    0.70357,
-    -0.0777,
-    1.15786
+    0.25626,
+    -0.1931,
+    -0.94712,
+    0.2569
    ],
    [
-    -0.03282,
-    -0.14624,
-    -0.9887,
-    0.19412
+    0.08312,
+    0.18222,
+    -0.97974,
+    0.58404
    ],
    [
-    -0.28481,
-    0.63185,
-    0.72086,
-    0.92566
+    0.32163,
+    0.52528,
+    -0.7878,
+    1.00379
    ],
    [
-    -0.6181,
-    0.74423,
-    -0.25313,
-    1.28585
+    0.44662,
+    0.6842,
+    -0.57655,
+    1.16219
    ],
    [
-    -0.22149,
-    0.14159,
-    -0.96483,
-    0.43718
+    -0.39503,
+    0.84919,
+    -0.35047,
+    1.13327
    ],
    [
-    -0.25052,
-    0.25328,
-    -0.93439,
-    0.55186
+    -0.42861,
+    0.7284,
+    -0.53453,
+    1.0764
    ],
    [
-    0.22124,
-    0.44582,
-    -0.86735,
-    0.90219
+    -0.41459,
+    0.58363,
+    -0.69821,
+    0.95467
    ],
    [
-    0.08223,
-    -0.3976,
-    -0.91387,
-    0.07511
+    -0.51255,
+    0.78535,
+    -0.34715,
+    1.20698
    ],
    [
-    0.71039,
-    0.70371,
-    0.01126,
-    1.16062
+    -0.18689,
+    -0.03266,
+    -0.98184,
+    0.25733
    ],
    [
-    0.56587,
-    0.82439,
-    0.0132,
-    1.18723
+    -0.19646,
+    0.03373,
+    -0.97993,
+    0.32073
    ],
    [
-    0.52065,
-    0.80646,
-    0.28025,
-    1.23443
+    0.54728,
+    0.80256,
+    -0.23747,
+    1.22438
    ],
    [
-    0.08412,
-    -0.2865,
-    0.95438,
-    0.09409
+    0.57019,
+    0.81202,
+    -0.12456,
+    1.20729
    ],
    [
-    0.22642,
-    -0.21949,
-    0.94898,
-    0.21974
+    0.56319,
+    0.82622,
+    -0.01319,
+    1.18858
    ],
    [
-    -0.25002,
-    -0.06223,
-    0.96624,
-    0.36398
+    0.58364,
+    0.81058,
+    -0.04818,
+    1.18619
    ],
    [
-    -0.42416,
-    -0.00816,
-    0.90555,
-    0.54708
+    0.41784,
+    0.90852,
+    0,
+    1.24272
    ],
    [
-    -0.36803,
-    -0.14521,
-    0.91841,
-    0.39006
+    0.47583,
+    0.86313,
+    0.16909,
+    1.2545
    ],
    [
-    -0.39667,
-    -0.13738,
-    0.90762,
-    0.41915
+    0.57152,
+    0.80993,
+    0.13178,
+    1.20636
    ],
    [
-    -0.03416,
-    -0.99344,
-    -0.10915,
-    0.00594
+    0.57231,
+    0.80987,
+    0.12872,
+    1.2056
    ],
    [
-    -0.00804,
-    -0.67826,
-    0.73478,
-    0.00395
+    -0.26941,
+    0.96296,
+    -0.01111,
+    1.11093
    ],
    [
-    0.84822,
-    -0.48805,
-    -0.20575,
-    0.75176
+    -0.27698,
+    0.96088,
+    0,
+    1.10292
    ],
    [
-    0.40077,
-    -0.24879,
-    -0.88175,
-    0.37602
+    -0.1811,
+    0.19366,
+    0.96421,
+    0.50986
    ],
    [
-    0.44578,
-    -0.25978,
-    -0.85662,
-    0.41803
+    -0.10197,
+    0.57613,
+    -0.81097,
+    0.94459
    ],
    [
-    0.79011,
-    0.21658,
-    0.57343,
-    0.994
+    0.5761,
+    0.80929,
+    0.11472,
+    1.20193
    ],
    [
-    0.62371,
-    0.23277,
-    0.74619,
-    0.82923
+    0.58681,
+    0.80795,
+    0.05365,
+    1.1856
    ],
    [
-    0.50199,
-    0.78381,
-    -0.36558,
-    1.22944
+    0.70629,
+    0.69348,
+    0.14231,
+    1.15258
    ],
    [
-    0.34608,
-    0.62148,
-    -0.70285,
-    1.09611
+    0.83612,
+    -0.39646,
+    -0.37911,
+    0.76526
    ],
    [
-    0.55512,
-    0.81409,
-    -0.17059,
-    1.21919
+    0.83111,
+    -0.40425,
+    -0.38188,
+    0.75643
    ],
    [
-    0.2608,
-    0.96499,
-    -0.02788,
-    1.27276
+    0.67747,
+    -0.33802,
+    -0.65328,
+    0.62952
    ],
    [
-    0.58036,
-    0.8135,
-    -0.03733,
-    1.18577
+    0.76569,
+    -0.12188,
+    0.63156,
+    0.81808
    ],
    [
-    0.58546,
-    0.80938,
-    -0.04633,
-    1.18496
+    0,
+    -0.34071,
+    -0.94017,
+    0.0808
    ],
    [
-    0.58501,
-    0.80948,
-    -0.05003,
-    1.18607
+    0,
+    -0.22242,
+    -0.97495,
+    0.1351
    ],
    [
-    0.56991,
-    0.81806,
-    0.07731,
-    1.19954
+    0.73049,
+    0.61668,
+    -0.29343,
+    1.13207
    ],
    [
-    0.5784,
-    0.81487,
-    0.03793,
-    1.18634
+    0.72537,
+    0.64554,
+    -0.23897,
+    1.14226
    ],
    [
-    0.57777,
-    0.81538,
-    0.03672,
-    1.18641
+    -0.52984,
+    0.7256,
+    0.43906,
+    1.18006
    ],
    [
-    0.47902,
-    0.8778,
-    0.00057,
-    1.22311
+    -0.98687,
+    -0.15912,
+    0.0278,
+    0.98622
    ],
    [
-    0.31728,
-    0.94833,
-    -0.00099,
-    1.26145
+    -0.29981,
+    0.94924,
+    -0.09523,
+    1.11023
    ],
    [
-    -0.29351,
-    0.95411,
-    0.05932,
-    1.10718
+    -0.33445,
+    0.92532,
+    -0.17869,
+    1.12858
    ],
    [
-    -0.29117,
-    0.95452,
-    -0.06417,
-    1.10978
+    -0.28371,
+    0.95889,
+    -0.00652,
+    1.10043
+   ],
+   [
+    -0.28602,
+    0.95805,
+    -0.01832,
+    1.10218
+   ],
+   [
+    -0.29082,
+    0.9558,
+    -0.04316,
+    1.10542
+   ],
+   [
+    -0.46256,
+    0.88393,
+    -0.06865,
+    1.23077
+   ],
+   [
+    -0.23824,
+    -0.04865,
+    -0.96999,
+    0.2876
+   ],
+   [
+    -0.19382,
+    -0.15669,
+    -0.96844,
+    0.21782
+   ],
+   [
+    -0.54702,
+    0.78443,
+    -0.29231,
+    1.24256
+   ],
+   [
+    -0.56079,
+    0.78285,
+    -0.26955,
+    1.2558
+   ],
+   [
+    -0.60487,
+    0.79414,
+    -0.05895,
+    1.30965
+   ],
+   [
+    -0.59326,
+    0.80261,
+    -0.06212,
+    1.30416
+   ],
+   [
+    -0.24241,
+    0.00286,
+    -0.97017,
+    0.33226
+   ],
+   [
+    -0.23095,
+    -0.04286,
+    -0.97202,
+    0.28456
+   ],
+   [
+    -0.23371,
+    -0.04461,
+    -0.97128,
+    0.28587
+   ],
+   [
+    -0.3184,
+    0.63937,
+    -0.69987,
+    0.92054
+   ],
+   [
+    -0.29076,
+    0.45622,
+    -0.84103,
+    0.75307
+   ],
+   [
+    -0.22217,
+    0.12674,
+    -0.96674,
+    0.41998
+   ],
+   [
+    -0.21475,
+    0.09629,
+    -0.97191,
+    0.38748
+   ],
+   [
+    -0.25751,
+    0.07458,
+    -0.96339,
+    0.40416
+   ],
+   [
+    -0.40507,
+    0.54892,
+    -0.73116,
+    0.91943
+   ],
+   [
+    -0.32076,
+    0.89048,
+    0.32274,
+    1.10258
    ],
    [
     -0.28162,
@@ -442,1033 +2297,1213 @@
     1.09991
    ],
    [
-    0.01803,
-    0.99984,
+    -0.28302,
+    0.95907,
+    0.00891,
+    1.10156
+   ],
+   [
+    0.30227,
+    0.95322,
     0,
-    1.23629
+    1.26336
    ],
    [
-    0.07426,
-    0.99724,
-    -0.00071,
-    1.24957
+    -0.00428,
+    0.99962,
+    -0.02715,
+    1.23815
    ],
    [
-    -0.606,
-    0.77839,
-    -0.16396,
-    1.29921
+    0.01282,
+    0.99992,
+    0,
+    1.2356
    ],
    [
-    -0.60299,
-    0.78722,
-    -0.12917,
-    1.30281
+    -0.24438,
+    -0.75212,
+    -0.61204,
+    0.18629
    ],
    [
-    -0.31135,
-    0.94795,
-    -0.0667,
-    1.12094
+    -0.09859,
+    -0.30342,
+    -0.94774,
+    0.11814
    ],
    [
-    -0.36241,
-    0.89668,
-    -0.25422,
-    1.13606
+    -0.06566,
+    -0.34815,
+    -0.93514,
+    0.09072
    ],
    [
-    -0.37107,
-    0.88583,
-    -0.27861,
-    1.13674
+    0.48177,
+    0.74997,
+    0.45326,
+    1.21046
    ],
    [
-    -0.30722,
-    0.95008,
-    -0.05441,
-    1.11819
+    0.4605,
+    0.75928,
+    0.45982,
+    1.21752
    ],
    [
-    -0.35522,
-    0.93476,
-    0.00658,
-    1.15697
+    0.37131,
+    0.77954,
+    0.50443,
+    1.23022
    ],
    [
-    -0.28616,
-    0.958,
-    0.0186,
-    1.10217
+    -0.04864,
+    0.23622,
+    0.97048,
+    0.60331
    ],
    [
-    -0.28398,
-    0.9588,
-    0.00734,
-    1.10049
+    0.10728,
+    0.24516,
+    0.96353,
+    0.65915
    ],
    [
-    -0.56844,
-    0.67769,
-    -0.4665,
-    1.18241
+    -0.80801,
+    -0.1662,
+    0.56524,
+    0.80355
    ],
    [
-    -0.57116,
-    0.69931,
-    -0.42981,
-    1.20165
+    -0.48912,
+    -0.0057,
+    0.8722,
+    0.60591
    ],
    [
-    -0.41654,
-    0.7968,
-    -0.43774,
-    1.11547
+    -0.59262,
+    0.5051,
+    0.62744,
+    1.08719
    ],
    [
-    -0.43094,
-    0.71751,
-    -0.54725,
-    1.07022
+    -0.24829,
+    0.36404,
+    0.89768,
+    0.69559
    ],
    [
-    -0.39036,
-    -0.13313,
-    -0.91099,
+    -0.22504,
+    0.34309,
+    0.91195,
+    0.6605
+   ],
+   [
+    -0.25761,
+    0.47601,
+    0.84087,
+    0.78805
+   ],
+   [
+    0.3672,
+    0.88303,
+    -0.29228,
+    1.28596
+   ],
+   [
+    0.67187,
+    0.73226,
+    0.11127,
+    1.16601
+   ],
+   [
+    0.70629,
+    0.69989,
+    0.10636,
+    1.15597
+   ],
+   [
+    0.70899,
+    0.70294,
+    0.05665,
+    1.15981
+   ],
+   [
+    0.70899,
+    0.70296,
+    0.05642,
+    1.15982
+   ],
+   [
+    0.61273,
+    0.78706,
+    0.07145,
+    1.18151
+   ],
+   [
+    0.62283,
+    0.77835,
+    0.07908,
+    1.17953
+   ],
+   [
+    0.73961,
+    0.55651,
+    0.37852,
+    1.10556
+   ],
+   [
+    0.72676,
+    0.47394,
+    0.49718,
+    1.05223
+   ],
+   [
+    0.31121,
+    -0.15968,
+    0.93683,
+    0.31657
+   ],
+   [
+    0.86863,
+    0.2643,
+    -0.41907,
+    1.09531
+   ],
+   [
+    0.93972,
+    -0.11956,
+    -0.32037,
+    0.99913
+   ],
+   [
+    0.90281,
+    0.25489,
+    -0.34636,
+    1.1253
+   ],
+   [
+    0.92126,
+    0.36602,
+    -0.13155,
+    1.19568
+   ],
+   [
+    0.93937,
+    0.24597,
+    0.23892,
+    1.16226
+   ],
+   [
+    0.94492,
+    0.22395,
+    0.23869,
+    1.15862
+   ],
+   [
+    0.76995,
+    0.58782,
+    0.24827,
+    1.15381
+   ],
+   [
+    0.75929,
+    0.55098,
+    0.34627,
+    1.12169
+   ],
+   [
+    0.7858,
+    0.51244,
+    0.34629,
+    1.12839
+   ],
+   [
+    0.80553,
+    0.4902,
+    0.33292,
+    1.13697
+   ],
+   [
+    -0.45902,
+    0.81262,
+    0.35909,
+    1.17276
+   ],
+   [
+    -0.67309,
+    0.72553,
+    0.14339,
+    1.32786
+   ],
+   [
+    -0.31234,
+    0.92083,
+    0.2335,
+    1.11399
+   ],
+   [
+    -0.29755,
+    0.94818,
+    0.1114,
+    1.11411
+   ],
+   [
+    -0.3194,
+    0.85643,
+    0.40559,
+    1.08746
+   ],
+   [
+    0.01263,
+    0.8396,
+    0.54306,
+    1.20916
+   ],
+   [
+    0.31016,
+    0.93096,
+    0.19266,
+    1.29573
+   ],
+   [
+    -0.24292,
+    -0.90359,
+    0.35287,
+    0.16718
+   ],
+   [
+    -0.42767,
+    -0.8961,
+    0.11877,
+    0.32158
+   ],
+   [
+    -0.49037,
+    -0.81553,
+    -0.30733,
+    0.38111
+   ],
+   [
+    -0.06629,
+    -0.91111,
+    -0.4068,
+    0.03331
+   ],
+   [
+    -0.05516,
+    -0.6632,
+    -0.7464,
+    0.05703
+   ],
+   [
+    -0.16963,
+    -0.17911,
+    0.9691,
+    0.19737
+   ],
+   [
+    -0.11879,
+    -0.09128,
+    0.98872,
+    0.22706
+   ],
+   [
+    0.25824,
+    -0.19097,
+    0.94702,
+    0.25983
+   ],
+   [
+    0.00281,
+    -0.50477,
+    0.86325,
+    0.02074
+   ],
+   [
+    -0.1611,
+    -0.21604,
+    0.963,
+    0.18057
+   ],
+   [
+    -0.1677,
+    -0.19527,
+    0.9663,
+    0.19028
+   ],
+   [
+    -0.17857,
+    -0.18177,
+    0.96699,
+    0.20281
+   ],
+   [
+    -0.45869,
+    -0.13706,
+    0.87796,
+    0.47292
+   ],
+   [
+    0.35196,
+    0.91408,
+    -0.20142,
+    1.29078
+   ],
+   [
+    0.33765,
+    0.90349,
+    -0.26399,
+    1.29321
+   ],
+   [
+    -0.31934,
+    0.89782,
+    -0.30321,
+    1.10516
+   ],
+   [
+    0.31651,
+    0.85068,
+    -0.41972,
+    1.27251
+   ],
+   [
+    0.51544,
+    0.77425,
+    -0.36724,
+    1.22235
+   ],
+   [
+    0.45972,
+    0.70388,
+    -0.54149,
+    1.17805
+   ],
+   [
+    0.66278,
+    -0.31742,
+    0.6782,
+    0.62096
+   ],
+   [
+    0.41624,
+    -0.21351,
+    0.88383,
     0.40572
    ],
    [
-    -0.98451,
-    -0.16914,
-    -0.04625,
-    0.97664
+    0.72478,
+    -0.67939,
+    -0.11456,
+    0.59825
    ],
    [
-    -0.89541,
-    -0.13994,
-    -0.42267,
-    0.90761
+    0.86017,
+    -0.45388,
+    -0.23259,
+    0.77041
    ],
    [
-    -0.27797,
-    0.35865,
-    -0.89112,
-    0.65881
+    0.19408,
+    -0.23675,
+    0.95199,
+    0.18926
    ],
    [
-    -0.27681,
-    0.36111,
-    -0.89049,
-    0.6599
+    0.10416,
+    -0.27802,
+    0.95491,
+    0.11227
    ],
    [
-    -0.27387,
-    0.34712,
-    -0.89694,
-    0.646
+    0.09194,
+    -0.31002,
+    0.94627,
+    0.10007
    ],
    [
-    -0.1262,
-    0.01913,
-    -0.99182,
-    0.32843
+    0.74476,
+    0.07357,
+    0.66326,
+    0.88282
    ],
    [
-    0.64656,
-    0.278,
-    -0.71041,
-    0.87464
+    0.83657,
+    0.29921,
+    0.45894,
+    1.07874
    ],
    [
-    0.77854,
-    0.26225,
-    -0.57017,
-    1.0011
+    0.8004,
+    0.34485,
+    0.49035,
+    1.06193
    ],
    [
-    0.71323,
-    0.30667,
-    -0.63028,
-    0.95486
+    0.65233,
+    0.28106,
+    0.7039,
+    0.88032
    ],
    [
-    0.70116,
-    0.3921,
-    -0.59552,
-    0.98463
+    0.48654,
+    0.03542,
+    0.87294,
+    0.59226
    ],
    [
-    0.71578,
-    0.43545,
-    -0.54593,
-    1.02127
+    0.7035,
+    0.37863,
+    -0.60143,
+    0.98043
    ],
    [
-    0.0823,
-    -0.71434,
-    -0.69494,
-    0.04965
+    0.61474,
+    0.22196,
+    -0.75685,
+    0.81469
    ],
    [
-    0.08408,
-    -0.72669,
-    -0.6818,
-    0.04994
+    0.70074,
+    0.39438,
+    -0.59449,
+    0.98532
    ],
    [
-    0.08026,
-    -0.7472,
-    -0.65974,
-    0.04607
+    0.5867,
+    0.17822,
+    -0.78995,
+    0.76542
    ],
    [
-    0.47826,
-    -0.38306,
-    0.79027,
-    0.41846
+    0.6104,
+    0.21466,
+    -0.76245,
+    0.80667
    ],
    [
-    0.51043,
-    -0.4265,
-    0.7467,
-    0.44147
+    0.61948,
+    0.18849,
+    -0.76205,
+    0.80372
    ],
    [
-    0.52209,
-    -0.40052,
-    0.753,
-    0.45695
+    0.61911,
+    0.18806,
+    -0.76245,
+    0.80314
    ],
    [
-    0.25669,
-    -0.8742,
-    0.41217,
-    0.18276
+    0.88704,
+    0.44572,
+    -0.12037,
+    1.19915
    ],
    [
-    0.0038,
-    -0.97383,
-    0.22725,
-    -0.01738
+    0.89625,
+    0.43611,
+    -0.0809,
+    1.20359
    ],
    [
-    0.00369,
-    -0.98943,
-    0.14498,
-    -0.01874
+    0.91393,
+    0.38767,
+    -0.1202,
+    1.19849
    ],
    [
-    0.02156,
-    -0.99768,
-    -0.06455,
-    -0.00741
+    0.75607,
+    0.60933,
+    -0.23893,
+    1.15233
    ],
    [
-    0.05548,
-    -0.93349,
-    -0.35428,
-    0.01717
+    0.77533,
+    0.59193,
+    -0.22018,
+    1.16187
    ],
    [
-    -0.35358,
-    0.90715,
-    0.22818,
-    1.13486
+    0.80777,
+    0.52128,
+    -0.27527,
+    1.15685
    ],
    [
-    -0.31992,
-    0.9389,
-    0.12695,
-    1.1235
+    0.72281,
+    0.46645,
+    -0.50988,
+    1.04373
    ],
    [
-    -0.60749,
-    0.69285,
-    0.38849,
-    1.23434
+    0.73333,
+    0.591,
+    -0.33608,
+    1.12106
    ],
    [
-    -0.39077,
-    0.8777,
-    0.27737,
-    1.15122
+    0.08452,
+    -0.29249,
+    -0.95253,
+    0.08875
    ],
    [
-    -0.61022,
-    0.73487,
-    0.29597,
-    1.26956
+    0.08578,
+    -0.29213,
+    -0.95252,
+    0.08963
    ],
    [
-    -0.61871,
-    0.69522,
-    0.36587,
-    1.24777
+    0.0382,
+    -0.8808,
+    -0.47195,
+    0.019
    ],
    [
-    -0.24661,
-    0.43939,
-    0.86378,
-    0.75185
+    0.04139,
+    -0.6942,
+    -0.71859,
+    0.03718
    ],
    [
-    0.2199,
-    -0.05861,
-    0.97376,
-    0.39223
+    0.0611,
+    -0.34015,
+    -0.93838,
+    0.07066
    ],
    [
-    0.26684,
-    -0.17413,
-    0.94788,
-    0.28275
+    -0.33777,
+    0.93767,
+    0.0818,
+    1.1413
    ],
    [
-    0.40777,
-    -0.03118,
-    0.91255,
-    0.49413
+    -0.31595,
+    0.94495,
+    0.08512,
+    1.12391
    ],
    [
-    0.07667,
-    -0.28898,
-    0.95426,
-    0.08843
+    -0.29262,
+    0.95606,
+    0.01784,
+    1.10775
    ],
    [
-    0.00818,
-    -0.22717,
-    0.97382,
-    0.13129
+    -0.46678,
+    0.81187,
+    0.35069,
+    1.18026
    ],
    [
-    -0.0057,
-    -0.4699,
-    0.8827,
-    0.01823
+    -0.63502,
+    0.73985,
+    0.22223,
+    1.29973
    ],
    [
-    -0.10856,
-    -0.72835,
-    0.67655,
-    0.07741
+    -0.57769,
+    0.74197,
+    0.34024,
+    1.2422
    ],
    [
-    -0.01766,
-    -0.45435,
-    0.89065,
-    0.02862
+    -0.62678,
+    0.77915,
+    0.00838,
+    1.32101
    ],
    [
-    -0.01961,
-    -0.45095,
-    0.89233,
-    0.03074
+    -0.66216,
+    0.74059,
+    0.11433,
+    1.32808
    ],
    [
-    -0.27368,
-    -0.27368,
-    0.92206,
-    0.2753
+    -0.47589,
+    0.86283,
+    0.17044,
+    1.22875
    ],
    [
-    0.7393,
-    -0.55761,
-    -0.3775,
-    0.63265
+    -0.42453,
+    0.89956,
+    0.10282,
+    1.20322
    ],
    [
-    0.98349,
-    -0.09316,
-    0.15516,
-    1.05767
+    -0.59373,
+    -0.09286,
+    -0.79929,
+    0.63124
    ],
    [
-    0.85999,
-    0.11058,
-    0.49818,
-    1.02212
+    -0.35423,
+    -0.06753,
+    -0.93272,
+    0.39748
    ],
    [
-    0.81498,
-    -0.45451,
-    0.35948,
-    0.73065
+    0.10546,
+    0.97265,
+    0.20694,
+    1.29112
    ],
    [
-    0.88322,
-    -0.45404,
-    0.11732,
-    0.79478
+    0.30742,
+    0.93189,
+    0.19254,
+    1.29603
    ],
    [
-    0.99244,
-    0.08411,
-    0.08942,
-    1.14439
+    0.21639,
+    0.97631,
+    0.00045,
+    1.26637
    ],
    [
-    0.91023,
-    0.3066,
-    -0.27835,
-    1.15781
+    0.09106,
+    0.99585,
+    0.00037,
+    1.25353
    ],
    [
-    0.815,
-    0.24821,
-    0.52361,
-    1.03415
+    -0.18559,
+    0.97377,
+    0.13161,
+    1.18427
    ],
    [
-    0.92632,
-    0.28211,
-    0.24969,
-    1.16418
+    -0.07909,
+    0.98007,
+    0.18223,
+    1.23855
    ],
    [
-    0.92385,
-    0.30152,
-    0.23578,
-    1.17057
+    -0.00085,
+    0.83828,
+    0.54524,
+    1.20427
    ],
    [
-    0.71495,
-    0.69863,
-    0.02737,
-    1.16186
+    -0.31433,
+    0.80182,
+    0.50821,
+    1.05512
    ],
    [
-    0.71079,
-    0.70303,
-    0.0227,
-    1.16042
+    -0.29022,
+    0.63787,
+    0.71337,
+    0.93154
    ],
    [
-    0.76392,
-    0.52171,
-    0.37979,
-    1.11206
+    -0.65046,
+    -0.65552,
+    -0.38367,
+    0.54326
    ],
    [
-    0.73925,
-    0.53359,
-    0.41085,
-    1.09411
+    -0.6396,
+    -0.51708,
+    -0.5688,
+    0.55766
    ],
    [
-    0.69945,
-    0.38042,
-    0.60501,
-    0.97708
+    0.0026,
+    -0.54487,
+    0.83851,
+    0.01759
    ],
    [
-    0.75052,
-    0.4082,
-    0.51971,
-    1.0421
+    -0.02357,
+    -0.4767,
+    0.87875,
+    0.03939
    ],
    [
-    0.7661,
-    0.43164,
-    0.4762,
-    1.06935
+    -0.05249,
+    -0.44202,
+    0.89547,
+    0.06125
    ],
    [
-    0.73694,
-    0.58087,
-    -0.34571,
-    1.11834
+    -0.17401,
+    -0.82682,
+    0.53487,
+    0.12097
    ],
    [
-    0.73606,
-    0.59622,
-    -0.32052,
-    1.1256
+    -0.16958,
+    -0.92774,
+    0.33248,
+    0.10685
    ],
    [
-    0.77629,
-    0.62881,
-    -0.04447,
-    1.18235
+    -0.03047,
+    -0.99903,
+    0.03186,
+    -0.00465
    ],
    [
-    0.82305,
-    0.56209,
-    0.08149,
-    1.19281
+    -0.13547,
+    0.00998,
+    0.99073,
+    0.32477
    ],
    [
-    0.80158,
-    0.48765,
-    -0.34592,
-    1.13507
+    0.17416,
+    -0.01285,
+    0.98463,
+    0.42256
    ],
    [
-    -0.32201,
-    0.88147,
-    -0.34543,
-    1.09777
+    0.10222,
+    0.23687,
+    0.96615,
+    0.64861
    ],
    [
-    -0.31799,
-    0.89942,
-    -0.29988,
-    1.10605
+    -0.14724,
+    0.07859,
+    0.98597,
+    0.39019
    ],
    [
-    -0.19957,
-    0.75847,
-    -0.6204,
-    1.07263
+    -0.55843,
+    -0.1555,
+    0.81484,
+    0.56191
    ],
    [
-    -0.32347,
-    0.71138,
-    -0.62394,
-    0.98005
+    -0.79452,
+    -0.1681,
+    0.5835,
+    0.78902
    ],
    [
-    0.26923,
-    0.92221,
-    0.27757,
-    1.29963
+    -0.60444,
+    -0.7432,
+    0.28689,
+    0.50207
    ],
    [
-    0.38404,
-    0.88871,
-    0.25042,
-    1.28411
+    -0.56215,
+    -0.49944,
+    0.6592,
+    0.50332
    ],
    [
-    0.51932,
-    0.84706,
-    0.11313,
-    1.23095
+    -0.80352,
+    -0.58563,
+    0.10677,
+    0.69888
    ],
    [
-    -0.04267,
-    0.96578,
-    0.25582,
-    1.25422
+    0.27439,
+    0.95175,
+    -0.13743,
+    1.29422
    ],
    [
-    -0.01686,
-    0.99825,
-    0.0567,
-    1.24096
+    0.27342,
+    0.95071,
+    -0.14627,
+    1.29536
    ],
    [
-    -0.02412,
-    0.99857,
-    0.04763,
-    1.23649
+    -0.31264,
+    0.92417,
+    -0.21945,
+    1.11321
    ],
    [
-    -0.29419,
-    0.95358,
-    0.06434,
-    1.1078
+    -0.30491,
+    0.94189,
+    -0.14094,
+    1.11332
    ],
    [
-    -0.31446,
-    0.91912,
-    0.23734,
-    1.11226
+    0.05271,
+    0.99659,
+    -0.06345,
+    1.26185
    ],
    [
-    -0.31517,
-    0.90465,
-    0.28685,
-    1.10933
+    0.17305,
+    0.98191,
+    -0.0769,
+    1.28316
    ],
    [
-    -0.08394,
-    -0.38334,
-    -0.91978,
-    0.1021
+    -0.32535,
+    0.7288,
+    -0.60249,
+    0.99466
    ],
    [
-    -0.98277,
-    -0.17013,
-    0.07221,
-    0.9739
+    -0.32552,
+    0.8475,
+    -0.41926,
+    1.07911
    ],
    [
-    -0.98495,
-    -0.17283,
-    -0.0005,
-    0.97423
+    0.31042,
+    0.85058,
+    -0.42445,
+    1.27212
    ],
    [
-    0,
-    0,
-    -1,
-    0.36
+    0.19914,
+    0.77756,
+    -0.59644,
+    1.20695
    ],
    [
-    0.10689,
-    -0.07568,
-    -0.99139,
-    0.32363
+    0.0898,
+    0.74754,
+    -0.65811,
+    1.15841
    ],
    [
-    0.19276,
-    -0.22321,
-    -0.95552,
-    0.19524
+    0.59348,
+    -0.37272,
+    0.71334,
+    0.53939
    ],
    [
-    0.10374,
-    -0.27095,
-    -0.95699,
-    0.11012
+    0.82828,
+    -0.44841,
+    0.33597,
+    0.74603
    ],
    [
-    0.05985,
-    -0.23087,
-    -0.97114,
-    0.13809
+    0.73996,
+    -0.38307,
+    0.55292,
+    0.67791
    ],
    [
-    0.04747,
-    0.00272,
-    -0.99887,
-    0.382
+    0.69525,
+    -0.71869,
+    -0.0105,
+    0.56328
    ],
    [
-    -0.00495,
-    0.08626,
-    -0.99626,
-    0.44715
+    0.21163,
+    -0.94809,
+    -0.23735,
+    0.13212
    ],
    [
-    0.00719,
-    0.09505,
-    -0.99545,
-    0.46107
+    0.01002,
+    -0.94431,
+    0.3289,
+    -0.01933
    ],
    [
-    -0.10081,
-    -0.02467,
-    -0.9946,
-    0.29332
+    0.00643,
+    -0.97971,
+    0.20031,
+    -0.02304
    ],
    [
-    -0.09981,
-    -0.02642,
-    -0.99466,
-    0.2919
+    0.01791,
+    -0.99846,
+    0.05254,
+    -0.01494
    ],
    [
-    0.26665,
-    -0.66087,
-    -0.70154,
-    0.20252
+    0.62288,
+    -0.78223,
+    -0.01148,
+    0.49143
    ],
    [
-    0.35656,
-    -0.91333,
-    0.19671,
-    0.25679
+    0.22816,
+    -0.90519,
+    -0.35856,
+    0.14872
    ],
    [
-    0.19935,
-    -0.89695,
-    -0.39464,
-    0.12896
+    0.18031,
+    -0.71534,
+    -0.67512,
+    0.12991
    ],
    [
-    -0.59724,
-    0.80155,
-    0.02862,
-    1.30766
+    0.14595,
+    -0.49706,
+    -0.85536,
+    0.12055
    ],
    [
-    -0.60681,
-    0.77528,
-    0.17527,
-    1.29768
+    -0.50787,
+    0.82526,
+    0.247,
+    1.23337
    ],
    [
-    -0.35884,
-    0.92762,
-    0.10365,
-    1.15577
+    -0.45825,
+    0.83201,
+    0.31268,
+    1.1868
    ],
    [
-    -0.3866,
-    0.92206,
-    0.01853,
-    1.18025
+    -0.41135,
+    0.85659,
+    0.31152,
+    1.15671
    ],
    [
-    -0.50911,
-    0.72821,
-    0.45883,
-    1.15967
+    -0.3647,
+    0.89187,
+    0.26752,
+    1.13497
    ],
    [
-    -0.54946,
-    0.70808,
-    0.44354,
-    1.186
+    -0.34559,
+    0.91972,
+    0.18622,
+    1.13601
    ],
    [
-    -0.5171,
-    0.71242,
-    0.4744,
-    1.15594
+    -0.47041,
+    0.86407,
+    0.17916,
+    1.22398
    ],
    [
-    -0.25371,
-    0.47457,
-    0.84286,
-    0.78466
+    -0.6878,
+    -0.53675,
+    -0.48871,
+    0.59662
    ],
    [
-    0.22695,
-    0.45522,
-    0.86097,
-    0.91298
+    -0.70027,
+    -0.60089,
+    -0.38544,
+    0.59609
    ],
    [
-    0.4759,
-    0.76727,
-    0.4299,
-    1.22272
+    -0.74034,
+    -0.54843,
+    -0.38875,
+    0.64266
    ],
    [
-    -0.28103,
-    0.6116,
-    0.73957,
-    0.90824
+    -0.73168,
+    -0.53308,
+    -0.42482,
+    0.63764
    ],
    [
-    0.11182,
-    0.12534,
-    0.98579,
-    0.542
+    -0.69343,
+    -0.61969,
+    -0.36761,
+    0.58673
    ],
    [
-    0.07953,
-    0.21079,
-    0.97429,
-    0.61446
+    -0.69249,
+    -0.621,
+    -0.36716,
+    0.58568
    ],
    [
-    -0.14451,
-    0.07809,
-    0.98642,
-    0.39175
+    -0.69459,
+    -0.62072,
+    -0.36366,
+    0.58771
    ],
    [
-    -0.13353,
-    0.01339,
-    0.99095,
-    0.33003
+    -0.82457,
+    -0.28974,
+    -0.48593,
+    0.79115
    ],
    [
-    -0.07548,
-    -0.08476,
-    0.99354,
-    0.25112
+    -0.79452,
+    -0.46695,
+    -0.38819,
+    0.71387
    ],
    [
-    0.70865,
-    0.69239,
-    0.13573,
-    1.15332
+    -0.98698,
+    -0.1605,
+    0.0103,
+    0.98565
    ],
    [
-    0.70867,
-    0.6925,
-    0.13502,
-    1.15341
+    -0.98562,
+    -0.16125,
+    -0.05059,
+    0.9849
    ],
    [
-    0.70933,
-    0.7012,
-    0.07191,
-    1.15858
+    -0.94617,
+    -0.16811,
+    -0.2766,
+    0.94531
    ],
    [
-    0.62517,
-    0.77749,
-    0.06838,
-    1.17998
+    0.57802,
+    -0.5528,
+    0.60026,
+    0.4851
    ],
    [
-    0.88648,
-    0.44635,
-    -0.12215,
-    1.19892
+    0.51034,
+    -0.53876,
+    0.67029,
+    0.4255
    ],
    [
-    0.88648,
-    0.44635,
-    -0.12214,
-    1.19892
+    0.56901,
+    -0.66774,
+    0.47995,
+    0.45978
    ],
    [
-    0.90062,
-    0.41709,
-    -0.12212,
-    1.19923
+    0.6637,
+    -0.67776,
+    0.31645,
+    0.54277
    ],
    [
-    0.90062,
-    0.41709,
-    -0.12213,
-    1.19923
+    0.62629,
+    -0.58529,
+    0.51498,
+    0.52401
    ],
    [
-    -0.00585,
-    0.92903,
-    -0.36995,
-    1.25613
+    0.21766,
+    -0.95361,
+    -0.20796,
+    0.13649
    ],
    [
-    -0.27307,
-    0.91338,
-    -0.30193,
-    1.13691
+    0.28356,
+    -0.93002,
+    -0.23377,
+    0.19153
    ],
    [
-    0.05527,
-    0.99758,
-    -0.04206,
-    1.25662
+    0.52954,
+    -0.84277,
+    0.09659,
+    0.40222
    ],
    [
-    0.11564,
-    0.99303,
-    -0.02284,
-    1.26286
+    0.52874,
+    -0.84149,
+    0.111,
+    0.4018
    ],
    [
-    0.26077,
-    0.965,
-    -0.02789,
-    1.27276
+    -0.7752,
+    -0.29924,
+    0.55635,
+    0.73202
    ],
    [
-    0.45092,
-    0.87215,
-    -0.18981,
-    1.26495
+    -0.81603,
+    -0.46019,
+    0.34974,
+    0.7339
    ],
    [
-    0.27908,
-    0.91258,
-    -0.29886,
-    1.29787
+    -0.80863,
+    -0.35057,
+    0.47246,
+    0.75109
    ],
    [
-    -0.09737,
-    -0.84364,
-    -0.528,
-    0.0598
+    -0.81956,
+    -0.31248,
+    0.48029,
+    0.77028
    ],
    [
-    -0.08008,
-    -0.93381,
-    -0.3487,
-    0.03801
+    -0.8471,
+    -0.29695,
+    0.44073,
+    0.80091
    ],
    [
-    -0.97249,
-    -0.22151,
-    0.07211,
-    0.94506
+    -0.86204,
+    -0.30189,
+    0.40712,
+    0.81455
    ],
    [
-    0.22636,
-    -0.73985,
-    -0.63355,
-    0.16301
+    -0.80948,
+    -0.57436,
+    0.12185,
+    0.70631
    ],
    [
-    0.19307,
-    -0.85955,
-    -0.47318,
-    0.12637
+    -0.82617,
+    -0.48278,
+    0.29046,
+    0.73863
    ],
    [
-    0.10939,
-    -0.74937,
-    -0.65306,
-    0.06821
+    -0.8703,
+    -0.46225,
+    0.16999,
+    0.78604
    ],
    [
-    0.64182,
-    -0.52434,
-    -0.55959,
-    0.54778
+    -0.8416,
+    -0.50774,
+    -0.18417,
+    0.74968
    ],
    [
-    0.72751,
-    -0.55722,
-    -0.4003,
-    0.62161
+    -0.77251,
+    -0.54812,
+    -0.32061,
+    0.67405
    ],
    [
-    0.73602,
-    -0.56287,
-    -0.3761,
-    0.62865
+    0.22236,
+    -0.97424,
+    -0.03748,
+    0.13945
    ],
    [
-    0.61873,
-    -0.69832,
-    0.35989,
-    0.50118
+    0.40222,
+    -0.91543,
+    -0.0147,
+    0.28938
    ],
    [
-    0.53025,
-    -0.82509,
-    0.19508,
-    0.41077
+    0.45653,
+    -0.88846,
+    0.04712,
+    0.33678
    ],
    [
-    0.44742,
-    -0.6962,
-    -0.56136,
-    0.35459
+    0.46235,
+    -0.88456,
+    0.0615,
+    0.34215
    ],
    [
-    -0.91663,
-    -0.39039,
-    0.08598,
-    0.84709
+    0.1046,
+    -0.79437,
+    0.59836,
+    0.07099
    ],
    [
-    -0.63324,
-    -0.75909,
-    0.15098,
-    0.5194
-   ],
-   [
-    -0.66262,
-    -0.66262,
-    0.3491,
-    0.56423
-   ],
-   [
-    -0.47968,
-    -0.60129,
-    -0.63903,
-    0.40216
-   ],
-   [
-    -0.68993,
-    -0.57386,
-    -0.44122,
-    0.59212
-   ],
-   [
-    -0.32449,
-    -0.25043,
-    -0.91213,
-    0.3115
-   ],
-   [
-    -0.10636,
-    -0.86573,
-    -0.48908,
-    0.06353
-   ],
-   [
-    -0.08893,
-    -0.92868,
-    -0.36005,
-    0.04457
-   ],
-   [
-    -0.27695,
-    -0.91028,
-    0.30773,
-    0.19487
-   ],
-   [
-    -0.44889,
-    -0.88099,
-    0.14949,
-    0.34357
-   ],
-   [
-    -0.3954,
-    -0.77602,
-    -0.49137,
-    0.31136
-   ],
-   [
-    -0.93945,
-    -0.23658,
-    0.24793,
-    0.90752
-   ],
-   [
-    -0.92689,
-    -0.25396,
-    0.27638,
-    0.89044
-   ],
-   [
-    -0.88263,
-    -0.21207,
-    0.41952,
-    0.8614
-   ],
-   [
-    -0.92093,
-    -0.20793,
-    0.32962,
-    0.89926
-   ],
-   [
-    -0.9133,
-    -0.40559,
-    -0.03715,
-    0.84002
-   ],
-   [
-    -0.91671,
-    -0.39225,
-    -0.07601,
-    0.84673
-   ],
-   [
-    -0.69006,
-    -0.57354,
-    -0.44144,
-    0.59229
-   ],
-   [
-    -0.73034,
-    -0.53125,
-    -0.42938,
-    0.63778
-   ],
-   [
-    -0.72349,
-    -0.4548,
-    -0.51935,
-    0.64743
-   ],
-   [
-    -0.35189,
-    -0.21928,
-    -0.91,
-    0.34229
-   ],
-   [
-    -0.33383,
-    -0.24145,
-    -0.91119,
-    0.3212
+    0.03445,
+    -0.94301,
+    0.33097,
+    -0.00093
    ]
   ],
-  "tris": 50812
+  "tris": 62784
  },
  "thumb": null,
  "category": "From the code: vehicles",
@@ -1486,8 +3521,8 @@
   "length": 2.26,
   "width": 0.74,
   "body": [
-   0,
-   0.616,
+   0.008,
+   0.6,
    0
   ],
   "pivots": [
@@ -1497,8 +3532,8 @@
     "role": "other",
     "parent": "body",
     "at": [
-     0.492,
-     0.936,
+     0.5,
+     0.92,
      0
     ],
     "axis": [
@@ -1509,18 +3544,17 @@
     "min": -0.7,
     "max": 0.7,
     "parts": [
-     "Steering",
-     "Front wheel"
+     "Steering"
     ]
    },
    {
-    "name": "wheelF",
+    "name": "frontWheel",
     "label": "Front wheel",
     "role": "wheel",
-    "parent": "body",
+    "parent": "steer",
     "at": [
-     0.717,
-     0.336,
+     0.725,
+     0.32,
      0
     ],
     "axis": [
@@ -1535,13 +3569,13 @@
     ]
    },
    {
-    "name": "wheelR",
+    "name": "rearWheel",
     "label": "Rear wheel",
     "role": "wheel",
     "parent": "body",
     "at": [
-     -0.733,
-     0.336,
+     -0.725,
+     0.32,
      0
     ],
     "axis": [
@@ -1554,6 +3588,27 @@
     "parts": [
      "Rear wheel"
     ]
+   },
+   {
+    "name": "stand",
+    "label": "Side stand",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     -0.15,
+     0.3,
+     -0.1
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "min": -1.4,
+    "max": 0,
+    "parts": [
+     "Stand"
+    ]
    }
   ]
  },
@@ -1563,6 +3618,71 @@
   "parts": [
    {
     "name": "Front wheel",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Front wheel 2",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Front wheel 3",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Front wheel 4",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Front wheel 5",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Front wheel 6",
     "phys": {
      "role": "wheel",
      "body": "rigid",
@@ -1588,6 +3708,188 @@
     }
    },
    {
+    "name": "Steering 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 3",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 4",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 5",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 6",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 7",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 8",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 9",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 10",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 11",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 12",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 13",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 14",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Steering 15",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
     "name": "Rear wheel",
     "phys": {
      "role": "wheel",
@@ -1601,7 +3903,358 @@
     }
    },
    {
+    "name": "Rear wheel 2",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rear wheel 3",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rear wheel 4",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rear wheel 5",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rear wheel 6",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stand",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stand 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
     "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 3",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 4",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 5",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 6",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 7",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 8",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 9",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 10",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 11",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 12",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 13",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 14",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 15",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 16",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 17",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 18",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 19",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 20",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame 21",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -1624,8 +4277,8 @@
    "length": 2.26,
    "width": 0.74,
    "body": [
-    0,
-    0.616,
+    0.008,
+    0.6,
     0
    ],
    "pivots": [
@@ -1635,8 +4288,8 @@
      "role": "other",
      "parent": "body",
      "at": [
-      0.492,
-      0.936,
+      0.5,
+      0.92,
       0
      ],
      "axis": [
@@ -1647,18 +4300,17 @@
      "min": -0.7,
      "max": 0.7,
      "parts": [
-      "Steering",
-      "Front wheel"
+      "Steering"
      ]
     },
     {
-     "name": "wheelF",
+     "name": "frontWheel",
      "label": "Front wheel",
      "role": "wheel",
-     "parent": "body",
+     "parent": "steer",
      "at": [
-      0.717,
-      0.336,
+      0.725,
+      0.32,
       0
      ],
      "axis": [
@@ -1673,13 +4325,13 @@
      ]
     },
     {
-     "name": "wheelR",
+     "name": "rearWheel",
      "label": "Rear wheel",
      "role": "wheel",
      "parent": "body",
      "at": [
-      -0.733,
-      0.336,
+      -0.725,
+      0.32,
       0
      ],
      "axis": [
@@ -1691,6 +4343,27 @@
      "max": 4,
      "parts": [
       "Rear wheel"
+     ]
+    },
+    {
+     "name": "stand",
+     "label": "Side stand",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      -0.15,
+      0.3,
+      -0.1
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "min": -1.4,
+     "max": 0,
+     "parts": [
+      "Stand"
      ]
     }
    ]
@@ -1708,13 +4381,13 @@
    "name": "Frame",
    "shape": "box",
    "center": [
-    -0.265,
-    0.512,
+    -0.257,
+    0.593,
     0
    ],
    "size": [
     1.726,
-    1.024,
+    0.83,
     0.49
    ],
    "multiplier": 1,
@@ -1727,8 +4400,8 @@
    "name": "Steering",
    "shape": "box",
    "center": [
-    0.701,
-    0.763,
+    0.709,
+    0.747,
     0
    ],
    "size": [
@@ -1746,8 +4419,8 @@
    "name": "Rear wheel",
    "shape": "box",
    "center": [
-    -0.733,
-    0.336,
+    -0.725,
+    0.32,
     -0.014
    ],
    "size": [
@@ -1765,8 +4438,8 @@
    "name": "Front wheel",
    "shape": "box",
    "center": [
-    0.717,
-    0.336,
+    0.725,
+    0.32,
     0
    ],
    "size": [
@@ -1778,6 +4451,25 @@
    "hp": 100,
    "effect": "none",
    "linkedPart": "Front wheel"
+  },
+  {
+   "id": "zone-stand",
+   "name": "Stand",
+   "shape": "box",
+   "center": [
+    -0.135,
+    0.142,
+    -0.09
+   ],
+   "size": [
+    0.08,
+    0.316,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Stand"
   }
  ],
  "lod": {
@@ -1788,29 +4480,25 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 20324,
-    "vertices": 12385,
-    "method": "decimate",
-    "params": {
-     "ratio": 0.4
-    },
+    "triangles": 50812,
+    "vertices": 27763,
+    "method": "hand",
+    "params": {},
     "from": 0,
-    "locked": false,
+    "locked": true,
     "drop": 0,
     "materials": 0
    },
    {
     "file": "lod2.glb",
-    "triangles": 4377,
-    "vertices": 2846,
-    "method": "decimate",
-    "params": {
-     "ratio": 0.3
-    },
+    "triangles": 17256,
+    "vertices": 9369,
+    "method": "hand",
+    "params": {},
     "from": 1,
-    "locked": false,
-    "drop": 0.03,
-    "materials": 3
+    "locked": true,
+    "drop": 0,
+    "materials": 0
    }
   ]
  },
@@ -1819,7 +4507,12 @@
    "id": "piece-front-wheel",
    "name": "Front wheel",
    "regions": [
-    0
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
    ],
    "material": "rubber",
    "phys": {
@@ -1838,7 +4531,21 @@
    "id": "piece-steering",
    "name": "Steering",
    "regions": [
-    1
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
    ],
    "material": "steel",
    "phys": {
@@ -1857,7 +4564,12 @@
    "id": "piece-rear-wheel",
    "name": "Rear wheel",
    "regions": [
-    2
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
    ],
    "material": "rubber",
    "phys": {
@@ -1873,10 +4585,50 @@
    "tags": []
   },
   {
+   "id": "piece-stand",
+   "name": "Stand",
+   "regions": [
+    27,
+    28
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
    "id": "piece-frame",
    "name": "Frame",
    "regions": [
-    3
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
    ],
    "material": "steel",
    "phys": {
@@ -1892,5 +4644,5 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:54.124Z"
+ "savedAt": "2026-12-17T17:15:47.650Z"
 }

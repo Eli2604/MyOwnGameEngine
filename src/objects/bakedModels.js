@@ -488,31 +488,6 @@ async function filmCamera() {
 
 /* ------------------------------------------------------------------ vehicles */
 
-async function bike(kind) {
-  const { buildMotorcycleMesh } = await import('../rig/motorcycleMesh.js');
-  const B = buildMotorcycleMesh({ kind, detail: 1 });
-  const W = B.tyreNodes;
-  const steer = W[0].spin.parent.parent;
-  const parts = [['Front wheel', W[0].spin], ['Rear wheel', W[1].spin], ['Steering', steer]];
-  if (kind === 'bicycle') {
-    let cranks = null;
-    B.group.traverse((o) => o.name === 'pedalL' && (cranks = o.parent));
-    if (cranks) parts.push(['Cranks', cranks]);
-  }
-  parts.push(['Frame', B.group]);
-  return bake({ root: B.group, parts, material: { 'Front wheel': 'rubber', 'Rear wheel': 'rubber', Steering: 'steel', Cranks: 'aluminium', Frame: kind === 'bicycle' ? 'aluminium' : 'steel' } }, {
-    skip: B.lod.far,
-    like: 'motorcycle',
-    pivots: [
-      { name: 'steer', label: 'Steering', role: 'steer', of: steer, axis: [0, 1, 0], min: -0.7, max: 0.7, parts: ['Steering', 'Front wheel'] },
-      { name: 'wheelF', label: 'Front wheel', role: 'wheel', of: W[0].spin, axis: [0, 0, 1], min: -4, max: 4, parts: ['Front wheel'] },
-      { name: 'wheelR', label: 'Rear wheel', role: 'wheel', of: W[1].spin, axis: [0, 0, 1], min: -4, max: 4, parts: ['Rear wheel'] },
-      ...(kind === 'bicycle' ? [{ name: 'cranks', label: 'Cranks', of: parts.find((p) => p[0] === 'Cranks')?.[1], axis: [0, 0, 1], parts: ['Cranks'] }] : []),
-    ],
-    hp: kind === 'bicycle' ? 60 : 200,
-  });
-}
-
 async function submarine() {
   const { Submarine } = await import('../sub/subSim.js');
   const { SubmarineDrawing } = await import('../render/submarine.js');
@@ -617,8 +592,6 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'example-wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
   { id: 'example-solar-row', name: 'Solar panel row', tags: ['solar', 'panel', 'power'], category: P, kind: 'thing', kg: 800, notes: 'A row of the solar park (models/solarPark.js, one row of eight) as the world draws it (render/campPower.js ParkDrawing): panels, frames and the rack.', build: solarRow },
   // vehicles
-  { id: 'example-motorcycle', name: 'Motorcycle', tags: ['motorcycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 120, notes: 'The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.', build: () => bike('motorcycle') },
-  { id: 'example-bicycle', name: 'Bicycle', tags: ['bicycle', 'bike', 'vehicle', 'rigged'], category: V, kind: 'vehicle', kg: 13, notes: 'The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.', build: () => bike('bicycle') },
   { id: 'example-submarine', name: 'Submarine', tags: ['submarine', 'boat', 'vehicle', 'navy', 'rigged'], category: V, kind: 'vehicle', kg: 1500000, notes: 'The submarine the world sails (render/submarine.js SubmarineDrawing, outside) baked as an object: hull, casing, sail, its bow and stern planes, rudder, screws and hatches on pivots.', build: submarine },
   { id: 'example-spaceship', name: 'Spaceship', tags: ['spaceship', 'ship', 'space', 'vehicle'], category: V, kind: 'vehicle', kg: 90000, notes: 'The spaceship of models/spaceship.js (30 m) baked as an object: its hull, windows, interior and cargo by what they are made of.', build: M('spaceship', {}, { skip: (p) => !p.material || p.material === 'gasoline' || p.vessel, hp: 9000, zones: 5, physics: { environment: 'air', gravity: 0, buoyancy: 0, wind: 0 } }) },
   // buildings

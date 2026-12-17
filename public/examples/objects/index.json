@@ -1854,24 +1854,6 @@
    "bytes": 11300
   },
   {
-   "id": "motorcycle",
-   "title": "Motorcycle",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/motorcycle.svg",
-   "file": "objects/motorcycle.object.json",
-   "summary": "The trail bike the world rides (rig/motorcycleMesh.js, near build) baked as an object: frame, steering (fork and bars) and both wheels on pivots.",
-   "bytes": 27078
-  },
-  {
-   "id": "bicycle",
-   "title": "Bicycle",
-   "category": "From the code: vehicles",
-   "thumbnail": "objects/bicycle.svg",
-   "file": "objects/bicycle.object.json",
-   "summary": "The hardtail bicycle the world rides (rig/motorcycleMesh.js) baked as an object: frame, steering and both wheels and the cranks on pivots.",
-   "bytes": 35990
-  },
-  {
    "id": "submarine",
    "title": "Submarine",
    "category": "From the code: vehicles",
@@ -2185,6 +2167,24 @@
    "file": "objects/long-truck-shaped.object.json",
    "summary": "The shaped long truck the world drives (a truck of 10 m or more: its front arch reaches behind its cab, sim/carShape.js shapeFor), its file its source (FEAT-200): drawn by render/carShape.js…",
    "bytes": 47907
+  },
+  {
+   "id": "motorcycle",
+   "title": "Motorcycle",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/motorcycle.svg",
+   "file": "objects/motorcycle.object.json",
+   "summary": "The trail bike the world rides, its file its source (FEAT-200): drawn by rig/motorcycleMesh.js on the rider's points and moved by its rig file (public/examples/rigs/motorcycle.rig.json). Its moving…",
+   "bytes": 79134
+  },
+  {
+   "id": "bicycle",
+   "title": "Bicycle",
+   "category": "From the code: vehicles",
+   "thumbnail": "objects/bicycle.svg",
+   "file": "objects/bicycle.object.json",
+   "summary": "The hardtail bicycle the world rides, its file its source (FEAT-200): drawn by rig/motorcycleMesh.js on the rider's points and moved by its rig file (public/examples/rigs/motorcycle.rig.json). Its…",
+   "bytes": 68378
   },
   {
    "id": "train-station",
