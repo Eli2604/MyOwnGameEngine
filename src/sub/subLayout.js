@@ -22,6 +22,9 @@
  *    the casing deck. Ladders (a quarter of a metre a step) between them; three hatches to the
  *    casing: the bridge's, forward (the torpedo loading hatch) and aft (the galley's).
  *
+ * Her lines (the outer hull, the pressure hull, the casing and the sail) are offset tables in
+ * public/examples/rigs/submarine.rig.json (FEAT-206 R3), read here; her insides are still this code's.
+ *
  *   SUB                    her dimensions and decks
  *   outerHalf(x, y)        the outer hull's half-breadth at (x, y), 0 outside it
  *   outerTop(x) / outerBottom(x)   its top and keel at x
@@ -33,6 +36,9 @@
  *   subLayout()            { decks, ladders, hatches, tubes, racks, compartments, stations, furniture, lights }
  *   subDeckBoxes(L)        her decks, sides, ladders and fittings as walk boxes (~900)
  */
+import { rigFile, builtinRigFile } from '../rig/rigFiles.js';
+import { offsetTable, layoutOf } from '../rig/rigLayout.js';
+
 export const SUB = {
   L: 68,
   x0: -34,
@@ -63,64 +69,71 @@ export const SUB = {
 const T = 0.22; // a deck plate's thickness (walk boxes)
 const SLICE = 0.5;
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-/** The outer hull's fullness along its length (1 amidships, 0 at the ends). */
-export function hullFull(x) {
-  if (x > 16) {
-    const t = clamp((x - 16) / 18, 0, 1);
-    return Math.sqrt(Math.max(0, 1 - t ** 2.4));
+// Her lines (FEAT-206 R3): offset tables in public/examples/rigs/submarine.rig.json (its rig `submarine`), read
+// through rig/rigLayout.js offsetTable. A copy kept in the browser under her name (the Objects panel keeps a rig
+// saved for the Submarine object as submarine) is read only if it has her lines, else the shipped file's.
+let LINES = null;
+function lines() {
+  if (!LINES) {
+    const has = (r) => !!layoutOf(r).tables?.section;
+    const R = [rigFile('submarine')?.rigs?.submarine, builtinRigFile('submarine')?.rigs?.submarine].find(has);
+    if (!R) throw new Error('submarine.rig.json: her lines (layout.tables) are not there');
+    const T = layoutOf(R).tables;
+    // a table that is 0 past its stations' ends (the pressure hull, the casing, the sail)
+    const held = (n) => offsetTable(R, n);
+    const ends = (n) => {
+      const f = held(n), a = T[n].along[0], b = T[n].along[T[n].along.length - 1];
+      return (x) => (x < a || x > b ? 0 : f(x));
+    };
+    LINES = { beam: held('beam'), top: held('top'), keel: held('keel'), section: held('section'), casingY: held('casingY'), pressureR: ends('pressureR'), casingHalf: ends('casingHalf'), sailHalf: ends('sailHalf') };
   }
-  if (x < -20) {
-    const t = clamp((-20 - x) / 14, 0, 1);
-    return Math.max(0.0, (1 - t ** 1.9) ** 0.6);
-  }
-  return 1;
+  return LINES;
 }
 
-/** The outer hull's half-breadth at (x, y) (a super-ellipse about the axis), 0 outside it. */
+/** The outer hull's fullness along its length (1 amidships, 0 at the ends): her beam there over her beam amidships. */
+export const hullFull = (x) => lines().beam(x) / SUB.Bo;
+
+/** The outer hull's half-breadth at (x, y), 0 outside it: her beam at x, shaped by her section at that share of the way to the top or keel. */
 export function outerHalf(x, y) {
   if (x <= SUB.x0 || x >= SUB.x1) return 0;
-  const f = hullFull(x);
-  if (f <= 0.02) return 0;
+  const L = lines();
+  const b = L.beam(x);
+  if (b <= 0.02 * SUB.Bo) return 0;
   const A = SUB.AXIS;
-  const c = y >= A ? SUB.Cup * f : SUB.Cdown * Math.max(f, 0.25 + 0.75 * f);
-  const e = Math.abs(y - A) / c;
-  if (e >= 1) return 0;
-  return SUB.Bo * f * (1 - e ** 2.5) ** 0.4;
+  const e = y >= A ? (y - A) / (L.top(x) - A) : (y - A) / (A - L.keel(x));
+  if (Math.abs(e) >= 1) return 0;
+  return b * L.section(e);
 }
-export const outerTop = (x) => SUB.AXIS + SUB.Cup * hullFull(x);
-export const outerBottom = (x) => {
-  const f = hullFull(x);
-  return SUB.AXIS - SUB.Cdown * Math.max(f, 0.25 + 0.75 * f);
-};
+export const outerTop = (x) => lines().top(x);
+export const outerBottom = (x) => lines().keel(x);
+/** Her section's shape: the half-breadth as a share of the beam at e, the share of the way from the axis to the top (+1) or keel (-1). */
+export const sectionShare = (e) => (Math.abs(e) >= 1 ? 0 : lines().section(e));
+/** Where her outer hull's upper side is w out from the middle at x (its y); the axis's height where w is past the beam. */
+export function hullYAt(x, w) {
+  const L = lines();
+  const b = L.beam(x);
+  if (w >= b) return SUB.AXIS;
+  // the section falls from 1 at the axis to 0 at the top: the share e where it is w / b (bisection)
+  const want = w / b;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const m = (lo + hi) / 2;
+    if (L.section(m) > want) lo = m;
+    else hi = m;
+  }
+  return SUB.AXIS + ((lo + hi) / 2) * (L.top(x) - SUB.AXIS);
+}
 
 /** The pressure hull's radius at x (0 past its domes). */
-export function pressureR(x) {
-  const a = Math.abs(x);
-  if (a <= 21) return SUB.RP;
-  if (a >= SUB.phEnds[1]) return 0;
-  return SUB.RP - ((a - 21) / 7) * 1.2;
-}
+export const pressureR = (x) => lines().pressureR(x);
 
-/** The casing deck's half-width at x. */
-export function casingHalf(x) {
-  if (x < -30 || x > 31) return 0;
-  if (x > 18) return 1.4 - ((x - 18) / 13) * 1.15;
-  if (x < -18) return 1.4 - ((-18 - x) / 12) * 1.1;
-  return 1.4;
-}
+/** The casing deck's half-width at x (0 past it). */
+export const casingHalf = (x) => lines().casingHalf(x);
 /** The casing deck's height at x (its sheer up to the bow). */
-export const casingY = (x) => SUB.deck + 0.7 * clamp((x - 18) / 13, 0, 1) ** 1.6;
+export const casingY = (x) => lines().casingY(x);
 
-/** The sail's half-width at x (rounded forward, drawn in aft). */
-export function sailHalf(x) {
-  const S = SUB.sail;
-  if (x < S.x0 || x > S.x1) return 0;
-  if (x > 1.4) return 1.35 * Math.sqrt(Math.max(0, 1 - ((x - 1.4) / (S.x1 - 1.4)) ** 2));
-  if (x < -2.6) return 1.35 - ((-2.6 - x) / (-2.6 - S.x0)) * 0.4;
-  return 1.35;
-}
+/** The sail's half-width at x (rounded forward, drawn in aft; 0 past it). */
+export const sailHalf = (x) => lines().sailHalf(x);
 
 /** Inside her dry spaces (the pressure hull, the conning tower), p in her frame, a margin m in. */
 export function insideHull(p, m = 0) {

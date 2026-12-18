@@ -42,6 +42,8 @@ export function placeShip(F, x, z, heading, speed = 0) {
   s.body.vz = -Math.sin(heading) * speed;
   s.hold = null;
   s.tow = null;
+  // (her sides' spray begun again where she is put: sim/hullSpray.js reads their speeds from their last places)
+  if (F.adapter) F.adapter.hullSpray = null;
   for (const a of Object.values(s.anchors)) if (a.state === 'stowed' && a.p) a.p = s.toWorld(a.def?.cathead ?? [20, 6, 0]);
   return F;
 }
