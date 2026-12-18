@@ -156,6 +156,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(world.treeGrowth?.length, 1, 'a tree growth marker is a record, not voxels');
       continue;
     }
+    if (type === 'light') {
+      // a light placed in the scene (models/light.js): world.lights, drawn by render/sceneLights.js, not voxels
+      assert.equal(world.lights?.length, 1, 'a light is a light, not voxels');
+      continue;
+    }
     if (type === 'jetFlight') {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;

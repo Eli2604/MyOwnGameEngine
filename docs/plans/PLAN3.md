@@ -11436,6 +11436,8 @@ not the compile queue's.
 - *objectsImport, its uv kept* (code): since GX (2c0a2ece) models/meshTools.js parseModel hands three's loader a
   .glb without its images in node (no decoder), and GLTF_INFO kept that stripped json, so regionMaps found no
   base colour texture, no map, and loadDesign dropped the uv. GLTF_INFO keeps the file's own json now.
+- *scenes, every model builds voxels: light* (the test): models/light.js (2026-12-15) is a light placed in a scene,
+  no voxels by design (world.lights): checked as that, as the zones and the jets are.
 
 ## Phase HK — The reef's draw cost after HJ (`drawCost`)
 
