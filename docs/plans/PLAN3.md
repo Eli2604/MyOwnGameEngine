@@ -11420,6 +11420,19 @@ not the compile queue's.
 - *bodyDesignRig, drone-fpv* (code): render/fileModels.js, objects/fileObjects.js and models/buildingFile.js took
   node for a browser whenever a `window` existed (test/fakeDom.js makes one), so they fetched a relative URL node
   cannot parse. Node is known by `process.getBuiltinModule` now, as figureFile.js and rigFiles.js already did.
+- *temple, the grenade's side wall* (code, then the test): failing since the destruction merge (5a1810fe, bisected).
+  sim/collapse.js gives laid stone a span of 0.6 m, so at the first look after any grenade the temple's whole ashlar
+  roof slab (carried on columns 2.2 m apart) "hung over a gap" and came down, ~8500 voxels, its rubble filling the
+  hall. A structure now stands as built in its spans as it did in its rows: the first time a voxel of a structure is
+  cleared once the world runs (world.clearVoxel's `beforeClear`, set at the first step: watchBuilt), its whole box is
+  surveyed before that voxel goes (surveyBuilt, the span pass shared as spanCost); a voxel hanging as built keeps its
+  way down then over its reach (T.built), and comes down only when its way down grows past that (once per
+  structure, 4-21 ms on portCity, officeMovie, dragonSiege). The roof stands; what over the breach carried on the
+  lost stone comes down, into the breach and either side of it. The test was then out of date in two places: its
+  "a way through" was one straight line from 0.6 m outside to 0.6 m inside, which the rubble either side blocked: it
+  is a flood fill of the air through the wall's own thickness now (and the side wall is checked shut first); its
+  column top counted any stone there, and the roof's pieces over the column, falling together, land on each other
+  in a stack up to what is left of the roof: it counts the column's own stone (not F_BROKEN, landed rubble).
 
 ## Phase HK — The reef's draw cost after HJ (`drawCost`)
 

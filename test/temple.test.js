@@ -111,6 +111,7 @@ test('the temple stands on the mountain of the Fantasy world: its place keeps th
 test('temple: a grenade blows a way through the front wall; two through the thick side wall; a column whose foot is blown away comes down', async () => {
   const { explode } = await import('../src/sim/explosions.js');
   const { MAT } = await import('../src/sim/materials.js');
+  const { F_BROKEN } = await import('../src/sim/world.js');
   const sim = createSimulation({
     world: { size: [26, 9, 17], h: 0.2, ground: 'soil' },
     weather: { ...defaultWeather(), ambient: 12 },
@@ -120,22 +121,36 @@ test('temple: a grenade blows a way through the front wall; two through the thic
   });
   const w = sim.world;
   run(sim, 0.5);
-  const through = (a, b) => {
-    for (let k = 0; k <= 60; k++) {
-      const t = k / 60;
-      const i = w.voxelAt(a[0] + (b[0] - a[0]) * t, a[1], a[2] + (b[2] - a[2]) * t);
-      if (i >= 0 && w.mat[i]) return false;
+  // a way through a wall: the air in a box round the place joined from its one face to its other (a
+  // flood fill, voxel to voxel: a ragged hole round what is left of the wall, not one straight line; the
+  // masonry over the breach comes down into it and lies either side of it, sim/collapse.js)
+  const through = ([x0, y0, z0], [x1, y1, z1], axis) => {
+    const h = w.h;
+    const [a0, b0, c0] = [x0, y0, z0].map((v) => Math.round(v / h - 0.5));
+    const [a1, b1, c1] = [x1, y1, z1].map((v) => Math.round(v / h - 0.5));
+    const lo = [a0, b0, c0][axis], hi = [a1, b1, c1][axis];
+    const seen = new Set(), q = [];
+    const free = (x, y, z) => x >= a0 && x <= a1 && y >= b0 && y <= b1 && z >= c0 && z <= c1 && !w.mat[w.idx(x, y, z)];
+    for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) for (let z = c0; z <= c1; z++) if ([x, y, z][axis] === lo && free(x, y, z)) q.push([x, y, z]), seen.add(`${x},${y},${z}`);
+    while (q.length) {
+      const c = q.pop();
+      if (c[axis] === hi) return true;
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+        const n = [c[0] + dx, c[1] + dy, c[2] + dz], k = n.join();
+        if (!seen.has(k) && free(...n)) seen.add(k), q.push(n);
+      }
     }
-    return true;
+    return false;
   };
-  // the front wall: x 8.4..9.0 (L 5, T 0.6), beside the door (z 7.1..9.9), at z 10.6
-  const front = () => [0.9, 1.1, 1.3].some((y) => [10.4, 10.6, 10.8].some((z) => through([7.8, y, z], [9.6, y, z])));
+  // the front wall: x 8.4..9.0 (L 5, T 0.6; its voxels 8.5..9.1), beside the door (z 7.1..9.9), at z 10.6
+  const front = () => through([8.3, 0.9, 10.3], [9.3, 1.7, 10.9], 0);
   assert.equal(front(), false);
   explode(sim, [9.25, 0.9, 10.6], 8e5, { name: 'grenade' });
   run(sim, 3);
   assert.ok(front(), 'one grenade: a way through the front wall');
-  // the side wall, 1.2 m: z 11.5..12.7 (W 3); a grenade against its inner face, then another
-  const side = () => [0.9, 1.2, 1.5].some((y) => [13.8, 14, 14.2].some((x) => through([x, y, 11.2], [x, y, 13.1])));
+  // the side wall, 1.2 m: z 11.5..12.7 (W 3; its voxels 11.5..12.7); a grenade against its inner face, then another
+  const side = () => through([13.5, 0.9, 11.3], [14.5, 1.7, 12.9], 2);
+  assert.equal(side(), false);
   explode(sim, [14, 0.8, 11.3], 8e5, { name: 'grenade' });
   run(sim, 3);
   const afterOne = side();
@@ -144,9 +159,16 @@ test('temple: a grenade blows a way through the front wall; two through the thic
   assert.ok(side(), `the side wall: through after two grenades (after one: ${afterOne})`);
   // a column (the first row inside: x 14 - 5 + 2.2 = 11.2, z 8.5 - 1.4 = 7.1)
   const col = [11.2, 7.1];
+  // its own stone still in place up there, not rubble landed there (F_BROKEN: the roof slab it carried
+  // comes down too, and its pieces, falling together, land on each other in a stack up to what is left)
   const topLayers = () => {
     let n = 0;
-    for (let y = 3.6; y < 4.4; y += 0.2) for (let x = col[0] - 0.3; x < col[0] + 0.3; x += 0.2) for (let z = col[1] - 0.3; z < col[1] + 0.3; z += 0.2) if (w.mat[w.voxelAt(x, y, z)] === MAT.ashlar) n++;
+    for (let y = 3.6; y < 4.4; y += 0.2)
+      for (let x = col[0] - 0.3; x < col[0] + 0.3; x += 0.2)
+        for (let z = col[1] - 0.3; z < col[1] + 0.3; z += 0.2) {
+          const i = w.voxelAt(x, y, z);
+          if (w.mat[i] === MAT.ashlar && !(w.flags[i] & F_BROKEN)) n++;
+        }
     return n;
   };
   const before = topLayers();

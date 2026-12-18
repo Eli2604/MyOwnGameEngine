@@ -117,6 +117,48 @@ function boxOf(w, owner) {
 }
 
 /**
+ * A structure stands as it was built, its spans too (PLAN3 HJ): what of it hangs further than its stuff
+ * spans as built (the temple's ashlar roof slab between its columns, 2.2 m apart: laid stone spans
+ * 0.6 m) is held while its way down is no longer than it was then. Surveyed the first time a voxel of
+ * it is cleared once the world runs (watchBuilt: before that voxel goes, so as it was built): over its
+ * whole box, each voxel hanging as built keeping its way down then over its reach (T.built: voxel →
+ * that share). Vehicles, trees and boxes past COLLAPSE.maxCells are not surveyed: as before.
+ */
+export function surveyBuilt(w, owner) {
+  if (owner < 0) return;
+  const S = stateOf(w);
+  const seen = (S.surveyed ??= new Set());
+  if (seen.has(owner)) return;
+  seen.add(owner);
+  if (vehicleOwner(w, owner)) return;
+  const T = boxOf(w, owner);
+  const [x0, y0, z0, x1, y1, z1] = T.box;
+  if (!(x1 >= x0)) return;
+  const X = x1 - x0 + 1, Y = y1 - y0 + 1, Z = z1 - z0 + 1, N = X * Y * Z;
+  if (N > COLLAPSE.maxCells) return;
+  const cell = new Int32Array(N).fill(-1);
+  for (let z = z0; z <= z1; z++)
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const i = w.idx(x, y, z);
+        if (w.mat[i] && w.owner[i] === owner && !(w.flags[i] & F_FALLING)) cell[x - x0 + X * (y - y0 + Y * (z - z0))] = i;
+      }
+  const { cost, reach } = spanCost(w, owner, cell, x0, y0, z0, x1, y1, z1);
+  for (let k = 0; k < N; k++) {
+    if (cell[k] < 0 || cost[k] <= reach[k] || cost[k] === 0xffff) continue;
+    (T.built ??= new Map()).set(cell[k], cost[k] / reach[k]);
+  }
+}
+
+/** The world watched (sim/simulation.js, at its first step: what is built is built): a structure's first voxel cleared surveys it as built first (surveyBuilt). */
+export function watchBuilt(w) {
+  w.beforeClear ??= (i) => {
+    const o = w.owner[i];
+    if (o >= 0 && w.mat[i] && !w.collapse?.surveyed?.has(o)) surveyBuilt(w, o);
+  };
+}
+
+/**
  * One structure's look round a place (at: [x, y, z] m): its rows' load, each voxel's span, its
  * foot and balance. What fails cracks (and comes down when cracked through). Returns
  * { crushed, sagging, fell, why }.
@@ -234,6 +276,39 @@ export function loadCheck(sim, owner, at) {
     fell += n;
     return { crushed, sagging, fell, why };
   }
+  // each voxel's way down (spanCost) against its reach; what hung as built (surveyBuilt: a stone roof
+  // slab between its columns) stands while its way down is no longer than it was
+  const { cost, reach } = spanCost(w, owner, cell, x0, y0, z0, x1, y1, z1, [cutX0, cutX1, cutZ0, cutZ1]);
+  const built = T.built;
+  for (let k = 0; k < N; k++) {
+    if (cell[k] < 0 || cost[k] <= reach[k]) continue;
+    if (built && cost[k] < 0xffff && cost[k] <= reach[k] * (built.get(cell[k]) ?? 0)) continue;
+    sagging++;
+    crack(cell[k], cost[k] === 0xffff ? 1 : COLLAPSE.sag);
+  }
+  if (sagging && !why) why = 'what hangs over the gap sags and comes down';
+  St.stats.crushed += crushed;
+  St.stats.sagged += sagging;
+  St.stats.fell += fell;
+  if (fell || crushed || sagging) {
+    w.structureDirty = true;
+    w.events?.push({ type: fell ? 'collapse' : 'wallCracks', pos: at.slice(), time: w.time ?? 0, name: why ?? 'the wall gives', fell, sagging, crushed });
+    // (still failing: looked at again)
+    if (sagging || crushed) markDamaged(w, at, 0);
+  }
+  return { crushed, sagging, fell, why };
+}
+
+/**
+ * Each voxel's way down to what holds it (the cells of a box: cell[k] its voxel or -1): up free,
+ * sideways and down a voxel each; held by the foot row, by what lies on the ground and, where a
+ * side of the box is cut (x0, x1, z0, z1), by the wall beyond. → { cost, reach } a cell, in voxels
+ * (cost 0xffff: no way down at all).
+ */
+function spanCost(w, owner, cell, x0, y0, z0, x1, y1, z1, [cutX0, cutX1, cutZ0, cutZ1] = []) {
+  const h = w.h;
+  const X = x1 - x0 + 1, Y = y1 - y0 + 1, Z = z1 - z0 + 1, N = X * Y * Z;
+  const at3 = (x, y, z) => x - x0 + X * (y - y0 + Y * (z - z0));
   // each voxel's reach: by its own stuff's span (a slab's concrete, its carpet, a steel beam;
   // concrete by the depth of the member it is in: the structure's run up and down its column)
   const reachOf = new Map();
@@ -311,22 +386,7 @@ export function loadCheck(sim, owner, at) {
       push(j);
     }
   }
-  for (let k = 0; k < N; k++) {
-    if (cell[k] < 0 || cost[k] <= reach[k]) continue;
-    sagging++;
-    crack(cell[k], cost[k] === INF ? 1 : COLLAPSE.sag);
-  }
-  if (sagging && !why) why = 'what hangs over the gap sags and comes down';
-  St.stats.crushed += crushed;
-  St.stats.sagged += sagging;
-  St.stats.fell += fell;
-  if (fell || crushed || sagging) {
-    w.structureDirty = true;
-    w.events?.push({ type: fell ? 'collapse' : 'wallCracks', pos: at.slice(), time: w.time ?? 0, name: why ?? 'the wall gives', fell, sagging, crushed });
-    // (still failing: looked at again)
-    if (sagging || crushed) markDamaged(w, at, 0);
-  }
-  return { crushed, sagging, fell, why };
+  return { cost, reach };
 }
 
 /** It comes down whole: thrown over outwards from its foot's middle, the higher the further. */
