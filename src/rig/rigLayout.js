@@ -290,7 +290,7 @@ export function checkLayout(layout) {
       frameOk(E, `${key} ${n}`);
     }
   readParts(L.parts).forEach((E, k) => {
-    if (!E.object) out.push(`part ${k}: no object`);
+    if (!E.object && !E.model) out.push(`part ${k}: no object`); // (or a code model laid in: a building's furniture, models/buildingFile.js)
     frameOk(E, `part ${k}`);
     for (const R of E.repeat == null ? [] : Array.isArray(E.repeat) ? E.repeat : [E.repeat]) if (!(R.axis in AX)) out.push(`part ${k}: repeat along “${R.axis}”`);
   });

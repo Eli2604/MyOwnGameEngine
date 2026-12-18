@@ -1,0 +1,157 @@
+/**
+ * A building modelled part by part (FEAT-200, PLAN3 GZ and HI, package V): each part a closed mesh of one sim material
+ * at its real thickness, its repeated pieces (a timber, a pane, a window frame's member, a door) stored once and placed
+ * by its layout (FEAT-206 R3: src/rig/rigLayout.js), baked into a 📦 library object (its entry and its .glb) that is
+ * then its source (models/buildingFile.js voxelizes it). Shared by scripts/makeBuildingFiles.mjs (the fixed buildings)
+ * and the editor's house generator (models/houseGenerator.js: its parameters write a house file).
+ *
+ *   Building()                    { root, parts, part, box, hexa, gable, prism, plate, wall }: a building being made
+ *   bakeBuilding(id, R, old)      → { entry, files: [{ name, data (base64) }] }: R is what a maker returns:
+ *                                   { b, layout?, kg, hp, zones, name, tags, notes, category?, pivots?, generator? }
+ *   materialColor(m)              a sim material's own colour (sRGB 0..1), for a part that has no paint
+ */
+import * as THREE from 'three';
+import { MATERIALS, MAT } from '../sim/materials.js';
+// (the bake's modules read when a building is baked, not when a scene loads: models/house.js reads this)
+const baking = () => Promise.all([import('../objects/bakedObjects.js'), import('../objects/library.js'), import('../objects/exampleLevels.js'), import('../editor/modelStore.js')]);
+/** A part's look: a plain material of its colour (the bake's, objects/library.js bakeMaterial, made the same way). */
+const plainMaterial = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0 });
+
+const T0 = Date.UTC(2026, 0, 1);
+const col = (c) => (Array.isArray(c) ? new THREE.Color().setRGB(...c, THREE.SRGBColorSpace) : new THREE.Color(c));
+
+/** A sim material's own colour (what its voxels are drawn in when nothing paints them). */
+export const materialColor = (m) => MATERIALS[MAT[m]]?.color ?? [0.6, 0.6, 0.6];
+
+/** A building being made: its parts (name → { g, material, mat, tags }). */
+export function Building() {
+  const root = new THREE.Group();
+  const parts = new Map();
+  const part = (name, material, color = materialColor(material), tags = []) => {
+    if (!parts.has(name)) {
+      const g = new THREE.Group();
+      g.name = name;
+      root.add(g);
+      parts.set(name, { g, material, mat: plainMaterial(col(color)), tags });
+    }
+    return parts.get(name);
+  };
+  const add = (name, geo) => parts.get(name).g.add(new THREE.Mesh(geo, parts.get(name).mat));
+  /** A box from min to max. */
+  const box = (name, min, max) => {
+    if (!(max[0] > min[0] && max[1] > min[1] && max[2] > min[2])) return;
+    const g = new THREE.BoxGeometry(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
+    g.translate((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+    add(name, g);
+  };
+  /** A closed six-sided solid of 8 corners: a0..a3 one face (round it), b0..b3 the opposite one (the same way round). */
+  const hexa = (name, P) => {
+    const F = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]];
+    const pos = [];
+    for (const [a, b, c, d] of F) pos.push(...P[a], ...P[b], ...P[c], ...P[a], ...P[c], ...P[d]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos), 3));
+    g.computeVertexNormals();
+    add(name, g);
+  };
+  /** A triangular prism along x (x0..x1): its section the triangle (z, y) a, b, c (a gable end above its wall). */
+  const prism = (name, x0, x1, a, b, c) =>
+    hexa(name, [[x0, a[1], a[0]], [x0, b[1], b[0]], [x0, c[1], c[0]], [x0, c[1], c[0]], [x1, a[1], a[0]], [x1, b[1], b[0]], [x1, c[1], c[0]], [x1, c[1], c[0]]]);
+  /**
+   * A gable roof's two slopes along x (x0..x1), its eaves at ±half at y0, its ridge at y0 + rise over z = 0; each slope
+   * `thick` across itself, its top face the roof's line plus `lift` (a covering laid on the boards).
+   */
+  const gable = (name, x0, x1, y0, half, rise, thick, lift = 0) => {
+    const L = Math.hypot(half, rise), c = half / L, s = rise / L; // (the slope's direction, and its normal (s, c) up and out)
+    for (const side of [-1, 1]) {
+      const ex = side * (half + s * lift), ey = y0 + c * lift, rx = side * (s * lift), ry = y0 + rise + c * lift;
+      const dz = -side * s * thick, dy = -c * thick;
+      const top = [[ex, ey], [rx, ry]], bot = [[ex + dz, ey + dy], [rx + dz, ry + dy]];
+      const P = [
+        [x0, top[0][1], top[0][0]], [x0, top[1][1], top[1][0]], [x0, bot[1][1], bot[1][0]], [x0, bot[0][1], bot[0][0]],
+        [x1, top[0][1], top[0][0]], [x1, top[1][1], top[1][0]], [x1, bot[1][1], bot[1][0]], [x1, bot[0][1], bot[0][0]],
+      ];
+      // (the side's points the other way round: its faces outward)
+      hexa(name, side > 0 ? P : [P[3], P[2], P[1], P[0], P[7], P[6], P[5], P[4]]);
+    }
+  };
+  /**
+   * A flat plate with rectangular openings: in the plane of axes (U, V) from u0..u1 × v0..v1, n0..n1 across it (N the
+   * third axis); holes [[u0, u1, v0, v1], …]. Laid as the fewest boxes round the holes (a wall round its windows and
+   * doors, a floor round its stairwell).
+   */
+  const plate = (name, [U, V, N], [u0, u1], [v0, v1], [n0, n1], holes = []) => {
+    const cut = (xs, lo, hi) => [...new Set([lo, hi, ...xs.filter((x) => x > lo && x < hi)])].sort((a, b) => a - b);
+    const us = cut(holes.flatMap((h) => [h[0], h[1]]), u0, u1), vs = cut(holes.flatMap((h) => [h[2], h[3]]), v0, v1);
+    const open = (u, v) => holes.some((h) => u > h[0] && u < h[1] && v > h[2] && v < h[3]);
+    const at = (u, v, n) => {
+      const p = [0, 0, 0];
+      p[U] = u;
+      p[V] = v;
+      p[N] = n;
+      return p;
+    };
+    // (a row of cells at each band of v: runs of solid cells, a run carried up while the band above has it the same)
+    let runs = new Map();
+    const flush = (keep) => {
+      for (const [k, r] of runs) if (!keep.has(k)) box(name, at(r.a, r.v0, n0), at(r.b, r.v1, n1));
+      runs = new Map([...runs].filter(([k]) => keep.has(k)));
+    };
+    for (let j = 0; j + 1 < vs.length; j++) {
+      const vm = (vs[j] + vs[j + 1]) / 2;
+      const row = [];
+      for (let i = 0; i + 1 < us.length; i++) {
+        if (open((us[i] + us[i + 1]) / 2, vm)) continue;
+        if (row.length && row[row.length - 1].b === us[i]) row[row.length - 1].b = us[i + 1];
+        else row.push({ a: us[i], b: us[i + 1] });
+      }
+      const keys = new Set(row.map((r) => `${r.a}|${r.b}`));
+      flush(keys);
+      for (const r of row) {
+        const k = `${r.a}|${r.b}`;
+        if (runs.has(k)) runs.get(k).v1 = vs[j + 1];
+        else runs.set(k, { ...r, v0: vs[j], v1: vs[j + 1] });
+      }
+    }
+    flush(new Set());
+  };
+  /** A wall along x (at z n0..n1) or along z (at x n0..n1), from u0..u1 and y0..y1, its openings [[u0, u1, y0, y1], …]. */
+  const wall = (name, along, us, ys, ns, holes = []) => plate(name, along === 'x' ? [0, 1, 2] : [2, 1, 0], us, ys, ns, holes);
+  return { root, parts, part, box, hexa, prism, gable, plate, wall };
+}
+
+/** A maker's building baked: its entry and its files (the .glb and its levels), as writeObject and /__dev/objects take them. */
+export async function bakeBuilding(id, R, old = null) {
+  const [{ bakeObject }, { saveDesign, saveLod }, { exampleLevelsOf }, { ModelStore }] = await baking();
+  const { b } = R;
+  const parts = [...b.parts].map(([n, P]) => [n, P.g]);
+  const material = Object.fromEntries([...b.parts].map(([n, P]) => [n, P.material]));
+  const pivots = (R.pivots ?? []).map((P) => {
+    const o = new THREE.Object3D();
+    o.position.set(...P.at);
+    b.root.add(o);
+    const { at: _a, ...rest } = P;
+    return { ...rest, of: o };
+  });
+  b.root.updateMatrixWorld(true);
+  // (the bake stands it on its base and centres it across: its layout's points are in its maker's frame, so that frame
+  // must be the bake's: the middle of its box across at 0, its lowest point at 0)
+  const box = new THREE.Box3().setFromObject(b.root);
+  const off = [(box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2];
+  if (R.layout && !Array.isArray(R.layout) && off.some((v) => Math.abs(v) > 1e-3)) throw new Error(`${id}: its parts' box is not centred across and standing at 0 (${off.map((v) => v.toFixed(3))}): its layout would be off`);
+  const out = bakeObject(b.root, parts, { material, pivots, hp: R.hp, zones: R.zones, effect: 'break' });
+  const { mesh, ...built } = out;
+  const entry = { ...built, id, name: R.name, tags: R.tags, category: R.category ?? old?.category ?? 'Buildings', kind: 'building', kg: R.kg, notes: R.notes, created: old?.created ?? T0, rev: (old?.rev ?? 0) + 1 };
+  const store = new ModelStore();
+  let E = await saveDesign(store, mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: R.name, design: { from: 'example' } });
+  const L = exampleLevelsOf(id, E);
+  if (L) E = await saveLod(store, id, { levels: L.levels, thresholds: L.thresholds });
+  // (its parts' tags: what they are in the world, models/buildingFile.js)
+  const tagOf = new Map([...b.parts].map(([n, P]) => [n, P.tags]));
+  E = { ...E, parts: E.parts.map((p) => ({ ...p, tags: [...new Set([...(p.tags ?? []), ...(tagOf.get(p.name.split(' / ').pop().replace(/ \d+$/, '')) ?? [])])] })) };
+  const b64 = (u8) => (typeof Buffer !== 'undefined' ? Buffer.from(u8).toString('base64') : btoa(Array.from(new Uint8Array(u8), (c) => String.fromCharCode(c)).join('')));
+  const files = (await store.files(id)).map((f) => ({ name: f.name, data: b64(f.data) }));
+  if (R.layout) E = { ...E, layout: R.layout };
+  if (R.generator) E = { ...E, generator: R.generator };
+  return { entry: E, files };
+}

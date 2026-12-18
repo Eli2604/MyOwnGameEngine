@@ -62,6 +62,16 @@ export async function checkObjectFiles(read, id, index = null) {
     const nr = mesh.regions.length;
     if (!mesh.pos?.length) bad.push(`${id}: ${main} has no points`);
     for (const p of E.pieces ?? []) for (const r of p.regions ?? []) if (!(r >= 0 && r < nr)) bad.push(`${id}: piece ${p.name} names region ${r} (it has ${nr})`);
+    // (a piece's region is not another piece's by name: a bake that lost a region shifts the rest,
+    // and a piece's material lands on another's mesh, the cottage's thatch on its table: PLAN3 HI.
+    // A piece may group regions of other names: a camera's body, lens and hood)
+    const plain = (n) => String(n ?? '').replace(/^object \/ /, '').replace(/\s+\d+$/, '').trim().toLowerCase();
+    const pieceNames = new Set((E.pieces ?? []).map((p) => plain(p.name)));
+    for (const p of E.pieces ?? [])
+      for (const r of p.regions ?? []) {
+        const rn = r >= 0 && r < nr ? plain(mesh.regions[r].name) : '';
+        if (rn && rn !== plain(p.name) && pieceNames.has(rn)) bad.push(`${id}: piece ${p.name}'s region ${r} is ${mesh.regions[r].name}'s in ${main} (its regions shifted?)`);
+      }
   }
   // (a pivot moves pieces, or parts: its regions by name, "object / Wheels" or "Wheels")
   const names = new Set([...(E.pieces ?? []).map((p) => p.name), ...(E.parts ?? []).map((p) => String(p.name).replace(/^object \/ /, '')), ...(mesh?.regions ?? []).map((r) => r.name)]);

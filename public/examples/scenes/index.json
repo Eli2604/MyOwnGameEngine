@@ -26,7 +26,7 @@
    "movie": true,
    "summary": "A firing range. A main battle tank (after the Leopard 2 class) watches its sector, lays its gun on a concrete bunker 70 m off and fires every 12 s, two HE rounds and an APFSDS in turn (real…",
    "showcase": "armourRange",
-   "bytes": 9847
+   "bytes": 9678
   },
   {
    "id": "ricochet",
@@ -660,7 +660,7 @@
    "places": 11,
    "summary": "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old…",
    "showcase": "fantasy",
-   "bytes": 242450
+   "bytes": 242464
   },
   {
    "id": "portCity",
@@ -887,7 +887,7 @@
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 253039
+   "bytes": 253053
   },
   {
    "id": "officeMovie",
@@ -1478,7 +1478,7 @@
    },
    "places": 13,
    "summary": "The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once…",
-   "bytes": 48746
+   "bytes": 48667
   },
   {
    "id": "diverBubbles",
@@ -1690,7 +1690,7 @@
    },
    "places": 13,
    "summary": "The carrier's world with a fight in it. Twenty seconds in, two blue armed helicopters take off on patrol over the sea north of the ship, and two red attack helicopters come in from the north-east:…",
-   "bytes": 49472
+   "bytes": 49393
   },
   {
    "id": "teaGarden",

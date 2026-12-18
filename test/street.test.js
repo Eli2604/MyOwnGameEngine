@@ -61,7 +61,8 @@ test('the car fire by a house and the garden on a dry day: places of the carrier
   }
 });
 
-test('the house, the car, the hedge, the living room, the fence and the woodpile are objects of the catalogue', () => {
+test('the house, the car, the hedge, the living room, the fence and the woodpile are objects of the catalogue', async () => {
+  const { houseFileFor } = await import('../src/models/houseGenerator.js');
   const listed = new Set(GROUPS.flatMap(([, ks]) => ks));
   for (const t of ['house', 'car', 'hedge', 'livingRoom', 'fence', 'woodPile', 'tree']) {
     assert.ok(MODELS[t], `${t}: a model`);
@@ -69,10 +70,12 @@ test('the house, the car, the hedge, the living room, the fence and the woodpile
     const p = defaultParams(t);
     for (const k of Object.keys(MODELS[t].params)) assert.notEqual(p[k], undefined);
   }
-  for (const k of ['storeys', 'windowFrame', 'eaves', 'gutter', 'windowWidth', 'backDoor', 'curtains', 'furnished']) assert.ok(MODELS.house.params[k], `house.${k}`);
+  // (the house's parameters are its generator's: they write its file, PLAN3 HI)
+  for (const k of ['storeys', 'windowFrame', 'eaves', 'gutter', 'windowWidth', 'backDoor', 'curtains', 'furnished']) assert.ok(MODELS.house.generator.params[k], `house.${k}`);
   for (const k of ['fuelLiters', 'tankMaterial', 'tankVent', 'igniteAt']) assert.ok(MODELS.car.params[k], `car.${k}`);
-  const count = (params, h = 0.15) => {
-    const { world: w } = buildScene({ world: { size: [12, 12, 10], h }, objects: [{ type: 'house', params, x: 6, z: 5 }] });
+  const count = async (params, h = 0.15) => {
+    const file = await houseFileFor(params);
+    const { world: w } = buildScene({ world: { size: [12, 12, 10], h }, objects: [{ type: 'house', params: { file }, x: 6, z: 5 }] });
     const c = {};
     for (let k = 0; k < w.solidCount; k++) {
       const m = MATERIALS[w.mat[w.solids[k]]].name;
@@ -80,15 +83,15 @@ test('the house, the car, the hedge, the living room, the fence and the woodpile
     }
     return { c, doors: w.doors.length };
   };
-  const one = count({});
-  const two = count({ storeys: 2, backDoor: true });
+  const one = await count({});
+  const two = await count({ storeys: 2, backDoor: true });
   assert.ok(one.c.plastic > 0, 'a uPVC gutter');
   assert.ok(one.c.fabric > 0 && one.c.foam > 0 && one.c.paper > 0, 'furnished');
   assert.equal(one.doors, 1, 'the front door opens');
   assert.equal(two.doors, 2, 'and the back door');
   assert.ok(two.c.brick > 1.6 * one.c.brick && two.c.glass > 1.6 * one.c.glass, 'two storeys: twice the walls and windows');
-  assert.ok(count({ windowFrame: 'aluminium', gutter: 'none', eaves: 'uPVC' }).c.aluminium > 0);
-  assert.ok(!count({ gutter: 'none', eaves: 'open' }).c.plastic, 'no gutter, open eaves: no plastic');
+  assert.ok((await count({ windowFrame: 'aluminium', gutter: 'none', eaves: 'uPVC' })).c.aluminium > 0);
+  assert.ok(!(await count({ gutter: 'none', eaves: 'open' })).c.plastic, 'no gutter, open eaves: no plastic');
   // a hedge: a dried-out conifer hedge is drier than a watered privet
   const hedge = (params) => {
     const { world: w } = buildScene({ world: { size: [8, 4, 4], h: 0.1 }, weather: { humidity: 0.5 }, objects: [{ type: 'hedge', params, x: 4, z: 2 }] });

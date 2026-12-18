@@ -1,0 +1,1733 @@
+{
+ "id": "buildings/houses/house",
+ "name": "House (the generator’s defaults)",
+ "tags": [
+  "house",
+  "building",
+  "brick",
+  "generated"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 32192
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 16028
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4772
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.21
+ },
+ "parts": [
+  {
+   "name": "object / Slab",
+   "color": "#a8a8a3",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Walls",
+   "color": "#9e4533",
+   "material": "brick",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Gable walls",
+   "color": "#9e4533",
+   "material": "brick",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Attic boards",
+   "color": "#9e754d",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof boards",
+   "color": "#99734d",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof covering",
+   "color": "#8c3829",
+   "material": "tiles",
+   "tags": [
+    "physics:rigid",
+    "cover",
+    "vary:0.08"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Fascia and soffits",
+   "color": "#edebe0",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Gutter",
+   "color": "#4d4d52",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Chimney",
+   "color": "#9e4533",
+   "material": "brick",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 34520,
+ "shape": {
+  "min": [
+   -3.299999952316284,
+   0,
+   -2.941999912261963
+  ],
+  "max": [
+   3.299999952316284,
+   5.160581111907959,
+   2.941999912261963
+  ],
+  "size": [
+   6.599999904632568,
+   5.160581114888191,
+   5.883999824523926
+  ],
+  "cell": 0.21,
+  "origin": [
+   -3.36,
+   -0.04470944404602051,
+   -3.045
+  ],
+  "n": [
+   32,
+   25,
+   29
+  ],
+  "cells": "gAMAIAiABgAgByAF4QIAHgECAB4CAgAeAgIAHgICAB4CAgAIAgQABgIEAAgCAgAIAgQABgIEAAgCAgAIAgQABgIEAAgCAgAIAgQABgIEAAgCAgAeAgIAHgICAB4CAQABBx4CAQdABcECAB4BAgAeAgIAHgICAB4CAgAeAgIACAIEAAYCBAAIAgIACAIEAAYCBAAIAgIACAIEAAYCBAAIAgIACAIEAAYCBAAIAgIAHgICAB4CAgAeAgIAHgICAAIDGgQCAwEAQAWhAgAeAQIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgMaBAIDAgACAxoAAgMBACAFoQIAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAIDGgQCAwIAAgMaAAIDAQBABYECAB4BAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAxoEAgMCAAIDGgACAwIAAgMaAAIDAQBABeEBAB4BAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAxoEAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMBACAFIAbBAQAeAQIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgMaBAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAQABBQIDGgUCAyEFwQEAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAIDGgQCAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAQBABaEBAB4BAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAxoEAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAQBABYEBAB4BAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAxoEAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMBACAFgQEAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAIDGgQCAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwEAQAVhAB4BAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgKCAQACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAIDGgQCAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAQBABUEAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAoIBAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgMaBAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMhACAFQQAeAQIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICggEAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAxoEAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMCAAIDGgACAwEAQAVBAB4BAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgISAAQJBAACAgIAAgMaBAIDAgACAxIABAkEAAIDAgACAxIABAkEAAIDAgACAxIABAkEAAIDAgACAxIABAkEAAIDAgACAxIABAkEAAIDAgACAxIABAkEAAIDAQBABRUABAkcAAQJHAAECQgAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhIABAkEAAICAgACAxoEAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMBACAFFQAECRwABAkcAAQJHAAECQgAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhIABAkEAAICAgACAxoEAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMBAEAFFQAECRwABAkcAAQJHAAECQgAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhIABAkEAAICAgACAxoEAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMCAAIDEgAECQQAAgMBAEAFFQAECRwABAkcAAQJHAAECRwABAkIAB4BAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAxoEAgMCAAIDGgACAwIAAgMaAAIDAgACAxoAAgMBAAEFAgMaBQIDIQXBAQAeAQIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgMaBAIDAgACAxoAAgMCAAIDGgACAwIAAgMaAAIDAQAgBSAGwQEAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAIDGgQCAwIAAgMaAAIDAgACAxoAAgMBAEAF4QEAHgECAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAIDGgQCAwIAAgMaAAIDAQBABYECAB4BAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAhoAAgICAAICGgACAgIAAgIaAAICAgACAxoEAgMCAAIDGgACAwEAIAWhAgAeAQIAEgIEAAgCAgASAgQACAICABICBAAIAgIAEgIEAAgCAgAIAgQABgIEAAgCAgAIAgQABgIEAAgCAgAIAgQABgIEAAgCAgAIAgQABgIEAAgCAgAeAgIAHgICAB4CAgAeAgIAAgMaBAIDAQBABaECAB4BAgASAgQACAICABICBAAIAgIAEgIEAAgCAgASAgQACAICAAgCBAAGAgQACAICAAgCBAAGAgQACAICAAgCBAAGAgQACAICAAgCBAAGAgQACAICAB4CAgAeAgIAHgIBAAEHHgIBB0AFwAUAIAcgBeAFACAIgAMA",
+  "count": 5812,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    3.3
+   ],
+   [
+    0,
+    0.61691,
+    0.78703,
+    3.97066
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.16994,
+    -0.98545,
+    2.46364
+   ],
+   [
+    -1,
+    0,
+    0,
+    3.3
+   ],
+   [
+    -0.10032,
+    0.99496,
+    0,
+    5.00915
+   ],
+   [
+    0,
+    0.81551,
+    -0.57874,
+    3.91913
+   ],
+   [
+    0,
+    1,
+    0,
+    5.16058
+   ],
+   [
+    0.2838,
+    0.95888,
+    0,
+    5.44505
+   ],
+   [
+    0.99298,
+    -0.11831,
+    0,
+    2.97893
+   ],
+   [
+    -0.99298,
+    -0.11831,
+    0,
+    2.97893
+   ],
+   [
+    -0.20086,
+    0.81162,
+    0.54857,
+    4.48592
+   ],
+   [
+    -0.08294,
+    0.70467,
+    0.70467,
+    4.23751
+   ],
+   [
+    0.05987,
+    0.82702,
+    -0.55898,
+    4.09318
+   ],
+   [
+    0.51569,
+    0.70984,
+    0.47978,
+    5.04544
+   ],
+   [
+    0.23733,
+    0.6869,
+    0.6869,
+    4.64705
+   ],
+   [
+    0,
+    0,
+    1,
+    2.942
+   ],
+   [
+    0,
+    -0.16994,
+    0.98545,
+    2.46364
+   ],
+   [
+    -0.02043,
+    0.82833,
+    -0.55986,
+    3.96921
+   ],
+   [
+    0,
+    0.70711,
+    -0.70711,
+    3.97751
+   ],
+   [
+    0.99218,
+    -0.12158,
+    -0.02827,
+    3.04722
+   ],
+   [
+    0.99154,
+    -0.12314,
+    -0.04105,
+    3.07724
+   ],
+   [
+    0.99154,
+    -0.12314,
+    0.04105,
+    3.07724
+   ],
+   [
+    0.99218,
+    -0.12158,
+    0.02827,
+    3.04722
+   ],
+   [
+    0,
+    0,
+    -1,
+    2.942
+   ],
+   [
+    -0.99154,
+    -0.12314,
+    0.04105,
+    3.07724
+   ],
+   [
+    -0.99218,
+    -0.12158,
+    0.02827,
+    3.04722
+   ],
+   [
+    -0.99154,
+    -0.12314,
+    -0.04105,
+    3.07724
+   ],
+   [
+    -0.99218,
+    -0.12158,
+    -0.02827,
+    3.04722
+   ]
+  ],
+  "tris": 456
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 18,
+ "savedAt": "2026-12-18T06:10:08.563Z",
+ "kind": "building",
+ "layout": {
+  "frames": {
+   "front": {
+    "at": [
+     0,
+     0,
+     2.4
+    ]
+   },
+   "back": {
+    "at": [
+     0,
+     0,
+     -2.4
+    ],
+    "rot": [
+     0,
+     180,
+     0
+    ]
+   },
+   "right": {
+    "at": [
+     2.9,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     90,
+     0
+    ]
+   },
+   "left": {
+    "at": [
+     -2.9,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     -90,
+     0
+    ]
+   }
+  },
+  "points": {
+   "frontDoor": {
+    "type": "door",
+    "frame": "front",
+    "at": [
+     1.05,
+     0.15,
+     0
+    ],
+    "open": false
+   },
+   "fire": {
+    "type": "ignite",
+    "at": [
+     -1.6,
+     0.55,
+     -1.75
+    ],
+    "radius": 0.35,
+    "materials": [
+     "foam",
+     "fabric"
+    ],
+    "power": 8000,
+    "note": "the sofa’s seat"
+   }
+  },
+  "spaces": {
+   "downstairs": {
+    "type": "room",
+    "min": [
+     -2.8,
+     0.15,
+     -2.3
+    ],
+    "max": [
+     2.8,
+     2.6,
+     2.3
+    ],
+    "storey": 0,
+    "use": "living room"
+   }
+  },
+  "parts": [
+   {
+    "object": "buildings/parts/pane",
+    "into": "Window glass",
+    "frame": "front",
+    "at": [
+     0,
+     1.45,
+     0
+    ],
+    "scale": [
+     1,
+     1.1,
+     0.006
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "front",
+    "at": [
+     -0.47,
+     1.45,
+     0
+    ],
+    "scale": [
+     0.06,
+     1.1,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "front",
+    "at": [
+     0.47,
+     1.45,
+     0
+    ],
+    "scale": [
+     0.06,
+     1.1,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "front",
+    "at": [
+     0,
+     0.93,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.06,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "front",
+    "at": [
+     0,
+     1.97,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.06,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/curtain",
+    "into": "Curtains",
+    "frame": "front",
+    "at": [
+     -0.4,
+     1.475,
+     -0.25
+    ],
+    "scale": [
+     0.5,
+     1.55,
+     0.003
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/pane",
+    "into": "Window glass",
+    "frame": "back",
+    "at": [
+     0,
+     1.45,
+     0
+    ],
+    "scale": [
+     1,
+     1.1,
+     0.006
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       1,
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "back",
+    "at": [
+     -0.47,
+     1.45,
+     0
+    ],
+    "scale": [
+     0.06,
+     1.1,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       1,
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "back",
+    "at": [
+     0.47,
+     1.45,
+     0
+    ],
+    "scale": [
+     0.06,
+     1.1,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       1,
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "back",
+    "at": [
+     0,
+     0.93,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.06,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       1,
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "back",
+    "at": [
+     0,
+     1.97,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.06,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       1,
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/curtain",
+    "into": "Curtains",
+    "frame": "back",
+    "at": [
+     -0.4,
+     1.475,
+     -0.25
+    ],
+    "scale": [
+     0.5,
+     1.55,
+     0.003
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       1,
+       -1
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/pane",
+    "into": "Window glass",
+    "frame": "right",
+    "at": [
+     0,
+     1.45,
+     0
+    ],
+    "scale": [
+     1,
+     1.1,
+     0.006
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "right",
+    "at": [
+     -0.47,
+     1.45,
+     0
+    ],
+    "scale": [
+     0.06,
+     1.1,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "right",
+    "at": [
+     0.47,
+     1.45,
+     0
+    ],
+    "scale": [
+     0.06,
+     1.1,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "right",
+    "at": [
+     0,
+     0.93,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.06,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "right",
+    "at": [
+     0,
+     1.97,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.06,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/curtain",
+    "into": "Curtains",
+    "frame": "right",
+    "at": [
+     -0.4,
+     1.475,
+     -0.25
+    ],
+    "scale": [
+     0.5,
+     1.55,
+     0.003
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/pane",
+    "into": "Window glass",
+    "frame": "left",
+    "at": [
+     0,
+     1.45,
+     0
+    ],
+    "scale": [
+     1,
+     1.1,
+     0.006
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "left",
+    "at": [
+     -0.47,
+     1.45,
+     0
+    ],
+    "scale": [
+     0.06,
+     1.1,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "left",
+    "at": [
+     0.47,
+     1.45,
+     0
+    ],
+    "scale": [
+     0.06,
+     1.1,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "left",
+    "at": [
+     0,
+     0.93,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.06,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/frame-wood",
+    "into": "Window frames",
+    "frame": "left",
+    "at": [
+     0,
+     1.97,
+     0
+    ],
+    "scale": [
+     0.88,
+     0.06,
+     0.05
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/curtain",
+    "into": "Curtains",
+    "frame": "left",
+    "at": [
+     -0.4,
+     1.475,
+     -0.25
+    ],
+    "scale": [
+     0.5,
+     1.55,
+     0.003
+    ],
+    "repeat": [
+     {
+      "axis": "x",
+      "at": [
+       0
+      ]
+     },
+     {
+      "axis": "y",
+      "at": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "object": "buildings/parts/door-leaf",
+    "into": "Front door",
+    "tags": [
+     "door:front door"
+    ],
+    "frame": "front",
+    "at": [
+     1.05,
+     1.1,
+     0
+    ],
+    "scale": [
+     1,
+     0.9744,
+     1
+    ]
+   },
+   {
+    "object": "buildings/parts/timber",
+    "into": "Ceiling joists",
+    "at": [
+     0,
+     2.675,
+     0
+    ],
+    "scale": [
+     0.05,
+     0.15,
+     4.96
+    ],
+    "repeat": {
+     "axis": "x",
+     "at": [
+      -2.775,
+      -2.375,
+      -1.975,
+      -1.575,
+      -1.175,
+      -0.775,
+      -0.375,
+      0.025,
+      0.425,
+      0.825,
+      1.225,
+      1.625,
+      2.025,
+      2.425
+     ]
+    }
+   },
+   {
+    "object": "buildings/parts/timber",
+    "into": "Rafters",
+    "at": [
+     -3.275,
+     3.6419,
+     1.357
+    ],
+    "rot": [
+     35,
+     0,
+     0
+    ],
+    "scale": [
+     0.05,
+     0.15,
+     3.4182
+    ],
+    "repeat": {
+     "axis": "x",
+     "count": 12,
+     "from": 0,
+     "to": 6.55
+    },
+    "mirror": [
+     "z"
+    ]
+   },
+   {
+    "name": "livingRoom",
+    "model": "livingRoom",
+    "room": {
+     "x0": -2.8,
+     "x1": 2.8,
+     "z0": -2.3,
+     "z1": 2.3,
+     "f": 0.15
+    },
+    "bed": true
+   }
+  ]
+ },
+ "generator": {
+  "model": "house",
+  "params": {
+   "width": 6,
+   "depth": 5,
+   "storeys": 1,
+   "wallHeight": 2.6,
+   "wallThickness": 0.2,
+   "wallMaterial": "brick",
+   "roofMaterial": "tiles",
+   "roofPitch": 35,
+   "eaves": "wood",
+   "gutter": "uPVC",
+   "windowsPerSide": 2,
+   "windowWidth": 1,
+   "windowFrame": "wood",
+   "furnished": true,
+   "curtains": true,
+   "doorOpen": false,
+   "backDoor": false,
+   "chimney": true
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Slab",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Walls",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Gable walls",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Attic boards",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof boards",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof covering",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fascia and soffits",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Gutter",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Chimney",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-roof-covering",
+   "name": "Roof covering",
+   "shape": "box",
+   "center": [
+    0,
+    3.712,
+    0
+   ],
+   "size": [
+    6.6,
+    1.98,
+    5.625
+   ],
+   "multiplier": 1,
+   "hp": 1726,
+   "effect": "break",
+   "linkedPart": "Roof covering"
+  },
+  {
+   "id": "zone-walls",
+   "name": "Walls",
+   "shape": "box",
+   "center": [
+    0,
+    1.375,
+    0
+   ],
+   "size": [
+    6,
+    2.45,
+    5
+   ],
+   "multiplier": 1.2,
+   "hp": 863,
+   "effect": "break",
+   "linkedPart": "Walls"
+  },
+  {
+   "id": "zone-roof-boards",
+   "name": "Roof boards",
+   "shape": "box",
+   "center": [
+    0,
+    3.694,
+    0
+   ],
+   "size": [
+    6.6,
+    1.979,
+    5.6
+   ],
+   "multiplier": 1.2,
+   "hp": 863,
+   "effect": "break",
+   "linkedPart": "Roof boards"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 182,
+    "vertices": 101,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 50,
+    "vertices": 14,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-slab",
+   "name": "Slab",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-walls",
+   "name": "Walls",
+   "regions": [
+    1
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-gable-walls",
+   "name": "Gable walls",
+   "regions": [
+    2
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-attic-boards",
+   "name": "Attic boards",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof-boards",
+   "name": "Roof boards",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof-covering",
+   "name": "Roof covering",
+   "regions": [
+    5
+   ],
+   "material": "tiles",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fascia-and-soffits",
+   "name": "Fascia and soffits",
+   "regions": [
+    6
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-gutter",
+   "name": "Gutter",
+   "regions": [
+    7
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-chimney",
+   "name": "Chimney",
+   "regions": [
+    8
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

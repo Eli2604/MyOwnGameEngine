@@ -109,7 +109,7 @@ function streetPlaces() {
       timeScale: 10,
       weather: w({ windSpeed: 1.5, windDir: 90 }),
       objects: [
-        { type: 'house', params: { width: 7, depth: 5, wallMaterial: 'wood', roofMaterial: 'wood shingles' }, x: 7, z: 7.5 },
+        { type: 'house', params: { file: 'buildings/houses/timber-house' }, x: 7, z: 7.5 },
         { type: 'car', params: { bodyColor: '#a8322f' }, x: 6.5, z: 2.6, ignite: true },
         { type: 'tree', params: { height: 5, crownRadius: 1.5 }, x: 12, z: 3 },
       ],
@@ -126,7 +126,7 @@ function streetPlaces() {
       weather: w({ windSpeed: 2, windDir: 30, humidity: 0.3, ambient: 25 }),
       objects: [
         { type: 'grass', params: { width: 21, depth: 17, height: 0.2, density: 0.7, moisture: 0.12 }, x: 11, z: 9 },
-        { type: 'house', params: { width: 8, depth: 6, windowsPerSide: 3 }, x: 9, z: 8, ignite: true },
+        { type: 'house', params: { file: 'buildings/houses/garden-house' }, x: 9, z: 8, ignite: true },
         { type: 'car', params: { bodyColor: '#e0e0e0' }, x: 9, z: 2.3, rotation: 0 },
         { type: 'woodPile', params: { arrangement: 'stack', logs: 15, logLength: 1.2, logRadius: 0.1, stones: false, kindling: false }, x: 15, z: 11.5, rotation: 90 },
         { type: 'tree', params: { species: 'oak', height: 7, crownRadius: 2.4 }, x: 17, z: 5 },
@@ -560,7 +560,7 @@ export const SCENARIOS = {
       // square to the tank's way (out of the lines of fire, clear of the rockets' line at z 80): it
       // drives in at one end and out at the other, the walls broken out by its push (sim/crush.js
       // ramStructure), the roof and what they held coming down by their load (sim/collapse.js)
-      { type: 'house', params: { width: 7, depth: 5, storeys: 1, wallMaterial: 'brick', wallThickness: 0.25, roofMaterial: 'tiles', windowsPerSide: 2, furnished: true, chimney: false }, x: 116, z: 73.5, y: 'auto', rotation: -125 },
+      { type: 'house', params: { file: 'buildings/houses/range-house' }, x: 116, z: 73.5, y: 'auto', rotation: -125 },
     ],
   },
   ricochet: {

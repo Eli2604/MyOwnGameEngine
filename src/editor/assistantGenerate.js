@@ -10,6 +10,8 @@
  *   objectMotion         an object rigged as a four-legged animal (objects/rigFit.js: a camel moving as a horse),
  *                        or its trunk and leaves swaying in the wind (objects/wind.js: a palm)
  *   saveObjectToProject  an object written to the project (public/library/objects/: git; objects/projectLibrary.js)
+ *   buildHouse           a house file written by the house generator from its parameters (models/houseGenerator.js:
+ *                        "a two-storey brick house with 3 windows a side"); placeObject { type: 'house', params: { file } }
  *
  * They take minutes and make one thing each, so they are done when called (no preview): the object is the
  * library's like any imported one (placeObject { object } puts it in the world), the clip one undo step.
@@ -108,6 +110,19 @@ export const generateMethods = {
       summary: `${E.name}: ${E.stats ? `${E.stats.points.toLocaleString()} points → ${E.stats.tris.toLocaleString()} faces` : 'imported'}; in the 📦 Objects library, open there. placeObject { object: "${E.name}" } puts it in the world.${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}; edit or explode them in 📦 Objects.` : ''}`,
       object: brief(E),
       ...(prop ? { pieces: prop.pieces.map((p) => ({ name: p.name, material: p.material ?? null, tags: p.tags ?? [] })), tags: prop.tags } : {}),
+    };
+  },
+  /** The house generator's parameters (models/houseGenerator.js HOUSE_PARAMS) → its file, written to the project. */
+  async buildHouse(a = {}) {
+    const { HOUSE_PARAMS, houseParams, generateHouse } = await import('../models/houseGenerator.js');
+    const bad = Object.keys(a).filter((k) => !(k in HOUSE_PARAMS));
+    if (bad.length) throw new Error(`Not a house parameter: ${bad.join(', ')} (they are ${Object.keys(HOUSE_PARAMS).join(', ')}).`);
+    const r = await generateHouse(a);
+    const p = houseParams(a);
+    return {
+      summary: `A ${p.width} × ${p.depth} m house of ${p.storeys} storey${p.storeys > 1 ? 's' : ''}, ${p.wallMaterial} walls, ${p.windowsPerSide} windows a side: ${r.saved === 'there' ? 'its file was there already' : r.saved ? 'its file written to the project' : `its file kept in this page (${r.error})`}, ${r.id}. placeObject { type: "house", params: { file: "${r.id}" }, x, z } puts it in the world.`,
+      file: r.id,
+      params: p,
     };
   },
   async saveObjectToProject(a = {}) {
