@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "A firing point on a range (models/gunRest.js builds it, sim/gunRest.js fires it): its numbers as its tuning (PLAN3 HH, FEAT-206 R1). Its rate, weapon, aims and spread are each placed one's (the scene object's params).",
+  "note": "A firing point on a range (models/gunRest.js builds it, sim/gunRest.js fires it): its numbers as its tuning (PLAN3 HH, FEAT-206 R1). Its rate, weapon, aims and spread are each placed one's (the scene object's params). Its routine (R4): a timer event, every its params' every after its first-shot delay, throws a round (sim/gunRest.js: at its next aim point, with its spread).",
   "rigs": {
     "gunRest": {
       "id": "gunRest",
@@ -41,7 +41,24 @@
           "step": 5,
           "note": "How far a round is followed"
         }
-      }
+      },
+      "events": [
+        {
+          "id": "fire",
+          "name": "Fire at the next aim",
+          "trigger": "timer",
+          "when": {
+            "every": "$every",
+            "after": "$firstShot"
+          },
+          "do": [
+            {
+              "act": "throw",
+              "what": "round"
+            }
+          ]
+        }
+      ]
     }
   }
 }

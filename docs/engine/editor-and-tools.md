@@ -1728,6 +1728,34 @@ animation), leaves their result on you (the health crate +25, then it is gone), 
 its rules (a locked glass door wants its key). Their animations run with the walk (`o.pose[target].u`).
 
 
+#### Routines: what it does by itself (PLAN3 HH, R4)
+
+A rig file's `events` are its routine too (src/rig/rigRoutines.js): a small film played on the thing that has it, with
+the film script's conditions and actions (cinema/filmScript.js `holdsCond`, `runActions`, `ACTIONS`), not a second set.
+
+```
+{ id, name, trigger, when, if?, do?: [action], once?, enabled }
+  trigger  start | press | enterArea | signal        (as before)
+           clock      when: { at: hour }                     each day when the world's clock passes it
+           timer      when: { every?: s, after?: s }         after `after` s, then every `every` s (once with no every)
+           near       when: { kind, r }                      something of a kind within r m (again once it has gone)
+           threshold  when: { value: 'path', above? | below? } a value of its state (or the world's) crosses it
+  if       a film condition ({ flag }, { all }, { any }, { not }, { event }, { time } …) or 'flag' / '!flag'
+  do       the film's actions (say, spawn, remove, effect, sound, flag, later, wait, rig …) and the rig's:
+           { act: 'emit', signal }                  a signal (other rigs' 'signal' trigger)
+           { act: 'set', control, value, object? }  a rig control (its joints' drive)
+           { act: 'state', name, value }            its state (what `if` reads)
+           { act: 'throw', what?, at? }             a thing thrown or fired (the driver's: a round, a dart)
+           { act: 'act', id }                       an act sequence started (the driver's)
+  "$name"  a number from the placed one's context (its params: "$every")
+```
+
+The rig's actions are registered with the film script, so a film has them too. A driver: `R = rigRoutine(rig |
+events, { self, ctx, host })` once per placed thing, `stepRoutine(R, dt, env)` each step (env: clock, keys,
+signals, inArea, near(kind, r), value(path), the world's events) → the events fired; `host` does the actions that
+are the driver's (`throw`, `act`, `effect`, `objects`). The example: the gun rest (gun-rest.rig.json's `fire`, a
+timer every "$every" after "$firstShot" that throws a round; sim/gunRest.js fires it).
+
 ### The editor's layout
 
 One rule for every module (ui/panes.js `dockBoxes`, `MODULE_DOCKS`); the Rig's numbers and its overlay and

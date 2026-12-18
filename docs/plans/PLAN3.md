@@ -10611,3 +10611,11 @@ its sides (the train's: its body's). Tests: test/rigLayoutEdit.test.js (the oper
 train and on a building; the workbench round trip: shown, a part added and moved, repeat, a point, undone, redone,
 saved, read again by a new workbench; the gizmos: drawn, picked, a drag written back in its frame, deleted).
 
+**R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
+(a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
+(rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions
+are the film script's (`holdsCond`, `runActions`, `ACTIONS`), with the rig's own registered there (`emit` a signal,
+`set` a control, `state`, `throw`, `act`: start an act sequence): one set for films and rigs. The format in
+[editor-and-tools.md](../engine/editor-and-tools.md#routines-what-it-does-by-itself-plan3-hh-r4). The proof: the gun
+rest's timer is its rig file's `fire` event (every "$every" after "$firstShot", throw a round), sim/gunRest.js only
+the driver that fires; golden (test/rigRoutines.test.js, seeded): its first rounds and strikes as before.
