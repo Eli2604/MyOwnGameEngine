@@ -7,6 +7,7 @@ import { MELEE, REACT, PAIR_D } from '../ai/melee.js';
 import { normalizeKind } from '../ai/human.js';
 import { SPECIES } from '../models/animal.js';
 import { BREEDS } from '../models/dog.js';
+import { CREATURE_STAND_INS } from './creatureStandIns.js';
 
 /** The rig's objects, in the drop-down's order. */
 export const RIG_OBJECTS = [
@@ -111,7 +112,8 @@ export function rigListLabel(E) {
 /**
  * Every creature and vehicle an agent (and a squad's member) can be, in the Rig's lists beside its
  * objects: each dog breed, each animal species, the vehicles with no rig object of their own. A pick
- * ('dog:shepherd', 'sp:cat', 'veh:tank') opens it on a stand-in (rig/standIn.js), as its agent would be.
+ * ('dog:shepherd', 'sp:cat', 'veh:tank') opens it on a stand-in (rig/standIn.js), as its agent would be; a creature
+ * drawn by a renderer of its own ('cr:gorilla', 'cr:shark'…: rig/creatureStandIns.js) on one, to key its bones.
  * → [{ group, items: [{ value, label }] }]
  */
 const STAND_IN_VEHICLES = { suv: 'SUV', tank: 'Tank', motorcycle: 'Motorbike' };
@@ -120,6 +122,7 @@ export function rigCreatures() {
     { group: 'Dogs', items: Object.entries(BREEDS).map(([k, B]) => ({ value: `dog:${k}`, label: B.label ?? k })) },
     { group: 'Animals', items: Object.entries(SPECIES).map(([k, S]) => ({ value: `sp:${k}`, label: S.label.replace(/ \(.*\)$/, '') })) },
     { group: 'Vehicles (stand-in)', items: Object.entries(STAND_IN_VEHICLES).map(([k, l]) => ({ value: `veh:${k}`, label: l })) },
+    { group: 'Creatures (to key)', items: Object.entries(CREATURE_STAND_INS).map(([k, C]) => ({ value: `cr:${k}`, label: C.label })) },
   ];
 }
 /** A pick of rigCreatures() as what the Rig shows (null: not one). */
@@ -127,6 +130,7 @@ export function rigTargetForCreature(v) {
   const [t, k] = String(v ?? '').split(':');
   if (t === 'dog' && BREEDS[k]) return { kind: 'human', standIn: { kind: 'dog', name: BREEDS[k].label ?? k, pick: v, dog: { breed: k, size: 1, tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6 } } };
   if (t === 'sp' && SPECIES[k]) return { kind: 'human', standIn: { kind: 'animal', name: SPECIES[k].label.replace(/ \(.*\)$/, ''), pick: v, animal: { species: k, coat: 'auto', size: 1, hunts: false } } };
+  if (t === 'cr' && CREATURE_STAND_INS[k]) return { kind: 'human', standIn: { kind: 'creature', name: CREATURE_STAND_INS[k].label, pick: v, creature: { type: k } } };
   if (t === 'veh' && STAND_IN_VEHICLES[k]) return { kind: 'human', standIn: { kind: 'vehicle', name: STAND_IN_VEHICLES[k], pick: v, vehicle: { type: k, paint: '#2f5fa8' } } };
   return null;
 }

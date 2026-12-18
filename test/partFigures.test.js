@@ -198,7 +198,8 @@ test('the phoenix from its figure: each feather shape once, each feather its own
   const b = R.build();
   assert.ok(b.g.isObject3D && b.ash.isMesh && b.wings.length === 2 && b.tips.length > 4);
   let n = 0;
-  b.g.traverse((o) => o.isMesh && o.geometry.getAttribute('aSeed') && n++);
+  // (its parts' own: the feathers drawn together are one skinned mesh over them, FEAT-208 render/phoenix.js phoenixSkin)
+  b.g.traverse((o) => o.isMesh && !o.isSkinnedMesh && o.geometry.getAttribute('aSeed') && n++);
   assert.equal(n, 70);
 });
 

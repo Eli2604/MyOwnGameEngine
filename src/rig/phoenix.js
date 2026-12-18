@@ -16,6 +16,7 @@ import { createPhoenixStage, PHOENIX_ACTS, PHOENIX_PARAMS, PHOENIX_WEAPONS } fro
 import { PHOENIX, PHOENIX_ZONES, phoenixZones, phoenixRayHit } from '../ai/phoenix.js';
 import { PhoenixRenderer } from '../render/phoenix.js';
 import { FlameRenderer } from '../render/flames.js';
+import * as BC from './beastClips.js';
 
 const PARAM_UI = { span: 'pSpan', heat: 'pHeat', size: 'pSize', speed: 'pFly' };
 
@@ -169,10 +170,16 @@ export class PhoenixRig {
     this.hideRange();
     // you (the camera) in the stage's world: it watches you from its perch
     this.stage.viewer = this.camera.position.clone().sub(this.group.position).toArray();
-    const sdt = Math.min(0.05, dt) * this.speed;
+    // (its keys edited in the Rig's 🦴 Keys: the simulation held, the clip on its pose at the editor's time)
+    const K = this.keys?.editing ?? null;
+    if (K && this.keys.playing) this.keys.t += Math.min(0.05, dt);
+    const sdt = K ? 0 : Math.min(0.05, dt) * this.speed;
     if (sdt > 0) this.stage.step(sdt);
     const w = this.stage.world;
     const f = this.stage.bird;
+    this.drawer.editing = K;
+    this.drawer.editT = this.keys?.t ?? 0;
+    this.drawer.act = this.stage.act;
     if (this.follow && f.pos) {
       const c = new THREE.Vector3(...f.pos).add(this.group.position);
       const off = this.camera.position.clone().sub(this.controls.target);
@@ -184,6 +191,60 @@ export class PhoenixRig {
     this.flames.update(sdt, this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
     this.poseZones(dt);
     this.status();
+  }
+
+  /**
+   * The phoenix for the Rig's 🦴 Keys (rig/beastClipPanel.js, FEAT-208 PLAN3 HM): its bones (render/phoenix.js b.rig: the
+   * body, the head, the tail's streamers, each wing's arm, forearm and hand and a bone a feather), its wings as IK
+   * chains, its acts baked into keys by the stage's own phoenix (each from its start), its clips kept under
+   * 'species:phoenix': one saved under an act's id plays over its pose; 'wingbeat' over its wings by the beat's phase.
+   */
+  keysStandIn() {
+    const b = this.drawer.birds[0];
+    if (!b) return null;
+    const st = this.stage, R = this.drawer;
+    const S = {
+      root: b.g,
+      kind: 'phoenix',
+      figure: b.rig,
+      tall: 0.8 * (st.bird.size ?? 1),
+      clip: PHOENIX_ACTS[st.act] ? st.act : 'fly',
+      motion: null,
+      playing: false,
+      t: 0,
+      keys: BC,
+      figKey: b.rig.clipKey,
+      editing: null,
+      keyed: () => S.editing ?? BC.clipFor(S.figKey, S.clip),
+      lenOf: () => 2,
+      /** Its act at t (a bake): the stage's phoenix from the act's start, posed by code with no clip over it. */
+      poseBuiltIn(id, t, dt) {
+        if (typeof id === 'string' && t === 0) {
+          st.play(id === 'wingbeat' ? 'fly' : id);
+          // (a wingbeat baked from the start of a beat)
+          if (st.bird.flap != null) st.bird.flap = Math.floor(st.bird.flap / (2 * Math.PI)) * 2 * Math.PI;
+        }
+        if (dt > 0) st.step(dt);
+        b.rig.noClips = true;
+        const ed = R.editing;
+        R.editing = null;
+        try {
+          R.update(st.world, st.world.time, dt || 1 / 60);
+        } finally {
+          b.rig.noClips = false;
+          R.editing = ed;
+        }
+        b.g.updateMatrixWorld(true);
+      },
+      play(id) {
+        S.clip = id;
+        st.play(id === 'wingbeat' ? 'fly' : id);
+        S.playing = true;
+      },
+      pause: () => (S.playing = false),
+      resume: () => (S.playing = true),
+    };
+    return (this.keys = S);
   }
 
   /** A few steps ahead at once (for screenshots: ?psteps=n). */

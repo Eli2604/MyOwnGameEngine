@@ -750,6 +750,9 @@ const SHELL_H = 0.012;
 const RUF = [0.25, 0.25, 0.25, 0.6, 0.25, 1, 1];
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _z = new THREE.Vector3(), _b = new THREE.Matrix4(), _v = new THREE.Vector3();
+const _rr = new THREE.Matrix4();
+/** The ray of a wing's hand nearest a card at x along it (render/animals.js birdBones: w.rayX, each ray's place along the hand). */
+const nearestRay = (w, x) => w.rayX.reduce((best, rx, i) => (Math.abs(rx - x) < Math.abs(w.rayX[best] - x) ? i : best), 0);
 const _wind = {};
 const _x1 = new THREE.Vector3(1, 0, 0), _y1 = new THREE.Vector3(0, 1, 0);
 const BODY_BONES = new Set(['body', 'head', 'neck']);
@@ -990,7 +993,7 @@ export class FeatherRenderer {
     let frame, key;
     const w = c.bone === 'arm' || c.bone === 'hand' ? F.wings[c.sgn > 0 ? 0 : 1] : null;
     if (c.bone === 'arm') (frame = fr.shoulder[c.sgn > 0 ? 0 : 1]), (key = q40(fold) + 64 * q40(w.arm.scale.x) + 4096 * q40(w.arm.scale.z));
-    else if (c.bone === 'hand') (frame = fr.hand[c.sgn > 0 ? 0 : 1]), (key = q40(fold) + 64 * q40(w.handM.scale.z));
+    else if (c.bone === 'hand') (frame = (fr.ray?.[c.sgn > 0 ? 0 : 1]?.[(c.ray ??= nearestRay(w, c.x))]) ?? fr.hand[c.sgn > 0 ? 0 : 1]), (key = q40(fold) + 64 * q40(w.handM.scale.z));
     else if (c.bone === 'tail') (frame = fr.tail), (key = q40(fold) + 64 * q40(F.tail.scale.x));
     else {
       frame = fr[c.bone] ?? fr.body;
@@ -1015,6 +1018,13 @@ export class FeatherRenderer {
     F.wings.forEach((w, k) => {
       f.shoulder[k].copy(w.shoulder.matrixWorld);
       f.hand[k].copy(w.hand.matrixWorld);
+      // (its hand's feathers on its rays, a bone a ray: render/animals.js birdBones; a card on the hand is carried by the
+      // ray nearest it, as the panel under it is: the ray's place × its rest's inverse, back in the hand's frame)
+      if (w.rays) {
+        const R = ((f.ray ??= [null, null])[k] ??= w.rays.map(() => new THREE.Matrix4()));
+        const S = w.handM.scale;
+        w.rays.forEach((r, i) => R[i].copy(r.matrixWorld).multiply(_rr.makeScale(1 / S.x, 1 / S.y, 1 / S.z).setPosition(-w.rayX[i], 0, 0)));
+      }
     });
     _b.compose(F.tail.position, F.tail.quaternion, _s.set(1, 1, 1));
     f.tail.multiplyMatrices(F.body.matrixWorld, _b);

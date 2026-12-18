@@ -4,6 +4,7 @@ import { CUSTOM, HANDS, kitAllows } from '../ai/customReg.js';
 import { SPECIES } from '../models/animal.js';
 import { VEHICLE_ACTS } from '../rig/objects.js';
 import { RIG_CLIPS } from '../objects/rigFit.js';
+import { CREATURE_STAND_INS } from '../rig/creatureStandIns.js';
 
 /**
  * The animations, organised as the skill tree is (PLAN3 V): in groups (moving, weapons, close
@@ -46,7 +47,7 @@ export const ANIMAL_CLIPS = {
   // (the hoofed beasts and a rigged object fitted to one, a camel: render/beasts.js poseBeast; the fox's own body)
   ungulate: { stand: 'Stand', walk: 'Walk', trot: 'Trot', canter: 'Canter', run: 'Gallop', graze: 'Graze', alert: 'Alert (head up)', lie: 'Lie down', jump: 'Jump', rear: 'Rear', dead: 'Down (dead)' },
   fox: { stand: 'Stand', walk: 'Walk', trot: 'Trot', run: 'Run', alert: 'Alert', lie: 'Lie down', jump: 'Jump' },
-  bird: { stand: 'Stand', walk: 'Walk', hop: 'Hop', peck: 'Peck', preen: 'Preen', takeOff: 'Take off', fly: 'Fly (flapping)', glide: 'Glide', soar: 'Soar (circling on a thermal)', land: 'Land', perch: 'Perch' },
+  bird: { stand: 'Stand', walk: 'Walk', hop: 'Hop', peck: 'Peck', preen: 'Preen', takeOff: 'Take off', fly: 'Fly (flapping)', glide: 'Glide', soar: 'Soar (circling on a thermal)', land: 'Land', perch: 'Perch', wingbeat: 'Wingbeat (its wings, by their phase)' },
 };
 /** A vehicle's (rig/objects.js VEHICLE_ACTS: the car's; a tank's, a motorbike's own). */
 export const VEHICLE_CLIPS = {
@@ -132,6 +133,11 @@ function animationGroupsOwn(agent = {}) {
   if (agent.kind === 'rigged') {
     const k = agent.rigged?.kind;
     return [{ group: k === 'octopus' ? 'The octopus' : 'Its moving parts', clips: Object.entries(RIG_CLIPS[k] ?? {}).map(([id, c]) => ({ id, label: c.label, allowed: true, why: '' })) }];
+  }
+  // (a creature drawn by a renderer of its own: its acts, rig/creatureStandIns.js)
+  if (agent.kind === 'creature') {
+    const C = CREATURE_STAND_INS[agent.creature?.type];
+    return [{ group: C?.label ?? 'The creature', clips: Object.entries(C?.clips ?? {}).map(([id, label]) => ({ id, label, allowed: true, why: '' })) }];
   }
   if (agent.kind === 'vehicle') {
     const t = agent.vehicle?.type ?? 'car';

@@ -38,6 +38,8 @@ import { resolveImpact } from './ballistics.js';
  *   stepRigForces(R, clip, t0, t1, world) the loop: each active contact posed, what it touches found, the answer applied
  *                                          (world: { pose, touch, apply }: the caller's; rigForceSinks.js has the
  *                                          simulation's: a ram into what is built, a blow on a man)
+ *   chainPointStep, chainLengths          a chain of points moved by its forces (its muscle to its goals, its weight,
+ *                                          the drag; its lengths): the kraken's arms (sim/kraken.js armMove)
  *
  * The cases on it: the dragon's walls (ai/dragonWalls.js: its chest's charge, its weight coming down, its tail's
  * sweep), the close combat's strikes and kicks (sim/closeCombat.js landClose: the fist's and the foot's contact).
@@ -360,4 +362,55 @@ export function sampleText(S) {
   if (S.kind === 'motor') return `motor ${S.value.toFixed(2)} rad/s ${on}, up to ${S.track.maxTorque ?? '∞'} N·m`;
   if (S.kind === 'ram') return `ram ${on}: its body's speed`;
   return `${S.kind} ${kN(S.F)} ${on}: ${Pa(S.pressure)}`;
+}
+
+/* ─────────────── a chain of points moved by its rig's forces (FEAT-208, PLAN3 HM: the kraken's arms) ─────────────── */
+
+/**
+ * A chain of its rig file's (a kraken's arm: kraken.rig.json `chains`, its flesh `arm`) as points moved by forces, not
+ * placed: each free point a unit of the chain's mass under
+ *   - its muscle: a spring of its task's stiffness k (1/s²) to its goal g, damped by c against the frame it works in
+ *     (tv: a ship's way it is carried with), no more than amax (m/s²: the muscle's most);
+ *   - its weight: what is left over in the sea (barely heavier than the water) or in the air (what the muscle does not
+ *     carry), sink (m/s²);
+ *   - the water's or the air's drag, drag (1/s: a decay of its speed).
+ * Integrated semi-implicitly (its speed first, its place by it). Pure; no allocation.
+ *   chainPointStep(x, v, g, i, F, sub, tvx, tvy, tvz, dt)   one point (its index i = 3k), F { k, c, amax, sink, drag }
+ *   chainLengths(x, n, iters, restOf(k, fa), heldOf(k))     its segments' lengths kept (a held point not moved;
+ *                                                           restOf: the rest length of segment k, fa its first end held)
+ */
+export function chainPointStep(x, v, g, i, F, sub, tvx, tvy, tvz, dt) {
+  const kg = F.k, cg = F.c, amax = F.amax;
+  let ax = kg * (g[i] - x[i]) - cg * (v[i] - tvx);
+  let ay = kg * (g[i + 1] - x[i + 1]) - cg * (v[i + 1] - tvy);
+  let az = kg * (g[i + 2] - x[i + 2]) - cg * (v[i + 2] - tvz);
+  const al = Math.hypot(ax, ay, az);
+  if (al > amax) (ax *= amax / al), (ay *= amax / al), (az *= amax / al);
+  ay -= sub ? F.sink.sea : F.sink.air;
+  const dr = Math.exp(-dt * (sub ? F.drag.sea : F.drag.air));
+  v[i] = (v[i] + ax * dt) * dr;
+  v[i + 1] = (v[i + 1] + ay * dt) * dr;
+  v[i + 2] = (v[i + 2] + az * dt) * dr;
+  x[i] += v[i] * dt;
+  x[i + 1] += v[i + 1] * dt;
+  x[i + 2] += v[i + 2] * dt;
+}
+export function chainLengths(x, n, iters, restOf, heldOf) {
+  for (let it = 0; it < iters; it++) {
+    for (let k = 1; k < n; k++) {
+      const i = k * 3, j = i - 3;
+      const fa = heldOf(k - 1), fb = heldOf(k);
+      if (fa && fb) continue;
+      const dx = x[i] - x[j], dy = x[i + 1] - x[j + 1], dz = x[i + 2] - x[j + 2];
+      const d = Math.hypot(dx, dy, dz) || 1e-6;
+      const e = (d - restOf(k, fa)) / d;
+      const wa = fa ? 0 : fb ? 1 : 0.5, wb = fb ? 0 : fa ? 1 : 0.5;
+      x[j] += dx * e * wa;
+      x[j + 1] += dy * e * wa;
+      x[j + 2] += dz * e * wa;
+      x[i] -= dx * e * wb;
+      x[i + 1] -= dy * e * wb;
+      x[i + 2] -= dz * e * wb;
+    }
+  }
 }
