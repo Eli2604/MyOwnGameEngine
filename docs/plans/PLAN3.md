@@ -12148,3 +12148,53 @@ first. operator/sculpt.js's fitting and rig/rigEvents.js needed no change (they 
 them). Of the 74 still made by code, 73 are bakes of what the world still draws with its own builders
 (objects/bakedObjects.js, objects/bakedModels.js: the world has to draw their files first, domain by domain) and the
 frigate (objects/shipObject.js, GW's domain; test/riggedObjects builds her).
+
+**4. The kit's files read when a figure first carries one (FEAT-210).** The 29 tool, wand and hand weapon files (903 KB
+with their levels, ~87 requests) were read before every scene opened (drawsFrom). operator/kitGear.js weaponModel,
+toolModel and wandModel now give a group at once and put the file's model in it when the file comes (fromFile: node,
+and a page that has read it already, get the model itself, as before); the simulation never waits, a figure's blade or
+tool shows a frame or more after he takes it up the first time. test/kitFollow reads the shuriken before its seeded run
+(a geometry made after the seed drew from Math.random: the clips' starts moved). Browser: castleCourt and rescueTeam ready.
+
+**5. The ground cover, the web spider and the reef bed from their files.** The mushrooms, grass tufts and wild flowers
+(render/groundCover.js; the honey fungus round a tree's foot, render/treeDetail.js), the garden spider in its web
+(render/webs.js) and what lies on a reef's bed (render/underseaDressing.js: the cowrie, conch, clam, scallop, urchin's
+test, rubble, sponge and stone, with each kind's label, sim material, sizes, colours and zones) are geometries of a
+figure.glb beside nature/plants/mushrooms, grass-tufts, flower-bed, nature/spider-web-orb and nature/sea/sea-bed
+(render/coverFigures.js: node at once, a page when the world has any; the scene waits, coverFilesReady). Made by
+scripts/creatureFigures/makeGroundCover.mjs from the old builders at 1fe886e9 and held to them: 76 attributes (position,
+normal, colour) and every index the same to the bit, the flowers' reference heights and the bed's kinds the same.
+render/groundCoverMeshes.js (430 lines) and render/seabed/ (9 files, 260 lines) deleted; the six objects' recipes
+(the tangle web's too: the world draws a web from its threads, render/webs.js webGeometry, engine code) file recipes,
+their bake code in objects/bakedModels.js deleted. 850 KB of figures (the ground cover's three 754 KB, the spider's 43, the bed's 52),
+read only by a world that has them. Tests: groundCover, coverLod, webs, undersea, dustLayer, qualityTiers. Browser:
+forestFloor, spiderForest, reef ready (the reef's `files` false after ready as on the base, 1fe886e9: not these).
+
+`codeObjects.mjs --check`: 74 → 68 match the code (67 bakes and the frigate), 318 → 324 files. The commit: 797 lines
+deleted, 218 added (with the figures' maker and the docs).
+
+**Left, and why (2026-12-18).** The 67 bakes left are of what the world builds from parameters and seeds, not one shape:
+the world cannot draw one file in their place and stay the same to the bit, so their builders stay until their models
+have a file form that carries parameters (below).
+
+| what | bakes | the world builds it from |
+|---|---|---|
+| the trees (models/tree.js) | 25 | every tree grown from its kind and seed (TREE_KINDS); the bake is a sample, its foliage clumps a stand-in |
+| the village props (render/villageProps.js) | 11 | each placement's seed (seed × 7 + its owner × 13; 48 placements in five scenes), count, length; HI's per-placement building files (storeParts) would be 48 files |
+| the voxel models (hedge, dead wood, boulder, burner, metal bar, gas cylinder, range targets, gun rest, dummy, side table, curtain, fountain, walls, wood pile) | 18 | their prims from parameters (length, height, material, seed) and the voxel size (thin(h)) |
+| containers (models/port.js containerBlock) | 2 | a block of bays × rows × tiers, seeded |
+| the climbing boulder (models/climbRock.js) | 1 | an SDF face and its holds from each rock's spec |
+| candle, spike strip, window, clothesline | 4 | a candle's radius, height and wick; a strip's length; a window's voxels; the line's cloth (simulated) |
+| the drone desk and jammer (render/campPower.js) | 2 | the camp's layout; the monitors' feeds and lights switched with its power |
+| the city's shop, house and apartments | 3 | HI's (models/cityBuilding.js) |
+| the film camera | 1 | HE's (cinema/cameraGizmo.js) |
+
+**Part 2 (src/models shapes to files): not started.** 170 files, 19 read their shape from a file (unchanged). Every large one
+(climbRock 804, tree 582, carrier 488, port 478, furniturePieces 397, groundTakeover 370, rowBoat 329, catacombs 329)
+builds its prims from parameters and the voxel size: a file of its prims is one parameter set at one voxel size. What it
+wants first is a decision on the file form of a parametric kind, e.g. its pieces stored once and laid by its layout
+(src/rig/rigLayout.js: repeat along a length, mirror, `when` against the params, scale by a param) with a seed's
+variation as the layout's, the voxels from the pieces' meshes (models/meshVoxels.js, as HI's buildings: the voxels then
+change, as HI's did, and are compared by mass and fire, not to the bit). The kit leftovers (part 3: shields, armour
+layers, footwear, helmets and masks, scabbard, belt and harness; agentKit's data in the entries with a synchronous
+reader) are not started either.
