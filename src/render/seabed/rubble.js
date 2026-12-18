@@ -8,8 +8,8 @@ export default {
   id: 'rubble',
   label: 'Coral rubble',
   material: 'stone',
-  size: [0.1, 0.3],
-  colours: [[0.86, 0.82, 0.74], [0.74, 0.7, 0.62], [0.8, 0.72, 0.64]],
+  size: [0.05, 0.2],
+  colours: [[0.78, 0.74, 0.66], [0.66, 0.62, 0.55], [0.74, 0.66, 0.58]],
   zones: { crest: 1, flat: 0.8, meadow: 0.2, slope: 0.6 },
   geometry() {
     const parts = [

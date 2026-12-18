@@ -10652,3 +10652,27 @@ there is water, brings its sea life, dresses its bed, and the sea's plants and t
   outcrops and crest: 22.7 → 26.0 ms with the plants hidden, 629k → 652k triangles). Loads: reef 20.5 → 13.9 s,
   waterWorks 28.7 → 16.8 s back to back (the 24.4 → 31.7 s seen earlier was the machine's load: a single run each,
   minutes apart, with other agents' sessions). Shots: ropes-work/shots/hg-hg-base3-* and hg-hg-after3-*.
+- **(g) The look** (after the first shots): sea grass in tufts from one base (render/reefMeshes.js `tuft`: 10 blades of
+  4 rows near, 5 of 2, 3 of 1 far; 5–12 mm wide, 20–60 cm tall, curved and leaning, tapered to a point, green / olive /
+  brown with paler tips, a little of its own colour let through); the coral by shape (`coralGeometries`, each full and
+  simpler: brain corals, a welded dome with meandering ridges and grooves in the shader, faded out where finer than a
+  pixel; staghorns; table corals; sea fans across the current), sunk into the rock; the reef's sea life draws its coral
+  and sea grass with the same shapes (render/seaLife.js; its old icosahedron brains and half-disc fans gone). Shells at
+  their sizes (cowries 2–8 cm, conches 10–30 cm), half sunk, spotted, banded, ribbed (`mottle`). The ground: coral,
+  sea grass, kelp and seaweed laid on the smooth height field (render/pbr.js: coral as gravel, the plants' beds as wet
+  sand; as rock and as algae they stood as voxel pillars and dark facets); the outcrops rounded mounds up to 1.1 m, a
+  few metres across, their sides under ~40° (models/reef.js); the zones' borders dithered so the surfaces blend.
+  The dark triangles were the ground's own faces folded over where the height field pulled a steep outcrop's top
+  under its sides (raycast: worldSurface faces facing down, on coral); with the gentler mounds a few thin ones are left
+  at the reef's edge, where the brush's falloff steps the crest down to the beach (render/mesher.js ground field: not
+  changed here). Medium, 1280×720 (one run; the machine was loaded, so the GPU ms is noisy: the plants' share is the
+  difference with them hidden):
+
+  | view | GPU ms (plants hidden) | triangles (plants hidden) | the sea's dressing |
+  |---|---|---|---|
+  | reef, above | 43.9 (47.3) | 847k (579k) | 232k |
+  | reef, below | 29.3 (28.2) | 1.09M (685k) | 367k |
+  | reef, near the bed | 25.8 (25.1) | 872k (483k) | 383k |
+
+  Triangles under after3's above (1.00M) and look3's below (1.21M); the plants cost about 1 ms. Shots:
+  ropes-work/shots/hg-hg-look5-reef-* (above, below, bedNear, coralClose, tuftClose).

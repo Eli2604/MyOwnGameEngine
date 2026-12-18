@@ -273,11 +273,11 @@ export const TIER_SECTIONS = {
     lowest: { near: 8, mid: 18, far: 32, midFrac: 0.25, farFrac: 0.05 },
   }, // (render/coverLod.js GRASS_TIERS, render/groundCover.js)
   seabed: {
-    ultra: { near: 30, mid: 60, far: 110, midFrac: 0.6, farFrac: 0.2, bed: 40, coralNear: 30, coralFar: 90, coralFrac: 0.7 },
-    high: { near: 24, mid: 48, far: 90, midFrac: 0.5, farFrac: 0.16, bed: 32, coralNear: 22, coralFar: 70, coralFrac: 0.6 },
-    medium: { near: 18, mid: 36, far: 70, midFrac: 0.45, farFrac: 0.14, bed: 24, coralNear: 16, coralFar: 50, coralFrac: 0.5 },
-    low: { near: 12, mid: 26, far: 48, midFrac: 0.35, farFrac: 0.1, bed: 16, coralNear: 11, coralFar: 34, coralFrac: 0.4 },
-    lowest: { near: 8, mid: 16, far: 30, midFrac: 0.25, farFrac: 0.07, bed: 10, coralNear: 7, coralFar: 22, coralFrac: 0.3 },
+    ultra: { near: 26, mid: 56, far: 110, midFrac: 0.6, farFrac: 0.2, bed: 32, coralNear: 22, coralFar: 90, coralFrac: 0.7 },
+    high: { near: 19, mid: 44, far: 90, midFrac: 0.5, farFrac: 0.16, bed: 24, coralNear: 16, coralFar: 70, coralFrac: 0.6 },
+    medium: { near: 14, mid: 34, far: 70, midFrac: 0.45, farFrac: 0.14, bed: 18, coralNear: 12, coralFar: 50, coralFrac: 0.5 },
+    low: { near: 10, mid: 24, far: 48, midFrac: 0.35, farFrac: 0.1, bed: 12, coralNear: 8, coralFar: 34, coralFrac: 0.4 },
+    lowest: { near: 6, mid: 15, far: 30, midFrac: 0.25, farFrac: 0.07, bed: 8, coralNear: 5, coralFar: 22, coralFrac: 0.3 },
   }, // (render/coverLod.js SEABED_TIERS, render/underseaDressing.js)
   sky: {
     ultra: { starMag: 6.0, milky: 3, meteors: 10, aurora: 4, auroraSeg: 160, twinkle: 1 },

@@ -8,8 +8,8 @@ export default {
   id: 'clam',
   label: 'Clam shell',
   material: 'stone',
-  size: [0.05, 0.14],
-  colours: [[0.88, 0.86, 0.8], [0.7, 0.66, 0.6], [0.82, 0.76, 0.7]],
+  size: [0.05, 0.15],
+  colours: [[0.8, 0.76, 0.68], [0.62, 0.56, 0.5], [0.74, 0.66, 0.6]],
   zones: { crest: 0.3, flat: 1, meadow: 0.5, slope: 0.2 },
   geometry() {
     const valve = (up) => {

@@ -8,8 +8,8 @@ export default {
   id: 'cowrie',
   label: 'Cowrie shell',
   material: 'stone',
-  size: [0.025, 0.06],
-  colours: [[0.86, 0.74, 0.55], [0.72, 0.5, 0.32], [0.93, 0.88, 0.8]],
+  size: [0.02, 0.08],
+  colours: [[0.78, 0.6, 0.38], [0.62, 0.4, 0.24], [0.88, 0.78, 0.6]],
   zones: { crest: 0.5, flat: 1, meadow: 0.8, slope: 0.1 },
   geometry() {
     // (its length along z, 1 m long: scaled per instance)

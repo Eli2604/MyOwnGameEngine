@@ -54,9 +54,11 @@ function vnoise(x, z, s) {
  */
 export function reefCell({ x, z, g, lv, w, depth = REEF_DEFAULTS.depth, crest = REEF_DEFAULTS.crest, seed = 1 }) {
   if (!(lv > g + REEF_MIN_WATER) || !(w > 0)) return null;
-  // outcrops: patches of rock standing up to a metre and a half out of the flat
-  const n = vnoise(x / 4, z / 4, seed) * 0.7 + vnoise(x / 1.6, z / 1.6, seed + 3) * 0.3;
-  const outcrop = Math.max(0, n - 0.6) * 4;
+  // outcrops: rounded mounds of rock up to a metre out of the flat, a few metres across (broad noise only: a fine one
+  // stood them as voxel pillars; their sides under ~40°, or the ground's smoothing folds them into dark overhangs)
+  const n = vnoise(x / 7, z / 7, seed) * 0.85 + vnoise(x / 4, z / 4, seed + 3) * 0.15;
+  const e = Math.min(1, Math.max(0, n - 0.52) / 0.4);
+  const outcrop = 1.1 * e * e * (3 - 2 * e);
   const flat = lv - Math.max(0.6, depth);
   const target = flat + outcrop;
   // (seaward: the ground was deeper than the flat; the crest rises there, at the reef's edge band)
@@ -70,9 +72,11 @@ export function reefCell({ x, z, g, lv, w, depth = REEF_DEFAULTS.depth, crest = 
   let zone;
   if ((ridge > 0.3 || outcrop > 0.25) && under > 0.4) zone = 'crest';
   else if (under > Math.max(3.5, depth + 1) && deep > 0.3) zone = 'slope';
-  else zone = vnoise(x / 7, z / 7, seed + 9) > 0.5 ? 'meadow' : 'flat';
+  // (the zones' borders ragged by a fine dither, so the ground's surface blends them over a metre: no straight edges)
+  const jit = hash2(Math.floor(x * 2), Math.floor(z * 2), seed + 11) - 0.5;
+  if (!zone) zone = vnoise(x / 7, z / 7, seed + 9) + jit * 0.14 > 0.5 ? 'meadow' : 'flat';
   // (its zone painted where enough of the reef is: the slope's kelp out to the reef's very edge)
-  return { y, zone, surface: REEF_ZONES[zone], paint: zone === 'slope' ? w > 0.02 : w >= 0.15 };
+  return { y, zone, surface: REEF_ZONES[zone], paint: zone === 'slope' ? w > 0.02 : w >= 0.15 + jit * 0.2 };
 }
 
 /**

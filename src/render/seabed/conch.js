@@ -8,8 +8,8 @@ export default {
   id: 'conch',
   label: 'Conch shell',
   material: 'stone',
-  size: [0.1, 0.24],
-  colours: [[0.93, 0.78, 0.66], [0.85, 0.62, 0.5], [0.9, 0.84, 0.72]],
+  size: [0.1, 0.3],
+  colours: [[0.9, 0.66, 0.52], [0.8, 0.52, 0.4], [0.86, 0.74, 0.58]],
   zones: { crest: 0.2, flat: 0.6, meadow: 1, slope: 0.1 },
   geometry() {
     // (a lathe of whorls along z, lying on its side: 1 m long, scaled per instance)

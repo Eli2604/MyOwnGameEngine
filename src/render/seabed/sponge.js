@@ -15,7 +15,7 @@ export default {
   geometry() {
     // (its outside up to the rim, and in again down its hollow: 1 m tall, scaled per instance)
     const pts = [[0.3, 0], [0.38, 0.2], [0.42, 0.55], [0.4, 0.9], [0.44, 1.0], [0.3, 0.98], [0.28, 0.6], [0.22, 0.3]].map(([r, y]) => new THREE.Vector2(r, y));
-    const g = new THREE.LatheGeometry(pts, 10);
+    const g = new THREE.LatheGeometry(pts, 16);
     const p = g.attributes.position;
     // (lumpy: its wall bulging here and there)
     for (let i = 0; i < p.count; i++) {

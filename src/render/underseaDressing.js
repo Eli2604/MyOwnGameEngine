@@ -7,16 +7,20 @@ import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
 import { SEABED_KINDS } from './seabed/index.js';
 import { SEABED_TIERS, coverLod, lodMatrix } from './coverLod.js';
+import { tuft, coralGeometries, CORAL_SHAPES, mottle } from './reefMeshes.js';
 
 /**
  * The undersea grounds dressed (the Terrain editor's kelp, sea grass, seaweed and coral, PLAN3 CW;
  * a painted reef's bed, PLAN3 HG): on a bed of them under water, what grows there drawn standing up
  * from it, where the voxels alone were a flat tinted floor.
  *
- *  - blades (BLADES): kelp's tall ribbons, up to most of the water's depth; on a sea-grass bed
- *    eelgrass (long thin ribbons) and turtle grass (short broad straps); seaweed's tufts; on coral
- *    a sea whip now and then (a stiff rod, purple, yellow or red);
- *  - coral: clumps of rounded heads and branches in their colours (pink, orange, ochre, violet);
+ *  - blades (BLADES), in tufts of many from one base (render/reefMeshes.js tuft: narrow, tapering,
+ *    curved and leaning, green to olive and brown, lighter at the tip, a little light through them):
+ *    kelp's tall fronds, up to most of the water's depth; on a sea-grass bed eelgrass (20-60 cm,
+ *    blades 6-10 mm) and turtle grass (18-35 cm, 9-12 mm) mixed patch by patch; seaweed; on coral
+ *    a colony of sea whips now and then (stiff rods, purple, yellow or red);
+ *  - coral, grown from the rock (render/reefMeshes.js): brain corals, staghorns, table corals and
+ *    sea fans (set across the current), smooth, in their colours (pink, orange, ochre, violet);
  *  - on a reef's bed (world.seaSpawns with `bed`: a painted reef, models/reef.js) by its zones (the
  *    bed's material: coral the crest, white sand the flat, sea grass the meadow, kelp and rock the
  *    slope): shells (cowries, conches, clams, scallops, urchins' tests), coral rubble, sponges and
@@ -29,11 +33,10 @@ import { SEABED_TIERS, coverLod, lodMatrix } from './coverLod.js';
  * stiffness (kelp and eelgrass limp, turtle grass less, a sea whip stiff). Its offset is reckoned in
  * the world's frame and turned into the blade's own (inverse(mat3(instanceMatrix))).
  *
- * Levels of detail (render/coverLod.js, the tier's `seabed`): the blades in full near the eye (a
- * ribbon of 6 rows), a share of them a ribbon of 2 rows further, a smaller share one row (a card)
- * further still; the coral heads (instanced by shape: a mound, a branching clump) in full within
- * `coralNear` m, `coralFrac` of them simpler to `coralFar` m (a mound of 20 triangles, three
- * four-sided fingers), none past it; the bed's things within `bed` m. Refilled in 8 m cells when the eye has moved ~2 m.
+ * Levels of detail (render/coverLod.js, the tier's `seabed`): the tufts in full near the eye (10
+ * blades of 4 rows), a share of them 5 blades of 2 rows further, a smaller share 3 of 1 further
+ * still; the coral heads (instanced by shape: brain, staghorn, table, fan) in full within
+ * `coralNear` m, `coralFrac` of them simpler to `coralFar` m (each shape's coarser mesh), none past it; the bed's things within `bed` m. Refilled in 8 m cells when the eye has moved ~2 m.
  *
  *   undersea(world, opts) -> { blades: [{ x, y, z, h, w, yaw, kind, depth }], heads: [{ x, y, z, s, yaw, colour }],
  *                              bed: [{ x, y, z, s, yaw, tilt, kind, colour }] }
@@ -69,6 +72,7 @@ export function undersea(world, { max = 16000, bedMax = 8000 } = {}) {
   const ids = new Map([[MAT.kelp, 'kelp'], [MAT.seagrass, 'seagrass'], [MAT.seaweed, 'seaweed'], [MAT.coral, 'coral']].filter(([m]) => m != null));
   const reefs = (world.seaSpawns ?? []).filter((s) => s.bed && s.box);
   if (!ids.size && !reefs.length) return { blades, heads, bed };
+  const cur = world.sea?.current ?? [0.05, 0.02];
   const inReef = (x, z) => reefs.some((s) => x >= s.box[0] && x <= s.box[2] && z >= s.box[1] && z <= s.box[3]);
   for (let cz = 0; cz < nz; cz++)
     for (let cx = 0; cx < nx; cx++) {
@@ -89,22 +93,28 @@ export function undersea(world, { max = 16000, bedMax = 8000 } = {}) {
       const depth = wa.y - bedY;
       const r = (k) => hash(cx, cz, k);
       if (kind === 'coral') {
-        // (a head or two a column, a few tens of centimetres, not out of the water)
-        const n = 1 + (r(1) < 0.5 ? 1 : 0);
-        for (let k = 0; k < n && heads.length < max; k++)
-          heads.push({ x: x0 + h * r(2 + k), y: bedY - 0.02, z: z0 + h * r(4 + k), s: Math.min(depth * 0.8, 0.18 + 0.3 * r(6 + k)), yaw: r(8 + k) * 6.283, colour: CORAL_COLOURS[Math.floor(r(10 + k) * CORAL_COLOURS.length)], branchy: r(12 + k) < 0.45 });
-        // (now and then a sea whip among them: a stiff rod, a metre at most)
-        if (r(14) < 0.1 * h * h * 16 && blades.length < max && depth > 0.5)
-          blades.push({ x: x0 + h * r(15), y: bedY - 0.02, z: z0 + h * r(16), h: Math.min(depth * 0.85, 0.4 + 0.6 * r(17)), w: 0.018 + 0.01 * r(18), yaw: r(19) * 6.283, kind: B.seaWhip, depth, colour: WHIP_COLOURS[Math.floor(r(13) * WHIP_COLOURS.length)] });
+        // (a coral on about half the columns, grown from the rock: a brain coral, a staghorn, a table, a sea fan; not out of the water)
+        if (r(1) < 0.55 * Math.min(1, h * h * 6.25) && heads.length < max) {
+          const u = r(12), shape = u < 0.45 ? 0 : u < 0.78 ? 1 : u < 0.88 ? 2 : 3;
+          const size = [[0.25, 0.7], [0.4, 0.9], [0.5, 1.1], [0.3, 0.7]][shape];
+          const sz = Math.min(depth * (shape === 2 ? 2 : 0.8), size[0] + (size[1] - size[0]) * r(6));
+          const yaw = shape === 3 ? Math.atan2(cur[0], cur[1]) + (r(8) - 0.5) * 0.6 : r(8) * 6.283;
+          const c = CORAL_COLOURS[Math.floor(r(10) * CORAL_COLOURS.length)], f = 0.85 + 0.25 * r(11);
+          heads.push({ x: x0 + h * (0.2 + 0.6 * r(2)), y: bedY - 0.06, z: z0 + h * (0.2 + 0.6 * r(4)), s: sz, yaw, colour: [c[0] * f, c[1] * f, c[2] * f], shape, branchy: shape === 1 });
+        }
+        // (now and then a colony of sea whips among them: stiff rods, a metre at most)
+        if (r(14) < 0.06 * h * h * 16 && blades.length < max && depth > 0.5)
+          blades.push({ x: x0 + h * r(15), y: bedY - 0.04, z: z0 + h * r(16), h: Math.min(depth * 0.85, 0.4 + 0.6 * r(17)), w: 1.4 + 0.6 * r(18), yaw: r(19) * 6.283, kind: B.seaWhip, depth, colour: WHIP_COLOURS[Math.floor(r(13) * WHIP_COLOURS.length)] });
       } else if (kind) {
+        // (tufts of blades from one base, render/reefMeshes.js tuft: w × its blades' width (9 mm) and spread)
         const kelp = kind === 'kelp';
-        const n = kelp ? (r(1) < 0.6 ? 1 : 2) : 3 + Math.floor(r(1) * 3);
+        const n = kelp ? (r(1) < 0.6 ? 1 : 0) : Math.max(1, Math.round(h * h * 12 * (0.7 + 0.6 * r(1))));
         for (let k = 0; k < n && blades.length < max; k++) {
           // (on a sea-grass bed eelgrass and turtle grass mixed, patch by patch)
           const sort = kelp ? B.kelp : kind === 'seaweed' ? B.seaweed : r(70 + k) < 0.35 + 0.5 * hash(cx >> 3, cz >> 3, 7) ? B.eelgrass : B.turtleGrass;
-          const bh = kelp ? Math.min(depth * (0.82 + 0.15 * r(20 + k)), 6) : sort === B.eelgrass ? Math.min(depth * 0.9, 0.3 + 0.5 * r(20 + k)) : sort === B.turtleGrass ? Math.min(depth * 0.9, 0.15 + 0.2 * r(20 + k)) : Math.min(depth * 0.9, 0.25 + 0.4 * r(20 + k));
-          const bw = kelp ? 0.09 + 0.06 * r(50 + k) : sort === B.eelgrass ? 0.02 + 0.01 * r(50 + k) : sort === B.turtleGrass ? 0.035 + 0.015 * r(50 + k) : 0.025 + 0.015 * r(50 + k);
-          blades.push({ x: x0 + h * r(30 + k), y: bedY - 0.02, z: z0 + h * r(40 + k), h: bh, w: bw, yaw: r(60 + k) * 6.283, kind: sort, depth });
+          const bh = kelp ? Math.min(depth * (0.82 + 0.15 * r(20 + k)), 6) : sort === B.eelgrass ? Math.min(depth * 0.9, 0.25 + 0.35 * r(20 + k)) : sort === B.turtleGrass ? Math.min(depth * 0.9, 0.18 + 0.17 * r(20 + k)) : Math.min(depth * 0.9, 0.25 + 0.4 * r(20 + k));
+          const bw = kelp ? 7 + 4 * r(50 + k) : sort === B.eelgrass ? 0.6 + 0.4 * r(50 + k) : sort === B.turtleGrass ? 1 + 0.35 * r(50 + k) : 2 + 1 * r(50 + k);
+          blades.push({ x: x0 + h * r(30 + k), y: bedY - 0.03, z: z0 + h * r(40 + k), h: bh, w: bw, yaw: r(60 + k) * 6.283, kind: sort, depth });
         }
       }
       if (reef) {
@@ -113,10 +123,10 @@ export function undersea(world, { max = 16000, bedMax = 8000 } = {}) {
         SEABED_KINDS.forEach((K, j) => {
           const p = (BED_DENSITY[K.id] ?? 0.1) * (K.zones[zone] ?? 0) * h * h;
           if (!(r(100 + j) < p) || bed.length >= bedMax) return;
-          const s = K.size[0] + (K.size[1] - K.size[0]) * r(120 + j) ** 1.5;
+          const s = K.size[0] + (K.size[1] - K.size[0]) * r(120 + j);
           if (s > depth * 0.8) return;
           const c = K.colours[Math.floor(r(140 + j) * K.colours.length)], f = 0.85 + 0.25 * r(160 + j);
-          bed.push({ x: x0 + h * r(180 + j), y: bedY - 0.01, z: z0 + h * r(200 + j), s, yaw: r(220 + j) * 6.283, tilt: (r(240 + j) - 0.5) * 0.5, kind: j, colour: [c[0] * f, c[1] * f, c[2] * f] });
+          bed.push({ x: x0 + h * r(180 + j), y: bedY - 0.03 - 0.12 * s, z: z0 + h * r(200 + j), s, yaw: r(220 + j) * 6.283, tilt: (r(240 + j) - 0.5) * 0.5, kind: j, colour: [c[0] * f, c[1] * f, c[2] * f] });
         });
       }
     }
@@ -153,51 +163,51 @@ const SWAY_GLSL = `
   transformed += inverse(mat3(instanceMatrix)) * wo;
 }`;
 
-/** A blade's ribbon: 1 m tall, 1 m wide (scaled per instance), its foot at 0, `rows` rows. */
-export function ribbon(rows) {
-  return new THREE.PlaneGeometry(1, 1, 1, rows).translate(0, 0.5, 0);
-}
-
 export class UnderseaDressing {
   constructor(parent) {
     this.group = new THREE.Group();
     this.group.name = 'undersea dressing';
     parent.add(this.group);
     this.uniforms = { uSeaT: { value: 0 }, uSurgeT: { value: 0 }, uCur: { value: new THREE.Vector2() }, uSurge: { value: new THREE.Vector4(1, 0, 0.1, 0) } };
-    // the blades' three levels: a ribbon of 6 rows, of 2, of 1
-    this.bladeGeos = [ribbon(6), ribbon(2), ribbon(1)];
+    // the blades' three levels: tufts of 10 blades of 4 rows, of 5 of 2, of 3 of 1 (render/reefMeshes.js)
+    this.bladeGeos = [tuft(0), tuft(1), tuft(2)];
     this.bladeGeo = this.bladeGeos[0];
-    this.bladeMat = matUnique('foliage', { color: 0xffffff, rough: 0.7, side: THREE.DoubleSide, rain: 0 });
+    this.bladeMat = matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.6, side: THREE.DoubleSide, rain: 0 });
     patchShader(this.bladeMat, 'underseaDressing:87', (sh) => {
       Object.assign(sh.uniforms, this.uniforms);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SWAY_GLSL);
+      // (thin leaves let the light through: a little of their own colour glows, more at the paler tips)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.22;');
     });
-    this.bladeMat.customProgramCacheKey = () => 'undersea-blade-v2';
-    // a coral head: a lumpy rounded mound; a branchy one: a few stubby fingers
-    this.headGeo = new THREE.IcosahedronGeometry(0.5, 1).scale(1, 0.7, 1).translate(0, 0.3, 0);
-    {
-      const p = this.headGeo.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const k = 1 + 0.18 * Math.sin(p.getX(i) * 13 + p.getZ(i) * 7) * Math.sin(p.getY(i) * 11);
-        p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
-      }
-      this.headGeo.computeVertexNormals();
-    }
-    const fingers = [];
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2;
-      const f = new THREE.CylinderGeometry(0.05, 0.09, 0.8 + 0.2 * (k % 2), 6).translate(0, 0.4, 0);
-      f.rotateZ(k ? 0.45 : 0).rotateY(a);
-      fingers.push(f);
-    }
-    this.branchGeo = mergeList(fingers);
-    // (their simpler levels, further off: a plain mound of 20 triangles; three fingers of four sides)
-    this.headLow = new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.7, 1).translate(0, 0.3, 0);
-    this.branchLow = mergeList([0, 1, 2].map((k) => new THREE.CylinderGeometry(0.06, 0.1, 0.9, 4, 1, true).translate(0, 0.45, 0).rotateZ(k ? 0.45 : 0).rotateY((k / 3) * Math.PI * 2)));
-    this.coralMat = mat('organic', { color: 0xffffff, rough: 0.85, rain: 0 });
-    // the bed's things: one geometry a kind (render/seabed), made once; shells glossier than the coral
-    this.bedGeos = SEABED_KINDS.map((K) => K.geometry());
-    this.bedMat = mat('organic', { color: 0xffffff, rough: 0.55, rain: 0 });
+    this.bladeMat.customProgramCacheKey = () => 'undersea-blade-v3';
+    // the corals by shape, each full and simpler (render/reefMeshes.js): brain, staghorn, table, fan
+    this.coralGeos = coralGeometries();
+    this.coralMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.8, rain: 0 });
+    this.fanMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.8, side: THREE.DoubleSide, rain: 0 }); // (a fan's and a table's thin plates: seen from both sides)
+    // (a brain coral's meandering ridges: a bump in the shader over its own frame, its grooves darker)
+    this.brainMat = matUnique('organic', { color: 0xffffff, vertexColors: true, rough: 0.75, rain: 0 });
+    patchShader(this.brainMat, 'underseaDressing:brain', (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBrainP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrainP = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vBrainP;\nfloat brainH(vec3 p) { return abs(sin(p.x * 38.0 + sin(p.z * 21.0) * 2.6 + sin(p.y * 29.0) * 1.4)); }\n// (the meanders faded out where they would be finer than a pixel or two: no shimmer, no grain far off)\nfloat brainAA(vec3 p) { return 1.0 - smoothstep(0.35, 1.0, length(fwidth(p)) * 38.0); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.86, 0.72 + 0.28 * smoothstep(0.15, 0.75, brainH(vBrainP)), brainAA(vBrainP));')
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          {
+            float hb = brainH(vBrainP) * 0.012 * brainAA(vBrainP);
+            vec2 dH = vec2(dFdx(hb), dFdy(hb));
+            vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+            vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+            float det = dot(sx, r1);
+            normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
+          }`,
+        );
+    });
+    this.brainMat.customProgramCacheKey = () => 'undersea-brain-v2';
+    // the bed's things: one geometry a kind (render/seabed), made once, its colour over it (spots, bands, ribs)
+    this.bedGeos = SEABED_KINDS.map((K) => mottle(K.geometry(), K.id));
+    this.bedMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.5, rain: 0 });
     this.tier = SEABED_TIERS.medium;
     this.meshes = [];
     this.lodMeshes = [];
@@ -229,7 +239,7 @@ export class UnderseaDressing {
     blades.forEach((b, k) => {
       const K = BLADES[b.kind];
       c.setRGB(...(b.colour ?? K.colour)).multiplyScalar(0.8 + 0.4 * hash(k, 3, 9));
-      put('blades', { x: b.x, y: b.y, z: b.z, m: Float32Array.from(m.compose(p.set(b.x, b.y, b.z), q.setFromAxisAngle(up, b.yaw), s.set(b.w, b.h, 1)).elements), c: [c.r, c.g, c.b], a: [b.yaw * 3.1 + b.x * 0.7, K.flex * (0.85 + 0.3 * hash(k, 5, 2)), b.depth ?? 1, 0], h: hash(k, 11, 4) });
+      put('blades', { x: b.x, y: b.y, z: b.z, m: Float32Array.from(m.compose(p.set(b.x, b.y, b.z), q.setFromAxisAngle(up, b.yaw), s.set(b.w, b.h, b.w)).elements), c: [c.r, c.g, c.b], a: [b.yaw * 3.1 + b.x * 0.7, K.flex * (0.85 + 0.3 * hash(k, 5, 2)), b.depth ?? 1, 0], h: hash(k, 11, 4) });
     });
     bed.forEach((o) => {
       e.set(o.tilt, o.yaw, o.tilt * 0.6, 'YXZ');
@@ -237,7 +247,7 @@ export class UnderseaDressing {
     });
     heads.forEach((H, k) => {
       c.setRGB(...H.colour);
-      put('heads', { x: H.x, y: H.y, z: H.z, branchy: H.branchy ? 1 : 0, m: Float32Array.from(m.compose(p.set(H.x, H.y, H.z), q.setFromAxisAngle(up, H.yaw), s.setScalar(H.s * (H.branchy ? 1.2 : 1))).elements), c: [c.r, c.g, c.b], h: hash(k, 13, 6) });
+      put('heads', { x: H.x, y: H.y, z: H.z, shape: H.shape, m: Float32Array.from(m.compose(p.set(H.x, H.y, H.z), q.setFromAxisAngle(up, H.yaw), s.setScalar(H.s)).elements), c: [c.r, c.g, c.b], h: hash(k, 13, 6) });
     });
     this.cells = cells;
     // the blades' three meshes (as many as there are blades at most), the bed's one a kind
@@ -266,14 +276,14 @@ export class UnderseaDressing {
       return M;
     });
     // the coral heads: a mound and a branching clump, each in full near and simpler further (refilled with the blades)
-    this.headMeshes = [false, true].map((branchy) => {
-      const n = heads.filter((H) => H.branchy === branchy).length;
+    this.headMeshes = CORAL_SHAPES.map((shape, j) => {
+      const n = heads.filter((H) => H.shape === j).length;
       if (!n) return null;
-      return (branchy ? [this.branchGeo, this.branchLow] : [this.headGeo, this.headLow]).map((g, lvl) => {
-        const M = new THREE.InstancedMesh(g, this.coralMat, n);
+      return this.coralGeos[shape].map((g, lvl) => {
+        const M = new THREE.InstancedMesh(g, shape === 'fan' || shape === 'table' ? this.fanMat : shape === 'brain' && !lvl ? this.brainMat : this.coralMat, n);
         M.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
         M.count = 0;
-        M.name = 'undersea-coral-' + (branchy ? 'branch' : 'head') + (lvl ? '-low' : '');
+        M.name = 'undersea-coral-' + shape + (lvl ? '-low' : '');
         cullDynamic(M, { pad: 0.3 });
         this.add(M, true);
         return M;
@@ -327,7 +337,7 @@ export class UnderseaDressing {
     const t0 = performance.now();
     const T = this.tier;
     const BM = this.bladeMeshes, DM = this.bedMeshes;
-    const n = [0, 0, 0], nb = DM.map(() => 0), nh = [[0, 0], [0, 0]];
+    const n = [0, 0, 0], nb = DM.map(() => 0), nh = CORAL_SHAPES.map(() => [0, 0]);
     // (the coral heads: all in full within coralNear m, coralFrac of them a simpler head to coralFar m, none past it: the tier's)
     const TH = { near: T.coralNear, mid: T.coralFar, far: T.coralFar + 1e-3, midFrac: T.coralFrac, farFrac: 0 };
     const R = Math.max(T.far, T.bed, T.coralFar);
@@ -352,7 +362,7 @@ export class UnderseaDressing {
           const d = Math.hypot(it.x - eye[0], (it.y - eye[1]) * 0.5, it.z - eye[2]);
           const L = coverLod(d, it.h, TH);
           if (!L) continue;
-          const lvl = L.band ? 1 : 0, M = this.headMeshes[it.branchy][lvl], i = nh[it.branchy][lvl]++;
+          const lvl = L.band ? 1 : 0, M = this.headMeshes[it.shape][lvl], i = nh[it.shape][lvl]++;
           M.instanceMatrix.array.set(it.m, i * 16);
           lodMatrix(M.instanceMatrix.array, i * 16, L);
           M.instanceColor.array.set(it.c, i * 3);
@@ -385,7 +395,7 @@ export class UnderseaDressing {
   clear() {
     for (const M of this.meshes) {
       this.group.remove(M);
-      if (![this.headGeo, this.branchGeo, this.headLow, this.branchLow, ...this.bedGeos].includes(M.geometry)) M.geometry.dispose();
+      if (![...Object.values(this.coralGeos).flat(), ...this.bedGeos].includes(M.geometry)) M.geometry.dispose();
       M.dispose();
     }
     this.meshes = [];
@@ -395,21 +405,4 @@ export class UnderseaDressing {
     this.headMeshes = [];
     this.cells = null;
   }
-}
-
-function mergeList(list) {
-  let n = 0;
-  for (const g of list) n += g.index ? g.index.count : g.attributes.position.count;
-  const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
-  let o = 0;
-  for (const g0 of list) {
-    const g = g0.index ? g0.toNonIndexed() : g0;
-    pos.set(g.attributes.position.array, o * 3);
-    nrm.set(g.attributes.normal.array, o * 3);
-    o += g.attributes.position.count;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-  return out;
 }

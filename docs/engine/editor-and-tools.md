@@ -3092,9 +3092,15 @@ Reef scene is a terrain like this now (models/reef.js `reefTerrain`; the old `re
 gone). The assistant does it too: *placeReef* ("put a reef off the beach": the shallows off the
 nearest beach found, a strip along the shore; or at a point), refusing on land.
 
-**Its bed** (render/underseaDressing.js): on the sea grass eelgrass (long thin ribbons) and turtle
-grass (short broad straps) mixed patch by patch; kelp on the slope; sea whips among the coral heads;
-and on the bed, by its zones, shells (cowries, conches, clams, scallops, urchins' tests), coral
+**Its bed** (render/underseaDressing.js, its shapes render/reefMeshes.js): on the sea grass eelgrass
+and turtle grass mixed patch by patch, in tufts of narrow blades (5–12 mm wide, 20–60 cm tall) from
+one base, curved and leaning, tapered to a point, green to olive to brown with paler tips, a little
+light through them; kelp on the slope; sea whips among the coral. The coral on the rock: brain corals
+(a lumpy dome, meandering ridges and grooves), staghorns (forking, tapering branches, paler at the
+tips), table corals (a plate on a short stem) and sea fans (set across the current); the reef's sea
+life draws its coral and sea grass with the same shapes. On the bed, by its zones, shells at their
+own sizes (cowries 2–8 cm, conches 10–30 cm, clams, scallops, urchins' tests; half sunk in the
+sand, spotted, banded, ribbed), coral
 rubble, sponges and stones: each kind one small file in render/seabed and one instanced mesh
 (the Objects library has them as *nature/sea/sea-bed*). Their sim materials: the shells, the tests
 and the rubble are calcium carbonate, the sim's `stone` (limestone); the sponges `foam`; the sea
@@ -3104,10 +3110,11 @@ with the surge of the sea's biggest wave (more in shallow water), each by its ow
 
 **Levels of detail** (render/coverLod.js; the quality tier's `seabed` and `grassLod`): the sea's
 blades and the land's grass tufts in full near the eye, a share of them a simpler mesh further (a
-ribbon of two rows; a tuft of seven blades tinted by its kind), a smaller share a card further still
-(a ribbon of one row; two crossed quads), so a meadow or a sea-grass bed fades into its ground
-instead of ending at a line; the reef bed's things within `bed` m. Ultra reaches furthest and keeps
-the most; lowest the least.
+sea-grass tuft of five blades of two rows; a land tuft of seven blades tinted by its kind), a smaller
+share a card further still (three blades of one row; two crossed quads), so a meadow or a sea-grass
+bed fades into its ground instead of ending at a line; the coral heads in full within `coralNear` m,
+a share of them simpler to `coralFar` m; the reef bed's things within `bed` m. Ultra reaches furthest
+and keeps the most; lowest the least.
 
 ## The AI assistant (🤖 Assistant: Ollama and MCP; PLAN3 FM)
 

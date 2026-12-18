@@ -8,7 +8,7 @@ export default {
   id: 'urchinTest',
   label: 'Sea urchin test',
   material: 'stone',
-  size: [0.04, 0.09],
+  size: [0.04, 0.1],
   colours: [[0.9, 0.86, 0.78], [0.78, 0.66, 0.72], [0.86, 0.8, 0.62]],
   zones: { crest: 1, flat: 0.6, meadow: 0.3, slope: 0.3 },
   geometry() {
