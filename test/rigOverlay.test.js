@@ -227,8 +227,9 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
   assert.ok(labels(looks).includes('Breed (build, coat)') && labels(looks).includes('Markings'));
   assert.ok(labels(skills).includes('Tracking'));
   assert.equal(bodyEl.children.length, 0, 'a dog: no human body section');
-  assert.deepEqual(sectionsFor('dog'), ['agent', 'looks', 'skills', 'anim']);
-  assert.deepEqual(sectionsFor('animal'), ['agent', 'looks', 'skills', 'anim']);
+  // (FEAT-174: Hit it on every kind with a body, the dog's and the animal's too)
+  assert.deepEqual(sectionsFor('dog'), ['agent', 'looks', 'skills', 'anim', 'hit']);
+  assert.deepEqual(sectionsFor('animal'), ['agent', 'looks', 'skills', 'anim', 'hit']);
   assert.deepEqual(sectionsFor('vehicle'), ['agent', 'looks', 'skills', 'anim']);
   el.querySelectorAll('select')[0].value = 'animal';
   el.querySelectorAll('select')[0].dispatch('change');
