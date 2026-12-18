@@ -10519,10 +10519,26 @@ The user's rule for every conversion: no geometry stored once per variant or pos
 - **The parts' sim materials**: a creature's eyes glass (not skin), teeth bone; fur and hide skin (the sim has no fur);
   a bird's feathered parts cotton (they burn as down does), its bare legs skin, its beak, eyes and toes bone.
 
+### GY, part 3 (`filesCreatures3`): the scripts, the giant spider
+
+- **The figure scripts in the repo** (scripts/creatureFigures, its README): the capture, make and compare scripts of
+  part 2; an old builder taken from git at the revision before its deletion (`lib.mjs oldModule`), so a figure can be
+  made again (the birds', snakes' and phoenix's come out byte for byte) and a reader checked against the old code.
+  Found by cmpAnimals: a fur's pattern scale kept as `{ l: [a, b] }` reached the cats' and small ones' fur shader as an
+  object (render/partFigures.js `lin` reads it now).
+- **The giant spider** (render/giantSpider.js, `SPIDER_FIGURE`): creatures/fantasy/giant-spider/figure.glb (646 KB, 14
+  geometries) holds each part once — the carapace, the abdomen, a chelicera, a fang, an eye, each kind of leg segment
+  (coxa, femur, tibia, metatarsus; near and far, their aV, aJ, aShell) and the cocoon; in its data the eyes' places and
+  the segments' profiles. The renderer instances each segment over the 8 legs and the palps, placed by the sim's IK
+  each frame as before; the scene waits for the figure (filesReady). The lofts, the segments' building and
+  bakedObjects.js `giantSpider` deleted: its object.glb (4.1 MB, one mesh of 34 leg-segment pieces on pivots: the
+  object format merges its pieces, so they cannot be instances there) is a file now. Checked against the old renderer
+  (cmpSpider: near, mid and far, fangs shut and open, wrapping, dead, legs moved; 24 poses): every instance's every
+  vertex the same to the bit. Its parts' sim materials: the fangs bone, the eyes glass, the rest skin.
+
 **Left** (the creatures still built in code, each needing its own file form): the apes and
-monkeys (sculpted at the quality tier's grid in a worker: files a tier and a level each, MBs); the giant spider (its
-parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (bakedObjects.js
-`giantSpider`, `primate`; codeObjects.js `dragon`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+monkeys (sculpted at the quality tier's grid in a worker: to be stored as their sculpt prims, a variant a build: decided 2026-12-18; meshes a tier and level each would be ~40 MB); the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (bakedObjects.js
+`primate`; codeObjects.js `dragon`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 
 **Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no

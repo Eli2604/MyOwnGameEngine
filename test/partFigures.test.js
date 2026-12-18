@@ -80,6 +80,13 @@ test('drawn at its size: a dog of a breed by its withers, a cat by its shoulder,
   const t = buildAnimal('tiger'), l = buildAnimal('leopard');
   assert.ok(Math.abs(box(l).z / box(t).z - SPECIES.leopard.shoulder / SPECIES.tiger.shoulder) < 0.02, 'the leopard the tiger’s shape at its size');
   assert.equal(lin([0.01, 0.5], 2), 1.01);
+  assert.equal(lin({ l: [0.01, 0.5] }, 2), 1.01);
+  // (a fur's numbers all numbers: its pattern's scale grows with the size, kept as { l } in the file)
+  for (const sp of ['cat', 'tiger', 'squirrel'])
+    buildAnimal(sp).root.traverse((o) => {
+      const f = o.material?.userData?.fur;
+      if (f) for (const k of ['furLen', 's', 'density', 'axis', 'off']) assert.equal(typeof f[k], 'number', `${sp} fur ${k}`);
+    });
 });
 
 test('every one builds from its file, poses and merges as before; a coat it has not: its default colours, no shape of a coat', () => {
