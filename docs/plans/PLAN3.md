@@ -10956,6 +10956,43 @@ the stone house its tiles and roof timbers (its recipe's roof 'tile', not 'tiles
 regions shifted by the lost ones (the cottage's thatch on its table). Both baked again; objects/fileCheck.js now
 reports a piece whose region bears another piece's name (codeObjects --check).
 
+**2. Mill, smithy, temple (done).** Their files are their source (scripts/makeBuildingFiles.mjs); models/mill.js,
+smithy.js and temple.js build nothing of the building, and their code-baked recipes are gone (objects/bakedModels.js).
+- **The mill** (buildings/mill): rubble walls (45 cm) to 1.8 m, timbering above (its tag `density:0.5`), a footing
+  down into the bank (`fill`: only where the bank is lower), a roof of 3 cm boards under 2 cm shingles (`cover`), a
+  loft floor, the hurst (`density:0.4`), the stones, the hopper, the sacks. Its wheel is on its pivot as the world
+  draws it (render/waterworks.js), not voxels (tag `drawn`). The axle (`hidden`) and the race wall are pieces
+  (buildings/parts/axle, buildings/parts/rubble), placed for the scene's ctx (`high`: the axle at 0.6 m, else
+  0.4; `race`). Its points: the wheel at 0.4 and at 0.6 (type `axle`, with the wheel's radius, width, paddles and
+  cd, which models/mill.js reads), `ignite` on the sacks, and `origin`. The mill is made about its floor's middle
+  (its footing below it), and buildingFile gives its prims and points back in that frame. The axleHeight parameter
+  is now 0.4 or 0.6: the size parameters are gone, since no scene set them.
+- **The smithy** (buildings/smithy): its boxes on the 4 cm cells as before (a cell's faces at the half cell). Its
+  point is `spawn`; the fire pot's charcoal (how full, how hot) and the smith's stations stay the scene's.
+- **The temple**: two files, one per voxel size its walls are made for, since its walls (3 h and 6 h, at least
+  0.6 and 1.2 m) close the air grid. buildings/temple is the fantasy isle's (14 × 9 × 6 m, h 0.4);
+  buildings/temple-hall is the tests' (10 × 6 × 4 m, door 3 m, a niche a side, h 0.2). The model takes the file
+  whose sizes the scene asks for (models/temple.js TEMPLE_FILES, templeFileFor). The doors are tagged
+  `door:great door` and `door:back door`, and which stand open is the scene's (ctx `open`). The braziers stand at
+  its `heater` points (templeObject reads them). Its scenes place it with faces on voxel middles: its solids and
+  openings are a tenth of a voxel bigger each way, so a 1.2 m wall is six voxels as before, not five. Without that
+  the draught test fell to 16 of 24 candles out. The altar cloth (2 cm) is a `cover`.
+- New in buildingFile: `ctx` (layout `when`, a cache per ctx), the `origin` point, the tags `fill`, `hidden`,
+  `drawn` and `density:<share>`, and buildingPoints(id, type, ctx). New in buildingDesign: `cylinder`, `hollow` (a
+  box round box holes) and standBuilding.
+- **Voxels, old builder against file.**
+  - Mill (h 0.2): the same, with the shingles one 2 cm layer instead of two h-thick ones (550 vs 1000). Its wheel's
+    point is the same.
+  - Smithy (h 0.04): every material's count the same (66 964).
+  - Temple hall (h 0.2): 62 666 vs 62 658.
+  - Fantasy temple (h 0.4): 22 312 vs 22 400, with the door leaf 2 voxels (its max(2 h, 0.2)) rather than 3.
+- **Burns** (seed 7, burning voxels at 10/30/60/120 s): the mill's sacks 135/108/94/59 (old) vs 136/115/102/70
+  (file), and only the sacks burn in both. The smithy's forge coal 130/126/124 both (to 60 s).
+- **Tests**, each file alone, all pass: waterfall 6, smithy 9, smithSound 5, webs 4, fantasy 9, bakedObjects 9,
+  buildingFiles 4, objectFiles 6, fileModels 11. temple passes 5 of 6. Its grenade test ("the side wall: through
+  after two grenades") fails at e82aaec8 too, before these files, and with the old builder, so it is not the files.
+  Its hall is now the tests' file (niches 1, not 0).
+
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
 (rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions

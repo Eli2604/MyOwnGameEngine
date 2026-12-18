@@ -5,7 +5,9 @@
  * then its source (models/buildingFile.js voxelizes it). Shared by scripts/makeBuildingFiles.mjs (the fixed buildings)
  * and the editor's house generator (models/houseGenerator.js: its parameters write a house file).
  *
- *   Building()                    { root, parts, part, box, hexa, gable, prism, plate, wall }: a building being made
+ *   Building()                    { root, parts, part, box, hexa, gable, prism, plate, wall, cylinder, hollow }: a
+ *                                 building being made
+ *   standBuilding(b)              stood as the bake stands it (a building made about its own origin): → p ↦ baked p
  *   bakeBuilding(id, R, old)      → { entry, files: [{ name, data (base64) }] }: R is what a maker returns:
  *                                   { b, layout?, kg, hp, zones, name, tags, notes, category?, pivots?, generator? }
  *   materialColor(m)              a sim material's own colour (sRGB 0..1), for a part that has no paint
@@ -117,7 +119,48 @@ export function Building() {
   };
   /** A wall along x (at z n0..n1) or along z (at x n0..n1), from u0..u1 and y0..y1, its openings [[u0, u1, y0, y1], …]. */
   const wall = (name, along, us, ys, ns, holes = []) => plate(name, along === 'x' ? [0, 1, 2] : [2, 1, 0], us, ys, ns, holes);
-  return { root, parts, part, box, hexa, prism, gable, plate, wall };
+  /** A round solid from a to b: radius r at a, r1 at b (0: a cone, its tip at b); n sides. */
+  const cylinder = (name, a, b, r, r1 = r, n = 16) => {
+    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();
+    const g = new THREE.CylinderGeometry(r1, r, len, n);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+    g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    add(name, g);
+  };
+  /** A box with boxes taken out of it ([[min, max], …]): boxes round them, cut where the holes' faces are. */
+  const hollow = (name, min, max, holes) => {
+    const cuts = [0, 1, 2].map((a) => [...new Set([min[a], max[a], ...holes.flatMap(([l, h]) => [l[a], h[a]]).filter((v) => v > min[a] && v < max[a])])].sort((x, y) => x - y));
+    const inHole = (p) => holes.some(([l, h]) => p.every((v, a) => v > l[a] && v < h[a]));
+    // (the cells along x joined into runs)
+    for (let j = 0; j + 1 < cuts[1].length; j++)
+      for (let k = 0; k + 1 < cuts[2].length; k++) {
+        let run = null;
+        for (let i = 0; i < cuts[0].length; i++) {
+          const solid = i + 1 < cuts[0].length && !inHole([(cuts[0][i] + cuts[0][i + 1]) / 2, (cuts[1][j] + cuts[1][j + 1]) / 2, (cuts[2][k] + cuts[2][k + 1]) / 2]);
+          if (solid && run == null) run = cuts[0][i];
+          if (!solid && run != null) {
+            box(name, [run, cuts[1][j], cuts[2][k]], [cuts[0][i], cuts[1][j + 1], cuts[2][k + 1]]);
+            run = null;
+          }
+        }
+      }
+  };
+  return { root, parts, part, box, hexa, prism, gable, plate, wall, cylinder, hollow };
+}
+
+/**
+ * A building made about its own origin (a mill's floor, its footing below it) stood as the bake stands it (its box's
+ * middle across at 0, its lowest point at 0): its root moved. Returns p ↦ where a point of its own frame went (its
+ * layout's points are given in the baked frame; its `origin` point says where its own origin went).
+ */
+export function standBuilding(b) {
+  b.root.position.set(0, 0, 0);
+  b.root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(b.root);
+  const d = [-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2].map((v) => Math.round(v * 1e4) / 1e4);
+  b.root.position.set(...d);
+  b.root.updateMatrixWorld(true);
+  return (p) => p.map((v, a) => Math.round((v + d[a]) * 1e4) / 1e4);
 }
 
 /** A maker's building baked: its entry and its files (the .glb and its levels), as writeObject and /__dev/objects take them. */

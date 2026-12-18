@@ -114,7 +114,8 @@ test('temple: a grenade blows a way through the front wall; two through the thic
   const sim = createSimulation({
     world: { size: [26, 9, 17], h: 0.2, ground: 'soil' },
     weather: { ...defaultWeather(), ambient: 12 },
-    objects: [{ type: 'temple', params: { length: 10, width: 6, height: 4, doorHeight: 3, niches: 0, cobwebs: false }, x: 14, z: 8.5 }],
+    // (the tests' hall: its file, buildings/temple-hall, has a niche a side, at x 14.6..15.6 from 1.6 m up: beside where it is shot)
+    objects: [{ type: 'temple', params: { length: 10, width: 6, height: 4, doorHeight: 3, niches: 1, cobwebs: false }, x: 14, z: 8.5 }],
     noFire: true,
   });
   const w = sim.world;
