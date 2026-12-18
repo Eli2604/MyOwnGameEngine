@@ -21,7 +21,15 @@ import { DISCIPLINES } from '../ai/skills.js';
 import { ZONE_SPELLS, FADE_IN, FADE_OUT } from '../ai/zoneMagic.js';
 import { WEATHER_RAMP } from '../ai/weatherMagic.js';
 import { SPELLS, CAST_T } from '../ai/magic.js';
-import { HALL } from './spellHallScene.js';
+import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
+
+/**
+ * Where everything stands in the spell hall (x, z; its scene file's `spellHall`: PLAN3 HE, FEAT-205 (e)(4)): the court's
+ * paving's top (ground), the magician's mark and his yaw, his apprentices, the walls of four materials, the house and its
+ * door, the pond, the dummies, the brutes, the dog, the brazier, the wood pile, the props to lift, the crates, the trees;
+ * cast: the cast's names (scriptable by name: cinema/filmScript.js agentNamed). y is found on the ground (spellDirector.js floorAt).
+ */
+export const HALL = SPELL_FILE.scene.spellHall;
 
 /** The pass-through's power in the hall (× its time: 14 s × (0.6 + 0.8 × 0.3) × 0.6 ≈ 7 s of the world's; the beat 20 s after the cast, for a world running behind the film's clock). */
 export const PASS_POWER = 0.6;

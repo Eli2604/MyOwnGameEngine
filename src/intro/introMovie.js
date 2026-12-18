@@ -1,7 +1,7 @@
 /**
  * The intro movie (?scenario=intro): the game's opening, a scripted film played with the engine's
  * own systems (no video). Its world is the Fantasy world with Wreck Point added
- * (src/intro/introScene.js); its beats, their shots, lines and orders are data in
+ * (its scene file, public/examples/scenes/intro/); its beats, their shots, lines and orders are data in
  * src/intro/introScript.js. This is the player of that script, without three.js (node runs it:
  * test/introMovie.test.js; the browser's glue is src/intro/introPlayer.js).
  *
@@ -40,7 +40,9 @@ export { placeShip, headingOfCourse, sailOn, standDown, batter, dismast, refit, 
 export const clearKrakens = (I) => clearKrakensIn(I, I.stage.sim(SEA_PLACE).world);
 /** The film's kraken, risen in the open sea near a ship (its far side from `from`), after it. */
 export const raiseKraken = (I, prey, from, o = {}) => raiseKrakenIn(I, prey, from, { ...o, world: I.stage.sim(SEA_PLACE).world });
-import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
+import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
+/** The film's places (its scene file's `intro`: PLAN3 HE, FEAT-205 (e)(4)): the docks' (the frigate's) and Wreck Point's, at sea. */
+export const { dock: DOCK_PLACE, sea: SEA_PLACE } = INTRO_FILE.scene.intro.places;
 import { stepBeat } from '../cinema/filmScript.js';
 import { lookOf } from '../cinema/filmLook.js';
 import { worldCursor } from '../sim/events.js';

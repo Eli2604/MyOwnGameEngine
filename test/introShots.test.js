@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runIntro, makeNodeStage } from '../src/intro/introStage.js';
 import { INTRO_SCRIPT, NIGHT_PASSENGERS, BROW_SHOT, CAST } from '../src/intro/introScript.js';
-import { DOCK_PLACE } from '../src/intro/introScene.js';
+import { DOCK_PLACE } from '../src/intro/introScript.js';
 import { innerHalf, railY, DECK_Y } from '../src/ship/frigateLayout.js';
 
 /** Jump as the browser's console does (src/intro/introPlayer.js jump): its setup, then `at` s of it played. */

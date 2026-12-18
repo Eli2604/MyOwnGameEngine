@@ -887,7 +887,7 @@
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 252729
+   "bytes": 252807
   },
   {
    "id": "officeMovie",
@@ -905,7 +905,7 @@
    "movie": true,
    "summary": "The second showcase film, played with the engine’s own systems: a van with soldiers drives along a motorway in mist and rain, its wipers going; it comes to an office building at dusk and the team…",
    "showcase": "officeMovie",
-   "bytes": 97809
+   "bytes": 100493
   },
   {
    "id": "spellHall",
@@ -922,7 +922,7 @@
    "movie": true,
    "summary": "A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire…",
    "showcase": "spellHall",
-   "bytes": 10890
+   "bytes": 12199
   },
   {
    "id": "feast",

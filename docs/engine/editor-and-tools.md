@@ -265,7 +265,7 @@ the game. `&beat=` starts at a beat (`dock`, `departure`, `night`, `pirates`, `k
 src/intro/introPlayer.js `jump(beat, at)`; in the console `fire.intro.jump('kraken', 20)`).
 **Not yet watched in the browser**: its shots are framed from numbers. The engine's own systems
 play it, not a video. Its world is the Fantasy world with one
-place more, **Wreck Point** (src/intro/introScene.js): a small rocky islet out at sea south-west of
+place more, **Wreck Point** (the intro's scene file, its place `wreck`): a small rocky islet out at sea south-west of
 the isle (models/wreckCoast.js). Its south shore has a beach and a rock headland, and a reef of
 rock stacks crosses its bay, with a ledge 1.5 m under the sea between them. The British cruiser is
 left out of the frigate's place. The film has seven beats:
@@ -347,7 +347,7 @@ one breaker, one swing), upstairs (a gunfight and hand-to-hand), the car park (t
 a laser-marked gunner, the C4 on the lab's steel door) and the lab (a man thrown over a desk,
 glassware and screens broken, gas in through the ceiling vents: masks on or choking, a flare for help).
 
-- **The world** (src/office/officeScene.js): two places: the motorway (400 × 40 m, 0.5 m voxels: dual
+- **The world** (its scene file, public/examples/scenes/officeMovie/): two places: the motorway (400 × 40 m, 0.5 m voxels: dual
   carriageway, median, masts with sodium lanterns, a gantry, oncoming cars) and the office (56 × 48 m,
   0.25 m: models/officeBlock.js, a two-storey block with a lab wing, a security room, a server room,
   37 tempered windows, six cameras and two cabinets, nine guards). The lab's things are furniture

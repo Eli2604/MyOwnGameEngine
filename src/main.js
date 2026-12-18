@@ -2465,7 +2465,7 @@ function playIntro(opts = {}) {
       opts.onEnd?.(P?.skipped ? 'skipped' : 'ended');
     },
     skippable: opts.skippable,
-    // (the office movie: the same player with its own director and script, src/office/officeFilm.js)
+    // (the office movie: the same player with its own director and script, cinema/films.js OFFICE_FILM)
   }, filmOf(scene)).start();
   return intro;
 }

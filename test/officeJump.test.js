@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { makeOfficeStage } from '../src/office/officeStage.js';
 import { OfficeDirector, seeded } from '../src/office/officeMovie.js';
 import { OFFICE_SCRIPT } from '../src/office/officeScript.js';
-import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE } from '../src/office/officeScene.js';
+import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE } from '../src/office/officeScript.js';
 import { FilmHold } from '../src/intro/filmHold.js';
 import { IntroPlayer } from '../src/intro/introPlayer.js';
 import { standInScale } from '../src/render/asyncCompile.js';

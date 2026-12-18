@@ -1,6 +1,6 @@
 /**
  * The office movie (?scenario=officeMovie, the Movie panel's ▶ Play the office raid): the second
- * showcase film, played by the engine (no video). Its world: src/office/officeScene.js (a motorway
+ * showcase film, played by the engine (no video). Its world: its scene file, public/examples/scenes/officeMovie/ (a motorway
  * in the rain, an office building with a lab); its beats, shots, lines and orders: src/office/
  * officeScript.js. This is the player of that script, without three.js (node runs it:
  * test/officeMovie.test.js; in the browser it is the frigate intro's player, src/intro/introPlayer.js,

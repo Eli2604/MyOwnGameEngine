@@ -12,10 +12,25 @@
  *   filmEndTitle(scene) → what is said as you walk in at its end
  */
 import { introScript } from '../intro/introScript.js';
-import { OFFICE_FILM } from '../office/officeFilm.js';
-import { officeScript } from '../office/officeScript.js';
-import { SPELL_FILM } from '../spellHall/spellHallFilm.js';
+import { OfficeDirector } from '../office/officeMovie.js';
+import { officeScript, OFFICE_SCRIPT } from '../office/officeScript.js';
+import { SpellDirector } from '../spellHall/spellDirector.js';
 import { spellFilm, spellScript } from '../spellHall/spellFilm.js';
+import { OFFICE_AMBIENCE, officeEventSound } from '../audio/introSound.js';
+
+/** The office raid as the intro's player plays it: its director, its script, its sound (the rain, its world's events). */
+export const OFFICE_FILM = {
+  Director: OfficeDirector,
+  script: OFFICE_SCRIPT,
+  sound: { ambience: OFFICE_AMBIENCE, eventSound: officeEventSound },
+  skipLabel: 'Skip the film ▸▸ (Esc)',
+};
+/** The spell hall's film as the intro's player plays it: its director, the sounds of its world's events (its script from the skill tree). */
+export const SPELL_FILM = {
+  Director: SpellDirector,
+  sound: { ambience: {}, eventSound: officeEventSound },
+  skipLabel: 'Skip the spells ▸▸ (Esc)',
+};
 
 export const FILM_KINDS = {
   intro: { flag: 'intro', base: {}, script: (film) => introScript(film), endTitle: 'Wreck Point' },

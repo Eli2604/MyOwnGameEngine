@@ -1,6 +1,6 @@
 /**
- * The office movie's script (played by src/office/officeMovie.js OfficeDirector; its world:
- * src/office/officeScene.js). Each beat, as the intro's (src/intro/introScript.js):
+ * The office movie's script (played by src/office/officeMovie.js OfficeDirector; its world: its scene
+ * file, public/examples/scenes/officeMovie/, whose `officeMovie` holds the film's places and marks). Each beat, as the intro's (src/intro/introScript.js):
  *
  *   id, title, place, dur (s), fadeIn / fadeOut, weather, holdPlace (the place's heat and air held:
  *   cheap; off where the air must move: the gas), look (the picture's, models/camera.js),
@@ -16,7 +16,6 @@
  * a1…a4 the helicopter's (Hawk), the guards by their posts (OFFICE.posts: monitors, hallUp, roomN,
  * roomS, labHall, lab, labOffice, gunner, hood). Points are the office place's frame (y the floor's).
  */
-import { MOTORWAY_PLACE, OFFICE_PLACE, RAIN_WEATHER, MOTORWAY, OFFICE, GUARDS, GUARD_ARMS } from './officeScene.js';
 import { OFFICE_BLOCK } from '../models/officeBlock.js';
 import { driveTo } from '../ai/carDriver.js';
 import { setWipers, washer, glassInRain } from '../sim/carWinter.js';
@@ -38,6 +37,28 @@ import { shoot } from '../sim/wounds.js';
 import { marksOf } from '../sim/groundContact.js';
 import { hydrateFilm } from '../cinema/filmScript.js';
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
+
+/**
+ * The film's places and marks, its scene file's `officeMovie` (PLAN3 HE, FEAT-205 (e)(4)): the places' names, the van's
+ * lane on the motorway (start, end), the office place's marks (the building's centre and the ground's top, the van's way
+ * in and where it stops) and its guards (their posts [x, floor, z] in the order the film takes them, the arms of those
+ * not armed as the rest). Derived here: the floors' and the roof's tops (the building's file, models/officeBlock.js) and
+ * at(x, y, z), a point of the building's frame in the place's.
+ */
+const STAGE = OFFICE_FILE.scene.officeMovie;
+export const MOTORWAY_PLACE = STAGE.places.motorway;
+export const OFFICE_PLACE = STAGE.places.office;
+export const MOTORWAY = STAGE.motorway;
+const [BX, BZ] = STAGE.office.centre, G0 = STAGE.office.ground;
+export const OFFICE = {
+  ...STAGE.office,
+  floors: OFFICE_BLOCK.floors.map((y) => y + G0),
+  roof: OFFICE_BLOCK.roof + G0,
+  at: (x, y, z) => [BX + x, G0 + y, BZ + z],
+  posts: Object.fromEntries(Object.entries(STAGE.guards).map(([k, g]) => [k, g.post])),
+};
+export const GUARDS = Object.keys(STAGE.guards);
+export const GUARD_ARMS = Object.fromEntries(Object.entries(STAGE.guards).filter(([, g]) => g.arms).map(([k, g]) => [k, g.arms]));
 
 const G = OFFICE.floors[0], U = OFFICE.floors[1], ROOF = OFFICE.roof;
 const P = OFFICE.posts;
@@ -348,8 +369,6 @@ export const OFFICE_HOOKS = {
     const sp = I.w.groundMarks?.spray?.length ?? 0;
     if (sp > 20) I.mark('spray', { n: sp });
   },
-  'motorway.shot0.from': (I) => [I.car('van').x + 70, 9, 30],
-  'motorway.shot0.to': (I) => [I.car('van').x + 40, 5, 27],
   'arrival.enter': function (I) {
     const sim = I.sim();
     initSurveil(sim);
@@ -392,8 +411,6 @@ export const OFFICE_HOOKS = {
     const c = I.car('van');
     if (cam && c && inCameraView(cam, [c.x, c.y + 1, c.z])) I.mark('watched', { camera: cam.name });
   },
-  'arrival.shot0.look': (I) => { const c = I.car('van'); return c ? [c.x, 1.2, c.z] : [28, 1, 36]; },
-  'arrival.shot3.look': (I) => { const c = I.car('van'); return c ? [c.x, 1.3, c.z + 1.2] : [27, 1.3, 37]; },
   'heliCall.enter': function (I) {
     if (I.jumped) {
       vanAt(I, 'stop');
@@ -550,9 +567,6 @@ export const OFFICE_HOOKS = {
     I.walk('hallUp', [[22.6, U, 17.1]], { speed: 1.0, anim: 'aim', face: [19, U + 1.2, 17], gait: 'aimWalk' });
     I.up = {};
   },
-  'upstairs.cue8.at': (I) => !!I.saw('creak') && I.bt > 9,
-  'upstairs.cue13.at': (I) => !!I.saw('down:roomN') && I.since('down:roomN') > 2,
-  'upstairs.cue14.at': (I) => I.saw('down:roomN') && I.arrived('a2') && I.since('down:roomN') > 4,
   'upstairs.cue14': (I) => {
     const sq = I.squad('Hawk') ?? I.squad('Bravo');
     const m = I.man('a2');
@@ -563,8 +577,6 @@ export const OFFICE_HOOKS = {
     I.mark('blocked', { by: 'a2', marked: !!B });
     I.line({ who: 'a2', name: 'Hawk two', text: 'Corridor’s barricaded at the east end. No way through. Going round by the rooms.' });
   },
-  'upstairs.cue18.at': (I) => !!I.saw('down:roomS') && I.since('down:roomS') > 1.5,
-  'upstairs.shot3.look': (I) => { const a = I.point('a1'), b = I.point('roomN'); return a && b ? [(a[0] + b[0]) / 2, U + 1.0, (a[2] + b[2]) / 2] : [26.6, U + 1.0, 16.6]; },
   'carPark.enter': function (I) {
     if (I.jumped) {
       vanAt(I, 'stop');
@@ -624,7 +636,6 @@ export const OFFICE_HOOKS = {
     I.mark('gunRun');
   },
   'carPark.cue7': (I) => { const D = I.cp.laser; if (D) D.on = false; I.line({ who: 'b1', name: 'Bravo one', text: 'Good hits. Move.' }); },
-  'carPark.cue9.at': (I) => I.bt > 27 && I.arrived('b3'),
   'carPark.cue9': (I) => {
     const sim = I.sim();
     const m = I.man('b3');
@@ -662,8 +673,6 @@ export const OFFICE_HOOKS = {
       D.p = g.p.slice();
     }
   },
-  'carPark.shot0.look': (I) => I.point('b1'),
-  'carPark.shot2.look': (I) => [I.man('b1').p[0], 1.2, I.man('b1').p[2]],
   'carPark.shot6.when': (I) => !!I.saw('powerCut'),
   'lab.enter': function (I) {
     if (I.jumped) {
@@ -677,7 +686,6 @@ export const OFFICE_HOOKS = {
     for (const id of BRAVO) Object.assign(I.man(id), { maskOn: false, maskAt: null, gasDose: 0 });
     I.lab = { gasT: null };
   },
-  'lab.cue3.at': (I) => I.bt > 5 && I.arrived('b3'),
   'lab.cue5': (I) => { const d = (I.w.furniture ?? []).find((Pc) => Pc.kind === 'desk' && Math.hypot(Pc.body.pos[0] - 37, Pc.body.pos[2] - 21.4) < 0.8); if (d) pushPiece(I.sim(), d, [0, -300, 900], [37, G + 0.74, 21.2], 0.08); for (const Pc of piecesNear(I.w, [37, G + 0.8, 21.4], 1.2, (q) => q.def.breaks === 'glass' || q.def.screen != null)) { Pc.body.vel = [0.4, 1.2, 2.6]; if (Pc.def.breaks === 'glass') I.later(0.3, () => breakPiece(I.sim(), Pc, 'knocked')); else Pc.crack = true; } },
   'lab.cue8': (I) => { I.fire('lab', 'b1', { rounds: 7, gap: 0.12, miss: true }); const g = I.man('lab'); smashAlong(I, [g.p[0], G + 1.3, g.p[2]], [32, G + 1.1, 15.6], 0.5); },
   'lab.cue9': (I) => { I.fire('b1', 'lab', { rounds: 4, gap: 0.1 }); const m = I.man('b1'); smashAlong(I, [m.p[0], G + 1.3, m.p[2]], [36.5, G + 1.0, 11.2], 0.45); },
@@ -691,7 +699,6 @@ export const OFFICE_HOOKS = {
     I.mark('gasReleased');
   },
   'lab.cue14': (I) => { const m = I.man('b4'); m.kit = { ...(m.kit ?? {}), mask: true }; m.maskAt = I.w.time + 2.5; I.walk('b3', [[m.p[0] + 0.6, G, m.p[2] + 0.4]], { speed: 1.8, anim: 'crouch', face: 'b4' }); I.line({ who: 'b3', name: 'Bravo three', text: 'Four! Here, take mine — the spare — breathe!' }); },
-  'lab.cue16.at': (I) => I.bt > 40 && I.arrived('b1'),
   'lab.cue16': (I) => {
     const m = I.man('b1');
     m.yaw = Math.PI / 2;
@@ -743,7 +750,6 @@ export const OFFICE_HOOKS = {
       I.walk('b3', [[37.4, G, 21.9]], { speed: 1.2, anim: 'crouchAim', face: 'labOffice', delay: 0.8 });
     }
   },
-  'lab.shot6.pos': (I) => { const m = I.man('b4'); return [m.p[0] - 1.6, G + 1.2, m.p[2] + 1.2]; },
   'lab.shot7.look': (I) => { const F = I.w.signalFlares?.at(-1); return F ? F.p : [42, 12, 17]; },
   'setup': function (I, B) {
     if (B.place !== OFFICE_PLACE) return;
