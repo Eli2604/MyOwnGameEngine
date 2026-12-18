@@ -11995,6 +11995,9 @@ did. Match (scripts/creatureFigures/cmpKrakenSkin.mjs against 75f490c9, the ring
 attack, 21 moments, every vertex at each level, the squeeze as the shader does it): near 792,576 vertices, none more
 than 1 mm off (mean 0.009 mm; was 0.72 % up to 1.5 m off), mid and far the same. Its update (node, near) 165 µs a
 frame before, 238 after (the bends). The shadow's pass does not squeeze (its depth by the bones alone).
+The kraken scene at its attack (hm-b.mjs, hk-cost2's means; with 15 below; after, before (0b312a5f), after): near
+(45 m) draw calls 140.4, 144.3, 140.9; GPU 39.1, 36.8, 38.1 ms; mid (260 m) calls 127.3, 127.2, 127.3; GPU 31.9,
+30.3, 32.2 ms (≈ 1.5–2 ms more on the GPU, near and mid: the skin's texel read a vertex, or the runs' noise).
 
 **15. The kraken's arms' points moved by the rig forces' chain** (sim/rigForces.js `chainPointStep`, `chainLengths`;
 sim/kraken.js `armMove`). Each free point of an arm is moved by its forces in sim/rigForces.js: its muscle (a spring
