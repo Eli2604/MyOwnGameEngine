@@ -2551,7 +2551,8 @@ const sceneReady = () => {
   const w = sim?.world;
   const f = view.renderer?.info?.render?.frame ?? 0;
   if (w && !FRAME_AT.has(w)) FRAME_AT.set(w, f);
-  const drawn = !w || f - FRAME_AT.get(w) >= 2;
+  // (the world held still: a stage mode (objects, rig, camp: editor.js STAGE_MODES) or the showcase over it; nothing draws it, the stage is what is seen)
+  const drawn = !w || view.paused || f - FRAME_AT.get(w) >= 2;
   const now = s.ready && drawn;
   if (now && w) READY_SEEN.add(w);
   return { ...s, drawn, readyNow: now, ready: now || (!!w && READY_SEEN.has(w)) };
