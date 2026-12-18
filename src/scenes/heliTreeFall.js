@@ -25,7 +25,9 @@ export const HELI_TREE_FALL_SCENE = {
       type: 'helicopter',
       params: {
         mission: 'hover', start: 'air', side: 'enemy', soldiers: 1, doorGuns: 'none', armament: 'none',
-        fromX: 10, fromZ: 30, altitude: 25, cruise: 30, hoverAlt: 20, ropeLength: 30, orbitRadius: 30,
+        // (where it comes from, from its own place over the tree: 20 m west, the world's x 10; it was given as
+        // the world's (10, 30), so it began at the world's edge, z 60, and came down there at once)
+        fromX: -20, fromZ: 0, altitude: 25, cruise: 30, hoverAlt: 20, ropeLength: 30, orbitRadius: 30,
       },
       x: 30, z: 30,
     },

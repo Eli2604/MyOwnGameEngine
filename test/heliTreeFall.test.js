@@ -7,6 +7,7 @@ import { F_FALLING } from '../src/sim/world.js';
 import { fling } from '../src/sim/flung.js';
 import { Chute, chuteInput } from '../src/sim/ejection.js';
 import { SCENARIOS } from '../src/scenarios.js';
+import { HELI } from '../src/ai/helicopter.js';
 
 // the same scene, the same drop, with the tree moved aside (the control for the free fall:
 // the agent falls from the same height with nothing under him)
@@ -49,12 +50,13 @@ test('the test scene: a helicopter over a tree, its crew aboard, one agent below
   const w = sim.world;
   assert.equal(w.trees.length, 1, 'one tree');
   assert.ok(w.helis.length >= 1, 'one helicopter');
+  // (its AI, and with it its crew, made at the first step: ai/helicopter.js HeliAI.step)
+  sim.step(sim.dt);
   const heli = w.helis[0].ai;
+  assert.ok(heli, 'the helicopter has its AI');
   // the crew it brings: two steering pilots and, in the back, one trooper for the door
   assert.ok(heli.crew?.length >= 3, `the helicopter brings its crew (${heli.crew?.length})`);
   assert.equal(w.enemies.filter((e) => e.heliCrew === heli.id && !e.aboard).length, 0, 'all of them aboard at the start');
-  sim.step(sim.dt);
-  assert.ok(heli, 'the helicopter has its AI');
 });
 
 test('rotor wash on the crown: the air moves, and down, as the helicopter hovers over it', () => {
@@ -84,7 +86,7 @@ test('rotor wash on the crown: the air moves, and down, as the helicopter hovers
   assert.ok(leanMax > 0.05 && reachMax > 6, `lean ${leanMax.toFixed(2)} to a reach of ${reachMax.toFixed(0)} m`);
   // and it is staying over the tree (its wash does not wander off to another place)
   const dCrown = Math.hypot(heli.p[0] - C.c[0], heli.p[2] - C.c[2]);
-  assert.ok(dCrown < C.r + heli.rotorR, `it hovers over the crown (${dCrown.toFixed(1)} m from its middle)`);
+  assert.ok(dCrown < C.r + HELI.rotorR, `it hovers over the crown (${dCrown.toFixed(1)} m from its middle)`);
 });
 
 test('a rocket takes the tail rotor, the man trips out of the door into the tree, the pilot parachutes, the helicopter crashes', () => {

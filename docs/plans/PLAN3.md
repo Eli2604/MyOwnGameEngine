@@ -11443,6 +11443,17 @@ not the compile queue's.
   paged out). runFilm (cinema/filmStage.js) keeps each step's time (`each`); the test takes the mean of a beat's
   steps but its slowest tenth, against 40 ms scaled by the machine's slowness (test/costBudget.js) measured before
   and after the film, the slower taken. Idle the budget is 40 ms still: a beat dearer all through still fails.
+- *heliTreeFall* (the scene, the test; one part left): it never passed, from the commit that added it (9f60035c).
+  The scene gave the helicopter's start as the world's (10, 30), but a model's from is from its own place (30, 30):
+  it began at the world's edge, z 60, and came down there in its first second; fromX -20, fromZ 0 now (the file
+  exported), and it comes in and hovers over the oak. The test read the helicopter's AI before the first step that
+  makes it (and its crew), and its rotor radius from the AI (HELI.rotorR). Two of three pass now. **Left failing**:
+  the rocket story's "a branch snapped on his way down" (and so "its broken wood lets go"): the man flung from the
+  door falls 1.2 m from the nearest limb at his closest (a sparse procedural oak; a body reaches 0.65 m), so no
+  branch is met; and "its blades are broken off": with the copilot still at the controls he rolls off the throttle
+  under 15 m (stepFlight's tail branch), the spin dies, it lands 'hard' at 5 m/s, and crash() sheds the blades only
+  in a real crash, a spin or bent skids. Both are the story's choices (where he falls, what a hard landing breaks),
+  for the helicopter's owner to settle.
 
 ## Phase HK — The reef's draw cost after HJ (`drawCost`)
 
