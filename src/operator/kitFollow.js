@@ -86,10 +86,6 @@ export function kitAnchors(part) {
 
 /** How many of a part's vertices are fitted (spread evenly through them). */
 export const KIT_SAMPLES = 32;
-/** m: a fitted point this much further from his trunk than the nearest weighs e⁻¹ as much (the contact's depth). */
-export const KIT_CONTACT = 0.06;
-/** The least weight of a point (the far side of the pack: it still keeps the fit from tipping). */
-export const KIT_FAR = 0.15;
 /** The points of a part the fit is made on: KIT_SAMPLES of its shown vertices, in its own space (cached). */
 export function kitSamples(part) {
   const A = kitAnchors(part);
@@ -115,7 +111,6 @@ export function kitSamples(part) {
 const _c = Array.from({ length: KIT_SAMPLES + 2 }, () => new THREE.Vector3());
 const _t = Array.from({ length: KIT_SAMPLES + 2 }, () => new THREE.Vector3());
 const _N = new Float64Array(16), _e = new Float64Array(4), _e2 = new Float64Array(4);
-const _wt = new Float64Array(KIT_SAMPLES + 2).fill(1);
 /**
  * The rotation that best takes the points c (about their centroid cc) onto t (about tc), into q:
  * Horn (1987), the dominant eigenvector of N by power iteration (shifted to be positive), from the identity.
@@ -123,8 +118,7 @@ const _wt = new Float64Array(KIT_SAMPLES + 2).fill(1);
 function fitRotation(n, cc, tc, q) {
   let Sxx = 0, Sxy = 0, Sxz = 0, Syx = 0, Syy = 0, Syz = 0, Szx = 0, Szy = 0, Szz = 0;
   for (let i = 0; i < n; i++) {
-    const wi = _wt[i];
-    const ax = (_c[i].x - cc.x) * wi, ay = (_c[i].y - cc.y) * wi, az = (_c[i].z - cc.z) * wi;
+    const ax = _c[i].x - cc.x, ay = _c[i].y - cc.y, az = _c[i].z - cc.z;
     const bx = _t[i].x - tc.x, by = _t[i].y - tc.y, bz = _t[i].z - tc.z;
     Sxx += ax * bx; Sxy += ax * by; Sxz += ax * bz;
     Syx += ay * bx; Syy += ay * by; Syz += ay * bz;
@@ -199,33 +193,15 @@ function fixPart(fig, part, P, w, weightsAt, Kc_i) {
   const n = S.length;
   _m0.set(0, 0, 0);
   _m1.set(0, 0, 0);
-  const R = (U.kitContact ??= { key: null, r: new Float64Array(n), w: new Float64Array(n) });
   for (let i = 0; i < n; i++) {
     _c[i].copy(S[i]).applyMatrix4(_W);
     _a.copy(_c[i]).applyMatrix4(Kc_i);
     skinPoint(fig, _a, weightsAt, _t[i]);
-    R.r[i] = Math.hypot(_a.x, _a.z);
+    _m0.add(_c[i]);
+    _m1.add(_t[i]);
   }
-  // each point by how near it lies to the trunk at rest (its distance from the figure's upright axis):
-  // the side of the pack that bears on his back leads the fit, its far side follows (a rigid pack
-  // pressed onto a bent back sits on what it touches, not on an average of all of it)
-  if (R.key !== U.kitSamplesKey || R.w.length !== n) {
-    let rMin = Infinity;
-    for (let i = 0; i < n; i++) rMin = Math.min(rMin, R.r[i]);
-    if (R.w.length !== n) R.w = new Float64Array(n);
-    for (let i = 0; i < n; i++) R.w[i] = KIT_FAR + (1 - KIT_FAR) * Math.exp(-(((R.r[i] - rMin) / KIT_CONTACT) ** 2));
-    R.key = U.kitSamplesKey;
-  }
-  let sw = 0;
-  for (let i = 0; i < n; i++) {
-    const wi = R.w[i];
-    _wt[i] = wi;
-    _m0.addScaledVector(_c[i], wi);
-    _m1.addScaledVector(_t[i], wi);
-    sw += wi;
-  }
-  _m0.multiplyScalar(1 / sw);
-  _m1.multiplyScalar(1 / sw);
+  _m0.multiplyScalar(1 / n);
+  _m1.multiplyScalar(1 / n);
   // the rigid move that best takes the carried points onto the skinned: turned about their middle, then moved
   fitRotation(n, _m0, _m1, _q);
   if (w < 1) {
