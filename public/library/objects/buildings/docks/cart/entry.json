@@ -1,0 +1,1685 @@
+{
+ "id": "buildings/docks/cart",
+ "name": "Hand cart (the yard’s)",
+ "tags": [
+  "cart",
+  "docks",
+  "wood"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 56704
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 31680
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 12292
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.11
+ },
+ "parts": [
+  {
+   "name": "object / Cart (board)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Oak (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cart Planks (board, drawn, when planks)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Iron (iron, drawn, when planks)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:iron"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Straw (straw, drawn, when planks)",
+   "color": "#9e7a4d",
+   "material": "twigs",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:straw",
+    "moisture:0.06"
+   ],
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cart Canvas (cloth, drawn, when canvas)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth",
+    "drawn",
+    "look:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 120,
+ "shape": {
+  "min": [
+   -1.756783366203308,
+   0,
+   -0.7250000238418579
+  ],
+  "max": [
+   1.756783366203308,
+   1.4226584434509277,
+   0.7250000238418579
+  ],
+  "size": [
+   3.513566732406616,
+   1.422658468633891,
+   1.4500000476837158
+  ],
+  "cell": 0.11,
+  "origin": [
+   -1.76,
+   -0.0036707782745361017,
+   -0.77
+  ],
+  "n": [
+   32,
+   13,
+   14
+  ],
+  "cells": "CAAGAhkACAIXAAMCAQACAgEAAwIVAAICAQAGAgEAAgIUAAICAgAEAgIAAgIUAAwCFAACAgIABAICAAICFAACAgEABgIBAAICFQADAgEAAgIBAAMCFwAIAhkABgJaAAYCGAAKAhYAAwIBAAICAQADAhUACQIBAAICFAACAgIABAICAAICFAAMAhQAAgICAAQCAgACAhQACQIBAAICFQADAgEAAgIBAAMCFwAIAhkABgLzAQALAhUAFAEMABQBDAAUAawCABYCCQABAxQBCwIBAwIBGAMFAAEDAgEXA7ACAAICFAABAxQBBAMEAAMCAQMCARgDBQABAwIBFwOwAgACAhQAAQMUAQQDBgABAgEDAgEYAwUAAQMCARcDmAEAAgIeAAICHgACAh4AAgIeAAICFgACAgYAAgIMAAEDFAEFAwUAAQIBAwIBGAMFAAEDAgEYA5cBAAICHgACAh4AAgIeAAICHgACAhYAAgIGAAICDAABAxQBBQMFAAECAQMCARgDBQABAwIBGAMoABAGEAAQBhAAEAa3AQACAhQAAQMUAQUDBQABAgEDAgEYAwUAAQMCARgDBwABBgMEDgYOABIGDwAQBhAAEAa3AQACAhUAFAEIAAMCAQACAQEEAQYBBA4GDQACARAEAQYOAAIEAQYBBA4GDgASBg8AEAYQABAGrgEAFgIKABQBCwIBAAIBAwQOBg0AAgEDBA4GDgAEBA4GDgASBg8AEAbOAQALAhUAFAEMABQBDAAUAQ0AAgYBBA8GdAAGAhgACgIWAAMCAQACAgEAAwIVAAkCAQACAhQAAgICAAQCAgACAhQADAIUAAICAgAEAgIAAgIUAAkCAQACAhUAAwIBAAICAQADAhcACAIZAAYCWgAGAhkACAIXAAMCAQACAgEAAwIVAAICAQAGAgEAAgIUAAICAgAEAgIAAgIUAAwCFAACAgIABAICAAICFAACAgEABgIBAAICFQADAgEAAgIBAAMCFwAIAhkABgJSAA==",
+  "count": 1470,
+  "hull": [
+   [
+    -0.45399,
+    -0.89101,
+    0,
+    0.30525
+   ],
+   [
+    -0.59548,
+    -0.80337,
+    0,
+    0.44224
+   ],
+   [
+    -0.39438,
+    -0.77401,
+    0.49536,
+    0.58467
+   ],
+   [
+    -0.01431,
+    -0.09034,
+    0.99581,
+    0.68278
+   ],
+   [
+    0.12576,
+    -0.98406,
+    -0.12576,
+    0.01263
+   ],
+   [
+    0.15417,
+    -0.97341,
+    -0.16945,
+    0.02534
+   ],
+   [
+    0.31648,
+    -0.87454,
+    -0.36744,
+    0.09764
+   ],
+   [
+    0.33035,
+    -0.88416,
+    -0.33035,
+    0.1012
+   ],
+   [
+    -0.13589,
+    -0.85799,
+    0.49536,
+    0.39351
+   ],
+   [
+    -0.15643,
+    -0.98769,
+    0,
+    0.08519
+   ],
+   [
+    0.04274,
+    -0.99909,
+    0,
+    -0.02328
+   ],
+   [
+    0.15417,
+    -0.97341,
+    0.16945,
+    0.02534
+   ],
+   [
+    -0.79497,
+    0.60664,
+    0,
+    1.93196
+   ],
+   [
+    -0.61265,
+    -0.61573,
+    -0.49551,
+    0.79876
+   ],
+   [
+    -0.75951,
+    0.63764,
+    -0.12871,
+    1.91116
+   ],
+   [
+    0.22631,
+    0.83621,
+    -0.49953,
+    1.21981
+   ],
+   [
+    0.11962,
+    0.75524,
+    0.64445,
+    1.26403
+   ],
+   [
+    -0.02062,
+    0.86584,
+    0.49989,
+    1.37267
+   ],
+   [
+    0.31648,
+    -0.87454,
+    0.36744,
+    0.09764
+   ],
+   [
+    0.42689,
+    -0.9043,
+    0,
+    0.13049
+   ],
+   [
+    0.99996,
+    0.00908,
+    0,
+    1.76293
+   ],
+   [
+    0.33035,
+    -0.88416,
+    0.33035,
+    0.1012
+   ],
+   [
+    0.12576,
+    -0.98406,
+    0.12576,
+    0.01263
+   ],
+   [
+    0.13589,
+    -0.85799,
+    0.49536,
+    0.2455
+   ],
+   [
+    0.31225,
+    -0.80812,
+    0.49944,
+    0.18626
+   ],
+   [
+    0.29679,
+    -0.67414,
+    0.67636,
+    0.31863
+   ],
+   [
+    0.01431,
+    -0.09034,
+    0.99581,
+    0.66719
+   ],
+   [
+    0.17354,
+    -0.08842,
+    0.98085,
+    0.63064
+   ],
+   [
+    0.13589,
+    0.85799,
+    -0.49536,
+    1.27509
+   ],
+   [
+    -0.13589,
+    0.85799,
+    -0.49536,
+    1.4231
+   ],
+   [
+    0.08102,
+    0.04128,
+    0.99586,
+    0.70956
+   ],
+   [
+    0,
+    0,
+    1,
+    0.725
+   ],
+   [
+    -0.78309,
+    0.54373,
+    0.30188,
+    1.8948
+   ],
+   [
+    0.31225,
+    -0.80812,
+    -0.49944,
+    0.18626
+   ],
+   [
+    0.13589,
+    -0.85799,
+    -0.49536,
+    0.2455
+   ],
+   [
+    0.09034,
+    -0.01431,
+    -0.99581,
+    0.67141
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.725
+   ],
+   [
+    -0.64973,
+    0,
+    -0.76016,
+    1.41786
+   ],
+   [
+    -0.13589,
+    -0.85799,
+    -0.49536,
+    0.39351
+   ],
+   [
+    -0.39438,
+    -0.77401,
+    -0.49536,
+    0.58467
+   ],
+   [
+    -0.88548,
+    0.43979,
+    -0.15006,
+    1.96021
+   ],
+   [
+    -0.70711,
+    0,
+    0.70711,
+    1.47756
+   ],
+   [
+    -0.89921,
+    0,
+    0.43753,
+    1.63659
+   ],
+   [
+    0.0648,
+    0.0648,
+    -0.99579,
+    0.73287
+   ],
+   [
+    0.04128,
+    0.08102,
+    -0.99586,
+    0.75504
+   ],
+   [
+    0.29679,
+    -0.67414,
+    -0.67636,
+    0.31863
+   ],
+   [
+    0.2697,
+    -0.52931,
+    -0.80442,
+    0.42257
+   ],
+   [
+    0.19617,
+    -0.19617,
+    -0.96075,
+    0.58735
+   ],
+   [
+    0.17354,
+    -0.08842,
+    -0.98085,
+    0.63064
+   ],
+   [
+    0.16174,
+    0.08241,
+    -0.98339,
+    0.7337
+   ],
+   [
+    0.16077,
+    0.02546,
+    -0.98666,
+    0.69155
+   ],
+   [
+    0.09034,
+    0.01431,
+    -0.99581,
+    0.68858
+   ],
+   [
+    0.08276,
+    0.03428,
+    -0.99598,
+    0.7042
+   ],
+   [
+    0.08102,
+    0.04128,
+    -0.99586,
+    0.70956
+   ],
+   [
+    0.29534,
+    0.77293,
+    0.56157,
+    1.31693
+   ],
+   [
+    0.41838,
+    0.90827,
+    0,
+    1.41994
+   ],
+   [
+    0,
+    1,
+    0,
+    1.42266
+   ],
+   [
+    0,
+    0.8829,
+    0.46957,
+    1.36235
+   ],
+   [
+    0.0194,
+    0.86586,
+    0.49991,
+    1.35091
+   ],
+   [
+    0.08222,
+    0.80628,
+    0.5858,
+    1.30476
+   ],
+   [
+    0.99963,
+    0.02725,
+    0,
+    1.77502
+   ],
+   [
+    0.99897,
+    0.04541,
+    0,
+    1.78735
+   ],
+   [
+    0.25353,
+    0.68965,
+    0.67831,
+    1.22539
+   ],
+   [
+    0.22087,
+    0.6245,
+    0.74914,
+    1.14763
+   ],
+   [
+    0.2697,
+    -0.52931,
+    0.80442,
+    0.42257
+   ],
+   [
+    0.19617,
+    -0.19617,
+    0.96075,
+    0.58735
+   ],
+   [
+    -0.14302,
+    0.90299,
+    -0.40516,
+    1.4228
+   ],
+   [
+    -0.29221,
+    0.81534,
+    -0.49983,
+    1.49017
+   ],
+   [
+    -0.2924,
+    0.8179,
+    -0.49552,
+    1.49053
+   ],
+   [
+    -0.01431,
+    0.09034,
+    -0.99581,
+    0.79118
+   ],
+   [
+    0.01431,
+    0.09034,
+    -0.99581,
+    0.7756
+   ],
+   [
+    0.03428,
+    0.08276,
+    -0.99598,
+    0.75969
+   ],
+   [
+    0.03428,
+    -0.08276,
+    0.99598,
+    0.66038
+   ],
+   [
+    0.04128,
+    -0.08102,
+    0.99586,
+    0.65782
+   ],
+   [
+    0.0648,
+    -0.0648,
+    0.99579,
+    0.65511
+   ],
+   [
+    0.08102,
+    -0.04128,
+    0.99586,
+    0.66002
+   ],
+   [
+    0.04128,
+    0.08102,
+    0.99586,
+    0.75504
+   ],
+   [
+    0.0648,
+    0.0648,
+    0.99579,
+    0.73287
+   ],
+   [
+    0.16925,
+    0.16925,
+    0.97093,
+    0.80638
+   ],
+   [
+    0.19492,
+    0.38255,
+    0.90314,
+    0.98315
+   ],
+   [
+    -0.03428,
+    -0.08276,
+    0.99598,
+    0.69772
+   ],
+   [
+    -0.24417,
+    0.12441,
+    0.96172,
+    1.01823
+   ],
+   [
+    -0.27307,
+    0.04325,
+    0.96102,
+    0.98619
+   ],
+   [
+    -0.09034,
+    0.01431,
+    0.99581,
+    0.78697
+   ],
+   [
+    -0.08276,
+    0.03428,
+    0.99598,
+    0.79435
+   ],
+   [
+    -0.08102,
+    0.04128,
+    0.99586,
+    0.7978
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.75678
+   ],
+   [
+    -0.99749,
+    0,
+    -0.07075,
+    1.76016
+   ],
+   [
+    0.0648,
+    -0.0648,
+    -0.99579,
+    0.65511
+   ],
+   [
+    0.04128,
+    -0.08102,
+    -0.99586,
+    0.65782
+   ],
+   [
+    0.08276,
+    -0.03428,
+    -0.99598,
+    0.66307
+   ],
+   [
+    0.08102,
+    -0.04128,
+    -0.99586,
+    0.66002
+   ],
+   [
+    -0.6331,
+    -0.31438,
+    -0.70736,
+    1.13703
+   ],
+   [
+    -0.69678,
+    0.17028,
+    -0.69678,
+    1.61605
+   ],
+   [
+    -0.72403,
+    0.3596,
+    -0.58861,
+    1.77986
+   ],
+   [
+    -0.60795,
+    0.72347,
+    -0.32709,
+    1.80298
+   ],
+   [
+    -0.4338,
+    0.7897,
+    -0.4338,
+    1.64879
+   ],
+   [
+    -0.99586,
+    0.0353,
+    -0.08371,
+    1.78988
+   ],
+   [
+    -0.66053,
+    0.02341,
+    -0.75044,
+    1.45124
+   ],
+   [
+    -0.30527,
+    0,
+    0.95227,
+    0.9905
+   ],
+   [
+    -0.98215,
+    -0.1881,
+    0,
+    1.5679
+   ],
+   [
+    -0.61219,
+    -0.61219,
+    0.50046,
+    0.80217
+   ],
+   [
+    -0.6128,
+    -0.61559,
+    0.4955,
+    0.7989
+   ],
+   [
+    -0.04128,
+    -0.08102,
+    0.99586,
+    0.70279
+   ],
+   [
+    -0.0648,
+    -0.0648,
+    0.99579,
+    0.72569
+   ],
+   [
+    0.16259,
+    0.09098,
+    -0.98249,
+    0.74109
+   ],
+   [
+    0.16925,
+    0.16925,
+    -0.97093,
+    0.80638
+   ],
+   [
+    0.19492,
+    0.38255,
+    -0.90314,
+    0.98315
+   ],
+   [
+    0.22548,
+    0.69391,
+    -0.68385,
+    1.1815
+   ],
+   [
+    0.19412,
+    0.00481,
+    -0.98097,
+    0.73183
+   ],
+   [
+    0.16278,
+    0,
+    -0.98666,
+    0.67634
+   ],
+   [
+    0.18764,
+    0,
+    -0.98224,
+    0.71759
+   ],
+   [
+    0.16875,
+    -0.05472,
+    -0.98414,
+    0.64702
+   ],
+   [
+    0.16431,
+    -0.02602,
+    -0.98607,
+    0.66037
+   ],
+   [
+    0.22599,
+    0.85369,
+    -0.4692,
+    1.22082
+   ],
+   [
+    0.14248,
+    0.89961,
+    -0.41279,
+    1.26819
+   ],
+   [
+    0,
+    0.96146,
+    -0.27494,
+    1.33109
+   ],
+   [
+    0.16077,
+    0.02546,
+    0.98666,
+    0.69155
+   ],
+   [
+    0.19412,
+    0.00481,
+    0.98097,
+    0.73183
+   ],
+   [
+    0.16259,
+    0.09098,
+    0.98249,
+    0.74109
+   ],
+   [
+    0.16174,
+    0.08241,
+    0.98339,
+    0.7337
+   ],
+   [
+    0.09034,
+    0.01431,
+    0.99581,
+    0.68858
+   ],
+   [
+    0.08276,
+    0.03428,
+    0.99598,
+    0.7042
+   ],
+   [
+    0.08276,
+    -0.03428,
+    0.99598,
+    0.66307
+   ],
+   [
+    0.09034,
+    -0.01431,
+    0.99581,
+    0.67141
+   ],
+   [
+    -0.01431,
+    0.09034,
+    0.99581,
+    0.79118
+   ],
+   [
+    -0.03428,
+    0.08276,
+    0.99598,
+    0.79703
+   ],
+   [
+    0.03428,
+    0.08276,
+    0.99598,
+    0.75969
+   ],
+   [
+    0.01431,
+    0.09034,
+    0.99581,
+    0.7756
+   ],
+   [
+    -0.0648,
+    0.0648,
+    0.99579,
+    0.80345
+   ],
+   [
+    -0.04128,
+    0.08102,
+    0.99586,
+    0.80001
+   ],
+   [
+    -0.26803,
+    0.52603,
+    0.80713,
+    1.34834
+   ],
+   [
+    -0.23914,
+    0.23914,
+    0.94108,
+    1.10704
+   ],
+   [
+    -0.69883,
+    0.57868,
+    0.42044,
+    1.85807
+   ],
+   [
+    -0.5704,
+    0.59102,
+    0.57039,
+    1.74745
+   ],
+   [
+    -0.27391,
+    0.56912,
+    0.77529,
+    1.38059
+   ],
+   [
+    -0.12084,
+    0.76295,
+    0.63506,
+    1.39771
+   ],
+   [
+    -0.08732,
+    0.80593,
+    0.58554,
+    1.3965
+   ],
+   [
+    -0.01431,
+    -0.09034,
+    -0.99581,
+    0.68278
+   ],
+   [
+    0.03428,
+    -0.08276,
+    -0.99598,
+    0.66038
+   ],
+   [
+    0.01431,
+    -0.09034,
+    -0.99581,
+    0.66719
+   ],
+   [
+    -0.27307,
+    0.04325,
+    -0.96102,
+    0.98619
+   ],
+   [
+    -0.3179,
+    -0.05035,
+    -0.94679,
+    0.97077
+   ],
+   [
+    -0.30527,
+    0,
+    -0.95227,
+    0.9905
+   ],
+   [
+    -0.3179,
+    -0.05035,
+    0.94679,
+    0.97077
+   ],
+   [
+    -0.40521,
+    -0.20647,
+    0.8906,
+    0.96261
+   ],
+   [
+    -0.08102,
+    -0.04128,
+    0.99586,
+    0.74827
+   ],
+   [
+    -0.08276,
+    -0.03428,
+    0.99598,
+    0.75321
+   ],
+   [
+    -0.09034,
+    -0.01431,
+    0.99581,
+    0.7698
+   ],
+   [
+    -0.60885,
+    -0.573,
+    0.54861,
+    0.84166
+   ],
+   [
+    -0.50462,
+    -0.35064,
+    0.78893,
+    0.95694
+   ],
+   [
+    -0.67458,
+    -0.29981,
+    0.67458,
+    1.19373
+   ],
+   [
+    -0.85399,
+    -0.37955,
+    0.35585,
+    1.2497
+   ],
+   [
+    -0.87666,
+    -0.35962,
+    0.31958,
+    1.28047
+   ],
+   [
+    -0.61261,
+    -0.79031,
+    0.01114,
+    0.48008
+   ],
+   [
+    -0.59684,
+    -0.80236,
+    0.00225,
+    0.44503
+   ],
+   [
+    -0.59893,
+    -0.80072,
+    0.01089,
+    0.45267
+   ],
+   [
+    0.18764,
+    0,
+    0.98224,
+    0.71759
+   ],
+   [
+    0.16278,
+    0,
+    0.98666,
+    0.67634
+   ],
+   [
+    0.16431,
+    -0.02602,
+    0.98607,
+    0.66037
+   ],
+   [
+    0.16875,
+    -0.05472,
+    0.98414,
+    0.64702
+   ],
+   [
+    -0.03428,
+    -0.08276,
+    -0.99598,
+    0.69772
+   ],
+   [
+    -0.04128,
+    -0.08102,
+    -0.99586,
+    0.70279
+   ],
+   [
+    -0.60513,
+    -0.56291,
+    -0.56299,
+    0.85028
+   ],
+   [
+    -0.50462,
+    -0.35064,
+    -0.78893,
+    0.95694
+   ],
+   [
+    -0.40521,
+    -0.20647,
+    -0.8906,
+    0.96261
+   ],
+   [
+    -0.08102,
+    -0.04128,
+    -0.99586,
+    0.74827
+   ],
+   [
+    -0.0648,
+    -0.0648,
+    -0.99579,
+    0.72569
+   ],
+   [
+    -0.61191,
+    -0.61191,
+    -0.50114,
+    0.80242
+   ],
+   [
+    -0.26803,
+    0.52603,
+    -0.80713,
+    1.34834
+   ],
+   [
+    -0.84764,
+    -0.49281,
+    0.19659,
+    1.10195
+   ],
+   [
+    -0.85785,
+    -0.49874,
+    0.12387,
+    1.10547
+   ],
+   [
+    -0.78582,
+    -0.60795,
+    0.11347,
+    0.90122
+   ],
+   [
+    -0.09034,
+    0.01431,
+    -0.99581,
+    0.78697
+   ],
+   [
+    -0.08276,
+    -0.03428,
+    -0.99598,
+    0.75321
+   ],
+   [
+    -0.09034,
+    -0.01431,
+    -0.99581,
+    0.7698
+   ],
+   [
+    -0.24417,
+    0.12441,
+    -0.96172,
+    1.01823
+   ],
+   [
+    -0.23914,
+    0.23914,
+    -0.94108,
+    1.10704
+   ],
+   [
+    -0.08276,
+    0.03428,
+    -0.99598,
+    0.79435
+   ],
+   [
+    -0.08102,
+    0.04128,
+    -0.99586,
+    0.7978
+   ],
+   [
+    -0.0648,
+    0.0648,
+    -0.99579,
+    0.80345
+   ],
+   [
+    -0.04128,
+    0.08102,
+    -0.99586,
+    0.80001
+   ],
+   [
+    -0.03428,
+    0.08276,
+    -0.99598,
+    0.79703
+   ]
+  ],
+  "tris": 1168
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T13:44:42.685Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -0.5446,
+     0.04,
+     0
+    ],
+    "note": "its maker’s origin: the frame its drawing and voxels are given back in (where the yard places it)"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     -0.5446,
+     0.04,
+     0
+    ],
+    "kind": "docks:cart",
+    "groups": [
+     "Cart (board)",
+     "Oak (oak, drawn)",
+     "Cart Planks (board, drawn, when planks)",
+     "Iron (iron, drawn, when planks)",
+     "Straw (straw, drawn, when planks)",
+     "Cart Canvas (cloth, drawn, when canvas)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 48,
+      "name": "cart",
+      "key": "board",
+      "tint": [
+       0.7042,
+       0.6259,
+       0.5021
+      ]
+     },
+     {
+      "g": 1,
+      "n": 808,
+      "name": "",
+      "key": "oak",
+      "tint": [
+       0.8508,
+       0.7539,
+       0.6426
+      ],
+      "follow": 0
+     },
+     {
+      "g": 2,
+      "n": 72,
+      "name": "cartPlanks",
+      "key": "board",
+      "tint": [
+       1.0135,
+       0.8968,
+       0.7197
+      ],
+      "follow": 0,
+      "when": "planks"
+     },
+     {
+      "g": 3,
+      "n": 80,
+      "name": "",
+      "key": "iron",
+      "tint": [
+       0.3,
+       0.29,
+       0.28
+      ],
+      "follow": 0,
+      "when": "planks"
+     },
+     {
+      "g": 4,
+      "n": 80,
+      "name": "",
+      "key": "straw",
+      "tint": [
+       0.75,
+       0.62,
+       0.42
+      ],
+      "follow": 0,
+      "when": "planks"
+     },
+     {
+      "g": 5,
+      "n": 80,
+      "name": "cartCanvas",
+      "key": "cloth",
+      "tint": [
+       1.05,
+       1,
+       0.86
+      ],
+      "follow": 0,
+      "when": "canvas"
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint, what it follows and when it is shown; in its own frame"
+   }
+  }
+ },
+ "generator": {
+  "model": "dockPiece",
+  "params": {
+   "kind": "cart",
+   "load": {
+    "planks": true,
+    "canvas": true
+   }
+  }
+ },
+ "motion": {
+  "model": "plant",
+  "parts": [
+   {
+    "name": "Cart (board)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Oak (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cart Planks (board, drawn, when planks)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Iron (iron, drawn, when planks)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Straw (straw, drawn, when planks)",
+    "phys": {
+     "role": "branch",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.35,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cart Canvas (cloth, drawn, when canvas)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-oak-oak-drawn-",
+   "name": "Oak (oak, drawn)",
+   "shape": "box",
+   "center": [
+    0.105,
+    0.6,
+    0
+   ],
+   "size": [
+    3.303,
+    1.2,
+    1.45
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Oak (oak, drawn)"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 467,
+    "vertices": 291,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 140,
+    "vertices": 127,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-cart-board-",
+   "name": "Cart (board)",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-oak-drawn-",
+   "name": "Oak (oak, drawn)",
+   "regions": [
+    1
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cart-planks-board-drawn-when-planks-",
+   "name": "Cart Planks (board, drawn, when planks)",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-iron-iron-drawn-when-planks-",
+   "name": "Iron (iron, drawn, when planks)",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-straw-straw-drawn-when-planks-",
+   "name": "Straw (straw, drawn, when planks)",
+   "regions": [
+    4
+   ],
+   "material": "twigs",
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cart-canvas-cloth-drawn-when-canvas-",
+   "name": "Cart Canvas (cloth, drawn, when canvas)",
+   "regions": [
+    5
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

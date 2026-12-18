@@ -15,6 +15,8 @@ import { houseDesign } from '../src/models/houseGenerator.js';
 import { TEMPLE_FILES } from '../src/models/temple.js';
 import { VILLAGE_HOUSES } from '../src/models/villageHouse.js';
 import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../src/models/villageHouseDesign.js';
+import { DOCK_DESIGNS } from '../src/models/docksDesign.js';
+import { furnishedHouseDesign, FURNISHED_HOUSE_FILE } from '../src/models/furnishedHouseDesign.js';
 import { readGlbMesh } from '../src/render/fileModels.js';
 import { writeObject } from '../scripts/devObjects.mjs';
 import { readFile } from 'node:fs/promises';
@@ -940,6 +942,13 @@ for (const [id, [params, name]] of Object.entries(SCENE_HOUSES)) B[id] = () => h
 // from the same parts (models/villageHouseDesign.js); the roofs' repeated pieces stored once (PLAN3 HI group 3)
 for (const key of ['tile', 'shingle', 'ridgeTile']) B[VILLAGE_SHAPES[key]] = () => villageShapeDesign(key);
 for (const [id, [params, name]] of Object.entries(VILLAGE_HOUSES)) B[id] = () => villageHouseDesign(params, name);
+
+// ---- the docks (PLAN3 HI): the quay's points (its bollards, moorings, the brow's foot) and the pieces the yard draws
+// (the spar, the cart, the sheers: render/docks.js buildDockPiece's parts stored part by part; models/docksDesign.js)
+Object.assign(B, DOCK_DESIGNS);
+
+// ---- the furnished house (PLAN3 HI group 5): its parts at their real thickness, its furniture its layout's pieces
+B[FURNISHED_HOUSE_FILE] = furnishedHouseDesign;
 
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(B);
 for (const id of want) {

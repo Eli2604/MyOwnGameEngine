@@ -1,0 +1,757 @@
+{
+ "id": "buildings/docks/sheers",
+ "name": "Sheer legs (a ship’s, 13 m)",
+ "tags": [
+  "sheers",
+  "crane",
+  "docks",
+  "spar"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 17980
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 10576
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3192
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Sheers (bark)",
+   "color": "#543d29",
+   "material": "bark",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "look:bark"
+   ],
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rope (rope, drawn)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:spring",
+    "drawn",
+    "look:rope"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Oak (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 900,
+ "shape": {
+  "min": [
+   -9.015436172485352,
+   0,
+   -2.438037395477295
+  ],
+  "max": [
+   9.015436172485352,
+   13.03837776184082,
+   2.438037395477295
+  ],
+  "size": [
+   18.030872344970703,
+   13.038378068544262,
+   4.87607479095459
+  ],
+  "cell": 0.28173238039016724,
+  "origin": [
+   -9.015436172485352,
+   -0.1015220582485199,
+   -2.535591423511505
+  ],
+  "n": [
+   64,
+   47,
+   18
+  ],
+  "cells": "HwACAT4AAgE+AAIBPgACAf4VAAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIB/hQAAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAf4UAAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgH+FAACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIB/hQAAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBvhUAAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBvhUAAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIB3wEAAQI+AAICPgADAjwAAgIBAAICOgACAgMAAgI4AAICBQABAjgAAQIGAAICGwACAxkAAgIHAAICGgABAgEDGAACAgkAAQIaAAECGQABAgsAAQIZAAECGAABAgwAAgIYAAECFwACAg0AAQIYAAECFwABAg8AAQIXAAECFgABAhEAAQIWAAECFQABAhIAAgIVAAECFAACAhMAAQIVAAECFAABAhUAAQIUAAECEwABAhYAAgITAAECEgACAhcAAgISAAECEQACAhkAAQISAAECEQABAhoAAgIRAAECEAACAhsAAgIQAAECDwACAh0AAQIQAAECDwABAh4AAgIPAAECDgACAh8AAgIOAAECDQACAiEAAgINAAECDAACAiMAAQINAAECDAABAiQAAgIMAAECCwACAiUAAgILAAECCgACAicAAgIKAAECCQACAikAAQIKAAECCQABAioAAgIJAAECCAACAisAAgIIAAECBwACAi0AAQIIAAECBwABAi8AAQIHAAECBgABAjAAAgIGAAECBQACAjEAAQIGAAECBQABAjMAAQIFAAECBAABAjQAAgIEAAECAwACAjUAAgIDAAECAgACAjcAAQICAAIBAgABAjkAAQIBAAIBAQABAjoAAgICAQICOwABAgIBAQI9AAIBPgACAV8AAQI+AAICPgADAjwAAgIBAAICOgACAgMAAgI4AAICBQABAjgAAQIGAAICGwACAxkAAgIHAAICGgABAgEDGAACAgkAAQIaAAECGQABAgsAAQIZAAECGAABAgwAAgIYAAECFwACAg0AAQIYAAECFwABAg8AAQIXAAECFgABAhAAAgIWAAECFQACAhEAAgIVAAECFAACAhMAAQIVAAECFAABAhUAAQIUAAECEwABAhYAAgITAAECEgACAhcAAgISAAECEQACAhkAAQISAAECEQABAhoAAgIRAAECEAACAhsAAgIQAAECDwACAh0AAQIQAAECDwABAh4AAgIPAAECDgACAh8AAgIOAAECDQACAiEAAgINAAECDAACAiMAAQINAAECDAABAiQAAgIMAAECCwACAiUAAgILAAECCgACAicAAgIKAAECCQACAikAAQIKAAECCQABAioAAgIJAAECCAACAisAAgIIAAECBwACAi0AAQIIAAECBwABAi8AAQIHAAECBgABAjAAAgIGAAECBQACAjEAAQIGAAECBQABAjMAAQIFAAECBAABAjQAAgIEAAECAwACAjUAAgIDAAECAgACAjcAAQICAAIBAgABAjkAAQIBAAIBAQABAjoAAgICAQICOwABAgIBAQI9AAIBPgACAb4RAAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAb4PAAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAb4PAAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAb4PAAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgH+DgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIB/g4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAf4PAAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIB/hIAAgE+AAIBPgACAT4AAgHfFQA=",
+  "count": 698,
+  "hull": [
+   [
+    0.24946,
+    0.1652,
+    -0.95419,
+    2.33407
+   ],
+   [
+    -0.24946,
+    0.1652,
+    -0.95419,
+    2.33407
+   ],
+   [
+    -0.24945,
+    0.1652,
+    0.95419,
+    2.33407
+   ],
+   [
+    -0.58431,
+    -0.81153,
+    0.00001,
+    4.91526
+   ],
+   [
+    0.24945,
+    0.1652,
+    0.95419,
+    2.33407
+   ],
+   [
+    0.5843,
+    -0.81154,
+    0.00001,
+    4.91516
+   ],
+   [
+    0.58431,
+    -0.81153,
+    0.00001,
+    4.91526
+   ],
+   [
+    0.58428,
+    -0.81155,
+    -0.00002,
+    4.91498
+   ],
+   [
+    0.25666,
+    -0.35649,
+    -0.89835,
+    2.17356
+   ],
+   [
+    0.81574,
+    0.57842,
+    0,
+    7.60553
+   ],
+   [
+    0.77736,
+    0.54794,
+    -0.30899,
+    7.24442
+   ],
+   [
+    0.22385,
+    0.97462,
+    0,
+    12.71656
+   ],
+   [
+    0.73012,
+    0.51322,
+    -0.45115,
+    6.80615
+   ],
+   [
+    0.30863,
+    0.20784,
+    -0.9282,
+    2.88504
+   ],
+   [
+    0.05413,
+    0.99853,
+    0,
+    13.01926
+   ],
+   [
+    -0.05413,
+    0.99853,
+    0,
+    13.01926
+   ],
+   [
+    -0.73007,
+    0.51334,
+    0.45109,
+    6.80773
+   ],
+   [
+    -0.48402,
+    0.33363,
+    0.80896,
+    4.51364
+   ],
+   [
+    -0.30863,
+    0.20777,
+    0.92821,
+    2.88419
+   ],
+   [
+    -0.81574,
+    0.57842,
+    0,
+    7.60553
+   ],
+   [
+    -0.22385,
+    0.97462,
+    0,
+    12.71656
+   ],
+   [
+    -0.77736,
+    0.54794,
+    -0.30899,
+    7.24442
+   ],
+   [
+    0,
+    -0.98598,
+    0.16686,
+    0.36074
+   ],
+   [
+    0,
+    -0.98598,
+    0.16686,
+    0.36075
+   ],
+   [
+    0.10516,
+    -0.96487,
+    0.24078,
+    0.54855
+   ],
+   [
+    0.16937,
+    -0.85175,
+    0.49581,
+    1.17369
+   ],
+   [
+    0.24838,
+    -0.45903,
+    0.85299,
+    2.05819
+   ],
+   [
+    0.08624,
+    -0.98231,
+    0.16623,
+    0.37088
+   ],
+   [
+    0.30863,
+    0.20777,
+    0.92821,
+    2.88419
+   ],
+   [
+    0.48402,
+    0.33363,
+    0.80896,
+    4.51364
+   ],
+   [
+    0.73007,
+    0.51334,
+    0.45109,
+    6.80773
+   ],
+   [
+    -0.30863,
+    0.20784,
+    -0.9282,
+    2.88504
+   ],
+   [
+    -0.73012,
+    0.51322,
+    -0.45115,
+    6.80615
+   ],
+   [
+    -0.24838,
+    -0.45903,
+    0.85299,
+    2.05819
+   ],
+   [
+    0,
+    -0.98598,
+    -0.16686,
+    0.36074
+   ],
+   [
+    0.0494,
+    -0.99867,
+    -0.01481,
+    0.03202
+   ],
+   [
+    0.04584,
+    -0.99895,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.98598,
+    -0.16686,
+    0.36075
+   ],
+   [
+    0,
+    -0.98598,
+    0.16686,
+    0.36073
+   ],
+   [
+    0.04939,
+    -0.99867,
+    0.01485,
+    0.0321
+   ],
+   [
+    0.07326,
+    -0.99081,
+    0.1137,
+    0.25041
+   ],
+   [
+    0.10531,
+    -0.96483,
+    -0.24088,
+    0.54881
+   ],
+   [
+    0.24886,
+    -0.45673,
+    -0.85409,
+    2.06096
+   ],
+   [
+    0.07339,
+    -0.99081,
+    -0.1136,
+    0.25021
+   ],
+   [
+    0.08646,
+    -0.98229,
+    -0.16623,
+    0.3709
+   ],
+   [
+    0.0859,
+    -0.98273,
+    -0.16393,
+    0.36561
+   ],
+   [
+    0,
+    -0.98598,
+    -0.16686,
+    0.36073
+   ],
+   [
+    -0.5843,
+    -0.81154,
+    0.00001,
+    4.91516
+   ],
+   [
+    -0.07339,
+    -0.99081,
+    -0.1136,
+    0.25021
+   ],
+   [
+    -0.0494,
+    -0.99867,
+    -0.01481,
+    0.03202
+   ],
+   [
+    -0.04584,
+    -0.99895,
+    0,
+    0
+   ],
+   [
+    -0.04939,
+    -0.99867,
+    0.01485,
+    0.0321
+   ],
+   [
+    -0.07326,
+    -0.99081,
+    0.1137,
+    0.25041
+   ],
+   [
+    -0.08624,
+    -0.98231,
+    0.16623,
+    0.37088
+   ],
+   [
+    -0.10516,
+    -0.96487,
+    0.24078,
+    0.54855
+   ],
+   [
+    -0.16937,
+    -0.85175,
+    0.49581,
+    1.17369
+   ],
+   [
+    -0.10531,
+    -0.96483,
+    -0.24088,
+    0.54881
+   ],
+   [
+    -0.08646,
+    -0.98229,
+    -0.16623,
+    0.3709
+   ],
+   [
+    -0.0859,
+    -0.98273,
+    -0.16393,
+    0.36561
+   ],
+   [
+    -0.58428,
+    -0.81155,
+    -0.00002,
+    4.91498
+   ],
+   [
+    -0.25666,
+    -0.35649,
+    -0.89835,
+    2.17356
+   ],
+   [
+    -0.24886,
+    -0.45673,
+    -0.85409,
+    2.06096
+   ]
+  ],
+  "tris": 336
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T13:44:42.752Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0.0234,
+     0
+    ],
+    "note": "its maker’s origin: the frame its drawing and voxels are given back in (where the yard places it)"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     0,
+     0.0234,
+     0
+    ],
+    "kind": "docks:sheers",
+    "groups": [
+     "Sheers (bark)",
+     "Rope (rope, drawn)",
+     "Oak (oak, drawn)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 80,
+      "name": "sheers",
+      "key": "bark",
+      "tint": [
+       0.9497,
+       0.8742,
+       0.7348
+      ]
+     },
+     {
+      "g": 1,
+      "n": 216,
+      "name": "",
+      "key": "rope",
+      "tint": [
+       0.82,
+       0.72,
+       0.56
+      ],
+      "follow": 0
+     },
+     {
+      "g": 2,
+      "n": 40,
+      "name": "",
+      "key": "oak",
+      "tint": [
+       0.6,
+       0.5,
+       0.4
+      ],
+      "follow": 0
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint, what it follows and when it is shown; in its own frame"
+   }
+  }
+ },
+ "generator": {
+  "model": "dockPiece",
+  "params": {
+   "kind": "sheers",
+   "h": 13
+  }
+ },
+ "motion": {
+  "model": "plant",
+  "parts": [
+   {
+    "name": "Sheers (bark)",
+    "phys": {
+     "role": "trunk",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rope (rope, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Oak (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-rope-rope-drawn-",
+   "name": "Rope (rope, drawn)",
+   "shape": "box",
+   "center": [
+    0,
+    6.673,
+    0
+   ],
+   "size": [
+    18.031,
+    12.522,
+    0.45
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Rope (rope, drawn)"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 134,
+    "vertices": 81,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 16,
+    "vertices": 18,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-sheers-bark-",
+   "name": "Sheers (bark)",
+   "regions": [
+    0
+   ],
+   "material": "bark",
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rope-rope-drawn-",
+   "name": "Rope (rope, drawn)",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-oak-drawn-",
+   "name": "Oak (oak, drawn)",
+   "regions": [
+    2
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

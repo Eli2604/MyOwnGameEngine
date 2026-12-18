@@ -1304,6 +1304,17 @@
    ]
   },
   {
+   "id": "buildings/furnished-house",
+   "name": "Furnished house",
+   "rev": 15,
+   "savedAt": "2026-12-18T14:19:04.981Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "kit/armour/gambeson",
    "name": "Gambeson",
    "rev": 2,
@@ -1555,6 +1566,17 @@
    "name": "Hand cart",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.660Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/docks/cart",
+   "name": "Hand cart (the yard’s)",
+   "rev": 3,
+   "savedAt": "2026-12-18T13:44:42.685Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2360,6 +2382,17 @@
    ]
   },
   {
+   "id": "buildings/docks/quay",
+   "name": "Quay (the docks’ points)",
+   "rev": 3,
+   "savedAt": "2026-12-18T13:44:42.335Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "creatures/animals/rabbit",
    "name": "Rabbit",
    "rev": 2,
@@ -2752,6 +2785,17 @@
    ]
   },
   {
+   "id": "buildings/docks/sheers",
+   "name": "Sheer legs (a ship’s, 13 m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T13:44:42.752Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "machines/harbour/sts-crane",
    "name": "Ship-to-shore gantry crane",
    "rev": 4,
@@ -2967,6 +3011,17 @@
    "name": "Spaceship",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.176Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/docks/spar",
+   "name": "Spar (a new mast, 14 m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T13:44:42.501Z",
    "files": [
     "object.glb",
     "lod1.glb",

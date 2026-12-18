@@ -11139,6 +11139,82 @@ models/deck.js and church.js build nothing of the building, and their code-baked
   - Tests, each file alone, all pass: village 7 (its houses the files), pbrLook 8, bakedObjects 9, buildingFiles 4,
     objectFiles 6, fileModels 11, fantasy 9, villageTavern 2, shipyard 10, worldSurface 16.
 
+**4. The docks (done).** The quay's points and the pieces the yard draws are files (scripts/makeBuildingFiles.mjs,
+models/docksDesign.js); the brow, a stage, the hull on the stocks and the hawsers stay parametric (render/docks.js
+buildDockPiece: their sizes the yard's).
+- **The storage loop generalised** (models/villageHouseDesign.js `storeParts`): a Parts list (render/villageKit.js)
+  stored part by part, grouped by name, palette key, voxels or not and `when`; the voxel rule the house's (a part is
+  voxels of its key's sim material, `hidden`, unless it is fine detail, follows another or is named drawn-only:
+  `drawn`). `partsDesign` makes a piece's file of it (its `origin` and `drawing` points). The village houses' layouts
+  come out the same (all nine compared).
+- **The pieces** (models/docks.js DOCK_PIECE_FILES; render/shipyardDrawing.js piece: `new VillageDrawing(pr, null,
+  { parts: partsFromDrawing(buildingDrawing(id, ctx)) })`): buildings/docks/spar (len 14: its bark voxels, its hoops and
+  sling drawn), buildings/docks/cart (its body wood voxels; its load, planks, pitch kettle and oakum `when: planks`, the
+  canvas `when: canvas`: buildingDrawing draws a piece only when the ctx holds its `when`, the others' `follow`
+  renumbered), buildings/docks/sheers (h 13: the legs bark voxels, the tackle drawn). The library's
+  ships/boats/dock-launch and machines/harbour/dock-sheers (h 9) stay baked recipes of buildDockPiece: their output is
+  unchanged, so `codeObjects --check` finds them matching and they needed no new bake.
+- **The quay** (buildings/docks/quay, models/docks.js DOCKS_FILE): its eight bollards (stone, its mesh) and R3 points:
+  `bollard` ×8, `mooring` ×4 (a hawser's shore end on its bollard, 0.45 m up, and `ship`: the point of her frame it is
+  made fast to; were render/shipyardDrawing.js MOORINGS), `brow` (the brow's foot), in the frames `quay` (its top at the
+  west end of its face, "$level") and `berth` ("$shipX" along it). docksLayout reads them (`docksPoints`) for the
+  scene's level and berth: `bollards`, `moorings` (new), `brow.foot` and the yard's node B0.
+- **Compared** (scratchpad hi5/cmpLayout.mjs, cmpPieces.mjs): docksLayout the same JSON as before for the defaults,
+  level 2 / shipX 30 and level 0.7 / shipX 15.3. The pieces' drawings against buildDockPiece: spar 3 parts 536
+  triangles, sheers 3 / 336, the loaded cart 6 / 1168, the empty cart 2 / 856; the same parts, names, follows and
+  boxes, positions within 2.4e-7 m, tints within 5e-5, the same draw calls (3, 3, 5, 2).
+- **Voxels and burns**: the docks model's voxels the same (h 0.25: 21 648, every material's count the same: pine 587,
+  wood 1168, oak 1829, brick 80, steel 16, stone 48). Lit at the plank stack (seed 7): 22/22/22/22 burning at
+  10/30/60/120 s, old and new. The pieces as buildings (h 0.1): the spar 2722 bark voxels (2.7 m³: a 14 m pole of
+  30–20 cm), the sheers 1071 bark, the cart 318 wood; the cart lit on its bed: 32 alight at 10 to 120 s.
+- **Sizes**: quay 38 KB (entry 7.8 KB), spar 51 KB, sheers 44 KB, cart 123 KB (its .glb 57 KB with its load).
+- **Tests**, each file alone, all pass: docksFiles 3 (new: the quay's points for two levels and berths, the pieces
+  against buildDockPiece with the cart's load by ctx, their voxels' materials), shipyard 10, buildingFiles 4,
+  objectFiles 6, fileModels 11, village 7.
+
+**5. Group 5 (in part).** The furnished house is a file; the office block and the city buildings are not done (below).
+- **The furnished house** (buildings/furnished-house, models/furnishedHouseDesign.js; models/furnishedHouse.js builds
+  nothing of the house): its parts at their real thickness where the code's were voxel layers at a share: a 10 cm
+  concrete slab, 30 cm brick walls round their windows and the front door (`hollow`: no carves; their outer faces
+  1 mm out, so that where they fall on voxels' middles, as on the rescue scene's 25 cm grid, a wall is two voxels as
+  the code's was: one voxel thick, its inner plaster was drawn on its outside too), the first floor 3 cm
+  boards on pine joists 5 × 15 cm a 40 cm (dried, `moisture:0.12`) with a 1.2 cm plaster ceiling under them (was a
+  finish on the boards' voxels), the stairwell through it, a 20 cm concrete roof, 15 cm plaster partitions round their
+  doors and the kitchen's arch, sixteen stairs, a 4 cm rail, 6 mm panes in the walls' middles on 5 cm stone sills, the
+  kitchen's units (their shares the code's: `density:0.3`, 0.15, 0.1), 1 cm rugs; its finishes parts tagged
+  `finish:plaster | timberPlanks | floorTiles`, 10 cm into what they finish as the code's (on the scenes' 10 cm grid
+  that face's voxels, never the room's air; a sheet a few cm deep fell into the room's air on the walls' lower side,
+  where the near-face rule gives the wall's last voxel to the other side).
+- buildingFile: a finish part finishes only its own material's voxels (the code's `fin(…, 'plaster', 'brick')`: a
+  pane in the wall is not plastered).
+- **Its furniture as model parts**: its layout's parts `{ model: 'piece', kind, at, yaw (°), o, when: 'furnished' }`
+  (50 entries; models/buildingFile.js `buildingFurniture(id, ctx)`: each a models/furniturePieces.js piece placed as a
+  body with what stands on it), its options from the ctx: "$books", "$lamps", "$seed", "$seed+1" (the shelves'
+  seeds). The model passes { furnished, books, lamps, seed }; 169 bodies, 10 seats, 1 bed as before. Its fire's start
+  the `ignite` point (the sofa's seat, foam and fabric, 8 kW); its rooms `room` spaces (living, kitchen, hall,
+  bedroom, study); the front door a `door` point.
+- buildingFile: a finish tag's name read in the library's case (`finish:timberplanks` → timberPlanks: a part's tags
+  are lower case, render/worldSurface.js looks the layer up by its name).
+- **Voxels** (h 0.1, old code against file; count, then the voxels' summed share): concrete 25 279 vs 24 728, brick
+  53 034 vs 61 893 (53 275: the outer row of the walls whose faces fall on middles, the part's shares scaled to its
+  volume, 0.86 a voxel), stone 845 vs 494 (243: the sills' real 0.24 m³), glass 4056 (243) vs 1872 (112: 13 panes
+  of 1.44 m² × 6 mm), plaster 8640 vs 13 577 (7098, with the ceiling board), wood 22 760 (12 258) vs 13 386 (8768) and
+  pine 3196 (1982: the joists), steel 1323 (154) vs 1080 (123), fabric 700 (70) vs 624 (62); finishes plaster 30 144 vs
+  23 219 (the first floor's ceiling now plaster itself), timberPlanks 4050 vs 3996, floorTiles 3075 vs 2960.
+  h 0.25 (the rescue scene): 12 516 vs 13 397 voxels (brick 5658 vs 5766, its walls two voxels as before).
+- **Burn** (h 0.1, seed 7, the sofa lit; alight at 10/30/60/120/180 s): old 0/65/61/48/35, file 0/53/65/47/33 (the
+  sofa's fabric in both, a voxel of charcoal from 120 s).
+- **Size**: 277 KB (object.glb 158 KB, its levels 66 + 14 KB, its entry 38 KB with the furniture table); models/furnishedHouse.js 9.8 → 2.6 KB (its maker, models/furnishedHouseDesign.js, 11.6 KB).
+- **Tests**, each file alone: furnishedHouseFile 2 (new), aaaScenes 13 (its ceiling line now the plaster board under
+  the joists, the boards over them), furniture 10, extractedPieces 6. heliTreeFall fails 3 of 3 here and on
+  plan-humans-world at f35b1d92 alike (its helicopter scene: `crew` of undefined), not the house.
+- **Not done**: the office block (models/officeBlock.js: its walls, carves, the lab's locked steel door, the vents'
+  sparse fill and its furniture could go the same way, the door's name and style needing tags of their own: the tags
+  are lower case, its scripts find 'Lab door'; officeDress draws from OFFICE_BLOCK, which the office scene and script
+  read too) and the city buildings (models/cityBuilding.js: made per block from width, depth, floors, kind and seed in
+  three details; their repeated floors and windows stored once wants a generator writing a file per parameter set, as
+  the house generator does).
+
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
 (rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions

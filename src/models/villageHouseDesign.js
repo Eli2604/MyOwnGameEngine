@@ -56,25 +56,27 @@ export function shapeMiddle(geo) {
 export const drawSeed = (p) => (p.seed ?? 1) * 7;
 
 /**
- * A village house's design: { b, layout, kg, hp, zones, name, tags, notes, generator, check }. `check` is what its
- * maker compares the file with when it is read back (each group's triangles).
+ * A Parts list (render/villageKit.js: a village house's, a dock piece's) stored in a building (models/buildingDesign.js
+ * Building) part by part: its non-instanced parts first (their order kept), grouped into the file's parts by name,
+ * palette key, voxels or not and `when` ("Wall (stone)", "Post (oak)", "Oak (oak, drawn)"), each part's own triangles
+ * in order. The voxel rule: a part is voxels of its palette key's sim material (LOOK_MATERIAL; tag `hidden`: the drawing
+ * draws it) unless it is fine detail, follows another or is named in o.drawnOnly (tag `drawn`: no voxels). A part's
+ * `when` (a layout condition: models/buildingFile.js buildingDrawing reads it against the ctx) goes with it: a cart's
+ * load shown or not. Returns { groups (the file's part names), tris (their triangles), pieces (the `drawing` point's:
+ * { g, n, name, key, tint, detail?, follow? (renumbered), bind?, lit?, when? }), insts (the instanced parts, after the
+ * rest in the numbering: the caller places them by its layout) }.
  */
-export function villageHouseDesign(p0 = {}, name = 'Village house') {
-  const p = { ...VILLAGE_HOUSE_DEFAULTS, ...p0 };
-  const P = housePlan(p);
-  const built = buildHouse(p, drawSeed(p));
-  const B = built.parts;
-  const b = Building();
-  // ---- the drawn parts: non-instanced first (their order kept), the instances after; `follow` renumbered
+export function storeParts(B, b, o = {}) {
+  const drawnOnly = o.drawnOnly ?? new Set();
   const list = B.list;
   const solo = list.filter((q) => !q.inst), insts = list.filter((q) => q.inst);
   const newId = new Map([...solo, ...insts].map((q, k) => [q.id, k]));
   const groups = [], groupOf = new Map(), tris = [];
   const pieces = solo.map((q) => {
-    const vox = !q.detail && q.follow == null && !DRAWN_ONLY.has(q.name);
-    const key = `${q.name}|${q.mat}|${vox}`;
+    const vox = !q.detail && q.follow == null && !drawnOnly.has(q.name);
+    const key = `${q.name}|${q.mat}|${vox}|${q.when ?? ''}`;
     if (!groupOf.has(key)) {
-      const nm = `${title(q.name || q.mat)} (${q.mat}${vox ? '' : ', drawn'})`;
+      const nm = `${title(q.name || q.mat)} (${q.mat}${vox ? '' : ', drawn'}${q.when ? `, when ${q.when}` : ''})`;
       const tags = [vox ? 'hidden' : 'drawn', `look:${q.mat}`, ...(q.mat === 'straw' ? ['moisture:0.06'] : [])];
       b.part(nm, LOOK_MATERIAL[q.mat] ?? 'wood', undefined, tags);
       groupOf.set(key, groups.length);
@@ -95,8 +97,42 @@ export function villageHouseDesign(p0 = {}, name = 'Village house') {
     if (q.follow != null) out.follow = newId.get(q.follow);
     if (q.bind) out.bind = q.bind;
     if (q.lit) out.lit = q.lit;
+    if (q.when) out.when = q.when;
     return out;
   });
+  return { groups, tris, pieces, insts };
+}
+
+/**
+ * A piece drawn from a Parts list (a dock piece: the spar, the cart, the sheers) as a file: its parts stored by
+ * storeParts, stood as the bake stands it; its points `origin` (where its maker's origin went: the drawing and the
+ * voxels given back in that frame) and `drawing` (kind o.kind). o: { name, tags, notes, kg, hp, zones, generator,
+ * category, drawnOnly }. Returns the design ({ b, layout, …, check }) makeBuildingFiles bakes.
+ */
+export function partsDesign(B, o = {}) {
+  const b = Building();
+  const { groups, tris, pieces, insts } = storeParts(B, b, { drawnOnly: o.drawnOnly });
+  if (insts.length) throw new Error(`${o.name}: instanced parts need a layout of their pieces (as the village house's)`);
+  const at = standBuilding(b);
+  const points = {
+    origin: { type: 'origin', at: at([0, 0, 0]), note: 'its maker’s origin: the frame its drawing and voxels are given back in (where the yard places it)' },
+    drawing: { type: 'drawing', at: at([0, 0, 0]), kind: o.kind ?? 'piece', groups, pieces: round(pieces), marks: round(B.marks ?? []), note: 'what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint, what it follows and when it is shown; in its own frame' },
+  };
+  return { b, layout: { points }, kg: o.kg ?? 100, hp: o.hp ?? 100, zones: o.zones ?? 1, name: o.name, tags: o.tags, notes: o.notes, category: o.category, generator: o.generator, check: { groups, tris } };
+}
+
+/**
+ * A village house's design: { b, layout, kg, hp, zones, name, tags, notes, generator, check }. `check` is what its
+ * maker compares the file with when it is read back (each group's triangles).
+ */
+export function villageHouseDesign(p0 = {}, name = 'Village house') {
+  const p = { ...VILLAGE_HOUSE_DEFAULTS, ...p0 };
+  const P = housePlan(p);
+  const built = buildHouse(p, drawSeed(p));
+  const B = built.parts;
+  const b = Building();
+  // ---- the drawn parts (the instances placed by the layout, below)
+  const { groups, tris, pieces, insts } = storeParts(B, b, { drawnOnly: DRAWN_ONLY });
   // ---- what the voxels are and the drawing does not show
   const { hx, hz, hzU, G, H, S } = P;
   const x0 = -hx - P.gx, x1 = hx + P.gx;

@@ -1,0 +1,506 @@
+{
+ "id": "buildings/docks/quay",
+ "name": "Quay (the docks’ points)",
+ "tags": [
+  "docks",
+  "quay",
+  "bollard",
+  "harbour"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 15392
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 9908
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4528
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Bollards",
+   "color": "#b8b3a8",
+   "material": "stone",
+   "tags": [
+    "physics:rigid",
+    "anchored",
+    "hidden"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1600,
+ "shape": {
+  "min": [
+   -23.700000762939453,
+   0,
+   -0.20000000298023224
+  ],
+  "max": [
+   23.700000762939453,
+   0.699999988079071,
+   0.20000000298023224
+  ],
+  "size": [
+   47.400001525878906,
+   0.6999999821186065,
+   0.4000000059604645
+  ],
+  "cell": 0.7406250238418579,
+  "origin": [
+   -23.700000762939453,
+   -0.020312517881393433,
+   -0.37031251192092896
+  ],
+  "n": [
+   64,
+   1,
+   1
+  ],
+  "cells": "AQEHAAEBBwABAQcAAQEOAAEBBwABAQcAAQEHAAEB",
+  "count": 8,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.7
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0.2
+   ],
+   [
+    0.96593,
+    0,
+    0.25881,
+    22.89247
+   ],
+   [
+    0.96593,
+    0,
+    -0.25881,
+    22.89247
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.2
+   ],
+   [
+    -0.25882,
+    0,
+    0.96593,
+    6.27542
+   ],
+   [
+    -0.25882,
+    0,
+    -0.96593,
+    6.27541
+   ],
+   [
+    0.25882,
+    0,
+    0.96592,
+    6.27552
+   ],
+   [
+    -0.96592,
+    0,
+    0.25883,
+    22.89236
+   ],
+   [
+    -0.96592,
+    0,
+    -0.25883,
+    22.89236
+   ],
+   [
+    0.70709,
+    0,
+    0.70712,
+    16.80988
+   ],
+   [
+    0.25882,
+    0,
+    -0.96592,
+    6.27552
+   ],
+   [
+    0.70709,
+    0,
+    -0.70712,
+    16.80988
+   ],
+   [
+    -0.70711,
+    0,
+    0.7071,
+    16.81031
+   ],
+   [
+    -0.70711,
+    0,
+    -0.7071,
+    16.81032
+   ]
+  ],
+  "tris": 384
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T13:44:42.335Z",
+ "kind": "building",
+ "layout": {
+  "frames": {
+   "quay": {
+    "at": [
+     -25.5,
+     "$level",
+     0.55
+    ],
+    "note": "the quay’s top at the west end of its face (\"$level\": over the sea, models/docks.js level)"
+   },
+   "berth": {
+    "parent": "quay",
+    "at": [
+     "$shipX",
+     0,
+     0
+    ],
+    "note": "the berth: a ship’s midships along the quay’s face (\"$shipX\")"
+   }
+  },
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -25.5,
+     0,
+     0.55
+    ],
+    "note": "the docks’ frame (models/docks.js): the west end of the quay’s face at the sea’s level"
+   },
+   "bollard0": {
+    "type": "bollard",
+    "frame": "quay",
+    "at": [
+     2,
+     0,
+     -0.55
+    ],
+    "radius": 0.2,
+    "height": 0.7,
+    "note": "a stone bollard’s foot on the quay (its voxels: models/docks.js)"
+   },
+   "bollard1": {
+    "type": "bollard",
+    "frame": "quay",
+    "at": [
+     8,
+     0,
+     -0.55
+    ],
+    "radius": 0.2,
+    "height": 0.7,
+    "note": "a stone bollard’s foot on the quay (its voxels: models/docks.js)"
+   },
+   "bollard2": {
+    "type": "bollard",
+    "frame": "quay",
+    "at": [
+     14,
+     0,
+     -0.55
+    ],
+    "radius": 0.2,
+    "height": 0.7,
+    "note": "a stone bollard’s foot on the quay (its voxels: models/docks.js)"
+   },
+   "bollard3": {
+    "type": "bollard",
+    "frame": "quay",
+    "at": [
+     20,
+     0,
+     -0.55
+    ],
+    "radius": 0.2,
+    "height": 0.7,
+    "note": "a stone bollard’s foot on the quay (its voxels: models/docks.js)"
+   },
+   "bollard4": {
+    "type": "bollard",
+    "frame": "quay",
+    "at": [
+     31,
+     0,
+     -0.55
+    ],
+    "radius": 0.2,
+    "height": 0.7,
+    "note": "a stone bollard’s foot on the quay (its voxels: models/docks.js)"
+   },
+   "bollard5": {
+    "type": "bollard",
+    "frame": "quay",
+    "at": [
+     37,
+     0,
+     -0.55
+    ],
+    "radius": 0.2,
+    "height": 0.7,
+    "note": "a stone bollard’s foot on the quay (its voxels: models/docks.js)"
+   },
+   "bollard6": {
+    "type": "bollard",
+    "frame": "quay",
+    "at": [
+     43,
+     0,
+     -0.55
+    ],
+    "radius": 0.2,
+    "height": 0.7,
+    "note": "a stone bollard’s foot on the quay (its voxels: models/docks.js)"
+   },
+   "bollard7": {
+    "type": "bollard",
+    "frame": "quay",
+    "at": [
+     49,
+     0,
+     -0.55
+    ],
+    "radius": 0.2,
+    "height": 0.7,
+    "note": "a stone bollard’s foot on the quay (its voxels: models/docks.js)"
+   },
+   "mooring0": {
+    "type": "mooring",
+    "frame": "quay",
+    "at": [
+     49,
+     0.45,
+     -0.55
+    ],
+    "bollard": "bollard7",
+    "ship": [
+     19.6,
+     5.7,
+     -3.5
+    ],
+    "note": "a hawser’s shore end on its bollard; `ship`: the point of her frame it is made fast to"
+   },
+   "mooring1": {
+    "type": "mooring",
+    "frame": "quay",
+    "at": [
+     31,
+     0.45,
+     -0.55
+    ],
+    "bollard": "bollard4",
+    "ship": [
+     12,
+     5.9,
+     -4.95
+    ],
+    "note": "a hawser’s shore end on its bollard; `ship`: the point of her frame it is made fast to"
+   },
+   "mooring2": {
+    "type": "mooring",
+    "frame": "quay",
+    "at": [
+     20,
+     0.45,
+     -0.55
+    ],
+    "bollard": "bollard3",
+    "ship": [
+     -12,
+     5.9,
+     -4.95
+    ],
+    "note": "a hawser’s shore end on its bollard; `ship`: the point of her frame it is made fast to"
+   },
+   "mooring3": {
+    "type": "mooring",
+    "frame": "quay",
+    "at": [
+     2,
+     0.45,
+     -0.55
+    ],
+    "bollard": "bollard0",
+    "ship": [
+     -20.6,
+     6.2,
+     -3.3
+    ],
+    "note": "a hawser’s shore end on its bollard; `ship`: the point of her frame it is made fast to"
+   },
+   "browFoot": {
+    "type": "brow",
+    "frame": "berth",
+    "at": [
+     3.9,
+     0,
+     -3.9
+    ],
+    "note": "the brow’s foot on the quay (its head at her entry port: models/docks.js)"
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Bollards",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-bollards",
+   "name": "Bollards",
+   "shape": "box",
+   "center": [
+    0,
+    0.35,
+    0
+   ],
+   "size": [
+    47.4,
+    0.7,
+    0.4
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "Bollards"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 154,
+    "vertices": 93,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 46,
+    "vertices": 39,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-bollards",
+   "name": "Bollards",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

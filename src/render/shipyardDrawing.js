@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { VillageDrawing } from './villageDrawing.js';
 import { CrewDrawing } from './frigateCrew.js';
 import { buildDockPiece } from './docks.js';
+import { partsFromDrawing } from './villageKit.js';
+import { buildingDrawing } from '../models/buildingFile.js';
+import { DOCK_PIECE_FILES } from '../models/docks.js';
 
 /**
  * The shipyard's people and what comes and goes with a ship (src/ship/shipyard.js: the 'shipyard'
@@ -18,17 +21,13 @@ import { buildDockPiece } from './docks.js';
  *    up from the quay, the hand cart with its load;
  *  - the yard's launch (out to a ship lying off).
  *
- * Each piece is a small merged model (render/docks.js buildDockPiece), placed each frame from the
- * yard's state; a ship's pieces from her frame through the yard's (she moves at her moorings).
+ * Each piece is a small merged model, placed each frame from the yard's state; a ship's pieces from her frame through
+ * the yard's (she moves at her moorings). The spar, the cart and the sheers are drawn from their files (models/docks.js
+ * DOCK_PIECE_FILES: the cart's load its ctx), the brow, a stage, the hull on the stocks and the hawsers made to the
+ * yard's sizes (render/docks.js buildDockPiece); the hawsers' ends the quay file's `mooring` points (docksLayout).
  */
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-const MOORINGS = [
-  { ship: [19.6, 5.7, -3.5], bollard: 7 },
-  { ship: [12, 5.9, -4.95], bollard: 4 },
-  { ship: [-12, 5.9, -4.95], bollard: 3 },
-  { ship: [-20.6, 6.2, -3.3], bollard: 0 },
-];
 
 export class ShipyardDrawing {
   constructor(pr, world) {
@@ -80,11 +79,15 @@ export class ShipyardDrawing {
     g.visible = !(st === 'afloat' && b.t > (b.away ?? 60));
   }
 
-  /** A piece's drawing (made when first wanted; kept, shown and hidden). */
-  piece(key, kind, params = {}) {
+  /** A piece's drawing (made when first wanted; kept, shown and hidden): from its file if it has one (ctx: what it shows). */
+  piece(key, kind, params = {}, ctx = {}) {
     let P = this.pieces[key];
     if (!P) {
-      const d = new VillageDrawing({ kind: `docks:${kind}`, params, p: [0, 0, 0] }, null, buildDockPiece(kind, params));
+      const file = DOCK_PIECE_FILES[kind];
+      const D = file ? buildingDrawing(file, ctx) : null;
+      if (file && !D) console.warn(`shipyard: the piece ${file} is not read (models/buildingFile.js loadBuildingFiles)`);
+      const pr = { kind: `docks:${kind}`, params, p: [0, 0, 0] };
+      const d = new VillageDrawing(pr, null, D ? { parts: partsFromDrawing(D) } : buildDockPiece(kind, params));
       for (const m of d.meshes) {
         m.castShadow = !m.userData.detail;
         m.receiveShadow = true;
@@ -118,10 +121,7 @@ export class ShipyardDrawing {
     const A = this.alongside;
     if (A) {
       this.piece('brow', 'brow', { a: Lo.brow.foot, b: Lo.brow.top, width: Lo.brow.width, steps: Lo.brow.steps, deck: Lo.brow.deck, trestle: this.browAtEdge(Lo), ground: Lo.level });
-      MOORINGS.forEach((M, k) => {
-        const b = Lo.bollards[M.bollard];
-        this.rope(`moor${k}`, [b[0], Lo.level + 0.45, b[1]], Y.fromShip(A, M.ship), 0.03);
-      });
+      Lo.moorings.forEach((M, k) => this.rope(`moor${k}`, M.at, Y.fromShip(A, M.ship), 0.03));
     }
     // a repair's pieces
     for (const J of Y.jobs) {
@@ -136,12 +136,12 @@ export class ShipyardDrawing {
       });
       const S = J.sheers;
       if (S) {
-        const g = this.piece('sheers', 'sheers', { h: 13 });
+        const g = this.piece('sheers', 'sheers');
         const p = Y.fromShip(F, [S.x, S.y, 0]);
         g.position.set(p[0], p[1], p[2]);
         // (raised from lying forward along the deck to upright, a little raked)
         g.rotation.set(0, yaw, -(1 - smooth(S.rig)) * 1.45 - 0.06, 'YXZ');
-        const sp = this.piece('newMast', 'spar', { len: 14 });
+        const sp = this.piece('newMast', 'spar');
         const from = [Lo.cart.quay[0] + 2.5, Lo.level + 0.5, Lo.cart.quay[1] + 1.2];
         const over = Y.fromShip(F, [S.x, S.y + 7.5, -3]);
         const step = Y.fromShip(F, [S.x, S.y, 0]);
@@ -155,7 +155,7 @@ export class ShipyardDrawing {
     const C = Y.cart;
     for (const [key, load, on] of [['cartLoaded', { planks: true, canvas: true }, !!C.load], ['cart', {}, !C.load]]) {
       if (!on) continue;
-      const g = this.piece(key, 'cart', { load });
+      const g = this.piece(key, 'cart', {}, load);
       g.position.set(C.p[0], C.p[1], C.p[2]);
       g.rotation.set(0, C.yaw - Math.PI / 2, 0);
     }
