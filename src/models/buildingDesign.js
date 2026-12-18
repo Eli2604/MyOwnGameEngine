@@ -198,7 +198,7 @@ export async function bakeBuilding(id, R, old = null) {
   if (R.layout && !Array.isArray(R.layout) && off.some((v) => Math.abs(v) > 1e-3)) throw new Error(`${id}: its parts' box is not centred across and standing at 0 (${off.map((v) => v.toFixed(3))}): its layout would be off`);
   const out = bakeObject(b.root, parts, { material, pivots, hp: R.hp, zones: R.zones, effect: 'break' });
   const { mesh, ...built } = out;
-  const entry = { ...built, id, name: R.name, tags: R.tags, category: R.category ?? old?.category ?? 'Buildings', kind: 'building', kg: R.kg, notes: R.notes, created: old?.created ?? T0, rev: (old?.rev ?? 0) + 1 };
+  const entry = { ...built, id, name: R.name, tags: R.tags, category: R.category ?? old?.category ?? 'Buildings', kind: R.kind ?? 'building', kg: R.kg, notes: R.notes, created: old?.created ?? T0, rev: (old?.rev ?? 0) + 1 };
   const store = new ModelStore();
   let E = await saveDesign(store, mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: R.name, design: { from: 'example' } });
   const L = exampleLevelsOf(id, E);
@@ -210,5 +210,7 @@ export async function bakeBuilding(id, R, old = null) {
   const files = (await store.files(id)).map((f) => ({ name: f.name, data: b64(f.data) }));
   if (R.layout) E = { ...E, layout: R.layout };
   if (R.generator) E = { ...E, generator: R.generator };
+  // (a piece that is also a boat of the library: the yard's launch, PLAN3 GW)
+  if (R.physics) E = { ...E, physics: R.physics };
   return { entry: E, files };
 }

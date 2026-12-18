@@ -1,14 +1,13 @@
 import * as THREE from 'three';
 import { OCEAN_RISE_GLSL } from './ocean.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
 import { addUnderwater } from './waterSurface.js';
 import { waterAt } from '../sim/shake.js';
 import { CrowdFigures, figureLook } from './crowdFigures.js';
 import { people, LEVEL } from './people.js';
 import { NATIONS } from '../ship/nations.js';
-import { SUB, hullFull, outerTop, outerBottom, sectionShare, hullYAt, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
-import { TORPEDO } from '../sub/torpedo.js';
+import { SUB, casingY } from '../sub/subLayout.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
@@ -19,11 +18,11 @@ import { waitingForFile, unwaiting, drawnFirstFrame } from './fileWait.js';
  * Submarines drawn (src/sub/subSim.js, on w.subs; their torpedoes w.torpedoes, the effects w.subFx),
  * the way the kraken is (render/kraken.js: a renderer of the view's, render/view.js).
  *
- * Her outside (SubmarineDrawing, in her own frame under a group posed as she is):
- *  - the hull: one smooth surface, each station a super-ellipse as her simulation's shape
- *    (src/sub/subLayout.js outerHalf), ~170 stations of 56 points, light grey over her waterline
- *    and dark under it (two materials, the library's painted steel: render/pbr.js); under the sea
- *    the water's colour over it by its depth (render/waterSurface.js addUnderwater);
+ * Her outside (SubmarineDrawing, in her own frame under a group posed as she is), all of her from her file (FEAT-200,
+ * PLAN3 GW: the 📦 library's ships/ships/submarine, a region by the look it is drawn with: subParts):
+ *  - the hull: one smooth surface, 170 stations of 56 points from her lines (her rig file's tables, baked once into
+ *    her file), light grey over her waterline and dark under it (two materials, the library's painted steel:
+ *    render/pbr.js); under the sea the water's colour over it by its depth (render/waterSurface.js addUnderwater);
  *  - the casing: its deck of weathered planks, its sides with the rows of flooding holes, its bow
  *    raised and flared; the sail (its plan from sailHalf) with the bridge inside it, the coaming,
  *    the after platform's rail, the periscope standards and the periscopes (raised at periscope
@@ -114,205 +113,8 @@ function mats() {
   return MATS;
 }
 
-// ------------------------------------------------------------------ geometry helpers
-
-/** Geometries by material key → one merged mesh each. */
-class Collect {
-  constructor() {
-    this.by = new Map();
-  }
-  add(key, geo) {
-    if (!geo) return;
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    (this.by.get(key) ?? this.by.set(key, []).get(key)).push(g);
-  }
-  box(key, min, max) {
-    const g = new THREE.BoxGeometry(Math.max(0.01, max[0] - min[0]), Math.max(0.01, max[1] - min[1]), Math.max(0.01, max[2] - min[2]));
-    g.translate((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
-    this.add(key, g);
-  }
-  /** A cylinder from a to b (radius r, n sides). */
-  rod(key, a, b, r, n = 10, r2 = r) {
-    const A = V3(...a), B = V3(...b);
-    const d = B.clone().sub(A);
-    const L = d.length();
-    if (L < 1e-4) return;
-    const g = new THREE.CylinderGeometry(r2, r, L, n);
-    g.translate(0, L / 2, 0);
-    _q.setFromUnitVectors(V3(0, 1, 0), d.normalize());
-    g.applyQuaternion(_q);
-    g.translate(A.x, A.y, A.z);
-    this.add(key, g);
-  }
-  /** A ring (a wheel, a frame) at c, its axis along `axis`. */
-  ring(key, c, axis, R, r, n = 18) {
-    const g = new THREE.TorusGeometry(R, r, 6, n);
-    _q.setFromUnitVectors(V3(0, 0, 1), V3(...axis).normalize());
-    g.applyQuaternion(_q);
-    g.translate(...c);
-    this.add(key, g);
-  }
-  disc(key, c, axis, r, t = 0.03, n = 16) {
-    this.rod(key, [c[0] - axis[0] * t / 2, c[1] - axis[1] * t / 2, c[2] - axis[2] * t / 2], [c[0] + axis[0] * t / 2, c[1] + axis[1] * t / 2, c[2] + axis[2] * t / 2], r, n);
-  }
-  meshes(M, name, o = {}) {
-    const out = [];
-    for (const [k, list] of this.by) {
-      const g = mergeGeometries(list, false);
-      if (!g) continue;
-      g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, M[k]);
-      m.name = `${name}:${k}`;
-      m.castShadow = o.shadow ?? true;
-      m.receiveShadow = true;
-      out.push(m);
-    }
-    return out;
-  }
-}
-
-/** The outer hull: super-ellipse stations along her length, closed at the ends; two groups (over her waterline, under it). */
-export function buildHullGeometry(nx = 170, nt = 56) {
-  const pos = [];
-  const xs = [];
-  for (let i = 0; i <= nx; i++) {
-    // (denser at the ends where the shape turns)
-    const t = i / nx;
-    const u = 0.5 - 0.5 * Math.cos(Math.PI * t);
-    xs.push(SUB.x0 + (SUB.x1 - SUB.x0) * (0.55 * u + 0.45 * t));
-  }
-  // (her lines' tables: the beam, top and keel at x, and her section's shape; each point at the share e of the way
-  // from the axis to the top or keel, as the super-ellipse's angle puts it, so they fall on the section's stations)
-  for (const x of xs) {
-    const f = Math.max(0.002, hullFull(x));
-    const b = SUB.Bo * f, cu = Math.max(0.006, outerTop(x) - SUB.AXIS), cd = (SUB.AXIS - outerBottom(x)) * (f < 0.01 ? f * 100 : 1);
-    for (let j = 0; j < nt; j++) {
-      const th = (j / nt) * Math.PI * 2;
-      const c = Math.cos(th), s = Math.sin(th);
-      const e = Math.sign(s) * Math.abs(s) ** 0.8;
-      const z = c === 0 ? 0 : b * Math.sign(c) * sectionShare(e);
-      const y = SUB.AXIS + (s >= 0 ? cu : cd) * e;
-      pos.push(x, y, z);
-    }
-  }
-  const idx = [[], []];
-  for (let i = 0; i < nx; i++)
-    for (let j = 0; j < nt; j++) {
-      const a = i * nt + j, b = i * nt + ((j + 1) % nt), c = (i + 1) * nt + j, d = (i + 1) * nt + ((j + 1) % nt);
-      const yc = (pos[a * 3 + 1] + pos[d * 3 + 1]) / 2;
-      const g = yc > 0.12 ? 0 : 1;
-      idx[g].push(a, c, b, b, c, d);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex([...idx[0], ...idx[1]]);
-  g.addGroup(0, idx[0].length, 0);
-  g.addGroup(idx[0].length, idx[1].length, 1);
-  g.computeVertexNormals();
-  return g;
-}
-
-// (where the casing's side meets the hull at x, half-width w: sub/subLayout.js hullYAt, from her lines)
-
-/** The casing: its deck (planked), its sides down to the hull, its bow's front. */
-function buildCasing(C) {
-  const deck = [], sides = [];
-  const x0 = -29.5, x1 = 30.5, dx = 0.5;
-  const qd = (a, b, c, d, arr) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
-  for (let x = x0; x < x1 - 1e-6; x += dx) {
-    const xb = Math.min(x1, x + dx);
-    const ya = casingY(x), yb = casingY(xb);
-    const wa = casingHalf(x), wb = casingHalf(xb);
-    qd([x, ya, wa], [xb, yb, wb], [xb, yb, -wb], [x, ya, -wa], deck);
-    for (const s of [1, -1]) {
-      const ha = hullYAt(x, wa) - 0.3, hb = hullYAt(xb, wb) - 0.3;
-      if (s > 0) qd([x, ha, wa], [xb, hb, wb], [xb, yb, wb], [x, ya, wa], sides);
-      else qd([x, ya, -wa], [xb, yb, -wb], [xb, hb, -wb], [x, ha, -wa], sides);
-    }
-  }
-  // its ends: the bow's front and the stern's
-  for (const [x, s] of [[x1, 1], [x0, -1]]) {
-    const y = casingY(x), w = casingHalf(x), h = hullYAt(x, w) - 0.3;
-    if (s > 0) qd([x, h, w], [x, y, w], [x, y, -w], [x, h, -w], sides);
-    else qd([x, h, -w], [x, y, -w], [x, y, w], [x, h, w], sides);
-  }
-  const mk = (arr) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-    g.computeVertexNormals();
-    return g;
-  };
-  C.add('deck', mk(deck));
-  C.add('hull', mk(sides));
-  // the flooding holes along her casing sides, two rows (dark)
-  for (let x = -25; x <= 26; x += 0.7) {
-    const w = casingHalf(x), y = casingY(x);
-    for (const s of [1, -1]) {
-      C.box('hole', [x - 0.22, y - 0.62, s * w - 0.012], [x + 0.22, y - 0.5, s * w + 0.012]);
-      if (Math.abs(x) < 18) C.box('hole', [x - 0.12, y - 1.02, s * (w + 0.0) - 0.012], [x + 0.12, y - 0.9, s * w + 0.012]);
-    }
-  }
-}
-
-/** The sail: its outer skin (lower aft over the after platform), the coaming's top, its inner skin down to the bridge, the bridge's deck. */
-function buildSail(C) {
-  const S = SUB.sail;
-  const n = 48;
-  const pts = [];
-  for (let k = 0; k <= n; k++) {
-    const x = S.x0 + ((S.x1 - S.x0) * k) / n;
-    pts.push([x, sailHalf(x)]);
-  }
-  // the outline round: port side aft to fore, starboard fore to aft
-  const ring = [...pts.map(([x, h]) => [x, h]), ...pts.slice().reverse().map(([x, h]) => [x, -h])];
-  const top = (x) => (x < -4.6 ? SUB.bridge + 0.15 + Math.max(0, x + 4.6 + 0.6) * 0 : x < -3.8 ? SUB.bridge + 0.15 + ((x + 4.6) / 0.8) * (S.top - SUB.bridge - 0.15) : S.top);
-  const outer = [], rim = [], inner = [];
-  const y0 = SUB.deck - 0.1;
-  const qd = (a, b, c, d, arr) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
-  const shrink = (x, z, k) => [x - Math.sign(x - (S.x0 + S.x1) / 2) * k * 0.6, z - Math.sign(z) * k];
-  for (let i = 0; i < ring.length - 1; i++) {
-    const [xa, za] = ring[i], [xb, zb] = ring[i + 1];
-    if (Math.abs(xa - xb) < 1e-6 && Math.abs(za - zb) < 1e-6) continue;
-    const ta = top(xa), tb = top(xb);
-    // (outward: the ring goes round counter-clockwise seen from above)
-    qd([xa, y0, za], [xa, ta, za], [xb, tb, zb], [xb, y0, zb], outer);
-    const [ia, ka] = shrink(xa, za, 0.09), [ib, kb] = shrink(xb, zb, 0.09);
-    qd([xa, ta, za], [ia, ta, ka], [ib, tb, kb], [xb, tb, zb], rim);
-    qd([ia, ta, ka], [ia, SUB.bridge, ka], [ib, SUB.bridge, kb], [ib, tb, kb], inner);
-  }
-  const mk = (arr, flip = false) => {
-    const g = new THREE.BufferGeometry();
-    if (flip) for (let i = 0; i < arr.length; i += 9) for (let k = 0; k < 3; k++) [arr[i + 3 + k], arr[i + 6 + k]] = [arr[i + 6 + k], arr[i + 3 + k]];
-    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-    g.computeVertexNormals();
-    return g;
-  };
-  C.add('hull', mk(outer, true));
-  C.add('hull', mk(rim, true));
-  C.add('hull', mk(inner, false));
-  // the bridge's deck (planks) and its after platform's rail
-  for (let x = -5.2; x < 3.2; x += 0.4) {
-    const w = Math.min(sailHalf(x), sailHalf(x + 0.4)) - 0.1;
-    if (w > 0.1) C.box('deck', [x, SUB.bridge - 0.06, -w], [x + 0.4, SUB.bridge, w]);
-  }
-  for (const s of [1, -1]) {
-    C.rod('steel', [-5.5, SUB.bridge + 1.0, s * 0.92], [-3.9, SUB.bridge + 1.0, s * 1.3], 0.025, 6);
-    for (const x of [-5.5, -4.7]) C.rod('steel', [x, SUB.bridge + 0.1, s * (0.92 + (x + 5.5) * 0.2)], [x, SUB.bridge + 1.0, s * (0.92 + (x + 5.5) * 0.2)], 0.022, 6);
-  }
-  C.rod('steel', [-5.5, SUB.bridge + 1.0, 0.92], [-5.5, SUB.bridge + 1.0, -0.92], 0.025, 6);
-  // the bridge's fittings: the compass binnacle, the voice pipe, the torpedo sight, the windscreen's lip
-  C.rod('dark', [1.8, SUB.bridge, 0], [1.8, SUB.bridge + 1.15, 0], 0.13, 12);
-  C.rod('brass', [1.8, SUB.bridge + 1.15, 0], [1.8, SUB.bridge + 1.32, 0], 0.16, 14, 0.1);
-  C.rod('brass', [2.4, SUB.bridge, -0.4], [2.4, SUB.bridge + 1.1, -0.4], 0.05, 8);
-  C.rod('dark', [2.5, SUB.bridge, 0.5], [2.5, SUB.bridge + 1.2, 0.5], 0.06, 8);
-  C.box('dark', [2.38, SUB.bridge + 1.2, 0.38], [2.62, SUB.bridge + 1.36, 0.62]);
-  for (let x = 1.2; x <= 3.4; x += 0.2) {
-    const w = sailHalf(x);
-    if (w > 0.1) for (const s of [1, -1]) C.box('hull', [x, S.top, s * w - 0.02], [x + 0.2, S.top + 0.08, s * w + 0.02]);
-  }
-}
+// (her hull, casing, sail, fittings and inside: her file's since PLAN3 GW, subParts; the code that built them,
+// buildHullGeometry, buildCasing, buildSail, buildFittings, buildInside's shapes and fitting(), deleted)
 
 /**
  * The torpedo's look from its file (FEAT-200): the 📦 library object vehicles/military/torpedo (its body: the warhead's ogive,
@@ -359,6 +161,11 @@ async function loadTorpedo() {
  * (SubmarineFx.filesReady). Shared: a drawing let go does not dispose them.
  */
 let PARTS = null, PARTS_P = null, PARTS_FAILED = false;
+/** Her still regions by the look they are drawn with (render/submarine.js mats); the inside's 'Inside <key>'. */
+const OUTSIDE = { hull: ['Hull'], bottom: ['Bottom'], deck: ['Deck'], hole: ['Holes'], steel: ['Steel'], dark: ['Dark', 'Hatch rims', 'Staff'], brass: ['Brass'] };
+const INSIDE_KEY = { shell: 'paintIn', tower: 'paintIn' };
+/** Where a still part's normals are creased (radians): her hull smooth, a box's faces flat, an eight-sided rod round. */
+const CREASE = (50 * Math.PI) / 180;
 export function subParts() {
   return (PARTS_P ??= loadSubParts().then(
     (P) => (PARTS = P),
@@ -397,7 +204,32 @@ async function loadSubParts() {
   fin.computeBoundingSphere();
   fin.userData.shared = true;
   const hatches = M.entry.rig.pivots.filter((q) => /^hatch\d+$/.test(q.name)).map((q, k) => piece(`Hatch ${k + 1}`, q.name));
+  // what stands still, a mesh by the look it is drawn with: her regions in her frame (the file's less the shift its bake
+  // gave her: the bow plane's pivot to where the drawing has it)
+  const bp = M.entry.rig.pivots.find((q) => q.name === 'bowPlane1').at;
+  const shift = [bp[0] - SUB.bowPlanes.x, bp[1] - SUB.bowPlanes.y, bp[2] - 2.65];
+  const names = M.levels[0].regions.map((r) => r.name);
+  const still = (want, at = shift) => {
+    const only = names.filter(want);
+    if (!only.length) return null;
+    let g = pieceGeometry(M, null, { only, at });
+    g.deleteAttribute('color');
+    g.deleteAttribute('normal');
+    // (creased: her hull smooth over its stations, a box's faces flat, a rod round)
+    g = toCreasedNormals(g, CREASE);
+    g.computeBoundingSphere();
+    g.userData.shared = true;
+    return g;
+  };
+  const outside = Object.fromEntries(Object.entries(OUTSIDE).map(([key, regs]) => [key, still((n) => regs.includes(n))]));
+  const inside = {};
+  for (const n of names) if (n.startsWith('Inside ')) inside[INSIDE_KEY[n.slice(7)] ?? n.slice(7)] = null;
+  for (const key of Object.keys(inside)) inside[key] = still((n) => n.startsWith('Inside ') && (INSIDE_KEY[n.slice(7)] ?? n.slice(7)) === key);
+  const pivAt = (n) => M.entry.rig.pivots.find((q) => q.name === n)?.at;
+  const scopes = SUB.periscopes.map((_P, k) => Object.fromEntries(['', ' head', ' window'].map((t) => [t.trim() || 'tube', still((n) => n === `Periscope ${k + 1}${t}`, pivAt(`periscope${k + 1}`))])));
+  const doors = M.entry.rig.pivots.filter((q) => /^tubeDoor\d+$/.test(q.name)).map((q, k) => still((n) => n === `Tube door ${k + 1}`, q.at));
   return {
+    outside, inside, scopes, doors,
     bow: [piece('Bow plane 1', 'bowPlane1'), piece('Bow plane 2', 'bowPlane2')],
     stern: [piece('Stern plane 1', 'sternPlane1'), piece('Stern plane 2', 'sternPlane2')],
     fin,
@@ -434,16 +266,16 @@ export class SubmarineDrawing {
     this.group = new THREE.Group();
     this.group.name = `submarine:${sub.name}`;
     this.group.matrixAutoUpdate = true;
-    // the outside
-    const hull = new THREE.Mesh(buildHullGeometry(), [M.hull, M.bottom]);
-    hull.name = 'submarine:hull';
-    hull.castShadow = hull.receiveShadow = true;
-    this.group.add(hull);
-    const C = new Collect();
-    buildCasing(C);
-    buildSail(C);
-    this.buildFittings(C);
-    for (const m of C.meshes(M, 'submarine:outside')) this.group.add(m);
+    // the outside: her hull, casing, sail and fittings, a mesh by the look (her file's: fitted when it is in, fitParts)
+    this._fits = [];
+    for (const key of Object.keys(OUTSIDE)) {
+      const m = new THREE.Mesh(new THREE.BufferGeometry(), M[key]);
+      m.name = key === 'hull' || key === 'bottom' ? `submarine:hull:${key}` : `submarine:outside:${key}`;
+      m.castShadow = m.receiveShadow = true;
+      this.group.add(m);
+      this._fits.push([m, (F) => F.outside[key]]);
+    }
+    this.buildWires();
     this.buildMoving(M);
     // (her parts' meshes drawn, empty, with the scene's first frames: their programs compiled with the scene's: unwaiting)
     waitingForFile(this.group);
@@ -459,48 +291,15 @@ export class SubmarineDrawing {
     this.officer = { ...this.looks[0], head: [0.85, 0.85, 0.82] };
   }
 
-  /** What stands still on her outside: the periscope standards, the deck gun, the jumping wires, bollards, the tubes' muzzles, the shafts. */
-  buildFittings(C) {
-    const B = SUB.bridge;
-    // the periscope standards (the shears) over the bridge
-    for (const P of SUB.periscopes) C.rod('hull', [P.x, B, P.z], [P.x, SUB.sail.top + 1.4, P.z], 0.2, 12, 0.17);
-    C.rod('hull', [-2.4, B, 0], [-2.4, SUB.sail.top + 0.9, 0], 0.09, 8);
-    // the deck gun (an 88 mm on its pedestal: the cradle, the barrel, the training gear)
-    const g = SUB.gun.x, y = SUB.deck;
-    C.rod('dark', [g, y, 0], [g, y + 0.7, 0], 0.28, 14);
-    C.box('dark', [g - 0.45, y + 0.7, -0.35], [g + 0.45, y + 1.1, 0.35]);
-    C.rod('dark', [g - 0.4, y + 1.0, 0], [g + 4.1, y + 1.0, 0], 0.055, 10, 0.06);
-    C.rod('dark', [g - 0.8, y + 1.0, 0], [g - 0.4, y + 1.0, 0], 0.13, 10);
-    C.box('dark', [g - 0.3, y + 0.6, 0.38], [g + 0.1, y + 1.3, 0.48]);
-    C.ring('dark', [g - 0.2, y + 0.9, -0.5], [0, 0, 1], 0.14, 0.02, 12);
-    // the jumping wires: bow to the sail, the sail to the stern
-    for (const [a, b] of JUMPING_WIRES()) C.rod('steel', a, b, 0.018, 5);
-    // (and each as a line too: thinner than a pixel a few tens of metres off, the rod alone broke
-    // into a dotted line, dashes floating against the sky; a line is one pixel wide however far)
+  /** The jumping wires as lines too (thinner than a pixel a few tens of metres off, their rods (her file's) broke into
+   * a dotted line, dashes floating against the sky; a line is one pixel wide however far). */
+  buildWires() {
     const wl = new THREE.BufferGeometry();
     wl.setAttribute('position', new THREE.Float32BufferAttribute(JUMPING_WIRES().flat(2), 3));
     const wires = new THREE.LineSegments(wl, new THREE.LineBasicMaterial({ color: 0x3c4146, transparent: true, opacity: 0.75 }));
     wires.name = 'submarine:jumping wires';
     wires.userData.noAO = true;
     this.group.add(wires);
-    C.rod('steel', [31.8, casingY(31) - 0.2, 0], [31.8, casingY(31) + 0.6, 0], 0.03, 5);
-    C.rod('steel', [-30.5, SUB.deck, 0], [-30.5, SUB.deck + 0.6, 0], 0.03, 5);
-    // bollards and the capstan forward
-    for (const x of [26.5, -24.5, 14, -14]) for (const s of [1, -1]) C.rod('dark', [x, casingY(x), s * 0.9], [x, casingY(x) + 0.28, s * 0.9], 0.08, 8);
-    C.rod('dark', [28.5, casingY(28.5), 0], [28.5, casingY(28.5) + 0.25, 0], 0.22, 12);
-    // the torpedo tubes' muzzles (their doors are moving parts)
-    for (const T of this.L.tubes) {
-      const d = T.dir[0];
-      C.disc('hole', [T.muzzle[0] - d * 0.08, T.muzzle[1], T.muzzle[2]], [1, 0, 0], 0.3, 0.02);
-    }
-    // the shafts and their struts to the screws, the stern's skeg
-    for (const P of SUB.props) {
-      C.rod('dark', [-29.5, P.y + 0.15, P.z * 0.5], [P.x + 0.3, P.y, P.z], 0.12, 10);
-      C.rod('dark', [P.x + 1.1, P.y, P.z], [P.x + 1.1, P.y + 0.9, P.z * 0.4], 0.05, 6);
-    }
-    C.box('dark', [-33.8, -3.7, -0.06], [-31.0, -3.3, 0.06]);
-    // the flood ports under the hull (the main ballast tanks' openings): dark slots along her bottom
-    for (let x = -18; x <= 18; x += 1.2) for (const s of [1, -1]) C.box('hole', [x - 0.3, -4.55, s * 1.4 - 0.08], [x + 0.3, -4.5, s * 1.4 + 0.08]);
   }
 
   /** What moves: planes, rudder, screws, hatches, tube doors, periscopes, ensign. */
@@ -513,7 +312,7 @@ export class SubmarineDrawing {
       return m;
     };
     // (the parts from her file, fitted when it is in: subParts; each about its pivot as the file has it)
-    const fits = (this._fits = []);
+    const fits = this._fits;
     const part = (mat, name, from) => {
       const m = mk(new THREE.BufferGeometry(), mat, name);
       fits.push([m, from]);
@@ -562,271 +361,60 @@ export class SubmarineDrawing {
       const piv = new THREE.Group();
       piv.position.set(H.at[0] - H.r, H.at[1] + 0.05, H.at[2]);
       piv.add(part(M.dark, 'submarine:hatch', (F) => F.hatches[k]));
-      const rim = mk(new THREE.CylinderGeometry(H.r + 0.1, H.r + 0.12, 0.22, 18, 1, true), M.dark, 'submarine:hatchRim');
-      rim.position.set(H.at[0], H.at[1] - 0.06, H.at[2]);
-      G.add(rim);
       G.add(piv);
       this.hatches[H.id] = piv;
     }
     // the tubes' outer doors (swing out from the bow)
     this.doors = {};
-    for (const T of this.L.tubes) {
-      const d = mk(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 14), M.hull, 'submarine:tubeDoor');
-      d.rotation.z = Math.PI / 2;
+    for (const [k, T] of this.L.tubes.entries()) {
       const piv = new THREE.Group();
       piv.position.set(T.muzzle[0], T.muzzle[1], T.muzzle[2] + 0.3 * Math.sign(T.muzzle[2] || 1));
-      d.position.set(0, 0, -0.3 * Math.sign(T.muzzle[2] || 1));
-      piv.add(d);
+      piv.add(part(M.hull, 'submarine:tubeDoor', (F) => F.doors[k]));
       G.add(piv);
       this.doors[T.id] = piv;
     }
     // the periscopes (raised and lowered in their standards)
     this.scopes = [];
-    for (const P of SUB.periscopes) {
+    for (const [k, P] of SUB.periscopes.entries()) {
       const g = new THREE.Group();
-      const tube = mk(new THREE.CylinderGeometry(0.1, 0.1, 6.0, 10), M.steel, 'submarine:periscope');
-      tube.position.y = -3.0;
-      g.add(tube);
-      const head = mk(new THREE.CylinderGeometry(0.07, 0.1, 0.5, 10), M.dark, 'submarine:periscopeHead');
-      head.position.y = 0.25;
-      g.add(head);
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.08, 0.08), M.hole);
-      win.position.set(0.09, 0.3, 0);
-      g.add(win);
+      g.add(part(M.steel, 'submarine:periscope', (F) => F.scopes[k].tube), part(M.dark, 'submarine:periscopeHead', (F) => F.scopes[k].head), part(M.hole, 'submarine:periscopeWindow', (F) => F.scopes[k].window));
       g.position.set(P.x, SUB.sail.top + 1.45, P.z);
       G.add(g);
       this.scopes.push(g);
     }
     // her ensign on its staff aft on the bridge
-    const staff = mk(new THREE.CylinderGeometry(0.025, 0.025, 2.2, 6), M.dark, 'submarine:staff');
-    staff.position.set(-5.4, SUB.bridge + 1.1, 0);
-    G.add(staff);
     this.flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75, 6, 2), matUnique('fabric', { map: flagTexture(this.S.sub.nation), color: 0xffffff, side: THREE.DoubleSide, maps: false }));
     this.flag.position.set(-6.0, SUB.bridge + 1.85, 0);
     this.flag.name = 'submarine:ensign';
     G.add(this.flag);
   }
 
-  /** Her inside: the shell, the decks, the bulkheads, the ladders, the fittings, the lamps. */
+  /**
+   * Her inside (her file's regions 'Inside …', a mesh by the look: the pressure hull's shell and frames, the conning
+   * tower, the decks, bulkheads and their doors, ladders, the fittings, breeches, pipes, the lamps' glass lit by
+   * lampMat), and the reloads on their racks (instanced torpedoes). Made when first near, once her file is in.
+   */
   buildInside() {
     const M = mats();
-    const L = this.L;
-    const C = new Collect();
-    const A = SUB.AXIS;
-    const main = SUB.main;
-    // the pressure hull's inside (painted, seen from within) and its frames
-    {
-      const prof = [];
-      for (let x = -28; x <= 28.001; x += 0.5) prof.push(new THREE.Vector2(Math.max(0.05, pressureR(x) - 0.03), x));
-      const g = new THREE.LatheGeometry(prof, 40);
-      g.rotateZ(-Math.PI / 2);
-      g.translate(0, A, 0);
-      const m = new THREE.Mesh(g, M.paintIn);
-      m.name = 'submarine:shell';
-      m.receiveShadow = true;
-      this.insideGroup.add(m);
-      for (let x = -27.2; x <= 27.2; x += 0.62) {
-        const r = pressureR(x) - 0.08;
-        if (r > 0.5) C.ring('paint', [x, A, 0], [1, 0, 0], r, 0.05, 40);
-      }
-      // the domes' end plates
-      for (const s of [1, -1]) C.disc('paint', [s * 27.6, A, 0], [1, 0, 0], pressureR(27.4), 0.06, 32);
-      // the conning tower's inside and its top
-      const ct = SUB.ct;
-      const cg = new THREE.CylinderGeometry(ct.r - 0.02, ct.r - 0.02, ct.y1 - ct.y0, 28, 1, true);
-      cg.translate(ct.x, (ct.y0 + ct.y1) / 2, 0);
-      const cm = new THREE.Mesh(cg, M.paintIn);
-      cm.name = 'submarine:tower';
-      this.insideGroup.add(cm);
-      for (let y = SUB.tower + 0.6; y < ct.y1; y += 0.7) C.ring('paint', [ct.x, y, 0], [0, 1, 0], ct.r - 0.07, 0.04, 28);
-    }
-    // the decks (tread plates), the bulkheads with their oval doors, the ladders' treads and rails
-    const boxes = subDeckBoxes(L);
-    for (const q of boxes) {
-      if (q.kind === 'deck' && q.max[1] < 2) C.box('plate', q.min, q.max);
-      else if (q.kind === 'sill') C.box('grey', q.min, q.max);
-      else if (q.kind === 'step') C.box('plate', [q.min[0], q.max[1] - 0.05, q.min[2]], [q.max[0], q.max[1], q.max[2]]);
-    }
-    for (const B of L.bulkheads) {
-      const r = pressureR(B.x) - 0.05;
-      const sh = new THREE.Shape();
-      sh.absarc(0, A, r, 0, Math.PI * 2, false);
-      const door = new THREE.Path();
-      door.absellipse(0, main + 1.02, 0.42, 0.88, 0, Math.PI * 2, true);
-      sh.holes.push(door);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false, curveSegments: 28 });
-      g.rotateY(Math.PI / 2);
-      g.translate(B.x - 0.05, 0, 0);
-      C.add('paint', g);
-      C.ring('grey', [B.x, main + 1.02, 0], [1, 0, 0], 0.48, 0.06, 20);
-      const ring = C.by.get('grey');
-      // (the ring as an oval: stretched up)
-      const last = ring[ring.length - 1];
-      last.translate(-B.x, -(main + 1.02), 0);
-      last.scale(1, 1.85, 0.92);
-      last.translate(B.x, main + 1.02, 0);
-      // the door itself, swung open against the bulkhead
-      C.box('grey', [B.x + 0.06, main + 0.2, 0.46], [B.x + 0.12, main + 1.8, 1.25]);
-      C.ring('brass', [B.x + 0.14, main + 1.0, 0.85], [1, 0, 0], 0.12, 0.015, 12);
-    }
-    for (const Ld of L.ladders) {
-      if (Ld.id === 'sail') continue;
-      const w = Ld.width / 2;
-      for (const s of [1, -1]) {
-        const a = [Ld.foot[0], Ld.foot[1], Ld.foot[2] + s * w], b = [Ld.top[0], Ld.top[1] + 0.05, Ld.top[2] + s * w];
-        C.rod('steel', a, b, 0.03, 6);
-        C.rod('steel', [a[0], a[1] + 0.9, a[2]], [b[0], b[1] + 0.9, b[2]], 0.022, 6);
-      }
-    }
-    // the fittings
-    for (const f of L.furniture) this.fitting(C, f);
-    // the tubes' breeches forward and aft
-    for (const T of L.tubes) {
-      const d = T.dir[0];
-      C.rod('grey', [T.breech[0] + d * 0.1, T.breech[1], T.breech[2]], [T.breech[0] + d * 2.0, T.breech[1], T.breech[2]], 0.33, 16);
-      C.disc('brass', [T.breech[0], T.breech[1], T.breech[2]], [1, 0, 0], 0.31, 0.1, 16);
-      C.ring('steel', [T.breech[0] - d * 0.07, T.breech[1], T.breech[2]], [1, 0, 0], 0.2, 0.03, 14);
-    }
-    // the pipes along the deckhead and the cable runs
-    for (const [z, y, key, r] of [[1.25, 0.25, 'pipeR', 0.05], [-1.25, 0.25, 'pipeG', 0.06], [0.7, 0.62, 'grey', 0.04], [-0.75, 0.6, 'steel', 0.035], [1.9, -0.25, 'black', 0.08], [-1.95, -0.25, 'black', 0.08]]) {
-      C.rod(key, [-27, A + 2.0 + y, z], [27, A + 2.0 + y, z], r, 8);
-    }
-    // the lamps (their glass lit: white surfaced, red dived)
-    this.lampPts = [];
-    for (const Lt of L.lights) {
-      const y = Lt.at[1] + (Lt.comp === 'tower' ? 0 : 0.05);
-      const p = [Lt.at[0], Math.min(y, A + 2.62), 0.0];
-      C.box('grey', [p[0] - 0.14, p[1] + 0.06, -0.14], [p[0] + 0.14, p[1] + 0.12, 0.14]);
-      const g = new THREE.SphereGeometry(0.1, 10, 6);
-      g.translate(p[0], p[1], 0);
-      C.add('lampLit', g);
-      this.lampPts.push(p);
-    }
+    const F = subPartsNow();
+    if (!F) return false;
+    // (where her lamps are: the view's lights near the camera inside her, SubmarineFx)
+    this.lampPts = this.L.lights.map((Lt) => [Lt.at[0], Math.min(Lt.at[1] + (Lt.comp === 'tower' ? 0 : 0.05), SUB.AXIS + 2.62), 0]);
     const Mi = { ...M, lampLit: this.lampMat };
-    for (const m of C.meshes(Mi, 'submarine:inside', { shadow: false })) this.insideGroup.add(m);
+    for (const [key, g] of Object.entries(F.inside)) {
+      if (!g) continue;
+      const m = new THREE.Mesh(g, Mi[key] ?? M.grey);
+      m.name = key === 'paintIn' ? 'submarine:shell' : `submarine:inside:${key}`;
+      m.receiveShadow = true;
+      m.castShadow = false;
+      this.insideGroup.add(m);
+    }
     // the reloads on their racks and in the tubes' way (instanced torpedoes)
     this.racked = new THREE.InstancedMesh(torpedoLookNow() ?? NO_TORPEDO, M.grey, 12);
     this.racked.name = 'submarine:reloads';
     cullDynamic(this.racked);
     this.insideGroup.add(this.racked);
-  }
-
-  /** One fitting by its kind (its box: the walk's), modelled. */
-  fitting(C, f) {
-    const [a, b] = [f.min, f.max];
-    const cx = (a[0] + b[0]) / 2, cz = (a[2] + b[2]) / 2;
-    const y0 = a[1], y1 = b[1];
-    switch (f.kind) {
-      case 'rack':
-        // the rails and their stanchions (the torpedoes on them: instanced)
-        for (const dz of [-0.25, 0.25]) C.rod('grey', [a[0], y0 + 0.35, cz + dz], [b[0], y0 + 0.35, cz + dz], 0.04, 6);
-        for (let x = a[0] + 0.3; x < b[0]; x += 1.4) C.box('grey', [x - 0.05, y0, cz - 0.3], [x + 0.05, y0 + 0.35, cz + 0.3]);
-        break;
-      case 'tubeNest':
-        C.box('grey', [b[0] - 0.12, y0, a[2]], [b[0], y1, b[2]]);
-        C.rod('brass', [a[0] + 0.3, y0 + 1.6, 1.1], [a[0] + 0.3, y0 + 1.9, 1.1], 0.06, 8);
-        C.box('dial', [a[0] + 0.25, y0 + 1.5, -1.12], [a[0] + 0.35, y0 + 1.8, -0.92]);
-        break;
-      case 'bunks':
-        for (let k = 0; k < 3; k++) {
-          const y = y0 + 0.35 + k * 0.62;
-          C.box('grey', [a[0], y, a[2]], [b[0], y + 0.05, b[2]]);
-          C.box('cloth', [a[0] + 0.05, y + 0.05, a[2] + 0.05], [b[0] - 0.05, y + 0.17, b[2] - 0.05]);
-        }
-        for (let x = a[0]; x <= b[0] + 1e-6; x += (b[0] - a[0]) / 3) C.rod('grey', [x, y0, f.side > 0 ? a[2] : b[2]], [x, y1, f.side > 0 ? a[2] : b[2]], 0.025, 6);
-        break;
-      case 'table':
-        C.box('wood', [a[0], y1 - 0.05, a[2]], [b[0], y1, b[2]]);
-        C.rod('grey', [cx, y0, cz], [cx, y1 - 0.05, cz], 0.05, 8);
-        for (const s of [1, -1]) C.box('wood', [a[0], y0 + 0.42, cz + s * 0.65 - 0.15], [b[0], y0 + 0.47, cz + s * 0.65 + 0.15]);
-        break;
-      case 'sound':
-      case 'radio':
-      case 'tdc':
-        C.box('machine', a, [b[0], y1 - 0.35, b[2]]);
-        C.box('wood', [a[0], y0 + 0.75, a[2]], [b[0], y0 + 0.8, b[2] + 0.25 * Math.sign(-cz || 1)]);
-        for (let x = a[0] + 0.25; x < b[0] - 0.1; x += 0.35)
-          for (const y of [y0 + 1.05, y0 + 1.35]) C.disc('dial', [x, y, cz > 0 ? a[2] - 0.01 : b[2] + 0.01], [0, 0, 1], 0.08, 0.02, 12);
-        if (f.kind === 'sound') C.ring('brass', [cx, y0 + 1.0, cz > 0 ? a[2] - 0.05 : b[2] + 0.05], [0, 0, 1], 0.2, 0.025, 16);
-        break;
-      case 'planes':
-        // the planesmen's station: two wheels, the depth gauges, the bubble inclinometer
-        C.box('machine', [a[0], y0, b[2] - 0.45], [b[0], y1, b[2]]);
-        for (const x of [a[0] + 0.8, b[0] - 0.8]) {
-          C.ring('brass', [x, y0 + 1.15, b[2] - 0.75], [0, 0, 1], 0.38, 0.035, 22);
-          C.rod('brass', [x, y0 + 1.15, b[2] - 0.75], [x, y0 + 1.15, b[2] - 0.45], 0.04, 8);
-          for (let k = 0; k < 4; k++) {
-            const t = (k / 4) * Math.PI * 2;
-            C.rod('brass', [x, y0 + 1.15, b[2] - 0.75], [x + Math.cos(t) * 0.38, y0 + 1.15 + Math.sin(t) * 0.38, b[2] - 0.75], 0.015, 5);
-          }
-        }
-        for (let k = 0; k < 3; k++) C.disc('dial', [a[0] + 0.7 + k * 0.8, y0 + 1.7, b[2] - 0.47], [0, 0, 1], 0.17, 0.02, 18);
-        C.box('green', [cx - 0.3, y0 + 1.42, b[2] - 0.47], [cx + 0.3, y0 + 1.5, b[2] - 0.46]);
-        break;
-      case 'helm':
-        C.box('machine', [a[0], y0, a[2]], [b[0], y0 + 1.0, b[2]]);
-        C.ring('brass', [a[0] - 0.05, y0 + 1.1, cz], [1, 0, 0], 0.36, 0.035, 22);
-        for (let k = 0; k < 6; k++) {
-          const t = (k / 6) * Math.PI * 2;
-          C.rod('brass', [a[0] - 0.05, y0 + 1.1, cz], [a[0] - 0.05, y0 + 1.1 + Math.sin(t) * 0.42, cz + Math.cos(t) * 0.42], 0.016, 5);
-        }
-        C.disc('dial', [cx, y1 + 0.02, cz], [0, 1, 0], 0.16, 0.02, 16);
-        break;
-      case 'manifold':
-        // the ballast manifold: rows of valve wheels; the hull openings' board, its lights
-        C.box('grey', [a[0], y0, a[2]], [b[0], y1, a[2] + 0.2]);
-        for (let x = a[0] + 0.3; x < b[0] - 0.2; x += 0.42) for (const y of [y0 + 0.7, y0 + 1.15]) C.ring('pipeR', [x, y, a[2] + 0.42], [0, 0, 1], 0.13, 0.022, 12);
-        for (let x = a[0] + 0.3; x < b[0] - 0.2; x += 0.42) C.rod('steel', [x, y0 + 0.4, a[2] + 0.2], [x, y0 + 1.5, a[2] + 0.2], 0.05, 8);
-        for (let k = 0; k < 12; k++) C.box(k % 4 === 0 ? 'red' : 'green', [a[0] + 0.25 + k * 0.22, y0 + 1.62, a[2] + 0.21], [a[0] + 0.33 + k * 0.22, y0 + 1.7, a[2] + 0.23]);
-        break;
-      case 'chart':
-        C.box('wood', [a[0], y1 - 0.06, a[2]], [b[0], y1, b[2]]);
-        C.box('grey', [a[0] + 0.1, y0, a[2] + 0.1], [b[0] - 0.1, y1 - 0.06, b[2] - 0.1]);
-        C.box('dial', [a[0] + 0.3, y1, a[2] + 0.2], [b[0] - 0.4, y1 + 0.005, b[2] - 0.25]);
-        break;
-      case 'periscope':
-        C.rod('steel', [cx, y0, cz], [cx, A_TOP(), cz], 0.12, 14);
-        C.box('dark', [cx - 0.22, y0 + 1.45, cz - 0.16], [cx + 0.18, y0 + 1.75, cz + 0.16]);
-        for (const s of [1, -1]) C.rod('dark', [cx - 0.05, y0 + 1.55, cz + s * 0.16], [cx - 0.05, y0 + 1.55, cz + s * 0.45], 0.03, 6);
-        C.ring('steel', [cx, y0 + 0.02, cz], [0, 1, 0], 0.32, 0.04, 16);
-        break;
-      case 'galley':
-        C.box('steel', a, b);
-        for (const dx of [0.25, 0.7]) C.disc('black', [a[0] + dx, y1 + 0.01, cz], [0, 1, 0], 0.16, 0.02, 12);
-        break;
-      case 'diesel': {
-        // a diesel: its block, the row of cylinder heads, the exhaust manifold, the fuel lines
-        C.box('machine', [a[0], y0, a[2]], [b[0], y0 + 1.1, b[2]]);
-        const zc = cz;
-        for (let x = a[0] + 0.6; x < b[0] - 0.4; x += 1.05) {
-          C.box('machine', [x - 0.35, y0 + 1.1, zc - 0.42], [x + 0.35, y0 + 1.55, zc + 0.42]);
-          C.rod('steel', [x, y0 + 1.55, zc], [x, y0 + 1.75, zc], 0.12, 10);
-          C.rod('brass', [x, y0 + 1.3, zc - 0.45 * f.side], [x, y0 + 1.3, zc - 0.62 * f.side], 0.04, 6);
-        }
-        C.rod('black', [a[0] + 0.2, y0 + 1.6, zc + 0.6 * f.side], [b[0] - 0.2, y0 + 1.6, zc + 0.6 * f.side], 0.13, 10);
-        break;
-      }
-      case 'motor':
-        C.rod('machine', [a[0], y0 + 0.6, cz], [b[0], y0 + 0.6, cz], 0.6, 20);
-        C.box('grey', [a[0], y0, cz - 0.5], [b[0], y0 + 0.2, cz + 0.5]);
-        break;
-      case 'tubeAft':
-        C.box('grey', [a[0], y0, a[2]], [a[0] + 0.12, y1, b[2]]);
-        break;
-      case 'battery':
-        C.box('black', a, b);
-        for (let x = a[0] + 0.2; x < b[0]; x += 0.4) C.box('grey', [x - 0.03, y1, a[2] + 0.1], [x + 0.03, y1 + 0.03, b[2] - 0.1]);
-        break;
-      case 'pumps':
-        C.box('machine', a, [b[0], y0 + 0.8, b[2]]);
-        C.rod('machine', [cx, y0 + 0.8, cz], [cx, y1, cz], 0.3, 14);
-        C.rod('pipeG', [a[0], y0 + 0.5, b[2] - 0.2], [a[0], y0 + 2.3, b[2] - 0.2], 0.07, 8);
-        break;
-      case 'gun':
-        break;
-      default:
-        C.box('grey', a, b);
-    }
+    return true;
   }
 
   /** Each frame: her pose, what moves, her inside near the camera, her crew. */
@@ -869,14 +457,14 @@ export class SubmarineDrawing {
     }
     // her inside: near the camera
     const near = d < SUB_LOD.interior;
-    if (near && !this.insideGroup) {
+    if (near && !this.insideGroup && subPartsNow()) {
       this.insideGroup = new THREE.Group();
       this.insideGroup.name = 'submarine:inside';
       this.group.add(this.insideGroup);
       this.buildInside();
     }
     if (this.insideGroup) this.insideGroup.visible = near;
-    if (near) {
+    if (near && this.insideGroup) {
       const dived = sub.state !== 'surfaced';
       this.red = dived;
       this.lampMat.color.set(sub.damage.flood > 30 ? (Math.sin(time * 9) > 0 ? 0xff2010 : 0x300000) : dived ? 0xff3a24 : 0xfff0cc);
@@ -955,7 +543,6 @@ export const JUMPING_WIRES = () => [
   [[31.8, casingY(31) + 0.6, 0], [S_x1() - 0.2, SUB.sail.top + 0.4, 0]],
   [[SUB.sail.x0 + 0.4, SUB.bridge + 1.4, 0], [-30.5, SUB.deck + 0.6, 0]],
 ];
-const A_TOP = () => SUB.AXIS + SUB.RP - 0.05;
 
 // ------------------------------------------------------------------ the world's: torpedoes, bubbles, blasts, the camera
 

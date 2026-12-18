@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { VillageDrawing } from './villageDrawing.js';
 import { CrewDrawing } from './frigateCrew.js';
-import { buildDockPiece } from './docks.js';
+import { buildDockPiece, layBrow, shapesOf } from './docks.js';
 import { partsFromDrawing } from './villageKit.js';
-import { buildingDrawing } from '../models/buildingFile.js';
-import { DOCK_PIECE_FILES } from '../models/docks.js';
+import { buildingDrawing, buildingRig } from '../models/buildingFile.js';
+import { DOCK_PIECE_FILES, BROW_FILE } from '../models/docks.js';
 
 /**
  * The shipyard's people and what comes and goes with a ship (src/ship/shipyard.js: the 'shipyard'
@@ -22,12 +22,42 @@ import { DOCK_PIECE_FILES } from '../models/docks.js';
  *  - the yard's launch (out to a ship lying off).
  *
  * Each piece is a small merged model, placed each frame from the yard's state; a ship's pieces from her frame through
- * the yard's (she moves at her moorings). The spar, the cart and the sheers are drawn from their files (models/docks.js
- * DOCK_PIECE_FILES: the cart's load its ctx), the brow, a stage, the hull on the stocks and the hawsers made to the
- * yard's sizes (render/docks.js buildDockPiece); the hawsers' ends the quay file's `mooring` points (docksLayout).
+ * the yard's (she moves at her moorings). Drawn from their files (models/docks.js DOCK_PIECE_FILES): the spar, the cart
+ * (its load its ctx), the sheers, a stage (made for her gangway: another size is made to it, buildDockPiece), a hawser
+ * (a unit long, stretched) and the launch; the brow from its file's shapes laid to its length (BROW_FILE,
+ * render/docks.js layBrow: its foot the quay file's point, its head her rig file's browHead). The hawsers run from
+ * the quay file's `mooring` points on their bollards to the points of hers they name (docksLayout's moorings). The
+ * hull on the stocks is framed and planked on the quay file's `slipFrames` table (render/docks.js slipHull).
  */
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+/**
+ * A piece's parts: the brow laid from its file's shapes (BROW_FILE) to its params; a piece with a file from it (made for
+ * its generator's params: a stage of another size is made to its own, buildDockPiece); else made to its params.
+ */
+function pieceParts(kind, params, ctx) {
+  const from = (id) => {
+    const D = buildingDrawing(id, ctx);
+    if (!D) console.warn(`shipyard: the piece ${id} is not read (models/buildingFile.js loadBuildingFiles)`);
+    return D ? partsFromDrawing(D) : null;
+  };
+  if (kind === 'brow') {
+    const S = from(BROW_FILE);
+    return S ? layBrow(shapesOf(S), params) : buildDockPiece(kind, params);
+  }
+  const file = DOCK_PIECE_FILES[kind];
+  if (file && fits(file, params)) {
+    const B = from(file);
+    if (B) return { parts: B };
+  }
+  return buildDockPiece(kind, params);
+}
+/** Whether a piece's file was made for these params (its generator's; within a centimetre). */
+function fits(file, params) {
+  const g = buildingRig(file)?.generator?.params ?? {};
+  return Object.entries(params).every(([k, v]) => typeof v !== 'number' || Math.abs((g[k] ?? v) - v) < 0.01);
+}
 
 export class ShipyardDrawing {
   constructor(pr, world) {
@@ -83,11 +113,8 @@ export class ShipyardDrawing {
   piece(key, kind, params = {}, ctx = {}) {
     let P = this.pieces[key];
     if (!P) {
-      const file = DOCK_PIECE_FILES[kind];
-      const D = file ? buildingDrawing(file, ctx) : null;
-      if (file && !D) console.warn(`shipyard: the piece ${file} is not read (models/buildingFile.js loadBuildingFiles)`);
       const pr = { kind: `docks:${kind}`, params, p: [0, 0, 0] };
-      const d = new VillageDrawing(pr, null, D ? { parts: partsFromDrawing(D) } : buildDockPiece(kind, params));
+      const d = new VillageDrawing(pr, null, pieceParts(kind, params, ctx));
       for (const m of d.meshes) {
         m.castShadow = !m.userData.detail;
         m.receiveShadow = true;

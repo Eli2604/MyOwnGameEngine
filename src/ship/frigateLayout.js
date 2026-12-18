@@ -49,7 +49,7 @@
  */
 
 import { rigFile, builtinRigFile } from '../rig/rigFiles.js';
-import { offsetTable, layoutOf } from '../rig/rigLayout.js';
+import { offsetTable, layoutOf, layoutPoints } from '../rig/rigLayout.js';
 
 const PI = Math.PI;
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -91,6 +91,22 @@ function lines() {
     LINES = { stem: offsetTable(R, 'stemX'), stern: offsetTable(R, 'sternX'), rail: offsetTable(R, 'railY'), half: offsetTable(R, 'halfBreadth') };
   }
   return LINES;
+}
+
+/**
+ * Her points for the yard (FEAT-206 R3, her rig file's layout.points, in her frame): where a hawser is made fast on her
+ * (`hawser`: headLine, foreSpring, afterSpring, sternLine; the quay file's moorings name them, models/docks.js) and the
+ * brow's head on her rail at the entry port (`brow`: browHead). → { name: { type, at } }; read once.
+ */
+let POINTS = null;
+export function frigatePoints() {
+  if (!POINTS) {
+    const has = (r) => !!layoutOf(r).points?.browHead;
+    const R = [rigFile('frigate')?.rigs?.frigate, builtinRigFile('frigate')?.rigs?.frigate].find(has);
+    if (!R) throw new Error("frigate.rig.json: her points (layout.points: the hawsers' and the brow's) are not there");
+    POINTS = Object.fromEntries(layoutPoints(R).map((q) => [q.name, { type: q.type, at: q.position.map((v) => Math.round(v * 1e6) / 1e6) }]));
+  }
+  return POINTS;
 }
 
 /** The stem's fore edge at height y (the forefoot curving up into it, raked a little forward at the head). */

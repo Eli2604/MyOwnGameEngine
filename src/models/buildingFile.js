@@ -56,8 +56,8 @@ import { placed as placedPiece } from './furniturePieces.js';
 /** The harbour village's houses (models/villageHouse.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
 export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings/village/square-thatch', 'buildings/village/square-shingles', 'buildings/village/square-timber', 'buildings/village/harbour-office', 'buildings/village/range-farmhouse', 'buildings/village/spell-hall-house', 'buildings/stone-house', 'buildings/cottage'];
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
-/** The docks' files: the quay's points (models/docks.js DOCKS_FILE) and the pieces the yard draws (DOCK_PIECE_FILES). */
-export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers'];
+/** The docks' files: the quay's points (models/docks.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
+export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
 export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, 'buildings/furnished-house'];
 

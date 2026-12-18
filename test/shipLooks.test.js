@@ -255,7 +255,7 @@ test('the submarine against her file: each of its pivots where the drawing turns
   const E = JSON.parse(await readFile(new URL('ships/ships/submarine/entry.json', lib), 'utf8'));
   const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
   D.group.updateMatrixWorld(true);
-  const of = { bowPlane: D.bowPlanes, sternPlane: D.sternPlanes, rudder: [D.rudder], screw: D.props, hatch: Object.values(D.hatches) };
+  const of = { bowPlane: D.bowPlanes, sternPlane: D.sternPlanes, rudder: [D.rudder], screw: D.props, hatch: Object.values(D.hatches), tubeDoor: Object.values(D.doors), periscope: D.scopes };
   let shift = null;
   for (const P of E.rig.pivots) {
     const [, k, i] = P.name.match(/^(\D+)(\d+)$/);
@@ -314,6 +314,29 @@ test('the submarine’s moving parts from her file (FEAT-200: no code builds the
   assert.ok(c.length() < 0.05, 'the fin centred');
   D.dispose();
   assert.ok(screw.geometry.attributes.position.count > 0, 'her parts kept for the others');
+});
+
+test('the submarine all from her file (PLAN3 GW): her hull, casing, sail, fittings, doors, periscopes and inside, a mesh by the look, the triangles the code made', async () => {
+  const { Submarine } = await import('../src/sub/subSim.js');
+  const { SubmarineDrawing, subParts } = await import('../src/render/submarine.js');
+  await subParts();
+  const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
+  D.fitParts();
+  D.insideGroup = new THREE.Group();
+  D.group.add(D.insideGroup);
+  assert.ok(D.buildInside(), 'her inside built from her file');
+  const by = {};
+  D.group.traverse((m) => {
+    if (!m.isMesh || m.isInstancedMesh) return;
+    const g = m.geometry;
+    by[m.name] = (by[m.name] ?? 0) + (g.attributes.position ? (g.index ? g.index.count : g.attributes.position.count) / 3 : 0);
+  });
+  // (as render/submarine.js built them before her file: the hull's 170 stations of 56 points over her waterline with
+  // the casing's sides and the sail, under it; the rims and the staff with the dark fittings; the shell with the tower)
+  const want = { 'submarine:hull:hull': 5252, 'submarine:hull:bottom': 15240, 'submarine:outside:deck': 492, 'submarine:outside:hole': 4040, 'submarine:outside:steel': 248, 'submarine:outside:dark': 972, 'submarine:outside:brass': 88, 'submarine:tubeDoor': 280, 'submarine:periscope': 80, 'submarine:periscopeHead': 80, 'submarine:periscopeWindow': 24, 'submarine:shell': 9016, 'submarine:inside:paint': 46528, 'submarine:inside:lampLit': 2000, 'submarine:inside:dial': 1744 };
+  for (const [n, t] of Object.entries(want)) assert.equal(by[n], t, n);
+  assert.equal(D.lampPts.length, D.L.lights.length, 'her lamps where her layout has them');
+  D.dispose();
 });
 
 test('the submarines’ bubbles, spray, torpedoes and tracks drawn once, empty, their first frame (their programs compiled with the scene’s), then culled as before', () => {

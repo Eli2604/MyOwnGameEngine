@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 18840
+   "size": 18880
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 9324
+   "size": 9360
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3376
+   "size": 3416
   }
  ],
  "main": "object.glb",
@@ -44,11 +44,13 @@
  },
  "parts": [
   {
-   "name": "object / Launch",
-   "color": "#61482d",
+   "name": "object / Launch (board, drawn)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:board"
    ],
    "phys": {
     "role": "body",
@@ -62,11 +64,13 @@
    }
   },
   {
-   "name": "object / Thwarts",
-   "color": "#654528",
-   "material": "wood",
+   "name": "object / Thwarts (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -80,11 +84,13 @@
    }
   },
   {
-   "name": "object / Rope",
-   "color": "#9a7f50",
+   "name": "object / Rope (rope, drawn)",
+   "color": "#994040",
    "material": "fabric",
    "tags": [
-    "physics:spring"
+    "physics:spring",
+    "drawn",
+    "look:rope"
    ],
    "phys": {
     "role": "body",
@@ -456,18 +462,90 @@
   ],
   "tris": 332
  },
- "thumb": null,
- "category": "From the code: vehicles",
+ "category": "Ships",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 8,
+ "savedAt": "2026-12-18T15:03:06.106Z",
  "kind": "vehicle",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     -0.02,
+     0
+    ],
+    "note": "its maker’s origin: the frame its drawing and voxels are given back in (where the yard places it)"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     0,
+     -0.02,
+     0
+    ],
+    "kind": "docks:launch",
+    "groups": [
+     "Launch (board, drawn)",
+     "Thwarts (oak, drawn)",
+     "Rope (rope, drawn)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 100,
+      "name": "launch",
+      "key": "board",
+      "tint": [
+       0.4748,
+       0.4468,
+       0.3972
+      ]
+     },
+     {
+      "g": 1,
+      "n": 112,
+      "name": "thwarts",
+      "key": "oak",
+      "tint": [
+       0.8892,
+       0.7776,
+       0.6545
+      ],
+      "follow": 0
+     },
+     {
+      "g": 2,
+      "n": 120,
+      "name": "",
+      "key": "rope",
+      "tint": [
+       0.82,
+       0.72,
+       0.56
+      ],
+      "follow": 0
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint, what it follows and when it is shown; in its own frame"
+   }
+  }
+ },
+ "generator": {
+  "model": "dockPiece",
+  "params": {
+   "kind": "launch"
+  }
+ },
  "motion": {
   "model": "rigid",
   "parts": [
    {
-    "name": "Launch",
+    "name": "Launch (board, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -480,7 +558,7 @@
     }
    },
    {
-    "name": "Thwarts",
+    "name": "Thwarts (oak, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -493,7 +571,7 @@
     }
    },
    {
-    "name": "Rope",
+    "name": "Rope (rope, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -515,8 +593,8 @@
  },
  "hitZones": [
   {
-   "id": "zone-launch",
-   "name": "Launch",
+   "id": "zone-launch-board-drawn-",
+   "name": "Launch (board, drawn)",
    "shape": "box",
    "center": [
     0,
@@ -529,47 +607,9 @@
     5.2
    ],
    "multiplier": 1,
-   "hp": 200,
-   "effect": "none",
-   "linkedPart": "Launch"
-  },
-  {
-   "id": "zone-thwarts",
-   "name": "Thwarts",
-   "shape": "box",
-   "center": [
-    0,
-    0.448,
-    -0.275
-   ],
-   "size": [
-    1.64,
-    0.136,
-    3.95
-   ],
-   "multiplier": 1.2,
-   "hp": 100,
-   "effect": "none",
-   "linkedPart": "Thwarts"
-  },
-  {
-   "id": "zone-rope",
-   "name": "Rope",
-   "shape": "box",
-   "center": [
-    0,
-    0.06,
-    1.7
-   ],
-   "size": [
-    0.5,
-    0.057,
-    0.5
-   ],
-   "multiplier": 1.2,
-   "hp": 100,
-   "effect": "none",
-   "linkedPart": "Rope"
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Launch (board, drawn)"
   }
  ],
  "lod": {
@@ -608,8 +648,8 @@
  },
  "pieces": [
   {
-   "id": "piece-launch",
-   "name": "Launch",
+   "id": "piece-launch-board-drawn-",
+   "name": "Launch (board, drawn)",
    "regions": [
     0
    ],
@@ -627,12 +667,12 @@
    "tags": []
   },
   {
-   "id": "piece-thwarts",
-   "name": "Thwarts",
+   "id": "piece-thwarts-oak-drawn-",
+   "name": "Thwarts (oak, drawn)",
    "regions": [
     1
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -646,8 +686,8 @@
    "tags": []
   },
   {
-   "id": "piece-rope",
-   "name": "Rope",
+   "id": "piece-rope-rope-drawn-",
+   "name": "Rope (rope, drawn)",
    "regions": [
     2
    ],
@@ -664,6 +704,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.624Z"
+ ]
 }
