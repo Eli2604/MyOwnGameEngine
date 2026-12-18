@@ -11459,3 +11459,37 @@ By phase the clip keeps the built-in gait's footing at every speed (within 5 %).
 speed it was baked at. The built-in gaits themselves are swung by forward kinematics and slide (the horse's feet
 about 0.37 × its speed). Planting them needs foot IK on top: a foot locked where it touched down and the leg's
 chain reaching it (`ikChain`). That belongs with (c), each creature's gait as a clip plus IK.
+
+**2. The dragon's skeleton** (render/dragon.js). Its body tube and its fins were written vertex by vertex each frame
+from the spine's frames. Now they are a `THREE.SkinnedMesh` on a bone at each ring of the spine (`f.bones`,
+`spine0` … `spine<rings-1>`, 71 for the 9 m dragon; one skeleton for the body and the fins). Each ring's outline and
+its normals sit once in their bone's frame (x the ring's side, y its up, z towards the head). The fins' root and tip
+points sit there too, the dorsal fin's normal −x and the ventral +x. `poseBody` still makes the frames from the
+simulation's trail (Catmull-Rom between the spine's points, the up carried along it, the bank's roll). It now writes
+each frame into its bone's matrix (the breath's swell as the bone's x and y scale) and no longer touches a vertex.
+Culling is by the bones (`cullSkinned`). The legs keep their two-bone IK to the ground or a wall, the wings their
+beat by `flapPhase` and the head its aim, all as before. The rings' weights are one bone a vertex, so they are made
+from the figure's tables when it is built: nothing new is stored in the file.
+
+Match (scripts/creatureFigures/cmpDragonSkin.mjs against 9156d2cf; 24 poses of a bronze dragon on the ground and a
+koi one in the air, every world vertex): the body within 5.4 µm (float32), the fins within 7.8 mm (the breath's
+swell now also scales the fins' height near the chest, by up to 2.5 %), every other part identical. Cost:
+`poseBody` 450–490 µs a call before and 38–53 µs after (node, the bronze dragon). The meshes are the same (382),
+so the draw calls are the same. ropes-work/hk-cost2.mjs on dragonSiege, the mean of all frames: 500.6 calls before,
+489.0 and 497.8 after. GPU 25.9 ms before, 29.8 and 38.1 ms after: run to run the machine's noise is this large,
+so the GPU numbers decide nothing. Each dragon's skinning is about 1,500 vertices more in the vertex shader.
+
+**3. The snakes' skeleton** (render/animals.js `skinSnake`, `poseSnake`). The same for the adder and the grass snake:
+a bone at each ring, set along its track each frame (the slither's wave is the track's: sim/animals.js `slither`,
+its phase the distance gone, so it is a chain wave already locked to the motion), coiled, risen and striking as
+before. The skin's rings sit in the bones' frames, each ring's radius and flattened belly and head once.
+Match (scripts/creatureFigures/cmpSnakeSkin.mjs against 9156d2cf; 48 poses: slithering at three speeds and
+turning, basking, alert, coiled, risen, striking): within 0.95 µm. `poseAnimal` for a snake took 134–662 µs a
+call before and 49–186 µs after.
+
+Tests: test/dragonSkin.test.js and test/snakeSkin.test.js (a bone a ring, the skin where the rings were, the
+spine along the trail). Not yet done: the wings' membrane is still written each frame (its rays bend with the
+air, which a linear skin does not follow; it needs a bone a ray with the bend as a clip locked to `flapPhase`). The
+legs' segments are still placed parts on their IK joints, not bones. Editing the dragon's skeleton in the Rig's 🦴
+Keys is not done either: its bones are set from the trail each frame, so a keyed clip would have to be layered over
+them (`playClip`'s layer and add).
