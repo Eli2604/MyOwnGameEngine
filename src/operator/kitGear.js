@@ -11,6 +11,7 @@ import { attachPoints } from '../rig/attachPoints.js';
 import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
 import { wearGarment, garmentFrame, unwearGarments } from './garmentWear.js';
 import { rigFile } from '../rig/rigFiles.js';
+import { objectModel, drawsFrom } from '../render/objectFiles.js';
 
 /**
  * What an agent carries and wears, drawn on the operator figure (PLAN3 EV; the choices: ai/agentKit.js, the Rig's Agent
@@ -19,6 +20,8 @@ import { rigFile } from '../rig/rigFiles.js';
  * and a few textures painted once on a canvas (a shield's design or the chosen picture on it, mail's rings, a quilted
  * gambeson, a mask's paint, the tattoos). The cloth over the armour (a cloak, a mantle, a surcoat, a tabard, a hood) is
  * cut by a pattern (sim/clothPattern.js) and draped on him (operator/clothFigure.js drapedPiece, as a knight's tabard).
+ * The tools and the wands are their 📦 kit objects' files (FEAT-200, PLAN3 HN: kit/tools/<id>, kit/weapons/wand and
+ * staff; render/objectFiles.js draws them with the same shared materials), no longer built here.
  *
  *   wearKitGear(fig, kit)   his kit's gear on him (once per design: kept while it is the same), off again for none
  *   kitPose(fig)            each frame after his clip (OperatorFigure.update): a blade sheathed or drawn, the shield's
@@ -647,68 +650,36 @@ const SHIELD_HOLD = { at: [0.2, 1.08, 0.34], rot: [0, 0.32, 0], back: [0, 1.25, 
 
 /* ---------------------------------------------------------------- tools, wands, headgear, masks, accessories */
 
+/**
+ * A kit object drawn from its file (FEAT-200, PLAN3 HN: public/library/objects/<id>/, made from the builder kitGear had
+ * and held to it: every point, the same shared materials, render/materials.js mat) in its own frame: a copy of its
+ * meshes (its file's geometry and materials, shared), casting shadows. null: its file not read yet (a page reads it
+ * before a scene opens: drawsFrom below; node at once).
+ */
+function kitFileModel(id) {
+  const M = objectModel(id);
+  if (!M) return null;
+  const g = M.group;
+  g.traverse((m) => {
+    if (m.isMesh) (m.castShadow = true), (m.receiveShadow = false);
+  });
+  return g;
+}
+/** The kit objects a tool or a wand is (ai/agentKit.js TOOLS, WANDS keys). */
+const toolObject = (id) => `kit/tools/${id}`;
+const wandObject = (kind) => (kind === 'staff' ? 'kit/weapons/staff' : 'kit/weapons/wand');
+drawsFrom(...Object.keys(TOOLS).map(toolObject), wandObject('wand'), wandObject('staff'));
+
 /** A tool (ai/agentKit.js TOOLS) as a group: its handle's top at the origin and its length down −y (hung or held). */
 export function toolModel(id) {
-  const g = new THREE.Group();
+  if (!TOOLS[id]) return null;
+  const g = kitFileModel(toolObject(id));
+  if (!g) return null;
   g.userData.kind = id;
-  const ash = mat('wood', { color: '#8a6a44', rough: 0.8 });
-  const iron = mat('iron');
-  const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    o.rotation.set(rx, ry, rz);
-    o.castShadow = true;
-    g.add(o);
-    return o;
-  };
-  if (id === 'hammer') {
-    add(new THREE.CylinderGeometry(0.012, 0.014, 0.32, 8), ash, 0, -0.16);
-    add(new THREE.BoxGeometry(0.11, 0.035, 0.035), iron, 0.01, -0.01);
-    add(new THREE.ConeGeometry(0.016, 0.05, 4), iron, -0.06, -0.01, 0, 0, 0, Math.PI / 2);
-  } else if (id === 'pickaxe') {
-    add(new THREE.CylinderGeometry(0.016, 0.018, 0.9, 8), ash, 0, -0.45);
-    const pick = new THREE.TorusGeometry(0.2, 0.014, 5, 16, Math.PI * 0.55);
-    add(pick, iron, 0, -0.17, 0, 0, 0, Math.PI * 0.22);
-  } else if (id === 'shovel') {
-    add(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 8), ash, 0, -0.45);
-    add(new THREE.TorusGeometry(0.04, 0.008, 5, 12, Math.PI), ash, 0, 0.0, 0, 0, 0, 0);
-    const blade = new THREE.BoxGeometry(0.2, 0.26, 0.006);
-    const P = blade.attributes.position;
-    for (let i = 0; i < P.count; i++) P.setZ(i, P.getZ(i) + 0.03 * (P.getX(i) / 0.1) ** 2);
-    blade.computeVertexNormals();
-    add(blade, mat('steel', { color: '#7d8186', rough: 0.55, dirt: 0.5 }), 0, -1.02);
-  } else if (id === 'crowbar') {
-    add(new THREE.CylinderGeometry(0.011, 0.011, 0.6, 6), mat('paint', { color: '#7a1e18', wear: 0.5 }), 0, -0.3);
-    add(new THREE.TorusGeometry(0.04, 0.011, 5, 10, Math.PI * 0.8), mat('steel', { color: '#7d8186' }), 0.04, 0.0, 0, 0, 0, 0);
-  } else if (id === 'lantern') {
-    const glass = mat('glass', { color: '#ffe8b0', opacity: 0.55, emissive: '#ffb040', emissiveIntensity: 1.2 });
-    add(new THREE.TorusGeometry(0.035, 0.004, 4, 12, Math.PI), iron, 0, 0, 0, 0, 0, 0);
-    add(new THREE.CylinderGeometry(0.05, 0.06, 0.04, 8), iron, 0, -0.06);
-    add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8), glass, 0, -0.14);
-    add(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), iron, 0, -0.21);
-    add(new THREE.SphereGeometry(0.014, 8, 6), mat('ceramic', { color: '#ffd080', emissive: '#ffa020', emissiveIntensity: 3 }), 0, -0.15);
-    g.userData.light = true;
-  } else if (id === 'torch') {
-    add(new THREE.CylinderGeometry(0.018, 0.014, 0.5, 8), ash, 0, -0.18);
-    add(new THREE.CylinderGeometry(0.028, 0.022, 0.1, 8), mat('fabric', { color: '#3a2a1a' }), 0, 0.07);
-    const flame = add(new THREE.ConeGeometry(0.045, 0.2, 8, 1, true), mat('ceramic', { color: '#ffb040', emissive: '#ff7010', emissiveIntensity: 4, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }), 0, 0.2);
-    flame.castShadow = false;
-    flame.userData.flame = true;
-    g.userData.light = true;
-  } else if (id === 'rope') {
-    const coil = add(new THREE.TorusGeometry(0.15, 0.024, 8, 28), mat('rope', { color: '#a88a55' }), 0, -0.15, 0, 0, 0, 0);
-    coil.scale.set(1, 1.1, 1);
-  } else if (id === 'flask') {
-    add(new THREE.CylinderGeometry(0.045, 0.045, 0.18, 12), mat('leather', { color: '#5a3a22' }), 0, -0.11);
-    add(new THREE.CylinderGeometry(0.014, 0.018, 0.04, 8), mat('brass'), 0, -0.0);
-    add(new THREE.TorusGeometry(0.046, 0.004, 4, 16), mat('leather', { color: '#2a1a10' }), 0, -0.07, 0, Math.PI / 2);
-  } else if (id === 'pouch') {
-    add(new THREE.BoxGeometry(0.11, 0.12, 0.05), mat('leather', { color: '#4a3020' }), 0, -0.07);
-    add(new THREE.BoxGeometry(0.115, 0.04, 0.055), mat('leather', { color: '#3a2416' }), 0, -0.02);
-  } else if (id === 'radio') {
-    add(new THREE.BoxGeometry(0.06, 0.13, 0.035), mat('plastic', { color: '#202224' }), 0, -0.08);
-    add(new THREE.CylinderGeometry(0.005, 0.006, 0.14, 6), mat('rubber'), 0.018, 0.04);
-  } else return null;
+  // (a lantern, a torch: a light he carries; the torch's flame casts no shadow)
+  if (TOOLS[id].use === 'light') g.userData.light = true;
+  if (id === 'torch')
+    for (const m of g.getObjectByName('Light')?.children ?? []) if (m.isMesh) (m.castShadow = false), (m.userData.flame = true);
   return g;
 }
 /** Where the belt's slots are (figure space, on the hips bone): right front, right back, back, left back, left front. */
@@ -716,31 +687,9 @@ const BELT = [[-0.17, 0.95, 0.07], [-0.15, 0.95, -0.1], [0.0, 0.95, -0.17], [0.1
 /** A long tool (a pickaxe, a shovel) slung across his back instead. */
 const BACK_SLOT = { at: [0.05, 1.45, -0.19], rot: [0, 0, 0.5] };
 
-function wandModel(kind) {
-  const g = new THREE.Group();
-  if (kind === 'staff') {
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.019, 1.75, 8), mat('wood', { color: '#5a3d22' }));
-    s.position.y = 0.3;
-    // (its head: the wood split round a stone that glows)
-    const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 1), mat('glass', { color: '#9cc8ff', opacity: 0.85, emissive: '#3a70ff', emissiveIntensity: 1.6 }));
-    stone.position.y = 1.2;
-    for (let k = 0; k < 3; k++) {
-      const c = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.006, 4, 10, Math.PI), mat('wood', { color: '#4a3018' }));
-      c.position.y = 1.2;
-      c.rotation.set(0, (k * Math.PI) / 3, Math.PI / 2);
-      g.add(c);
-    }
-    g.add(s, stone);
-  } else {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.009, 0.34, 8), mat('woodDark'));
-    w.position.y = 0.14;
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), mat('ceramic', { color: '#e8f0ff', emissive: '#a0c0ff', emissiveIntensity: 1.5 }));
-    tip.position.y = 0.31;
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.07, 8), mat('leather', { color: '#2a1a12' }));
-    g.add(w, tip, grip);
-  }
-  for (const m of g.children) m.castShadow = true;
-  return g;
+/** A wand or a staff (ai/agentKit.js WANDS) as a group, held at its grip (the origin), from its kit object's file. */
+export function wandModel(kind) {
+  return kitFileModel(wandObject(kind)) ?? new THREE.Group();
 }
 
 /* (the hat's brim and the glasses' lenses: their objects' files now, kit/headgear/hat and kit/headgear/glasses, FEAT-198, FEAT-200) */

@@ -926,8 +926,8 @@
   {
    "id": "kit/tools/crowbar",
    "name": "Crowbar",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.150Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.788Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1707,8 +1707,8 @@
   {
    "id": "kit/tools/hammer",
    "name": "Hammer",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.141Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.634Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2102,8 +2102,8 @@
   {
    "id": "kit/tools/lantern",
    "name": "Lantern",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.153Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.829Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2469,8 +2469,8 @@
   {
    "id": "kit/tools/pickaxe",
    "name": "Pickaxe",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.143Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.709Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2571,8 +2571,8 @@
   {
    "id": "kit/tools/pouch",
    "name": "Pouch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.163Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.964Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2627,8 +2627,8 @@
   {
    "id": "kit/tools/radio",
    "name": "Radio",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.166Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.985Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2817,8 +2817,8 @@
   {
    "id": "kit/tools/rope",
    "name": "Rope coil",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.158Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.900Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3150,8 +3150,8 @@
   {
    "id": "kit/tools/shovel",
    "name": "Shovel",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.147Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.756Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3354,8 +3354,8 @@
   {
    "id": "kit/weapons/staff",
    "name": "Staff",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.173Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:26.057Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3717,8 +3717,8 @@
   {
    "id": "kit/tools/torch",
    "name": "Torch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.155Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.859Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -4060,8 +4060,8 @@
   {
    "id": "kit/weapons/wand",
    "name": "Wand",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.170Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:26.017Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -4082,8 +4082,8 @@
   {
    "id": "kit/tools/flask",
    "name": "Water flask",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.161Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:54:25.937Z",
    "files": [
     "object.glb",
     "lod1.glb",

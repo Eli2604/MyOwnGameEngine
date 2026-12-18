@@ -6,7 +6,7 @@
  * per part and colour, a piece per part, its moving groups as pivots, hit zones round its biggest pieces.
  * objects/codeObjects.js adds these recipes to CODE_OBJECT_EXAMPLES; scripts/codeObjects.mjs writes them. (FEAT-200: an
  * object whose builder is gone is its file, objects/fileObjects.js: the jet, the rocket truck, the tank, the detailed helicopter.)
- * o.looks keeps each region's look (its render/materials.js kind and options), its uv and its own texture (a builder's
+ * o.looks keeps each region's look ('mat': a textured mat() as its mat(), lookOf) (its render/materials.js kind and options), its uv and its own texture (a builder's
  * DataTexture, its map or its bump: kept by bakedTextures as the region's map, a PNG in the .glb), o.frame 'own' the
  * builder's frame.
  *
@@ -56,7 +56,7 @@ export function bakeObject(root, parts = [], o = {}) {
       const M = mats[mi] ?? mats[0];
       const color = M?.color?.isColor ? `#${M.color.getHexString()}` : '#999999';
       // (o.looks: the look it is drawn with kept in the file, its render/materials.js kind and options, FEAT-200)
-      const look = o.looks ? lookOf(M) : null;
+      const look = o.looks ? lookOf(M, o.looks === 'mat') : null;
       const tex = o.looks ? ownTexture(M) : null;
       const k = `${part}|${color}${look ? `|${JSON.stringify(look)}` : ''}${tex ? `|${tex.uuid}` : ''}`;
       if (!regOf.has(k)) {
@@ -109,10 +109,12 @@ export function bakeObject(root, parts = [], o = {}) {
 }
 
 /** The look a builder's material was made with (render/materials.js mat/matUnique: its kind and options; userData.matSrc),
- * as a region's look in the file: { name, kind, color, draw: its options, plain values only }; null: not one of the library's. */
-function lookOf(M) {
+ * as a region's look in the file: { name, kind, color, draw: its options, plain values only }; null: not one of the library's.
+ * mat: a textured mat() (render/pbr.js under it) kept as the mat() it was, so it is drawn as that one again, the same shared
+ * material (o.looks 'mat': the kit's tools, PLAN3 HN); else as its render/pbr.js layer. */
+function lookOf(M, mat = false) {
   // (a material of the textured library, render/pbr.js: its layer and options; drawn so again, render/objectFiles.js)
-  if (M?.userData?.pbr) {
+  if (M?.userData?.pbr && !(mat && M.userData.matSrc)) {
     const draw = {};
     for (const [k, v] of Object.entries(M.userData.pbrOpts ?? {}))
       if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string' || (Array.isArray(v) && v.every((x) => typeof x === 'number'))) draw[k] = v;
