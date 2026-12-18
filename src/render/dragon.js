@@ -6,6 +6,8 @@ import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic, cullSkinned } from './culling.js';
 import { partFigure, partFigureSettled, buildParts } from './partFigures.js';
+import { rigBone, bonesLocal, bonesFromLocal, bonesWorld, skinParts } from './boneRig.js';
+import { clipOf, clipFor, playClip, applyPose, sampleClip } from '../rig/beastClips.js';
 
 /** The dragon's figure (FEAT-200, PLAN3 GY): its parts' shapes and the body's fixed data (scripts/creatureFigures/makeDragon.mjs). */
 export const DRAGON_FIGURE = 'creatures/fantasy/dragon';
@@ -65,6 +67,9 @@ const lin = (hex) => new THREE.Color(hex); // three converts sRGB hex to linear
 const UP = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
+const _m4 = new THREE.Matrix4();
+const ONE = new THREE.Vector3(1, 1, 1);
+const PHASED = new WeakMap(); // (a saved wingbeat played by the wingbeat's phase)
 
 /** The scale pattern: colour (luminance) and height maps, 8 x 8 scales, tiling both ways. */
 function scaleTextures() {
@@ -366,14 +371,22 @@ export class DragonRenderer {
     bg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinW, 4));
     f.frames = Array.from({ length: rings }, () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), u: new THREE.Vector3(), s: new THREE.Vector3(), rx: 0, ry: 0 }));
     // --- its skeleton (FEAT-208, PLAN3 HM): a bone at each ring of the spine, from the tip of its snout's ring to its
-    // tail's; posed from the simulation's trail each frame (poseBody), the skin carried by them on the GPU
-    f.bones = f.frames.map((_, m) => {
-      const b = new THREE.Bone();
-      b.name = 'spine' + m;
-      b.matrixAutoUpdate = false;
-      root.add(b);
-      return b;
-    });
+    // tail's; posed from the simulation's trail each frame (poseBody), the skin carried by them on the GPU. A chain
+    // from the chest (its root) to the head and to the tail, each bone a turn and a move from the one before, so a
+    // clip by keys plays over the trail's pose (rig/beastClips.js playClip). The breath's swell is in each bone's
+    // inverse (skeleton.boneInverses: its x and y scaled), so the bones stay rigid.
+    const hub = Math.min(rings - 1, d.iShoulder * 2);
+    f.hub = hub;
+    f.bones = new Array(rings);
+    f.bones[hub] = rigBone('spine' + hub, root, true);
+    for (let m = hub - 1; m >= 0; m--) f.bones[m] = rigBone('spine' + m, f.bones[m + 1], true);
+    for (let m = hub + 1; m < rings; m++) f.bones[m] = rigBone('spine' + m, f.bones[m - 1], true);
+    const order = [hub];
+    for (let m = hub - 1; m >= 0; m--) order.push(m);
+    for (let m = hub + 1; m < rings; m++) order.push(m);
+    // (the head on the snout's end of the spine)
+    f.headBone = rigBone('head', f.bones[0], true);
+    f.bodyBones = [...order.map((m) => f.bones[m]), f.headBone];
     f.skeleton = new THREE.Skeleton(f.bones, f.bones.map(() => new THREE.Matrix4()));
     f.body = this.skinned(bg, M.body, root, f.skeleton);
 
@@ -441,20 +454,52 @@ export class DragonRenderer {
     f.head = { g: H.root, jaw: H.refs.jaw, tongue: H.refs.tongue, L: H.refs.L, Lj: H.refs.Lj };
     root.add(f.head.g);
 
-    // --- legs: upper and lower segment, joints, a foot with five clawed toes
+    // --- legs: upper and lower segment, joints, a foot with five clawed toes. Its bones (FEAT-208, PLAN3 HM): the hip's
+    // ball, the thigh, the knee's ball, the shin, the foot, from the spine's bone at its girdle, set by the leg's IK
+    // (poseLeg). Its parts a skin on them, each part wholly on its bone: one skinned mesh a material (skin, claws)
     f.legs = [];
+    const segBake = (len) => new THREE.Matrix4().makeScale(1, len, 1);
     for (const [front, side] of [[1, 1], [1, -1], [0, 1], [0, -1]]) {
       const R = buildParts(fig, front ? 'legF' : 'legH', k, opts).refs;
-      for (const m of [R.up, R.lo, R.joint, R.hipJ]) root.add(m);
       const foot = buildParts(fig, `foot${front ? 'F' : 'H'}${side > 0 ? 'L' : 'R'}`, k, opts).root;
-      root.add(foot);
+      const tag = (front ? 'F' : 'H') + (side > 0 ? 'L' : 'R');
+      const hip = rigBone('hip' + tag, f.bones[Math.min(rings - 1, (front ? d.iShoulder : d.iHip) * 2)]);
+      const thigh = rigBone('thigh' + tag, hip);
+      const knee = rigBone('knee' + tag, thigh);
+      const shin = rigBone('shin' + tag, thigh);
+      const footB = rigBone('foot' + tag, shin);
+      const bones = [hip, thigh, knee, shin, footB];
+      // (the segments' unit length baked to the leg's: the bone stretched only past its reach)
+      const parts = [
+        { mesh: R.up, bone: 1, bake: segBake(R.a) },
+        { mesh: R.lo, bone: 3, bake: segBake(R.b) },
+        { mesh: R.joint, bone: 2, bake: new THREE.Matrix4() },
+        { mesh: R.hipJ, bone: 0, bake: new THREE.Matrix4() },
+      ];
+      foot.updateMatrixWorld(true);
+      foot.traverse((o) => o.isMesh && parts.push({ mesh: o, bone: 4, bake: o.matrixWorld.clone() }));
+      const skin = skinParts(parts, new THREE.Skeleton(bones), root);
       // the gait: diagonal pairs (left front with right hind) step together
       const phase = (front ? 0 : 0.5) + (side > 0 ? 0 : 0.5);
-      f.legs.push({ front, side, a: R.a, b: R.b, up: R.up, lo: R.lo, joint: R.joint, hipJ: R.hipJ, foot, phase: phase % 1, plant: null });
+      f.legs.push({ front, side, a: R.a, b: R.b, bones, hip, thigh, knee, shin, foot: footB, skin, phase: phase % 1, plant: null });
     }
 
     // --- wings: bones and a skin on fin rays
-    f.wings = [1, -1].map((side) => this.buildWing(fig, M, k, side, root, opts));
+    const shoulder = f.bones[Math.min(rings - 1, d.iShoulder * 2 + 2)];
+    f.wings = [1, -1].map((side) => this.buildWing(fig, M, k, side, root, opts, shoulder));
+    f.limbBones = [...f.legs.flatMap((L) => L.bones), ...f.wings.flatMap((W) => W.bones)];
+    // (its bones for clips by keys, rig/beastClips.js: the spine and the head, and each wing's arm; the IK chains the
+    // Rig's 🦴 Keys drags: the neck to the head, the tail, each wing to its tip)
+    const named = (list) => Object.fromEntries(list.map((b) => [b.name, b]));
+    const arms = f.wings.flatMap((W) => W.arm);
+    f.rig = { root, b: named([...f.bodyBones, ...arms]), clipKey: 'species:dragon', species: 'dragon', phase: 0, gait: 'stand' };
+    f.rigBody = { root, b: named(f.bodyBones), clipKey: 'species:dragon', phase: 0, gait: 'stand' };
+    f.rigWings = { root, b: named(arms), clipKey: 'species:dragon', phase: 0 };
+    f.rig.chains = [
+      { id: 'neck', label: 'Neck to the head', chain: f.bones.slice(1, hub).reverse(), end: f.headBone },
+      { id: 'tail', label: 'Tail', chain: f.bones.slice(hub + 1, rings - 1), end: f.bones[rings - 1] },
+      ...f.wings.map((W) => ({ id: W.side > 0 ? 'wingL' : 'wingR', label: W.side > 0 ? 'Left wing' : 'Right wing', chain: W.arm.slice(0, 2), end: W.arm[2] })),
+    ];
 
     // --- the fire: a light at the mouth
     f.fireLight = new RigPointLight(0xff8a2a, 0, 30 * k, 1.6);
@@ -472,17 +517,68 @@ export class DragonRenderer {
     return f;
   }
 
-  /** A wing from the figure: its three bones, their joints, the thumb's claw (on root), the rays; the skin between the rays posed every frame. */
-  buildWing(fig, M, k, side, root, opts) {
+  /**
+   * A wing from the figure: its three bones (arm, forearm, hand), their joints, the thumb's claw, the rays, and the
+   * skin between the rays. Its skeleton (FEAT-208, PLAN3 HM): the arm's three bones (rigid, keyable: a clip
+   * 'wingbeat' plays on them by the wingbeat's phase), a ball at each joint, the thumb, a bone a ray (its matrix the
+   * ray's length along x and its bend by the air along y, the skin's normal there along z: a ray's points sit at
+   * (t, t², 0) in it) and the billow (the skin between two rays bulging, a move without a turn, with its anchor). The
+   * skin is carried by them on the GPU: no longer written each frame.
+   */
+  buildWing(fig, M, k, side, root, opts, parent) {
     const R = buildParts(fig, side > 0 ? 'wingL' : 'wingR', k, opts).refs;
-    const segs = R.segs.map((q) => (root.add(q.m), { m: q.m, len: q.len }));
-    for (const j of R.joints) root.add(j);
-    root.add(R.thumb);
-    const joints = R.joints, thumb = R.thumb, rays = R.rays;
-    // the skin between the rays (3 columns: ray, between, ray; 5 rows a pair): its triangles and colours the figure's
+    const segs = R.segs.map((q) => ({ m: q.m, len: q.len }));
+    const rays = R.rays, NR = rays.length;
+    const tag = side > 0 ? 'wingL' : 'wingR';
+    const arm = [];
+    for (let b = 0; b < 3; b++) arm.push(rigBone(tag + b, b ? arm[b - 1] : parent, true));
+    const joint = arm.map((a, b) => rigBone(tag + 'joint' + b, a));
+    const thumbB = rigBone(tag + 'thumb', arm[2]);
+    const billow = rigBone(tag + 'billow', arm[0]);
+    const anchor = rigBone(tag + 'anchor', arm[0]);
+    const rayB = rays.map(([b], p) => rigBone(tag + 'ray' + p, arm[b]));
+    const bones = [...arm, ...joint, thumbB, billow, anchor, ...rayB];
+    const skeleton = new THREE.Skeleton(bones);
+    const JOINT = 3, THUMB = 6, BILLOW = 7, ANCHOR = 8, RAY = 9;
+    const parts = [...segs.map((q, b) => ({ mesh: q.m, bone: b, bake: new THREE.Matrix4().makeScale(1, q.len, 1) })), ...R.joints.map((j, b) => ({ mesh: j, bone: JOINT + b, bake: new THREE.Matrix4() })), { mesh: R.thumb, bone: THUMB, bake: new THREE.Matrix4() }];
+    const meshes = skinParts(parts, skeleton, root);
+    // the skin between the rays (3 columns: ray, between, ray; 5 rows a pair): its triangles and colours the figure's;
+    // its vertices on the rays' bones (a slotted tip's on both rays, as far between them as the open wing has it)
     const MD = fig.data.membrane;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MD.vertices * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    const pos = new Float32Array(MD.vertices * 3), nor = new Float32Array(MD.vertices * 3);
+    const sI = new Uint16Array(MD.vertices * 4), sW = new Float32Array(MD.vertices * 4);
+    const W = { side, segs, rays, arm, joint, thumb: thumbB, billow, anchor, rayB, bones };
+    const open = this.wingShape(W, k, new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 0, 0, 0, 0, 0);
+    const slotFrom = NR - 5;
+    const A = new THREE.Vector3(), B = new THREE.Vector3();
+    const put = (i, w) => w.forEach(([bn, wt], s) => ((sI[i * 4 + s] = bn), (sW[i * 4 + s] = wt)));
+    for (let p = 0; p < NR - 1; p++)
+      for (let r = 0; r < 5; r++) {
+        const t = r / 4;
+        let al = 1;
+        if (p >= slotFrom && t > 0.55) {
+          const w = open.ray(p, t, A).distanceTo(open.ray(p + 1, t, B));
+          al = w > 1e-9 ? Math.min(w, 0.16 * k * (1 - (t - 0.55))) / w : 1;
+        }
+        for (let c = 0; c < 3; c++) {
+          const i = p * 15 + r * 3 + c;
+          pos[i * 3] = t;
+          pos[i * 3 + 1] = t * t;
+          nor[i * 3 + 2] = 1;
+        }
+        const i = p * 15 + r * 3, s = Math.sin(Math.PI * t);
+        put(i, [[RAY + p, 1]]);
+        put(i + 2, al < 1 ? [[RAY + p, 1 - al], [RAY + p + 1, al]] : [[RAY + p + 1, 1]]);
+        put(i + 1, s > 1e-9 ? [[RAY + p, 1 - al / 2], [RAY + p + 1, al / 2], [BILLOW, s], [ANCHOR, -s]] : [[RAY + p, 1 - al / 2], [RAY + p + 1, al / 2]]);
+      }
+    // (the leading edge's skin: shoulder, elbow, wrist, each at its arm bone's start; its normal set at the first pose)
+    for (let c = 0; c < 3; c++) put((NR - 1) * 15 + c, [[c, 1]]);
+    W.edge = (NR - 1) * 15;
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sI, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sW, 4));
     const col = new Float32Array(MD.vertices * 3);
     const c = new THREE.Color();
     MD.colours.forEach((q, i) => {
@@ -493,9 +589,54 @@ export class DragonRenderer {
     });
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setIndex(MD.index);
-    const skin = this.mesh(g, M.fin, root);
-    cullDynamic(skin, { pad: 0.05 }); // (the membrane between the rays, written every frame)
-    return { side, segs, joints, thumb, rays, skin, geo: g };
+    W.skin = this.skinned(g, M.fin, root, skeleton);
+    W.geo = g;
+    W.meshes = [...meshes, W.skin];
+    return W;
+  }
+
+  /**
+   * A wing's shape by the fold and the wingbeat (out, up, fwd: the body's frame at the shoulder; W0 the shoulder):
+   * its joints (pts), its arm's directions, each ray (its base, its way, its normal's way, its length), the air's bend
+   * and the billow. ray(p, t, v): ray p's point at t (0 its base, 1 its tip).
+   */
+  wingShape(W, k, out, upV, fwd, W0, ph, amp, fold, droop, fl) {
+    const flex = amp * 0.4 * Math.max(0, -Math.sin(ph)); // upstroke: the wrist bends, the wing shortens
+    const th = [0.12 + amp * 0.6 * Math.cos(ph) - droop, 0.08 + amp * 0.65 * Math.cos(ph - 0.35) - droop, 0.1 + amp * 0.75 * Math.cos(ph - 0.7) - droop];
+    const spread = [[1, 0.1, -0.15 + 0.3 * fl], [1, 0, 0.12 + 0.2 * fl], [1, -0.05, -0.1]];
+    // folded in a Z against its flank, as a bird folds its wing
+    const folded = [[0.3, 0.08, -1], [0.18, -0.06, 1], [0.12, -0.1, -1]];
+    const fEff = [fold, Math.min(1, fold + flex * 0.6), Math.min(1, fold + flex)];
+    const rot = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]];
+    const lerp3 = (a, b, t) => {
+      const v = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const l = Math.hypot(...v) || 1;
+      return v.map((x) => x / l);
+    };
+    const toW = (o, u, z) => new THREE.Vector3().addScaledVector(out, o).addScaledVector(upV, u).addScaledVector(fwd, z);
+    const pts = [W0.clone()];
+    const dirs = [];
+    for (let b = 0; b < 3; b++) {
+      const dw = toW(...rot(lerp3(spread[b], folded[b], fEff[b]), th[b] * (1 - fold)));
+      dirs.push(dw);
+      pts.push(pts[b].clone().addScaledVector(dw, W.segs[b].len));
+    }
+    const bend = 0.22 * amp * Math.sin(ph); // the air bends the ray tips up on the downstroke
+    const rays = W.rays.map(([b, fr0, len, sp]) => ({
+      b,
+      base: pts[b].clone().lerp(pts[b + 1], fr0),
+      dw: toW(...rot(lerp3(sp, [0.22, -0.4, -1], fEff[b] * 0.95), th[b] * (1 - fold))), // folded: the rays lie down along the flank
+      nrm: toW(...rot([0, 1, 0], th[b] * (1 - fold))),
+      l: len * k * (1 - 0.3 * fEff[b]),
+    }));
+    const bendK = bend * (1 - fold);
+    const ray = (p, t, v) => {
+      const q = rays[p];
+      return v.copy(q.base).addScaledVector(q.dw, q.l * t).addScaledVector(q.nrm, bendK * q.l * t * t);
+    };
+    // the billow between the rays: along the middle bone's normal
+    const billow = toW(...rot([0, 1, 0], th[1] * (1 - fold))).multiplyScalar(0.05 * k * (1 + amp * Math.sin(ph)) * (1 - fold));
+    return { pts, dirs, rays, bendK, ray, billow };
   }
 
   /** The scene ready once the dragons' figure is in, or given up on (render/sceneReady.js). */
@@ -584,15 +725,37 @@ export class DragonRenderer {
       const breathe = 1 + 0.025 * Math.sin((d.time ?? 0) * (d.state === 'rest' ? 1.4 : 3)) * Math.exp(-(((m / 2) * PLAN.ds - 2.6) ** 2));
       fr.rx = rx * k * breathe;
       fr.ry = ry * k * breathe;
-      // its bone (FEAT-208, PLAN3 HM): at the ring's middle, x its side, y its up, z towards the head; the breath its
-      // ring's swell. The skin and the fins on it follow on the GPU (the tube's rings no longer written here)
-      const b = f.bones[m], e = b.matrix.elements;
-      e[0] = fr.s.x * breathe, e[1] = fr.s.y * breathe, e[2] = fr.s.z * breathe, e[3] = 0;
-      e[4] = fr.u.x * breathe, e[5] = fr.u.y * breathe, e[6] = fr.u.z * breathe, e[7] = 0;
+      // its bone (FEAT-208, PLAN3 HM): at the ring's middle, x its side, y its up, z towards the head (its place in
+      // the root's frame); the breath its ring's swell, in its inverse. The skin and the fins on it follow on the GPU
+      const e = f.bones[m].userData.R.elements;
+      e[0] = fr.s.x, e[1] = fr.s.y, e[2] = fr.s.z, e[3] = 0;
+      e[4] = fr.u.x, e[5] = fr.u.y, e[6] = fr.u.z, e[7] = 0;
       e[8] = fr.t.x, e[9] = fr.t.y, e[10] = fr.t.z, e[11] = 0;
       e[12] = fr.p.x, e[13] = fr.p.y, e[14] = fr.p.z, e[15] = 1;
-      b.matrixWorld.multiplyMatrices(f.root.matrixWorld, b.matrix);
+      const bi = f.skeleton.boneInverses[m].elements;
+      bi[0] = bi[5] = breathe;
     }
+  }
+
+  /** The spine's frames again from its bones (after a clip turned them): each ring's point, side, up and way. */
+  framesFromBones(f) {
+    for (let m = 0; m < f.rings; m++) {
+      const e = f.bones[m].userData.R.elements, fr = f.frames[m];
+      fr.s.set(e[0], e[1], e[2]);
+      fr.u.set(e[4], e[5], e[6]);
+      fr.t.set(e[8], e[9], e[10]);
+      fr.p.set(e[12], e[13], e[14]);
+    }
+  }
+
+  /** The clip that plays on F now (one being edited in the Rig's 🦴 Keys, else one saved for its act or gait), played over its pose if it keys any of its bones. */
+  playOver(f, F, K, time) {
+    if (!K || f.rig.noClips || !K.keys.some((q) => Object.keys(q.q).some((n) => F.b[n]))) return false;
+    // (a wingbeat by its phase unless it says otherwise)
+    if (F === f.rigWings && !K.sync) K = PHASED.get(K) ?? (PHASED.set(K, { ...K, sync: 'phase' }), PHASED.get(K));
+    if (f.editing === K) applyPose(F, sampleClip(K, f.editT ?? 0), null);
+    else playClip(F, K, time, null);
+    return true;
   }
 
   pose(f, d, world, time, dt) {
@@ -607,20 +770,44 @@ export class DragonRenderer {
     const yA = new THREE.Vector3(...up);
     const xA = new THREE.Vector3().crossVectors(yA, zA).normalize();
     yA.crossVectors(zA, xA);
-    H.g.position.set(...p);
-    H.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA));
+    f.headBone.userData.R.makeBasis(xA, yA, zA).setPosition(p[0], p[1], p[2]);
+    bonesLocal(f.bodyBones);
+    // a clip by keys over the trail's pose (FEAT-208, PLAN3 HM): one being edited in the Rig, else one saved for the
+    // act the Rig plays or its gait ('walk' on the ground, 'fly' in the air: by its stride's or its wingbeat's phase)
+    const air = d.mode === 'air';
+    const RB = f.rigBody;
+    RB.gait = air ? 'fly' : d.speed > 0.15 * k ? 'walk' : 'stand';
+    const frac = (x) => ((x % 1) + 1) % 1;
+    f.rig.phase = RB.phase = frac(air ? d.flapPhase ?? 0 : d.gait ?? 0);
+    if (this.playOver(f, RB, f.editing ?? clipOf(RB, f.act ?? null), time)) {
+      bonesFromLocal(f.bodyBones);
+      this.framesFromBones(f);
+    }
+    f.headBone.userData.R.decompose(H.g.position, H.g.quaternion, _v);
     H.jaw.rotation.x = d.jaw * 0.85;
     H.tongue.position.z = 0.05 * H.Lj + d.tongue * 0.75 * H.L;
     H.tongue.visible = d.tongue > 0.02 || d.jaw > 0.25;
     for (const gl of H.g.userData.gills ?? []) gl.rotation.z = gl.userData.side * (0.05 + 0.08 * Math.max(0, Math.sin((d.time ?? 0) * 2)) + 0.25 * d.jaw);
     M.body.userData.glow.value = d.glow * (0.75 + 0.25 * Math.sin(time * 23)) + (d.hurtFlash > 0 ? 0.3 : 0);
 
-    // --- legs
+    // --- legs (their IK on the bones, after any clip on the spine: the feet stay on the ground)
     const grounded = d.groundF;
-    for (const L of f.legs) this.poseLeg(f, d, L, world, grounded);
+    for (const L of f.legs) {
+      this.poseLeg(f, d, L, world, grounded);
+      bonesLocal(L.bones);
+    }
 
-    // --- wings
-    for (const W of f.wings) this.poseWing(f, d, W);
+    // --- wings (a clip 'wingbeat' on their arms by the wingbeat's phase, over the beat by code)
+    const RW = f.rigWings;
+    RW.phase = frac(d.flapPhase ?? 0);
+    const KW = f.editing ?? (f.rig.noClips ? null : clipFor(RW.clipKey, 'wingbeat'));
+    for (const W of f.wings) {
+      this.poseWing(f, d, W);
+      bonesLocal(W.bones);
+    }
+    if (this.playOver(f, RW, KW, time)) for (const W of f.wings) bonesFromLocal(W.bones);
+    bonesWorld(f.bodyBones, f.root);
+    bonesWorld(f.limbBones, f.root);
 
     // --- fire
     const breathing = d.breathT > 0;
@@ -737,12 +924,8 @@ export class DragonRenderer {
       const knee = new THREE.Vector3(...RL.knee);
       const ankle = foot.clone();
       foot.addScaledVector(fr.u, -0.09 * k);
-      place(L.up, root, knee);
-      place(L.lo, knee, ankle);
-      L.joint.position.copy(knee);
-      L.hipJ.position.copy(root);
-      L.foot.position.copy(foot);
-      L.foot.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd, fr.u.clone().negate()).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)));
+      _q.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd, fr.u.clone().negate()).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)));
+      setLeg(L, root, knee, ankle, foot, _q);
       return;
     }
     const ankle = foot.clone().addScaledVector(UP, 0.09 * k);
@@ -750,14 +933,10 @@ export class DragonRenderer {
     // (in flight the legs fold under the body: the joints point down and back)
     const pole = out.clone().multiplyScalar(grounded).addScaledVector(fr.u, 1.4 * grounded - 1).addScaledVector(fwd, L.front ? -0.35 - (1 - grounded) * 0.6 : 0.35 - (1 - grounded) * 0.8);
     const knee = ik(root, ankle, L.a, L.b, pole);
-    place(L.up, root, knee);
-    place(L.lo, knee, ankle);
-    L.joint.position.copy(knee);
-    L.hipJ.position.copy(root);
-    L.foot.position.copy(foot);
     const fyaw = Math.atan2(fwd.x, fwd.z) + L.side * (L.front ? 0.35 : 0.2) * (fwd.x * out.z - fwd.z * out.x > 0 ? -1 : 1);
-    if (onWall) L.foot.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd, fr.u.clone().negate()).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)));
-    else L.foot.rotation.set(0, fyaw, 0);
+    if (onWall) _q.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd, fr.u.clone().negate()).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)));
+    else _q.setFromEuler(_e.set(0, fyaw, 0));
+    setLeg(L, root, knee, ankle, foot, _q);
   }
 
   /** Where a foot goes in flight: the front ones folded under the chest, the hind ones trailing. */
@@ -765,7 +944,10 @@ export class DragonRenderer {
     return root.clone().addScaledVector(fr.t, L.front ? -0.35 * k : -1.2 * k).addScaledVector(fr.u, L.front ? -0.5 * k : -0.25 * k).addScaledVector(fr.s, L.side * 0.05 * k);
   }
 
-  /** A wing: bones by the fold and the wingbeat, rays fanned from them, the skin between. */
+  /**
+   * A wing: its bones by the fold and the wingbeat (wingShape): the arm's three bones, the joints' balls, the thumb, a
+   * bone a ray (x its length, y its bend by the air, z the skin's normal there), the billow. The skin follows on the GPU.
+   */
   poseWing(f, d, W) {
     const k = d.k;
     const F = f.frames;
@@ -774,84 +956,52 @@ export class DragonRenderer {
     const upV = fr.u;
     const fwd = fr.t;
     const W0 = fr.p.clone().addScaledVector(upV, fr.ry * 0.72).addScaledVector(out, fr.rx * 0.5);
-    const toW = (o, u, z) => new THREE.Vector3().addScaledVector(out, o).addScaledVector(upV, u).addScaledVector(fwd, z);
     const ph = (d.flapPhase ?? 0) * Math.PI * 2;
     // (a hurt wing beats weakly or not at all, and hangs half folded: wingPose)
     const P = wingPose(d, W.side > 0 ? 'wingL' : 'wingR', d.flapAmp ?? 0, Math.max(0, Math.min(1, d.fold ?? 0)));
-    const amp = P.amp;
-    const fold = Math.max(0, Math.min(1, P.fold));
-    const flex = amp * 0.4 * Math.max(0, -Math.sin(ph)); // upstroke: the wrist bends, the wing shortens
-    const fl = d.flare ?? 0;
-    const th = [0.12 + amp * 0.6 * Math.cos(ph) - P.droop, 0.08 + amp * 0.65 * Math.cos(ph - 0.35) - P.droop, 0.1 + amp * 0.75 * Math.cos(ph - 0.7) - P.droop];
-    const spread = [[1, 0.1, -0.15 + 0.3 * fl], [1, 0, 0.12 + 0.2 * fl], [1, -0.05, -0.1]];
-    // folded in a Z against its flank, as a bird folds its wing
-    const folded = [[0.3, 0.08, -1], [0.18, -0.06, 1], [0.12, -0.1, -1]];
-    const fEff = [fold, Math.min(1, fold + flex * 0.6), Math.min(1, fold + flex)];
-    const rot = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]];
-    const lerp3 = (a, b, t) => {
-      const v = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-      const l = Math.hypot(...v) || 1;
-      return v.map((x) => x / l);
-    };
-    const pts = [W0];
-    const dirs = [];
+    const S = this.wingShape(W, k, out, upV, fwd, W0, ph, P.amp, Math.max(0, Math.min(1, P.fold)), P.droop, d.flare ?? 0);
+    const { pts, rays } = S;
     for (let b = 0; b < 3; b++) {
-      const loc = rot(lerp3(spread[b], folded[b], fEff[b]), th[b] * (1 - fold));
-      dirs.push(loc);
-      const dw = toW(...loc);
-      pts.push(pts[b].clone().addScaledVector(dw, W.segs[b].len));
+      W.arm[b].userData.R.compose(pts[b], _q.setFromUnitVectors(UP, S.dirs[b]), ONE);
+      W.joint[b].userData.R.makeTranslation(pts[b].x, pts[b].y, pts[b].z);
     }
-    for (let b = 0; b < 3; b++) {
-      place(W.segs[b].m, pts[b], pts[b + 1]);
-      W.joints[b].position.copy(pts[b]);
+    W.thumb.userData.R.lookAt(_v.set(0, 0, 0), fwd.clone().negate(), upV).setPosition(pts[2]);
+    // each ray's bone: its points at (t, t², 0) in it; z the skin's normal (across to the rays beside it)
+    const NR = rays.length;
+    const a = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    for (let p = 0; p < NR; p++) {
+      const q = rays[p];
+      S.ray(Math.min(NR - 1, p + 1), 0.5, a).sub(S.ray(Math.max(0, p - 1), 0.5, c));
+      n.crossVectors(q.dw, a).normalize();
+      n.addScaledVector(q.dw, -n.dot(q.nrm) * S.bendK).normalize();
+      const e = W.rayB[p].userData.R.elements, l = q.l, bl = S.bendK * l;
+      e[0] = q.dw.x * l, e[1] = q.dw.y * l, e[2] = q.dw.z * l, e[3] = 0;
+      e[4] = q.nrm.x * bl, e[5] = q.nrm.y * bl, e[6] = q.nrm.z * bl, e[7] = 0;
+      e[8] = n.x, e[9] = n.y, e[10] = n.z, e[11] = 0;
+      e[12] = q.base.x, e[13] = q.base.y, e[14] = q.base.z, e[15] = 1;
     }
-    W.thumb.position.copy(pts[2]);
-    W.thumb.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd.clone().negate(), upV));
-    // rays and the skin between them
-    const bend = 0.22 * amp * Math.sin(ph); // the air bends the ray tips up on the downstroke
-    const pos = W.geo.attributes.position.array;
-    const rayPts = W.rays.map(([b, fr0, len, sp]) => {
-      const base = pts[b].clone().lerp(pts[b + 1], fr0);
-      const loc = rot(lerp3(sp, [0.22, -0.4, -1], fEff[b] * 0.95), th[b] * (1 - fold)); // folded: the rays lie down along the flank
-      const dw = toW(...loc);
-      const nrm = toW(...rot([0, 1, 0], th[b] * (1 - fold)));
-      const l = len * k * (1 - 0.3 * fEff[b]);
-      return (t) => base.clone().addScaledVector(dw, l * t).addScaledVector(nrm, bend * l * t * t * (1 - fold));
-    });
-    const NR = W.rays.length;
-    const slotFrom = NR - 5;
-    for (let p = 0; p < NR - 1; p++) {
-      for (let r = 0; r < 5; r++) {
-        const t = r / 4;
-        const A = rayPts[p](t);
-        let B = rayPts[p + 1](t);
-        // the outer primaries part at the tips (slots, as on an eagle's wing)
-        if (p >= slotFrom && t > 0.55) {
-          const w = A.distanceTo(B);
-          const vane = Math.min(w, 0.16 * k * (1 - (t - 0.55)));
-          B = A.clone().addScaledVector(B.sub(A).normalize(), vane);
-        }
-        const mid = A.clone().lerp(B, 0.5);
-        const nrm = toW(...rot([0, 1, 0], th[1] * (1 - fold)));
-        mid.addScaledVector(nrm, 0.05 * k * Math.sin(Math.PI * t) * (1 + amp * Math.sin(ph)) * (1 - fold));
-        const i = (p * 15 + r * 3) * 3;
-        for (const [c, v] of [[0, A], [1, mid], [2, B]]) {
-          pos[i + c * 3] = v.x;
-          pos[i + c * 3 + 1] = v.y;
-          pos[i + c * 3 + 2] = v.z;
-        }
+    // the billow: a move without a turn (its anchor's taken off again by the skin's weights)
+    const eb = W.billow.userData.R.elements, ea = W.anchor.userData.R.elements;
+    eb.fill(0), ea.fill(0);
+    eb[12] = W0.x + S.billow.x, eb[13] = W0.y + S.billow.y, eb[14] = W0.z + S.billow.z, eb[15] = 1;
+    ea[12] = W0.x, ea[13] = W0.y, ea[14] = W0.z, ea[15] = 1;
+    // (the leading edge's normal, the first time: in its arm's bones' frames, so it turns with them)
+    if (!W.edgeN) {
+      W.edgeN = true;
+      n.subVectors(pts[1], pts[0]).cross(c.subVectors(pts[2], pts[0])).normalize();
+      const I = W.geo.index.array, E = W.edge;
+      for (let i = 0; i < I.length; i += 3) if (I[i] >= E && I[i + 1] >= E && I[i + 2] >= E && I[i] - E < 3 && I[i + 1] - E < 3 && I[i + 2] - E < 3) {
+        const v = [pts[I[i] - E], pts[I[i + 1] - E], pts[I[i + 2] - E]];
+        n.subVectors(v[1], v[0]).cross(c.subVectors(v[2], v[0])).normalize();
       }
+      const N = W.geo.attributes.normal;
+      for (let b = 0; b < 3; b++) {
+        _q.setFromUnitVectors(UP, S.dirs[b]).invert();
+        a.copy(n).applyQuaternion(_q);
+        N.setXYZ(E + b, a.x, a.y, a.z);
+      }
+      N.needsUpdate = true;
     }
-    // the leading edge skin: shoulder, elbow, wrist
-    const pb = (NR - 1) * 15 * 3;
-    [pts[0], pts[1], pts[2]].forEach((v, c) => {
-      pos[pb + c * 3] = v.x;
-      pos[pb + c * 3 + 1] = v.y;
-      pos[pb + c * 3 + 2] = v.z;
-    });
-    W.geo.attributes.position.needsUpdate = true;
-    W.geo.computeVertexNormals();
-    void dirs;
   }
 }
 
@@ -867,11 +1017,20 @@ function ik(root, end, a, b, pole) {
   return root.clone().addScaledVector(d, a * ca).addScaledVector(po, a * sa);
 }
 
-/** Put a unit +y segment mesh between two points. */
-function place(mesh, a, b) {
+const _sv = new THREE.Vector3(), _sq = new THREE.Quaternion(), _e = new THREE.Euler();
+/** A segment's bone (its +y from a to b; its part's length rest baked in it: stretched past it). */
+function placeBone(R, a, b, rest) {
   _v.subVectors(b, a);
   const len = _v.length();
-  mesh.position.copy(a);
-  mesh.quaternion.copy(_q.setFromUnitVectors(UP, _v.normalize()));
-  mesh.scale.set(1, Math.max(1e-3, len), 1);
+  _sq.setFromUnitVectors(UP, _v.normalize());
+  R.compose(a, _sq, _sv.set(1, Math.max(1e-3, len) / rest, 1));
+}
+
+/** A leg's bones by its IK: the hip's ball at root, the thigh to the knee, the knee's ball, the shin to the ankle, the foot (turned by q). */
+function setLeg(L, root, knee, ankle, foot, q) {
+  L.hip.userData.R.makeTranslation(root.x, root.y, root.z);
+  placeBone(L.thigh.userData.R, root, knee, L.a);
+  L.knee.userData.R.makeTranslation(knee.x, knee.y, knee.z);
+  placeBone(L.shin.userData.R, knee, ankle, L.b);
+  L.foot.userData.R.compose(foot, q, ONE);
 }

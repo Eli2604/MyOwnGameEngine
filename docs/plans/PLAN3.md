@@ -11493,3 +11493,37 @@ air, which a linear skin does not follow; it needs a bone a ray with the bend as
 legs' segments are still placed parts on their IK joints, not bones. Editing the dragon's skeleton in the Rig's 🦴
 Keys is not done either: its bones are set from the trail each frame, so a keyed clip would have to be layered over
 them (`playClip`'s layer and add).
+
+**4. The dragon's wings and legs as bones, keyable in the Rig; the snake keyable** (render/boneRig.js,
+render/dragon.js, rig/dragon.js). The rest of the dragon is now a skeleton too, one hierarchy from the shoulders'
+ring (`spine<hub>`, the root): the neck's bones toward the head (a `head` bone), the tail's toward its tip, each
+leg's `hip`, `thigh`, `knee`, `shin`, `foot` under the girdle's spine bone, each wing's arm (`wingL0..2`,
+`wingR0..2`) under the shoulder's. Each bone's place is set by code in the rig's frame (`userData.R`); the bones
+under it take it as their parent's change (`bonesLocal`), a clip plays on those (`playClip`), and the chain is put
+back together from them (`bonesFromLocal`), so a keyed bone carries every bone under it. render/boneRig.js holds
+this (and `skinParts`: placed parts merged into one skinned mesh per material, a bone each).
+- **Wings:** a bone per ray (18 a wing), a leaf whose matrix maps the membrane's (t, t², 0) onto the ray
+  bending with the air (x the chord, y the bow, z its normal), and the membrane skinned on them, no longer
+  rewritten each frame. Its billow is a pair of bones (+s and −s weights, 3×3 zero) so the normals stay those of
+  the rays. The arm, its joints and the thumb are placed parts merged onto their bones. The beat stays by
+  `flapPhase`; a saved `wingbeat` clip plays on the arm bones by that phase (`RW.phase`).
+- **Legs:** the segments, joints and feet skinned on their bones (scaled along the bone when the IK stretches a
+  segment, as the parts were). The two-bone IK to the ground or a wall sets the bones, as it set the parts.
+- **Keyable:** the Rig's dragon pane has **🦴 Keys…** (its acts and `wingbeat`): a clip by keys layered or added
+  over the trail-driven spine (the trail keeps the hub; the neck and tail turn under the keys), saved under the
+  species (`species:dragon`). On the stage it is drawn as a skeleton (`dragonChains`) with its neck, tail and
+  wings as IK chains. The snake the same: its spine a hierarchy from 0.3 of its length, the neck and tail as IK
+  chains, a clip layered over its track's wave (and its stand-in in the Rig no longer fails: it is given a spot).
+
+Match (scripts/creatureFigures/cmpDragonRig.mjs against f35b1d92; 24 poses × 2 dragons, every world vertex): the
+body 4e-13 m, the leg and wing parts 0.06 µm, the claws 2e-13 m. The membrane within 5.4 µm except near the
+slotted primaries' tips (two rays blended there): up to 6.9 cm. Its normals are now smooth across the rays (before:
+each strip its own): ground mean 6.5° (p95 28.9°), in the air 15.1° (p95 44.8°) from the old ones. The snake
+(cmpSnakeSkin.mjs against f35b1d92): 0 m.
+Cost: `pose()` 80–93 µs a dragon before, 42–52 µs after (node). 382 meshes for the two dragons before, 258 after
+(the limbs' draws 76 → 14 a dragon). dragonSiege (ropes-work/hk-cost2.mjs, the mean of all frames): 479.9 draw calls before, 424.7 and 420.2 after (two runs around the before one); GPU 38.8 ms before, 35.1 and 32.8 after (noise at this size).
+A snake's `poseAnimal` 10.6–15 µs before, 16–23 µs after (the hierarchy's local matrices each frame).
+
+Tests: test/dragonBones.test.js (a bone a ray, the membrane on them; the legs skinned and chained; an added clip
+swings the tail with the front feet planted; the wingbeat clip locked to the phase), test/snakeSkin.test.js (the
+neck and tail chains, a layered clip curls the tail, the hub stays on the track).

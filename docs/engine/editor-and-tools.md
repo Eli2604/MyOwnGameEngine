@@ -1328,6 +1328,11 @@ advanced by the distance covered), so a gait baked at one speed keeps its footin
 act's default) at the world's time. A moving creature (its act `move`) plays the clip saved under its gait's id
 (`F.gait`: walk, trot …; `clipOf`). On the stage the clip being edited shows its keys as they are; a saved one
 plays over the built-in move as in the world.
+The dragon (its pane's **🦴 Keys…**: its acts and `wingbeat`) and the snakes are keyed the same way over what
+drives them: their spines are set from the trail (render/dragon.js, render/animals.js), so a clip there is *layered*
+or *added* (the trail keeps the shoulders' bone, the neck and the tail turn under the keys); the dragon's wingbeat
+plays on its wing bones by its `flapPhase`. On the stage the dragon is drawn as its skeleton, its neck, tail and wings
+IK chains (rig/dragon.js `dragonChains`).
 
 **A creature's Hit zones and Clips** (a dog's or an animal's agent in the Rig): its Hit zones section draws the zones of models/creatureZones.js on its bones (rig/creatureHitZones.js: the head ×3, the heart and lungs ×2.2, the neck, belly, haunch, legs and tail), following its pose; a click on one, or in the list, tells what a round there does. The simulation uses the same table (sim/wounds.js: a round that meets an animal takes its zone's ×; a leg makes it limp, slower). Its Clips section has its own transport along the bottom, as a human's: the clip, ⏮ ▶/⏸, its time scrubbed (held there), ×0.25..×2 and 🦴 Keys….
 

@@ -207,8 +207,6 @@ export function openBeastKeys(o) {
     return P;
   };
   const saved = clipsFor(key);
-  if (saved[S.clip]) use(saved[S.clip], `${saved[S.clip].label}: as saved`);
-  else bake(S.clip);
 
   /* ---------- the panel ---------- */
   const btn = (label, fn, title = '', id = '', on = false) => {
@@ -307,6 +305,10 @@ export function openBeastKeys(o) {
     }, 'Remove what is saved under this id', 'bkRevert')));
     if (state.msg) body.append(el('div', { className: 'sumbox', textContent: state.msg }));
   };
+
+  // (the clip it opens on: as saved, else its move baked; once the panel's functions are all there)
+  if (saved[S.clip]) use(saved[S.clip], `${saved[S.clip].label}: as saved`);
+  else bake(S.clip);
 
   let raf = 0, closed = false;
   const tick = () => {
