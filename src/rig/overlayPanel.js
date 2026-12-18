@@ -11,6 +11,7 @@
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import { CODE_OBJECT_EXAMPLES } from '../objects/codeObjects.js';
+import { readObjectDesign } from '../objects/fileObjects.js';
 import { piecesOf } from '../objects/pieces.js';
 import { EMOTIONS, EMOTION_KINDS, PIECE_CLIPS, emotionClip, resolveClip } from './pieceAnim.js';
 import { multiFrame, overlayProjection, drawOverlay, overlayText } from './multiFrame.js';
@@ -62,14 +63,26 @@ export function mountFrameOverlayPanel(o = {}) {
   (o.host ?? document.body).append(button);
 
   const built = new Map();
+  const made = (meta, mesh, pieceList) => {
+    const pieces = piecesOf({ pieces: pieceList ?? [] }, mesh);
+    return { meta, mesh, pieces, choices: clipChoices(meta.kind, pieces) };
+  };
+  // (made by its code, or read from its file where that is its source: the dog, FEAT-200; till it is read, no clips)
   const buildObject = (id) => {
     if (built.has(id)) return built.get(id);
     const meta = OBJECTS.find((x) => x.id === id) ?? OBJECTS[0];
-    const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === meta.id);
-    const B = R.build();
-    const mesh = B.mesh;
-    const pieces = piecesOf({ pieces: B.pieces ?? [] }, mesh);
-    const val = { meta, mesh, pieces, choices: clipChoices(meta.kind, pieces) };
+    const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === meta.id && r.build);
+    let val;
+    if (R) {
+      const B = R.build();
+      val = made(meta, B.mesh, B.pieces);
+    } else {
+      val = { meta, mesh: null, pieces: [], choices: [] };
+      val.loading = readObjectDesign(meta.id).then(({ entry, mesh }) => {
+        built.set(id, made(meta, mesh, entry.pieces));
+        if (api.objectId === id) api.render();
+      });
+    }
     built.set(id, val);
     return val;
   };
@@ -88,6 +101,10 @@ export function mountFrameOverlayPanel(o = {}) {
     status: '',
     get data() {
       return buildObject(this.objectId);
+    },
+    /** Its object read (one whose file is its source comes a moment later). → Promise. */
+    ready() {
+      return Promise.resolve(buildObject(this.objectId).loading);
     },
     toggle() {
       this.open = !this.open;

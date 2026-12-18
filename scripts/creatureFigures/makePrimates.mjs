@@ -2,12 +2,12 @@
 // build, each holding what the mesher needs and nothing it makes — the build's numbers (its coat, skin and face colours,
 // fur, saddle …), its bones' rest, its prims (body, head, hands, feet, joints: ellipsoids and capsules, each its blend,
 // colour, fur, bareness and bone) and its face's parts. The mesher (render/sculpt.js, creatureSculpt.js) meshes them
-// at each tier's grid in the worker, as before. Taken from render/apeAnatomy.js and monkeyAnatomy.js (REV; '' = the
-// working tree, while they still build them).
+// at each tier's grid in the worker, as before. Taken from render/apeAnatomy.js and monkeyAnatomy.js at REV (the
+// revision before their builders were deleted; '' = the working tree).
 //   node scripts/creatureFigures/makePrimates.mjs <outDir>      writes <outDir>/<species>.glb
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { repo, oldModule } from './lib.mjs';
-const REV = process.env.REV ?? '';
+const REV = process.env.REV ?? '0a7d1c00';
 const load = (p) => (REV ? oldModule(REV, p) : repo(p));
 const { writeFigure } = await repo('src/objects/figureFile.js');
 const A = await load('src/render/apeAnatomy.js');

@@ -15,17 +15,35 @@ import { createAnimatedTexture, rectangle } from './animTextures.js';
 
 const cache = new Map();
 /** The objects whose figure has variants an old id may name (PLAN3 GY): their creature pick's kind (objects/creatures.js). */
-const VARIANT_PICKS = { 'creatures/animals/dog-shepherd': 'dog', 'creatures/animals/cat': 'sp' };
+const VARIANT_PICKS = { 'creatures/animals/dog-shepherd': 'dog', 'creatures/animals/cat': 'sp', 'creatures/animals/gorilla-silverback': 'ape', 'creatures/animals/chimpanzee': 'ape' };
+/** An ape's size against a silverback's as the world draws it (render/apes.js), its library object made so. */
+const APE_SIZE = (build) => (/^chimpanzee/.test(build) ? 0.92 : 1);
 /**
  * A creature in one look as an object's mesh: its figure built in its variant (its coat its fur's: render/dogs.js,
- * render/animals.js), standing, in the object's frame as objects/creatures.js creatureMesh makes it (centred on x
+ * render/animals.js; an ape's build sculpted from its figure's prims at the library object's grid, its skin's colours
+ * by vertex: render/creatureSculpt.js), standing, in the object's frame as objects/creatures.js creatureMesh makes it (centred on x
  * and z, its feet at 0, its head towards +z).
  */
 async function variantModel(pick) {
   const THREE = await import('three');
   const [kind, k] = pick.split(':');
   let F;
-  if (kind === 'dog') {
+  if (kind === 'ape') {
+    const { apeFiguresReady } = await import('./apeAnatomy.js');
+    await apeFiguresReady([k]);
+    const { sculptNow } = await import('./sculptClient.js');
+    const M = sculptNow('ape', k, 1.6);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(M.position, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(M.normal, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(M.color, 3));
+    g.setIndex(new THREE.BufferAttribute(M.index, 1));
+    const root = new THREE.Group();
+    const { bakeMaterial } = await import('../objects/library.js');
+    root.add(new THREE.Mesh(g, bakeMaterial({ vertexColors: true, roughness: 0.9 })));
+    root.scale.setScalar(APE_SIZE(k));
+    F = { root };
+  } else if (kind === 'dog') {
     const D = await import('./dogs.js');
     await D.dogFigureReady();
     F = D.buildDog(k, 1);

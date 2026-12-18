@@ -1,6 +1,6 @@
 import { sculpt, mergeSculpts } from './sculpt.js';
-import { BI, BUILDS, restOf, primsOf, faceOf } from './apeAnatomy.js';
-import { monkeyPrims, monkeyFace } from './monkeyAnatomy.js';
+import { BI, apeVariant } from './apeAnatomy.js';
+import { monkeyVariant } from './monkeyAnatomy.js';
 
 /**
  * A creature's sculpt made whole (pure JS, no three.js: it runs in a worker, creatureSculpt.worker.js,
@@ -9,12 +9,14 @@ import { monkeyPrims, monkeyFace } from './monkeyAnatomy.js';
  * (the upper lids over the eyes, the mouth's inside, the teeth) built and weighted to their bones,
  * a silverback's saddle laid over its back.
  *
- *   apeSculpt(build, k)      a great ape's (render/apeAnatomy.js) at k × the finest grid (render/apes.js)
- *   monkeySculpt(build, k)   a monkey's (render/monkeyAnatomy.js; render/monkeys.js)
+ *   apeSculpt(build, k, data)      a great ape's at k × the finest grid (render/apes.js); data: its figure's
+ *                                  variant { build, rest, prims, face } (render/apeAnatomy.js apeVariant: read here when not given)
+ *   monkeySculpt(build, k, data)   a monkey's (render/monkeyAnatomy.js monkeyVariant; render/monkeys.js)
+ *   sculptData(kind, build)        the variant a sculpt is made from (null while its figure is coming)
  *   cutMouth(part, F, cell)  the head's skin cut along the mouth's line: the lips part as the jaw drops
  *   faceParts(F, o)          the lids, the mouth's inside, the teeth (a sculpt part of their own)
  *   saddle(M, B, rest)       a silverback's silver back
- *   SCULPT_KINDS             kind → (build, k) → the sculpt (what the worker is asked for)
+ *   SCULPT_KINDS             kind → (build, k, data) → the sculpt (what the worker is asked for; it is sent the data)
  *
  * A sculpt (sculpt.js): { position, normal, index, skinIndex, skinWeight, color, fur, bare,
  * vertices, triangles }. bare: 0 hair .. 1 bare skin; 2 wet (an eye, the mouth's inside, a tooth).
@@ -325,14 +327,12 @@ export function saddle(M, B, rest) {
 }
 
 /**
- * A great ape's sculpt (render/apeAnatomy.js) at k × the finest grid: its parts, its mouth cut
+ * A great ape's sculpt (its figure's prims: render/apeAnatomy.js) at k × the finest grid: its parts, its mouth cut
  * and its face's parts (not on the coarsest level, k ≥ 4: too small to see there), its saddle.
  */
-export function apeSculpt(build, k = 1) {
-  const B = BUILDS[build] ?? BUILDS.silverback;
-  const rest = restOf(build);
-  const prims = primsOf(build);
-  const F = faceOf(build);
+export function apeSculpt(build, k = 1, data = apeVariant(build)) {
+  if (!data) throw new Error(`apeSculpt: the figure of ${build} is not read`);
+  const { build: B, rest, prims, face: F } = data;
   const fine = k < 4;
   const hc = APE_CELL.head * k;
   const head = sculpt(prims.head, { cell: hc });
@@ -346,10 +346,10 @@ export function apeSculpt(build, k = 1) {
   return M;
 }
 
-/** A monkey's sculpt (render/monkeyAnatomy.js) at k × its finest grid: as an ape's, its tail in its body. */
-export function monkeySculpt(build, k = 1) {
-  const prims = monkeyPrims(build);
-  const F = monkeyFace(build);
+/** A monkey's sculpt (its figure's prims: render/monkeyAnatomy.js) at k × its finest grid: as an ape's, its tail in its body. */
+export function monkeySculpt(build, k = 1, data = monkeyVariant(build)) {
+  if (!data) throw new Error(`monkeySculpt: the figure of ${build} is not read`);
+  const { prims, face: F } = data;
   const fine = k < 4;
   const hc = MONKEY_CELL.head * k;
   const head = sculpt(prims.head, { cell: hc });
@@ -362,5 +362,7 @@ export function monkeySculpt(build, k = 1) {
   return M;
 }
 
-/** What the worker can be asked for: kind → (build, k) → a sculpt. */
+/** What the worker can be asked for: kind → (build, k, data) → a sculpt. */
 export const SCULPT_KINDS = { ape: apeSculpt, monkey: monkeySculpt };
+/** The figure's variant a kind's build is sculpted from (sent to the worker with the ask); null while it is coming. */
+export const sculptData = (kind, build) => (kind === 'ape' ? apeVariant(build) : monkeyVariant(build));

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BONES, BI, BUILDS, buildOf, restOf } from './apeAnatomy.js';
+import { BONES, BI, buildOf, restOf, buildNumbers, apeVariant, apeFiguresSettled } from './apeAnatomy.js';
 import { poseOf, blendPose, solvePose } from './apePose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
@@ -12,8 +12,8 @@ import { cullSkinned } from './culling.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; PLAN3 BY): sculpted, not put together
- * of tubes: each build's body one skin drawn round its anatomy (render/apeAnatomy.js: the masses
- * of its trunk, its muscles, its skull, its hands with their fingers; render/sculpt.js: melted
+ * of tubes: each build's body one skin drawn round its anatomy (its figure's sculpt prims, a variant
+ * a build: render/apeAnatomy.js; the scene waits for them, filesReady; the masses of its trunk, its muscles, its skull, its hands with their fingers; render/sculpt.js: melted
  * and meshed), over a skeleton of 37 bones posed by aims (render/apePose.js: the knuckles on the
  * ground, the hand to the mouth), eight of them its face's.
  *  - Its face moves (render/apeFace.js over operator/faceAnim.js, by the distance and the tier:
@@ -56,7 +56,7 @@ export function apeTemplate(build, tier = APE_TIERS.high) {
   const key = `${build}|${tier.cell}|${tier.shells}`;
   let T = TEMPLATES.get(key);
   if (T) return T;
-  const B = BUILDS[build] ?? BUILDS.silverback;
+  const B = buildNumbers(build);
   const rest = restOf(build);
   T = { build, B, rest, tier, lods: [null, null, null], furs: [null, null, null], data: [null, null, null], pending: [false, false, false], radius: 1.4 };
   T.sculptLod = (l) => (T.data[l] ??= sculptNow('ape', build, tier.cell * LOD_K[l]));
@@ -378,6 +378,12 @@ export class ApeRenderer {
     this.asked = null;
   }
 
+  /** The scene ready once its apes' figures (their builds' prims) are in, or given up on (render/sceneReady.js). */
+  filesReady(world) {
+    const list = world?.apes ?? [];
+    return !list.length || apeFiguresSettled(list.map((m) => buildOf(m.species, m.role)));
+  }
+
   /**
    * Every build of the scene's apes asked of the worker at once, each level from the coarsest
    * (render/sculptClient.js): ready by the time one comes near. Once per world (and tier).
@@ -405,6 +411,8 @@ export class ApeRenderer {
     st.drawn = st.calls = st.triangles = st.waiting = st.faces = 0;
     st.sculptMs = 0;
     if (!list.length && !this.figs.size && !world?.apeThrown?.length) return;
+    // (drawn once their builds' figures are read: the prims the sculpts are made of, render/apeAnatomy.js)
+    for (const m of list) if (!apeVariant(buildOf(m.species, m.role))) return;
     const tier = this.tier;
     if (SCULPT_WORKER.on) this.prefetch(list);
     let sculpted = false;

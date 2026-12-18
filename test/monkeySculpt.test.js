@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { monkeySculpt, LOD_K } from '../src/render/creatureSculpt.js';
-import { MBONES, MBI, TAIL, MONKEY_BUILDS, monkeyRest, monkeyPrims } from '../src/render/monkeyAnatomy.js';
+import { MBONES, MBI, TAIL, MONKEY_SPECIES, monkeyNumbers, monkeyRest, monkeyPrims } from '../src/render/monkeyAnatomy.js';
+// (the builds' numbers: their figures' variants, FEAT-200: creatures/animals/monkey-<build>)
+const MONKEY_BUILDS = Object.fromEntries(MONKEY_SPECIES.map((b) => [b, monkeyNumbers(b)]));
 import { monkeyPoseOf, solveMonkey } from '../src/render/monkeyPose.js';
 import { sculpt } from '../src/render/sculpt.js';
 import { qrot } from '../src/render/apePose.js';

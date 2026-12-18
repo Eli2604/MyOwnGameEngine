@@ -1,4 +1,4 @@
-import { SCULPT_KINDS } from './creatureSculpt.js';
+import { SCULPT_KINDS, sculptData } from './creatureSculpt.js';
 import { workers } from '../ui/workers.js';
 
 /**
@@ -9,7 +9,7 @@ import { workers } from '../ui/workers.js';
  * there is no Worker (Node, the tests) or it fails, a sculpt is made where it is asked for.
  *
  *   SCULPT_WORKER                 { on, make } (the tests stand a fake one in)
- *   requestSculpt(kind, build, k, done)   asked of the worker: done(M) when it comes; false: no worker
+ *   requestSculpt(kind, build, k, done)   asked of the worker (sent its figure's variant: the prims): done(M) when it comes; false: no worker
  *   sculptNow(kind, build, k)     made here and now
  *   sculptStats                   { asked, done, ms (the worker's time), failed }
  */
@@ -20,8 +20,10 @@ workers.kind('sculpt', { make: () => SCULPT_WORKER.make(), on: () => SCULPT_WORK
 
 export function requestSculpt(kind, build, k, done) {
   if (!SCULPT_WORKER.on) return false;
+  const data = sculptData(kind, build);
+  if (!data) return false; // (its figure not read yet: render/apes.js and monkeys.js wait for it)
   sculptStats.asked++;
-  const id = workers.send('sculpt', { kind, build, k }, [], {
+  const id = workers.send('sculpt', { kind, build, k, data }, [], {
     done: ({ M, ms }) => {
       if (!M) {
         sculptStats.failed++;
@@ -46,4 +48,4 @@ export function requestSculpt(kind, build, k, done) {
   return id > 0;
 }
 
-export const sculptNow = (kind, build, k) => SCULPT_KINDS[kind](build, k);
+export const sculptNow = (kind, build, k) => SCULPT_KINDS[kind](build, k, sculptData(kind, build));
