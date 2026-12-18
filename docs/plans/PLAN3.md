@@ -11438,6 +11438,11 @@ not the compile queue's.
   base colour texture, no map, and loadDesign dropped the uv. GLTF_INFO keeps the file's own json now.
 - *scenes, every model builds voxels: light* (the test): models/light.js (2026-12-15) is a light placed in a scene,
   no voxels by design (world.lights): checked as that, as the zones and the jets are.
+- *introMovie, the costs per beat* (the test): a beat's cost was the mean of its steps against a fixed 40 ms; 9-14
+  ms idle, but on the loaded laptop with little memory free one run had the pirates' beat at 119 ms (a few steps
+  paged out). runFilm (cinema/filmStage.js) keeps each step's time (`each`); the test takes the mean of a beat's
+  steps but its slowest tenth, against 40 ms scaled by the machine's slowness (test/costBudget.js) measured before
+  and after the film, the slower taken. Idle the budget is 40 ms still: a beat dearer all through still fails.
 
 ## Phase HK — The reef's draw cost after HJ (`drawCost`)
 
