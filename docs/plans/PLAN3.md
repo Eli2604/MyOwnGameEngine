@@ -10408,7 +10408,7 @@ checks the files. Started with the kraken.
 - **The last baked recipes of this domain are files.** ships/boats/dock-launch is now a file (its recipe left
   objects/bakedObjects.js BAKED_RECIPES; written by scripts/makeBuildingFiles.mjs from models/docksDesign.js, a boat
   of the library still: kind vehicle, its sea physics; its hull drawn only, its faces both ways as made) and the yard
-  draws it. machines/harbour/dock-sheers was buildings/docks/sheers at 9 m instead of 13: removed as a duplicate, its
+  draws it. The harbour machines' dock sheers were buildings/docks/sheers at 9 m instead of 13: removed as a duplicate, their
   old id an alias of buildings/docks/sheers (public/library/layout.json). models/buildingDesign.js bakeBuilding
   carries a piece's kind and physics.
 - **The submarine all from her file.** ships/ships/submarine baked once more from the drawing, a region by the look
