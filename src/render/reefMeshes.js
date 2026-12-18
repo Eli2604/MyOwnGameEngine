@@ -127,7 +127,8 @@ function limb(list, pts, r0, r1, sides, segs, taper = 0.85) {
     P.setXYZ(i, c.x + (dx * r) / l, c.y + (dy * r) / l, c.z + (dz * r) / l);
   }
   g.deleteAttribute('uv');
-  let w = mergeVertices(g, 1e-4);
+  g.deleteAttribute('normal');
+  const w = mergeVertices(g, 1e-4);
   w.computeVertexNormals();
   list.push(w);
   return { curve, end: curve.getPointAt(1) };
