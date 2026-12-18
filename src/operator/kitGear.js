@@ -743,7 +743,7 @@ function wandModel(kind) {
   return g;
 }
 
-/* (the hat's brim and the glasses' lenses: their objects' recipes now, objects/kit/headgear.js and worn.js, FEAT-198) */
+/* (the hat's brim and the glasses' lenses: their objects' files now, kit/headgear/hat and kit/headgear/glasses, FEAT-198, FEAT-200) */
 
 /** A mask's painted face (carnival: gilt over a colour, the eyes cut out; ritual: wood, painted stripes, dark holes). */
 const maskTexture = (kind, col) =>
@@ -1048,7 +1048,7 @@ export function wearObject(fig, K, put, item) {
   wears(fig, item.object);
   const W = wornParts(item.object);
   if (!W?.parts?.length) return false;
-  K.revs = (K.revs ?? '') + `${item.object}@${W.rev ?? 'code'};`;
+  K.revs = (K.revs ?? '') + `${item.object}@${W.rev ?? 'file'};`;
   let small = item.small;
   if (small === undefined || item.auto) {
     let r = 0;

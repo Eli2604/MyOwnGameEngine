@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mat } from '../render/materials.js';
 import { getEntry, onRegistered, solidMass } from '../models/modelLibrary.js';
-import { toGeometry } from '../objects/design.js';
 import { regionLook } from '../objects/looks.js';
-import { KIT_EXAMPLES } from '../objects/kit/index.js';
+import { readGlbMesh, fileModel } from '../render/fileModels.js';
+import { objectPath, resolveObjectId } from '../objects/libraryIds.js';
 import { OBJECT_INFO, objectStats } from '../ai/agentKit.js';
 
 /**
@@ -16,18 +16,19 @@ import { OBJECT_INFO, objectStats } from '../ai/agentKit.js';
  *                  file, its looks, an edit of it in Objects): read once per revision and level, in the background;
  *                  an entry registered again with another revision (saved in Objects) is read again and the
  *                  figures wearing it dressed again (onWornReady)
- *   the code       until then (or where there is no library: node, a bare page) the example's recipe
- *                  (src/objects/kit: the same mesh codeObjects.mjs writes to the library), its regions' looks
- *                  in render/materials.js's shared materials
+ *   the file       until then (or where there is no library: node, a bare page) its file in the project's library
+ *                  (public/library/objects/<id>/: its main .glb, FEAT-200: no code builds it), read as it is
+ *                  (render/fileModels.js readGlbMesh: node at once, a page in the background), its regions' looks in
+ *                  render/materials.js's shared materials
  *
- *   wornParts(id, { level })   → { parts, source: 'library' | 'code', rev, level } or null (not known yet)
+ *   wornParts(id, { level })   → { parts, source: 'library' | 'file', rev, level } or null (not known yet)
  *   wornLevels(id)             the object's levels of detail (objects/lod.js) the far figure may use: [n…]
  *   onWornReady(fn)            fn(id) when an object's library version has come in (or changed)
  *   setWornLoader(fn)          fn(id, level) → a promise of an Object3D (tests; default loadImportedModel)
  *   wornStats(id)              ai/agentKit.js objectStats of its entry (kg, stop, …): OBJECT_INFO.of
  */
 
-const CODE = new Map(); // id → parts (from its recipe)
+const FILE = new Map(); // id → parts (from its file; null: none, or being read)
 const LIB = new Map(); // `${id}:${level}` → { rev, parts }
 const LOADING = new Map(); // `${id}:${level}` → rev being read
 const WANT = new Set(); // `${id}:${level}` asked for
@@ -47,7 +48,7 @@ export function setWornLoader(fn) {
 }
 const loadModel = (id, level) => (loader ? loader(id, level) : import('../render/importedModels.js').then((M) => M.loadImportedModel(id, level)));
 
-/** A region's look as one of render/materials.js's shared materials (the code's recipe: no async look). */
+/** A region's look as one of render/materials.js's shared materials (its file's: no async look). */
 function regionMaterial(r) {
   const L = regionLook(r);
   const o = { color: L.color, rough: L.rough };
@@ -59,25 +60,54 @@ function regionMaterial(r) {
     return mat('plastic', { color: r.color });
   }
 }
-/** An example object's parts from its recipe (null: not an example). */
-function codeParts(id) {
-  if (CODE.has(id)) return CODE.get(id);
-  const X = KIT_EXAMPLES.find((x) => x.id === id);
-  let parts = null;
-  if (X?.mesh) {
-    const m = X.mesh();
-    const g = toGeometry(m, { crease: 35 });
-    parts = [];
-    for (const grp of g.groups) {
-      const sub = new THREE.BufferGeometry();
-      for (const k of ['position', 'normal', 'uv']) if (g.attributes[k]) sub.setAttribute(k, g.attributes[k]);
-      sub.setIndex(new THREE.BufferAttribute(g.index.array.slice(grp.start, grp.start + grp.count), 1));
-      const r = m.regions[grp.materialIndex];
-      parts.push({ geometry: sub, material: regionMaterial(r), name: r.name, glass: r.material === 'glass' });
-    }
+const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
+/** A .glb's mesh (render/fileModels.js readGlbMesh) as parts: one geometry a region, its points shared. */
+function glbParts(M) {
+  if (!M?.pos?.length) return null;
+  const pos = new THREE.BufferAttribute(M.pos, 3), nrm = M.nrm ? new THREE.BufferAttribute(M.nrm, 3) : null, uv = M.uv ? new THREE.BufferAttribute(M.uv, 2) : null;
+  const parts = [];
+  for (const r of M.regions) {
+    if (!r.index?.length) continue;
+    const sub = new THREE.BufferGeometry();
+    sub.setAttribute('position', pos);
+    if (nrm) sub.setAttribute('normal', nrm);
+    if (uv) sub.setAttribute('uv', uv);
+    sub.setIndex(new THREE.BufferAttribute(r.index, 1));
+    if (!nrm) sub.computeVertexNormals();
+    parts.push({ geometry: sub, material: regionMaterial(r), name: r.name, glass: r.material === 'glass' });
   }
-  CODE.set(id, parts);
   return parts;
+}
+/** An object's main file read at once where it can be (node: the project's public/library), else null. */
+function readNow(id) {
+  if (!isNode) return undefined;
+  try {
+    const fs = process.getBuiltinModule('node:fs');
+    const dir = new URL(`../../public/library/objects/${objectPath(resolveObjectId(id))}/`, import.meta.url);
+    const E = JSON.parse(fs.readFileSync(new URL('entry.json', dir), 'utf8'));
+    return glbParts(readGlbMesh(new Uint8Array(fs.readFileSync(new URL(encodeURIComponent(E.main ?? 'object.glb'), dir)))));
+  } catch {
+    return null;
+  }
+}
+/** An object's parts from its file (null: none, or not read yet: a page reads it in the background, onWornReady). */
+function fileParts(id) {
+  if (FILE.has(id)) return FILE.get(id);
+  const now = readNow(id);
+  if (now !== undefined) {
+    FILE.set(id, now);
+    return now;
+  }
+  FILE.set(id, null);
+  Promise.resolve(fileModel(id))
+    .then((M) => {
+      const parts = glbParts(M?.levels?.[0]);
+      if (!parts) return;
+      FILE.set(id, parts);
+      for (const f of READY) f(id);
+    })
+    .catch(() => {});
+  return null;
 }
 /** A loaded model's meshes as parts in its own frame (its root's transform the object's: placedModel). */
 function modelParts(root) {
@@ -140,8 +170,8 @@ const watch = () => {
 };
 
 /**
- * An object's parts to wear: the library's when read (its revision's), else its code's recipe (the library's
- * asked for meanwhile). level > 0: that level of detail (the library's only; null when it has none).
+ * An object's parts to wear: the library's when read (its revision's), else its file's (the library's asked for
+ * meanwhile). level > 0: that level of detail (the library's only; null when it has none).
  */
 export function wornParts(id, { level = 0 } = {}) {
   if (!id) return null;
@@ -152,8 +182,8 @@ export function wornParts(id, { level = 0 } = {}) {
   const L = LIB.get(key);
   if (L) return { parts: L.parts, source: 'library', rev: L.rev, level };
   if (level > 0) return null;
-  const C = codeParts(id);
-  return C ? { parts: C, source: 'code', rev: null, level: 0 } : null;
+  const F = fileParts(id);
+  return F ? { parts: F, source: 'file', rev: null, level: 0 } : null;
 }
 /** The far level an object may be drawn at (its coarsest level that is not a card), or 0. */
 export function wornFarLevel(id) {

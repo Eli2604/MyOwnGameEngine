@@ -1,6 +1,6 @@
 // The kit as real piece objects: gear, garments, helmets and weapons extracted from
-// ai/agentKit.js + operator/kitGear.js into src/objects/kit/ (one file per group),
-// spread into OBJECT_EXAMPLES so they appear in the 📦 Objects picker.
+// ai/agentKit.js + operator/kitGear.js, their files their source (FEAT-200, PLAN3 HN: public/library/objects/kit/,
+// objects/kit/index.js lists them), spread into OBJECT_EXAMPLES so they appear in the 📦 Objects picker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAT } from '../src/sim/materials.js';
@@ -9,18 +9,22 @@ import { saveDesign } from '../src/objects/library.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 import { KIT_EXAMPLES, KIT_CATEGORY } from '../src/objects/kit/index.js';
 import { libraryId } from '../src/objects/libraryIds.js';
+import { readObjectDesign } from '../src/objects/fileObjects.js';
 import { HAND_WEAPONS, SHIELD_KINDS, HEADGEAR, ARMOUR_LAYERS, OVER, TOOLS } from '../src/ai/agentKit.js';
 
-test('kit examples: every kit object is one recipe with category, kind and a mesh', () => {
+test('kit examples: every kit object is one recipe, its file its source, with category and tags', async () => {
   assert.ok(KIT_EXAMPLES.length >= 40, `kit recipes ${KIT_EXAMPLES.length}`);
   const ids = OBJECT_EXAMPLES.map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length, 'no duplicate object ids');
   for (const X of KIT_EXAMPLES) {
     const e = OBJECT_EXAMPLES.find((o) => o.id === X.id);
     assert.ok(e, X.id);
-    assert.equal(e.category, KIT_CATEGORY, X.id);
-    assert.ok(typeof e.mesh === 'function', X.id);
-    assert.ok(e.kind === 'gear' || e.kind === 'garment', `${X.id} kind ${e.kind}`);
+    assert.equal(e.file, true, `${X.id}: its file its source (FEAT-200)`);
+    assert.ok(!e.mesh, `${X.id}: no code builds it`);
+    const { entry: E } = await readObjectDesign(X.id);
+    assert.equal(E.category, KIT_CATEGORY, X.id);
+    // (gear or a garment: its tags; the recipes' kind 'gear' / 'garment' was never kept in an entry: normalizeKind)
+    assert.ok(E.tags.includes('gear') || E.tags.includes('garment'), `${X.id} tags ${E.tags}`);
   }
 });
 
@@ -51,13 +55,15 @@ test('kit objects save as pieces: names, materials and physics come from their r
   const save = async (id) => {
     const X = OBJECT_EXAMPLES.find((e) => e.id === id);
     assert.ok(X, id);
-    const m = X.mesh();
+    // (its file read as its design mesh, and saved again: its pieces from its regions)
+    const { mesh: m, entry: F } = await readObjectDesign(id);
     assert.ok(m.regions?.length >= 2, `${id}: ${m.regions?.length} regions`);
     for (const r of m.regions) {
       assert.ok(r.name, id);
       assert.ok(MAT[r.material] != null, `${id} piece ${r.name}: material ${r.material} is a sim material`);
     }
-    const E = await saveDesign(S, m, { name: X.name, tags: X.tags });
+    const E = await saveDesign(S, m, { name: F.name, tags: F.tags });
+    assert.deepEqual(E.pieces.map((p) => p.name).sort(), F.pieces.map((p) => p.name).sort(), `${id}: the file's pieces`);
     assert.ok(E.pieces?.length >= 2, `${id}: pieces ${E.pieces?.length}`);
     return E;
   };

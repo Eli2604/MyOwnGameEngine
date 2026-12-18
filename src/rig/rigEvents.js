@@ -361,7 +361,7 @@ export function rigHorseExample() {
 }
 
 /**
- * The ninja example: the shuriken object (objects/kit/weapons.js kit/weapons/shuriken) with the agent's
+ * The ninja example: the shuriken object (kit/weapons/shuriken, its file its source) with the agent's
  * throwShuriken animation (operator/rig.js). Events: press J to throw a star, the signal
  * 'throwShuriken' (the agent throws, one star at a time).
  */

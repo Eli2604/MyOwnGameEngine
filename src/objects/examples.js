@@ -15,8 +15,7 @@
  */
 import { saveDesign } from './library.js';
 import { CODE_OBJECT_EXAMPLES } from './codeObjects.js';
-import { KIT_EXAMPLES, KIT_CATEGORY } from './kit/index.js';
-import { FIGURE_EXAMPLES } from './kit/figures.js';
+import { KIT_EXAMPLES, FIGURE_EXAMPLES } from './kit/index.js';
 import { SCAN_OBJECT_EXAMPLES, SCANS, glbWithoutImages } from './scanObjects.js';
 
 /** The heading of the intro movie's objects in the Open dialog and the picker. */
@@ -24,10 +23,10 @@ export const MOVIE = 'From the intro movie (rigged)';
 
 /** The recipes: { id, name, tags, mesh() → a designed mesh }. */
 export const OBJECT_EXAMPLES = [
-  // the kit as real piece objects (objects/kit/: weapons, shields, headgear, armour, garments, tools;
-  // extracted from ai/agentKit.js + operator/kitGear.js, the rifle and tunic included)
-  ...KIT_EXAMPLES.map((X) => ({ ...X, category: X.category ?? KIT_CATEGORY })),
-  // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204)
+  // the kit as piece objects (weapons, shields, headgear, armour, garments, tools, worn gear), their files their
+  // source (FEAT-200, PLAN3 HN: objects/kit/index.js)
+  ...KIT_EXAMPLES,
+  // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204), its file its source
   ...FIGURE_EXAMPLES,
   // the intro movie's (src/intro/): baked from the code that builds them, rigged (build → { mesh, rig }); one frigate:
   // the pirate and the British ship were the same hull and rig under other flags, stored twice more (ship/nations.js

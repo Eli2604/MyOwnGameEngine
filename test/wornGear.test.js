@@ -12,7 +12,7 @@ import { rigFileOfItem, withRigEdits, rigFile, RIG_EDIT_KEYS } from '../src/rig/
 import { KIT_OBJECTS, FACEGEAR, ACCESSORIES, normalizeGear, normalizeWorn, gearItems, applyGear, objectStats, OBJECT_INFO, headPen, DEFAULT_FACE } from '../src/ai/agentKit.js';
 import { KIT_EXAMPLES } from '../src/objects/kit/index.js';
 import { inLens } from '../src/sim/traceMap.js';
-import { lensGeometry, EYES_AT } from '../src/objects/kit/worn.js';
+import { readGlbMesh } from '../src/render/fileModels.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, REST } from '../src/operator/rig.js';
 import { wearKitGear, kitLadder, wearDefaultFace, kitAttachPoints, pointMatrix } from '../src/operator/kitGear.js';
 import { setWornLoader, wornParts } from '../src/operator/wornObjects.js';
@@ -62,15 +62,18 @@ test('the kit items name library objects (one copy): each is an example recipe a
   // the hat's far level of detail (FEAT-199's recipes)
   const hat = JSON.parse(fs.readFileSync(LIB('kit/headgear/hat'), 'utf8'));
   assert.equal(hat.lod.levels.length, 1);
-  // the glasses' lenses are where the trace map's are (FEAT-197: the wine beads on them)
+  // the glasses' lenses are where the trace map's are (FEAT-197: the wine beads on them): its file's Lens region,
+  // authored at the eyes point (the nose's bridge), back in the head's frame
+  const EYES_AT = attachPoints().eyes.at;
+  const G = readGlbMesh(new Uint8Array(fs.readFileSync(new URL('../public/library/objects/kit/headgear/glasses/object.glb', import.meta.url))));
+  const lensIdx = G.regions.filter((r) => r.name === 'Lens').flatMap((r) => [...r.index]);
+  assert.ok(lensIdx.length > 0, 'its lenses');
   for (const s of [-1, 1]) {
-    const { lens } = lensGeometry(s);
-    const p = lens.attributes.position;
+    const vs = [...new Set(lensIdx)].map((v) => [G.pos[v * 3] + EYES_AT[0], G.pos[v * 3 + 1] + EYES_AT[1], G.pos[v * 3 + 2] + EYES_AT[2]]).filter((p) => Math.sign(p[0]) === s);
     let inside = 0;
-    for (let i = 0; i < p.count; i++) if (inLens([p.getX(i), p.getY(i), p.getZ(i)], 0.004)) inside++;
-    assert.ok(inside / p.count > 0.95, `lens ${s}: ${inside}/${p.count} on the map's lens`);
+    for (const p of vs) if (inLens(p, 0.004)) inside++;
+    assert.ok(vs.length > 20 && inside / vs.length > 0.95, `lens ${s}: ${inside}/${vs.length} on the map's lens`);
   }
-  assert.equal(EYES_AT.length, 3);
 });
 
 test('kept compact: a bare face kept, worn objects normalized, weight and protection from the object\'s parts', () => {
@@ -210,7 +213,7 @@ test('an edit of the hat in Objects is what he wears: the library\'s new revisio
   });
   try {
     fig.setLoadout(fullKit(undefined, { primary: 'none', gear: { head: 'hat' } }));
-    assert.ok(fig.kitGear.revs.includes('kit/headgear/hat@code'), 'first: its recipe');
+    assert.ok(fig.kitGear.revs.includes('kit/headgear/hat@file'), 'first: its file');
     registerEntries([{ ...E, rev: (E.rev ?? 0) + 1, lod: null }]);
     for (let i = 0; i < 20 && !fig.kitGear.revs.includes(`kit/headgear/hat@${(E.rev ?? 0) + 1}`); i++) await new Promise((r) => setTimeout(r, 5));
     assert.ok(asked > 0, 'read from the library');

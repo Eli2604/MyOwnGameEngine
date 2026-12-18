@@ -93,7 +93,7 @@ const UNDER = (p) => (p[1] < 0.14 ? 0.04 : p[1] < 0.56 ? 0.03 : 0.012);
 /** The fit of a garment's parts (one level) on a build: made once, shared. → [{ D, geo }] (null: its parts not read). */
 function fitFor(fig, id, garment, W, level) {
   const L = fig.flesh?.B?.layers ?? null;
-  const key = `${id}@${W.rev ?? 'code'}|${level}|${JSON.stringify(garment)}|${L ? layersKey(L) : 'avg'}`;
+  const key = `${id}@${W.rev ?? 'file'}|${level}|${JSON.stringify(garment)}|${L ? layersKey(L) : 'avg'}`;
   const had = FITS.get(key);
   if (had) {
     GARMENT_STATS.shared++;
@@ -185,7 +185,7 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
   const far = wornFarLevel(id);
   const WF = far ? wornParts(id, { level: far }) : null;
   // (its revision, and whether its far level is in yet: the kit's shared buffers are by these)
-  K.revs = (K.revs ?? '') + `${id}@${W.rev ?? 'code'}#g${WF?.parts?.length ? 'f' : ''};`;
+  K.revs = (K.revs ?? '') + `${id}@${W.rev ?? 'file'}#g${WF?.parts?.length ? 'f' : ''};`;
   if (garment.fit === 'rigid') {
     // at its point: the head's (headwear), the eyes' (glasses), in the head's frame
     const P = points[GARMENT_KINDS[garment.kind]?.at ?? 'head'] ?? points.head;

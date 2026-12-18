@@ -14,6 +14,7 @@ import { weaponModel } from '../src/operator/kitGear.js';
 import { operatorClips, LABELS, ONCE, SHURIKEN_RELEASE, SHURIKEN_HOLD, clipPose } from '../src/operator/rig.js';
 import { rigEventPresets, normalizeRigDef } from '../src/rig/rigEvents.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
+import { readObjectDesign } from '../src/objects/fileObjects.js';
 
 /** Triangles in a group formed of meshes (the kitGear budget check in agentKit.test.js). */
 const tris = (g) => {
@@ -38,16 +39,17 @@ test('the shuriken: a thrown hand weapon in every catalogue (mass, class, flight
   assert.equal(fullKit(undefined, { primary: 'ninjaStar' }).primary, 'rifle', 'an unknown one still falls back');
 });
 
-test('the shuriken drawn: a flat four-point star with a hole, small on the hand', () => {
+test('the shuriken drawn: a flat four-point star with a hole, small on the hand', async () => {
   const w = weaponModel('shuriken');
   assert.ok(w, 'drawn');
   assert.equal(w.userData.kind, 'shuriken');
   assert.ok(tris(w) < 1500, `${tris(w)} triangles`);
   const ex = OBJECT_EXAMPLES.find((e) => e.id === 'kit/weapons/shuriken');
-  assert.ok(ex, 'a piece object of it (objects/kit/weapons.js)');
-  assert.equal(ex.name, 'Shuriken (throwing star)');
+  assert.ok(ex?.file, 'a piece object of it, its file its source (FEAT-200)');
+  const { entry, mesh } = await readObjectDesign('kit/weapons/shuriken');
+  assert.equal(entry.name, 'Shuriken (throwing star)');
   // (an example object is a designed mesh now: its regions are its parts)
-  const parts = ex.mesh().regions.map((r) => r.name);
+  const parts = mesh.regions.map((r) => r.name);
   assert.ok(parts.some((n) => n.startsWith('Shuriken point')), 'four points');
   assert.ok(parts.includes('Shuriken hub'), 'the hub');
 });
