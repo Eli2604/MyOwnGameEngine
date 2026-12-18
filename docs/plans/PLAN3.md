@@ -11964,6 +11964,38 @@ Tests: test/cetaceanSkin.test.js (a dolphin and a whale on their spines: the wav
 the beat's phase), test/seaPoses.test.js (the rays' first copy against the file's ray), test/fixtures/seaPoseGolden.json
 written again (only the rays' mesh changed: its 2,120 others the same).
 
+**13. The apes, the monkeys, the giant spider and the sea's creatures on stand-ins in the Rig** (rig/creatureStandIns.js,
+rig/standIn.js `creature`, rig/objects.js `cr:`, render/giantSpider.js `spiderKeys`, `spiderStandIn`, render/seaLife.js
+`seaStandIn`, render/cetaceans.js `cetStandIn`).
+- The Rig's lists have a group **Creatures (to key)**: the gorilla, the chimpanzee, the macaque, the capuchin, the
+  langur, the giant spider, the shark, the octopus, the stingray, the dolphin and the humpback whale. A pick opens it on
+  a stand-in of its own (kind `creature`), its figure as its renderer builds it and moved on the spot by its act (its
+  pose by code: the apes' and the monkeys' solve, the spider's own simulation kept at the stage's origin, the sea's
+  creatures' waves by their beat's phase); a clip saved under its species plays over it as in the world, and its
+  **🦴 Keys…** bakes, edits and saves its clips (the one edited on its keys over its pose's places). Its acts are its
+  renderer's (an ape's 17, a monkey's 12, the spider's stand, walk, rush, stalk, wrap, dead; the shark's swim, dash,
+  dead; the octopus's rest, crawl, jet; the ray's swim, glide, flap; the dolphin's and the whale's modes).
+- The apes' and the monkeys' bones are solved flat; their keyable proxies (render/boneRig.js `flatRig`) are put in a
+  hierarchy under the stand-in's root so 🦴 Keys can show and drag them. The spider's bones were matrices from its
+  joints, nothing to key: now its body and each segment are proxies of a hierarchy (`SPIDER_KEYS`: `body`,
+  `leg0` … `leg35`, a leg's first under the body, each next under the one before), and a clip saved for its act
+  (`spiderAct`) plays on them in the world, its segments' matrices made again from them (their lengths kept) and what
+  rides its body carried with it. With no clip its drawing is as it was: the same matrices to 0 (150 frames of a hunt
+  against 0b312a5f); its update 10.6 µs a frame with none, 45.0 with a clip over it (node).
+- The jellyfish and the crabs have no bones (12): no stand-in.
+Tests: test/creatureStandIns.test.js (each pick a stand-in with its acts as its clips; for the gorilla, the
+chimpanzee, the macaque, the spider, the shark, the octopus, the ray, the dolphin and the whale a saved clip played
+over its pose, a key bone as keyed and drawn so, the one edited on its keys).
+
+**14. The kraken's arms squeezed flat on the inside of a tight curl again** (render/kraken.js `ringBends`, its arms'
+skin shader). Each frame each ring's bend (the change of its way on over the arc to its neighbours, as the rings
+written each frame had it) is put in a texel a bone (`uKBend`: its direction in the ring's frame and 0.8 × the bend's
+radius over the ring's); the skin's vertex shader presses a ring's vertex no further in than that, as the old code
+did. Match (scripts/creatureFigures/cmpKrakenSkin.mjs against 75f490c9, the rings written each frame: the frigate's
+attack, 21 moments, every vertex at each level, the squeeze as the shader does it): near 792,576 vertices, none more
+than 1 mm off (mean 0.009 mm; was 0.72 % up to 1.5 m off), mid and far the same. Its update (node, near) 165 µs a
+frame before, 238 after (the bends). The shadow's pass does not squeeze (its depth by the bones alone).
+
 Left of (c): the jellyfish, the crabs and the rays are still instanced and moved in the vertex shader (many of
 them, one draw a kind: a skeleton each would be a draw each); the birds' wings are two rigid panels a wing on their
 bones (a bone a feather or a ray, as the dragon's, not done); the dolphins, the whales and the phoenix not looked
