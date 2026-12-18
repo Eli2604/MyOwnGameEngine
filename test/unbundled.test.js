@@ -16,7 +16,10 @@ test('src/ loads without a bundler: no import.meta.glob or import.meta.env, no r
   for (const f of files(SRC)) {
     // (comments left out)
     const code = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
-    if (/import\.meta\.(glob|env)\b|getBuiltinModule|\bcreateRequire\b/.test(code)) bad.push(f.slice(SRC.length));
+    // (node's built-ins are allowed behind the node check the file readers share: in a browser `process` is not there,
+    // so they never run; a require or a builtin reached in a browser path is what broke the Port city)
+    const guarded = /typeof process\.getBuiltinModule === 'function'/.test(code);
+    if (/import\.meta\.(glob|env)\b|\bcreateRequire\b/.test(code) || (!guarded && /getBuiltinModule/.test(code))) bad.push(f.slice(SRC.length));
   }
   assert.deepEqual(bad, []);
 });
