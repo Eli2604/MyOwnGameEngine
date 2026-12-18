@@ -100,7 +100,7 @@ reduced to 3,000 triangles (render/models/skull.bin).
 **Ready-made assets are not kept in the repository**: the photo textures and the scanned
 models are loaded from Poly Haven (and the Khronos samples) when a scene needs them
 (render/assets.js); only what is made from them is kept (the reduced skull, a statue's
-solid shape as voxel cells, models/data/). Without a connection the scenes still work,
+solid shape as voxel cells, in its library object's entry). Without a connection the scenes still work,
 with plain surfaces and the objects shown as their voxels.
 
 **Laundry on the line** (the *Washing line & barbecue* place of the tea house garden;

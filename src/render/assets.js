@@ -8,7 +8,7 @@ import { vendoredScan } from '../objects/scanObjects.js';
  * (polyhaven.com; its file API says where each file of a model is), the Khronos glTF
  * samples on GitHub. Both serve them to browsers anywhere (CORS). Only what is made
  * from them here is kept: a reduced skull (render/models/skull.bin), the solid shape of
- * the statue as voxel cells (models/data/).
+ * the statue as voxel cells (its library object's entry: scans/gothic-statue).
  *
  * The scans the world draws (the statue, the candelabra, the scanned props) are in the repo (FEAT-177:
  * objects/scanObjects.js, public/library/objects/scan-…/: the 1k glTF packed as a .glb, CC0): loaded from
