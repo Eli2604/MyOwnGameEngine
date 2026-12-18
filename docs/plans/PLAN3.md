@@ -11996,11 +11996,15 @@ attack, 21 moments, every vertex at each level, the squeeze as the shader does i
 than 1 mm off (mean 0.009 mm; was 0.72 % up to 1.5 m off), mid and far the same. Its update (node, near) 165 µs a
 frame before, 238 after (the bends). The shadow's pass does not squeeze (its depth by the bones alone).
 
-Left of (c): the jellyfish, the crabs and the rays are still instanced and moved in the vertex shader (many of
-them, one draw a kind: a skeleton each would be a draw each); the birds' wings are two rigid panels a wing on their
-bones (a bone a feather or a ray, as the dragon's, not done); the dolphins, the whales and the phoenix not looked
-at; a stand-in in the Rig for the apes, the monkeys, the spider and the sea's creatures (their clips play in the
-world, saved by species, but the 🦴 Keys has nothing of theirs on its stage). The cats, the small ones, the dogs, the
-fox and the hoofed were skinned already (render/animals.js mergeCreature, render/beasts.js) with their clips by
-phase (1, 6). Of (b), still: the kraken's arms' points are moved by sim/kraken.js (not by the rig's forces), and
-the inner flattening of tight curls on its skinned arms is not back (5).
+**15. The kraken's arms' points moved by the rig forces' chain** (sim/rigForces.js `chainPointStep`, `chainLengths`;
+sim/kraken.js `armMove`). Each free point of an arm is moved by its forces in sim/rigForces.js: its muscle (a spring
+of its task's stiffness to its goal, damped against the frame it works in, no more than its most), its weight (what
+is left in the sea or the air) and the drag, its rig file's (kraken.rig.json `arm`); its segments' lengths kept there
+too (its root and what grips held; a segment's rest its own, the free span's, or as laid on her). sim/kraken.js gives
+it its goals (its task's) and keeps it off her hull, her masts and shrouds and the bottom. The same arms to 1e-6 m
+(the frigate's attack, seeded, 1,500 steps, every point every 50: the same hash before and after);
+test/kraken.test.js (14), krakenPrey (6), krakenForces (5), rigForces (11) pass with their tolerances as they were.
+
+Left of (c): nothing of (a)–(c) as asked: the jellyfish and the crabs stay instanced on purpose (12). The cats, the
+small ones, the dogs, the fox and the hoofed were skinned already (render/animals.js mergeCreature, render/beasts.js)
+with their clips by phase (1, 6). Not done: (d).
