@@ -340,3 +340,46 @@ test('the submarine scene not ready before her sim and her drawing are made (her
   assert.equal(F.filesReady(w), true);
   assert.equal(F.filesReady({ props: [] }), true, 'no submarine: nothing to wait for');
 });
+
+test('the frigate’s hull lines from her rig file (FEAT-206 R3: offset tables, frigate.rig.json), as the formulas drew her to the millimetre', async () => {
+  const { rigOf } = await import('../src/rig/rigFiles.js');
+  const { checkLayout, layoutOf } = await import('../src/rig/rigLayout.js');
+  const F = await import('../src/ship/frigateLayout.js');
+  const R = rigOf('frigate', 'frigate');
+  assert.deepEqual(checkLayout(R), []);
+  for (const k of ['stemX', 'sternX', 'railY', 'halfBreadth']) assert.ok(layoutOf(R).tables[k], k);
+  // (values the formulas gave, to the millimetre: her widest, her stem and stern at the waterline, the rail amidships)
+  assert.ok(Math.abs(F.halfBreadth(0, 1) - 5.75) < 0.002, `half beam ${F.halfBreadth(0, 1)}`);
+  assert.ok(Math.abs(F.stemX(0) - 22.431) < 0.002 && Math.abs(F.sternX(0) - 21.981 * -1) < 0.002, 'stem and stern at the waterline');
+  assert.ok(Math.abs(F.railY(0) - 7.05) < 0.002, 'the rail');
+  // (0 outside her: under the keel, before the stem, abaft the stern; the same either side)
+  assert.equal(F.halfBreadth(0, -5.5), 0);
+  assert.equal(F.halfBreadth(F.stemX(2) + 0.01, 2), 0);
+  assert.equal(F.halfBreadth(F.sternX(2) - 0.01, 2), 0);
+  // (fair: no step between neighbouring stations amidships)
+  for (let x = -6; x < 2; x += 0.25) assert.ok(Math.abs(F.halfBreadth(x + 0.25, -2) - F.halfBreadth(x, -2)) < 0.01, `fair at ${x}`);
+});
+
+test('the submarine’s lines from her rig file (FEAT-206 R3: offset tables, submarine.rig.json), as the formulas drew her to the millimetre', async () => {
+  const { rigOf } = await import('../src/rig/rigFiles.js');
+  const { checkLayout, layoutOf } = await import('../src/rig/rigLayout.js');
+  const S = await import('../src/sub/subLayout.js');
+  const R = rigOf('submarine', 'submarine');
+  assert.deepEqual(checkLayout(R), []);
+  for (const k of ['beam', 'top', 'keel', 'section', 'pressureR', 'casingHalf', 'casingY', 'sailHalf']) assert.ok(layoutOf(R).tables[k], k);
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.002, `${what}: ${a} for ${b}`);
+  // (values the formulas gave: amidships, the fore and after bodies, the pressure hull, the casing and the sail)
+  near(S.outerHalf(0, -2), 3.2, 'her beam');
+  near(S.outerTop(0), 1, 'her top');
+  near(S.outerBottom(0), -5, 'her keel');
+  near(S.outerHalf(25, -1), 2.7823, 'the fore body');
+  near(S.outerHalf(-28, -3), 2.3776, 'the after body');
+  near(S.outerHalf(0, 0.5), 2.1408, 'over the waterline');
+  near(S.pressureR(0), 2.9, 'the pressure hull');
+  near(S.pressureR(24.5), 2.3, 'its cone');
+  near(S.casingHalf(0), 1.4, 'the casing');
+  near(S.casingY(31), 2.35, 'its sheer');
+  near(S.sailHalf(3), 0.9266, 'the sail');
+  // (0 outside her: over her top, past her ends, past the pressure hull's domes, the casing's and the sail's ends)
+  for (const v of [S.outerHalf(0, 1.01), S.outerHalf(0, -5.01), S.outerHalf(34.5, -2), S.pressureR(28.5), S.casingHalf(-30.5), S.casingHalf(31.5), S.sailHalf(-5.7), S.sailHalf(3.7)]) assert.equal(v, 0);
+});

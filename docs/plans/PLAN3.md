@@ -10341,6 +10341,36 @@ checks the files. Started with the kraken.
   sim no drawing, and main.js `sceneReady` is not ready before the view has drawn the world twice (`drawn`). Left of her: the hull (170 stations, the holes torpedoes and
   shells make, the water's colour over what is under the sea), the casing, sail and fittings, the tubes' doors, the
   periscopes, her inside and crew, all still this code's; their format with the frigate hull's.
+- **WP-2: the frigate's hull lines as offset tables (FEAT-206 R3).** public/examples/rigs/frigate.rig.json (its rig
+  `frigate`, the library's ships/ships/frigate) holds her lines as `layout.tables`: stemX and sternX by waterline (0.1 m),
+  railY by station (0.1 m), halfBreadth by the share of the way from the stern to the stem (96 stations, closer at the
+  ends) and the waterline (0.2 m; closer under 3 m to the keel), to the millimetre; 80 KB, a number row a line.
+  ship/frigateLayout.js reads them (rig/rigLayout.js offsetTable) where its formulas were (stemX, sternX, railY,
+  halfBreadth; transomShare and sectionShare gone), its ~130 callers as they were. The tables against the formulas:
+  the stem and stern to 0.9 mm, the rail to 1.5 mm, the half-breadth at the same share of her length 0.6 mm at the median,
+  4.4 mm at p99, 2 cm at most (one corner low on the transom). On a 0.5 m grid 12 of her 21 979 cells change inside or
+  out (62 on 0.25 m): enough that the two step-for-step goldens of a sea fight (test/frigateDrawingGolden, GN's battle;
+  test/krakenForces, the frigate taken) go another way; they are recorded again from the tables (a commit of their own),
+  the drawing's outcome test passing as it was. A copy of a rig file kept in the browser under her name (📦 Objects saves
+  a rig for the Frigate object as frigate) is read only if it has her lines, else the shipped file's. In the browser
+  (frigate scene, medium): her hull, ports and wales as they were, ready, no page errors.
+  The tables changed her library object by millimetres; it is made again (codeObjects) in a commit of its own.
+- **WP-2: the submarine's lines as offset tables (FEAT-206 R3).** public/examples/rigs/submarine.rig.json (its rig
+  `submarine`, the library's ships/ships/submarine): the outer hull as its beam, top and keel by station (503 stations,
+  closer at the ends) and one section shape scaled to them (`section`, by the share of the way from the axis to the top
+  or keel; its stations where the drawing's angles fall); the pressure hull's radius, the casing's half-width and
+  sheer, the sail's half-width; 34 KB. sub/subLayout.js reads them where its formulas were (outerHalf, outerTop,
+  outerBottom, hullFull, pressureR, casingHalf, casingY, sailHalf; new: sectionShare, hullYAt), so her cells and
+  tanks, decks and walk boxes go through them; render/submarine.js draws her hull from them. Against the formulas:
+  the half-breadth 0.06 mm at the median, 0.5 mm at p99, 6 mm at p999 (a few cm only at the very top and keel edge,
+  where the section turns vertical); the drawn hull 0.2 mm at p99, 0.9 mm at most; no cell of hers changes (0 of
+  7 888). The same rule as the frigate's for a copy kept in the browser under her name. Her insides stay this code's.
+- **The intro's wreck beat (from the kraken's, or after it in the film): fixed.** Not the sails (ENG-133 only
+  changed what came before it): sim/hullSpray.js takes each side segment's speed from its last place, so placeShip's
+  105 m jump read as a hull going hundreds of m/s, and its slams gave her a 20 m/s blow to leeward in one step. She
+  ended 46 m off and never struck. Now a segment moved more than 40 m/s since the last step begins again (any jump:
+  a film's, a scene's, a boat put somewhere), and placeShip drops her spray state. She runs onto the strike and
+  grounds, and the beat ends wrecked.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
@@ -10745,3 +10775,17 @@ copy it is (`i`, `mirror`, `flip`). The proof: the train (render/railTrain.js) i
 public/examples/rigs/train.rig.json's table (the body with its pieces shown by what the car is, a cab at either end,
 turned at the back, the pantograph, the door leaves: two doorways, mirrored across the car, flipped for the other
 leaf); golden: all 290 meshes, lights and leaves (shut and open) where the code put them (test/rigLayout.test.js).
+
+**R3, the layout edited (done).** By hand: the Rig workbench's **Layout** section (its parts, points by type, frames,
+boxes and spaces; repeat, mirror, flip and conditions; the context its conditions read), drawn over the model on the
+stage while it is open (rig/layoutGizmos.js: frames as axes, points as icons, boxes and spaces as wire boxes, parts
+as their placed copies), picked with a click and moved or turned with the Rig's gizmo, Delete removes; one undo step
+a change, live, saved into the rig file. By the assistant: a **layout** group of two tools, `getRigLayout` and
+`editRigLayout` (addPart, movePart, removePart, setRepeat, placeAlong, addPoint, movePoint, removePoint, setItem),
+on a rig or a building's library object, with words for places (a room's name, bow, port, south …): "put a window
+every 2 m along the south wall on both storeys" is one `placeAlong`, "a seat at the bow" an `addPoint` near the bow,
+"an ignite point in the kitchen" one near the kitchen (629 tokens for the group). A layout's optional `bounds` gives
+its sides (the train's: its body's). Tests: test/rigLayoutEdit.test.js (the operations; the words; each tool on the
+train and on a building; the workbench round trip: shown, a part added and moved, repeat, a point, undone, redone,
+saved, read again by a new workbench; the gizmos: drawn, picked, a drag written back in its frame, deleted).
+
