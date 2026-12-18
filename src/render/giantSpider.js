@@ -4,7 +4,8 @@ import { SPIDER, webPoint, inWeb } from '../sim/giantSpider.js';
 import { lcg } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 import { partFigure, partFigureSettled } from './partFigures.js';
-import { cullStatic, cullDynamic } from './culling.js';
+import { cullStatic, cullDynamic, cullSkinned } from './culling.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * The giant spider drawn (sim/giantSpider.js: w.giantSpiders), its lair's web and its cocoons.
@@ -18,10 +19,11 @@ import { cullStatic, cullDynamic } from './culling.js';
  *    striations; on the abdomen's back the folium (a dark leaf with pale chevrons and a scalloped
  *    pale edge), its underside black; the hairs' tips rusty, a velvet sheen on them (the
  *    material's sheen).
- *  - Its legs: each a chain of rigid segments (exoskeleton: no skinning), one InstancedMesh per
- *    kind of segment (coxa, femur, patella-tibia, metatarsus-tarsus: 8 legs, the palps two more
- *    of the last two), each placed from the joint positions the simulation solves (its frame from
- *    the joint to the next, its side out from the body); each segment's sclerites swelling between
+ *  - Its legs: each a chain of rigid segments (exoskeleton), a bone each (coxa, femur, patella-tibia,
+ *    metatarsus-tarsus: 8 legs, the palps two more of the last two: 36), all of them one skinned mesh
+ *    (FEAT-208, PLAN3 HM: was an InstancedMesh per kind of segment), each bone placed from the joint
+ *    positions the simulation solves (its frame from the joint to the next, its side out from the
+ *    body, stretched to the segment's length: its normals by the same rule as an instance's); each segment's sclerites swelling between
  *    joints pinched in (the trochanter, the patella's knuckle, the tarsus inside them), bristling
  *    with rows of spines and a pelt of setae (slivers baked into the segment) over three shells of
  *    hair, claws at the foot; dark brown chitin (a faint clear coat, little sheen), pale bands at
@@ -77,6 +79,23 @@ function figGeometry(fig, key) {
 
 /** The leg segments' kinds, in order (each placed from one joint to the next by the sim's IK). */
 const SEG_KINDS = ['coxa', 'femur', 'tibia', 'meta'];
+/** Its legs' bones: each leg's four segments, then each palp's last two kinds (a bone a segment). */
+export const LEG_SLOTS = [...Array.from({ length: 8 }, () => SEG_KINDS).flat(), 'tibia', 'meta', 'tibia', 'meta'];
+/** The legs' segments as one geometry, each on its bone (LEG_SLOTS' order), from a kind → geometry table. */
+function legSkinGeometry(byKind) {
+  const parts = LEG_SLOTS.map((kind, i) => {
+    const g = byKind[kind].clone();
+    const n = g.attributes.position.count;
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let v = 0; v < n; v++) (si[v * 4] = i), (sw[v * 4] = 1);
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    return g;
+  });
+  const g = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return g;
+}
 
 /* ─────────────────────────── materials ─────────────────────────── */
 
@@ -116,6 +135,14 @@ function hairMaterial(part, fur, density) {
   m.userData.U = U;
   patchShader(m, 'giantSpider:326', (s) => {
     Object.assign(s.uniforms, U);
+    // (a leg skinned on its segments' bones, each stretched along its segment: its normal turned by the bone as an
+    // instance's is by its matrix, each axis by its scale's inverse, not by the bone's matrix as it is)
+    if (part === 2)
+      s.vertexShader = s.vertexShader.replace('#include <skinnormal_vertex>', `vec3 nPre = objectNormal;
+#include <skinnormal_vertex>
+#ifdef USE_SKINNING
+{ mat3 im = mat3(skinMatrix); objectNormal = im * (nPre / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2]))); }
+#endif`);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float aShell;
@@ -484,15 +511,20 @@ class SpiderMesh {
     }
     this.cheli.geometry = sh.cheliG.clone();
     this.cheli.geometry.setAttribute('aShell', new THREE.InstancedBufferAttribute(new Float32Array(2), 1));
-    this.legs = {};
-    for (const kind of SEG_KINDS) {
-      const m = new THREE.InstancedMesh(sh.segG[kind], sh.legM, 10);
-      cullDynamic(m, { pad: 0.05 }); // (its segments placed every frame; the hairs' shells)
-      m.castShadow = true;
-      m.matrixAutoUpdate = false;
-      this.legs[kind] = m;
-    }
-    this.group.add(this.carapace, this.abdomen, this.cheli, this.fangs, this.eyes, ...Object.values(this.legs));
+    // (its legs: a bone a segment, set from the sim's joints each frame; one skinned mesh, culled by its bones, padded by
+    // a segment's length past its bone and the hair)
+    this.bones = LEG_SLOTS.map((kind, i) => {
+      const b = new THREE.Bone();
+      b.name = `leg${i}`;
+      b.matrixAutoUpdate = false;
+      return b;
+    });
+    this.skeleton = new THREE.Skeleton(this.bones, this.bones.map(() => new THREE.Matrix4()));
+    this.legs = new THREE.SkinnedMesh(sh.legSkin[0], sh.legM);
+    this.legs.bind(this.skeleton, new THREE.Matrix4());
+    this.legs.castShadow = true;
+    cullSkinned(this.legs, { pad: 0.7 * (S.k ?? 1) + 0.05 });
+    this.group.add(this.carapace, this.abdomen, this.cheli, this.fangs, this.eyes, ...this.bones, this.legs);
     this.stats = { calls: 0, triangles: 0 };
     this.lod = -1;
   }
@@ -501,10 +533,8 @@ class SpiderMesh {
     if (l === this.lod) return;
     this.lod = l;
     // (the legs: far off, their skin and spines only)
-    for (const [kind, m] of Object.entries(this.legs)) {
-      m.castShadow = l < 2;
-      m.geometry = l < 1 ? this.shared.segG[kind] : this.shared.segLite[kind];
-    }
+    this.legs.castShadow = l < 2;
+    this.legs.geometry = this.shared.legSkin[l < 1 ? 0 : 1];
     this.eyes.visible = this.cheli.visible = this.fangs.visible = l < 2;
   }
 
@@ -551,33 +581,31 @@ class SpiderMesh {
     this.cheli.instanceMatrix.needsUpdate = this.fangs.instanceMatrix.needsUpdate = true;
     this.shared.eyes.forEach((E, i) => this.eyes.setMatrixAt(i, frameMatrix(_m, S.s, S.u, S.f, local(E[0], E[1], E[2]), E[3] * k)));
     this.eyes.instanceMatrix.needsUpdate = true;
-    // the legs (and the palps on the last two kinds)
-    const n = { coxa: 0, femur: 0, tibia: 0, meta: 0 };
-    for (const L of S.legs) {
-      if (!L.knee) continue;
-      const out = [L.coxa[0] - L.hip[0], L.coxa[1] - L.hip[1], L.coxa[2] - L.hip[2]];
-      this.legs.coxa.setMatrixAt(n.coxa++, segMatrix(_m, L.hip, L.coxa, out, k));
-      this.legs.femur.setMatrixAt(n.femur++, segMatrix(_m, L.coxa, L.knee, out, k));
-      this.legs.tibia.setMatrixAt(n.tibia++, segMatrix(_m, L.knee, L.ankle, out, k));
-      this.legs.meta.setMatrixAt(n.meta++, segMatrix(_m, L.ankle, L.foot, out, k));
-    }
-    for (const P of S.palps) {
-      if (!P.base) continue;
-      const out = S.s.map((v) => v * P.side);
-      this.legs.tibia.setMatrixAt(n.tibia++, segMatrix(_m, P.base, P.mid, out, k * 0.75));
-      this.legs.meta.setMatrixAt(n.meta++, segMatrix(_m, P.mid, P.tip, out, k * 1.1));
-    }
-    for (const [kind, m] of Object.entries(this.legs)) {
-      m.count = n[kind];
-      m.instanceMatrix.needsUpdate = true;
+    // the legs (and the palps): each segment's bone from its joint to the next (a leg not there: its bones nothing)
+    const B = this.bones, G = this.group.matrixWorld;
+    const seg = (i, a, b, out, kk) => (a && b ? segMatrix(B[i].matrix, a, b, out, kk) : B[i].matrix.makeScale(0, 0, 0), B[i].matrixWorld.multiplyMatrices(G, B[i].matrix));
+    S.legs.forEach((L, j) => {
+      const out = L.knee ? [L.coxa[0] - L.hip[0], L.coxa[1] - L.hip[1], L.coxa[2] - L.hip[2]] : null;
+      seg(j * 4, L.knee && L.hip, L.coxa, out, k);
+      seg(j * 4 + 1, L.knee && L.coxa, L.knee, out, k);
+      seg(j * 4 + 2, L.knee, L.ankle, out, k);
+      seg(j * 4 + 3, L.knee && L.ankle, L.foot, out, k);
+    });
+    for (let j = S.legs.length; j < 8; j++) for (let s = 0; s < 4; s++) seg(j * 4 + s, null);
+    for (let j = 0; j < 2; j++) {
+      const P = S.palps[j];
+      const out = P?.base ? S.s.map((v) => v * P.side) : null;
+      seg(32 + j * 2, P?.base, P?.mid, out, k * 0.75);
+      seg(33 + j * 2, P?.base && P.mid, P?.tip, out, k * 1.1);
     }
     // (the matrices are the world's: the group is at the origin)
     for (const m of [this.carapace, this.abdomen]) m.matrixWorldNeedsUpdate = true;
     let tris = 0, calls = 0;
     for (const m of this.group.children) {
-      if (!m.visible || !m.count) continue;
+      const n = m.isInstancedMesh ? m.count : m.isMesh ? 1 : 0;
+      if (!m.visible || !n) continue;
       calls++;
-      tris += ((m.geometry.index?.count ?? 0) / 3) * m.count;
+      tris += ((m.geometry.index?.count ?? 0) / 3) * n;
     }
     this.stats.calls = calls;
     this.stats.triangles = tris;
@@ -588,6 +616,7 @@ class SpiderMesh {
     this.carapace.geometry.dispose();
     this.abdomen.geometry.dispose();
     this.cheli.geometry.dispose();
+    this.skeleton.dispose();
   }
 }
 
@@ -715,6 +744,8 @@ export class GiantSpiderRenderer {
       eyes: fig.data.eyes,
       segG,
       segLite,
+      // (its legs as one skinned geometry, near and far: a bone a segment)
+      legSkin: [legSkinGeometry(segG), legSkinGeometry(segLite)],
       carapaceM: hairMaterial(0, 0.028, 420),
       abdomenM: hairMaterial(1, 0.034, 380),
       cheliM: hairMaterial(3, 0.0, 300),
