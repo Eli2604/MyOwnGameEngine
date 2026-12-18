@@ -187,8 +187,11 @@ const OF_SIM = {
   pitch: 'char', mud: 'waterEdge', tephra: 'gravel', liion: 'steel', butane: 'glass', forgeCoal: 'char',
   // (the Terrain editor's grounds, PLAN3 CW)
   whiteSand: 'sand', blackSand: 'wetSand', desertSand: 'sand', pebbles: 'gravel', // (pebbles: loose, not the laid cobbles' courses)
-  coral: 'stoneRubble', seaweed: 'algae', kelp: 'algae',
-  seagrass: 'algae', glacierIce: 'sand', sinter: 'clay', // (glacier ice as firn: matt, white by its colour, relaxed as ground; as glass it stood in sharp glossy steps)
+  // (a reef's rock as rubbly ground laid on the smooth height field as the land is (as rock, a crest of single coral columns among the
+  // smoothed sand stood as pillars; as masonry rubble, as blocks), tinted by its colour; the sea's plant beds as the wet sand they
+  // grow in, tinted by their own colour, so they blend into the sand round them: PLAN3 HG)
+  coral: 'gravel', seaweed: 'wetSand', kelp: 'wetSand',
+  seagrass: 'wetSand', glacierIce: 'sand', sinter: 'clay', // (glacier ice as firn: matt, white by its colour, relaxed as ground; as glass it stood in sharp glossy steps)
 };
 // the shader's hash and value noise (pbrH22, pbrVN), for the twins on the CPU
 const fract = (x) => x - Math.floor(x);
@@ -228,7 +231,7 @@ export function pbrMacro(u, v, tile) {
 /** The layer name of a simulation material (by its name). */
 export const pbrOfMaterial = (name) => OF_SIM[name] ?? 'plaster';
 /** How much a material's own colour shows through its layer's texture, where it is not its layer's (PBR_LAYERS tintWeight). */
-export const TINT_OF_SIM = { tephra: 0.85 };
+export const TINT_OF_SIM = { tephra: 0.85, seagrass: 0.55, kelp: 0.5, seaweed: 0.5, coral: 0.7 };
 /** The tint weight of every simulation material id. */
 export const TINT_OF_MAT = Float32Array.from(MATERIALS, (m) => TINT_OF_SIM[m.name] ?? PBR_LAYERS[PBR[pbrOfMaterial(m.name)]].tintWeight);
 /** The layer of every simulation material id. */

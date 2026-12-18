@@ -987,6 +987,10 @@ export class Culling {
     st.never = this.never.length;
     for (const o of this.never) {
       if (!o.visible || o.frustumCulled !== false || !o.geometry) continue;
+      // (one drawn empty on purpose so its program compiles with the scene's: its first frame, or till its
+      // file is in (render/fileWait.js drawnFirstFrame, waitingForFile). Left out here, it was never drawn
+      // empty, and its program compiled at its first real use, after the scene had said ready; PLAN3 HJ)
+      if (o.userData.firstFrame || o.userData.waitsFile) continue;
       if (nothingDrawn(o)) {
         o.visible = false;
         this.emptied.push(o);

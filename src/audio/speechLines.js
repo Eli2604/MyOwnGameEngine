@@ -207,7 +207,7 @@ export function resolveSpeech(line, opts = {}) {
     breath: +clamp(base.breath + (E.breath ?? 0) + V.breath + T.breath, 0, 1).toFixed(3),
     rough: +clamp(base.rough + (E.rough ?? 0) + V.rough + T.rough, 0, 1).toFixed(3),
   };
-  const settings = speechFor(voice, opts.voices ?? [], { volume: opts.volume ?? 1 });
+  const settings = speechFor(voice, opts.voices ?? [], { volume: opts.volume ?? SPEECH_VOLUME });
   return { text: L.text, emotion: L.emotion, voiceType: L.voiceType, tone: L.tone, speed: L.speed, voice, settings, style: { label: E.label, voiceLabel: V.label, toneLabel: T.label } };
 }
 
@@ -265,8 +265,15 @@ export function dueSpeechLines(lines, state = {}) {
 }
 
 /** A short read-out of a line's voice: "angry · hard · sharp · speed 1.08". */
+/**
+ * The speech's volume for a voice at its own loudness (loud 1): under the speech engine's ceiling (its
+ * volume 0..1), so an emotion that is louder (angry, urgent) is heard louder, not clipped at 1 as a calm one is.
+ */
+export const SPEECH_VOLUME = 0.8;
+
 export function lineVoiceText(line) {
   const L = normalizeLine(line);
   const E = EMOTION_VOICES[L.emotion];
-  return `${E.label.toLowerCase()} · ${VOICE_TYPES[L.voiceType]?.label ?? L.voiceType} · ${TONES[L.tone]?.label ?? L.tone} tone · speed ×${(+L.speed).toFixed(2)}`;
+  // (in a sentence: every label in lower case, as the emotion's)
+  return `${E.label.toLowerCase()} · ${String(VOICE_TYPES[L.voiceType]?.label ?? L.voiceType).toLowerCase()} · ${String(TONES[L.tone]?.label ?? L.tone).toLowerCase()} tone · speed ×${(+L.speed).toFixed(2)}`;
 }

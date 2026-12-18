@@ -530,7 +530,13 @@ const BUILD = {
   dung(B, Lo) {
     const R = B.R;
     const { r, H } = Lo;
-    B.piece('soil', lump(1, [r, H, r * 0.85], 0.12, R, 3), { tint: tint(R, 0.05, 0.02, [0.42, 0.32, 0.22]), name: 'dung' });
+    // (the heap sits on the ground: its lower half, under the ground, pressed flat a little below
+    // the ground's face, so its bounds are its voxels', not a heap's height buried under the ground)
+    const heap = lump(1, [r, H, r * 0.85], 0.12, R, 3);
+    const hp = heap.attributes.position;
+    for (let k = 0; k < hp.count; k++) if (hp.getY(k) < -0.04) hp.setY(k, -0.04);
+    heap.computeVertexNormals();
+    B.piece('soil', heap, { tint: tint(R, 0.05, 0.02, [0.42, 0.32, 0.22]), name: 'dung' });
     const lumps = B.part('soil', { detail: true, tint: [0.38, 0.29, 0.2], name: 'lumps' });
     for (const q of Lo.lumps) {
       const x = Math.cos(q.a) * q.d * r, z = Math.sin(q.a) * q.d * r * 0.85;

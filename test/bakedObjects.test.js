@@ -79,31 +79,37 @@ test('a garage door, a mill wheel and a turbine on their pivots; a drawn prop (t
 });
 
 // the third pass: the giant spider at rest, the apes and monkeys from their sculpts, the CC0 scans as files
-test('the giant spider at rest: its feet planted, each leg’s four segments pieces on pivots in a chain, its palps', async () => {
-  const B = await recipe('creatures/fantasy/giant-spider').build();
-  const names = B.pieces.map((p) => p.name);
+test('the giant spider at rest (its file the source): its feet planted, each leg’s four segments pieces on pivots in a chain, its palps', async () => {
+  assert.ok(!recipe('creatures/fantasy/giant-spider'), 'no code makes it');
+  const E = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/creatures/fantasy/giant-spider/entry.json', import.meta.url), 'utf8'));
+  const names = E.pieces.map((p) => p.name);
   for (const n of ['Carapace', 'Abdomen', 'Fang L', 'Eyes', 'Leg L1 coxa', 'Leg R4 metatarsus', 'Palp L base']) assert.ok(names.includes(n), n);
-  assert.equal(B.rig.kind, 'pivots');
-  assert.equal(B.rig.pivots.length, 8 * 4 + 2);
-  const femur = B.rig.pivots.find((p) => p.name === 'LegL1femur');
+  assert.equal(E.rig.kind, 'pivots');
+  assert.equal(E.rig.pivots.length, 8 * 4 + 2);
+  const femur = E.rig.pivots.find((p) => p.name === 'LegL1femur');
   assert.equal(femur.parent, 'LegL1coxa', 'each segment the child of the one before');
-  assert.equal(B.rig.pivots.find((p) => p.name === 'LegL1coxa').parent, undefined);
-  let lo = Infinity, hi = -Infinity;
-  for (let i = 1; i < B.mesh.pos.length; i += 3) (lo = Math.min(lo, B.mesh.pos[i])), (hi = Math.max(hi, B.mesh.pos[i]));
-  assert.ok(Math.abs(lo) < 1e-4 && hi > 0.6 && hi < 1.5, `on its feet: ${lo}..${hi}`);
+  assert.ok([undefined, 'body'].includes(E.rig.pivots.find((p) => p.name === 'LegL1coxa').parent), 'a leg on the body');
+  assert.ok(Math.abs(E.shape.min[1]) < 1e-4 && E.shape.max[1] > 0.6 && E.shape.max[1] < 1.5, `on its feet: ${E.shape.min[1]}..${E.shape.max[1]}`);
+  assert.ok(E.files.some((q) => q.name === 'figure.glb'), 'its figure: each part once');
+  // (its parts' sim materials: the fangs bone, the eyes glass, the rest skin)
+  assert.equal(E.pieces.find((p) => p.name === 'Fang L').material, 'bone');
+  assert.equal(E.pieces.find((p) => p.name === 'Eyes').material, 'glass');
 });
 
-test('the apes and monkeys from their sculpts: limbs as pieces on pivots, their coat’s colours in their vertices', async () => {
+test('the apes and monkeys (their files the source): limbs as pieces on pivots, their coat’s colours in their vertices, their figure of sculpt prims', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { fileModel } = await import('../src/render/fileModels.js');
   for (const [id, tall, tail] of [['creatures/animals/gorilla-silverback', 1.5, false], ['creatures/animals/monkey-langur', 0.6, true]]) {
-    const B = await recipe(id).build();
-    const names = B.pieces.map((p) => p.name);
+    assert.ok(!recipe(id), `${id}: no code makes it`);
+    const E = JSON.parse(await readFile(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
+    const names = E.pieces.map((p) => p.name);
     for (const n of ['Body', 'Head', 'Upper arm L', 'Forearm R', 'Hand L', 'Thigh R', 'Shin L', 'Foot R']) assert.ok(names.includes(n), `${id}: ${n}`);
     assert.equal(names.includes('Tail'), tail, id);
-    assert.equal(B.rig.pivots.find((p) => p.name === 'elbowL').parent, 'shoulderL');
-    assert.ok(B.mesh.col && B.mesh.col.length === B.mesh.pos.length, 'coloured');
-    let hi = -Infinity;
-    for (let i = 1; i < B.mesh.pos.length; i += 3) hi = Math.max(hi, B.mesh.pos[i]);
-    assert.ok(hi > tall && hi < tall * 1.3, `${id}: ${hi} m`);
+    assert.equal(E.rig.pivots.find((p) => p.name === 'elbowL').parent, 'shoulderL');
+    assert.ok(E.files.some((q) => q.name === 'figure.glb'), 'its figure: the sculpt prims');
+    const L = (await fileModel(id)).levels[0];
+    assert.ok(L.col && L.col.length === L.pos.length, `${id}: coloured`);
+    assert.ok(E.shape.max[1] > tall && E.shape.max[1] < tall * 1.3, `${id}: ${E.shape.max[1]} m`);
   }
 });
 

@@ -340,9 +340,11 @@ test('the seaman\'s body: the sculpt bare (no shemagh, ear cups, glasses, beard;
     globalThis.document = doc;
   }
   const ids = (g) => new Set(g.attributes.aId.array);
-  // the soldier: the shemagh on his body; the ear cups, the glasses and the beard on his face; gloves
+  // the soldier: the shemagh on his body; the ear cups and the beard on his face; gloves (his sunglasses,
+  // the lenses' 7, are out of the sculpt since GU, FEAT-198: a library object he wears, operator/kitGear.js wearDefaultFace)
   assert.ok(ids(A.person[0]).has(9), 'his shemagh');
-  for (const id of [2, 7, 8]) assert.ok(ids(A.person[2]).has(id), `his face's ${id}`);
+  for (const id of [2, 8]) assert.ok(ids(A.person[2]).has(id), `his face's ${id}`);
+  assert.ok(!ids(A.person[2]).has(7), 'his sunglasses not in his sculpt (worn as an object)');
   assert.ok(ids(A.person[3]).has(4), 'his gloves');
   // the seaman: none of it; skin, hair and eyes on his head, bare hands; the legs the same
   assert.ok(!ids(S.person[0]).has(9), 'no shemagh');

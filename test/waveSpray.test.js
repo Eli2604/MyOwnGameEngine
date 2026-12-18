@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { costOf, budget, budgetScale } from './costBudget.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { waveSpectrum } from '../src/sim/buoyancy.js';
 import { wadeForces, waterAtFeet } from '../src/sim/wading.js';
@@ -251,27 +252,22 @@ test('costs: per step (impacts on the waterline) and per frame (the spray)', () 
   let t0 = performance.now();
   findWaterline(w, true);
   rows.push(['find the waterline (60×50 m, h 0.5)', performance.now() - t0, `${w.waterline.n} segments`]);
-  t0 = performance.now();
-  const N = 200;
-  for (let k = 0; k < N; k++) {
-    w.time += 0.05;
-    stepWaveSpray(sim, 0.05);
-  }
-  rows.push(['impacts: one step', (performance.now() - t0) / N, `${w.waveStats?.worked} segments worked`]);
+  // (the best of rounds, against the budget on the machine as it is now: test/costBudget.js)
+  const step = costOf(() => ((w.time += 0.05), stepWaveSpray(sim, 0.05)), { n: 40, rounds: 5 });
+  rows.push(['impacts: one step', step, `${w.waveStats?.worked} segments worked`]);
   const C = new SprayCloud(6000);
   const I = { p: [0, 8, 0], n: [0, 1], width: 2, spray: 4000, vUp: 20, runup: 20, tan: 20, overtop: 0, free: 30 };
   while (C.n < 5900) C.emit(I);
   const env = { wind: (x, y, z, o) => ((o[0] = 15), (o[1] = 0), (o[2] = 0), o), seaY: () => 8 + 0 * waveField, solid: (x, y, z) => w.mat[w.voxelAt(x, y, z)] > 0, T: 12, rh: 0.85, t: 0, turb: 1 };
-  t0 = performance.now();
-  for (let k = 0; k < 30; k++) {
+  const frame = costOf(() => {
     env.t += 1 / 60;
     C.step(1 / 60, env);
     while (C.n < 5900) C.emit(I);
-  }
-  rows.push(['spray: a frame of ~6000 parcels', (performance.now() - t0) / 30, '']);
+  }, { n: 6, rounds: 5 });
+  rows.push(['spray: a frame of ~6000 parcels', frame, '']);
   console.table(rows.map(([what, ms, note]) => ({ what, ms: +ms.toFixed(3), note })));
-  assert.ok(rows[1][1] < 5, 'a step under 5 ms');
-  assert.ok(rows[2][1] < 16, 'a frame under 16 ms');
+  assert.ok(rows[1][1] < budget(5), `a step under 5 ms (${budget(5).toFixed(1)} on the machine now)`);
+  assert.ok(rows[2][1] < budget(16), `a frame under 16 ms (${budget(16).toFixed(1)} on the machine now)`);
   void waveSpectrum;
 });
 

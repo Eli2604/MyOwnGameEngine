@@ -204,7 +204,8 @@ export const SCULPTS = {
   ninja: {
     label: 'Ninja',
     build: { bones: 'average', layers: 'lean', over: { torsoW: 0.97, thighW: 1.02 } },
-    groom: { hair: 'short', beard: 'clean', hairColour: '#111111', age: 0.3, regions: { scalp: { len: 0.004, dens: 0.6 } } },
+    // (a close crop of his own under the hood, not the kung-fu fighter's shaved stubble: every groom its own)
+    groom: { hair: 'short', beard: 'clean', hairColour: '#111111', age: 0.3, regions: { scalp: { len: 0.012, dens: 0.85 } } },
     // (all in black cloth: the tight trousers with their wraps, the wrapped jacket, the hood, the soft boots)
     outfit: [G('trousers', { n: 'Ninja trousers', col: '#101014', ease: 0.12 }), G('jacket', { n: 'Ninja jacket', mat: 'cotton', col: '#141419', ease: 0.08 }), G('hood', { col: '#101014' }), G('boots', { n: 'Soft boots', mat: 'cotton', col: '#0d0d10', h: 0.06 })],
     skin: 'tan',

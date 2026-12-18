@@ -213,7 +213,19 @@ export function normalizeEntry(e = {}) {
     ...(Array.isArray(e.pieces) && e.pieces.length ? { pieces: normalizePieces(e.pieces) } : {}),
     // (a garment taken off a figure, for another to wear: its kind, what it covers, its source's frame; objects/garmentTag.js)
     ...(normalizeGarment(e.garment) ? { garment: normalizeGarment(e.garment) } : {}),
+    // (its looks, '<id>#<look>': a part's map each, files of its own; the frigate's flags, objects/shipObject.js)
+    ...(normalizeLooks(e.looks) ? { looks: normalizeLooks(e.looks) } : {}),
   };
+}
+
+/** An object's looks: { default, note?, variants: { id: { name, maps: { part: file }, colors?: { part: '#rrggbb' }, … } } }; null without one. */
+export function normalizeLooks(L) {
+  if (!L || typeof L !== 'object' || !L.variants || typeof L.variants !== 'object') return null;
+  const variants = {};
+  for (const [k, v] of Object.entries(L.variants)) if (/^[a-z0-9-]{1,40}$/i.test(k) && v && typeof v === 'object') variants[k] = { ...v, name: String(v.name ?? k).slice(0, 60), maps: Object.fromEntries(Object.entries(v.maps ?? {}).map(([p, f]) => [String(p), String(f)])) };
+  const ids = Object.keys(variants);
+  if (!ids.length) return null;
+  return { default: variants[L.default] ? L.default : ids[0], ...(L.note ? { note: String(L.note).slice(0, 400) } : {}), variants };
 }
 
 /** How a part moves in the wind (a part's wind): its trunk bends, its leaves flutter (render/statue.js). */

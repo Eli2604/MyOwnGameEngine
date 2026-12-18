@@ -271,3 +271,79 @@ test("a material's own stand-in (the figures'): drawn as it is in its place, and
   frame();
   assert.equal(drawn[0].mat, full, 'then as itself');
 });
+
+test('a new material whose program three already has is not something new: idle at once, no settle held (PLAN3 HJ)', () => {
+  const { R, clock } = fakeRenderer();
+  const ac = installAsyncCompile(R, { now: clock.now });
+  const scene = new THREE.Scene();
+  const m1 = new THREE.MeshBasicMaterial({ color: 0x808080, transparent: true });
+  const a = new THREE.Mesh(new THREE.BoxGeometry(), m1);
+  // a real compile: not ready at its first look, then ready: the settle counts from its start
+  R.renderBufferDirect(null, scene, a.geometry, m1, a, null);
+  ac.flush();
+  clock.add(100);
+  ac.flush();
+  assert.ok(!ac.idle(0), 'compiling');
+  R.ready = () => true;
+  clock.add(400);
+  ac.flush();
+  assert.ok(!ac.idle(1500), 'within the settle of a real compile');
+  clock.add(2000);
+  assert.ok(ac.idle(1500));
+  // a second material of the same program (ready at its first look): idle with no settle
+  const m2 = m1.clone();
+  R.renderBufferDirect(null, scene, a.geometry, m2, a, null);
+  ac.flush();
+  assert.ok(ac.idle(1500), 'its program in already: idle, the settle not started again');
+  ac.flush();
+  assert.ok(ac.idle(1500));
+});
+
+test('warm: what is shown but out of view queued as drawn last, into the same target; hidden things left alone (PLAN3 HJ)', () => {
+  const { R } = fakeRenderer();
+  const ac = installAsyncCompile(R, { now: () => 0 });
+  const scene = new THREE.Scene();
+  const target = { uuid: 'rt' };
+  const seen = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const away = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const hidden = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  hidden.visible = false;
+  scene.add(seen, away, hidden);
+  assert.equal(ac.warm(scene), 0, 'nothing drawn yet: no camera, no target to warm into');
+  R.target = target;
+  R.renderBufferDirect(new THREE.PerspectiveCamera(), scene, seen.geometry, seen.material, seen, null);
+  R.target = null;
+  assert.equal(ac.warm(scene), 1, 'the one out of view; the drawn one queued already, the hidden one not');
+  R.compiled.length = 0;
+  ac.flush();
+  const got = R.compiled.filter(([m]) => m === away.material);
+  assert.equal(got.length, 1);
+  assert.equal(got[0][1], target, 'into the target the scene was drawn into');
+  assert.ok(!R.compiled.some(([m]) => m === hidden.material));
+});
+
+test('warm: stops walking once all it has seen is compiled; walks again when something new is drawn (PLAN3 HJ)', () => {
+  const { R } = fakeRenderer();
+  R.ready = () => true;
+  const ac = installAsyncCompile(R, { now: () => 0 });
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera();
+  const a = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const b = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  scene.add(a, b);
+  R.renderBufferDirect(cam, scene, a.geometry, a.material, a, null);
+  assert.equal(ac.warm(scene), 1, 'the one out of view');
+  ac.flush();
+  ac.flush();
+  assert.equal(ac.warm(scene), 0, 'all compiled: this walk finds nothing and settles');
+  const walks = ac.stats.warmWalks;
+  for (let i = 0; i < 5; i++) assert.equal(ac.warm(scene), 0);
+  assert.equal(ac.stats.warmWalks, walks, 'settled: the scene not walked again');
+  // something new comes in: one part drawn, another out of view
+  const c = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const d = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  scene.add(c, d);
+  R.renderBufferDirect(cam, scene, c.geometry, c.material, c, null);
+  assert.equal(ac.warm(scene), 1, 'a new material drawn: walked again, its unseen side found');
+  assert.equal(ac.stats.warmWalks, walks + 1);
+});

@@ -57,7 +57,8 @@ const PRESETS = {
   'Hot spring': { name: 'Hot spring', shape: 'ellipse', width: 5, depth: 4, height: -0.8, slope: 1, surface: 'hotSpring', level: -0.2 },
   Desert: { name: 'Desert', shape: 'rectangle', width: 24, depth: 20, height: 0, slope: 3, surface: 'desert', dunes: 1.5, duneDir: 0 },
   Beach: { name: 'Beach', shape: 'rectangle', width: 16, depth: 10, height: 0, slope: 0, surface: 'beach', beachDrop: 1.6, level: -0.4 },
-  Reef: { name: 'Reef', shape: 'ellipse', width: 12, depth: 10, height: -2.5, slope: 2, surface: 'coral', level: 0 },
+  // (a reef, PLAN3 HG: under water only, its bed, crest, zones and sea life: models/reef.js)
+  Reef: { name: 'Reef', shape: 'ellipse', width: 24, depth: 16, height: 0, slope: 5, surface: 'keep', character: 'reef', reefDepth: 2.5, reefCrest: 1.2, reefLife: 1 },
 };
 
 /** A polygon's corners as text ("x z; x z; …") and back. */
@@ -389,6 +390,7 @@ export class TerrainEditing {
     if (r.character === 'volcanic') ['heat', 'vents'].forEach(add);
     if (r.character === 'eternalSnow') ['snowLine', 'glacier', ...(S?.snow ? [] : ['snow'])].forEach(add);
     if (r.character === 'boulders') ['boulders', 'boulderSize', 'boulderSpread'].forEach(add);
+    if (r.character === 'reef') ['reefDepth', 'reefCrest', 'reefLife'].forEach(add);
     // what grows on it: trees (a kind or a mix) by their age, shrubs, flowers, stones (models/vegetation.js)
     const fv = fe.addFolder('Vegetation: trees, shrubs, flowers, stones');
     for (const k of VEG_KEYS) add(k, fv);

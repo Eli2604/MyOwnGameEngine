@@ -449,6 +449,7 @@
    "savedAt": "2026-12-17T07:09:53.515Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -606,6 +607,7 @@
    "savedAt": "2026-12-17T07:09:53.489Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1239,9 +1241,19 @@
    "id": "ships/ships/frigate",
    "name": "Frigate",
    "rev": 2,
-   "savedAt": "2026-12-18T06:06:35.349Z",
+   "savedAt": "2026-12-18T07:49:39.117Z",
    "files": [
     "object.glb",
+    "flag-spain-ensign.png",
+    "flag-spain-pennant.png",
+    "flag-britain-ensign.png",
+    "flag-britain-pennant.png",
+    "flag-france-ensign.png",
+    "flag-france-pennant.png",
+    "flag-netherlands-ensign.png",
+    "flag-netherlands-pennant.png",
+    "flag-pirates-ensign.png",
+    "flag-pirates-pennant.png",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1331,6 +1343,7 @@
    "savedAt": "2026-12-17T07:09:53.469Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1376,6 +1389,7 @@
    "savedAt": "2026-12-17T07:09:53.479Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1767,6 +1781,7 @@
    "savedAt": "2026-12-17T07:09:53.525Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1868,6 +1883,7 @@
    "savedAt": "2026-12-17T07:09:53.502Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2548,6 +2564,18 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "nature/sea/sea-bed",
+   "name": "Sea bed (shells, rubble, sponge, stone)",
+   "rev": 2,
+   "savedAt": "2026-12-18T07:12:42.170Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb",
+    "lod3.glb"
    ]
   },
   {

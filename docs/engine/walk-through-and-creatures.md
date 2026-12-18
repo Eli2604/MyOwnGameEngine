@@ -836,6 +836,18 @@ no NaN, drawn, the cost bounded).
   (render/apes.js coatMaterial). The sculpts are built in a worker (render/creatureSculpt.worker.js),
   coarsest first; the nearest level stands in meanwhile. Detail by the tier (MONKEY_TIERS,
   `creatureLod`).
+- **Their bodies are files, as sculpt prims** (FEAT-200, PLAN3 GY): a figure may hold a creature's shape as
+  meshes (the dogs, cats, birds, beasts: geometry once, a variant's tree in its data) or as the prims a
+  mesher melts (render/sculpt.js: ellipsoids and capsules, each its blend, colour, fur, bareness and bone).
+  The apes' and monkeys' `figure.glb` (creatures/animals/gorilla-silverback: silverback, blackback, female,
+  young; chimpanzee: chimpanzee, chimpanzeeFemale, chimpanzeeYoung; monkey-macaque, -capuchin, -langur) has no
+  geometry: `data.kind` 'sculpt', `data.bones`, and a variant a build, `{ build (its numbers and colours),
+  rest, prims, face }`. The anatomy modules keep the skeleton and read the rest (apeVariant, monkeyVariant);
+  the worker is sent the variant with the ask and meshes it at the tier's grid, as before. The scene waits for
+  the figures (ApeRenderer, MonkeyRenderer `filesReady`). A build opens as an object by its variant:
+  `creatures/animals/gorilla-silverback#female`, `creatures/animals/chimpanzee#chimpanzeeYoung`.
+  objects/fileCheck.js `checkSculptPrims` checks such a figure (known prim types, bones among data.bones,
+  finite numbers). Made by scripts/creatureFigures/makePrimates.mjs, held to the old code by cmpPrimates.mjs.
 
 ### Bees and flies (PLAN3 FC)
 

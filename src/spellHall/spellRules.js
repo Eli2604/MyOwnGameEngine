@@ -49,6 +49,7 @@ export const TARGETS = {
   brute1: { man: 'brute1', up: 1.1 },
   brutes: { men: ['brute1', 'brute2', 'brute3'], up: 1 },
   props: { at: mid([H.props.vase, H.props.pot, H.props.sideTable]), up: 1.2 },
+  crates: { at: H.crates, up: 0.5 },
   well: { at: [25.5, 20], up: 1 },
   pushFrom: { at: [31, 21.5], up: 1 },
   door: { at: H.door, up: 1.2 },
@@ -73,6 +74,10 @@ export const SPELL_RULES = {
   // (from in front of the stone wall: the doorway made fluid, he walks through it and back, a round and a stone
   // through it from the court, then it sets: sim/passThrough.js; spellFilm.js PASS_ACTS)
   passThrough: { target: 'stoneWall', from: [6, 7.6], castAt: CAST_AT, then: 'walkThrough', after: 1.2, also: [{ after: 6.6, then: 'shootThrough' }, { after: 7.6, then: 'throwThrough' }], power: PASS_POWER, watch: 20, shot: 'wall' },
+  // (the spell book's: the crates pulled into the book and gone; the brutes pushed away; a shield round him)
+  bookPull: { target: 'crates', castAt: CAST_AT, watch: 6, shot: 'target' },
+  forcePush: { target: 'brutes', castAt: CAST_AT, watch: 5, shot: 'target' },
+  shield: { target: null, self: true, castAt: CAST_AT, watch: 8, shot: 'self' },
   telekinesisPerson: { tk: 'brute1', throwAt: 'pond', castAt: CAST_AT, then: 'throw', after: 2.2, watch: 7, shot: 'target' },
   windStorm: sky({ dir: [1, 0, 0] }),
   fogCall: sky(),

@@ -1,0 +1,1377 @@
+{
+ "id": "nature/sea/sea-bed",
+ "name": "Sea bed (shells, rubble, sponge, stone)",
+ "tags": [
+  "shell",
+  "cowrie",
+  "conch",
+  "clam",
+  "scallop",
+  "urchin",
+  "rubble",
+  "sponge",
+  "stone",
+  "reef",
+  "sea",
+  "nature"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 49144
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 28420
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 10560
+  },
+  {
+   "name": "lod3.glb",
+   "type": "model/gltf-binary",
+   "size": 1792
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / Cowrie shell",
+   "color": "#e5cba6",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Conch shell",
+   "color": "#f3d4bf",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Clam shell",
+   "color": "#e7e2d7",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Scallop shell",
+   "color": "#f3cebc",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sea urchin test",
+   "color": "#f3efe5",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Coral rubble",
+   "color": "#e5dfd4",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sponge",
+   "color": "#efbc7c",
+   "material": "foam",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stone",
+   "color": "#bcb8b1",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 3,
+ "shape": {
+  "min": [
+   -0.7641816139221191,
+   0,
+   -0.1272517591714859
+  ],
+  "max": [
+   0.7641816139221191,
+   0.318325012922287,
+   0.1272517591714859
+  ],
+  "size": [
+   1.5283632278442383,
+   0.31832501037206384,
+   0.2545035183429718
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.775,
+   -0.015837493538856523,
+   -0.15000000000000002
+  ],
+  "n": [
+   31,
+   7,
+   6
+  ],
+  "cells": "UwACBx0AAwccAAMHHAADBxwAAwcKAAMCDwADBwMAAwgEAAECAQACAgMAAwQHAAUHAgAECAMABAINAAUHAgADCAQAAwIOAAUHGgAFBxoABQcaAAUHBgABAQMAAQIDAAEDCAACBgIAAQcBAAIHAgAECAEBAgAEAgMDAwQCBQEAAwYBAAUHAQAFCAMABAINAAYHAQAECBQABgcZAAIHAQADBxkAAgcBAAIHGgACBwEAAwcFAAEBBwABAwUAAQUCAAIGAQABBwMAAQcCAAQIAQECAAMCAQADAwMAAgUBAAMGAQAFBwEABQgDAAMCDgAGBwEABAgUAAIHAQADBxkAAgcBAAMHGQACBwIAAQcaAAIHAgACBxoABAcCAAMIBAACAgwAAQYDAAQHAgAECAMAAgIPAAUHAgADCBUABQcaAAYHGQAFBxoABgcoAAECEAADBwQAAQgXAAMHHAADBxwABAcbAAQHGgAFBwYA",
+  "count": 282,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.31833
+   ],
+   [
+    0.64489,
+    0.53747,
+    -0.54336,
+    0.54627
+   ],
+   [
+    0.56143,
+    0.64897,
+    -0.51345,
+    0.49247
+   ],
+   [
+    -0.21233,
+    0.97719,
+    -0.00399,
+    0.26058
+   ],
+   [
+    -0.20481,
+    0.95836,
+    -0.19902,
+    0.26496
+   ],
+   [
+    -0.25235,
+    0.91632,
+    0.31094,
+    0.25709
+   ],
+   [
+    -0.22938,
+    0.96359,
+    0.13742,
+    0.26039
+   ],
+   [
+    -0.914,
+    0.36153,
+    -0.18413,
+    0.71008
+   ],
+   [
+    -0.68394,
+    0.43772,
+    -0.58364,
+    0.54065
+   ],
+   [
+    -0.54324,
+    0.69999,
+    -0.46358,
+    0.4439
+   ],
+   [
+    -0.53823,
+    0.75483,
+    -0.37488,
+    0.44187
+   ],
+   [
+    -0.20496,
+    0.90015,
+    -0.38435,
+    0.26777
+   ],
+   [
+    -0.17117,
+    0.65605,
+    -0.73505,
+    0.24095
+   ],
+   [
+    -0.03718,
+    -0.0669,
+    -0.99707,
+    0.09224
+   ],
+   [
+    0.05339,
+    -0.20904,
+    -0.97645,
+    0.09528
+   ],
+   [
+    0.11389,
+    -0.06651,
+    -0.99126,
+    0.14583
+   ],
+   [
+    0.16359,
+    0,
+    -0.98653,
+    0.18424
+   ],
+   [
+    0.56756,
+    0,
+    -0.82334,
+    0.46657
+   ],
+   [
+    0.54466,
+    0.62756,
+    -0.55633,
+    0.48146
+   ],
+   [
+    0.35105,
+    0.31315,
+    -0.88244,
+    0.33794
+   ],
+   [
+    0.6367,
+    0,
+    0.77111,
+    0.5135
+   ],
+   [
+    0.61043,
+    0.7448,
+    -0.26953,
+    0.53329
+   ],
+   [
+    0.57791,
+    0.69055,
+    -0.43492,
+    0.5071
+   ],
+   [
+    0.6524,
+    0.75575,
+    0.05665,
+    0.55964
+   ],
+   [
+    0.96986,
+    0.24345,
+    0.00974,
+    0.75516
+   ],
+   [
+    -0.20692,
+    0.97597,
+    -0.06838,
+    0.26101
+   ],
+   [
+    -0.2056,
+    0.97356,
+    -0.09952,
+    0.26172
+   ],
+   [
+    -0.02474,
+    -0.88711,
+    0.46089,
+    0.00116
+   ],
+   [
+    -0.01789,
+    -0.83344,
+    0.55232,
+    0.01326
+   ],
+   [
+    0.00913,
+    -0.4756,
+    0.87962,
+    0.06849
+   ],
+   [
+    0.06522,
+    -0.00251,
+    0.99787,
+    0.14589
+   ],
+   [
+    0.01056,
+    -0.47035,
+    0.88242,
+    0.06982
+   ],
+   [
+    0.35073,
+    -0.4405,
+    0.82641,
+    0.29335
+   ],
+   [
+    0.51801,
+    0,
+    0.85538,
+    0.43424
+   ],
+   [
+    0.39604,
+    0.34843,
+    0.84956,
+    0.37268
+   ],
+   [
+    0.34587,
+    0.30668,
+    0.88675,
+    0.34047
+   ],
+   [
+    0.15772,
+    0.10945,
+    0.9814,
+    0.21268
+   ],
+   [
+    -0.22322,
+    0.83443,
+    0.50388,
+    0.25849
+   ],
+   [
+    -0.0013,
+    0.02076,
+    0.99978,
+    0.12966
+   ],
+   [
+    -0.5573,
+    0.82268,
+    -0.11227,
+    0.4577
+   ],
+   [
+    -0.51981,
+    0.83982,
+    -0.15651,
+    0.43017
+   ],
+   [
+    -0.34748,
+    -0.88956,
+    -0.29653,
+    0.23485
+   ],
+   [
+    -0.52869,
+    0.48661,
+    -0.69549,
+    0.42728
+   ],
+   [
+    -0.54004,
+    0.64359,
+    -0.54236,
+    0.44023
+   ],
+   [
+    -0.07502,
+    0.0894,
+    -0.99317,
+    0.12792
+   ],
+   [
+    -0.03323,
+    -0.09131,
+    -0.99527,
+    0.0888
+   ],
+   [
+    0.00202,
+    -0.90751,
+    -0.42004,
+    0.00622
+   ],
+   [
+    -0.2439,
+    -0.67012,
+    -0.70104,
+    0.17135
+   ],
+   [
+    0.0494,
+    -0.67348,
+    -0.73755,
+    0.05804
+   ],
+   [
+    0.07169,
+    -0.75705,
+    -0.64941,
+    0.06504
+   ],
+   [
+    0.03958,
+    -0.78005,
+    -0.62446,
+    0.04134
+   ],
+   [
+    0.37607,
+    -0.66557,
+    0.64466,
+    0.28898
+   ],
+   [
+    0.70327,
+    0.31732,
+    0.63617,
+    0.5758
+   ],
+   [
+    0.9314,
+    0.14628,
+    0.33332,
+    0.72238
+   ],
+   [
+    0.93364,
+    0.33646,
+    0.12295,
+    0.73381
+   ],
+   [
+    0.6581,
+    0.7453,
+    0.10693,
+    0.56204
+   ],
+   [
+    0.59203,
+    0.62213,
+    0.5123,
+    0.51481
+   ],
+   [
+    0.56804,
+    0.56688,
+    0.59664,
+    0.49472
+   ],
+   [
+    -0.34748,
+    -0.88956,
+    0.29653,
+    0.23915
+   ],
+   [
+    -0.68394,
+    0.43772,
+    0.58364,
+    0.54912
+   ],
+   [
+    0,
+    0,
+    1,
+    0.12725
+   ],
+   [
+    0.00466,
+    -0.00251,
+    0.99999,
+    0.12442
+   ],
+   [
+    -0.5573,
+    0.82269,
+    0.11227,
+    0.45933
+   ],
+   [
+    -0.45302,
+    0.88682,
+    0.09126,
+    0.38317
+   ],
+   [
+    -0.50941,
+    0.85438,
+    -0.10262,
+    0.42297
+   ],
+   [
+    -0.5573,
+    0.82269,
+    -0.11227,
+    0.4577
+   ],
+   [
+    -0.3551,
+    0.88134,
+    0.31169,
+    0.31226
+   ],
+   [
+    -0.3583,
+    0.88212,
+    0.30576,
+    0.31459
+   ],
+   [
+    -0.36678,
+    0.87607,
+    0.313,
+    0.32082
+   ],
+   [
+    -0.3572,
+    0.87889,
+    0.31617,
+    0.31381
+   ],
+   [
+    -0.39969,
+    0.07048,
+    -0.91394,
+    0.31878
+   ],
+   [
+    -0.05826,
+    0.01027,
+    -0.99825,
+    0.10939
+   ],
+   [
+    -0.04859,
+    -0.02806,
+    -0.99842,
+    0.10068
+   ],
+   [
+    -0.33355,
+    -0.19258,
+    -0.92285,
+    0.25967
+   ],
+   [
+    -0.01076,
+    -0.25724,
+    -0.96629,
+    0.06979
+   ],
+   [
+    -0.01387,
+    -0.19579,
+    -0.98055,
+    0.07415
+   ],
+   [
+    -0.0101,
+    -0.20933,
+    -0.97779,
+    0.0726
+   ],
+   [
+    -0.02231,
+    -0.99217,
+    0.12289,
+    -0.01403
+   ],
+   [
+    -0.15629,
+    -0.92392,
+    -0.3492,
+    0.09043
+   ],
+   [
+    -0.16229,
+    -0.90988,
+    -0.3818,
+    0.096
+   ],
+   [
+    0.00088,
+    -0.92211,
+    -0.38693,
+    0.00408
+   ],
+   [
+    0.15863,
+    -0.97835,
+    0.13289,
+    0.10706
+   ],
+   [
+    0.15861,
+    -0.97827,
+    -0.13353,
+    0.10512
+   ],
+   [
+    -0.02168,
+    -0.91735,
+    0.3975,
+    -0.0042
+   ],
+   [
+    -0.02155,
+    -0.9259,
+    0.37716,
+    -0.00523
+   ],
+   [
+    -0.02008,
+    -0.97052,
+    0.24017,
+    -0.01169
+   ],
+   [
+    -0.00147,
+    -0.96728,
+    0.25369,
+    0.00085
+   ],
+   [
+    -0.00157,
+    -0.92007,
+    0.39175,
+    0.00826
+   ],
+   [
+    -0.02018,
+    -0.91336,
+    0.40666,
+    -0.00274
+   ],
+   [
+    -0.5573,
+    0.82268,
+    0.11227,
+    0.45933
+   ],
+   [
+    -0.914,
+    0.36153,
+    0.18413,
+    0.71275
+   ],
+   [
+    -0.36678,
+    0.87607,
+    0.313,
+    0.32083
+   ],
+   [
+    -0.4678,
+    0.08247,
+    0.87998,
+    0.38273
+   ],
+   [
+    -0.47652,
+    0.56788,
+    0.67115,
+    0.40075
+   ],
+   [
+    -0.48642,
+    0.49592,
+    0.71935,
+    0.40659
+   ],
+   [
+    -0.39731,
+    -0.22941,
+    0.88855,
+    0.31871
+   ],
+   [
+    -0.2288,
+    -0.62861,
+    0.74331,
+    0.17294
+   ],
+   [
+    0.00467,
+    -0.00269,
+    0.99999,
+    0.1244
+   ],
+   [
+    0.00477,
+    -0.01312,
+    0.9999,
+    0.12349
+   ],
+   [
+    0.00384,
+    0.00068,
+    0.99999,
+    0.12514
+   ],
+   [
+    -0.06771,
+    -0.99761,
+    0.01364,
+    0.01785
+   ],
+   [
+    -0.16688,
+    -0.9854,
+    0.03362,
+    0.09342
+   ],
+   [
+    -0.34748,
+    -0.88957,
+    -0.29653,
+    0.23485
+   ],
+   [
+    -0.5312,
+    -0.84046,
+    -0.10701,
+    0.37505
+   ],
+   [
+    -0.00181,
+    -0.96719,
+    -0.25405,
+    -0.00305
+   ],
+   [
+    -0.00149,
+    -0.96297,
+    -0.26961,
+    -0.00224
+   ],
+   [
+    -0.00148,
+    -0.96713,
+    -0.25429,
+    -0.00283
+   ],
+   [
+    0.64489,
+    -0.53747,
+    -0.54336,
+    0.48272
+   ],
+   [
+    0.96986,
+    -0.24345,
+    0.00974,
+    0.72637
+   ],
+   [
+    0.36979,
+    -0.897,
+    -0.24216,
+    0.25817
+   ],
+   [
+    0.39833,
+    -0.80426,
+    -0.44102,
+    0.28637
+   ],
+   [
+    0.00308,
+    0.00367,
+    0.99999,
+    0.12582
+   ],
+   [
+    0,
+    0.01567,
+    0.99988,
+    0.12852
+   ],
+   [
+    -0.5312,
+    -0.84046,
+    0.10701,
+    0.3766
+   ],
+   [
+    -0.10369,
+    -0.99067,
+    0.08848,
+    0.04633
+   ],
+   [
+    -0.34748,
+    -0.88957,
+    0.29653,
+    0.23915
+   ],
+   [
+    -0.05498,
+    -0.99738,
+    0.04692,
+    0.00873
+   ],
+   [
+    -0.03133,
+    -0.99414,
+    0.10344,
+    -0.00784
+   ],
+   [
+    -0.07764,
+    -0.99686,
+    -0.01564,
+    0.02517
+   ],
+   [
+    -0.16688,
+    -0.9854,
+    -0.03362,
+    0.09293
+   ],
+   [
+    -0.10369,
+    -0.99067,
+    -0.08848,
+    0.04505
+   ],
+   [
+    0.70327,
+    -0.31732,
+    0.63617,
+    0.53827
+   ],
+   [
+    0.48855,
+    -0.66806,
+    0.56127,
+    0.36372
+   ],
+   [
+    0.45775,
+    -0.84197,
+    0.28558,
+    0.32628
+   ],
+   [
+    0.59737,
+    -0.79548,
+    0.10181,
+    0.42659
+   ],
+   [
+    0.93364,
+    -0.33646,
+    0.12295,
+    0.69402
+   ],
+   [
+    0.9314,
+    -0.14628,
+    0.33332,
+    0.70508
+   ],
+   [
+    -0.09801,
+    -0.99166,
+    -0.08364,
+    0.04073
+   ],
+   [
+    -0.0996,
+    -0.99101,
+    -0.08935,
+    0.04197
+   ]
+  ],
+  "tris": 1084
+ },
+ "thumb": null,
+ "category": "From the code: nature",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Cowrie shell",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Conch shell",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Clam shell",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Scallop shell",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sea urchin test",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Coral rubble",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sponge",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stone",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-sponge",
+   "name": "Sponge",
+   "shape": "box",
+   "center": [
+    0.363,
+    0.176,
+    -0.002
+   ],
+   "size": [
+    0.252,
+    0.285,
+    0.251
+   ],
+   "multiplier": 1,
+   "hp": 20,
+   "effect": "none",
+   "linkedPart": "Sponge"
+  },
+  {
+   "id": "zone-conch-shell",
+   "name": "Conch shell",
+   "shape": "box",
+   "center": [
+    -0.53,
+    0.079,
+    0.027
+   ],
+   "size": [
+    0.189,
+    0.12,
+    0.2
+   ],
+   "multiplier": 1.2,
+   "hp": 10,
+   "effect": "none",
+   "linkedPart": "Conch shell"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   90,
+   30,
+   8
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 434,
+    "vertices": 265,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 129,
+    "vertices": 105,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.02,
+    "materials": 4
+   },
+   {
+    "file": "lod3.glb",
+    "triangles": 8,
+    "vertices": 8,
+    "method": "billboard",
+    "params": {
+     "planes": 2
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 2
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-cowrie-shell",
+   "name": "Cowrie shell",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-conch-shell",
+   "name": "Conch shell",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-clam-shell",
+   "name": "Clam shell",
+   "regions": [
+    2
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-scallop-shell",
+   "name": "Scallop shell",
+   "regions": [
+    3
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sea-urchin-test",
+   "name": "Sea urchin test",
+   "regions": [
+    4
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-coral-rubble",
+   "name": "Coral rubble",
+   "regions": [
+    5
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sponge",
+   "name": "Sponge",
+   "regions": [
+    6
+   ],
+   "material": "foam",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone",
+   "name": "Stone",
+   "regions": [
+    7
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "savedAt": "2026-12-18T07:12:42.170Z"
+}

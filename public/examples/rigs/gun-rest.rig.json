@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "A firing point on a range (models/gunRest.js builds it, sim/gunRest.js fires it): its numbers as its tuning (PLAN3 HH, FEAT-206 R1). Its rate, weapon, aims and spread are each placed one's (the scene object's params).",
+  "note": "A firing point on a range (models/gunRest.js builds it, sim/gunRest.js fires it): its numbers as its tuning (PLAN3 HH, FEAT-206 R1). Its rate, weapon, aims and spread are each placed one's (the scene object's params). Its routine (R4): a timer event, every its params' every after its first-shot delay, throws a round (sim/gunRest.js: at its next aim point, with its spread). Its munitions (R5): the rifle’s round as data.",
   "rigs": {
     "gunRest": {
       "id": "gunRest",
@@ -40,6 +40,86 @@
           "max": 2000,
           "step": 5,
           "note": "How far a round is followed"
+        }
+      },
+      "events": [
+        {
+          "id": "fire",
+          "name": "Fire at the next aim",
+          "trigger": "timer",
+          "when": {
+            "every": "$every",
+            "after": "$firstShot"
+          },
+          "do": [
+            {
+              "act": "throw",
+              "what": "round"
+            }
+          ]
+        }
+      ],
+      "munitions": {
+        "rifle": {
+          "label": "5.56 × 45 mm ball",
+          "kind": "round",
+          "calibre": 0.0057,
+          "mass": 0.004,
+          "v0": 940,
+          "length": 0.023,
+          "drag": {
+            "cd": 0.3,
+            "table": [
+              [
+                0.5,
+                0.23
+              ],
+              [
+                1,
+                0.42
+              ],
+              [
+                1.5,
+                0.36
+              ],
+              [
+                2.5,
+                0.3
+              ],
+              [
+                3,
+                0.28
+              ]
+            ]
+          },
+          "penetration": {
+            "mm": 8,
+            "at": 100,
+            "table": [
+              [
+                0,
+                10
+              ],
+              [
+                100,
+                8
+              ],
+              [
+                300,
+                5
+              ],
+              [
+                600,
+                2
+              ]
+            ]
+          },
+          "warhead": {
+            "type": "ball",
+            "fuse": "impact"
+          },
+          "range": 600,
+          "note": "The range rifle’s round: the kind and its numbers only (R5); sim/ballistics.js keeps its own until the weapons domain moves to it (WP-2)."
         }
       }
     }

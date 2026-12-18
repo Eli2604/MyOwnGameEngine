@@ -635,3 +635,26 @@ test('placeObject with a type that is none: the error names the nearest types', 
   assert.equal(nearTypes('aircraftCarrier')[0], 'carrier');
   assert.deepEqual(nearTypes('zzz'), []);
 });
+
+test('the assistant puts a reef off the beach (PLAN3 HG): under water only, its life with it; refused on land', async () => {
+  const { ed, api } = await makeApi();
+  const { reefTerrain } = await import('../src/models/reef.js');
+  // a coast: land in the north, the sea to the south (models/reef.js reefTerrain's, its reef area away)
+  const params = reefTerrain({ width: 40, depth: 40, seaLevel: 6, land: 10, shallows: 16, deep: 5, slope: 8 });
+  params.areas = params.areas.filter((a) => a.character !== 'reef');
+  ed.ctx.scene.objects.unshift({ type: 'terrain', params, x: 20, z: 20 });
+  const land = await api.call('paintTerrain', { tool: 'reef', points: [[20, 2]], radius: 3, apply: true });
+  assert.match(land.error, /only under water/);
+  assert.ok(!ed.ctx.scene.objects[0].params.layer, 'nothing painted on land');
+  const R = await api.call('placeReef', { radius: 6, apply: true });
+  assert.ok(R.applied, R.error);
+  assert.match(R.summary, /reef/i);
+  const L = ed.ctx.scene.objects[0].params.layer;
+  assert.equal(L.reefs.length, 1);
+  assert.ok(L.reefs[0].area > 20, `${L.reefs[0].area} m²`);
+  // (off the beach: in the water past the waterline (z 10 in the world), not far out)
+  const zc = (L.reefs[0].box[1] + L.reefs[0].box[3]) / 2 + 20;
+  assert.ok(zc > 10 && zc < 32, `at z ${zc}`);
+  assert.match((await api.call('placeReef', { x: 20, z: 2, radius: 3, apply: true })).error, /only under water/);
+  assert.ok(pickToolGroups('put a reef off the beach').includes('terrain'));
+});

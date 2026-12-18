@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MBONES, MONKEY_BUILDS, monkeyBuild, monkeyRest } from './monkeyAnatomy.js';
+import { MBONES, monkeyBuild, monkeyRest, monkeyNumbers, monkeyVariant, monkeyFiguresSettled } from './monkeyAnatomy.js';
 import { monkeyPoseOf, solveMonkey, blendMonkey, rootPitch } from './monkeyPose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
@@ -11,7 +11,8 @@ import { cullSkinned } from './culling.js';
 /**
  * Monkeys drawn (sim/monkeys.js: w.monkeys): sculpted as the great apes are, not tubes (render/
  * monkeyAnatomy.js: the masses of a macaque's, a capuchin's, a langur's body, its slender hands
- * and long grasping feet in proportion, its tail; render/creatureSculpt.js melts and meshes them,
+ * and long grasping feet in proportion, its tail, its figure's sculpt prims: the scene waits for them,
+ * filesReady; render/creatureSculpt.js melts and meshes them,
  * off the main thread: render/sculptClient.js), over the apes' skeleton and a tail of five bones,
  * posed by aims (render/monkeyPose.js: the palms flat on the bough, the feet planted as it walks,
  * hand over hand up a trunk, the tail held in its arch).
@@ -30,8 +31,6 @@ import { cullSkinned } from './culling.js';
  *   monkeyTemplate(build, tier)   the sculpt of a build (the tests)
  */
 export const MONKEY_TIERS = tiersOf('monkeys'); // (render/quality.js: the presets' `monkeys`)
-/** The coats (the build's colours, render/monkeyAnatomy.js). */
-export const MONKEY_COATS = Object.fromEntries(Object.entries(MONKEY_BUILDS).map(([k, B]) => [k, { back: B.back, belly: B.belly, face: B.face, hands: B.hands, mantle: B.mantle ?? B.back }]));
 /** How many monkeys are drawn at most (the nearest). */
 export const CAP = 24;
 /** Hair: strands a metre (finer than an ape's). */
@@ -43,7 +42,7 @@ export function monkeyTemplate(build, tier = MONKEY_TIERS.high) {
   const key = `${build}|${tier.cell}|${tier.shells}`;
   let T = TEMPLATES.get(key);
   if (T) return T;
-  T = { build, B: MONKEY_BUILDS[build], rest: monkeyRest(build), tier, lods: [null, null, null], furs: [null, null, null], data: [null, null, null], pending: [false, false, false] };
+  T = { build, B: monkeyNumbers(build), rest: monkeyRest(build), tier, lods: [null, null, null], furs: [null, null, null], data: [null, null, null], pending: [false, false, false] };
   T.sculptLod = (l) => (T.data[l] ??= sculptNow('monkey', build, tier.cell * LOD_K[l]));
   T.ready = (l) => !!T.data[l];
   T.request = (l) => {
@@ -122,6 +121,12 @@ export class MonkeyRenderer {
     this.asked = null;
   }
 
+  /** The scene ready once its monkeys' figures (their builds' prims) are in, or given up on (render/sceneReady.js). */
+  filesReady(world) {
+    const all = world?.monkeys ?? [];
+    return !all.length || monkeyFiguresSettled(all.map((m) => monkeyBuild(m.species, m.coat)));
+  }
+
   /** Every build of the scene's monkeys asked of the worker at once, coarsest first. */
   prefetch(list) {
     this.asked ??= new Set();
@@ -147,6 +152,8 @@ export class MonkeyRenderer {
     st.drawn = st.calls = st.triangles = st.waiting = st.faces = 0;
     st.sculptMs = 0;
     if (!all.length && !this.figs.size) return;
+    // (drawn once their builds' figures are read: the prims the sculpts are made of, render/monkeyAnatomy.js)
+    for (const m of all) if (!monkeyVariant(monkeyBuild(m.species, m.coat))) return;
     const tier = this.tier;
     if (SCULPT_WORKER.on) this.prefetch(all);
     const dist = (m) => (eye ? Math.hypot(eye.x - m.p[0], eye.y - m.p[1], eye.z - m.p[2]) : 0);

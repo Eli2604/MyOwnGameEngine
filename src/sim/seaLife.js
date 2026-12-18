@@ -53,7 +53,8 @@ const TAU = Math.PI * 2;
 /* ────────────────────────────── the water ────────────────────────────── */
 
 /** Rock or sand (what a plant takes hold on, what an octopus sits on) for a bed material. */
-const ROCKY = new Set(['hillRock', 'basalt', 'concrete', 'granite', 'stone', 'brick', 'limestone', 'marble']);
+// (a reef's coral too: hard, the octopus's and the wrack's as rock is, PLAN3 HG)
+const ROCKY = new Set(['hillRock', 'basalt', 'concrete', 'granite', 'stone', 'brick', 'limestone', 'marble', 'coral']);
 export const bedKind = (m) => (ROCKY.has(MATERIALS[m]?.name) ? 'rock' : 'sand');
 
 /**
@@ -107,9 +108,52 @@ function vnoise(x, z, s) {
 export function layoutSea(sim) {
   const w = sim.world;
   const M = (w.marine = { sharks: [], schools: [], fish: [], octopi: [], jellies: [], crabs: [], rays: [], inks: [], pods: [], whales: [], plants: { kelp: [], wrack: [], seagrass: [], coral: [] }, big: [], version: 1 });
-  for (const sp of w.seaSpawns ?? []) layoutArea(w, M, sp);
+  // (an area with `near` (a painted reef's, PLAN3 HG): laid out only when the eye comes within it of its box)
+  M.lazy = [];
+  (w.seaSpawns ?? []).forEach((sp, n) => (sp.near > 0 ? M.lazy.push({ sp, n, on: false }) : layoutArea(w, M, sp)));
   M.big = [...M.sharks, ...M.fish, ...M.octopi, ...M.rays];
   return M;
+}
+
+/** The lists of w.marine an area's layout puts its life into. */
+const marineLists = (M) => [M.sharks, M.schools, M.fish, M.octopi, M.jellies, M.crabs, M.rays, M.pods, M.whales, ...Object.values(M.plants)];
+/** How far (m, across the water) a point is from a box [x0, z0, x1, z1] (0 inside). */
+export const boxDistance = (B, x, z) => Math.hypot(Math.max(B[0] - x, 0, x - B[2]), Math.max(B[1] - z, 0, z - B[3]));
+
+/**
+ * The near-only areas (M.lazy: a painted reef's life, PLAN3 HG) by the eyes: laid out when one comes
+ * within its `near` of its box, taken away again past 1½ times that. → changed (M.laid moved on:
+ * render/seaLife.js builds again).
+ */
+export function spawnNear(w, M, eyes) {
+  if (!M.lazy?.length || !eyes.length) return false;
+  let changed = false;
+  for (const L of M.lazy) {
+    let d = Infinity;
+    for (const e of eyes) d = Math.min(d, boxDistance(L.sp.box, e[0], e[2]));
+    if (!L.on && d <= L.sp.near) {
+      const lists = marineLists(M);
+      const before = lists.map((l) => l.length);
+      layoutArea(w, M, L.sp);
+      lists.forEach((l, k) => {
+        for (let i = before[k]; i < l.length; i++) l[i].spawn = L.n;
+      });
+      L.on = changed = true;
+    } else if (L.on && d > L.sp.near * 1.5) {
+      for (const l of marineLists(M)) {
+        let j = 0;
+        for (let i = 0; i < l.length; i++) if (l[i].spawn !== L.n) l[j++] = l[i];
+        l.length = j;
+      }
+      L.on = false;
+      changed = true;
+    }
+  }
+  if (changed) {
+    M.big = [...M.sharks, ...M.fish, ...M.octopi, ...M.rays];
+    M.laid = (M.laid ?? 0) + 1;
+  }
+  return changed;
 }
 
 function layoutArea(w, M, sp) {
@@ -196,7 +240,8 @@ function layoutArea(w, M, sp) {
   }
   // octopuses: on rock
   for (let k = 0; k < (sp.octopi ?? 0); k++) {
-    const q = pickCell((cc) => cc.c.depth >= 0.8 && cc.kind === 'rock') ?? pickCell((cc) => cc.c.depth >= 0.8);
+    // (on rock a little deeper first: a reef's crest, a hand under the surface, is the surge's, PLAN3 HG)
+    const q = pickCell((cc) => cc.c.depth >= 1.2 && cc.kind === 'rock') ?? pickCell((cc) => cc.c.depth >= 0.8 && cc.kind === 'rock') ?? pickCell((cc) => cc.c.depth >= 0.8);
     if (!q) break;
     const O = SEA_SPECIES.octopus;
     M.octopi.push({ kind: 'octopus', species: 'octopus', p: [q.x, q.c.bed, q.z], home: [q.x, q.c.bed, q.z], yaw: R() * TAU, vel: [0, 0, 0], mode: 'rest', camo: 1, flash: 0, color: O.base.slice(), radius: O.radius, health: O.health, maxHealth: O.health, size: 0.8 + 0.4 * R(), seed: R() });
@@ -241,6 +286,11 @@ export function stepSea(sim, dt) {
   const pl = sim.ai?.player;
   if (pl?.p) eyes.push(pl.p);
   if (w.eye) eyes.push(w.eye);
+  // (the near-only areas, a painted reef's life: laid out and taken away by the eyes, about once a second)
+  if (M.lazy?.length && (M.lazyT = (M.lazyT ?? 1) + dt) >= 1) {
+    M.lazyT = 0;
+    spawnNear(w, M, eyes);
+  }
   const men = menInWater(sim);
   M.men = men;
   const turn = (a, p) => {

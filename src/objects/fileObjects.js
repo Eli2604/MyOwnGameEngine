@@ -7,6 +7,8 @@
  *
  *   readObjectFiles(id)          → { entry, files: [{ name, data }] } (node: from public/; a browser: next to the page):
  *                                its whole folder, for objects/examples.js to copy into a library
+ *   readObjectDesign(id)         → { entry, mesh }: its mesh as the Objects module edits it (objects/design.js' form,
+ *                                its regions named: objects/library.js loadDesign), where code once built it (the tests)
  *
  * The check is objects/fileCheck.js checkObjectFiles' (scripts/codeObjects.mjs --check runs it on every object no
  * code makes); what the world draws is read by render/fileModels.js (render/objectFiles.js draws it rigged).
@@ -82,6 +84,13 @@ const BASE = 'library/objects/';
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
 
 /** An object's folder read: its entry and the files it lists. */
+/** An object's file read as its design mesh (what its code's MeshBuild made): { entry, mesh }. */
+export async function readObjectDesign(id) {
+  const F = await readObjectFiles(id);
+  const { loadDesign } = await import('./library.js');
+  return loadDesign({ get: async () => F.entry, files: async () => F.files }, id);
+}
+
 export async function readObjectFiles(id) {
   const get = async (name) => {
     if (isNode) {

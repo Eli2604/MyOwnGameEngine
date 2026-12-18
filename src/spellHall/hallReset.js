@@ -21,7 +21,7 @@ import { clearPass } from '../sim/passThrough.js';
 /** Scratch and per-step arrays of the world (not state: never restored). */
 const SCRATCH = /^(tmp|_turb|scan|solids$|activeSolids$|activeBuf$|region|closedCells$|blockAct$|blockRaw$|blockStir$)/;
 /** Fields of a man a spell can leave on him (cleared when he is put back). */
-const TRANSIENT = ['thrown', 'limp', 'tkHeld', 'tk', 'zoneFloat', 'pinned', 'gravK', 'gravGait', 'timeRate', 'invisible', 'casting', 'onFire', 'fireFrom', 'stunnedUntil', 'downUntil', 'animUntil', 'meleeAt', 'aiming', 'moving', 'path', 'zoneTactic', 'fogged', 'swim', 'plunge', 'wet', 'soaked', 'ragdoll', 'downAt'];
+const TRANSIENT = ['thrown', 'limp', 'tkHeld', 'tk', 'zoneFloat', 'pinned', 'gravK', 'gravGait', 'timeRate', 'invisible', 'casting', 'onFire', 'fireFrom', 'stunnedUntil', 'downUntil', 'animUntil', 'meleeAt', 'aiming', 'moving', 'path', 'zoneTactic', 'fogged', 'swim', 'plunge', 'wet', 'soaked', 'ragdoll', 'downAt', 'shield'];
 /** Fields of a man kept and put back. */
 const KEEP = ['p', 'yaw', 'pitch', 'health', 'dead', 'down', 'anim', 'wounds', 'focus', 'stamina', 'blood', 'state'];
 /** Fields of a piece of furniture put back (whole, not burning, its lamp as it was). */
@@ -55,7 +55,9 @@ export function snapshotHall(sim, weather = null) {
   const men = (w.enemies ?? []).map((e) => ({ e, keep: Object.fromEntries(KEEP.filter((k) => k in e).map((k) => [k, copy(e[k])])) }));
   const dogs = (w.dogs ?? []).map((d) => ({ d, p: d.p.slice(), yaw: d.yaw, mode: d.mode, health: d.health, dead: d.dead }));
   const zones = { gravityZones: (w.gravityZones ?? []).filter((Z) => !Z.spell), timeZones: (w.timeZones ?? []).filter((Z) => !Z.spell), weatherZones: (w.weatherZones ?? []).filter((Z) => !Z.spell) };
-  return { N, cells, solid, perVoxel, whole, bodies, furniture, men, dogs, zones, weather: weather ? structuredClone(weather) : null, projectiles: (w.projectiles ?? []).length, shards: (w.shards ?? []).length };
+  // the loose things (the crates the spell book pulls in, a push knocks about): where they lay
+  const loose = (w.loose ?? []).map((o) => ({ o, p: o.p.slice(), rot: (o.rot ?? [0, 0, 0]).slice() }));
+  return { N, cells, solid, perVoxel, whole, bodies, furniture, men, dogs, zones, loose, weather: weather ? structuredClone(weather) : null, projectiles: (w.projectiles ?? []).length, shards: (w.shards ?? []).length };
 }
 
 /** What changed in the voxels since the snapshot (a cell solid then and changed, or solid now and not then). */
@@ -115,6 +117,21 @@ export function restoreHall(sim, S, { weather = null } = {}) {
   }
   // the air and the columns, whole
   for (const [k, v] of Object.entries(S.whole)) if (w[k]?.length === v.length) w[k].set(v);
+  // the loose things: back where they lay, not pulled, flying or gone (a body a push gave one: dropped)
+  w.bookPulls = [];
+  if (S.loose) {
+    const rig = sim.rigid;
+    for (const q of S.loose) {
+      const o = q.o;
+      const b = rig?.loose?.get?.(o);
+      if (b) {
+        rig.physics?.removeBody?.(b);
+        rig.loose.delete(o);
+      }
+      Object.assign(o, { p: q.p.slice(), rot: q.rot.slice(), v: [0, 0, 0], gone: false, vanished: false, held: false, flying: false, rigid: false });
+    }
+    w.loose = S.loose.map((q) => q.o);
+  }
   // the bodies
   for (const q of S.bodies) {
     const b = q.b;

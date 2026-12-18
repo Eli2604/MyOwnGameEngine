@@ -13,11 +13,19 @@ import { saveDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { piecesOf } from '../src/objects/pieces.js';
 import { meshBounds } from '../src/objects/design.js';
+import { readObjectDesign } from '../src/objects/fileObjects.js';
+
+/** An object whose file is its source as a recipe: its mesh and its pieces, kind and physics read from its file. */
+async function fileRecipe(id) {
+  const { entry: E, mesh } = await readObjectDesign(id);
+  return { name: E.name, tags: E.tags, build: () => ({ mesh, pieces: E.pieces, kind: E.kind, physics: E.physics }) };
+}
 
 async function saveRecipe(id) {
   const S = new ModelStore();
-  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === id);
-  const { mesh, ...built } = R.build();
+  // (made by its code, or read from its file where that is the source: the dog, FEAT-200)
+  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === id && r.build) ?? (await fileRecipe(id));
+  const { mesh, ...built } = await R.build();
   const E = await saveDesign(S, mesh, { entry: { ...built, id: `x-${id}`, name: R.name, tags: R.tags, created: 1, rev: 0 }, name: R.name, tags: R.tags });
   return { S, E, mesh };
 }

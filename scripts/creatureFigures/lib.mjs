@@ -1,0 +1,75 @@
+// The creature-figure scripts' shared helpers: the repo's root, and an old builder fetched from git so a figure can be
+// made from (or compared with) the code it replaced.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+/** The repo's own module (a path from its root, e.g. 'src/render/animals.js'). */
+export const repo = (p) => import(pathToFileURL(join(ROOT, p)).href);
+
+/**
+ * An old source file at a git revision, imported: written under scripts/creatureFigures/old/<rev>/ with its relative
+ * imports pointed at the repo's files now (its helpers as they are today), except `siblings` (other paths from the
+ * root, e.g. ['src/render/animals.js']) taken from the same revision too. Bare imports ('three') resolve as usual.
+ */
+export async function oldModule(rev, path, { siblings = [] } = {}) {
+  const want = new Set([path, ...siblings]);
+  const base = join(ROOT, 'scripts/creatureFigures/old', rev.replace(/[^\w.-]/g, '_'));
+  for (const p of want) {
+    const out = join(base, p);
+    if (existsSync(out)) continue;
+    const src = execFileSync('git', ['show', `${rev}:${p}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const fixed = src.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g, (all, pre, q, spec) => {
+      const target = posix.normalize(posix.join(posix.dirname(p), spec));
+      if (want.has(target)) return all;
+      return `${pre}${q}${pathToFileURL(join(ROOT, target)).href}${q}`;
+    });
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, fixed);
+  }
+  return import(pathToFileURL(join(base, path)).href);
+}
+
+/** mulberry32: a seeded generator (a figure made with Math.random in it the same each time it is made). */
+export function mulberry32(a) {
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Every mesh's world vertices then `extra(o)`'s numbers, in tree order: two builds compared number by number. */
+export function dumpTree(THREE, roots, extra = () => []) {
+  const v = new THREE.Vector3();
+  const out = [];
+  for (const r of [].concat(roots)) {
+    r.updateMatrixWorld(true);
+    r.traverse((o) => {
+      if (!o.isMesh) return;
+      const P = o.geometry.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+        out.push(v.x, v.y, v.z);
+      }
+      out.push(...extra(o));
+    });
+  }
+  return out;
+}
+
+/** The worst difference of two dumps; throws past `tol` (or when their lengths differ), naming `what`. */
+export function compareDumps(A, B, what, tol = 1e-5) {
+  if (A.length !== B.length) throw new Error(`${what}: ${A.length} numbers vs ${B.length}`);
+  let worst = 0;
+  for (let i = 0; i < A.length; i++) {
+    const e = Math.abs(A[i] - B[i]);
+    if (!(e <= tol) && !(Number.isNaN(A[i]) && Number.isNaN(B[i]))) throw new Error(`${what}: at ${i} ${A[i]} vs ${B[i]}`);
+    if (e > worst) worst = e;
+  }
+  return worst;
+}

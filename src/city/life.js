@@ -115,6 +115,9 @@ export function cityLife(sim, layout, o = {}) {
     w.city = city;
     w.cars ??= [];
   }
+  // (its dangers read from its making on, as evSeen did before the cursors: started on its first
+  // step instead, an event pushed between its making and that step was never seen)
+  cursor(city, 'dangers', { from: 'now' }).reset(eventsOf(w));
   city.view = null;
   if (key) LIVE.set(key, city);
   return city;

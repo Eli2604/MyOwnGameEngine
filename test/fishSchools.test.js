@@ -1,5 +1,7 @@
 import { test } from 'node:test';
+import { reefTerrain } from '../src/models/reef.js';
 import assert from 'node:assert/strict';
+import { costOf, budget, budgetScale } from './costBudget.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea, waterColumn, schoolObstacles } from '../src/sim/seaLife.js';
 import { schoolGroups, makeBoidSchool, stepBoidSchool, scatterSchool, BANDS, BALLS, ballRadius } from '../src/sim/fishSchool.js';
@@ -8,7 +10,7 @@ import { SEA_SPECIES } from '../src/models/seaLife.js';
 
 /**
  * Schools of fish as boids (sim/fishSchool.js; PLAN3 BY): on a reef coast's deep
- * water (models/seaLife.js reefCoast), the sea life alone stepped with the world's clock.
+ * water (models/reef.js reefTerrain), the sea life alone stepped with the world's clock.
  */
 function reef(params = {}) {
   const sim = createSimulation({
@@ -16,7 +18,7 @@ function reef(params = {}) {
     weather: { windSpeed: 0 },
     noFire: true,
     objects: [
-      { type: 'reefCoast', params: { width: 60, depth: 50, seaLevel: 8.5, land: 10, shallows: 16, deep: 7.5, slope: 10 }, x: 30, z: 25 },
+      { type: 'terrain', params: reefTerrain({ width: 60, depth: 50, seaLevel: 8.5, land: 10, shallows: 16, deep: 7.5, slope: 10, reef: false }), x: 30, z: 25 },
       { type: 'seaLife', params: { width: 60, depth: 40, kind: 'reef', sharks: 0, octopi: 0, bigFish: 0, jellies: 0, crabs: 0, rays: 0, ...params }, x: 30, z: 30 },
     ],
   });
@@ -269,23 +271,18 @@ test('the cost: hundreds of fish a step, bounded', () => {
   const w = { time: 0 };
   const env = { column: () => ({ bed: 0, surface: 20, depth: 20 }), obstacles: [{ a: [2, 10, -4], b: [2, 10, 4], r: 0.5, reach: 1 }], goal: [40, 10, 0], speed: 0.7 };
   for (let i = 0; i < 100; i++) (w.time += 1 / 30), stepBoidSchool(w, s, 1 / 30, env);
-  const N = 400;
-  const t0 = performance.now();
-  for (let i = 0; i < N; i++) (w.time += 1 / 30), stepBoidSchool(w, s, 1 / 30, env);
-  const one = (performance.now() - t0) / N;
-  assert.ok(one < 1.0, `${one.toFixed(3)} ms a step for a school of 300`);
+  // (the best of rounds, against the budget on the machine as it is now: test/costBudget.js)
+  const one = costOf(() => ((w.time += 1 / 30), stepBoidSchool(w, s, 1 / 30, env)), { n: 80, rounds: 5 });
+  assert.ok(one < budget(1.0), `${one.toFixed(3)} ms a step for a school of 300 (budget ${budget(1.0).toFixed(2)})`);
   assert.equal(schoolGroups(s).length, 1);
   // the reef: six schools of 150, you and the camera on them
   const sim = reef({ schools: 6, fishPerSchool: 150 });
   const W = sim.world;
   W.eye = [30, 9, 30];
   run(sim, 2);
-  const M = 300;
-  const t1 = performance.now();
-  run(sim, M * DT);
-  const ms = (performance.now() - t1) / M;
+  const ms = costOf(() => run(sim, 60 * DT), { rounds: 5 }) / 60;
   const fish = W.marine.schools.reduce((a, q) => a + q.n, 0);
   assert.ok(fish >= 500, `${fish} fish`);
-  assert.ok(ms < 2.5, `${ms.toFixed(3)} ms a step for ${fish} fish in ${W.marine.schools.length} schools`);
+  assert.ok(ms < budget(2.5), `${ms.toFixed(3)} ms a step for ${fish} fish in ${W.marine.schools.length} schools (budget ${budget(2.5).toFixed(2)})`);
   assert.ok(Array.isArray(schoolObstacles(sim, W.marine, [])));
 });

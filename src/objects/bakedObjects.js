@@ -319,178 +319,12 @@ async function dockPiece(kind, p = {}, o = {}) {
 
 // (the dolphin and the humpback: no code makes them any more, their files are the source (public/library/objects/
 // creatures/sea/dolphin, creatures/sea/whale; render/cetaceans.js draws them with public/examples/rigs/cetaceans.rig.json), FEAT-200)
-/**
- * The giant spider (sim/giantSpider.js, drawn by render/giantSpider.js) at rest: no figure of its own, so one is written
- * from the sim's own layout: spawned on flat ground with no lair (sim/giantSpider.js spawnSpider: its legs planted where
- * its footRest puts them, its joints by its own IK) and drawn by its renderer at that pose; its instanced parts made
- * plain (the chitin under its hair: the hair's shells are the renderer's shader), a piece each. Its legs' segments
- * (coxa, femur, tibia, metatarsus) on pivots, each the child of the one before (the coxa swings about the vertical,
- * the rest bend in the leg's plane), its palps too: so it can be rigged and posed.
- */
-async function giantSpider() {
-  const { spawnSpider } = await import('../sim/giantSpider.js');
-  const { GiantSpiderRenderer } = await import('../render/giantSpider.js');
-  const world = { size: [20, 10, 20], h: 0.1 };
-  const O = [10, 0, 10];
-  const S = spawnSpider(world, { at: O, lair: null, seed: 3 });
-  const holder = new THREE.Group();
-  const R = new GiantSpiderRenderer(holder);
-  R.update(world, 0, 0, { x: O[0], y: 2, z: O[2] + 4 });
-  const it = [...R.items.values()][0];
-  const root = new THREE.Group();
-  const COL = { carapace: 0x3a2a1e, abdomen: 0x2e2218, cheli: 0x2a1c14, fang: 0x1a0705, eye: 0x050403, leg: 0x3b2b1f };
-  const mats = Object.fromEntries(Object.entries(COL).map(([k, c]) => [k, bakeMaterial({ roughness: k === 'eye' || k === 'fang' ? 0.2 : 0.85, color: c })]));
-  const m4 = new THREE.Matrix4();
-  // (an instance of an instanced mesh, plain, where it is: moved to the spider's own frame, its feet on y = 0)
-  const plain = (IM, i, mat) => {
-    IM.getMatrixAt(i, m4);
-    const g = IM.geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
-    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(IM.matrix, m4));
-    g.translate(-O[0], -O[1], -O[2]);
-    const m = new THREE.Mesh(g, mat);
-    root.add(m);
-    return m;
-  };
-  const parts = [];
-  // (the carapace and abdomen: their first shell, the skin)
-  parts.push(['Carapace', plain(it.carapace, 0, mats.carapace)], ['Abdomen', plain(it.abdomen, 0, mats.abdomen)]);
-  for (let i = 0; i < 2; i++) parts.push([`Chelicera ${i ? 'R' : 'L'}`, plain(it.cheli, i, mats.cheli)], [`Fang ${i ? 'R' : 'L'}`, plain(it.fangs, i, mats.fang)]);
-  parts.push(['Eyes', Array.from({ length: it.eyes.count }, (_, i) => plain(it.eyes, i, mats.eye))]);
-  // (the legs: the renderer put each leg's segments in order, coxa…meta, then the palps' tibia and meta)
-  const legName = (L) => `Leg ${L.side < 0 ? 'L' : 'R'}${L.j + 1}`;
-  const SEG = ['coxa', 'femur', 'tibia', 'meta'];
-  const SEG_LABEL = { coxa: 'coxa', femur: 'femur', tibia: 'tibia', meta: 'metatarsus' };
-  const n = { coxa: 0, femur: 0, tibia: 0, meta: 0 };
-  const pivots = [];
-  const here = (p) => {
-    const o = new THREE.Object3D();
-    o.position.set(p[0] - O[0], p[1] - O[1], p[2] - O[2]);
-    root.add(o);
-    return o;
-  };
-  const up = [0, 1, 0];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const unit = (a) => {
-    const l = Math.hypot(...a) || 1;
-    return a.map((v) => v / l);
-  };
-  for (const L of S.legs) {
-    if (!L.knee) continue;
-    const joints = [L.hip, L.coxa, L.knee, L.ankle];
-    // (its plane's normal: across the leg, seen from above: the knee and ankle bend about it)
-    const out = unit([L.foot[0] - L.hip[0], 0, L.foot[2] - L.hip[2]]);
-    const bendAxis = unit(cross(up, out));
-    SEG.forEach((seg, k) => {
-      const name = `${legName(L)} ${SEG_LABEL[seg]}`;
-      parts.push([name, plain(it.legs[seg], n[seg]++, mats.leg)]);
-      const pname = `${legName(L).replace(/ /g, '')}${seg}`;
-      pivots.push({ name: pname, label: name, role: 'other', of: here(joints[k]), axis: k === 0 ? up : bendAxis, min: k === 0 ? -0.5 : -0.7, max: k === 0 ? 0.5 : 0.7, parts: [name], ...(k ? { parent: `${legName(L).replace(/ /g, '')}${SEG[k - 1]}` } : {}) });
-    });
-  }
-  S.palps.forEach((P, i) => {
-    if (!P.base) return;
-    const side = P.side < 0 ? 'L' : 'R';
-    parts.push([`Palp ${side} base`, plain(it.legs.tibia, n.tibia++, mats.leg)], [`Palp ${side} tip`, plain(it.legs.meta, n.meta++, mats.leg)]);
-    pivots.push({ name: `palp${side}`, label: `Palp ${side}`, role: 'other', of: here(P.base), axis: [1, 0, 0], min: -0.6, max: 0.6, parts: [`Palp ${side} base`, `Palp ${side} tip`] });
-    void i;
-  });
-  R.dispose();
-  return bakeObject(root, parts, {
-    material: Object.fromEntries(parts.map(([nm]) => [nm, /Eyes|Fang/.test(nm) ? 'bone' : 'skin'])),
-    like: 'spider',
-    pivots,
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 },
-    effect: 'blood',
-    hp: 240,
-    zones: 4,
-  });
-}
-
-/** A bone of an ape's or a monkey's skeleton (render/apeAnatomy.js BONES, monkeyAnatomy.js MBONES) → the piece it is in. */
-function primatePart(bone) {
-  const m = /^(clav|upperArm|foreArm|hand|fingA|fingB|thumb|thigh|shin|foot|toes)([LR])$/.exec(bone);
-  if (m) {
-    const P = { clav: 'Body', upperArm: 'Upper arm', foreArm: 'Forearm', hand: 'Hand', fingA: 'Hand', fingB: 'Hand', thumb: 'Hand', thigh: 'Thigh', shin: 'Shin', foot: 'Foot', toes: 'Foot' }[m[1]];
-    return P === 'Body' ? P : `${P} ${m[2]}`;
-  }
-  if (/^tail/.test(bone)) return 'Tail';
-  if (/^(root|pelvis|spine1|spine2)$/.test(bone)) return 'Body';
-  return 'Head';
-}
-
-/**
- * A great ape or a monkey as the world sculpts it (render/creatureSculpt.js: its anatomy melted and meshed, the grid the
- * medium preset's), at its rest (standing, its arms down and out, as its skeleton's rest is), one individual of a kind:
- * its skin in its coat's colours (each vertex's, the sculpt's: a silverback's saddle, a chimpanzee's pale face), its
- * limbs as pieces by the bone each vertex follows most, each on a pivot at its joint (shoulder, elbow, wrist, hip, knee,
- * ankle, the neck, the tail's root), each the child of the one before. Its hair is not in it: the world draws it as
- * shells over the skin by a shader of its own (render/apes.js coatMaterial), which a .glb does not carry.
- */
-async function primate(kind, build, size = 1) {
-  const { sculptNow } = await import('../render/sculptClient.js');
-  const A = kind === 'ape' ? await import('../render/apeAnatomy.js') : await import('../render/monkeyAnatomy.js');
-  const BONES = kind === 'ape' ? A.BONES : A.MBONES;
-  const rest = kind === 'ape' ? A.restOf(build) : A.monkeyRest(build);
-  const M = sculptNow(kind, build, kind === 'ape' ? 1.6 : 1.9);
-  const partOfV = new Array(M.vertices);
-  for (let v = 0; v < M.vertices; v++) {
-    let best = 0;
-    for (let j = 1; j < 4; j++) if (M.skinWeight[v * 4 + j] > M.skinWeight[v * 4 + best]) best = j;
-    partOfV[v] = primatePart(BONES[M.skinIndex[v * 4 + best]]?.[0] ?? 'root');
-  }
-  // (a triangle to the piece two of its corners are in, else its first's)
-  const tris = new Map();
-  for (let t = 0; t < M.index.length; t += 3) {
-    const [a, b, c] = [M.index[t], M.index[t + 1], M.index[t + 2]].map((v) => partOfV[v]);
-    const p = b === c ? b : a;
-    if (!tris.has(p)) tris.set(p, []);
-    tris.get(p).push(M.index[t], M.index[t + 1], M.index[t + 2]);
-  }
-  const root = new THREE.Group();
-  root.scale.setScalar(size);
-  const skin = bakeMaterial({ roughness: 0.9, color: 0xffffff });
-  const parts = [];
-  for (const [name, idx] of tris) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(M.position, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(M.color, 3));
-    g.setIndex(idx);
-    const mesh = new THREE.Mesh(g, skin);
-    root.add(mesh);
-    parts.push([name, mesh]);
-  }
-  root.updateMatrixWorld(true);
-  const B = Object.fromEntries(BONES.map(([n], i) => [n, rest[i]]));
-  const here = (p) => {
-    const o = new THREE.Object3D();
-    o.position.set(...p);
-    root.add(o);
-    return o;
-  };
-  const have = new Set(tris.keys());
-  const pivots = [];
-  const piv = (name, label, bone, axis, min, max, part, parent = null) => have.has(part) && B[bone] && pivots.push({ name, label, role: 'other', of: here(B[bone]), axis, min, max, parts: [part], ...(parent ? { parent } : {}) });
-  piv('neck', 'Neck', 'neck', [1, 0, 0], -0.5, 0.5, 'Head');
-  for (const s of ['L', 'R']) {
-    piv(`shoulder${s}`, `Shoulder ${s}`, `upperArm${s}`, [1, 0, 0], -1.2, 1.2, `Upper arm ${s}`);
-    piv(`elbow${s}`, `Elbow ${s}`, `foreArm${s}`, [1, 0, 0], -1.4, 0.1, `Forearm ${s}`, `shoulder${s}`);
-    piv(`wrist${s}`, `Wrist ${s}`, `hand${s}`, [1, 0, 0], -0.7, 0.7, `Hand ${s}`, `elbow${s}`);
-    piv(`hip${s}`, `Hip ${s}`, `thigh${s}`, [1, 0, 0], -1, 1, `Thigh ${s}`);
-    piv(`knee${s}`, `Knee ${s}`, `shin${s}`, [1, 0, 0], -0.1, 1.4, `Shin ${s}`, `hip${s}`);
-    piv(`ankle${s}`, `Ankle ${s}`, `foot${s}`, [1, 0, 0], -0.6, 0.6, `Foot ${s}`, `knee${s}`);
-  }
-  piv('tail', 'Tail', 'tail1', [0, 1, 0], -0.8, 0.8, 'Tail');
-  return bakeObject(root, parts, {
-    material: Object.fromEntries(parts.map(([n]) => [n, 'skin'])),
-    like: kind,
-    pivots,
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 },
-    effect: 'blood',
-    hp: kind === 'ape' ? 400 : 80,
-    zones: 4,
-  });
-}
+// (the giant spider: its file the source, FEAT-200 (PLAN3 GY): creatures/fantasy/giant-spider, its object.glb at rest from
+// the sim's own leg layout, each leg segment a piece on a pivot; its figure.glb every part's geometry once, which
+// render/giantSpider.js instances over the legs and palps, placed by the sim's IK)
+// (the apes and monkeys: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/gorilla-silverback, chimpanzee,
+// monkey-macaque, -capuchin, -langur; each figure.glb its builds' sculpt prims (render/apeAnatomy.js, monkeyAnatomy.js), meshed
+// at each tier's grid by render/creatureSculpt.js; their object.glb at rest, its limbs as pieces on pivots, a file now)
 
 /* ------------------------------------------------------------------ the recipes */
 
@@ -503,14 +337,6 @@ export const BAKED_RECIPES = [
   // its figure.glb, render/partFigures.js; creatures/animals/cat every cat's body, the leopard the tiger's shape in its coat)
   // (the dogs: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/dog-shepherd (its figure.glb every breed's body) and
   // creatures/animals/dog-labrador (its drop ears); the Malinois, the husky and the wolf are the shepherd's shape in their coats)
-  { id: 'creatures/fantasy/giant-spider', name: 'Giant spider', tags: ['spider', 'giant', 'monster', 'creature', 'rigged'], category: C, kind: 'creature', kg: 60, notes: 'The giant spider (sim/giantSpider.js, drawn by render/giantSpider.js) at a neutral rest written from the sim’s own leg layout (spawned on flat ground: its feet where it plants them, its joints by its IK), its chitin under its hair: carapace, abdomen, chelicerae, fangs, eyes, and each leg’s coxa, femur, tibia and metatarsus a piece on a pivot, each the child of the one before, the palps too.', build: giantSpider },
-  { id: 'creatures/animals/gorilla-silverback', name: 'Gorilla (silverback)', tags: ['gorilla', 'silverback', 'ape', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: 170, notes: 'A silverback gorilla as the world sculpts him (render/creatureSculpt.js apeSculpt, render/apeAnatomy.js silverback, the medium preset’s grid) at his skeleton’s rest: his skin in his coat’s colours (the silver saddle), his limbs as pieces on pivots (neck, shoulders, elbows, wrists, hips, knees, ankles). His hair is not in it: the world draws it as shells by its own shader (render/apes.js coatMaterial).', build: () => primate('ape', 'silverback') },
-  { id: 'creatures/animals/chimpanzee', name: 'Chimpanzee', tags: ['chimpanzee', 'chimp', 'ape', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: 55, notes: 'A chimpanzee as the world sculpts him (render/creatureSculpt.js apeSculpt, render/apeAnatomy.js chimpanzee, 0.92 of a gorilla as render/apes.js draws him) at his skeleton’s rest: his skin in his coat’s colours, his pale face, his limbs as pieces on pivots. His hair: the world’s shells (render/apes.js), not in it.', build: () => primate('ape', 'chimpanzee', 0.92) },
-  ...[['macaque', 'Macaque', 8], ['capuchin', 'Capuchin', 3.5], ['langur', 'Langur', 12]].map(([k, name, kg]) => ({
-    id: libraryId(`monkey-${k}`), name, tags: [k, 'monkey', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg,
-    notes: `A ${name.toLowerCase()} as the world sculpts it (render/creatureSculpt.js monkeySculpt, render/monkeyAnatomy.js ${k}) at its skeleton’s rest, its tail straight out behind: its skin in its coat’s colours, its limbs and tail as pieces on pivots. Its hair: the world’s shells (render/monkeys.js), not in it.`,
-    build: () => primate('monkey', k),
-  })),
   { id: 'ships/boats/dock-launch', name: 'Shipyard launch', tags: ['boat', 'launch', 'docks', 'vehicle'], category: V, kind: 'vehicle', kg: 400, notes: 'The shipyard’s boat (render/docks.js buildDockPiece launch): thwarts and oars.', build: () => dockPiece('launch', {}, { physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 } }) },
   { id: 'machines/harbour/dock-sheers', name: 'Sheer legs', tags: ['sheers', 'crane', 'docks', 'prop'], category: B, kind: 'thing', kg: 600, notes: 'The shipyard’s sheer legs (render/docks.js buildDockPiece sheers): two spars lashed at the head, a tackle hanging from it.', build: () => dockPiece('sheers', { h: 9 }) },
   { id: 'buildings/stone-house', name: 'Village house (stone, two storeys)', tags: ['house', 'village', 'building', 'stone'], category: B, kind: 'building', kg: 60000, notes: 'A village house as the world builds it (render/villageHouse.js buildHouse): stone ground floor, jettied upper storey, tiled roof; walls, timbers, windows, door and roof as pieces.', build: () => village('house', { width: 7, depth: 5.5, storeys: 2, ground: 'stone', roof: 'tiles', jetty: 0.4, seed: 3 }) },

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { BUILDS, faceOf, BI } from '../src/render/apeAnatomy.js';
-import { MONKEY_BUILDS, monkeyFace } from '../src/render/monkeyAnatomy.js';
+import { APE_BUILDS, buildNumbers, faceOf, BI } from '../src/render/apeAnatomy.js';
+import { MONKEY_SPECIES, monkeyNumbers, monkeyFace } from '../src/render/monkeyAnatomy.js';
 import { faceParts, LID_OPEN } from '../src/render/creatureSculpt.js';
 import { coatMaterial, hairSheen, COAT_SHEEN, STRAND_SHADE } from '../src/render/apes.js';
 import { fishFragment, FISH_LOOKS } from '../src/render/fishLook.js';
@@ -13,6 +13,9 @@ import { fishFragment, FISH_LOOKS } from '../src/render/fishLook.js';
  * material's chunks have declared them (a fish's metalness set before its chunk declared it: the
  * shader did not compile and no fish was drawn).
  */
+// (the builds' numbers: their figures' variants, FEAT-200)
+const BUILDS = Object.fromEntries(APE_BUILDS.map((b) => [b, buildNumbers(b)]));
+const MONKEY_BUILDS = Object.fromEntries(MONKEY_SPECIES.map((b) => [b, monkeyNumbers(b)]));
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
 test('a black coat takes the light: its albedo not crushed, a sheen over it, strands close in shade', () => {
