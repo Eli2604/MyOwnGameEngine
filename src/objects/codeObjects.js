@@ -63,54 +63,8 @@ function hull(M, reg, H, n = 12, k = 6) {
 
 /* ------------------------------------------------------------------ faces and feelings */
 
-/** A dog of pieces: its ears, eyes, pupils, eyelids, brows, jaw, mouth, hair and tail each can be animated (rig/pieceAnim.js). */
-function dogFace() {
-  const M = new MeshBuild();
-  const R = (name, color, material, phys) => M.region(name, color, material, { phys });
-  const body = R('Body', '#8a6a44', 'fur', { role: 'body' });
-  const head = R('Head', '#96754c', 'fur', { role: 'body' });
-  const earL = R('Ear L', '#6e5335', 'fur', { role: 'body' });
-  const earR = R('Ear R', '#6e5335', 'fur', { role: 'body' });
-  const eyeL = R('Eye L', '#f2efe8', 'glass', { role: 'glass' });
-  const eyeR = R('Eye R', '#f2efe8', 'glass', { role: 'glass' });
-  const pupilL = R('Pupil L', '#16120e', 'glass', { role: 'glass' });
-  const pupilR = R('Pupil R', '#16120e', 'glass', { role: 'glass' });
-  const lidL = R('Eyelid L', '#7a5c3a', 'fur', { role: 'body' });
-  const lidR = R('Eyelid R', '#7a5c3a', 'fur', { role: 'body' });
-  const browL = R('Brow L', '#5f462c', 'fur', { role: 'body' });
-  const browR = R('Brow R', '#5f462c', 'fur', { role: 'body' });
-  const jaw = R('Jaw', '#c9a98a', 'fur', { role: 'body' });
-  const mouth = R('Mouth', '#3a1f1a', 'glass', { role: 'glass' });
-  const hair = R('Hair', '#5c422a', 'fur', { role: 'hair' });
-  const tail = R('Tail', '#7a5c3a', 'fur', { role: 'tail' });
-  M.geometry(block([0.75, 0.36, 0.24], [0, 0.26, 0]), body);
-  ell(M, head, [0.38, 0.36, 0.36], [0, 0.5, 0.2]);
-  M.geometry(block([0.13, 0.22, 0.05], [-0.14, 0.7, 0.18]), earL);
-  M.geometry(block([0.13, 0.22, 0.05], [0.14, 0.7, 0.18]), earR);
-  ell(M, eyeL, [0.085, 0.085, 0.06], [-0.085, 0.54, 0.335]);
-  ell(M, eyeR, [0.085, 0.085, 0.06], [0.085, 0.54, 0.335]);
-  ell(M, pupilL, [0.04, 0.045, 0.035], [-0.085, 0.54, 0.365]);
-  ell(M, pupilR, [0.04, 0.045, 0.035], [0.085, 0.54, 0.365]);
-  M.geometry(block([0.11, 0.035, 0.04], [-0.085, 0.6, 0.345]), lidL);
-  M.geometry(block([0.11, 0.035, 0.04], [0.085, 0.6, 0.345]), lidR);
-  M.geometry(block([0.1, 0.025, 0.03], [-0.085, 0.64, 0.345]), browL);
-  M.geometry(block([0.1, 0.025, 0.03], [0.085, 0.64, 0.345]), browR);
-  M.geometry(block([0.16, 0.09, 0.14], [0, 0.4, 0.34]), jaw);
-  M.geometry(block([0.12, 0.025, 0.05], [0, 0.45, 0.39]), mouth);
-  ell(M, hair, [0.24, 0.13, 0.34], [0, 0.69, 0.1]);
-  M.geometry(bar([0, 0.34, -0.12], [0, 0.5, -0.46], 0.045, 0.03, 8), tail);
-  const m = M.mesh(), d = centreOnBase(m);
-  const specs = [
-    ['Body', 'body'], ['Head', 'head'], ['Ear L', 'ear'], ['Ear R', 'ear'], ['Eye L', 'eye'], ['Eye R', 'eye'], ['Pupil L', 'pupil'], ['Pupil R', 'pupil'],
-    ['Eyelid L', 'eyelid'], ['Eyelid R', 'eyelid'], ['Brow L', 'brow'], ['Brow R', 'brow'], ['Jaw', 'jaw'], ['Mouth', 'mouth'], ['Hair', 'hair'], ['Tail', 'tail'],
-  ];
-  return {
-    mesh: m,
-    pieces: piecesOf(m, specs.map(([n, role]) => [n, [n], n === 'Eye L' || n === 'Eye R' ? 'glass' : n === 'Hair' || n === 'Tail' ? 'fur' : 'cotton', { role: role === 'body' ? 'body' : 'metal part' }, ['creature part', 'dog', 'emotion']])),
-    kind: 'creature',
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
+// (the dog of pieces, "Dog (feelings)": its file the source, FEAT-200 (PLAN3 GY): creatures/animals/dog, its object.glb
+// the pieces rig/pieceAnim.js animates; objects/fileObjects.js readObjectDesign reads it as its mesh)
 
 /** A human face of pieces (with a right arm for waving): brows, eyelids, pupils, jaw, mouth, hair. */
 function humanFace() {
@@ -677,7 +631,6 @@ const C = 'From the code: creatures';
 const B = 'From the code: buildings and props';
 
 const recipes = [
-  { id: 'creatures/animals/dog', name: 'Dog (feelings)', tags: ['dog', 'animal', 'creature', 'emotion'], category: C, kind: 'creature', kg: 30, notes: 'A dog of pieces: ears, eyes, pupils, eyelids, brows, jaw, mouth, hair and tail. Its feelings are piece animations (rig/pieceAnim.js): angry and growling with hair up, cautious with ears up listening, happy with tail wagging, scared.', build: dogFace },
   { id: 'creatures/humans/human-face', name: 'Human face (feelings)', tags: ['human', 'creature', 'emotion'], category: C, kind: 'creature', kg: 5, notes: 'A human face of pieces (with a right arm to wave): brows, eyelids, pupils, jaw, mouth and hair. Its feelings are piece animations: happy, angry, sad, surprised and waving.', build: humanFace },
   // (the hoofed ones and the fox: their files are the source, FEAT-200: scripts/codeObjects.mjs checks them: objects/fileCheck.js)
   { id: 'creatures/fantasy/dragon', name: 'Dragon', tags: ['dragon', 'creature', 'rigged', 'fantasy'], category: C, kind: 'creature', kg: 900, notes: 'The dragon in code (models/dragon.js, render/dragon.js) baked as an object: body, neck, head, spread wings, three tail segments and legs; neck, head, wings and tail on pivots, part physics and hit zones.', build: dragon },

@@ -4,18 +4,19 @@ import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
 import { frameTimes, multiFrame, overlayProjection, drawOverlay, overlayText, frameColor } from '../src/rig/multiFrame.js';
 import { emotionClip, resolveClip } from '../src/rig/pieceAnim.js';
-import { CODE_OBJECT_EXAMPLES } from '../src/objects/codeObjects.js';
+import { readObjectDesign } from '../src/objects/fileObjects.js';
+import { cloneMesh } from '../src/objects/design.js';
 import { piecesOf } from '../src/objects/pieces.js';
 import { mountFrameOverlayPanel, clipChoices } from '../src/rig/overlayPanel.js';
 import { EMOTIONS } from '../src/rig/pieceAnim.js';
 
 installFakeDom();
 
+// (the dog of pieces: its file the source, FEAT-200)
+const DOG = await readObjectDesign('creatures/animals/dog');
 function dog() {
-  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === 'creatures/animals/dog');
-  const B = R.build();
-  const mesh = B.mesh;
-  const pieces = piecesOf({ pieces: B.pieces }, mesh);
+  const mesh = cloneMesh(DOG.mesh);
+  const pieces = piecesOf({ pieces: DOG.entry.pieces }, mesh);
   return { mesh, pieces };
 }
 
@@ -95,7 +96,7 @@ test('drawOverlay draws the ghost frames and the legend on a 2D canvas; no canva
   assert.ok(calls.text.includes('Happy'));
 });
 
-test('the overlay panel: pick an object and a clip, frames, strong frame; the result has that many overlaid frames', () => {
+test('the overlay panel: pick an object and a clip, frames, strong frame; the result has that many overlaid frames', async () => {
   const host = document.createElement('div');
   document.body.append(host);
   const P = mountFrameOverlayPanel({ host, storage: { getItem: () => null, setItem() {} } });
@@ -105,6 +106,7 @@ test('the overlay panel: pick an object and a clip, frames, strong frame; the re
   assert.deepEqual(choices.slice(0, 4).map((c) => c.id), Object.keys(EMOTIONS.dog).map((n) => `emotion:${n}`));
   assert.ok(choices.some((c) => c.id === 'clip:blink'));
   P.show();
+  await P.ready(); // (the dog read from its file)
   assert.equal(P.objectId, 'creatures/animals/dog');
   assert.equal(P.clipId, 'emotion:angry');
   assert.equal(P.result.count, 5);

@@ -10571,13 +10571,23 @@ The user's rule for every conversion: no geometry stored once per variant or pos
 - **Checked against the code it replaces** (scripts/creatureFigures/cmpPrimates.mjs, the anatomy at 0a7d1c00): all seven
   ape builds and three monkeys at five grids (k 1, 1.6, 2.2, 4.2, 8.4), every array of the sculpt (positions, normals,
   triangles, weights, colours, fur, bareness), the rest and the build's numbers: 67 checks, the same to the bit.
+- **Measured** (Chrome, quality medium, the machine shared; ropes-work loadcheck, apeGlade twice a session, the
+  sessions interleaved before / after): the load to ready 28, 20, 21, 19 s before (plan-humans-world 0a7d1c00), 19, 14,
+  19, 22 s after (median 20.5 → 19 s): no slower. The figures read in the page a few seconds after the world (8 apes of
+  8 drawn, their faces on), no page errors; petYard as before.
+- **The dog of pieces** ("Dog (feelings)", creatures/animals/dog): codeObjects.js `dogFace` (its MeshBuild boxes and
+  ellipsoids) and its recipe deleted: the object is its file (object.glb, lod1, lod2 as they were). The file's mesh read
+  back is the builder's to the bit (positions, triangles, regions). objects/fileObjects.js `readObjectDesign(id)` reads an
+  object's file as its design mesh (objects/library.js loadDesign over its folder): the Rig's multi-frame overlay
+  (rig/overlayPanel.js) reads the dog so (its clips once it is read, `ready()`), and test/pieceAnim.test.js and
+  multiFrame.test.js take it from there instead of building it (code objects 187 made, 133 files).
 - Tests: apeSculpt (a new one: every build a variant of its figure, the prims checked, a broken one caught, the sculpt
   the data it is given), monkeySculpt, coatLook, apeFace, apes, bakedObjects (the apes and monkeys as files),
   partFigures (an ape's build opened by its variant id), creatureLooks, fileModels, forestCreatures, objectFiles,
   riggedObjects, waterShy, materials, renderCore, projects, libraryLayout green; scenes' "every model builds voxels"
   fails on `light` as on plan-humans-world before this branch.
 
-**Left** (the creatures still built in code, each needing its own file form): the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (codeObjects.js `dragon`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+**Left** (the creatures still built in code, each needing its own file form): the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (codeObjects.js `dragon`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 
 **Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no
