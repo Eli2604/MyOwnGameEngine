@@ -2,7 +2,7 @@ import { templeObject } from '../src/models/temple.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { toggleDoor } from '../src/sim/doors.js';
 import { World } from '../src/sim/world.js';
 import { Simulation } from '../src/sim/simulation.js';
@@ -96,14 +96,14 @@ test('flame wind: a candle goes out above its limit, stays lit below it, and can
 });
 
 test('the temple stands on the mountain of the Fantasy world: its place keeps the mass of its air; the temple an object of objects (candles, candelabras, braziers, webs)', async () => {
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const P = cloneScene(SCENARIOS.fantasy).zones.temple;
   assert.ok(P.world.airPressure);
   const t = P.objects.find((o) => o.type === 'temple');
   const kinds = new Set(t.children.map((c) => c.type));
   for (const k of ['candle', 'candelabra', 'brazier', 'spiderWeb']) assert.ok(kinds.has(k), k);
   // the old link opens it there
-  const { SCENARIO_ALIASES } = await import('../src/scenarios.js');
+  const { SCENARIO_ALIASES } = await import('./scenes.js');
   assert.ok(!SCENARIOS.temple, 'no scene of its own');
   void SCENARIO_ALIASES;
 });

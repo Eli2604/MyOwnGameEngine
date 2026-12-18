@@ -7,7 +7,7 @@ import { manage } from '../src/ai/soldier.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { landClose, dropLoose, stepLoose, kickLoose, nearestLoose, takeLoose, looseOf } from '../src/sim/closeCombat.js';
 import { clipPose, ONCE } from '../src/operator/rig.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 /** Two men d m apart along z facing each other (a at the origin facing +z). */
 function pair(d = 0.9, a = {}, b = {}) {

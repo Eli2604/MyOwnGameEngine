@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { stepCup, cupLosses } from '../src/sim/tea.js';
 import { mistOnMixing } from '../src/render/breath.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene, openScenario } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene, openScenario } from './scenes.js';
 import { defaultParams } from '../src/models/index.js';
 import { MATERIALS } from '../src/sim/materials.js';
 

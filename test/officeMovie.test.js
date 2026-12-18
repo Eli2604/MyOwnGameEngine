@@ -8,7 +8,7 @@ import { OFFICE_SCRIPT } from '../src/office/officeScript.js';
 import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE, GUARDS } from '../src/office/officeScene.js';
 import { OFFICE_BLOCK } from '../src/models/officeBlock.js';
 import { OFFICE_FILM } from '../src/office/officeFilm.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 import { cameraState } from '../src/sim/surveil.js';
 import { gasAt } from '../src/sim/gas.js';

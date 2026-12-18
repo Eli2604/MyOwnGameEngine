@@ -7,7 +7,7 @@ import { templateGarment, CLOTH_MATERIALS } from '../src/sim/clothPattern.js';
 import { QUALITY_PRESETS, TIER_SECTIONS } from '../src/render/quality.js';
 import { MODELS } from '../src/models/index.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 
 const settle = (N, n, env = { floor: 0 }) => {
   for (let i = 0; i < n; i++) stepNet(N, 1 / 60, env);

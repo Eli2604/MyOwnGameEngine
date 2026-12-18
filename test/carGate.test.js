@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { GATE_AT } from './campIslandFrame.mjs';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { initCars, boardCar, stepCars } from '../src/sim/cars.js';

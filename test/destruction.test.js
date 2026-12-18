@@ -10,7 +10,7 @@ import { fragmentSpec, blastImpulse, FRAG } from '../src/sim/fragments.js';
 import { markDamaged, digOut } from '../src/sim/collapse.js';
 import { MAT, MATERIALS } from '../src/sim/materials.js';
 import { breaksInBending, TANK_PUSH } from '../src/sim/tankCrush.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { natureAction } from '../src/sim/nature.js';
 import { RIGID_DEFAULTS } from '../src/physics/simPhysics.js';
 import { seed } from './seed.js';

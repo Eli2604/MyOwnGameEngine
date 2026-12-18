@@ -4,7 +4,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { timeRateAt, zonePhysics } from '../src/sim/timeZones.js';
 import { shoot } from '../src/sim/wounds.js';
 import { PhysicsWorld, Box } from '../src/physics/index.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 const zone = (rate, c = [0, 0, 0], width = 8, edge = 1) => ({ params: { shape: 'sphere', width, height: width, depth: width, edge, rate }, c, across: [1, 0, 0] });
 

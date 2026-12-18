@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';

@@ -777,7 +777,7 @@ function wantPlace(name, priority) {
  * you see it through the windows and the open door; it costs what the place drawn beside one in the open costs.
  */
 const SURROUND = { play: true };
-/** The place in the open drawn round the indoor place you are in (scenarios.js surroundingsOf): { name, world } or null. */
+/** The place in the open drawn round the indoor place you are in (editor/sceneKeys.js surroundingsOf): { name, world } or null. */
 function surroundNow() {
   if (!scene?.zones) return null;
   if (editor.mode === 'play' && !SURROUND.play) return null;

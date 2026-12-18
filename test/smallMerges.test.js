@@ -378,7 +378,7 @@ test('browser storage: one way into IndexedDB (ui/store.js), versioned stores, p
 });
 
 import { Simulation, TICK } from '../src/sim/simulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 
 test('deterministic steps (hazard 11): fixed steps with the remainder carried, a cap by count, not ms', () => {

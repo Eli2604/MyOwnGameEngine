@@ -89,7 +89,7 @@ test('giant spider: jointed, bristly legs (pinched at every joint, spines and se
 
 test('pasture: the opening camera frames the herds (the horses, sheep, cattle, deer and the elephant in view, one herd near)', async () => {
   const THREE = await import('three');
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
   const sc = cloneScene(SCENARIOS.pasture);
   const sim = createSimulation(sc);

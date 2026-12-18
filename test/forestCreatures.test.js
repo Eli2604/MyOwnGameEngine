@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { SPIDER, hurtSpider, trunkOf } from '../src/sim/giantSpider.js';
 import { shoot } from '../src/sim/wounds.js';
 import { GiantSpiderRenderer, lairWebSegments } from '../src/render/giantSpider.js';

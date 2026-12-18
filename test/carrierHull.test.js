@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCarrierHull, carrierHullEnds, HULL_SNOW } from '../src/render/hull.js';
 import { makeArchipelago } from '../src/models/archipelago.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { carrierDeck } from '../src/models/carrier.js';
 
 const defaults = (M) => Object.fromEntries(Object.entries(M.params ?? {}).map(([k, v]) => [k, v.value]));

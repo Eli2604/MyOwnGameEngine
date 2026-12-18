@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { SCENARIOS, SCENARIO_ALIASES, cloneScene, openScenario } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, cloneScene, openScenario } from './scenes.js';
 import { SCENE_FORMAT, SCENE_VERSION, toSceneFile, readSceneFile, sceneFileText, sceneOfFile, startOf, hasMovie, pickLibrary, mergeLibrary, sceneFileName, applyAt } from '../src/editor/sceneFile.js';
 import { BAKE_VERSION, bakeKey, bakePlaces, bakeScene, readBake, takeBaked, bakeFile, readBakeFile, BakeStore, hashText } from '../src/sim/bake.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';

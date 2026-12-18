@@ -4,7 +4,7 @@ import { runIntro, makeNodeStage } from '../src/intro/introStage.js';
 import { IntroDirector, seeded } from '../src/intro/introMovie.js';
 import { INTRO_SCRIPT } from '../src/intro/introScript.js';
 import { SEA_PLACE, DOCK_PLACE, WRECK } from '../src/intro/introScene.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 import { wreckCoastAt, WRECK_COAST } from '../src/models/wreckCoast.js';
 import { simSource } from '../src/sim/rng.js';

@@ -5,7 +5,7 @@ import { startEngine, pedals, setMode } from '../src/sim/carPhysics.js';
 import { suvSpec, makeSuv, stepSuv } from '../src/sim/suvDynamics.js';
 import { TYRE, tyresOf, tyreOf, holeTyre, mendTyre, stepTyres, tyreShot, tyreDriver, tyreReport, tyreDraw, wheelSpots, TYRE_OK } from '../src/sim/tyres.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { TIER_SECTIONS, QUALITY_LEVELS } from '../src/render/quality.js';
 import { deriveWeather } from '../src/sim/weather.js';
 

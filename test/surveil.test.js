@@ -5,7 +5,7 @@ import { cameraState, switchCabinet, cutCable, strikeDevice, inCameraView, inCam
 import { shoot } from '../src/sim/wounds.js';
 import { explode } from '../src/sim/explosions.js';
 import { entryPlan } from '../src/ai/darken.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { ambientLight } from '../src/ai/perception.js';
 // (the office's corner in the scene's world: its file, public/examples/scenes/surveilPost/)
 const SURVEIL_OFFICE = [22, 17];

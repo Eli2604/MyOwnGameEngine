@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { terminalLifts } from './terminalLiftsGolden.mjs';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { attachTerminal, stepTerminal, boxKg } from '../src/harbour/terminal.js';
 import { rigOf } from '../src/rig/rigFiles.js';
 

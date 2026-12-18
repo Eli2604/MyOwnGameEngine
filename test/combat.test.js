@@ -5,7 +5,7 @@ import { Simulation } from '../src/sim/simulation.js';
 import { MAT } from '../src/sim/materials.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { doorGlassBroken } from '../src/sim/doors.js';
 import { explode } from '../src/sim/explosions.js';
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { SCENARIOS, SCENARIO_ALIASES, LAKESIDE_AUTUMN, resolveScenario, openScenario, placeBoxes, placeOrigin, zoneScene, cloneScene, surroundingsOf } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, WEATHERS, resolveScenario, openScenario, placeBoxes, placeOrigin, zoneScene, cloneScene, surroundingsOf } from './scenes.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { PlacesOverlay, placeNear, farDistance } from '../src/render/places.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
@@ -60,7 +60,7 @@ test('the lake house places: a mild early-autumn day of their own (the garden sh
   assert.equal(sc.zones.garden.weather, undefined);
   const g = createSimulation({ ...cloneScene(sc), zone: 'garden' });
   assert.equal(g.world.h, 0.05);
-  assert.ok(Math.abs(g.weather.ambient - LAKESIDE_AUTUMN.ambient) < 1e-9 && Math.abs(g.weather.windSpeed - LAKESIDE_AUTUMN.windSpeed) < 1e-9);
+  assert.ok(Math.abs(g.weather.ambient - WEATHERS.LAKESIDE_AUTUMN.ambient) < 1e-9 && Math.abs(g.weather.windSpeed - WEATHERS.LAKESIDE_AUTUMN.windSpeed) < 1e-9);
   // the meadow: the old grass fire's wind and dryness, its field and its time scale
   const m = sc.zones.meadow;
   assert.equal(m.weather.windSpeed, 4);

@@ -18,7 +18,7 @@ import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
 import { mat, matUnique } from '../src/render/materials.js';
 import { SETTLE_UNIFORMS, SETTLE_GLSL, setSettleUniforms } from '../src/render/settleCover.js';
 import { DustLayerRenderer } from '../src/render/dustLayer.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 
 /** A room (a box of stone, its roof on or off) with a block (an altar) in it, a patch of dust over it all. */

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { summarizeWorld, menuRelevance, MENU_KEYS } from '../src/ui/menuRelevance.js';
 

@@ -117,7 +117,7 @@ export function interiorPlaces(b, key, { h = INTERIOR_H, maxCells = INTERIOR_MAX
       indoor: true,
       exposure: 'indoor',
       // (a building's inside: a zone to go to by its door, not a place of the world's own: left out
-      // where the places are listed or drawn, main.js, editor/editor.js, scenarios.js placeBoxes)
+      // where the places are listed or drawn, main.js, editor/editor.js, editor/sceneKeys.js placeBoxes)
       interior: true,
       world: { size: [sx, sy, sz], h, ground: 'concrete' },
       weather: { ambient: 19, humidity: 0.45 },

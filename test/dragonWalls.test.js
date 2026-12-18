@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_FALLING, F_ANCHOR } from '../src/sim/world.js';
 import { ramStructure, RAM_SHARE, breakWork, DEBRIS_TIERS, setDebrisTier } from '../src/sim/crush.js';

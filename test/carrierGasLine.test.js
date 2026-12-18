@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation, buildWorld } from '../src/sim/createSimulation.js';
-import { SCENARIOS, SCENARIO_ALIASES, openScenario, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, openScenario, cloneScene } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 
 const run = (sim, t) => {

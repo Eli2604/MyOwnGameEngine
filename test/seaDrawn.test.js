@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openScenario } from '../src/scenarios.js';
+import { openScenario } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { waveSpectrum, waveHeight, stepBody, unNaNFloat } from '../src/sim/buoyancy.js';
 import { placeRowBoat } from '../src/models/rowBoat.js';

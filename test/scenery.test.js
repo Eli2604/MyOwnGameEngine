@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { defaultParams } from '../src/models/index.js';
 import { createSimulation, buildWorld } from '../src/sim/createSimulation.js';
 import { Prebuild, packBuilt, unpackBuilt } from '../src/sim/prebuild.js';

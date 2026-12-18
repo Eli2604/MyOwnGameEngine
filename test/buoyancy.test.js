@@ -4,7 +4,7 @@ import { makeBody, equilibrium, stability, placeAt, stepBody, updateMass, carrie
 import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft } from '../src/models/rowBoat.js';
 import { bodyFromSpec } from '../src/sim/buoyancy.js';
 import { MODELS } from '../src/models/index.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepBuoyancy } from '../src/sim/water.js';
 import { MAT } from '../src/sim/materials.js';

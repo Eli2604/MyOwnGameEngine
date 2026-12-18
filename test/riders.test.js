@@ -10,7 +10,7 @@ import { EnemyRenderer, bikeStandIn } from '../src/render/enemies.js';
 import { riderIK, dismountPose, DISMOUNT_T } from '../src/render/riderIK.js';
 import { CROWD_FIG, FIG_FLAG } from '../src/render/crowdFigures.js';
 import { bodyPreset } from '../src/sim/body.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
 import '../src/render/cars.js';
 

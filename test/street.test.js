@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, SCENARIO_ALIASES, resolveScenario, openScenario, zoneScene, placeBoxes } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, resolveScenario, openScenario, zoneScene, placeBoxes } from './scenes.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';

@@ -152,7 +152,7 @@ test('no NaN: every size and stuff, the renderer, the sound recipes', () => {
 });
 
 test('cost: the statistical hail on the hailstorm yard, and the stones drawn round the eye', async () => {
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const sc = cloneScene(SCENARIOS.hailstorm);
   const sim = createSimulation(sc);
   const w = sim.world;
@@ -179,7 +179,7 @@ test('cost: the statistical hail on the hailstorm yard, and the stones drawn rou
 });
 
 test('hail breaks the tempered panes too: the rear window under big stones, a side window struck by a wind-driven one (they burst whole, as in a crash)', async () => {
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const { hailOnTempered, HAIL_TEMPERED } = await import('../src/sim/crashGlass.js');
   const sc = cloneScene(SCENARIOS.hailstorm);
   // (a heavy storm, 50 mm/h of 70 mm stones: a rear window is a small target, and at the scene's 10 mm/h its first hit
@@ -200,7 +200,7 @@ test('hail breaks the tempered panes too: the rear window under big stones, a si
 });
 
 test('the rain water’s field lies on the ground under a parked car, never on its hidden voxels (the blue-grey sheets round the hailstorm’s cars)', async () => {
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const { PuddleField } = await import('../src/sim/rainPuddles.js');
   const sim = createSimulation(cloneScene(SCENARIOS.hailstorm));
   const w = sim.world;
@@ -220,7 +220,7 @@ test('the rain water’s field lies on the ground under a parked car, never on i
 });
 
 test('rain on a parked car drawn as its shaped body runs off it: no water standing on its hidden voxels (the blue-grey squares round the hailstorm’s cars)', async () => {
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const sim = createSimulation(cloneScene(SCENARIOS.hailstorm));
   const w = sim.world;
   w.carShapes = true; // (as render/cars.js has it: their voxels hidden under their shaped bodies)

@@ -4,7 +4,7 @@ import { seed } from './seed.js';
 import { MAT } from '../src/sim/materials.js';
 import { F_HIDDEN } from '../src/sim/world.js';
 import { createSimulation, spawnFloor } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { explode, burstPipeAt } from '../src/sim/explosions.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { houseFileFor } from '../src/models/houseGenerator.js';

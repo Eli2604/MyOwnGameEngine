@@ -331,7 +331,7 @@ test('the grids are what the drawing expects', () => {
 });
 
 test('the winter morning (?scenario=winterMorning): frosted cars; the driver clears his glass and starts it', async () => {
-  const { openScenario } = await import('../src/scenarios.js');
+  const { openScenario } = await import('./scenes.js');
   const { defaultParams } = await import('../src/models/index.js');
   const sc = openScenario('winterMorning');
   for (const o of sc.objects) o.params = { ...defaultParams(o.type), ...o.params };
@@ -409,7 +409,7 @@ test('the car\'s snow: no box of its voxels round a parked car, no slab on a roo
 });
 
 test('the winter morning: the driver walks to his car on the ground (not 0.3 m under it) and reaches it', async () => {
-  const { openScenario } = await import('../src/scenarios.js');
+  const { openScenario } = await import('./scenes.js');
   const { defaultParams } = await import('../src/models/index.js');
   const sc = openScenario('winterMorning');
   for (const o of sc.objects) o.params = { ...defaultParams(o.type), ...o.params };

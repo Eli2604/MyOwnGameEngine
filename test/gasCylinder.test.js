@@ -9,7 +9,7 @@ import { vaporPressure, liquidDensity, blastOverpressure } from '../src/sim/vess
 import { MATERIALS, MAT } from '../src/sim/materials.js';
 import { describeThing } from '../src/sim/inspectThings.js';
 import { defaultWeather } from '../src/sim/weather.js';
-import { SCENARIOS, SCENARIO_ALIASES, resolveScenario, openScenario, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, resolveScenario, openScenario, cloneScene } from './scenes.js';
 import { carrierChildren } from '../src/models/carrier.js';
 import { MODELS } from '../src/models/index.js';
 

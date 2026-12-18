@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { SNOW_EDGE } from '../src/sim/snow.js';
 import { MATERIALS } from '../src/sim/materials.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 // The snow lying over the land and the trees (PLAN3 DK): skyValley's eternal snow on the west hill was
 // a map of metre squares with a hard outline, a sheet of it lay on a tree's top bough in the air, and

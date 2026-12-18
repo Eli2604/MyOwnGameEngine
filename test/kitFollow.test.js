@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { newCar, boardCar, stepCarList, placeAboard } from '../src/sim/cars.js';
 import { CarRenderer } from '../src/render/cars.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { KIT_FOLLOW, kitAnchors } from '../src/operator/kitFollow.js';
 import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
 import '../src/render/cars.js';

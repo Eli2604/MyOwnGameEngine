@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAT, MATERIALS } from '../src/sim/materials.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { toggleDoor } from '../src/sim/doors.js';
 import { placeObject } from '../src/models/voxelizer.js';
 

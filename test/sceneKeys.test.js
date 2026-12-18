@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, openScenario, cloneScene, LAKESIDE_WINTER, WEATHERS as CODE_WEATHERS } from '../src/scenarios.js';
+import { SCENARIOS, openScenario, cloneScene } from './scenes.js';
 import { sceneFiles, SCENARIO_ALIASES, WEATHERS, resolveKey, openKey } from '../src/editor/sceneKeys.js';
 import { diskScenes, openScene, readSceneText, sceneOf } from '../scripts/sceneFiles.mjs';
 import { validateExamples } from '../scripts/scenes.mjs';
@@ -38,13 +38,12 @@ test('a key over a table: resolveKey and openKey as scenarios.js had them', () =
   const sc = openKey('winterTea', SCENARIOS);
   assert.equal(sc.startZone, 'lake');
   const zd = sc.zones.lake;
-  assert.equal((sc.zones[zd.weatherOf] ?? zd).weather.ambient, LAKESIDE_WINTER.ambient);
+  assert.equal((sc.zones[zd.weatherOf] ?? zd).weather.ambient, WEATHERS.LAKESIDE_WINTER.ambient);
   assert.deepEqual(openKey('riverPatrol', SCENARIOS).zones.greatForest.walkStart, { p: [64, null, 33], yaw: -2.29 });
 });
 
-test('the named weathers are a data file (src/data/weathers.json), the same as the code made them', () => {
+test('the named weathers are a data file (src/data/weathers.json), as the code made them', () => {
   assert.deepEqual(Object.keys(WEATHERS), ['LAKESIDE_AUTUMN', 'LAKESIDE_WINTER', 'LAKESIDE_RAIN', 'CAMP_NIGHT', 'RIVER_DAWN']);
-  assert.deepEqual(CODE_WEATHERS, WEATHERS);
   assert.deepEqual(WEATHERS.CAMP_NIGHT, { ...defaultWeather(), ambient: 12, humidity: 0.7, windSpeed: 4, windDir: 20, time: 23.5, clock: 'fixed', sunshine: 0.9, clouds: 0.15 });
 });
 

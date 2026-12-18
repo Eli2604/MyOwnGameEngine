@@ -2,7 +2,7 @@
 // render/climbGymWall.js; the walls models/climbRock.js surface 'gym').
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, openScenario, resolveScenario } from '../src/scenarios.js';
+import { SCENARIOS, openScenario, resolveScenario } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { GYM, DRINKS, busyAt, gymCap, CLIMB_LOD } from '../src/sim/climbGym.js';
 import { GYM_WALLS, gymLayout } from '../src/models/climbGym.js';

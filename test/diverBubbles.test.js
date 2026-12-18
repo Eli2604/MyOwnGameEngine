@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { MAT } from '../src/sim/materials.js';
 import { breathOut, releaseAir, stepBubbles, stepBubblePatches, surfaceLitres, BREATH, PATCH, patchRadius, surfaceClutter, patchShow, patchOf } from '../src/sim/waterBody.js';
 import { noticePatch, perceive, hears } from '../src/ai/perception.js';

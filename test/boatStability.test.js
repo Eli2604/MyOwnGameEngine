@@ -187,7 +187,7 @@ test('beam on in a 20 m/s gale: lying ahull it goes over past its limit (noted a
 });
 
 test('seaSpray: the launch cast off and lying ahull in the gale is not thrown out of the water; the surf rolls it over in tens of seconds, not seconds (browser check round 5)', async () => {
-  const { openScenario } = await import('../src/scenarios.js');
+  const { openScenario } = await import('./scenes.js');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
   const { shoreWave } = await import('../src/sim/seaState.js');
   const sim = createSimulation(openScenario('seaSpray'));

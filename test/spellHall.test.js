@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DISCIPLINES } from '../src/ai/skills.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 import { hasMovie, defaultStart } from '../src/editor/sceneFile.js';
 import { spellFilm, spellScript } from '../src/spellHall/spellFilm.js';

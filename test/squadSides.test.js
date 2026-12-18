@@ -4,7 +4,7 @@ import { seed } from './seed.js';
 import { SquadAI } from '../src/ai/squad.js';
 import { assess } from '../src/ai/strategy.js';
 import { sideOf } from '../src/ai/sides.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 

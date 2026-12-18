@@ -25,7 +25,7 @@ test('src/ loads without a bundler: no import.meta.glob or import.meta.env, no r
 });
 
 test('the Port city world: its city is built (its buildings, its life), not left empty', async () => {
-  const { SCENARIOS } = await import('../src/scenarios.js');
+  const { SCENARIOS } = await import('./scenes.js');
   const city = SCENARIOS.portCity.zones.city;
   assert.equal(city.name, 'City');
   assert.ok(city.objects.filter((o) => o.type === 'cityBuilding').length > 50);

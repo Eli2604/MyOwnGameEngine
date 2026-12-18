@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * The built-in scenes as example projects (PLAN3 DH, EP): src/scenarios.js's scenes written to
+ * The built-in scenes as example projects (PLAN3 DH, EP): the scenes written to
  * public/examples/scenes/<id>/ as projects (src/editor/project.js): a project file, its scene file
  * (src/editor/sceneFile.js) and its thumbnail; the editor's examples (File › Open › Examples) and the
  * showcase's (its cards open them).
  *
  * The files are the source (PLAN3 HE, FEAT-205): the page, the editor, the film stages and the scripts
- * open the scenes from them (src/editor/sceneKeys.js; in node scripts/sceneFiles.mjs). src/scenarios.js's
- * table reads them too (its place builders deleted, PLAN3 HE (d)): `export` writes a scene file as it reads
+ * open the scenes from them (src/editor/sceneKeys.js; in node scripts/sceneFiles.mjs, diskSceneTable; the table
+ * in code, src/scenarios.js, and its place builders are deleted, PLAN3 HE (d), FEAT-205 (e)(2)): `export` writes a scene file as it reads
  * (the project files, the index and the thumbnails made from it), and the library files' examples from the
  * code (agents, groups, stories: editor/libraryExamples.js), which `drift` still compares.
  *
@@ -82,9 +82,10 @@ async function filmOf(id) {
   return text ? JSON.parse(text).scene?.film ?? null : null;
 }
 
-/** Every example's scene file: { id, file } (the file object to write), from the scenes in code. */
+/** Every example's scene file: { id, file } (the file object to write), from the scenes as their files have them. */
 export async function exampleFiles() {
-  const { SCENARIOS, SCENARIO_ALIASES, WEATHERS } = await imp('src/scenarios.js');
+  const { diskSceneTable, SCENARIO_ALIASES, WEATHERS } = await imp('src/editor/sceneKeys.js');
+  const SCENARIOS = diskSceneTable();
   const { toSceneFile, variantFile, defaultStart } = await imp('src/editor/sceneFile.js');
   const out = [];
   for (const [id, s] of Object.entries(SCENARIOS)) {
@@ -134,7 +135,9 @@ export async function showcaseCategories(html = null) {
 export async function exampleProjects() {
   const SF = await imp('src/editor/sceneFile.js');
   const P = await imp('src/editor/project.js');
-  const { SCENARIOS, openScenario } = await imp('src/scenarios.js');
+  const { diskSceneTable, openKey } = await imp('src/editor/sceneKeys.js');
+  const SCENARIOS = diskSceneTable();
+  const openScenario = (key) => openKey(key, SCENARIOS);
   const { categories, of } = await showcaseCategories();
   const all = await exampleFiles();
   const projects = [];
@@ -382,7 +385,7 @@ async function check({ drift: withDrift = true } = {}) {
   // (the transition: what the code would write, where it differs: said, not failed on; `drift` fails on it)
   const { out } = await examplesDiffer();
   for (const l of out) console.log(`drift: ${l}`);
-  console.log(out.length ? `${out.length} files differ from src/scenarios.js (the files are the source; \`export\` brings a change made in code into them)` : 'no drift from the code');
+  console.log(out.length ? `${out.length} files differ from what \`export\` writes (the files are the source; \`export\` writes them as they read)` : 'no drift from the code');
 }
 
 const readIndex = async () => JSON.parse(await readFile(join(SCENES, 'index.json'), 'utf8')).projects;

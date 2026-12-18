@@ -5,7 +5,7 @@ import { stepAnimals } from '../src/sim/animals.js';
 import { stepMonkeys } from '../src/sim/monkeys.js';
 import { emitSound } from '../src/ai/perception.js';
 import { SPECIES } from '../src/models/animal.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { depthAt } from '../src/sim/waterShy.js';
 
 /**

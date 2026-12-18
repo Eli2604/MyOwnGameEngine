@@ -1,7 +1,7 @@
 /**
  * Scene files (PLAN3 DH): a scene as a data file, opened, edited, saved, played; the built-in
- * scenes are such files, each in an example project (public/examples/scenes/<id>/, editor/project.js; made
- * from src/scenarios.js by scripts/scenes.mjs).
+ * scenes are such files, each in an example project (public/examples/scenes/<id>/, editor/project.js; written
+ * by scripts/scenes.mjs).
  *
  * A scene file is JSON (`<name>.scene.json`), one file: the scene and what it brings with it.
  *
@@ -13,7 +13,7 @@
  *                                          how it starts by default (startOf): played as a place
  *                                          (walk: walking in it), its movie played, or opened to edit
  *     "scene": { world, weather, timeScale, view, objects | zones + startZone, places, … }
- *                                          the scene's description, as src/scenarios.js has it: the
+ *                                          the scene's description: the
  *                                          engine's models (src/models/index.js MODELS) with their
  *                                          parameters, the terrain's areas and brush layer
  *                                          (models/terrainLayer.js, in its params), the weather,
@@ -150,7 +150,7 @@ export function readSceneFile(text) {
 }
 
 /**
- * A variant's scene: its base's scene with where it starts (as src/scenarios.js openScenario does
+ * A variant's scene: its base's scene with where it starts (as editor/sceneKeys.js openKey does
  * for an old key): the start place, its weather (over the weather it has, or shares: weatherOf),
  * its camera, where you start walking. weathers: named weathers (a name instead of the values).
  */

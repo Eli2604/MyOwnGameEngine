@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, resolveScenario, openScenario, placeBoxes, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, resolveScenario, openScenario, placeBoxes, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MAT } from '../src/sim/materials.js';
 import { initCars, boardCar } from '../src/sim/cars.js';

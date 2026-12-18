@@ -172,7 +172,7 @@ test('trees batched: two draws per kind and cell, every tree in one, a felled tr
 });
 
 test('doors: their parts merged, the shut ones drawn together by cell; one that opens or chars drawn by itself', async () => {
-  const { SCENARIOS } = await import('../src/scenarios.js');
+  const { SCENARIOS } = await import('./scenes.js');
   const { buildScene } = await import('../src/models/voxelizer.js');
   const { DoorRenderer, HIDDEN_LAYER } = await import('../src/render/doors.js');
   const { toggleDoor } = await import('../src/sim/doors.js');

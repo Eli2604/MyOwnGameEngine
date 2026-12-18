@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePath, formatPath, drawnPatrol, holdAt, nextClock } from '../src/ai/patrol.js';
-import { SCENARIOS, resolveScenario, openScenario } from '../src/scenarios.js';
+import { SCENARIOS, resolveScenario, openScenario } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { deriveWeather } from '../src/sim/weather.js';
 import { GREAT_FOREST, riverZ, dragonIsleHeight } from '../src/models/fantasyIsland.js';

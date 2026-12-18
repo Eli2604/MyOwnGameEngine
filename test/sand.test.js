@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation, buildWorld } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { stepSand, sandAt, sandFlux, sandThreshold, frictionSpeed, thresholdWind, SAND } from '../src/sim/sand.js';
 import { PuddleField } from '../src/sim/rainPuddles.js';
 import { MATERIALS } from '../src/sim/materials.js';

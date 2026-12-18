@@ -148,7 +148,7 @@ test('you, thrown (the walk-through: a stand-in for you on the same flight): int
 });
 
 test('the dojo yard: each pair throws again and again; into the wall, off the terrace, on open ground; up each time', async () => {
-  const { SCENARIOS } = await import('../src/scenarios.js');
+  const { SCENARIOS } = await import('./scenes.js');
   const sc = SCENARIOS.dojo;
   const sim = createSimulation({ world: sc.world, objects: sc.objects, noFire: true });
   const w = sim.world;

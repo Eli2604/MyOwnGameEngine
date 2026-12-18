@@ -6,7 +6,7 @@ import { MATERIALS, MAT, mechanics } from '../src/sim/materials.js';
 import { F_LIQUID } from '../src/sim/world.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
-import { cloneScene } from '../src/scenarios.js';
+import { cloneScene } from '../src/editor/sceneKeys.js';
 import { SURFACES, newArea, terrainField, terrainAt, areaInside } from '../src/models/terrain.js';
 import { areaGizmoPose, areaFromGizmo, terrainFrame, areaAt, textToPoints, pointsToText, areaOutline } from '../src/editor/terrainPanel.js';
 

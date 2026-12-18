@@ -7,7 +7,7 @@ import { DetailCull, projectedPx } from '../src/render/detailCull.js';
 import { canopySlab } from '../src/render/cityProps.js';
 import { QUALITY_PRESETS, QUALITY_LEVELS } from '../src/render/quality.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
 import { shadeVoxel, SHADE_OUT } from '../src/render/voxels.js';
 

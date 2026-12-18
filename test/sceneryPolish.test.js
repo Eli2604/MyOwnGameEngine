@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { SCENARIOS, SCENARIO_ALIASES, cloneScene, zoneScene } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, cloneScene, zoneScene } from './scenes.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
 import { CHERRY_AVENUE } from './fantasyFrame.mjs';
 import { CASTLE } from '../src/models/fantasyIsland.js';

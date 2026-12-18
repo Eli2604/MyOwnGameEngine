@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { CATAPULT } from '../src/sim/catapult.js';
-import { openScenario } from '../src/scenarios.js';
+import { openScenario } from './scenes.js';
 
 function field(params = {}, more = []) {
   return createSimulation({ world: { size: [30, 8, 80], h: 0.25, ground: 'soil' }, weather: { windSpeed: 0, humidity: 0.4 }, objects: [{ type: 'catapult', params: { power: 9000, interval: 60, ...params }, x: 15, z: 8, y: 'auto' }, ...more] });

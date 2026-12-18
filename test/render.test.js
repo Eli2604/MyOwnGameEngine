@@ -5,7 +5,7 @@ import { World } from '../src/sim/world.js';
 import { MAT } from '../src/sim/materials.js';
 import { SurfaceRenderer } from '../src/render/surface.js';
 import { VolumeRenderer } from '../src/render/volume.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 
 function meshOf(world) {

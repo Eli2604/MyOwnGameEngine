@@ -6,7 +6,7 @@ import { crownOf, litterOf } from '../src/sim/foliage.js';
 import { F_FALLING } from '../src/sim/world.js';
 import { fling } from '../src/sim/flung.js';
 import { Chute, chuteInput } from '../src/sim/ejection.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { HELI } from '../src/ai/helicopter.js';
 
 // the same scene, the same drop, with the tree moved aside (the control for the free fall:

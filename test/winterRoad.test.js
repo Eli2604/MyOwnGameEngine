@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { edgeGround, edgeRing } from '../src/render/edgeGround.js';
 import { roadIceTexels, frostEdges, RoadIceLayer, ROAD_ICE_UNIFORMS } from '../src/render/roadIce.js';
 import { WorldSurface } from '../src/render/worldSurface.js';

@@ -7,7 +7,7 @@ import { defaultWeather } from '../src/sim/weather.js';
 import { shoot } from '../src/sim/wounds.js';
 import { resolveImpact, impactFx, critAngle, ricochetChance, ballisticClass, BALLISTIC } from '../src/sim/ballistics.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { ImpactFx } from '../src/render/impactFx.js';
 
 const DEG = Math.PI / 180;
