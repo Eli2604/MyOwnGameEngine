@@ -36,10 +36,12 @@ test('the octopus, shark, jellyfish, crab and ray: their shapes their file’s, 
   const fig = partFigure(SEA_CREATURES_FIGURE);
   assert.ok(fig, 'its figure read');
   let r = null;
-  await seaPoses(SeaLifeRenderer, 1, (x) => (r = { sharkGeo: x.sharkGeo, small: x.small, oct: [...x.octopi.values()][0] }));
+  await seaPoses(SeaLifeRenderer, 1, (x) => (r = { sharkGeo: x.sharkGeo, small: x.small, rays: x.rays, oct: [...x.octopi.values()][0] }));
   // (the renderer's arrays are the figure's, shared)
   assert.equal(r.sharkGeo.attributes.position.array, fig.geometries.shark.attributes.position.array);
-  assert.equal(r.small.ray.geometry.attributes.position.array, fig.geometries.ray.attributes.position.array);
+  // (the rays one skinned mesh, FEAT-208: a copy of the file's ray for each, on its own bones)
+  const RA = fig.geometries.ray.attributes.position.array;
+  assert.deepEqual([...r.rays.mesh.geometry.attributes.position.array.subarray(0, RA.length)], [...RA]);
   assert.equal(r.small.tent.geometry.attributes.position.array, fig.geometries.jellyTentacles.attributes.position.array);
   // (the octopus skinned on its bones, FEAT-208: its arms' last segments the file's, on their bones)
   const body = r.oct.meshes[0].geometry, A5 = fig.geometries.octopusArm5.attributes.position.array, SI = body.attributes.skinIndex;

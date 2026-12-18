@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
-import { cullDynamic } from './culling.js';
+import { cullDynamic, cullSkinned } from './culling.js';
+import { clipFor, playClip } from '../rig/beastClips.js';
 
 /**
  * Dolphins and whales drawn (sim/cetaceans.js: w.marine.pods, w.marine.whales), and their splashes:
@@ -33,8 +34,125 @@ import { cullDynamic } from './culling.js';
  */
 const TAU = Math.PI * 2;
 const G = 9.81;
+
+/* ───────────────────────────── a spine of bones (FEAT-208) ───────────────────────────── */
+
+/**
+ * A dolphin's or a whale's skeleton (FEAT-208, PLAN3 HM): a bone every so far down its spine (CET_BONES, spine0 at the
+ * nose … at the fluke's tip, by aS: 0 the nose .. 1 the tail), each vertex on the two either side of its aS, so the
+ * swimming wave its bones carry runs smoothly down its body; a whale's pectorals each on a bone of its own (its pivot),
+ * under the spine's bone at its root. The wave was the vertex shader's, by the simulation's phase (cDyF, cDxF: up and
+ * down to the flukes, the bend into a turn, the arch); now its bones are moved by it (cetWave: the same wave at each
+ * bone), the shader turning only the normals with it. Its bones keyable: a clip by keys saved under species:dolphin or
+ * species:whale plays over the wave (rig/beastClips.js playClip), a 'swim' one by the beat's phase.
+ */
+export const CET_BONES = 20;
+/** (the last bone at the flukes' tips: their aS runs a little past 1) */
+const S_END = 1.04;
+const cetS = (k) => (k / (CET_BONES - 1)) * S_END;
+/** The wave at s along it (F: [phase, amplitude, bend, arch]): the shader's cDyF and cDxF. → [dx, dy] */
+export function cetWaveAt(s, F) {
+  const sm = Math.min(1, Math.max(0, (s - 0.28) / (1.04 - 0.28)));
+  const env = 0.01 + 0.105 * (sm * sm * (3 - 2 * sm)) ** 1.5;
+  const a = Math.max(s - 0.45, 0) / 0.55;
+  return [F[2] * (s - 0.4) * (s - 0.4) * 0.6, F[1] * env * Math.sin(F[0] - s * 5.2) + F[3] * 0.09 * a * a];
+}
+/** Its geometry on its spine (and a whale's pectorals on theirs, each in its pivot's frame, appended): made once a level. */
+export function cetSkinGeometry(body, pecs = []) {
+  const parts = [body, ...pecs];
+  const names = Object.keys(body.attributes);
+  let nv = 0, ni = 0;
+  for (const g of parts) (nv += g.attributes.position.count), (ni += g.index ? g.index.count : g.attributes.position.count);
+  const A = Object.fromEntries(names.map((n) => [n, new Float32Array(nv * body.attributes[n].itemSize)]));
+  const I = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
+  const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
+  let v0 = 0, i0 = 0;
+  parts.forEach((g, p) => {
+    const n = g.attributes.position.count, S = g.attributes.aS;
+    for (const k of names) if (g.attributes[k]) A[k].set(g.attributes[k].array.subarray(0, n * g.attributes[k].itemSize), v0 * body.attributes[k].itemSize);
+    for (let v = 0; v < n; v++) {
+      if (p > 0) {
+        si[(v0 + v) * 4] = CET_BONES + p - 1;
+        sw[(v0 + v) * 4] = 1;
+        continue;
+      }
+      const u = Math.min(CET_BONES - 1 - 1e-6, Math.max(0, ((S ? S.getX(v) : 0) / S_END) * (CET_BONES - 1)));
+      const k = Math.floor(u), f = u - k;
+      si[(v0 + v) * 4] = k;
+      si[(v0 + v) * 4 + 1] = k + 1;
+      sw[(v0 + v) * 4] = 1 - f;
+      sw[(v0 + v) * 4 + 1] = f;
+    }
+    const idx = g.index?.array;
+    for (let k = 0, m = idx ? idx.length : n; k < m; k++) I[i0 + k] = v0 + (idx ? idx[k] : k);
+    v0 += n;
+    i0 += idx ? idx.length : n;
+  });
+  const c = new THREE.BufferGeometry();
+  for (const n of names) c.setAttribute(n, new THREE.BufferAttribute(A[n], body.attributes[n].itemSize));
+  c.setIndex(new THREE.BufferAttribute(I, 1));
+  c.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  c.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  c.computeBoundingSphere();
+  return c;
+}
+/** Where a whale's pectorals' pivots are (its unit frame) and the spine's bone they hang from. */
+const PEC_AT = [1, -1].map((sd) => ({ sd, p: [sd * 0.075, -0.055, 0.5 - 0.27], bone: Math.round((0.27 / S_END) * (CET_BONES - 1)) }));
+/**
+ * A dolphin's or a whale's mesh on its own skeleton, in a group of its own (F.root: placed in the world; a SkinnedMesh
+ * straight under a renderer's group would never set its bind matrix's inverse, view.js lazyMatrices). geo: from
+ * cetSkinGeometry; pecs: a whale's (its pivots, bones too). → F { root, mesh, bones, b, pecs, clipKey, phase }
+ */
+export function cetFigure(geo, mat, kind, pecs = false) {
+  const bones = Array.from({ length: CET_BONES }, (_, k) => {
+    const b = new THREE.Bone();
+    b.name = `spine${k}`;
+    b.position.z = 0.5 - cetS(k);
+    b.userData.rest = b.position.clone();
+    return b;
+  });
+  const mesh = new THREE.SkinnedMesh(geo, mat);
+  mesh.add(...bones);
+  const P = pecs
+    ? PEC_AT.map(({ sd, p, bone }) => {
+        const piv = new THREE.Bone();
+        piv.name = sd > 0 ? 'pecL' : 'pecR';
+        piv.rotation.order = 'YXZ';
+        piv.position.set(p[0], p[1], p[2] - bones[bone].position.z);
+        piv.userData.rest = piv.position.clone();
+        bones[bone].add(piv);
+        return { piv, sd };
+      })
+    : [];
+  mesh.updateMatrixWorld(true);
+  const all = [...bones, ...P.map((q) => q.piv)];
+  // (the spine's bones: their rest a place down it; a pectoral's vertices in its pivot's own frame)
+  const skeleton = new THREE.Skeleton(all, all.map((b, i) => (i < CET_BONES ? new THREE.Matrix4().makeTranslation(0, 0, -b.position.z) : new THREE.Matrix4())));
+  mesh.bind(skeleton, new THREE.Matrix4());
+  mesh.castShadow = true;
+  const root = new THREE.Group();
+  root.add(mesh);
+  cullSkinned(mesh, { pad: 0.15 });
+  const F = { root, mesh, bones, pecs: P, b: Object.fromEntries(all.map((o) => [o.name, o])), kind, clipKey: 'species:' + kind, species: kind, phase: 0, gait: null };
+  return F;
+}
+/** Its swimming wave down its bones now (F4: [phase, amplitude, bend, arch]), then a clip by keys over it (anim: its act). */
+export function cetWave(F, F4, t, anim = 'swim') {
+  for (let k = 0; k < CET_BONES; k++) {
+    const o = F.bones[k], [dx, dy] = cetWaveAt(cetS(k), F4);
+    o.position.set(dx, dy, 0.5 - cetS(k));
+    o.quaternion.identity();
+    o.userData.rest.copy(o.position);
+  }
+  F.phase = ((F4[0] / TAU) % 1 + 1) % 1;
+  F.gait = 'swim';
+  const K = F.noClips ? null : clipFor(F.clipKey, anim) ?? clipFor(F.clipKey, 'swim');
+  if (K) playClip(F, K.sync || K.id !== 'swim' ? K : { ...K, sync: 'phase' }, t, null);
+}
 const MAXP = 3000;
 const DOLPHIN_DRAW = 160;
+/** The nearest dolphins (within NEAR_AT m) drawn on skeletons of their own, their clips by keys over the wave; the rest one instanced draw. */
+const NEAR_DOLPHINS = 3, NEAR_AT = 45;
 
 /* ───────────────────────────── the look, from its file ───────────────────────────── */
 
@@ -288,8 +406,10 @@ vCS = aS;
 vCUp = aUp;
 vCPart = aPart;
 vCL = position;
+#ifndef USE_SKINNING
 transformed.y += cDy;
-transformed.x += cDx;`,
+transformed.x += cDx;
+#endif`,
       )
       .replace(
         '#include <worldpos_vertex>',
@@ -580,11 +700,18 @@ export class CetaceanRenderer {
       this.dolphins = null;
     }
     for (const W of this.whales.values()) {
-      // (its geometries its file's, shared: kept)
+      // (its geometries made once from its file's, shared: kept)
       this.group.remove(W.root);
       W.mat.dispose();
+      W.mesh.skeleton.dispose();
     }
     this.whales.clear();
+    for (const D of this.near ?? []) {
+      this.group.remove(D.root);
+      D.mesh.material.dispose();
+      D.mesh.skeleton.dispose();
+    }
+    this.near = [];
     this.pool.n = 0;
   }
 
@@ -602,28 +729,26 @@ export class CetaceanRenderer {
       this.dolphins.castShadow = true;
       this.flex = flex;
       this.group.add(this.dolphins);
+      // (the nearest few on a spine of bones of their own, their clips by keys over the wave: cetFigure)
+      this.dolphinSkin ??= cetSkinGeometry(cetaceanLookNow('dolphin').levels[0].body);
+      this.near = Array.from({ length: Math.min(NEAR_DOLPHINS, nd) }, () => {
+        const F = cetFigure(this.dolphinSkin, cetaceanMaterial('dolphin', false), 'dolphin');
+        F.root.visible = false;
+        this.group.add(F.root);
+        return F;
+      });
     }
     if ((M.whales ?? []).length) {
       // (its file's levels: near, then its levels of detail further off; shared by every whale, not disposed)
       this.whaleGeo = cetaceanLookNow('whale').levels;
+      // (a level's body and its pectorals one skinned geometry: the pectorals on their pivots' bones, low on its sides a
+      // quarter back; one draw a whale, were three)
+      this.whaleSkin ??= this.whaleGeo.map((L, i) => cetSkinGeometry(L.body, [0, 1].map((k) => L.pecs?.[k] ?? this.whaleGeo[0].pecs[k])));
       for (const wh of M.whales) {
         const mat = cetaceanMaterial('whale', false);
-        const root = new THREE.Group();
-        const body = new THREE.Mesh(this.whaleGeo[0].body, mat);
-        body.castShadow = true;
-        root.add(body);
-        // the pectorals on their pivots: low on its sides a quarter back
-        const pecs = [1, -1].map((sd, i) => {
-          const piv = new THREE.Group();
-          piv.position.set(sd * 0.075, -0.055, 0.5 - 0.27);
-          const m = new THREE.Mesh(this.whaleGeo[0].pecs[i], mat);
-          m.castShadow = true;
-          piv.add(m);
-          root.add(piv);
-          return { piv, m, sd };
-        });
-        this.group.add(root);
-        this.whales.set(wh, { root, body, pecs, mat });
+        const F = cetFigure(this.whaleSkin[0], mat, 'whale', true);
+        this.group.add(F.root);
+        this.whales.set(wh, { ...F, mat });
       }
     }
   }
@@ -661,12 +786,30 @@ export class CetaceanRenderer {
     const dist = (p) => Math.hypot(p[0] - ex, p[1] - ey, p[2] - ez);
     const m4 = this.m4, q = this.q, e = this.e, v = this.v, s = this.s;
     // the dolphins near the eye
-    let n = 0;
+    let n = 0, nn = 0;
     if (this.dolphins) {
       const F = this.flex.array;
+      // (the nearest few within NEAR_AT on their own skeletons: cetFigure)
+      const close = [];
+      for (const pod of M.pods) if (pod.members && dist(pod.c) < NEAR_AT + 40) for (const d of pod.members) if (dist(d.p) < NEAR_AT) close.push(d);
+      close.sort((a, b) => dist(a.p) - dist(b.p)).length = Math.min(close.length, this.near.length);
+      const own = new Set(close);
+      this.near.forEach((D, i) => {
+        const d = close[i];
+        D.root.visible = !!d;
+        if (!d) return;
+        D.root.position.set(d.p[0], d.p[1], d.p[2]);
+        D.root.rotation.set(d.pitch ?? 0, d.yaw ?? 0, d.roll ?? 0, 'YXZ');
+        D.root.scale.setScalar(d.len);
+        const F4 = [d.ph ?? 0, d.amp ?? 1, Math.max(-0.6, Math.min(0.6, -(d.turnRate ?? 0) * 0.25)), 0];
+        D.mesh.material.userData.U.uFlex.value.fromArray(F4);
+        cetWave(D, F4, time, d.anim ?? 'swim');
+        nn++;
+      });
       for (const pod of M.pods) {
         if (!pod.members || dist(pod.c) > DOLPHIN_DRAW + 10) continue;
         for (const d of pod.members) {
+          if (own.has(d)) continue;
           e.set(d.pitch ?? 0, d.yaw ?? 0, d.roll ?? 0);
           q.setFromEuler(e);
           m4.compose(v.set(d.p[0], d.p[1], d.p[2]), q, s.set(d.len, d.len, d.len));
@@ -693,20 +836,22 @@ export class CetaceanRenderer {
       const lv = Math.min(this.whaleGeo.length - 1, d < 120 ? 0 : d < 300 ? 1 : 2);
       if (W.level !== lv) {
         W.level = lv;
-        W.body.geometry = this.whaleGeo[lv].body;
-        W.pecs.forEach((P, i) => (P.m.geometry = this.whaleGeo[lv].pecs[i] ?? this.whaleGeo[0].pecs[i]));
+        W.mesh.geometry = this.whaleSkin[lv];
       }
       W.root.position.set(wh.p[0], wh.p[1], wh.p[2]);
       W.root.rotation.set(wh.pitch ?? 0, wh.yaw ?? 0, wh.roll ?? 0, 'YXZ');
       W.root.scale.setScalar(wh.len);
-      W.mat.userData.U.uFlex.value.set(wh.ph ?? 0, wh.mode === 'air' ? 0.3 : 0.8, 0, wh.arch ?? 0);
-      // the pecs: held out and down, swept back; a pec slap lifts the upper one up over the body
+      const F4 = [wh.ph ?? 0, wh.mode === 'air' ? 0.3 : 0.8, 0, wh.arch ?? 0];
+      W.mat.userData.U.uFlex.value.fromArray(F4);
+      // its spine by the wave; the pecs: held out and down, swept back; a pec slap lifts the upper one up over the body
       for (const P of W.pecs) {
         const upper = Math.sign(wh.roll || 0) === -P.sd;
         const lift = upper ? (wh.pec ?? 0) : 0;
         const beat = 0.06 * Math.sin((wh.ph ?? 0) + (P.sd > 0 ? 0 : 0.5));
         P.piv.rotation.set(0, P.sd * 0.5, P.sd * (-0.55 + beat) + P.sd * lift * 2.1, 'YXZ');
+        P.piv.userData.rest.copy(P.piv.position);
       }
+      cetWave(W, F4, time, wh.mode ?? 'swim');
     }
     // the splashes and blows the simulation made since the last frame
     for (const f of world.splashFx ?? []) {
@@ -722,7 +867,7 @@ export class CetaceanRenderer {
     this.pool.step(simDt, opts.wind ?? [0, 0]);
     this.fillPoints(opts);
     this.setWater(world);
-    this.stats = { dolphins: n, whales: nw, particles: this.pool.n, ms: performance.now() - t0 };
+    this.stats = { dolphins: n + nn, dolphinsSkinned: nn, whales: nw, particles: this.pool.n, ms: performance.now() - t0 };
   }
 
   /** The pool into the points (alpha by age: drops fading late, mist thinning as it spreads). */

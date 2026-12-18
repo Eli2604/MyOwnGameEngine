@@ -11911,7 +11911,7 @@ render/feathers.js, render/phoenix.js `phoenixSkin`, rig/phoenix.js `keysStandIn
   Match (scripts/creatureFigures/cmpBirdRays.mjs against the rigid hand, 11 species flapping, taking off, landing,
   gliding, soaring, standing, walking, pecking; 452,658 vertices as merged and skinned): with the bend off
   (`tipFlex` 0) 0 mm; with it 4.7 % of the vertices move (the hands' in the air), up to 74 mm (the bat's long hand at
-  the bottom of a beat). `poseAnimal` a bird 12.6 µs before, 10.9 after (node); its matrices and skeleton a frame
+  the bottom of a beat). `poseAnimal` a bird 13.6 µs before, 11.3 after (node); its matrices and skeleton a frame
   6.3–8.5 µs before, 12.7–14.6 after (44 bones, were 22). The draws are the same. The aviary (hm-cost.mjs, hk-cost2's
   means; 50 birds, 24 in the air): draw calls 167.7 and 171.5 after, 167.5 before; GPU 34.2 and 34.5 ms after, 31.7
   before; the frame's CPU (median) 29.1 and 30.0 ms after, 24.5 before (noise at this size: its 50 birds' extra
@@ -11925,13 +11925,44 @@ render/feathers.js, render/phoenix.js `phoenixSkin`, rig/phoenix.js `keysStandIn
   `species:phoenix` plays over its pose: flying, its `wingbeat` by the beat's phase (`f.flap`), else one for its
   act. The Rig's phoenix pane has **🦴 Keys…** (its acts and `wingbeat`, baked by the stage's own phoenix).
   Match (scripts/creatureFigures/cmpPhoenixSkin.mjs: the stage's phoenix through its 14 acts, 73 moments, 222,691
-  vertices): 0.00 µm. Draws 87 → 4. Its update (node) 1,474 µs a frame before, 402 after. The aviary at the caged
+  vertices): 0.00 µm. Draws 87 → 4. Its update (node) 45.9 µs a frame before, 47.0 after. The aviary at the caged
   phoenix (hm-cost.mjs, means): draw calls 236.4 before, 152.8 and 153.2 after; GPU 32.0 ms before, 39.1 and 31.4
   after; CPU (median) 26.6 ms before, 34.8 and 26.3 after (noise).
 Tests: test/birdRays.test.js (a bone a ray, bent up on the downstroke, rigid on the ground; a wingbeat clip by the
 phase; a bird flying on its Rig stand-in), test/phoenixSkin.test.js (4 skinned draws, its bones and chains; a
 wingbeat clip by the beat's phase); test/fixtures/poseGolden.json written again (the birds' and the phoenix's trees
 have their new bones; nothing else changed).
+
+**12. The rays, the dolphins and the whales on bones; the jellyfish and the crabs kept instanced** (render/seaLife.js
+`raysFigure`, `rayWave`; render/cetaceans.js `cetFigure`, `cetWave`, `cetSkinGeometry`).
+- **The rays:** a bone every so far out along each wing (`RAY_SEGS` 6 a side and the middle's: `ray0`, `wingL1` …
+  `wingR6`), each vertex on the two either side of how far out it is. Every ray of the sea is one skinned mesh (its
+  copy of the geometry on its own bones, under a root of its own): still one draw, as the instanced one was. Their
+  ripple was the vertex shader's, at the world's time and a phase hashed from where each was (so it jumped as a ray
+  sped up or slowed: up to 3.13 rad a step); now its bones carry it by a phase run on by its own beat (1.14 rad a step
+  at most), the same ripple, rate and wave (sea-creatures.rig.json ray). A clip saved under `species:ray` plays over
+  it. Match (scripts/creatureFigures/cmpRaySkin.mjs, 2,400 vertices): worst 0.28 mm, mean 0.040 mm.
+- **The dolphins and the whales:** a spine of 20 bones from the snout to past the flukes' tip (`CET_BONES`, down to
+  s = 1.04: the flukes reach past the body's end), each vertex on the two either side of it; the bones carry the
+  swim wave (`cetWaveAt`: the shader's own, which the skinned mesh no longer runs) and a clip by keys saved under
+  `species:dolphin` / `species:whale` plays over it (`swim` by the beat's phase). A whale is one skinned mesh (its
+  body and its pectorals, each pectoral's vertices on a pivot bone under the spine: 3 draws → 1). The dolphins are
+  many: the nearest 3 within 45 m are skinned figures (a pool shared by the pod), the rest stay in the instanced mesh
+  (one draw for the pod; a skeleton each would be a draw each). Match (scripts/creatureFigures/cmpCetaceanSkin.mjs,
+  against the instanced wave, through a swim): a dolphin (2.6 m) worst 7.2 mm, mean 0.96 mm; a whale (14 m) worst
+  63 mm, mean 8.3 mm (its pectorals: the old wave bent them in their own frame). Their update (node) 84 µs a frame for
+  a skinned dolphin and a whale.
+- **The jellyfish and the crabs: kept instanced.** A jellyfish's bell and tentacles and a crab's legs move by a few
+  numbers in the vertex shader, many of them at once (a bloom, a beach of crabs), one draw a kind; a skeleton each
+  would be a draw each (or one skinned mesh of them all, as the rays, with nothing gained: their motion has no phase
+  that jumps and nothing to key yet). So they stay as they were.
+- Cost (hm-cost.mjs, hk-cost2's means, the reef; after, before, after): from above, draw calls 109.4, 101.1, 106.9,
+  GPU 36.2, 35.8, 37.3 ms; at the rays 101.1, 95.7, 99.4 calls, GPU 31.1, 36.2, 36.0; at the pod 125.5, 117.5, 122.1
+  calls, GPU 32.8, 34.3, 36.4; at the whale 120.4, 119.0, 89.3 calls (the camera follows it; noise). The near
+  dolphins' own draws (and their shadows') are the ≈ 5 more; the GPU's differences are within the runs' noise.
+Tests: test/cetaceanSkin.test.js (a dolphin and a whale on their spines: the wave as the shader's, a swim clip by
+the beat's phase), test/seaPoses.test.js (the rays' first copy against the file's ray), test/fixtures/seaPoseGolden.json
+written again (only the rays' mesh changed: its 2,120 others the same).
 
 Left of (c): the jellyfish, the crabs and the rays are still instanced and moved in the vertex shader (many of
 them, one draw a kind: a skeleton each would be a draw each); the birds' wings are two rigid panels a wing on their
