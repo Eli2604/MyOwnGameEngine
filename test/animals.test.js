@@ -4,6 +4,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { gaitOf, gaitsOf, smellRange, sense, slither, wingbeat } from '../src/sim/animals.js';
 import { emitSound } from '../src/ai/perception.js';
 import animalModel from '../src/models/animal.js';
+import { seed } from './seed.js';
 
 test('their gaits by speed, by species', () => {
   for (const sp of ['cat', 'tiger', 'leopard', 'lion']) {
@@ -39,7 +40,10 @@ test('a cat smells a man downwind of him farther than upwind', () => {
   assert.equal(sense(mock(180), cat), null);
 });
 
+// (each scene from the same random numbers, whatever ran before it: the animals' choices are the simulation's
+// stream, seeded from Math.random at load, so unseeded a run was a different run; TEST_SEED tries others)
 function meadow(objects = [], weather = { windSpeed: 0 }, size = [70, 12, 40]) {
+  seed(11);
   return createSimulation({ world: { size, h: 0.25, ground: 'grass' }, weather, noFire: true, objects });
 }
 const yAt = (sim, x, z) => sim.ai.floorAt(x, z, 2) ?? 0.25;
@@ -199,7 +203,8 @@ test('a mouse scurries along the wall in darts, and flees into its nest when a m
   const w = sim.world;
   const m = w.animals[0];
   let stills = 0, runs = 0, wasStill = false;
-  for (let t = 0; t < 40; t += sim.dt) {
+  // (its scurries come by chance among its other doings: watched until it has run and stopped, two minutes at most)
+  for (let t = 0; t < 120 && !(runs > 0 && stills > 0); t += sim.dt) {
     sim.step(sim.dt);
     if (m.act?.kind === 'scurry' && m.act.goal) {
       const still = m.anim === 'freeze';
@@ -385,7 +390,9 @@ test('a crow walks and hops about and pecks; it lands where it chooses (up on a 
   const w = sim.world;
   const c = w.animals[0];
   const seen = new Set();
-  for (let t = 0; t < 60; t += sim.dt) {
+  // (its day a run of choices, a few seconds each: in a minute it walked in most runs, not all (1 in 30
+  // seeds only hopped, pecked and preened): watched until it has done both, three minutes at most)
+  for (let t = 0; t < 180 && !(seen.has('walk') && seen.has('peck')); t += sim.dt) {
     sim.step(sim.dt);
     seen.add(c.anim === 'move' ? gaitOf('crow', c.speed) : c.anim);
   }

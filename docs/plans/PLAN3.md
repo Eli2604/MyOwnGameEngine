@@ -11451,9 +11451,21 @@ not the compile queue's.
   the rocket story's "a branch snapped on his way down" (and so "its broken wood lets go"): the man flung from the
   door falls 1.2 m from the nearest limb at his closest (a sparse procedural oak; a body reaches 0.65 m), so no
   branch is met; and "its blades are broken off": with the copilot still at the controls he rolls off the throttle
-  under 15 m (stepFlight's tail branch), the spin dies, it lands 'hard' at 5 m/s, and crash() sheds the blades only
+  under 15 m (ai/helicopter.js stepFailure, its tail branch), the spin dies, it lands 'hard' at 5 m/s, and crash() sheds the blades only
   in a real crash, a spin or bent skids. Both are the story's choices (where he falls, what a hard landing breaks),
   for the helicopter's owner to settle.
+- *kitFollow, slide* (**left failing**, as in the first pass): following p90 1.3 cm against rigid's 0.2 (the rule:
+  no more than 1 cm worse), its worst better (1.6 against 2.5). Measured now: the slide's back is bent 0.49 rad
+  all through (not under KIT_STILL), and the pack's fitted samples sit 4.1 cm RMS off their skinned places while
+  the skin under it moves with the chest: the fit is over the whole pack, its outer points skinned by the
+  torso's weights at their height swing on the hips' and spine's lever, so the fit trades 0.7 cm at the contact
+  for them. Fitting the contact side only is what the first pass tried (worse elsewhere).
+- *animals, flaky* (the test): the file never seeded, and the simulation's stream (sim/rng.js) is seeded from
+  Math.random at load, so each run was another run. Over seeds the crow's test failed 1 in 12 runs (60 s in which
+  it only hopped, pecked and preened: its day is a run of chance choices) and the mouse's at another seed (40 s
+  with 3 steps of scurrying, no stop). meadow() seeds each scene (seed 11; TEST_SEED tries others), and those two
+  watch until they have seen what they look for (the crow 3 min at most, the mouse 2): passes at seeds 3, 7, 9,
+  11, 21, 42, 64, 100; the crow alone over seeds 1-30.
 
 ## Phase HK — The reef's draw cost after HJ (`drawCost`)
 
