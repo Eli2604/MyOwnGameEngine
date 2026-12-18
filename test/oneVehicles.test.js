@@ -6,6 +6,7 @@ import { startEngine, setMode, carToWorld } from '../src/sim/carPhysics.js';
 import { smoothGround } from '../src/sim/cars.js';
 import { wheelLift } from '../src/render/cars.js';
 import { CLIMB } from '../src/sim/tankCrush.js';
+import { houseFileFor } from '../src/models/houseGenerator.js';
 
 /**
  * One engine for every vehicle (PLAN3 DV): the same collision, damage and ground contact for a car
@@ -164,13 +165,14 @@ test('a car crushed under a tank: one flattened body, nothing of it left in the 
   assert.ok(back <= 1, `its broken pieces did not come back into the wall (${back})`);
 });
 
-/** A tank driven straight at a house: how far it got, and the house. */
-function throughHouse(params) {
+/** A tank driven straight at a house (its file written by the house generator: PLAN3 HI): how far it got, and the house. */
+async function throughHouse(params) {
+  const file = await houseFileFor({ width: 7, depth: 5, storeys: 1, roofMaterial: 'tiles', windowsPerSide: 2, furnished: true, chimney: false, ...params });
   const { w, run } = scene({
     world: { size: [70, 10, 30], h: 1, ground: 'soil' },
     objects: [
       { type: 'tank', params: {}, x: 8, z: 15, y: 'auto' },
-      { type: 'house', params: { width: 7, depth: 5, storeys: 1, roofMaterial: 'tiles', windowsPerSide: 2, furnished: true, chimney: false, ...params }, x: 32, z: 15, y: 'auto', rotation: 0 },
+      { type: 'house', params: { file }, x: 32, z: 15, y: 'auto', rotation: 0 },
     ],
   });
   const t = w.cars[0];
@@ -187,18 +189,20 @@ function throughHouse(params) {
   return { t, n0, n: cells0.filter((i) => w.owner[i] === k && w.mat[i]).length, minU, u0, maxY, w };
 }
 
-test('a tank drives through a light brick house: its walls broken out, the roof down, slowed and riding over the rubble', LONG, () => {
-  const { t, n0, n, minU, u0, maxY } = throughHouse({ wallMaterial: 'brick', wallThickness: 0.25 });
+test('a tank drives through a light brick house: its walls broken out, the roof down, slowed and riding over the rubble', LONG, async () => {
+  const { t, n0, n, minU, u0, maxY } = await throughHouse({ wallMaterial: 'brick', wallThickness: 0.25 });
   assert.ok(t.x > 42, `through it and out the far side (x ${t.x.toFixed(1)}, ${t.td.blocked ? 'blocked' : ''})`);
   assert.ok(t.td.rammed > 10, `walls broken out (${t.td.rammed} voxels)`);
   assert.ok(n < n0 * 0.85, `the house came down round it (${n0} → ${n})`);
   assert.ok(minU < 0.75 * u0, `slowed by what it pushed (${u0.toFixed(2)} → ${minU.toFixed(2)} m/s)`);
-  // (over the rubble and the slab, a voxel of each on this 1 m grid; not up its walls as a stair to the roof: 8.75 m before)
+  // (over the rubble, not up its walls as a stair to the roof: 8.75 m before PLAN3 DC; the house's
+  // window frames, curtains and sofa, each a whole voxel on this 1 m grid, are crushed under its tracks
+  // and not ridden on (sim/tankCrush.js crushable): heaped at its back wall they lifted it 3.9 m, PLAN3 HI)
   assert.ok(maxY < 0.97 + 2 * CLIMB + 0.3, `riding over the rubble, not up its walls (${maxY.toFixed(2)})`);
 });
 
-test('a tank is stopped by a heavy concrete house', LONG, () => {
-  const { t } = throughHouse({ wallMaterial: 'concrete', wallThickness: 0.5, width: 9, depth: 7, storeys: 2 });
+test('a tank is stopped by a heavy concrete house', LONG, async () => {
+  const { t } = await throughHouse({ wallMaterial: 'concrete', wallThickness: 0.5, width: 9, depth: 7, storeys: 2 });
   assert.ok(t.td.blocked, 'blocked at its wall');
   assert.ok(t.x < 30, `it stalled at the wall (x ${t.x.toFixed(1)})`);
 });

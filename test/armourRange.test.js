@@ -295,7 +295,9 @@ test('the driving tank’s lap (PLAN3 DC): it crushes the car, flattens the crat
   const t2 = w.cars[1];
   const car = w.cars.find((c) => !c.spec.tracked && !c.rl && c.spec.L < 6);
   let wade = 0;
-  run(sim, 40, () => (wade = Math.max(wade, t2.td.wading ?? 0)));
+  // (44 s: since PLAN3 HI it breaks its way through the range house's walls, ~3 s at a crawl, where it rode up over them
+  // 3.6 m high; what is thin, cloth, frames, rubble of tiles, it crushes and does not climb: sim/tankCrush.js crushable)
+  run(sim, 44, () => (wade = Math.max(wade, t2.td.wading ?? 0)));
   assert.ok(car?.crushed?.flat > 0.5, 'the car crushed flat');
   assert.ok(w.loose.filter((o) => o.broken).length >= 6, `${w.loose.filter((o) => o.broken).length} of ${w.loose.length} crates and drums flattened`);
   assert.ok(wade > 0.3, `it waded the pond (${wade.toFixed(2)} m)`);

@@ -185,7 +185,7 @@ test('pickToolGroups: object work calls for objects, other questions do not', ()
 
 test('pickToolGroups: every group, by phrasings that must pick it and near misses that must not (GH)', () => {
   const cases = {
-    generate: { yes: ['make a 3D model from this photo', 'turn these pictures into 3D models', 'mesh this point cloud', 'import the scan.ply as an object', 'an animation from this video of me dancing', 'motion capture from a video', 'generate a 3D model of the camel', 'rig the camel like a horse', 'make the palm sway in the wind'], no: ['take a picture of the scene', 'record a video of the battle', 'paint the photo frame red', 'scan the area for enemies', 'open the rig clip', 'set the wind to 8 m/s'] },
+    generate: { yes: ['make a 3D model from this photo', 'build a two-storey brick house with 3 windows a side', 'turn these pictures into 3D models', 'mesh this point cloud', 'import the scan.ply as an object', 'an animation from this video of me dancing', 'motion capture from a video', 'generate a 3D model of the camel', 'rig the camel like a horse', 'make the palm sway in the wind'], no: ['take a picture of the scene', 'record a video of the battle', 'paint the photo frame red', 'scan the area for enemies', 'open the rig clip', 'set the wind to 8 m/s'] },
     scene: { yes: ['put a crate next to the house', 'make the wall taller', 'delete the selected car'], no: [] },
     lights: { yes: ['add a light by the door', 'dim the lamp at night', 'make the spotlight brighter'], no: ['light rain at dusk', 'make the wall taller'] },
     vfx: { yes: ['make a fire particle shader effect', 'more sparks on the explosion', 'key the portal vfx at 2 s'], no: ['set fire to the barn', 'make it rain at dusk'] },

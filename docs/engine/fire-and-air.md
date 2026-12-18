@@ -314,16 +314,36 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
 - **Buildings from their files.** The garage, the greenhouse, the tiled shed and the veranda are library objects
   (buildings/garage, buildings/greenhouse, buildings/tiled-shed, buildings/veranda) whose parts are each a closed mesh of one
   material: models/buildingFile.js reads them, models/meshVoxels.js fills each part's voxels from its mesh at the
-  world's voxel size (a voxel is the part's whose middle is inside it). A part thinner than a voxel (a 1.2 mm steel
-  door, a 4 mm pane, a 2 cm board) still makes the line of voxels it lies in, at the share of the voxel it fills, so
-  its mass is the real one; where layers share a voxel a covering (`cover`: tiles, shingles) has it, else the part
-  that fills more, its density the layers' together. Part tags: `anchored`, `cover`, `vary:<x>`, `finish:<name>`.
-  A piece stored once (a timber: buildings/parts/timber) is placed by the building's layout table (its entry's
-  `layout`: id, at, rot, scale, part): the tiled shed's studs, plates and rafters are that one timber, stretched and
-  turned, its part joined to the building's part of the name the table gives.
-  Their voxels are the world's, drawn from the grid as below.
-- **Still drawn straight from the grid.** The terrain, and the buildings still built by code: models/house.js,
-  cityBuilding.js, officeBlock.js, furnishedHouse.js, church.js, temple.js, smithy.js and the rest are voxel prims,
+  world's voxel size (a voxel is the part's whose middle is inside it; a face on a voxel's middle: the near face takes
+  it, the far face not, so a 20 cm wall on a 10 cm grid is two voxels wherever it stands). A part thinner than a voxel
+  (a 1.2 mm steel door, a 4 mm pane, a 2 cm board) still makes the line of voxels it lies in, at the share of the
+  voxel it fills; each part's shares are scaled so that its weight is its mesh's volume times its density (a sheet
+  at a slant, a roof's tiles, is not counted twice in the voxels it crosses). Where layers share a voxel a covering
+  (`cover`: tiles, shingles) has it, else the part that fills more, its density the layers' weights together over its
+  own material's (the boards under the tiles weigh in the tiles' voxel: the roof weighs what it is, its boards'
+  wood is not fuel of its own there; the rafters under them are). Part tags: `anchored`, `cover`, `vary:<x>`,
+  `finish:<name>`, `door:<name>` (a door of the world: it opens, shuts, burns through).
+  Its layout is its rig layout (FEAT-206 R3, src/rig/rigLayout.js; the entry's `layout`: frames, points, spaces,
+  parts): a piece stored once (a timber: buildings/parts/timber; a pane, a window frame's member, a curtain, a door
+  leaf: buildings/parts/pane, frame-wood, frame-upvc, frame-aluminium, curtain, door-leaf) is placed by its `parts`
+  (`{ object, into, frame, at, rot (°), scale, repeat, mirror, tags }`: a house's windows one entry a wall, repeated
+  along it and up its storeys; its rafters one entry, repeated along the roof and mirrored to the other slope), its
+  part joined to the building's part `into` names. A part may lay in a code model (`{ model: 'livingRoom' | 'bedroom'
+  | 'bed', room }`: the furniture, until furniture files exist). Its named points are the layout's `points`: where
+  its fire starts (`ignite`: { at, radius, power, materials }, read by models/buildingFile.js buildingIgnite), its
+  doors; its floor plan its `spaces` of type `room`. The tiled shed's older table (an array, its turns in radians)
+  is read as parts. Their voxels are the world's, drawn from the grid as below.
+- **The house generator** (PLAN3 HI; option c of code-to-files.md): models/house.js builds nothing. A house is a file
+  (public/library/objects/buildings/houses/<name>/) written by models/houseGenerator.js from its 18 parameters (size,
+  storeys, walls, roof, eaves, gutter, windows and their frames, furnished, curtains, doors, chimney): its slab, walls
+  round their openings, gable walls, floors of boards on joists, stairs, attic boards, rafters, roof boards and
+  covering, fascia and soffits, gutter and chimney, each one sim material at its real thickness (the walls of the
+  wall's thickness, a 15 cm slab, 2.2 cm boards, 5 × 15 cm joists and rafters, the covering's real thickness, 6 mm
+  panes). A scene's house names its file (`{ type: 'house', params: { file } }`); the editor's House panel shows the
+  parameters (read from the file's entry, `generator.params`) and a change writes the file of the new ones (its id
+  their hash: buildings/houses/house-<hash>; the dev server's /__dev/objects) and the scene names it; the assistant's
+  buildHouse (the generate group) does the same. The scenes' houses: scripts/makeBuildingFiles.mjs SCENE_HOUSES.
+- **Still drawn straight from the grid.** The terrain, and the buildings still built by code: models/cityBuilding.js, officeBlock.js, furnishedHouse.js, church.js, temple.js, smithy.js and the rest are voxel prims,
   not hidden; render/worldSurface.js meshes the grid itself (chunks of 16³
   voxels, re-meshed when one changes; render/mesher.js, its look by material: render/pbr.js). The library's
   buildings/house, buildings/brick-house and example-city-* files are bakes of those models and no scene places them yet.

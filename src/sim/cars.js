@@ -2,7 +2,7 @@ import { tankSpec, makeTank, stepTank } from './tankDynamics.js';
 import { landCarried } from './areas.js';
 import { POD } from './launchers.js';
 import { vehicleRam, ramFace, landRam } from './vehicleForces.js';
-import { tankCrush } from './tankCrush.js';
+import { tankCrush, hullGives } from './tankCrush.js';
 import { driveTo } from '../ai/carDriver.js';
 import { suvImpact, stepSuvParts, stepCarParts, wreckInput } from './suvParts.js';
 import { suvSpec, makeSuv, stepSuv } from './suvDynamics.js';
@@ -336,8 +336,8 @@ function terraced(w, cx, cz, y0) {
   return v;
 }
 
-/** Anything hard in the column at (x, z) between ya and yb (or outside the world)? Its material, or null. */
-export function hardIn(w, x, z, ya, yb) {
+/** Anything hard in the column at (x, z) between ya and yb (or outside the world)? Its material, or null. (gives(w, i): what is not hard to this one: a tank's, what it crushes) */
+export function hardIn(w, x, z, ya, yb, gives = null) {
   const h = w.h;
   const cx = Math.floor(x / h), cz = Math.floor(z / h);
   if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) {
@@ -349,7 +349,7 @@ export function hardIn(w, x, z, ya, yb) {
   const y0 = Math.max(0, Math.floor(ya / h)), y1 = Math.min(w.ny - 1, Math.floor(yb / h));
   for (let y = y0; y <= y1; y++) {
     const i = cx + w.nx * (y + w.ny * cz);
-    if (w.mat[i] && hard(w, i)) return MATERIALS[w.mat[i]].name;
+    if (w.mat[i] && hard(w, i) && !(gives && gives(w, i))) return MATERIALS[w.mat[i]].name;
   }
   return null;
 }
@@ -448,7 +448,9 @@ function collideWorld(c, prev, dt, ctx) {
     const vn = vpx * wnx + vpz * wnz;
     if (vn <= 0.01) continue;
     const gy = c.y + s.l[0] * tp - s.l[1] * tr;
-    const m = hardIn(w, c.x + ox, c.z + oz, gy + clear, Math.max(gy + clear, top));
+    // (a tank's hull: not stopped by what it crushes, cloth, foam, glass, thin wood, nor by rubble its tracks
+    // climb: sim/tankCrush.js hullGives)
+    const m = hardIn(w, c.x + ox, c.z + oz, gy + clear, Math.max(gy + clear, top), S.tracked ? hullGives(c) : null);
     if (!m) continue;
     hits++;
     nx += wnx;

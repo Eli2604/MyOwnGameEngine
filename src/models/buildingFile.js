@@ -11,28 +11,48 @@
  *   finish:<name>   not voxels of its own: the surface of the voxels it lies on is drawn as <name> (a room's plaster
  *                   over its brick: models/voxelizer.js mode 'finish')
  *   vary:<0..1>     its colour's noise (else the world's for its material)
+ *   moisture:<kg/kg> its water (else its material's: pine's 0.45 is a living tree's; a house's dried timber 0.12)
  *
- * Its pieces placed by a table (the entry's `layout`, FEAT-206's rig layout): a piece stored once (a stud, a rafter,
- * a window, a door) laid in wherever the table says, its parts joined to the building's part of their name:
- *   layout: [{ id (the piece's library id), at [x, y, z] (its middle), rot [x, y, z] (radians, in that order),
- *              scale [x, y, z] (1 its own size), part (the building's part it is: else the piece's own part names) }]
+ *   door:<name>     a door of the world (sim's doors: it opens, shuts, burns through) named <name>
+ *
+ * Its layout (the entry's `layout`: FEAT-206 R3, src/rig/rigLayout.js; PLAN3 HI):
+ *   parts   a piece stored once (a timber, a pane, a window frame's member, a door) laid in wherever the table says
+ *           ({ object, into, frame, at, rot (°), scale, repeat, mirror, when, tags }), its parts joined to the building's
+ *           part `into` names (else the piece's own part names), its `tags` added to that part's; or a code model laid
+ *           in ({ model: 'livingRoom' | 'bedroom' | 'bed', room: { x0, x1, z0, z1, f } }: the furniture, until
+ *           furniture files exist: models/furniture.js)
+ *   points  its named points: `ignite` (where its fire starts: { at, radius, power, materials }), door, seat, spawn,
+ *           heater, lookout, axle …
+ *   spaces  its floor plan's rooms ({ type: 'room', min, max, storey })
+ *   The older table, an array [{ id, at, rot (radians), scale, part }] (the tiled shed's), is read as parts.
  *
  *   type 'building', params { id }     the scene's object
  *   loadBuildingFiles(ids)             read before a scene is built (the browser; node reads them when asked)
  *   BUILDING_FILES                     the files the world's buildings are (main.js reads them at start)
+ *   registerBuildingFile(id, entry, files)  a file kept in memory (the house generator's: models/houseGenerator.js)
+ *   buildingRig(id), buildingIgnite(id)     its entry (its layout); where its fire starts (its `ignite` point)
  */
 import { meshParts } from './meshVoxels.js';
 import { readGlbMesh } from '../render/fileModels.js';
 import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
+import { layoutParts, layoutPoints, readParts } from '../rig/rigLayout.js';
+import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
 
+/** The houses the scenes place (written by the house generator: scripts/makeBuildingFiles.mjs, models/houseGenerator.js). */
+export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda'];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', ...HOUSE_FILES];
 
 const FILES = new Map(); // id → { entry, mesh }
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
 
 /** Its entry and mesh, read from the project's folder (a browser: fetched; node: from the disk). */
-export async function loadBuildingFiles(ids = BUILDING_FILES) {
+export async function loadBuildingFiles(ids = null) {
+  if (ids == null) {
+    // (and every house the generator wrote to the library: the editor's, PLAN3 HI)
+    const more = await fetch('library/objects/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    ids = [...new Set([...BUILDING_FILES, ...(more?.items ?? []).map((x) => x.id).filter((id) => /^buildings\/houses\//.test(id))])];
+  }
   await Promise.all(
     ids.map(resolveObjectId).map(async (id) => {
       if (FILES.has(id)) return;
@@ -44,11 +64,27 @@ export async function loadBuildingFiles(ids = BUILDING_FILES) {
       const entry = JSON.parse(new TextDecoder().decode(await get('entry.json')));
       FILES.set(id, { entry, mesh: readGlbMesh(await get(entry.main ?? 'object.glb')) });
       // (the pieces its layout places)
-      const pieces = [...new Set((entry.layout ?? []).map((L) => L.id))];
+      const pieces = piecesOf(entry);
       if (pieces.length) await loadBuildingFiles(pieces);
     }),
   );
 }
+
+/** The pieces a file's layout places (their library ids). */
+const piecesOf = (entry) => [...new Set(readParts(Array.isArray(entry.layout) ? entry.layout : entry.layout?.parts).map((L) => L.object).filter(Boolean))];
+
+/** Whether a file is read (or kept in memory). */
+export const hasBuildingFile = (id) => FILES.has(resolveObjectId(id));
+
+/** A file kept in memory as if read: its entry and its files ([{ name, data (base64, or bytes) }]). */
+export function registerBuildingFile(id, entry, files) {
+  const bytes = (d) => (typeof d === 'string' ? (typeof Buffer !== 'undefined' ? new Uint8Array(Buffer.from(d, 'base64')) : Uint8Array.from(atob(d), (c) => c.charCodeAt(0))) : new Uint8Array(d));
+  const main = files.find((f) => f.name === (entry.main ?? 'object.glb'));
+  FILES.set(resolveObjectId(id), { entry, mesh: main ? readGlbMesh(bytes(main.data)) : null });
+}
+
+/** A building's entry (its layout: its points, spaces, parts), or null. */
+export const buildingRig = (id) => fileOf(id)?.entry ?? null;
 
 function fileOf(old) {
   const id = resolveObjectId(old); // (a scene saved with its old, flat id)
@@ -74,22 +110,20 @@ const rgb = (hex) => {
 
 const partName = (n) => String(n ?? '').split(' / ').pop();
 
-/** A layout entry's matrix (column-major 3 × 3 of rot·scale, and its at): a piece's point into the building's frame. */
-function placing(L) {
-  const [ax, ay, az] = L.rot ?? [0, 0, 0], [sx, sy, sz] = L.scale ?? [1, 1, 1];
-  const [cx, sx_] = [Math.cos(ax), Math.sin(ax)], [cy, sy_] = [Math.cos(ay), Math.sin(ay)], [cz, sz_] = [Math.cos(az), Math.sin(az)];
-  // R = Rz · Ry · Rx (x turned first)
-  const R = [
-    [cz * cy, cz * sy_ * sx_ - sz_ * cx, cz * sy_ * cx + sz_ * sx_],
-    [sz_ * cy, sz_ * sy_ * sx_ + cz * cx, sz_ * sy_ * cx - cz * sx_],
-    [-sy_, cy * sx_, cy * cx],
-  ];
-  const at = L.at ?? [0, 0, 0];
-  return (x, y, z) => {
-    const X = x * sx, Y = y * sy, Z = z * sz;
-    return [R[0][0] * X + R[0][1] * Y + R[0][2] * Z + at[0], R[1][0] * X + R[1][1] * Y + R[1][2] * Z + at[1], R[2][0] * X + R[2][1] * Y + R[2][2] * Z + at[2]];
-  };
+/** A building's placed pieces (its layout's parts, each copy with its matrix: src/rig/rigLayout.js layoutParts). */
+function placedPieces(E, ctx = {}) {
+  // (the older table: an array of { id, at, rot (radians), scale, part }, read as parts with its turns in degrees)
+  const L = Array.isArray(E.layout) ? { parts: E.layout.map((q) => ({ ...q, ...(q.rot ? { rot: q.rot.map((r) => (r * 180) / Math.PI) } : {}) })) } : E.layout ?? {};
+  return layoutParts({ layout: L }, ctx);
 }
+/** A matrix (column-major 4 × 4) as a function of a point. */
+const placing = (m) => (x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
+const middleOf = (q) => {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < q.length; i += 3) for (let a = 0; a < 3; a++) (lo[a] = Math.min(lo[a], q[i + a])), (hi[a] = Math.max(hi[a], q[i + a]));
+  return lo.map((v, a) => (v + hi[a]) / 2);
+};
+const det3 = (m) => m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2]);
 
 /**
  * Its mesh with the pieces of its layout laid in, and its parts (an entry part each, with the mesh's regions that are
@@ -98,23 +132,31 @@ function placing(L) {
 export function assembled(F) {
   const E = F.entry, base = F.mesh;
   const parts = base.regions.map((R, r) => ({ ...(E.parts?.[r] ?? { material: R.material ?? 'wood', color: R.color }), regions: [r] }));
-  if (!E.layout?.length) return { mesh: base, parts };
+  const placed = placedPieces(E).filter((L) => L.object);
+  if (!placed.length) return { mesh: base, parts };
   const pos = Array.from(base.pos), regions = base.regions.slice();
-  for (const L of E.layout) {
-    const P = fileOf(L.id);
+  for (const L of placed) {
+    const P = fileOf(L.object);
     if (!P?.mesh) {
-      console.warn(`building: its piece ${L.id} is not read`);
+      console.warn(`building: its piece ${L.object} is not read`);
       continue;
     }
-    const off = pos.length / 3, to = placing(L), q = P.mesh.pos;
-    for (let i = 0; i < q.length; i += 3) pos.push(...to(q[i], q[i + 1], q[i + 2]));
+    const off = pos.length / 3, to = placing(L.matrix), q = P.mesh.pos;
+    // (a mirrored copy is turned inside out: its triangles the other way round keep its winding)
+    const flip = det3(L.matrix) < 0;
+    // (a piece is placed by its middle: the bake stood it on its base, so its box's middle is taken back to its origin;
+    // PLAN3 HI, the shed's timbers stood half their length too high before)
+    const c = (P.mid ??= middleOf(q));
+    for (let i = 0; i < q.length; i += 3) pos.push(...to(q[i] - c[0], q[i + 1] - c[1], q[i + 2] - c[2]));
     P.mesh.regions.forEach((R, r) => {
-      regions.push({ index: Uint32Array.from(R.index, (i) => i + off) });
+      const index = Uint32Array.from(R.index, (i) => i + off);
+      if (flip) for (let t = 0; t + 2 < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]];
+      regions.push({ index });
       const pp = P.entry.parts?.[r] ?? { material: R.material ?? 'wood', color: R.color, name: R.name };
-      const name = L.part ?? partName(pp.name);
+      const name = L.into ?? partName(pp.name);
       const k = parts.findIndex((x) => partName(x.name) === name && x.material === pp.material);
       if (k >= 0) parts[k].regions.push(regions.length - 1);
-      else parts.push({ ...pp, name, regions: [regions.length - 1] });
+      else parts.push({ ...pp, name, tags: [...new Set([...(pp.tags ?? []), ...(L.tags ?? [])])], regions: [regions.length - 1] });
     });
   }
   return { mesh: { pos: Float32Array.from(pos), regions }, parts };
@@ -124,7 +166,8 @@ export function assembled(F) {
 export function buildingPrims(id, h) {
   const F = fileOf(id);
   if (!F?.mesh) return null;
-  const { mesh, parts: P0 } = assembled(F);
+  // (its pieces laid in once: the same at any voxel size)
+  const { mesh, parts: P0 } = (F.asm ??= assembled(F));
   const parts = [], finishes = [];
   P0.forEach((P) => {
     const tags = P.tags ?? [];
@@ -134,6 +177,10 @@ export function buildingPrims(id, h) {
     if (tags.includes('cover')) q.cover = true;
     const vary = parseFloat(tag('vary'));
     if (Number.isFinite(vary)) q.variation = vary;
+    const moist = parseFloat(tag('moisture'));
+    if (Number.isFinite(moist)) q.moisture = moist;
+    const door = tag('door');
+    if (door) q.door = door;
     const fin = tag('finish');
     (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);
   });
@@ -146,7 +193,21 @@ export function buildingPrims(id, h) {
       prims.push({ ...rest, mode: 'finish', finish: f.finish });
     }
   }
+  // (its furniture: code models laid in by its layout, in its frame, until furniture files exist)
+  for (const L of placedPieces(F.entry)) {
+    if (!L.model || !L.room) continue;
+    if (L.model === 'livingRoom') prims.push(...livingRoomPrims(L.room, { h, bed: L.bed !== false }).prims);
+    else if (L.model === 'bedroom') prims.push(...bedroomPrims(L.room, { h }).prims);
+    else if (L.model === 'bed') prims.push(...bedPrims(L.room.x1, L.room.z0, L.room.f, h));
+  }
   return prims;
+}
+
+/** Where its fire starts (its layout's first `ignite` point), as a model's build gives it, or null. */
+export function buildingIgnite(id) {
+  const E = fileOf(id)?.entry;
+  const P = E && !Array.isArray(E.layout) ? layoutPoints(E, 'ignite')[0] : null;
+  return P ? { p: P.position, radius: P.radius ?? 0.4, ...(P.materials ? { materials: P.materials } : {}), power: P.power ?? 0 } : null;
 }
 
 export default {
@@ -161,7 +222,8 @@ export default {
       console.warn(`building: ${p.id} is not read (models/buildingFile.js loadBuildingFiles)`);
       return { prims: [] };
     }
-    return { prims };
+    const ignite = buildingIgnite(p.id);
+    return ignite ? { prims, ignite } : { prims };
   },
 };
 
@@ -178,7 +240,8 @@ export function fileBuilding(id, label, about = '') {
     build(_p, { h = 0.1 } = {}) {
       const prims = buildingPrims(id, h);
       if (!prims) console.warn(`building: ${id} is not read (models/buildingFile.js loadBuildingFiles)`);
-      return { prims: prims ?? [] };
+      const ignite = prims && buildingIgnite(id);
+      return ignite ? { prims, ignite } : { prims: prims ?? [] };
     },
   };
 }

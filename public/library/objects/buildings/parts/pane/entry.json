@@ -1,0 +1,245 @@
+{
+ "id": "buildings/parts/pane",
+ "name": "Window pane (1 m cube, glass)",
+ "tags": [
+  "glass",
+  "window",
+  "pane",
+  "part"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 1796
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 1432
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1432
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / Glass",
+   "color": "#d1e6eb",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": 1000,
+ "shape": {
+  "min": [
+   -0.5,
+   0,
+   -0.5
+  ],
+  "max": [
+   0.5,
+   1,
+   0.5
+  ],
+  "size": [
+   1,
+   1,
+   1
+  ],
+  "cell": 0.03,
+  "origin": [
+   -0.51,
+   -0.010000000000000009,
+   -0.51
+  ],
+  "n": [
+   34,
+   34,
+   34
+  ],
+  "cells": "iLMCAQ==",
+  "count": 39304,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.5
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.5
+   ],
+   [
+    0,
+    1,
+    0,
+    1
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.5
+   ]
+  ],
+  "tris": 12
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 9,
+ "savedAt": "2026-12-18T06:10:07.542Z",
+ "kind": "building",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    0,
+    0.5,
+    0
+   ],
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "multiplier": 1,
+   "hp": 50,
+   "effect": "break",
+   "linkedPart": "Glass"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    0
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  }
+ ]
+}

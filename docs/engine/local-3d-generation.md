@@ -414,6 +414,7 @@ Continue and any MCP client can ask for them:
 | `clipFromVideo` | the Rig's *Motion capture from a video* (model, mirror, from, to, loop) | the Rig's clips (one undo step) |
 | `objectMotion` | rig an object as a four-legged animal (`rig: "fit"`, `forward`, `height`), or sway it in the wind (`wind: "colour" \| "height" \| "parts"`, `parts`, `strength`) | its entry (Physics › How it moves) |
 | `saveObjectToProject` | an object written to `public/library/objects/` | the project (git) |
+| `buildHouse` | a house file from the house generator's parameters (width, depth, storeys, walls, roof, windows a side, frames, furnished, chimney, back door: models/houseGenerator.js, PLAN3 HI); then `placeObject { type: "house", params: { file } }` | `public/library/objects/buildings/houses/` |
 
 They take minutes and make one new thing, so they are done when called (kind `view`: no preview). The picture,
 cloud or video: a data URL, base64 with its mime, or a URL the page can fetch; through the MCP server also

@@ -49,6 +49,7 @@ import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
 import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
+import { buildingRig } from '../models/buildingFile.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
 import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js';
 import { modelStore } from './modelStore.js';
@@ -1344,6 +1345,33 @@ export class Editor {
       // (the squad's size and roles change its makeup: the Men panel is made again)
       const makeup = (ob.type === 'squad' && ['size', 'droneOperator', 'flameTrooper'].includes(key)) || (ob.type === 'enemy' && key === 'loadout');
       c.name(spec.label ?? key).onFinishChange(makeup ? () => (change(), this.buildProps()) : changed);
+    }
+    // (a generator's parameters: the house's, PLAN3 HI. They are its file's (the entry's generator.params); a change
+    // writes the file of the new ones (models/houseGenerator.js generateHouse: /__dev/objects) and the scene names it)
+    if (M?.generator) {
+      const G = M.generator, fg = remember(gui.addFolder('House (writes its file)'), `group:${ob.type}:generator`, true);
+      const holder = Object.fromEntries(Object.entries(G.params).map(([k, s]) => [k, buildingRig(ob.params.file)?.generator?.params?.[k] ?? s.value]));
+      const status = { s: ob.params.file ?? '' };
+      const regen = async () => {
+        status.s = 'writing…';
+        try {
+          const r = await G.generate(holder);
+          ob.params.file = r.id;
+          status.s = r.id + (r.saved === false ? ` (this page only: ${r.error})` : '');
+          change();
+        } catch (e) {
+          status.s = `not written: ${e?.message ?? e}`;
+        }
+        for (const c of fg.controllersRecursive?.() ?? []) c.updateDisplay?.();
+      };
+      for (const [key, spec] of Object.entries(G.params)) {
+        let c;
+        if (spec.options) c = fg.add(holder, key, spec.options);
+        else if (typeof spec.value === 'boolean') c = fg.add(holder, key);
+        else c = fg.add(holder, key, spec.min, spec.max, spec.step);
+        c.name(spec.label ?? key).onFinishChange(regen);
+      }
+      fg.add(status, 's').name('Its file').disable();
     }
     if (ob.type === 'squad') refresh = squadFolders(gui, ob, change, () => this.buildProps(), { world: () => this.ctx.sim?.world, index: this.sel });
     else if (ob.type === 'enemy') refresh = guardFolders(gui, ob);

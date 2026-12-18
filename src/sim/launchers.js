@@ -5,6 +5,30 @@ import { MAT } from './materials.js';
 import { stepTankCrew } from '../ai/tankCrew.js';
 import { stepProjectile } from './projectiles.js';
 
+/** m: a range's danger area round the line of fire (either side of it, and round the point of aim: the burst's fragments). */
+const DANGER = { side: 6, aim: 20, ahead: 2 };
+/**
+ * A range's check fire (its own sector shots, not a crew's at war): any other vehicle in the danger area, round the
+ * line of fire out past the target (where a round that goes through or over it flies on) or round the point of aim
+ * (the burst's fragments), now or where it will be in DANGER.ahead s. The driving tank on the armour range crossed the
+ * lane behind the bunker as an HE round burst on it: a track thrown, it stood for good (PLAN3 HI). { kind, car } or null.
+ */
+function rangeClear(sim, c, p) {
+  const fx = p[0] - c.x, fz = p[2] - c.z, L = Math.hypot(fx, fz);
+  if (L < 6) return null;
+  const dx = fx / L, dz = fz / L;
+  for (const o of sim.world.cars ?? []) {
+    if (o === c) continue;
+    const r = Math.max(o.spec?.L ?? 4.4, o.spec?.W ?? 1.8) / 2;
+    for (const k of [0, DANGER.ahead]) {
+      const x = o.x + (o.vx ?? 0) * k - c.x, z = o.z + (o.vz ?? 0) * k - c.z;
+      const s = x * dx + z * dz, d = Math.abs(x * dz - z * dx);
+      if ((s > 4 && d < DANGER.side + r) || Math.hypot(x - fx, z - fz) < DANGER.aim + r) return { kind: 'car', car: o };
+    }
+  }
+  return null;
+}
+
 /**
  * Launchers (PLAN2 I): the rocket truck's pod (c.rl: it turns and elevates to its aim, then fires
  * its six rockets one after another: a ripple), the naval canister launcher (w.navalLaunchers:
@@ -267,7 +291,7 @@ export function tankFireControl(sim, c, dt, t) {
       T.laying = true;
       const laid = Math.abs(wrap(L.yaw - T.turret)) < 1.5e-4 && Math.abs(L.el - T.gunEl) < 1.5e-4;
       // (never with one of ours, or anyone, in the line of fire: he waits till it is clear)
-      T.blockedBy = laid && t >= due ? lineClear(sim, c, T.aimAt) : null;
+      T.blockedBy = laid && t >= due ? lineClear(sim, c, T.aimAt) ?? rangeClear(sim, c, T.aimAt) : null;
       if (laid && t >= due && T.reload <= 0 && !T.blockedBy) {
         T.lastAuto = t;
         T.laying = false;

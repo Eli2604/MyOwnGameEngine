@@ -334,6 +334,28 @@
    ]
   },
   {
+   "id": "buildings/houses/range-house",
+   "name": "Brick house (the armour range’s)",
+   "rev": 15,
+   "savedAt": "2026-12-18T08:39:30.744Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/houses/garden-house",
+   "name": "Brick house (the dry garden’s)",
+   "rev": 15,
+   "savedAt": "2026-12-18T08:39:30.601Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "kit/shields/buckler",
    "name": "Buckler",
    "rev": 2,
@@ -746,6 +768,17 @@
    ]
   },
   {
+   "id": "buildings/houses/cottage",
+   "name": "Cottage (the dragon isle’s)",
+   "rev": 15,
+   "savedAt": "2026-12-18T08:39:30.978Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "furniture/couch",
    "name": "Couch",
    "rev": 2,
@@ -818,6 +851,17 @@
    "name": "Crowbar",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.150Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/curtain",
+   "name": "Curtain (1 m cube, fabric)",
+   "rev": 9,
+   "savedAt": "2026-12-18T06:10:07.837Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -918,6 +962,17 @@
    "name": "Door",
    "rev": 4,
    "savedAt": "2026-12-17T10:19:42.406Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/door-leaf",
+   "name": "Door leaf (wood, 0.9 × 1.95 m)",
+   "rev": 6,
+   "savedAt": "2026-12-18T06:10:08.047Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1218,8 +1273,8 @@
   {
    "id": "buildings/garage",
    "name": "Garage",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.191Z",
+   "rev": 8,
+   "savedAt": "2026-12-18T06:10:05.981Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1376,8 +1431,8 @@
   {
    "id": "buildings/greenhouse",
    "name": "Greenhouse",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.206Z",
+   "rev": 8,
+   "savedAt": "2026-12-18T06:10:06.733Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1558,6 +1613,17 @@
    "name": "House",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.295Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/houses/house",
+   "name": "House (the generator’s defaults)",
+   "rev": 21,
+   "savedAt": "2026-12-18T08:39:30.381Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3095,8 +3161,8 @@
   {
    "id": "buildings/tiled-shed",
    "name": "Tiled shed",
-   "rev": 11,
-   "savedAt": "2026-12-17T20:57:53.758Z",
+   "rev": 14,
+   "savedAt": "2026-12-18T06:10:07.193Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3106,8 +3172,19 @@
   {
    "id": "buildings/parts/timber",
    "name": "Timber (1 m cube, pine)",
-   "rev": 3,
-   "savedAt": "2026-12-17T20:57:53.712Z",
+   "rev": 6,
+   "savedAt": "2026-12-18T06:10:07.031Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/houses/timber-house",
+   "name": "Timber house (the lake street’s)",
+   "rev": 15,
+   "savedAt": "2026-12-18T08:39:30.495Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3339,8 +3416,8 @@
   {
    "id": "buildings/veranda",
    "name": "Veranda",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.212Z",
+   "rev": 11,
+   "savedAt": "2026-12-18T06:10:07.482Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3351,7 +3428,7 @@
    "id": "buildings/cottage",
    "name": "Village cottage (thatched)",
    "rev": 2,
-   "savedAt": "2026-12-17T20:56:48.816Z",
+   "savedAt": "2026-12-18T07:04:17.057Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3373,7 +3450,7 @@
    "id": "buildings/stone-house",
    "name": "Village house (stone, two storeys)",
    "rev": 2,
-   "savedAt": "2026-12-16T21:54:32.430Z",
+   "savedAt": "2026-12-18T07:04:16.832Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3497,6 +3574,50 @@
    "name": "Window",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.038Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/frame-aluminium",
+   "name": "Window frame member (aluminium)",
+   "rev": 9,
+   "savedAt": "2026-12-18T06:10:07.770Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/frame-upvc",
+   "name": "Window frame member (uPVC)",
+   "rev": 9,
+   "savedAt": "2026-12-18T06:10:07.683Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/frame-wood",
+   "name": "Window frame member (wood)",
+   "rev": 9,
+   "savedAt": "2026-12-18T06:10:07.606Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/pane",
+   "name": "Window pane (1 m cube, glass)",
+   "rev": 9,
+   "savedAt": "2026-12-18T06:10:07.542Z",
    "files": [
     "object.glb",
     "lod1.glb",

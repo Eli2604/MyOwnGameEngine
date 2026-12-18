@@ -1,0 +1,241 @@
+{
+ "id": "buildings/parts/door-leaf",
+ "name": "Door leaf (wood, 0.9 × 1.95 m)",
+ "tags": [
+  "door",
+  "wood",
+  "part"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 1904
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 1528
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1528
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Leaf",
+   "color": "#734026",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 16,
+ "shape": {
+  "min": [
+   -0.44999998807907104,
+   0,
+   -0.019999999552965164
+  ],
+  "max": [
+   0.44999998807907104,
+   1.9500000476837158,
+   0.019999999552965164
+  ],
+  "size": [
+   0.8999999761581421,
+   1.950000071525574,
+   0.03999999910593033
+  ],
+  "cell": 0.06,
+  "origin": [
+   -0.44999999999999996,
+   -0.014999976158142081,
+   -0.03
+  ],
+  "n": [
+   15,
+   33,
+   1
+  ],
+  "cells": "7wMB",
+  "count": 495,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.45
+   ],
+   [
+    0,
+    1,
+    0,
+    1.95
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.02
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.45
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0.02
+   ]
+  ],
+  "tris": 12
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 6,
+ "savedAt": "2026-12-18T06:10:08.047Z",
+ "kind": "building",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Leaf",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-leaf",
+   "name": "Leaf",
+   "shape": "box",
+   "center": [
+    0,
+    0.975,
+    0
+   ],
+   "size": [
+    0.9,
+    1.95,
+    0.05
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "break",
+   "linkedPart": "Leaf"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-leaf",
+   "name": "Leaf",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
