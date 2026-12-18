@@ -2193,9 +2193,9 @@
   },
   {
    "id": "buildings/office-block",
-   "name": "Office block",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.260Z",
+   "name": "Office block with a lab",
+   "rev": 5,
+   "savedAt": "2026-12-18T17:43:53.844Z",
    "files": [
     "object.glb",
     "lod1.glb",

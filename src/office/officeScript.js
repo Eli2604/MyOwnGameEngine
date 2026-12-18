@@ -54,7 +54,9 @@ const ROOFP = { lz: [25, ROOF, 18], west: 16.0, north: [24, ROOF, 10.9], south: 
 /** The lab's door (outside), its charge's point, the stack each side of it. */
 const LABDOOR = { out: [40.6, G - 0.25, 17], face: [40.02, G + 1.1, 17], n: [1, 0, 0], stackN: [40.8, OFFICE.ground, 14.6], stackS: [40.8, OFFICE.ground, 19.6], cabinet: [41.0, OFFICE.ground, 20.2] };
 /** The lab's vents (place frame, under the ceiling). */
-const VENTS = OFFICE_BLOCK.vents.map(([x, z]) => OFFICE.at(x, OFFICE_BLOCK.ceilings[0] - 0.45, z));
+// (read from the building's file when first wanted: the browser reads the file after this module is loaded)
+let VENTS = null;
+const vents = () => (VENTS ??= OFFICE_BLOCK.vents.map(([x, z]) => OFFICE.at(x, OFFICE_BLOCK.ceilings[0] - 0.45, z)));
 /** The gas let in at the vents: kg/s each, how long. */
 export const GAS = { rate: 3e-3, dur: 26, tint: [0.62, 0.66, 0.48] };
 
@@ -265,7 +267,7 @@ function ventGas(I, dt) {
   const w = sim.world;
   const gas = ensureGas(w);
   const m = GAS.rate * dt;
-  for (const v of VENTS) {
+  for (const v of vents()) {
     const a = sim.airCellAt(v[0], v[1], v[2]);
     if (a < 0) continue;
     gas[a] += m;

@@ -20,6 +20,8 @@
  *                   its hill, its crypt's stairwell): never its own parts
  *
  *   door:<name>     a door of the world (sim's doors: it opens, shuts, burns through) named <name>
+ *                   (its `door` point whose `door` is that name, read in any case, gives its name as the world
+ *                   knows it and its `locked`, `key` and `style`: the office block's locked 'Lab door', a security door)
  *
  * Its layout (the entry's `layout`: FEAT-206 R3, src/rig/rigLayout.js; PLAN3 HI):
  *   parts   a piece stored once (a timber, a pane, a window frame's member, a door) laid in wherever the table says
@@ -59,7 +61,7 @@ export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-h
 /** The docks' files: the quay's points (models/docks.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, 'buildings/furnished-house'];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, 'buildings/furnished-house', 'buildings/office-block'];
 
 const FILES = new Map(); // id → { entry, mesh }
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
@@ -207,6 +209,7 @@ export function buildingPrims(id, h, ctx = {}) {
   if (!F.asm.has(key)) F.asm.set(key, assembled(F, ctx));
   const { mesh, parts: P0 } = F.asm.get(key);
   const parts = [], finishes = [], carves = [];
+  const doors = new Map((Array.isArray(F.entry.layout) ? [] : layoutPoints(F.entry, 'door', ctx)).filter((D) => D.door).map((D) => [String(D.door).toLowerCase(), D]));
   P0.forEach((P) => {
     const tags = P.tags ?? [];
     if (tags.includes('drawn')) return;
@@ -222,9 +225,13 @@ export function buildingPrims(id, h, ctx = {}) {
     if (Number.isFinite(vary)) q.variation = vary;
     const moist = parseFloat(tag('moisture'));
     if (Number.isFinite(moist)) q.moisture = moist;
-    const door = tag('door');
-    if (door) q.door = door;
-    if (door && ctx.open?.includes(door)) q.doorOpen = true;
+    // (its name as the world knows it, its lock and look: its `door` point of that name, the tags being lower case)
+    const door = tag('door'), D = door && doors.get(door.toLowerCase());
+    if (door) q.door = D?.door ?? door;
+    if (D?.locked) q.doorLocked = true;
+    if (D?.key) q.doorKey = D.key;
+    if (D?.style) q.doorStyle = D.style;
+    if (door && (ctx.open?.includes(q.door) || ctx.open?.includes(door))) q.doorOpen = true;
     const fin = finishName(tag('finish'));
     if (tags.includes('carve')) carves.push({ material: 'air', regions: P.regions, mode: 'carve' });
     else (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);
