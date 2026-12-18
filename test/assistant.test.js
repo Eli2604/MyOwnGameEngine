@@ -656,5 +656,5 @@ test('the assistant puts a reef off the beach (PLAN3 HG): under water only, its 
   const zc = (L.reefs[0].box[1] + L.reefs[0].box[3]) / 2 + 20;
   assert.ok(zc > 10 && zc < 32, `at z ${zc}`);
   assert.match((await api.call('placeReef', { x: 20, z: 2, radius: 3, apply: true })).error, /only under water/);
-  assert.ok(pickToolGroups('put a reef off the beach').includes('world'));
+  assert.ok(pickToolGroups('put a reef off the beach').includes('terrain'));
 });
