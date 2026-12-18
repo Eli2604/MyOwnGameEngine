@@ -10341,6 +10341,19 @@ checks the files. Started with the kraken.
   sim no drawing, and main.js `sceneReady` is not ready before the view has drawn the world twice (`drawn`). Left of her: the hull (170 stations, the holes torpedoes and
   shells make, the water's colour over what is under the sea), the casing, sail and fittings, the tubes' doors, the
   periscopes, her inside and crew, all still this code's; their format with the frigate hull's.
+- **WP-2: the frigate's hull lines as offset tables (FEAT-206 R3).** public/examples/rigs/frigate.rig.json (its rig
+  `frigate`, the library's ships/ships/frigate) holds her lines as `layout.tables`: stemX and sternX by waterline (0.1 m),
+  railY by station (0.1 m), halfBreadth by the share of the way from the stern to the stem (96 stations, closer at the
+  ends) and the waterline (0.2 m; closer under 3 m to the keel), to the millimetre; 80 KB, a number row a line.
+  ship/frigateLayout.js reads them (rig/rigLayout.js offsetTable) where its formulas were (stemX, sternX, railY,
+  halfBreadth; transomShare and sectionShare gone), its ~130 callers as they were. The tables against the formulas:
+  the stem and stern to 0.9 mm, the rail to 1.5 mm, the half-breadth at the same share of her length 0.6 mm at the median,
+  4.4 mm at p99, 2 cm at most (one corner low on the transom). On a 0.5 m grid 12 of her 21 979 cells change inside or
+  out (62 on 0.25 m): enough that the two step-for-step goldens of a sea fight (test/frigateDrawingGolden, GN's battle;
+  test/krakenForces, the frigate taken) go another way; they are recorded again from the tables (a commit of their own),
+  the drawing's outcome test passing as it was. A copy of a rig file kept in the browser under her name (📦 Objects saves
+  a rig for the Frigate object as frigate) is read only if it has her lines, else the shipped file's. In the browser
+  (frigate scene, medium): her hull, ports and wales as they were, ready, no page errors.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no

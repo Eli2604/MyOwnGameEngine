@@ -340,3 +340,22 @@ test('the submarine scene not ready before her sim and her drawing are made (her
   assert.equal(F.filesReady(w), true);
   assert.equal(F.filesReady({ props: [] }), true, 'no submarine: nothing to wait for');
 });
+
+test('the frigate’s hull lines from her rig file (FEAT-206 R3: offset tables, frigate.rig.json), as the formulas drew her to the millimetre', async () => {
+  const { rigOf } = await import('../src/rig/rigFiles.js');
+  const { checkLayout, layoutOf } = await import('../src/rig/rigLayout.js');
+  const F = await import('../src/ship/frigateLayout.js');
+  const R = rigOf('frigate', 'frigate');
+  assert.deepEqual(checkLayout(R), []);
+  for (const k of ['stemX', 'sternX', 'railY', 'halfBreadth']) assert.ok(layoutOf(R).tables[k], k);
+  // (values the formulas gave, to the millimetre: her widest, her stem and stern at the waterline, the rail amidships)
+  assert.ok(Math.abs(F.halfBreadth(0, 1) - 5.75) < 0.002, `half beam ${F.halfBreadth(0, 1)}`);
+  assert.ok(Math.abs(F.stemX(0) - 22.431) < 0.002 && Math.abs(F.sternX(0) - 21.981 * -1) < 0.002, 'stem and stern at the waterline');
+  assert.ok(Math.abs(F.railY(0) - 7.05) < 0.002, 'the rail');
+  // (0 outside her: under the keel, before the stem, abaft the stern; the same either side)
+  assert.equal(F.halfBreadth(0, -5.5), 0);
+  assert.equal(F.halfBreadth(F.stemX(2) + 0.01, 2), 0);
+  assert.equal(F.halfBreadth(F.sternX(2) - 0.01, 2), 0);
+  // (fair: no step between neighbouring stations amidships)
+  for (let x = -6; x < 2; x += 0.25) assert.ok(Math.abs(F.halfBreadth(x + 0.25, -2) - F.halfBreadth(x, -2)) < 0.01, `fair at ${x}`);
+});

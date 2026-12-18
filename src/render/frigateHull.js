@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Parts, clean, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, merge, mat4, tint } from './villageKit.js';
-import { halfBreadth, innerHalf, railY, sternX, stemX, transomShare, DECK_Y, BREAKS, DECK_THICK, BEAM_DEPTH, KEEL_Y, KEEL_DEPTH, HULL, inOutline } from '../ship/frigateLayout.js';
+import { halfBreadth, innerHalf, railY, sternX, stemX, DECK_Y, BREAKS, DECK_THICK, BEAM_DEPTH, KEEL_Y, KEEL_DEPTH, HULL, inOutline } from '../ship/frigateLayout.js';
 
 /**
  * The frigate's hull modelled (src/ship/frigateLayout.js; drawn over its voxels by
@@ -862,7 +862,6 @@ export function buildFrigateHull(L, seed = 1, P = null) {
   }
   for (let y = KEEL_Y - KEEL_DEPTH; y < -0.6; y += 0.5) kg.push(beam([sternX(y) + 0.1, y, 0], [sternX(y + 0.5) + 0.1, y + 0.5, 0], 0.32, 0.42, 0.04));
   B.piece('shipCopper', merge(kg), { name: 'keel and stem' });
-  void transomShare;
   void inOutline;
   void boxMinMax;
   return B;
