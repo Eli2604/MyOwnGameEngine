@@ -581,7 +581,7 @@ export class View {
       },
     });
     plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'sceneLights', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR', 'treeDetailR');
-    R.add('coverR', { dispose: () => this.coverR?.dispose?.() }, { setWorld: (w) => (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(w) });
+    R.add('coverR', { dispose: () => this.coverR?.dispose?.() }, { setWorld: (w) => (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU, this.preset)).setWorld(w) });
     // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
     R.add('shoreR', { dispose: () => this.shoreR?.dispose?.() }, {
       setWorld: (w) => {
@@ -1834,6 +1834,8 @@ export class View {
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)
     this.seaLife?.setQuality?.(P);
+    this.coverR?.setQuality(P); // (the grass's levels of detail: render/coverLod.js, PLAN3 HG)
+    this.undersea?.setQuality(P); // (the sea's plants' and its bed's: the same)
     this.apes?.setQuality?.(P);
     this.sound?.setQuality?.(P); // (the boards' creak: its detail and voices, audio/sound.js; walk/walk.js sets view.sound)
     // the textures (render/pbr.js: baked again only for another size), the world's surface
@@ -2205,7 +2207,7 @@ export class View {
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
     this.rainPuddles.update(dt, this.renderer, this.cameraLocal()); // (the rain's waves on them near the eye: render/puddleWaves.js)
-    this.undersea.update(this.time);
+    this.undersea.update(this.time, this.world, this.cameraLocal(), SEA_WAVES); // (the sea's plants in its current and the waves' surge)
     this.windowsR.update();
     // the sun through the glass (render/glassLight.js): its strength on the ground now (not the moon's)
     const sunUp = !this.dark && (this.skyState?.sun?.elevation ?? (this.skyState ? -1 : 30)) > 0;

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { reefTerrain } from '../src/models/reef.js';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea, waterColumn, schoolObstacles } from '../src/sim/seaLife.js';
@@ -8,7 +9,7 @@ import { SEA_SPECIES } from '../src/models/seaLife.js';
 
 /**
  * Schools of fish as boids (sim/fishSchool.js; PLAN3 BY): on a reef coast's deep
- * water (models/seaLife.js reefCoast), the sea life alone stepped with the world's clock.
+ * water (models/reef.js reefTerrain), the sea life alone stepped with the world's clock.
  */
 function reef(params = {}) {
   const sim = createSimulation({
@@ -16,7 +17,7 @@ function reef(params = {}) {
     weather: { windSpeed: 0 },
     noFire: true,
     objects: [
-      { type: 'reefCoast', params: { width: 60, depth: 50, seaLevel: 8.5, land: 10, shallows: 16, deep: 7.5, slope: 10 }, x: 30, z: 25 },
+      { type: 'terrain', params: reefTerrain({ width: 60, depth: 50, seaLevel: 8.5, land: 10, shallows: 16, deep: 7.5, slope: 10, reef: false }), x: 30, z: 25 },
       { type: 'seaLife', params: { width: 60, depth: 40, kind: 'reef', sharks: 0, octopi: 0, bigFish: 0, jellies: 0, crabs: 0, rays: 0, ...params }, x: 30, z: 30 },
     ],
   });

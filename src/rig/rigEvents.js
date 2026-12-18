@@ -18,7 +18,13 @@
 import { vehicleInteractionDef } from './vehicleInteractions.js';
 import { rigOf } from './rigFiles.js';
 
-export const RIG_TRIGGERS = { start: 'When the scene starts', press: 'A key or button press', enterArea: 'Someone enters an area', signal: 'A named event (signal)' };
+export const RIG_TRIGGERS = {
+  start: 'When the scene starts', press: 'A key or button press', enterArea: 'Someone enters an area', signal: 'A named event (signal)',
+  // (PLAN3 HH, R4: a routine's triggers, played by rig/rigRoutines.js stepRoutine; with an event's if and do)
+  clock: 'At a time of day', timer: 'After a time, or every so often', near: 'Something of a kind comes near', threshold: 'A value crosses a threshold',
+};
+/** A number as a routine's when has it: a number, or "$name" (the placed one's: rig/rigRoutines.js). */
+const numOrRef = (v, d) => (typeof v === 'string' && v.startsWith('$') ? v.slice(0, 40) : Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
 export const RIG_TRIGGER_KEYS = Object.keys(RIG_TRIGGERS);
 export const RIG_ID = 'door';
 
@@ -80,6 +86,10 @@ export function normalizeRigEvent(e = {}, k = 0) {
       ...(trigger === 'enterArea' && !area ? { area: { center: [0, 0, 0], size: [2, 2, 2] } } : {}),
       ...(trigger === 'signal' ? { signal: str(when.signal, 'open').slice(0, 40) || 'open' } : {}),
       ...(when.agent ? { agent: str(when.agent).slice(0, 60) } : {}),
+      ...(trigger === 'clock' ? { at: numOrRef(when.at, 12) } : {}),
+      ...(trigger === 'timer' ? { ...(when.every != null ? { every: numOrRef(when.every, 1) } : {}), ...(when.after != null ? { after: numOrRef(when.after, 0) } : {}) } : {}),
+      ...(trigger === 'near' ? { kind: str(when.kind, 'agent').slice(0, 40), r: numOrRef(when.r, 3) } : {}),
+      ...(trigger === 'threshold' ? { value: str(when.value).slice(0, 80), ...(when.above != null ? { above: numOrRef(when.above, 0) } : {}), ...(when.below != null ? { below: numOrRef(when.below, 0) } : {}) } : {}),
     },
     action: {
       animation: str(action.animation, '').slice(0, 60),
@@ -87,6 +97,10 @@ export function normalizeRigEvent(e = {}, k = 0) {
       ...(Array.isArray(action.also) ? { also: action.also.map((x) => str(x)).filter(Boolean).slice(0, 8) } : {}),
     },
     ...(normalizeRigResult(e.result) ? { result: normalizeRigResult(e.result) } : {}),
+    // (PLAN3 HH, R4: its condition and actions, the film script's: rig/rigRoutines.js)
+    ...(e.if != null ? { if: JSON.parse(JSON.stringify(e.if)) } : {}),
+    ...(e.do != null ? { do: JSON.parse(JSON.stringify(Array.isArray(e.do) ? e.do : [e.do])) } : {}),
+    ...(e.once ? { once: true } : {}),
     enabled: e.enabled !== false,
   };
 }

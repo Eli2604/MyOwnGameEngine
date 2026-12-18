@@ -7,6 +7,7 @@ import { fishGeometry, fishFragment } from './fishLook.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
 import { cullDynamic } from './culling.js';
+import { tuft, coralGeometries } from './reefMeshes.js';
 
 /**
  * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
@@ -274,43 +275,6 @@ function bladeClump(n, width, lean) {
   return mergeGeometries(parts);
 }
 
-/** Coral 1 m (y 0..1): 0 branching (antler), 1 a brain (a lumpy dome), 2 a fan. */
-function coralGeometry(form) {
-  if (form === 1) {
-    const g = new THREE.IcosahedronGeometry(0.5, 2);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const k = 1 + 0.06 * Math.sin(x * 40) * Math.sin(z * 40) + 0.04 * Math.sin(y * 31);
-      p.setXYZ(i, x * k, Math.max(0, y * 0.75 * k) , z * k);
-    }
-    g.computeVertexNormals();
-    return pn(g);
-  }
-  if (form === 2) {
-    const g = new THREE.CircleGeometry(0.5, 12, 0, Math.PI);
-    g.translate(0, 0.02, 0);
-    return mergeGeometries([g.toNonIndexed(), new THREE.CylinderGeometry(0.02, 0.03, 0.15, 5).translate(0, 0.0, 0).toNonIndexed()]);
-  }
-  const parts = [];
-  const branch = (x, y, z, ax, az, len, r, depth) => {
-    const c = new THREE.CylinderGeometry(r * 0.7, r, len, 5);
-    c.translate(0, len / 2, 0);
-    c.rotateX(ax);
-    c.rotateZ(az);
-    c.translate(x, y, z);
-    parts.push(c.toNonIndexed());
-    if (depth > 0) {
-      const ex = x - Math.sin(az) * len * Math.cos(ax), ey = y + Math.cos(az) * Math.cos(ax) * len, ez = z + Math.sin(ax) * len;
-      branch(ex, ey, ez, ax + 0.45, az - 0.4, len * 0.7, r * 0.7, depth - 1);
-      branch(ex, ey, ez, ax - 0.4, az + 0.45, len * 0.7, r * 0.7, depth - 1);
-    }
-  };
-  branch(0, 0, 0, 0.15, 0.1, 0.4, 0.05, 2);
-  branch(0, 0, 0, -0.3, -0.35, 0.35, 0.045, 2);
-  return mergeGeometries(parts);
-}
-
 /* ───────────────────────────── the renderer ───────────────────────────── */
 
 const FISH_KINDS = ['sardine', 'snapper', 'damsel', 'grouper', 'wrasse'];
@@ -330,6 +294,7 @@ export class SeaLifeRenderer {
     parent.add(this.group);
     this.world = null;
     this.version = -1;
+    this.laid = 0; // (the sea life laid out again: sim/seaLife.js spawnNear)
     this.plants = [];
     this.fishMesh = {};
     this.tier = FISH_TIERS.high;
@@ -381,11 +346,11 @@ export class SeaLifeRenderer {
   /** Build what is laid out (the plants in chunks, the meshes for the creatures). */
   build(M) {
     this.clear();
-    const geo = { kelp: kelpGeometry(), wrack: bladeClump(6, 0.1, 1.0), seagrass: bladeClump(9, 0.03, 0.6) };
+    const geo = { kelp: kelpGeometry(), wrack: bladeClump(6, 0.1, 1.0), seagrass: tuft(0) }; // (seagrass: the reef's own tufts of narrow blades, render/reefMeshes.js)
     const mats = {
       kelp: seaMaterial({ color: 0x8f7a2c, kind: 'plant', amp: 0.18, far: 90, side: THREE.DoubleSide, roughness: 0.7, emissive: 0x120e04 }),
       wrack: seaMaterial({ color: 0x9a8a3c, kind: 'plant', amp: 0.12, far: 45, side: THREE.DoubleSide, emissive: 0x141006 }),
-      seagrass: seaMaterial({ color: 0x6da040, kind: 'plant', amp: 0.2, far: 45, side: THREE.DoubleSide, emissive: 0x0c1406 }),
+      seagrass: seaMaterial({ color: 0xffffff, vertexColors: true, kind: 'plant', amp: 0.2, far: 45, side: THREE.DoubleSide, emissive: 0x0c1406 }),
     };
     const chunked = (list, make) => {
       const chunks = new Map();
@@ -412,9 +377,11 @@ export class SeaLifeRenderer {
       });
     }
     // coral: each form its own mesh, a colour per head
-    const coralMat = seaMaterial({ color: 0xffffff, kind: 'none', roughness: 0.9, far: 60 });
+    // (the reef's own shapes, render/reefMeshes.js: 0 a staghorn, 1 a brain coral, 2 a sea fan; seen from both sides)
+    const coralMat = seaMaterial({ color: 0xffffff, vertexColors: true, kind: 'none', roughness: 0.85, far: 60, side: THREE.DoubleSide });
+    const reefCoral = coralGeometries();
     for (const form of [0, 1, 2]) {
-      const g = coralGeometry(form);
+      const g = reefCoral[['staghorn', 'brain', 'fan'][form]][0];
       chunked(
         M.plants.coral.filter((c) => c.form === form),
         (items) => {
@@ -499,8 +466,10 @@ export class SeaLifeRenderer {
    */
   update(world, time, dt, eye, waves = 0.3) {
     const M = world?.marine;
-    if (world !== this.world || (M && !this.small && M) || (!M && this.small)) {
+    // (built again when the sea life changed: a painted reef's laid out or taken away near the eye, sim/seaLife.js spawnNear)
+    if (world !== this.world || (M && !this.small && M) || (!M && this.small) || (M && (M.laid ?? 0) !== this.laid)) {
       this.world = world;
+      this.laid = M?.laid ?? 0;
       if (M) this.build(M);
       else this.clear();
     }

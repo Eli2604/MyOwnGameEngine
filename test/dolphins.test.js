@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { reefTerrain } from '../src/models/reef.js';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 import * as THREE from 'three';
@@ -11,7 +12,7 @@ import seaLifeModel from '../src/models/seaLife.js';
 
 /**
  * Dolphins and a humpback (sim/cetaceans.js) off a stretch of reef coast (models/seaLife.js
- * reefCoast: land in the north, deep water in the south, the open sea past the edges). The sea
+ * models/reef.js reefTerrain: land in the north, deep water in the south, the open sea past the edges). The sea
  * life alone is stepped (stepSea), the rest of the sea life left out (no fish, no sharks).
  */
 function sea({ dolphins = 1, whales = 0, podSize = 6 } = {}) {
@@ -20,7 +21,7 @@ function sea({ dolphins = 1, whales = 0, podSize = 6 } = {}) {
     weather: { windSpeed: 0 },
     noFire: true,
     objects: [
-      { type: 'reefCoast', params: { width: 60, depth: 50, seaLevel: 8.5, land: 10, shallows: 16, deep: 7.5, slope: 10 }, x: 30, z: 25 },
+      { type: 'terrain', params: reefTerrain({ width: 60, depth: 50, seaLevel: 8.5, land: 10, shallows: 16, deep: 7.5, slope: 10, reef: false }), x: 30, z: 25 },
       { type: 'seaLife', params: { width: 60, depth: 40, kind: 'reef', sharks: 0, schools: 0, octopi: 0, kelp: 0, coral: 0, density: 0, dolphins, podSize, whales, roam: 40 }, x: 30, z: 30 },
     ],
   });

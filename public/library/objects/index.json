@@ -1286,6 +1286,7 @@
    "savedAt": "2026-12-17T07:09:53.469Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2492,6 +2493,18 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "nature/sea/sea-bed",
+   "name": "Sea bed (shells, rubble, sponge, stone)",
+   "rev": 2,
+   "savedAt": "2026-12-18T07:12:42.170Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb",
+    "lod3.glb"
    ]
   },
   {

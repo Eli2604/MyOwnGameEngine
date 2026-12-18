@@ -21,11 +21,17 @@
  * sea grass, kelp, coral, seaweed, hot springs, glacier, hot ground).
  */
 
-export const CHARACTERS = ['none', 'volcanic', 'eternalSnow', 'boulders'];
+import { reefCell, REEF_DEFAULTS } from './reef.js';
+
+export const CHARACTERS =['none', 'volcanic', 'eternalSnow', 'boulders', 'reef'];
 
 /** The character fields of an area: defaults and how the editor shows them. */
 export const CHARACTER_PARAMS = {
-  character: { value: 'none', options: { 'None': 'none', 'Volcanic (hot ground, steam, lava where hot enough)': 'volcanic', 'Eternal snow (a snow line, glaciers)': 'eternalSnow', 'Boulder field': 'boulders' }, label: 'Character' },
+  character: { value: 'none', options: { 'None': 'none', 'Volcanic (hot ground, steam, lava where hot enough)': 'volcanic', 'Eternal snow (a snow line, glaciers)': 'eternalSnow', 'Boulder field': 'boulders', 'Reef (under water only: its bed, crest, slope, coral, sea grass, kelp and its sea life)': 'reef' }, label: 'Character' },
+  // a reef (PLAN3 HG, models/reef.js): only where there is water over the ground
+  reefDepth: { value: REEF_DEFAULTS.depth, min: 0.6, max: 10, step: 0.1, label: 'Reef: its flat under the water (m)' },
+  reefCrest: { value: REEF_DEFAULTS.crest, min: 0, max: 4, step: 0.05, label: 'Reef: its crest along the seaward edge (m)' },
+  reefLife: { value: REEF_DEFAULTS.life, min: 0, max: 3, step: 0.1, label: 'Reef: its sea life (× a reef’s; 0: none)' },
   heat: { value: 400, min: 40, max: 1250, step: 10, label: 'Volcanic: hottest ground (°C; ≥ 1050 lava)' },
   vents: { value: 2, min: 0, max: 20, step: 0.25, label: 'Volcanic: steam vents per 100 m²' },
   snowLine: { value: 3, min: -5, max: 30, step: 0.1, label: 'Eternal snow: snow line (m above the base)' },
@@ -106,6 +112,8 @@ export function applyCharacters(F, p, areas, S) {
     const i0 = Math.max(0, Math.floor((a.x - R) / h) + hx), i1 = Math.min(nx - 1, Math.ceil((a.x + R) / h) + hx);
     const k0 = Math.max(0, Math.floor((a.z - R) / h) + hz), k1 = Math.min(nz - 1, Math.ceil((a.z + R) / h) + hz);
     const seed = (p.seed ?? 1) * 131 + n * 17 + 5;
+    // (a reef: the cells under water it shaped, its box; its land cells left as they were)
+    const reef = a.character === 'reef' ? { wet: 0, land: 0, box: [Infinity, Infinity, -Infinity, -Infinity] } : null;
     for (let k = k0; k <= k1; k++)
       for (let i = i0; i <= i1; i++) {
         const x = (i - hx) * h, z = (k - hz) * h;
@@ -114,6 +122,29 @@ export function applyCharacters(F, p, areas, S) {
         const c = i + nx * k;
         if (F.painted?.[c]) continue;
         const w = S.areaWeight(a, d);
+        if (reef) {
+          // under water only (its own water, or the terrain's sea): models/reef.js
+          const lv = Number.isFinite(fluid[c]) ? fluid[c] : F.sea ?? -Infinity;
+          const r = reefCell({ x, z, g: ground[c], lv, w, depth: a.reefDepth, crest: a.reefCrest, seed });
+          if (!r) {
+            reef.land++;
+            continue;
+          }
+          ground[c] = r.y;
+          if (r.paint) {
+            const si = SK.indexOf(r.surface);
+            if (si >= 0) surf[c] = si;
+          }
+          fluid[c] = lv;
+          snow[c] = 0;
+          heat[c] = 0;
+          keep[c] = 0;
+          if (F.spec) F.spec[c] = 0;
+          reef.wet++;
+          const B = reef.box;
+          (B[0] = Math.min(B[0], x)), (B[1] = Math.min(B[1], z)), (B[2] = Math.max(B[2], x)), (B[3] = Math.max(B[3], z));
+          continue;
+        }
         if (a.character === 'volcanic') {
           // patches of heat: hot spots ~4 m across in cooler ground, all of it warm
           const patch = Math.min(1, Math.max(0, (vnoise(x / 4, z / 4, seed) - 0.25) * 1.6));
@@ -145,6 +176,11 @@ export function applyCharacters(F, p, areas, S) {
           if (F.spec) F.spec[c] = 0;
         }
       }
+    if (reef) {
+      // (its life: models/reef.js reefLife, over the cells it shaped; F.reefs.land: those it could not, on land)
+      if (reef.wet) F.reefs?.push({ box: [reef.box[0] - h / 2, reef.box[1] - h / 2, reef.box[2] + h / 2, reef.box[3] + h / 2], area: Math.round(reef.wet * h * h), life: a.reefLife ?? 1, seed: seed % 997, name: a.name });
+      if (reef.land && F.reefs) F.reefs.land = (F.reefs.land ?? 0) + reef.land;
+    }
     // steam vents (fumaroles) where it is hot enough: on a jittered grid at their density
     if (a.character === 'volcanic' && a.vents > 0) {
       const cell = Math.sqrt(100 / a.vents);
