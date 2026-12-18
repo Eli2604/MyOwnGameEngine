@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { el } from '../ui/dom.js';
+import { editorStage } from '../render/stage.js';
 import { registerPane } from '../ui/panes.js';
 import {
   VFX_PRESETS, VFX_PARAM_KEYS, VFX_PARAM_SPEC, VFX_NUMERIC, VFX_COLOURS,
@@ -209,10 +210,11 @@ export class VfxPanel {
   buildPreview() {
     try {
       if (!this.renderer) {
-        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
-        this.renderer.setSize(280, 190, false);
-        this.renderer.setClearColor(0x0d1117, 1);
+        // (drawn through the editor's one stage, as the other panels are: render/stage.js)
+        this.renderer = editorStage().view({ canvas: this.canvas, grade: false, env: false }).renderer;
+        this.renderer.setSize(280, 190);
         this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0d1117);
         this.cam = new THREE.PerspectiveCamera(50, 280 / 190, 0.05, 100);
         this.cam.position.set(0, 0.8, 6);
         this.cam.lookAt(0, 0.4, 0);

@@ -31,11 +31,12 @@ export const RIG_SECTIONS = [
   { id: 'skeleton', label: 'Skeleton & IK', note: 'Bones, chains, targets and limits' },
   { id: 'physics', label: 'Physics & environment', note: 'Where it is, gravity, buoyancy, wind, a force' },
   { id: 'tuning', label: 'Tuning', note: 'Its rig file’s numbers: each value with its unit, range and note (PLAN3 HH)' },
+  { id: 'layout', label: 'Layout', note: 'Where things are on it: frames, points, boxes, spaces, parts placed by a table (PLAN3 HH)' },
 ];
 export const RIG_SECTION_IDS = RIG_SECTIONS.map((s) => s.id);
 
 export const SECTION_CATEGORY = {
-  animations: 'all', events: 'all', hitZones: 'all', view: 'all', hit: 'all', skeleton: 'all', physics: 'all', tuning: 'all',
+  animations: 'all', events: 'all', hitZones: 'all', view: 'all', hit: 'all', skeleton: 'all', physics: 'all', tuning: 'all', layout: 'all',
 };
 export function sectionApplies(section, kind) {
   const k = String(kind ?? 'human');

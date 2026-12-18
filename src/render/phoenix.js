@@ -3,6 +3,13 @@ import { RigPointLight } from './lightRig.js';
 import { cullStatic } from './culling.js';
 import { FLAME_GAIN, adaptFlame } from './flameLook.js';
 import { windAt } from '../sim/wind.js';
+import { partFigure, partFigureSettled, partFiguresReady, buildParts } from './partFigures.js';
+import { libraryId } from '../objects/libraryIds.js';
+
+/** The 📦 library object whose figure.glb the phoenix is (FEAT-200, PLAN3 GY). */
+export const PHOENIX_FIGURE = libraryId('phoenix');
+/** Its figure read (a page: fetched). → Promise. */
+export const phoenixFigureReady = () => partFiguresReady([PHOENIX_FIGURE]);
 
 /**
  * Draws the phoenix (ai/phoenix.js) and the jailer's keys.
@@ -126,34 +133,8 @@ const BODY_FRAG = /* glsl */ `
   }
 `;
 
-/** A feather lying in its frame's xz plane, root at the origin, pointing along -z. */
-function featherGeometry(L, W, seed, segs = 8) {
-  const g = new THREE.BufferGeometry();
-  const pos = [];
-  const uv = [];
-  const sd = [];
-  const idx = [];
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs;
-    for (let j = 0; j <= 2; j++) {
-      const v = j / 2;
-      pos.push((v - 0.5) * W, 0, -u * L);
-      uv.push(u, v);
-      sd.push(seed);
-    }
-  }
-  for (let i = 0; i < segs; i++)
-    for (let j = 0; j < 2; j++) {
-      const a = i * 3 + j;
-      idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4);
-    }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('aSeed', new THREE.Float32BufferAttribute(sd, 1));
-  g.setIndex(idx);
-  g.computeBoundingSphere();
-  return g;
-}
+// (a feather: a strip in its frame's xz plane, root at the origin, pointing along -z, 8 segments along it: its
+// figure's, one shape a length and width, PLAN3 GY)
 
 /** A soft round glow (canvas; none without a DOM, as in the tests). */
 let glowTex = null;
@@ -208,114 +189,27 @@ export class PhoenixRenderer {
     this._v = new THREE.Vector3();
   }
 
-  feather(parent, L, W, at, rotY, rotX = 0) {
-    const m = new THREE.Mesh(featherGeometry(L, W, Math.random()), this.featherMat);
-    m.position.set(...at);
-    m.rotation.set(rotX, rotY, 0, 'YXZ');
-    m.renderOrder = 2;
-    cullStatic(m, 0.3); // (they flutter out of their geometry's bounds: by 0.05 m × the flutter at the tip)
-    parent.add(m);
-    return m;
-  }
-
-  /** One phoenix: body, head, wings, tail, legs, light, the heap of ash. */
+  /**
+   * One phoenix: body, head, wings, tail, legs from its figure (FEAT-200, PLAN3 GY: PHOENIX_FIGURE's figure.glb,
+   * render/partFigures.js: each feather's shape once, every feather its place, turn and seed, the flicker's phase);
+   * its light, its glow and the heap of ash. null while its figure is coming.
+   */
   build() {
-    const b = { g: new THREE.Group(), wings: [], tips: [] };
-    const body = new THREE.Group();
-    body.scale.setScalar(S);
-    b.g.add(body);
-    b.body = body;
-    // the body of fire, neck, head, beak, eyes
-    const ell = (r, at, mat = this.bodyMat) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat);
-      m.scale.set(...r);
-      m.position.set(...at);
-      body.add(m);
-      return m;
+    const fig = partFigure(PHOENIX_FIGURE);
+    if (!fig) return null;
+    const M = { feather: this.featherMat, body: this.bodyMat, gold: this.goldMat, eye: this.eyeMat, ash: this.ashMat };
+    // (a feather: its own seed for the shader, drawn over the body, culled by its flutter's reach)
+    const part = (geo, m, N) => {
+      if (N.seed == null) return null;
+      geo.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(N.seed), 1));
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.renderOrder = N.ro ?? 2;
+      cullStatic(mesh, 0.3); // (they flutter out of their geometry's bounds: by 0.05 m × the flutter at the tip)
+      return mesh;
     };
-    ell([0.13, 0.12, 0.25], [0, 0, 0]);
-    ell([0.075, 0.095, 0.11], [0, 0.11, 0.2]).rotation.x = -0.6;
-    b.head = new THREE.Group();
-    b.head.position.set(0, 0.2, 0.29);
-    body.add(b.head);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 12), this.bodyMat);
-    head.scale.set(1, 0.95, 1.15);
-    b.head.add(head);
-    // a hooked beak: upper mandible curving down over the lower
-    b.beak = new THREE.Group();
-    b.beak.position.set(0, -0.005, 0.075);
-    b.head.add(b.beak);
-    const upper = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.1, 10), this.goldMat);
-    upper.rotation.x = Math.PI / 2 + 0.35;
-    upper.position.set(0, 0.0, 0.04);
-    b.beak.add(upper);
-    b.lower = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 8), this.goldMat);
-    b.lower.rotation.x = Math.PI / 2 - 0.1;
-    b.lower.position.set(0, -0.02, 0.03);
-    b.beak.add(b.lower);
-    for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), this.eyeMat);
-      e.position.set(s * 0.05, 0.02, 0.04);
-      b.head.add(e);
-    }
-    // the crest: flames rising back from the crown
-    for (let k = 0; k < 5; k++) this.feather(b.head, 0.2 + 0.06 * (2 - Math.abs(k - 2)), 0.05, [(k - 2) * 0.012, 0.05, -0.01], (k - 2) * 0.16, 0.75 - Math.abs(k - 2) * 0.08);
-    // breast and back: short feathers over the body, overlapping to the tail
-    for (let k = 0; k < 6; k++) this.feather(body, 0.22, 0.12, [((k % 3) - 1) * 0.07, 0.1 - Math.floor(k / 3) * 0.06, 0.12 - Math.floor(k / 3) * 0.12], ((k % 3) - 1) * 0.3, 0.15);
-    // the tail: a long train of flame streamers, and the coverts over its root
-    b.tail = new THREE.Group();
-    b.tail.position.set(0, 0.0, -0.22);
-    body.add(b.tail);
-    for (let k = 0; k < 7; k++) {
-      const c = k - 3;
-      const L = 1.15 - Math.abs(c) * 0.12;
-      b.tips.push({ obj: this.tip(this.feather(b.tail, L, 0.12, [c * 0.02, 0, 0], c * 0.12, -0.05), L), tail: true });
-    }
-    for (let k = 0; k < 4; k++) this.feather(b.tail, 0.36, 0.1, [(k - 1.5) * 0.03, 0.03, 0.04], (k - 1.5) * 0.25, 0.05);
-    // the wings (each in a frame mirrored to its side)
-    for (const s of [-1, 1]) {
-      const root = new THREE.Group();
-      root.position.set(s * 0.1, 0.07, 0.06);
-      root.scale.x = s;
-      body.add(root);
-      const arm = new THREE.Group();
-      root.add(arm);
-      const forearm = new THREE.Group();
-      forearm.position.x = 0.17;
-      arm.add(forearm);
-      const hand = new THREE.Group();
-      hand.position.x = 0.19;
-      forearm.add(hand);
-      const wing = { root, arm, forearm, hand, feathers: [], side: s };
-      // folded, each segment's frame turns (arm back, forearm forward, hand back): its
-      // feathers turn the other way to lie along the body, pointing to the tail
-      const add = (seg, foldYaw, L, W, x, spreadYaw, y = 0, tip = false) => {
-        const m = this.feather(seg, L, W, [x, y, 0], spreadYaw);
-        wing.feathers.push({ m, spread: spreadYaw, fold: foldYaw });
-        if (tip) b.tips.push({ obj: this.tip(m, L) });
-      };
-      for (let k = 0; k < 4; k++) add(arm, -FOLD.arm, 0.3, 0.1, 0.03 + k * 0.045, -0.02 * k);
-      for (let k = 0; k < 6; k++) add(forearm, -(FOLD.arm + FOLD.forearm), 0.4, 0.1, 0.0 + k * 0.035, -0.04 - 0.03 * k);
-      for (let k = 0; k < 6; k++) add(hand, -(FOLD.arm + FOLD.forearm + FOLD.hand), 0.42 + 0.02 * k, 0.09, 0.02 + k * 0.016, -0.45 - k * 0.15, 0, k === 5 || k === 3);
-      for (let k = 0; k < 5; k++) add(forearm, -(FOLD.arm + FOLD.forearm), 0.17, 0.09, 0.0 + k * 0.045, -0.1, 0.012);
-      for (let k = 0; k < 3; k++) add(arm, -FOLD.arm, 0.15, 0.09, 0.03 + k * 0.05, -0.05, 0.012);
-      b.wings.push(wing);
-    }
-    // legs, tucked in flight, gripping the perch when it sits
-    b.legs = new THREE.Group();
-    body.add(b.legs);
-    for (const s of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.26, 6), this.goldMat);
-      leg.position.set(s * 0.05, -0.2, 0.02);
-      b.legs.add(leg);
-      for (const a of [-0.5, 0, 0.5, Math.PI]) {
-        const toe = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.07, 5), this.goldMat);
-        toe.rotation.set(Math.PI / 2, 0, 0);
-        toe.rotation.y = a;
-        toe.position.set(s * 0.05 + Math.sin(a) * 0.02, -0.33, 0.02 + Math.cos(a) * 0.02);
-        b.legs.add(toe);
-      }
-    }
+    const P = buildParts(fig, 'phoenix', 1, { material: (d) => M[d.kind], part });
+    const b = { ...P.refs, g: P.root };
     // its own light: a fire you can see by, and its glow
     b.light = new RigPointLight(0xff9440, 0, 11, 1.6);
     b.light.castShadow = true;
@@ -334,20 +228,11 @@ export class PhoenixRenderer {
       this.group.add(b.glow);
     }
     // the heap of ash it falls to
-    b.ash = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.ashMat);
-    b.ash.scale.y = 0.35;
+    b.ash = buildParts(fig, 'ash', 1, { material: (d) => M[d.kind] }).refs.ash;
     b.ash.visible = false;
     this.group.add(b.ash);
     this.group.add(b.g);
     return b;
-  }
-
-  /** An empty at the tip of a feather (where flames are shed). */
-  tip(m, L) {
-    const o = new THREE.Object3D();
-    o.position.set(0, 0, -L * 0.85);
-    m.add(o);
-    return o;
   }
 
   /** A ring of three old iron keys. */
@@ -371,13 +256,23 @@ export class PhoenixRenderer {
     return g;
   }
 
+  /** The scene ready once its phoenixes' figure is in (render/sceneReady.js). */
+  filesReady(world) {
+    return !world?.phoenixes?.length || (partFigure(PHOENIX_FIGURE), partFigureSettled(PHOENIX_FIGURE));
+  }
+
   update(world, time, dt = 1 / 60, sim = null) {
     const list = world?.phoenixes ?? [];
     this.sim = sim;
     this.uniforms.uTime.value = time;
-    while (this.birds.length < list.length) this.birds.push(this.build());
+    while (this.birds.length < list.length) {
+      const b = this.build();
+      if (!b) break; // (its figure still coming: drawn once it is in)
+      this.birds.push(b);
+    }
     this.birds.forEach((b, k) => {
       const f = list[k];
+      if (!b) return;
       const shown = !!f?.pos && f.state !== 'free' && f.pos[1] < (world.size?.[1] ?? 99) + 2;
       b.g.visible = shown && f.state !== 'ashes';
       b.light.visible = shown;

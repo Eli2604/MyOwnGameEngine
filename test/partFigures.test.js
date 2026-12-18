@@ -67,7 +67,7 @@ test('one mesh a shape: the shepherd, Malinois, husky and wolf share every part;
   assert.deepEqual(cp('leopard|leopard'), cp('tiger|tiger'));
   assert.equal(cp('lion|lion').length, cp('tiger|tiger').length + 1);
   // (no copies of the same mesh left in the library)
-  for (const id of ['creatures/animals/dog-husky', 'creatures/animals/dog-malinois', 'creatures/animals/dog-wolf', 'creatures/animals/leopard']) assert.ok(!existsSync(dir(id)), `${id} is the shape of another`);
+  for (const id of ['creatures/animals/dog-husky', 'creatures/animals/dog-malinois', 'creatures/animals/dog-wolf', 'creatures/animals/leopard']) assert.ok(!existsSync(dir(id)), `${id} is the shape of another`); // libraryLayout:keep
 });
 
 test('drawn at its size: a dog of a breed by its withers, a cat by its shoulder, the fur as long whatever the size', () => {
@@ -148,4 +148,43 @@ test('the birds and the snakes from their files: a file a species, its coats and
   assert.equal(A.filesReady(world), true);
   A.update(world, 0, 0.05);
   assert.equal(A.figs.size, 2);
+});
+
+test('an old breed or species copy opens as its look of the shared figure (layout: <id>#<variant>)', async () => {
+  const ids = await import('../src/objects/libraryIds.js');
+  const { registerEntries, getEntry } = await import('../src/models/modelLibrary.js');
+  const { loadImportedModel } = await import('../src/render/importedModels.js');
+  const saved = ids.renameObjectIds({ objects: [{ id: 'example-dog-husky' }, { id: 'creatures/animals/leopard' }] }); // libraryLayout:keep
+  assert.deepEqual(saved.objects.map((o) => o.id), ['creatures/animals/dog-shepherd#husky', 'creatures/animals/cat#leopard']);
+  for (const id of ['creatures/animals/dog-shepherd', 'creatures/animals/cat']) registerEntries([entry(id)]);
+  assert.equal(getEntry('creatures/animals/dog-shepherd#husky')?.id, 'creatures/animals/dog-shepherd');
+  const size = (g) => new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+  const husky = await loadImportedModel(saved.objects[0].id), wolf = await loadImportedModel('example-dog-wolf'); // libraryLayout:keep
+  // (its coat: its fur's (its pattern, colours: the fur material's own) and its plain parts' colours)
+  const colours = (g) => { const c = new Set(); g.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => c.add(JSON.stringify(m.userData?.fur ?? null) + m.color?.getHex?.() + JSON.stringify(Object.values(m.uniforms ?? m.userData?.uniforms ?? {}).map((u) => u?.value?.isColor ? u.value.getHex() : null))))); return [...c].sort().join(); };
+  assert.notEqual(colours(husky), colours(wolf), 'each its breed’s coat');
+  const malinois = await loadImportedModel('example-dog-malinois'); // libraryLayout:keep
+  assert.ok(Math.abs(size(wolf).z / size(malinois).z - BREEDS.wolf.withers / BREEDS.malinois.withers) < 0.05, 'each at its breed’s size');
+  assert.ok(Math.abs(new THREE.Box3().setFromObject(wolf).min.y) < 1e-6, 'its feet at 0');
+  const leopard = await loadImportedModel(saved.objects[1].id);
+  assert.ok(size(leopard).y > 0.3, 'a leopard drawn');
+});
+
+test('the phoenix from its figure: each feather shape once, each feather its own seed (made by a seeded generator)', async () => {
+  const { PHOENIX_FIGURE, PhoenixRenderer } = await import('../src/render/phoenix.js');
+  const bytes = file(PHOENIX_FIGURE, 'figure.glb');
+  assert.deepEqual(checkFigure(bytes), []);
+  const F = readFigure(bytes);
+  const feathers = F.data.variants.phoenix.nodes.filter((n) => n.seed != null);
+  assert.equal(feathers.length, 70);
+  assert.ok(feathers.every((n) => n.seed >= 0 && n.seed < 1) && new Set(feathers.map((n) => n.seed)).size === 70, 'a seed each');
+  assert.ok(new Set(feathers.map((n) => n.g)).size < 25, 'a feather shape a length and width, stored once');
+  assert.ok(entry(PHOENIX_FIGURE).files.some((f) => f.name === 'figure.glb'));
+  const R = new PhoenixRenderer(new THREE.Group(), null);
+  assert.equal(R.filesReady({ phoenixes: [{}] }), true);
+  const b = R.build();
+  assert.ok(b.g.isObject3D && b.ash.isMesh && b.wings.length === 2 && b.tips.length > 4);
+  let n = 0;
+  b.g.traverse((o) => o.isMesh && o.geometry.getAttribute('aSeed') && n++);
+  assert.equal(n, 70);
 });
