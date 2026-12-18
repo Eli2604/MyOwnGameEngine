@@ -35,8 +35,11 @@ export function drawnFirstFrame(o) {
   if (!o.frustumCulled) return o;
   const was = o.onBeforeRender;
   o.frustumCulled = false;
+  // (marked: the culler's skipEmpty leaves it in though it is empty, render/culling.js)
+  o.userData.firstFrame = true;
   o.onBeforeRender = function (...a) {
     o.frustumCulled = true;
+    delete o.userData.firstFrame;
     o.onBeforeRender = was;
     return was.apply(this, a);
   };

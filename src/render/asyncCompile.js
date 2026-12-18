@@ -160,9 +160,15 @@ export function installAsyncCompile(renderer, opts = {}) {
     if (!q) queue.set(key, (q = { scene, target, camera, items: [] }));
     q.items.push([withMaterial(object, material), material, kind]);
     queued++;
-    stats.lastNew = now();
   }
+  // (a material's programs ready now: those three has made for it; none yet, not ready)
+  const programsReady = (material) => {
+    const P = renderer.properties.get(material);
+    const progs = P?.programs?.size ? [...P.programs.values()] : P?.currentProgram ? [P.currentProgram] : [];
+    return progs.length > 0 && progs.every((p) => (p.isReady ? p.isReady() : true));
+  };
   let lastScene = null; // (the scene last drawn: the shadow pass's lights are its)
+  let lastTarget = null, lastCamera = null; // (where and from where it was last drawn: warm's)
   // the shadow pass as three draws it: no scene (no fog, no environment in the program), the scene's
   // lights. Compiled with the scene itself, a caster's depth material that takes fog got a program
   // with fog, and another without was compiled when drawn, the page waiting
@@ -186,6 +192,8 @@ export function installAsyncCompile(renderer, opts = {}) {
     if (scene && scene.isScene && material && !material.isRawShaderMaterial && gate(scene)) {
       lastScene = scene;
       const target = renderer.getRenderTarget();
+      lastTarget = target;
+      lastCamera = camera;
       const kind = drawKind(object, target);
       if (!has(seen, material, kind)) {
         // (once per material and kind: one already compiled is ready at the next flush, a frame late)
@@ -221,6 +229,11 @@ export function installAsyncCompile(renderer, opts = {}) {
       } catch {
         ready = true;
       }
+      // (what is new for idle(): a program that had to be compiled, waited on. A new material whose program three
+      // already had (the same shader as one compiled: a new instance of a drawing's material, a clone) is ready at
+      // its first look and is not something new: it held a scene's readiness back 1.5 s for nothing; PLAN3 HJ)
+      if (!ready) f.waited = true;
+      else if (f.waited) stats.lastNew = Math.max(stats.lastNew, f.at);
       if (ready) {
         add(seen, f.material, f.kind);
         waiting.get(f.material)?.delete(f.kind);
@@ -273,13 +286,55 @@ export function installAsyncCompile(renderer, opts = {}) {
     stats.pending = inflight.length;
   }
 
+  /**
+   * What is in the scene and shown but not drawn yet (out of the view: culled by its bounds, or behind the camera)
+   * queued as if drawn, into where the scene was last drawn: its programs compiled with the scene's, not when it
+   * first comes into view after the scene said it was ready (the frigate's far side, a wood and an iron mesh,
+   * the bark, the world's surface's far chunks; PLAN3 HJ). What is hidden (visible false) is not looked at.
+   */
+  // (warm's walk stops once settled: a walk that found nothing new, nothing queued or compiling. Walking every shown
+  // mesh twice a second for good was 1-3 ms a call in the city; walked again only when something new is drawn (the
+  // hook met a material it had not seen: what came in brings its unseen sides with it) or the scene is another)
+  let settledScene = null, settledSkipped = -1;
+  Object.assign(stats, { warmCalls: 0, warmWalks: 0, warmMs: 0 });
+  function walk(scene) {
+    let n = 0;
+    scene.traverseVisible((o) => {
+      if (!(o.isMesh || o.isPoints || o.isLine) || !o.geometry || !o.material) return;
+      const kind = drawKind(o, lastTarget);
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m || m.isRawShaderMaterial || m.visible === false || has(seen, m, kind) || has(waiting, m, kind)) continue;
+        enqueue(scene, lastTarget, lastCamera, o, m, kind);
+        n++;
+      }
+    });
+    return n;
+  }
+  function warm(scene = lastScene) {
+    if (!scene || !lastCamera || !gate(scene)) return 0;
+    stats.warmCalls++;
+    if (scene === settledScene && stats.skipped === settledSkipped) return 0;
+    const c0 = clock();
+    const n = walk(scene);
+    stats.warmWalks++;
+    stats.warmMs += clock() - c0;
+    if (n === 0 && !queued && !inflight.length) {
+      settledScene = scene;
+      settledSkipped = stats.skipped;
+    } else settledScene = null;
+    return n;
+  }
+
   return {
     stats,
     flush,
+    warm,
+    walk,
     /** Nothing queued or compiling, and nothing new for ms. */
     // (a program whose material has its own stand-in drawn already does not hold it: the figures' own, ~45 s
     // on D3D from a cold cache, drawn as their stand-in till then; PLAN3 GC)
-    idle: (ms = 0) => !queued && inflight.every((f) => f.material.userData?.standIn && has(seen, f.material.userData.standIn, f.kind)) && now() - stats.lastNew >= ms,
+    // (an inflight one whose programs are ready already (three had them) does not hold it either: let through at the next flush)
+    idle: (ms = 0) => !queued && inflight.every((f) => (f.material.userData?.standIn && has(seen, f.material.userData.standIn, f.kind)) || (!f.waited && programsReady(f.material))) && now() - stats.lastNew >= ms,
     uninstall() {
       renderer.renderBufferDirect = orig;
     },
