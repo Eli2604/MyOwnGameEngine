@@ -4,6 +4,7 @@ import { mat } from './materials.js';
 import { SPECIES, COATS } from '../models/animal.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
+import { tuned } from '../rig/rigTuning.js';
 import { lod as detail } from './lod.js';
 import { buildBeast, poseBeast, beastFigure, beastFiguresReady, BEAST_SPECIES } from './beasts.js';
 import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
@@ -245,15 +246,13 @@ function buildAnimalFig(species, coat, size, a) {
 /** Beyond how far (m) from the camera each kind is not drawn at all (× the square root of its size). */
 const HIDE_AT = { feline: 110, squirrel: 60, rabbit: 70, mouse: 30, snake: 40, bird: 140, ungulate: 240, fox: 110 };
 
-// the legs' phase offsets per gait (of the stride: 0..1)
-const OFFSETS = {
-  walk: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 },
-  trot: { LF: 0, RH: 0, RF: 0.5, LH: 0.5 },
-  run: { LH: 0, RH: 0.08, LF: 0.5, RF: 0.58 },
-  bound: { LH: 0, RH: 0.03, LF: 0.5, RF: 0.55 },
-  hop: { LH: 0, RH: 0, LF: 0.5, RF: 0.55 },
-};
-const STRIDE = { walk: 0.9, trot: 1.3, run: 2.6, bound: 2.4, hop: 2.2, scurry: 1.6 };
+/**
+ * The cats' and small ones' gaits (PLAN3 GY part 5): their rig file's tuning (public/examples/rigs/animals.rig.json
+ * parted, live): the legs' phase offsets per gait (phases, of the stride 0..1), the strides (stride<Gait>, × the
+ * animal's size), each kind's legs' swing (rad) and its hind legs' fold kept on the move.
+ */
+const PT = tuned('animals#parted');
+const strideOf = (g) => PT[`stride${g[0].toUpperCase()}${g.slice(1)}`];
 
 function resetPose(F) {
   const { body, neck, head, jaw, tail, legs, rest } = F;
@@ -272,7 +271,7 @@ function resetPose(F) {
 
 /** The legs swung by the gait's phase (amp the swing; lift the fold of the lower leg on the way forward). */
 function swingLegs(F, gait, amp, sm = 1) {
-  const O = OFFSETS[gait] ?? OFFSETS.walk;
+  const O = PT.phases[gait] ?? PT.phases.walk;
   for (const [id, L] of Object.entries(F.legs)) {
     const ph = TAU * ((F.phase + O[id]) % 1);
     const base = L.front || F.rest.hindTop == null ? 0 : F.rest.hindTop * sm;
@@ -297,7 +296,7 @@ function poseAnimalBy(F, a, t, dt) {
   const v = a.speed ?? 0;
   const gait = gaitOf(a.species, v);
   const anim = a.anim ?? 'stand';
-  if (gait !== 'stand') F.phase = (F.phase + (v * dt) / (STRIDE[gait] * (F.strideScale ?? Math.max(0.05, F.kind === 'feline' ? F.s : 0.25 * F.s)))) % 1;
+  if (gait !== 'stand') F.phase = (F.phase + (v * dt) / (strideOf(gait) * (F.strideScale ?? Math.max(0.05, F.kind === 'feline' ? F.s : 0.25 * F.s)))) % 1;
   resetPose(F);
   if (F.ears) for (const e of F.ears) e.rotation.x = 0;
   if (F.kind === 'feline') poseFeline(F, a, anim, gait, t), poseCatMood(F, a, t, F.moodL ?? MOOD_ALL);
@@ -394,7 +393,7 @@ function poseFeline(F, a, anim, gait, t) {
     tail[4].rotation.x = tail[5].rotation.x = -0.35;
   }
   if (moving) {
-    const amp = gait === 'walk' ? 0.38 : gait === 'trot' ? 0.55 : 0.95;
+    const amp = gait === 'walk' ? PT.catSwingWalk : gait === 'trot' ? PT.catSwingTrot : PT.catSwingRun;
     swingLegs(F, gait, amp);
     if (gait === 'run') {
       // the bound: the spine flexing and stretching, the body pitching
@@ -521,7 +520,7 @@ function poseSquirrel(F, a, anim, gait, t) {
   for (let k = 1; k < tail.length; k++) tail[k].rotation.x = moving ? 0.12 : 0.42;
   if (a.flick) for (let k = 2; k < tail.length; k++) tail[k].rotation.x += 0.25 * Math.sin(t * 11 + k);
   if (moving) {
-    swingLegs(F, gait === 'bound' ? 'bound' : 'walk', gait === 'bound' ? 0.9 : 0.45, 0.6);
+    swingLegs(F, gait === 'bound' ? 'bound' : 'walk', gait === 'bound' ? PT.squirrelSwingBound : PT.squirrelSwingWalk, PT.squirrelHindFold);
     if (gait === 'bound') {
       const g = TAU * F.phase;
       body.rotation.x = 0.3 * Math.sin(g);
@@ -563,7 +562,7 @@ function poseRabbit(F, a, anim, gait, t) {
   // the ears: up, a little back; laid back flat at a run and frozen
   for (const e of ears) e.rotation.x = -0.25;
   if (moving) {
-    swingLegs(F, gait === 'run' ? 'bound' : 'hop', gait === 'run' ? 1.0 : 0.6, 0.5);
+    swingLegs(F, gait === 'run' ? 'bound' : 'hop', gait === 'run' ? PT.rabbitSwingRun : PT.rabbitSwingHop, PT.rabbitHindFold);
     const g = TAU * F.phase;
     body.rotation.x = 0.25 * Math.sin(g);
     body.position.y = F.rest.bodyY + (gait === 'run' ? 0.05 : 0.035) * s * Math.max(0, Math.sin(g));
@@ -622,7 +621,7 @@ function poseMouse(F, a, anim, gait, t) {
   tail[0].rotation.x = 1.35;
   for (let k = 1; k < tail.length; k++) tail[k].rotation.set(0.04, 0, 0.12 * Math.sin(t * 2 + k * 0.7 + (a.seed ?? 0) * 5));
   if (moving) {
-    swingLegs(F, gait === 'run' ? 'bound' : 'trot', gait === 'walk' ? 0.5 : 0.8);
+    swingLegs(F, gait === 'run' ? 'bound' : 'trot', gait === 'walk' ? PT.mouseSwingWalk : PT.mouseSwingRun);
     const g = TAU * F.phase;
     body.position.y = F.rest.bodyY + (gait === 'run' ? 0.006 : 0.002) * s * Math.max(0, Math.sin(g));
     if (gait === 'run') body.rotation.x = 0.15 * Math.sin(g);

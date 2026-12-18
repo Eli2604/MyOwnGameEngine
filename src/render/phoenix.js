@@ -5,6 +5,9 @@ import { FLAME_GAIN, adaptFlame } from './flameLook.js';
 import { windAt } from '../sim/wind.js';
 import { partFigure, partFigureSettled, partFiguresReady, buildParts } from './partFigures.js';
 import { libraryId } from '../objects/libraryIds.js';
+import { tuned } from '../rig/rigTuning.js';
+/** Its head's limits as it looks: its rig file's tuning (public/examples/rigs/phoenix.rig.json, live; PLAN3 GY part 5). */
+const PX = tuned('phoenix#phoenix');
 
 /** The 📦 library object whose figure.glb the phoenix is (FEAT-200, PLAN3 GY). */
 export const PHOENIX_FIGURE = libraryId('phoenix');
@@ -329,10 +332,10 @@ export class PhoenixRenderer {
       const lx = f.look[0] - f.pos[0];
       const lz = f.look[2] - f.pos[2];
       const rel = Math.atan2(Math.sin(Math.atan2(lx, lz) - f.yaw), Math.cos(Math.atan2(lx, lz) - f.yaw));
-      const want = Math.max(-1.2, Math.min(1.2, rel));
-      b.head.rotation.y = lerp(b.head.rotation.y, want, Math.min(1, dt * 6));
+      const want = Math.max(-PX.headTurn, Math.min(PX.headTurn, rel));
+      b.head.rotation.y = lerp(b.head.rotation.y, want, Math.min(1, dt * PX.headFollow));
       const pitch = Math.atan2(f.look[1] - f.pos[1] - 0.2, Math.hypot(lx, lz));
-      b.head.rotation.x = lerp(b.head.rotation.x, -Math.max(-0.6, Math.min(0.6, pitch)), Math.min(1, dt * 6));
+      b.head.rotation.x = lerp(b.head.rotation.x, -Math.max(-PX.headPitch, Math.min(PX.headPitch, pitch)), Math.min(1, dt * PX.headFollow));
     } else {
       b.head.rotation.y = lerp(b.head.rotation.y, 0.3 * Math.sin(time * 0.7), Math.min(1, dt * 2));
       b.head.rotation.x = lerp(b.head.rotation.x, 0, Math.min(1, dt * 2));

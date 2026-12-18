@@ -1,5 +1,8 @@
 import { solvePose, qmul, qrot, blendPose } from './apePose.js';
 import { MBONES, MBI, TAIL } from './monkeyAnatomy.js';
+import { tuned } from '../rig/rigTuning.js';
+/** The monkeys' gaits' numbers and limits: their rig file's tuning (public/examples/rigs/primates.rig.json monkey, live; PLAN3 GY part 5). */
+const MT = tuned('primates#monkey');
 
 /**
  * A monkey's poses by aims (render/monkeys.js; sim/monkeys.js gives each its anim, phase, speed,
@@ -73,7 +76,7 @@ export function monkeyPoseOf(m, time = 0) {
       P = fours();
       if (anim === 'walk') {
         // the diagonal sequence: left hind, right fore, right hind, left fore
-        const duty = 0.62;
+        const duty = MT.walkDuty;
         const lh = stride(ph, duty), rf = stride(ph + 0.75, duty), rh = stride(ph + 0.5, duty), lf = stride(ph + 0.25, duty);
         P.fL = [0.05, 0.048 + 0.04 * lh.lift, -0.15 + 0.13 * lh.z];
         P.fR = [-0.05, 0.048 + 0.04 * rh.lift, -0.15 + 0.13 * rh.z];
@@ -88,7 +91,7 @@ export function monkeyPoseOf(m, time = 0) {
         P.hip[1] += 0.006 * Math.cos(2 * TAU * ph);
       } else {
         // a bound: the fore pair reach and land, then the hind; the back flexing with it
-        const duty = 0.4;
+        const duty = MT.runDuty;
         const lf = stride(ph, duty), rf = stride(ph + 0.92, duty), lh = stride(ph + 0.5, duty), rh = stride(ph + 0.44, duty);
         const g = Math.sin(TAU * (ph + 0.05));
         P.hL = [0.056, 0.016 + 0.08 * lf.lift, 0.13 + 0.2 * lf.z];
@@ -222,14 +225,14 @@ export function monkeyPoseOf(m, time = 0) {
   if (m.look && m.p && anim !== 'dead') {
     const dx = m.look[0] - m.p[0], dz = m.look[2] - m.p[2];
     const yaw = Math.atan2(dx, dz) - (m.yaw ?? 0);
-    const a = clamp(Math.atan2(Math.sin(yaw), Math.cos(yaw)), -1.2, 1.2);
+    const a = clamp(Math.atan2(Math.sin(yaw), Math.cos(yaw)), -MT.headTurn, MT.headTurn);
     P.head = [P.head[0], P.head[1] * 0.3 + a];
   }
   return P;
 }
 
 /** The turn about x of its whole frame (sim/monkeys.js m.pitch: up or down a bough, a leap's arc, a swing): not up a trunk (the pose is upright there). */
-export const rootPitch = (m) => (m.dead || m.anim === 'climb' ? 0 : m.anim === 'hang' ? clamp(m.pitch ?? 0, -0.6, 0.6) : clamp(m.pitch ?? 0, -0.9, 0.9));
+export const rootPitch = (m) => (m.dead || m.anim === 'climb' ? 0 : m.anim === 'hang' ? clamp(m.pitch ?? 0, -MT.hangPitchMax, MT.hangPitchMax) : clamp(m.pitch ?? 0, -MT.pitchMax, MT.pitchMax));
 
 /** A pose eased towards another (apePose.js blendPose; the tail's aims too). */
 export function blendMonkey(A, B, k) {

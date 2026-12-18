@@ -1,4 +1,7 @@
 import { BI, BONES } from './apeAnatomy.js';
+import { tuned } from '../rig/rigTuning.js';
+/** The apes' gaits' numbers and limits: their rig file's tuning (public/examples/rigs/primates.rig.json ape, live; PLAN3 GY part 5). */
+const AT = tuned('primates#ape');
 
 /**
  * A great ape's poses (render/apes.js; sim/apes.js gives each its anim, phase, speed, look,
@@ -131,7 +134,7 @@ export function poseOf(m, time = 0) {
     case 'carry': {
       P = fours();
       // the diagonal sequence: left hind, right fore, right hind, left fore; each planted most of its stride
-      const duty = 0.64, reachH = 0.62, reachF = 0.54;
+      const duty = AT.walkDuty, reachH = AT.walkReachHind, reachF = AT.walkReachFore;
       const lh = stride(ph, duty), rf = stride(ph + 0.75, duty), rh = stride(ph + 0.5, duty), lf = stride(ph + 0.25, duty);
       P.fL = [0.19, 0.085 + 0.1 * lh.lift, -0.44 + reachF * lh.z];
       P.fR = [-0.19, 0.085 + 0.1 * rh.lift, -0.44 + reachF * rh.z];
@@ -162,7 +165,7 @@ export function poseOf(m, time = 0) {
     case 'run': {
       P = fours();
       // a gallop: the fore pair reach and land (the left a moment before the right), then the hind
-      const duty = 0.42;
+      const duty = AT.runDuty;
       const lf = stride(ph, duty), rf = stride(ph + 0.9, duty), lh = stride(ph + 0.5, duty), rh = stride(ph + 0.42, duty);
       const g = Math.sin(TAU * (ph + 0.05)); // (+: gathered under it; −: stretched out)
       P.hL = [0.26, 0.195 + 0.22 * lf.lift, 0.2 + 0.85 * lf.z];
@@ -346,7 +349,7 @@ export function poseOf(m, time = 0) {
   if (m.look && m.p && anim !== 'dead') {
     const dx = m.look[0] - m.p[0], dz = m.look[2] - m.p[2];
     const yaw = Math.atan2(dx, dz) - (m.yaw ?? 0);
-    const a = clamp(Math.atan2(Math.sin(yaw), Math.cos(yaw)), -1.1, 1.1);
+    const a = clamp(Math.atan2(Math.sin(yaw), Math.cos(yaw)), -AT.headTurn, AT.headTurn);
     P.head = [P.head[0], P.head[1] + a];
   }
   return P;

@@ -3,6 +3,7 @@ import { defendAgainst } from './animals.js';
 import { emitSound } from '../ai/perception.js';
 import { simRandom, parkMiller } from './rng.js';
 import { idCounter } from './ids.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The giant spider of the Fantasy world's forest (models/giantSpider.js places it; drawn by
@@ -58,24 +59,18 @@ import { idCounter } from './ids.js';
  *   S.state, S.mode, S.p, S.f, S.u, S.s, S.legs[8] { hip, coxa, knee, ankle, foot, lift }, S.palps,
  *   S.fang (0 shut .. 1 open), S.curl, S.dead, S.carry, S.thread, S.lair
  */
-export const SPIDER = {
+/**
+ * Its numbers. Its gait's (stance, hipA, footA, reach, stride, walk, creep, run, climb, turn) are its rig file's tuning
+ * (public/examples/rigs/giant-spider.rig.json, live; PLAN3 GY part 5); its build and the rest are these.
+ */
+export const SPIDER = tuned('giant-spider#giantSpider', {
   span: 3.4, // m across its legs (the reference the rest scales with)
   carapace: [0.42, 0.36, 0.2], // m: long, wide, high
   abdomen: [0.62, 0.5, 0.44],
-  stance: 0.36, // its body's middle over what it stands on
   coxa: 0.11,
   femur: 0.6,
   tibia: 0.55,
   meta: 0.6,
-  hipA: [32, 62, 102, 138], // ° from forward: where the legs leave the carapace
-  footA: [36, 70, 112, 150], // ° from forward: where each foot is put
-  reach: [1.42, 1.28, 1.24, 1.38], // m: each foot out from the middle
-  stride: 0.34, // m: a foot this far from its place steps
-  walk: 1.1,
-  creep: 0.45,
-  run: 4.2,
-  climb: 1.4,
-  turn: 4, // rad/s
   feel: 9, // m: it feels something moving on the ground this far off
   sight: 10, // m
   bite: 30, // hp a bite takes from a soldier (and its venom more, over a few seconds)
@@ -86,7 +81,7 @@ export const SPIDER = {
   digest: 50, // s after a catch before it hunts again
   calm: 14, // s it keeps away from what frightened it
   dt: 1 / 30,
-};
+});
 const TAU = Math.PI * 2;
 const G = 9.81;
 const D2R = Math.PI / 180;

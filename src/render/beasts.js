@@ -6,6 +6,7 @@ import { patchShader } from './shaderPatch.js';
 import { cullSkinned } from './culling.js';
 import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/figureFile.js';
 import { libraryId } from '../objects/libraryIds.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
@@ -387,20 +388,16 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
 
 /* ─────────────────────────────── the gaits and acts ─────────────────────────────── */
 
-// the legs' phases (of the stride) and how long a foot is down (duty), how far the legs swing (A, rad), how much they fold
-const GAITS = {
-  walk: { off: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, duty: 0.62, A: 0.3, fold: 0.75 },
-  trot: { off: { LF: 0, RH: 0, RF: 0.5, LH: 0.5 }, duty: 0.44, A: 0.36, fold: 1 },
-  canter: { off: { LH: 0, RH: 0.3, LF: 0.3, RF: 0.6 }, duty: 0.4, A: 0.48, fold: 1.1 },
-  gallop: { off: { LH: 0, RH: 0.1, LF: 0.48, RF: 0.58 }, duty: 0.32, A: 0.6, fold: 1.2 },
-  // an elephant's fast walk: still a foot or two down, its legs swinging further
-  amble: { off: { LH: 0, LF: 0.22, RH: 0.5, RF: 0.72 }, duty: 0.5, A: 0.34, fold: 1 },
-};
-// strides (in shoulder heights)
-const STRIDE = { walk: 1.0, trot: 1.55, canter: 2.0, gallop: 3.1, amble: 1.35 };
-// how far down each lowers its neck to graze
-// (neck, its upper half, the head, the chest pitched down: the nose to the ground; render-checked)
-const GRAZE = { horse: [1.5, 0.4, -1.6, 0], deer: [1.9, 0.4, -1.6, 0], cattle: [1.3, 0.4, -1.6, 0.2], sheep: [1.85, 0, -1.6, 0.2], boar: [0.6, 0.1, 0.1, 0], fox: [1.95, 0.5, -1.6, 0.2] };
+/**
+ * The gaits' numbers: their rig file's tuning (public/examples/rigs/animals.rig.json hoofed, live; PLAN3 GY part 5): the
+ * legs' phases (of the stride, phases[gait]), how long a foot is down (<gait>Duty), how far the legs swing (<gait>Swing,
+ * rad), how much they fold (<gait>Fold), the stride (<gait>Stride, in shoulder heights; amble: an elephant's fast walk),
+ * and how far down each lowers its neck to graze (graze[species]: the neck, its upper half, the head, the chest pitched
+ * down: the nose to the ground).
+ */
+const HT = tuned('animals#hoofed');
+const GAIT_NAMES = ['walk', 'trot', 'canter', 'gallop', 'amble'];
+const gaitNums = (g) => ({ off: HT.phases[g], duty: HT[`${g}Duty`], A: HT[`${g}Swing`], fold: HT[`${g}Fold`] });
 
 function legCycle(F, id, p, G, k = 1) {
   const front = id[1] === 'F';
@@ -505,7 +502,7 @@ export function poseBeast(F, a, t, dt) {
   const anim = a.anim ?? 'stand';
   const gait = gaitOf(sp, v);
   const moving = gait !== 'stand' && anim !== 'jump' && anim !== 'pounce';
-  if (moving) F.phase = (F.phase + (v * dt) / (STRIDE[gait] * s * (a.size ?? 1))) % 1;
+  if (moving) F.phase = (F.phase + (v * dt) / (HT[`${gait}Stride`] * s * (a.size ?? 1))) % 1;
   const ph = TAU * F.phase;
   const seed = a.seed ?? 0;
   const flexy = sp === 'deer' || sp === 'fox' || sp === 'boar';
@@ -527,7 +524,7 @@ export function poseBeast(F, a, t, dt) {
   b.earL.rotation.z = 0.3 * flick;
   b.earR.rotation.z = -0.3 * Math.max(0, Math.sin(t * 0.6 + seed * 7)) ** 8;
   if (moving) {
-    const G = GAITS[gait] ?? GAITS.walk;
+    const G = gaitNums(GAIT_NAMES.includes(gait) ? gait : 'walk');
     for (const id of LEGS) legCycle(F, id, (F.phase + G.off[id]) % 1, G, anim === 'stalk' ? 0.6 : 1);
     if (gait === 'walk') {
       b.body.position.y -= 0.01 * s * Math.abs(Math.cos(2 * ph));
@@ -556,7 +553,7 @@ export function poseBeast(F, a, t, dt) {
       b.earL.rotation.x = b.earR.rotation.x = -0.5;
     }
   }
-  const [gn, gn2, gh, gc] = GRAZE[sp] ?? GRAZE.horse;
+  const [gn, gn2, gh, gc] = HT.graze[sp] ?? HT.graze.horse;
   switch (anim) {
     case 'graze':
     case 'root':

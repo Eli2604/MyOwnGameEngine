@@ -10653,6 +10653,30 @@ The user's rule for every conversion: no geometry stored once per variant or pos
   triangles, regions: 6 194 numbers), its pieces the same (names, materials, roles, regions); the file's regions keep
   the sim materials it was written with. The Rig's multi-frame overlay reads it from its file (test/multiFrame.test.js
   waits for it, `ready()`); pieceAnim takes it from there. Code objects 185 made, 137 files.
+- **The converted creatures' pose numbers in rig files** (FEAT-208's narrowing: not the dragon, the snakes or the kraken,
+  whose numbers come back with their skinned rigs; only what a rig-driven version still needs: gait duty and stride,
+  rates, amplitudes, limits):
+  - public/examples/rigs/animals.rig.json (new), four rigs: `parted` (render/animals.js: the cats' and small ones'
+    legs' phases, strides, swings and hind folds: was OFFSETS, STRIDE and swingLegs' literals), `bird` (sim/animals.js
+    wingbeat: the take-off and landing rates and sweeps), `hoofed` (render/beasts.js: phases, and each gait's duty,
+    swing, fold and stride: was GAITS and STRIDE; graze: was GRAZE), `dog` (render/dogs.js: the speeds it walks, trots
+    and gallops from, phases, strides, swings, its tail's wag and its wag for joy);
+  - primates.rig.json (new): `ape` (render/apePose.js: walk duty, the hind and fore reach, run duty, the head's turn)
+    and `monkey` (render/monkeyPose.js: walk and run duty, the head's turn, the body's pitch limits);
+  - phoenix.rig.json's phoenix: its head's turn, pitch and how fast it follows;
+  - giant-spider.rig.json (new): its gait (stance, where its legs leave the body and its feet go, the reach, the step,
+    its speeds and turn); its build and its bite stay sim/giantSpider.js SPIDER's (SPIDER is the tuned table now, those
+    its defaults).
+  Golden (scripts/creatureFigures/poseGolden.mjs, test/creaturePoses.test.js and its fixture): 17 animals and 3 dog
+  breeds through 15–17 acts and speeds (every gait), the apes' and monkeys' aims in every act, the phoenix looking about,
+  the spider walked by its sim (the old sim/giantSpider.js put in place to record it): the same as eb394ad9 to the bit
+  (1 524 frames).
+- **The sea golden after the merge of HK's octopus** (602e1e91: an octopus's arm segments drawn instanced, 52
+  meshes to 10): the fixture recorded again on the merged code. First scripts/creatureFigures/cmpOctopus.mjs: per
+  octopus, arm and segment, each frame it is drawn, the old segment mesh's world matrix against the octopus's × its
+  instance's (eb394ad9 against now): 80 octopus-frames × 48 segments, 61 440 numbers, worst 6.1e-8 (the instance
+  matrix is float32, as the GPU draws it); the rest of the sea life (the octopuses' meshes left out) the same to the
+  bit (40 frames, 50 meshes a frame).
 
 **Left**: the dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
