@@ -399,19 +399,15 @@ export function terrainPrims(p, F) {
       }
       // tall grass over the turf: blades standing in the air (they let it through; a fire runs in them)
       if (S.grass && tall[c] >= h * 0.5) put(`tall|${m}`, { material: 'grass', moisture: m, color: grassColor(m), fill: 0.75, seed: p.seed ?? 1, variation: 0.18 }, c, y, y + q(tall[c]));
-      // under water (PLAN3 CW): sea grass and seaweed standing on the bed, kelp up towards the surface
-      // (a stipe a column here and there), coral heads on the reef
+      // under water (PLAN3 CW): sea grass, seaweed and kelp (here and there) a cover one voxel thick on the
+      // bed, whole (no gaps): their blades and stipes, and the reef's coral heads, are drawn from where it is
+      // (render/underseaDressing.js). Standing taller (stipes to the surface, heads 1–3 voxels, with gaps)
+      // they were voxel pillars and floating bits that the ground's height field folded over into dark
+      // slivers (PLAN3 HG)
       const lv0 = S.fluid ? q(fluid[c]) : -Infinity;
-      if (S.plants && lv0 > y) {
+      if (S.plants && lv0 >= y + h) {
         const Pl = S.plants;
-        if (!Pl.every || cellHash(i, k, 31) < Pl.every) {
-          const top = Pl.reach != null ? lv0 - q(Pl.reach) : Math.min(lv0, y + q(Math.max(h, Pl.height)));
-          put(`plant|${Pl.material}`, { material: Pl.material, color: MATERIALS[MAT[Pl.material]].color, fill: Pl.fill, seed: p.seed ?? 1, variation: 0.2, anchored: true }, c, y, Math.max(y, top));
-        }
-      }
-      if (S.coral && lv0 > y + h && cellHash(i, k, 41) < 0.35) {
-        const ht = q(Math.min(lv0 - y - h, h * (1 + Math.floor(cellHash(i, k, 43) * 3))));
-        if (ht > 0) put(`coralHead|${cc}`, { material: 'coral', color: CORAL_COLOURS[cc], variation: 0.16, fill: 0.8, seed: (p.seed ?? 1) + cc, anchored: true }, c, y, y + ht);
+        if (!Pl.every || cellHash(i, k, 31) < Pl.every) put(`plant|${Pl.material}`, { material: Pl.material, color: MATERIALS[MAT[Pl.material]].color, seed: p.seed ?? 1, variation: 0.2, anchored: true }, c, y, y + h);
       }
       // water to its level over the lake bed (in the cells the plants left: 'fill'); lava (molten basalt) over its bed
       if (S.fluid) {

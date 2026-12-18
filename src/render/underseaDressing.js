@@ -108,7 +108,8 @@ export function undersea(world, { max = 16000, bedMax = 8000 } = {}) {
       } else if (kind) {
         // (tufts of blades from one base, render/reefMeshes.js tuft: w × its blades' width (9 mm) and spread)
         const kelp = kind === 'kelp';
-        const n = kelp ? (r(1) < 0.6 ? 1 : 0) : Math.max(1, Math.round(h * h * 12 * (0.7 + 0.6 * r(1))));
+        // (the sea grass and seaweed on about half their columns: their voxels a whole cover now, models/terrain.js, where they had gaps)
+        const n = kelp ? (r(1) < 0.6 ? 1 : 0) : r(3) < (kind === 'seaweed' ? 0.6 : 0.55) ? Math.max(1, Math.round(h * h * 12 * (0.7 + 0.6 * r(1)))) : 0;
         for (let k = 0; k < n && blades.length < max; k++) {
           // (on a sea-grass bed eelgrass and turtle grass mixed, patch by patch)
           const sort = kelp ? B.kelp : kind === 'seaweed' ? B.seaweed : r(70 + k) < 0.35 + 0.5 * hash(cx >> 3, cz >> 3, 7) ? B.eelgrass : B.turtleGrass;
