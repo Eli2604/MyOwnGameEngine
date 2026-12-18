@@ -196,6 +196,8 @@ export function normalizeEntry(e = {}) {
     ...(normalizeLayout(e.layout) ? { layout: normalizeLayout(e.layout) } : {}),
     // (written by a generator from its parameters: the house generator's, models/houseGenerator.js; PLAN3 HI)
     ...(e.generator && typeof e.generator === 'object' && typeof e.generator.model === 'string' ? { generator: JSON.parse(JSON.stringify(e.generator)) } : {}),
+    // (a building's floor plan, its rooms, doors, units and stair core: a city building's, models/cityBuildingDesign.js; PLAN3 HI)
+    ...(e.plan && typeof e.plan === 'object' && Array.isArray(e.plan.levels) ? { plan: JSON.parse(JSON.stringify(e.plan)) } : {}),
     // (it sways in the wind: objects/wind.js)
     ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
     // (its one motion map: what it physically is, parts and forces; rig and wind read into it; objects/motionMap.js)

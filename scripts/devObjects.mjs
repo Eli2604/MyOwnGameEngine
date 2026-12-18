@@ -47,8 +47,11 @@ export async function readIndex(root) {
   }
 }
 
-/** An object written: its entry and files under <root>/public/library/objects/<id>/, the index updated. → { written, item }. */
-export async function writeObject(root, { entry, files = [] }) {
+/**
+ * An object written: its entry and files under <root>/public/library/objects/<id>/, the index updated. → { written, item }.
+ * compact: its entry on one line (a generated one of many numbers: a city building's layout, PLAN3 HI).
+ */
+export async function writeObject(root, { entry, files = [], compact = false }) {
   if (!entry || typeof entry !== 'object') throw new Error('entry: the object’s library entry');
   const id = safeId(entry.id);
   const dir = join(root, ...LIBRARY_DIR, ...id.split('/'));
@@ -76,7 +79,7 @@ export async function writeObject(root, { entry, files = [] }) {
       written.push(`${LIBRARY_DIR.join('/')}/${id}/${tn}`);
     }
   }
-  await writeFile(join(dir, 'entry.json'), JSON.stringify(E, null, 1) + '\n');
+  await writeFile(join(dir, 'entry.json'), (compact ? JSON.stringify(E) : JSON.stringify(E, null, 1)) + '\n');
   written.push(`${LIBRARY_DIR.join('/')}/${id}/entry.json`);
   const I = await readIndex(root);
   const item = { id, name: String(entry.name ?? id), rev: entry.rev ?? 0, savedAt, files: names, ...(E.thumbFile ? { thumb: E.thumbFile } : {}) };

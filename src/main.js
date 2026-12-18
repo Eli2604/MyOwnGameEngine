@@ -93,6 +93,7 @@ import { cursor } from './sim/events.js';
 import { Owned } from './render/rendererSet.js';
 import { loadObjectFiles, worldObjectFiles } from './render/objectFiles.js';
 import { loadBuildingFiles } from './models/buildingFile.js';
+import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityBuilding.js';
 import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
@@ -922,6 +923,8 @@ function useSolver(s) {
 
 // ---------------------------------------------------------------------------
 function load(desc, fresh = true) {
+  // (its city buildings' files read first: a scene opened by a way that did not read them waits for them, models/cityBuilding.js)
+  if (!cityFilesReady(desc)) return loadCityFiles(desc).then(() => load(desc, fresh));
   // the scene before it left: every sound it started stopped and let go (audio/sceneSound.js: the
   // SoundScape, the voices over it, the radio and its speech), whatever started them
   sceneSound.leave(fresh ? 'scene left' : 'restart');
@@ -2313,9 +2316,13 @@ async function sceneOfQuery(qs) {
     for (const [k, key] of [['lat', 'latitude'], ['lon', 'longitude'], ['tz', 'utcOffset'], ['kp', 'kp']]) if (qs.get(k) !== null && Number.isFinite(Number(qs.get(k)))) o[key] = Number(qs.get(k));
     if (Object.keys(o).length) startWeather(o);
   }
+  // (its city buildings' files: read before it is built, FEAT-205)
+  await loadCityFiles(sc).catch((e) => console.warn('city files', e?.message ?? e));
   return sc;
 }
 load(await sceneOfQuery(qs));
+// (a city building whose file was made after it was asked for (a set changed in the editor): the scene built again with it)
+cityFiles.onMade = () => load(scene, false);
 /**
  * What a link asks for once its scene is loaded: the snow, the weather, a blast, a riot, where you
  * are put down, walking (&walk=1&at=…), the scene run on (&advance=s). At the page's start and after
@@ -2515,7 +2522,7 @@ function figuresStatus() {
   // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
   // (and the world's surface meshed, every program in: render/sceneReady.js)
   // (and the library files its things are drawn from: the kraken's, the dolphins' and the whale's, FEAT-200)
-  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.floats?.filesReady?.() ?? true) && (view.dogs?.filesReady?.(sim?.world) ?? true) && (view.animals?.filesReady?.(sim?.world) ?? true) && (view.phoenixes?.filesReady?.(sim?.world) ?? true) && (view.giantSpiders?.filesReady?.(sim?.world) ?? true) && (view.seaLife?.filesReady?.(sim?.world) ?? true) && (view.insectsR?.filesReady?.(sim?.world) ?? true) && (view.apes?.filesReady?.(sim?.world) ?? true) && (view.monkeys?.filesReady?.(sim?.world) ?? true) && (view.dragons?.filesReady?.(sim?.world) ?? true) };
+  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.floats?.filesReady?.() ?? true) && (view.dogs?.filesReady?.(sim?.world) ?? true) && (view.animals?.filesReady?.(sim?.world) ?? true) && (view.phoenixes?.filesReady?.(sim?.world) ?? true) && (view.giantSpiders?.filesReady?.(sim?.world) ?? true) && (view.seaLife?.filesReady?.(sim?.world) ?? true) && (view.insectsR?.filesReady?.(sim?.world) ?? true) && (view.apes?.filesReady?.(sim?.world) ?? true) && (view.monkeys?.filesReady?.(sim?.world) ?? true) && (view.dragons?.filesReady?.(sim?.world) ?? true) && cityFilesReady(scene) };
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface, files });
   return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files };
 }

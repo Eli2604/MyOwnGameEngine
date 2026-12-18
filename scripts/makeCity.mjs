@@ -1,0 +1,100 @@
+/**
+ * The city generator as a tool that writes files (FEAT-205 (e) 8, PLAN3 HI): what src/city/ makes from a seed (the
+ * streets, the plots, which building stands where, the buildings' plans) written once, so the scenes read it and
+ * nothing is generated when they open.
+ *
+ *   node scripts/makeCity.mjs buildings     every city building set the scenes place, a file each
+ *                                           (models/cityBuildingDesign.js: public/library/objects/buildings/city/<set>,
+ *                                           their pieces stored once for all the sets in buildings/city/parts/); the
+ *                                           files of sets no scene or library object places removed; each building of
+ *                                           the scenes given its file's id (`file`: read as it is, no plan made)
+ *
+ * The sets: the library's three (the baked examples' and the tests': a shop, a terraced house, a block of flats) and
+ * every city building of the scenes' files (the Port city's).
+ */
+import { readFile, readdir, rm, writeFile, rename } from 'node:fs/promises';
+import { join } from 'node:path';
+import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../src/models/cityBuildingDesign.js';
+import { cityBuildingsOf } from '../src/models/cityBuilding.js';
+import { writeObject, readIndex, LIBRARY_DIR } from './devObjects.mjs';
+
+const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
+/** The scenes whose files hold city buildings. */
+export const CITY_SCENES = ['portCity'];
+/** The library's own sets (the baked examples city-shop, city-house, city-apartments; the tests'; the model's defaults). */
+export const LIBRARY_SETS = [
+  { kind: 'shop', width: 10, depth: 8, floors: 1 },
+  { kind: 'house', width: 8, depth: 8, floors: 2 },
+  { kind: 'apartments', width: 14, depth: 10, floors: 3 },
+  // (the model's defaults: one placed in the editor as it comes)
+  { kind: 'apartments', width: 20, depth: 14, floors: 3, floorH: 2.8, seed: 1 },
+];
+
+const sceneFile = (key) => join(ROOT, 'public', 'examples', 'scenes', key, `${key}.scene.json`);
+
+/** The sets to write: id → its fabric's params. */
+async function setsWanted() {
+  const sets = new Map();
+  const add = (p) => {
+    const id = cityBuildingFileId(p);
+    if (!sets.has(id)) sets.set(id, cityFabric(p));
+  };
+  LIBRARY_SETS.forEach(add);
+  for (const key of CITY_SCENES) cityBuildingsOf(JSON.parse(await readFile(sceneFile(key), 'utf8'))).forEach(add);
+  return sets;
+}
+
+/** A scene's file written (one line, as the scenes' files are) and its size in the scenes' index. */
+async function writeSceneFile(key, F) {
+  const text = JSON.stringify(F) + '\r\n';
+  await writeFile(sceneFile(key), text);
+  const ip = join(ROOT, 'public', 'examples', 'scenes', 'index.json');
+  const I = await readFile(ip, 'utf8');
+  const at = I.indexOf(`"id": "${key}",`);
+  const m = at < 0 ? null : /"bytes": \d+/.exec(I.slice(at));
+  if (m) await writeFile(ip, I.slice(0, at + m.index) + `"bytes": ${Buffer.byteLength(text)}` + I.slice(at + m.index + m[0].length));
+}
+
+async function writeBuildings() {
+  const t0 = Date.now();
+  const sets = await setsWanted();
+  const made = new Set(), written = new Set();
+  let bytes = 0, pieces = 0;
+  for (const [id, p] of sets) {
+    for (const F of await makeCityBuildingFiles(p, id, made)) {
+      await writeObject(ROOT, { entry: F.entry, files: F.files, compact: true });
+      written.add(F.id);
+      if (F.id !== id) pieces++;
+      bytes += F.files.reduce((a, f) => a + Buffer.from(f.data, 'base64').length, 0) + JSON.stringify(F.entry).length;
+    }
+  }
+  // (the files of sets and pieces nothing places now: gone, from the disk and the index)
+  const base = join(ROOT, ...LIBRARY_DIR, 'buildings', 'city');
+  const gone = [];
+  for (const [dir, prefix] of [[base, 'buildings/city/'], [join(base, 'parts'), CITY_PARTS]]) {
+    for (const d of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      if (!d.isDirectory() || d.name === 'parts') continue;
+      const id = prefix + d.name;
+      if (written.has(id)) continue;
+      await rm(join(dir, d.name), { recursive: true });
+      gone.push(id);
+    }
+  }
+  if (gone.length) {
+    const I = await readIndex(ROOT);
+    I.items = I.items.filter((x) => !gone.includes(x.id));
+    const ip = join(ROOT, ...LIBRARY_DIR, 'index.json');
+    await writeFile(ip + '.tmp', JSON.stringify(I, null, 1) + '\n');
+    await rename(ip + '.tmp', ip);
+  }
+  // (each building of the scenes: its file named, so opening the scene makes no plan to find it)
+  for (const key of CITY_SCENES) {
+    const F = JSON.parse(await readFile(sceneFile(key), 'utf8'));
+    for (const p of cityBuildingsOf(F)) p.file = cityBuildingFileId(p);
+    await writeSceneFile(key, F);
+  }
+  console.log(`city buildings: ${sets.size} sets, ${pieces} pieces (${written.size} files), ${(bytes / 1048576).toFixed(1)} MB; ${gone.length} old removed; ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+}
+
+const what = process.argv.slice(2);
+if (!what.length || what.includes('buildings')) await writeBuildings();
