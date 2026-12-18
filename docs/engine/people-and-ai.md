@@ -1408,7 +1408,7 @@ or the extinguisher. Your light (and the helmet lamp, L) shows you to the guards
 ### Security cameras and their power
 
 (models/surveillance.js, sim/surveil.js, ai/darken.js, render/surveil.js; PLAN3 CC.) Try it:
-`?scenario=surveilPost` (src/surveilScene.js): a guarded office at night, five cameras, a power
+`?scenario=surveilPost` (its scene file): a guarded office at night, five cameras, a power
 cabinet, a server room and a guard at a monitor wall.
 
 - **Cameras**: fixed (a view cone), pan (sweeping its arc) or dome, on a wall, a pole or a ceiling;

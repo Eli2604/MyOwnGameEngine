@@ -10797,13 +10797,55 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
 - **Tests**: sceneKeys (new, 6), filmGolden (new, 14), filmActions (new, 5), filmScript 10, sceneFiles 12, places 10,
   fantasy 9, destruction 8, officeMovie 8, projects 13; introMovie 6/7 and spellHall 5/7, failing the same at the
   branch point.
+- **The place builders deleted** ((d), leaf scenes first; each compared before it went with
+  scripts/scenesOut/cmpSceneFiles.mjs: the scene as data, and the world it builds (its objects, its voxels per
+  material, the world's lists: vessels, doors, people, trees, …), the builder's against the file's; `REV=<commit>`
+  takes the builders as they were there): first rescueTeam, heliTreeFall, surveilPost, smithyplace and heliBattle
+  (src/scenes/rescueTeam.js, src/scenes/heliTreeFall.js, src/surveilScene.js, src/smithyPlace.js, src/heliBattle.js);
+  then src/scenarios.js's table reads every scene from its file (`SCENE_KEYS`, editor/sceneKeys.js `diskScene`, node
+  only; 1957 → 101 lines: what is left are the helpers and the crag's and the feast's camera data), and what it called
+  went: src/campIsland.js, src/fantasyWorld.js, src/portCity.js, and the builders of the intro's, the office raid's
+  and the spell hall's worlds (intro/introScene.js `introScene`, `wreckPlace`; office/officeScene.js `officeScene`,
+  `officeBlockWindows`; spellHall/spellHallScene.js `spellHallScene`: what is left there are the places' names and
+  the positions their films use). All 77 scenes the same as data; the worlds built (node, a place each):
 
-**Left** (for the scenes-out work): `SCENARIOS` and the place builders still in code (the files written from them,
-`drift` compares); the intro's remaining hooks (the docks' and the yard's setups, `enter`s, the far-side shots,
-the kraken's first cue) and the office raid's (the fights, the rope work); the spell hall not on filmStage; the
-directors not merged into cinema/; the flag checks in assistantScripts.js and sceneFile.js; the library's agents,
-groups and stories examples still generated from code (validated as files); the tests still import scenarios.js;
-page scenes (camp.html) and the world's land as data (FEAT-205 (c), (d)).
+  | scene (place) | objects | voxels (materials) | lists |
+  |---|---|---|---|
+  | rescueTeam | 8 | 458 638 (21) | trees 48, people 5, a dog, furniture 169 |
+  | heliTreeFall | 3 | 61 762 (4) | a tree, a man, a helicopter |
+  | surveilPost | 23 | 50 637 (10) | people 7, doors 6, cameras 5, lamps 6 |
+  | smithyplace | 1 | 71 996 (10) | the smithy |
+  | heliBattle (deck) | 28 | 113 707 (12) | vessels 19, vehicles 16, helicopters 4 |
+  | carrier (deck / camp) | 24 / 50 | 113 707 (12) / 117 909 (21) | camp: people 6, doors 5, wires 7, lamps 5 |
+  | fantasy (village) | 46 | 92 735 (21) | people 7, animals 36, doors 4, furniture 23 |
+  | portCity (harbour) | 22 | 82 402 (12) | vessels 2 |
+  | intro (frigate / wreck) | 13 / 7 | 135 515 (19) / 191 757 (5) | animals 5 / 6 |
+  | officeMovie (motorway / office) | 69 / 79 | 70 761 (13) / 86 266 (12) | office: people 13, windows 37, cameras 6 |
+  | spellHall | 25 | 97 551 (23) | people 6, a dog, furniture 4 |
+  | feast | 2 | 21 768 (7) | heaters 31 |
+
+  The page opened them from their files already (nothing it loads changed but comments, and the three film modules
+  lost their builders). Loaded in Chrome after (quality medium, ready in s, the machine shared with the tests):
+  surveilPost 12, smithyplace 7, rescueTeam 28, heliTreeFall 39, heliBattle 66, metalBars 11, intro 49, officeMovie 44,
+  spellHall 90, portCity 31, campIsland 79, carrier 103; no page or shader errors. The Port city and the camp island
+  say ready with `files: false` (their building files still loading), as before: readiness was not touched. The tests
+  read the files: the landmarks some check the worlds by
+  went to test/campIslandFrame.mjs and test/fantasyFrame.mjs (the numbers the builders placed them by), the Port
+  city's gym spot and Eastgate's seed into their tests; the voyages' and the cruise's routes are the file's.
+  introMovie 7/7 and spellHall 7/7 now (their films are in the table with the scene, as the page has them).
+  Tests after, one file at a time, all passing: unbundled 2, campIsland 11, carGate 7, sand 7, gasCylinder 9,
+  castleCourt 8, sceneryPolish 8, frigate 10, temple 6, climbGym 6, cityBuildings 10, portCity 7, carrierObject 8,
+  sceneFiles 12, projects 13, sceneKeys 6, feast 7, overhang 5, street 4, treekinds 7, filmActions 5, filmScript 10,
+  seaStatue 6, flight 9, voyages 11, riverPatrols 4, railway 8, fantasy 9, introMovie 7, officeMovie 8, spellHall 7,
+  places 10, introShots 4, officeJump 8, periodRadio 5, destruction 8, surveil 8, smithy 9, nightLight 9, officeLook 7,
+  heliBattle 11; heliTreeFall 2/3 (its rocket test, failing before).
+
+**Left**: the intro's remaining hooks (the docks' and the yard's setups, `enter`s, the far-side shots, the kraken's
+first cue) and the office raid's (the fights, the rope work); the spell hall not on filmStage; the directors not
+merged into cinema/; the flag checks in assistantScripts.js and sceneFile.js; the library's agents, groups and
+stories examples still generated from code (validated as files; `export`/`drift` kept for them); the world's land as
+data (`LANDS`, models/fantasyIsland.js, which the engine imports: FEAT-205 (c), E), the railway as scene objects
+(rail/line.js, rail/plan.js, models/portCoast.js: F, WP-7) and page scenes (camp.html, camp/stage.js: G).
 
 ## Phase HD — A piece of one figure worn by another (`garmentTransfer`)
 

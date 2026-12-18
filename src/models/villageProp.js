@@ -1,5 +1,5 @@
 /**
- * The harbour village's props (the Fantasy world, src/fantasyWorld.js): what stands about a
+ * The harbour village's props (the Fantasy world, the Fantasy world's file): what stands about a
  * fishing village's square and landing. One model, by `kind`:
  *
  *   barrel    one to four barrels (oak staves, iron hoops), some with their lids off

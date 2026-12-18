@@ -7,7 +7,8 @@ import { explode } from '../src/sim/explosions.js';
 import { entryPlan } from '../src/ai/darken.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { ambientLight } from '../src/ai/perception.js';
-import { SURVEIL_OFFICE } from '../src/surveilScene.js';
+// (the office's corner in the scene's world: its file, public/examples/scenes/surveilPost/)
+const SURVEIL_OFFICE = [22, 17];
 
 /**
  * A yard (40 × 30 m): a camera on a pole at (10, 10) looking along +z (towards the player's side),

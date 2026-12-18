@@ -11,7 +11,6 @@ import { describeThing } from '../src/sim/inspectThings.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { SCENARIOS, SCENARIO_ALIASES, resolveScenario, openScenario, cloneScene } from '../src/scenarios.js';
 import { carrierChildren } from '../src/models/carrier.js';
-import { campIslandZone } from '../src/campIsland.js';
 import { MODELS } from '../src/models/index.js';
 
 const LONG = { timeout: 10 * 60 * 1000 };
@@ -157,7 +156,7 @@ test('gas cylinders on the carrier (on deck, a rack in the store room below deck
   assert.ok(kids.filter((k) => k.type === 'gasCylinder').length >= 2, 'by the island');
   const below = kids.find((k) => k.type === 'place' && k.key === 'below');
   assert.ok(below.objects.filter((o) => o.type === 'gasCylinder').length >= 3, 'the store room rack');
-  const camp = campIslandZone();
+  const camp = SCENARIOS.carrier.zones.camp;
   assert.ok(camp.objects.filter((o) => o.type === 'gasCylinder').length >= 3, 'the vehicle park, the barracks');
   // built: the store room's cylinders stand on the deck plating below deck
   const { world: w } = buildWorld({ ...cloneScene(SCENARIOS.carrier), zone: 'below' });

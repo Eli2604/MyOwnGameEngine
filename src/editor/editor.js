@@ -123,7 +123,7 @@ export const GROUPS = [
   ['Lights', ['light', 'floodLight']],
   // film cameras for an in-game movie (models/camera.js; the 🎬 Movie panel: editor/cinemaPanel.js)
   ['Cinema', ['camera']],
-  // the Port city world's terminal and highway (models/port.js, models/portCoast.js: src/portCity.js)
+  // the Port city world's terminal and highway (models/port.js, models/portCoast.js: the Port city's file)
   ['Port & highway', ['stsCrane', 'containerBlock', 'containerShip', 'straddleCarrier', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
   // the railway between the Port city and Eastgate (models/rail.js: src/rail/line.js)
   ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],

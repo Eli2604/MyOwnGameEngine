@@ -3,7 +3,7 @@ import { newConversation, addLine, addReply } from './dialogue.js';
 
 /**
  * The story the Story mode starts with when the library is empty: the guard at the castle gate of
- * the Fantasy world (fantasyWorld.js castlePlace), who can be talked past, bribed or fought. Fixed
+ * the Fantasy world (the Fantasy world's file), who can be talked past, bribed or fought. Fixed
  * ids for its lines and replies, so its choices read plainly in the graph.
  */
 export function gateStory() {

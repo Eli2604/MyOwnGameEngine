@@ -7,7 +7,7 @@
  * insulation and screed a 25 cm layer at its share), the partitions (15 cm plaster, concrete lintels over their doors),
  * the lab's steel door (5 cm, a sheet door's share), three ceiling grilles (3 cm), the fume hood's cabinet (2 mm sheet,
  * hidden: render/officeDress.js draws it), the plant room's casing (3 mm) and the roof hatch (its upstand and lid).
- * The windows are the scene's window objects (src/office/officeScene.js officeBlockWindows), which cut their openings.
+ * The windows are the scene's window objects (the office raid's scene file), which cut their openings.
  * Its furniture is its layout's parts ({ model: 'piece', kind, at, yaw (°), o, when: 'furnished' }: buildingFurniture).
  * Its points: the vents (`vent`), the doors (`door`: the lab's, locked, `door` its name in the world and `style` its
  * look; the entrance; the inner openings, `opening`), the windows (`window`), the lab office's desk (`desk`); its

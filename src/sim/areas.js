@@ -51,7 +51,7 @@ export function over(a, p, inset = 0) {
 
 /**
  * A gap this wide (m) between two areas is bridged: the isle's places lie a metre or few apart (the
- * village and the island 2 m, the castle and the siege 1 m: src/fantasyWorld.js); in it the ground is the
+ * village and the island 2 m, the castle and the siege 1 m: the Fantasy world's file); in it the ground is the
  * nearer area's edge carried on (main.js areaBeyond clamps into it).
  */
 export const BRIDGE = 6;

@@ -95,17 +95,17 @@ export const SCENARIO_ALIASES = {
   winterTea: { scenario: 'carrier', zone: 'lake', weather: 'LAKESIDE_WINTER' },
   grassFire: { scenario: 'carrier', zone: 'meadow' },
   threeTrees: { scenario: 'carrier', zone: 'trees' },
-  // (the dragon island, its catacombs and the forest in fog: places of the Fantasy world, src/fantasyWorld.js)
+  // (the dragon island, its catacombs and the forest in fog: places of the Fantasy world, the Fantasy world's file)
   catacombs: { scenario: 'fantasy', zone: 'catacombs' },
   foggyForest: { scenario: 'fantasy', zone: 'forest' },
   temple: { scenario: 'fantasy', zone: 'temple' },
   catapult: { scenario: 'fantasy', zone: 'siege' },
   greatForest: { scenario: 'fantasy', zone: 'greatForest' },
-  // the colossus in the sea off the great forest's west coast, the causeway out to it (src/fantasyWorld.js)
+  // the colossus in the sea off the great forest's west coast, the causeway out to it (the Fantasy world's file)
   colossus: { scenario: 'fantasy', zone: 'colossus' },
-  // the frigate at anchor in the bay south-west of the village (src/fantasyWorld.js, models/frigate.js)
+  // the frigate at anchor in the bay south-west of the village (the Fantasy world's file, models/frigate.js)
   frigate: { scenario: 'fantasy', zone: 'frigate' },
-  // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
+  // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): the Fantasy world's file
   riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [63, 8, 58], target: [75, 4, 44] }, walkStart: { p: [64, null, 33], yaw: -2.29 } }, // (facing the camp's fire, 16 m off: yaw 2.4 faced away from it; the camera clear of the crown at (61, 10, 61), whose leaves filled the view)
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
   // camera spots of the Fantasy world's places (their frames; not walking): the castle's cherry avenue
@@ -128,7 +128,7 @@ export const SCENARIO_ALIASES = {
   rainyHouse: { scenario: 'carrier', zone: 'lake', weather: 'LAKESIDE_RAIN' },
   tankRupture: { scenario: 'carrier', zone: 'carHouse' },
   // (the hallway with sprinklers: the corridor inside the headquarters of the military base on the
-  // camp island, a place of its own: src/campIsland.js HQ_PLACE, models/militaryBase.js)
+  // camp island, a place of its own: the carrier's file, zone camp, models/militaryBase.js)
   hallwaySprinklers: { scenario: 'carrier', zone: 'headquarters' },
   // (the gas cylinders in a bonfire: gas cylinders are objects now, sim/vessels.js; a rack of them
   // in the store room below deck in the carrier, off the main passageway whose gas line bursts and
@@ -137,7 +137,7 @@ export const SCENARIO_ALIASES = {
   hallway: { scenario: 'carrier', zone: 'below' },
   // the helicopter battle's attack on the convoy at the military base
   heliBattleCamp: { scenario: 'heliBattle', zone: 'camp' },
-  // the Port city world's places (src/portCity.js): the container terminal, the highway, the city
+  // the Port city world's places (the Port city's file): the container terminal, the highway, the city
   harbour: { scenario: 'portCity', zone: 'harbour' },
   highway: { scenario: 'portCity', zone: 'highway' },
   city: { scenario: 'portCity', zone: 'city' },
@@ -234,6 +234,22 @@ export function sceneFiles(read = fetchText) {
     },
   };
   return S;
+}
+
+// (node, a fake DOM installed or not: the page has no process)
+const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
+
+/**
+ * A scene of its own read from its file on disk, at once (node only: the tests, the scripts, src/scenarios.js's
+ * table, which holds the scenes whose place builders are deleted as their files: PLAN3 HE (d)). A copy, its places
+ * as the file has them (not lifted). Throws in a browser, or for a variant (open it with sceneFiles().open).
+ */
+export function diskScene(key) {
+  if (!isNode) throw new Error(`diskScene("${key}"): node only (the page opens scenes with openScene)`);
+  const fs = process.getBuiltinModule('node:fs');
+  const read = readSceneFile(fs.readFileSync(new URL(`../../public/${SCENES_DIR}${key}/${key}.scene.json`, import.meta.url), 'utf8'));
+  if (read.base) throw new Error(`diskScene("${key}"): a variant of "${read.base}" (open it with sceneFiles().open)`);
+  return JSON.parse(JSON.stringify(read.scene));
 }
 
 /** The page's scene files (fetched from examples/scenes/). */

@@ -1,5 +1,5 @@
 /**
- * A patrol base on a river bank (the great forest's river: src/fantasyWorld.js): two tents of
+ * A patrol base on a river bank (the great forest's river: the Fantasy world's file): two tents of
  * canvas on its levelled ground, a stone ring for the fire (the fire itself a woodPile beside it in
  * the scene), sandbags along its back, a jetty of planks on piles out into the river where its
  * patrol boat lies, and a footbridge across the river on piles to the far bank (the team on that

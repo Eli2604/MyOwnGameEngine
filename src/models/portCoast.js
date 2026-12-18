@@ -2,7 +2,7 @@ import { LANDS } from './fantasyIsland.js';
 import { RAILWAY_LEN, RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../rail/plan.js';
 
 /**
- * The coast of the Port city world (src/portCity.js): a flat polder coast, the sea to the south.
+ * The coast of the Port city world (the Port city's file): a flat polder coast, the sea to the south.
  * Three places side by side along it, west to east (world frame: metres, x east, z south, y up):
  *
  *   z ↓  x →   0            240                               640                    940
@@ -194,7 +194,7 @@ function highwayGround(x, z) {
   return { y: LAND, kind: K.grass };
 }
 
-// (the city's ground: its own layer, the voxelizer's ground: src/portCity.js)
+// (the city's ground: its own layer, the voxelizer's ground: the Port city's file)
 function citySurface() {
   return { y: LAND, kind: K.soil };
 }

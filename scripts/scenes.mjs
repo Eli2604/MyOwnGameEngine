@@ -6,9 +6,10 @@
  * showcase's (its cards open them).
  *
  * The files are the source (PLAN3 HE, FEAT-205): the page, the editor, the film stages and the scripts
- * open the scenes from them (src/editor/sceneKeys.js; in node scripts/sceneFiles.mjs). src/scenarios.js
- * is what they were once written from; until the scenes-out work deletes it, `export` still writes them
- * from it and `drift` says where the two differ.
+ * open the scenes from them (src/editor/sceneKeys.js; in node scripts/sceneFiles.mjs). src/scenarios.js's
+ * table reads them too (its place builders deleted, PLAN3 HE (d)): `export` writes a scene file as it reads
+ * (the project files, the index and the thumbnails made from it), and the library files' examples from the
+ * code (agents, groups, stories: editor/libraryExamples.js), which `drift` still compares.
  *
  *   node scripts/scenes.mjs check [--no-drift]
  *                                             the files checked as files (exit 1 if one is wrong): the index
@@ -35,10 +36,8 @@
  *                                             machine); the start place, or every place of a world
  *   node scripts/scenes.mjs list              the examples, their start, size
  *
- * The files are written from the scenes as the code builds them (src/scenarios.js, and the worlds
- * it calls: src/fantasyWorld.js, src/portCity.js, …): pure data, the engine's models and their
- * parameters. A scene changed in code is a file changed: `check` (and test/sceneFiles.test.js,
- * test/projects.test.js) says when they differ. A film's script (scene.film: the intro's, the office
+ * The scene files are pure data, the engine's models and their parameters, edited in the editor (or by
+ * hand). `check` (and test/sceneFiles.test.js, test/projects.test.js) says when one is wrong. A film's script (scene.film: the intro's, the office
  * raid's; PLAN3 DO) is the file's own: export keeps it as the file has it, and the code only plays it.
  * The category of each is the showcase's section its card is in (showcase.html), its order theirs.
  *

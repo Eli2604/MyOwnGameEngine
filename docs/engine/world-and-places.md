@@ -1009,7 +1009,7 @@ one file.
 
 ### The camp island (in the carrier's world)
 
-Another island of the carrier's world (the place **Camp island: drone camp**, `src/campIsland.js`;
+Another island of the carrier's world (the place **Camp island: drone camp**, the carrier's file, zone `camp`;
 `?scenario=campIsland`), out on its own south-west of the lake house: a drone camp
 (models/droneCamp.js: the camp page's tents, operations desk, launch pads with drones, radio mast
 and jammers, as objects of the voxel world) inside a ring of bastions on a level pad in the west,

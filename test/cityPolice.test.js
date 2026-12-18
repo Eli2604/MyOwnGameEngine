@@ -9,7 +9,7 @@ import { stepCars } from '../src/sim/cars.js';
 /**
  * The city's police (src/city/police.js): a burglary called in and answered, the patrols going
  * round their beats (more at night, the shift change at the station), the player's shots reported
- * and answered. The Port city's city (src/portCity.js: cityLayout seed 7, 300 × 300 m) with 300
+ * and answered. The Port city's city (the Port city's file: cityLayout seed 7, 300 × 300 m) with 300
  * residents and 90 cars; a world of records only (no voxels).
  */
 const fakeSim = (player = null) => ({

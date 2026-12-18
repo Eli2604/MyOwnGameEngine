@@ -1,5 +1,5 @@
 /**
- * The sea colossus of the Fantasy world (src/fantasyWorld.js, its place `colossus`) and the way
+ * The sea colossus of the Fantasy world (the Fantasy world's file, its place `colossus`) and the way
  * out to it: a robed giant of carved stone on a rock in the sea, a causeway of stone blocks out
  * to it, awash, and the waystone on the beach where it starts.
  *

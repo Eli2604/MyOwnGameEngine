@@ -5,11 +5,11 @@ import { SCENARIOS, resolveScenario, openScenario } from '../src/scenarios.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { deriveWeather } from '../src/sim/weather.js';
 import { GREAT_FOREST, riverZ, dragonIsleHeight } from '../src/models/fantasyIsland.js';
-import { RIVER_CAMP, RIVER_PATROLS } from '../src/fantasyWorld.js';
+import { RIVER_CAMP, RIVER_PATROLS } from './fantasyFrame.mjs';
 import { readPath, writePath } from '../src/editor/patrolPanel.js';
 
 /**
- * The great forest's river patrols (src/fantasyWorld.js): the camp on the north bank, Alpha with its
+ * The great forest's river patrols (the Fantasy world's file): the camp on the north bank, Alpha with its
  * dog on the left (north) bank, Bravo on the right (south) bank over the footbridge, the boat up and
  * down the river (sim/boatPatrol.js). Headless, the motion only (the air and the fire not stepped:
  * Simulation.motionStep), the sky's clock driven fast (TIME_SPEED clock seconds a simulated second).

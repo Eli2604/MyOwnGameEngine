@@ -8,7 +8,8 @@ import { GYM, DRINKS, busyAt, gymCap, CLIMB_LOD } from '../src/sim/climbGym.js';
 import { GYM_WALLS, gymLayout } from '../src/models/climbGym.js';
 import { rockSpec, extractHolds, HOLD_COLOURS } from '../src/models/climbRock.js';
 import { startHolds } from '../src/ai/climb.js';
-import { GYM_AT } from '../src/portCity.js';
+// (where the Port city's builder put the gym in the city's frame: its file has it there now, PLAN3 HE (d))
+const GYM_AT = { x: 205, z: 121.5, key: 'climbGym' };
 
 const gymSim = (o = {}) => {
   const sc = openScenario('crag');

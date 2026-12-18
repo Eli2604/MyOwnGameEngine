@@ -275,10 +275,10 @@ test('a tall building inside: bands of floors, their stairs portals up and down'
   assert.ok(mid.spawn, 'arriving by the stairs');
 });
 
-test('the city builder loads in sync (the Port city world requires it as it loads) and takes its call', async () => {
+test('the city builder loads in sync (a require: the Port city world was written with it) and takes its call', async () => {
   const { createRequire } = await import('node:module');
-  const req = createRequire(new URL('../src/portCity.js', import.meta.url));
-  const f = req('./city/cityPlace.js').cityPlace;
+  const req = createRequire(new URL('../src/city/', import.meta.url));
+  const f = req('./cityPlace.js').cityPlace;
   const C = f({ seed: 7, size: [300, 300], origin: [0, 0, 0], entry: { p: [0, 150] }, h: 1 });
   assert.deepEqual(C.layout.entry.p, [0, 150]);
   assert.equal(C.world.h, 1);

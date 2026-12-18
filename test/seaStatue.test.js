@@ -9,7 +9,7 @@ import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 
 /**
- * The sea colossus (src/fantasyWorld.js colossusPlace, models/seaColossus.js): a stone giant on
+ * The sea colossus (the Fantasy world's file, models/seaColossus.js): a stone giant on
  * a rock in the sea off the great forest's west coast, a causeway out to it from a waystone on
  * the beach.
  */

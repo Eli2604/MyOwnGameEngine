@@ -1,5 +1,5 @@
 /**
- * A house of the harbour village (the Fantasy world, src/fantasyWorld.js): a stone or plastered
+ * A house of the harbour village (the Fantasy world, the Fantasy world's file): a stone or plastered
  * ground floor with thick walls, a timber-framed upper storey jettied out over the street (posts,
  * rails, braces, plaster infill), a steep gabled roof of clay tiles, wood shingles or thatch, a
  * chimney stack on one gable, glazed windows with shutters, a plank door on a stone step.

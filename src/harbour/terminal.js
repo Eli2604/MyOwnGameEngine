@@ -4,13 +4,13 @@ import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
 import { compileRigForces, rigTrack, answerMotor, G } from '../sim/rigForces.js';
 
 /**
- * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, src/portCity.js;
+ * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, the Port city's file;
  * no three.js). After a straddle-carrier terminal like Antwerp's: the ship-to-shore gantry cranes
  * on the quay take the boxes out of the ship at its berth and set them down on the apron under
  * their portals; the straddle carriers pick them up there and drive them into the yard's rows,
  * where they set them down on a stack; for the export, the other way round.
  *
- *   attachTerminal(sim, def)   world.terminal from the place's `terminal` (src/portCity.js)
+ *   attachTerminal(sim, def)   world.terminal from the place's `terminal` (the Port city's file)
  *   stepTerminal(sim, dt)      each step (sim/simulation.js), at real time (sub-steps of 0.1 s)
  *
  * The scheduler: a ship at the berth is a *call* (a vessel of a line: her name, her moves); each
