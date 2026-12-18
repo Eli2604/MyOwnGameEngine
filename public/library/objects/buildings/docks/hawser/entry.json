@@ -1,0 +1,302 @@
+{
+ "id": "buildings/docks/hawser",
+ "name": "Hawser (a unit long)",
+ "tags": [
+  "hawser",
+  "rope",
+  "docks",
+  "mooring"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 1820
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 1672
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1588
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Hawser (rope, drawn)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:spring",
+    "drawn",
+    "look:rope"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 2,
+ "shape": {
+  "min": [
+   -0.8660253882408142,
+   0,
+   -1
+  ],
+  "max": [
+   0.8660253882408142,
+   1,
+   1
+  ],
+  "size": [
+   1.7320507764816284,
+   1,
+   2
+  ],
+  "cell": 0.06,
+  "origin": [
+   -0.87,
+   -0.010000000000000009,
+   -1.02
+  ],
+  "n": [
+   29,
+   17,
+   34
+  ],
+  "cells": "DQADARoAAwEaAAMBGgADARoAAwEaAAMBGgADARoAAwEaAAMBGgADARoAAwEaAAMBGgADARoAAwEaAAMBGgADARoAAwEYAAcBFgAHARYABwEWAAcBFgAHARYABwEWAAcBFgAHARYABwEWAAcBFgAHARYABwEWAAcBFgAHARYABwEWAAcBFgAHARQACwESAAsBEgALARIACwESAAsBEgALARIACwESAAsBEgALARIACwESAAsBEgALARIACwESAAsBEgALARIACwESAAsBEQANARAADQEQAA0BEAANARAADQEQAA0BEAANARAADQEQAA0BEAANARAADQEQAA0BEAANARAADQEQAA0BEAANARAADQEOABEBDAARAQwAEQEMABEBDAARAQwAEQEMABEBDAARAQwAEQEMABEBDAARAQwAEQEMABEBDAARAQwAEQEMABEBDAARAQoAFQEIABUBCAAVAQgAFQEIABUBCAAVAQgAFQEIABUBCAAVAQgAFQEIABUBCAAVAQgAFQEIABUBCAAVAQgAFQEIABUBBwAXAQYAFwEGABcBBgAXAQYAFwEGABcBBgAXAQYAFwEGABcBBgAXAQYAFwEGABcBBgAXAQYAFwEGABcBBgAXAQYAFwEEABsBAgAbAQIAGwECABsBAgAbAQIAGwECABsBAgAbAQIAGwECABsBAgAbAQIAGwECABsBAgAbAQIAGwECABsBAgAbAQEAqkUBAQAbAQIAGwECABsBAgAbAQIAGwECABsBAgAbAQIAGwECABsBAgAbAQIAGwECABsBAgAbAQIAGwECABsBAgAbAQIAGwEEABcBBgAXAQYAFwEGABcBBgAXAQYAFwEGABcBBgAXAQYAFwEGABcBBgAXAQYAFwEGABcBBgAXAQYAFwEGABcBBgAXAQcAFQEIABUBCAAVAQgAFQEIABUBCAAVAQgAFQEIABUBCAAVAQgAFQEIABUBCAAVAQgAFQEIABUBCAAVAQgAFQEIABUBCgARAQwAEQEMABEBDAARAQwAEQEMABEBDAARAQwAEQEMABEBDAARAQwAEQEMABEBDAARAQwAEQEMABEBDAARAQwAEQEOAA0BEAANARAADQEQAA0BEAANARAADQEQAA0BEAANARAADQEQAA0BEAANARAADQEQAA0BEAANARAADQEQAA0BEAANAREACwESAAsBEgALARIACwESAAsBEgALARIACwESAAsBEgALARIACwESAAsBEgALARIACwESAAsBEgALARIACwESAAsBFAAHARYABwEWAAcBFgAHARYABwEWAAcBFgAHARYABwEWAAcBFgAHARYABwEWAAcBFgAHARYABwEWAAcBFgAHARYABwEYAAMBGgADARoAAwEaAAMBGgADARoAAwEaAAMBGgADARoAAwEaAAMBGgADARoAAwEaAAMBGgADARoAAwEaAAMBGgADAQ0A",
+  "count": 13022,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.5,
+    0,
+    0.86603,
+    0.86603
+   ],
+   [
+    0,
+    1,
+    0,
+    1
+   ],
+   [
+    0.5,
+    0,
+    -0.86603,
+    0.86603
+   ],
+   [
+    -0.5,
+    0,
+    -0.86603,
+    0.86603
+   ],
+   [
+    -0.5,
+    0,
+    0.86603,
+    0.86603
+   ],
+   [
+    1,
+    0,
+    0,
+    0.86603
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.86603
+   ]
+  ],
+  "tris": 12
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T15:01:56.681Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "note": "its maker’s origin: the frame its drawing and voxels are given back in (where the yard places it)"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "kind": "docks:line",
+    "groups": [
+     "Hawser (rope, drawn)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 12,
+      "name": "hawser",
+      "key": "rope",
+      "tint": [
+       0.8,
+       0.7,
+       0.54
+      ]
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint, what it follows and when it is shown; in its own frame"
+   }
+  }
+ },
+ "generator": {
+  "model": "dockPiece",
+  "params": {
+   "kind": "line"
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Hawser (rope, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-hawser-rope-drawn-",
+   "name": "Hawser (rope, drawn)",
+   "shape": "box",
+   "center": [
+    0,
+    0.5,
+    0
+   ],
+   "size": [
+    1.732,
+    1,
+    2
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Hawser (rope, drawn)"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 6,
+    "vertices": 6,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 5,
+    "vertices": 5,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-hawser-rope-drawn-",
+   "name": "Hawser (rope, drawn)",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

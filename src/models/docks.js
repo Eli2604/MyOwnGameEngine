@@ -19,7 +19,8 @@
  *   └──o─────o─────o─────o────────╲──o─────o─────o─────o─────o── quay face (z 0) ─┘
  *                     the frigate alongside, her entry port at the brow's head
  */
-import { buildingPoints } from './buildingFile.js';
+import { buildingPoints, buildingRig } from './buildingFile.js';
+import { frigatePoints } from '../ship/frigateLayout.js';
 
 export const DOCKS_SIZE = { length: 51, depth: 15 };
 
@@ -31,10 +32,19 @@ export const DOCKS_SIZE = { length: 51, depth: 15 };
  */
 export const DOCKS_FILE = 'buildings/docks/quay';
 /** The pieces that come and go with a ship drawn from their files (render/shipyardDrawing.js; the cart's load its ctx). */
-export const DOCK_PIECE_FILES = { spar: 'buildings/docks/spar', cart: 'buildings/docks/cart', sheers: 'buildings/docks/sheers' };
+export const DOCK_PIECE_FILES = { spar: 'buildings/docks/spar', cart: 'buildings/docks/cart', sheers: 'buildings/docks/sheers', stage: 'buildings/docks/stage', line: 'buildings/docks/hawser', launch: 'ships/boats/dock-launch' };
+/** The brow's shapes, each a unit long, laid to its length (render/docks.js layBrow; PLAN3 GW). */
+export const BROW_FILE = 'buildings/docks/brow';
+/** The slip (the hull on the stocks: its frames the quay file's table `slipFrames`). */
+export const SLIP = { x0: 3, x1: 25, z: -10.4, half: 3.0, depth: 3.2, keel0: 0.3, keel1: 1.1 };
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
-/** The quay's points from its file, for a level and a berth: { bollards: [[x, z]], moorings: [{ at, ship, bollard }], browFoot }. */
+/**
+ * The quay's points from its file, for a level and a berth: { bollards: [[x, z]], moorings: [{ at, line, ship, bollard }],
+ * browFoot, frames }. A mooring's `line` names the point of the frigate's it is made fast to (her rig file's
+ * layout.points: ship/frigateLayout.js frigatePoints), `ship` that point in her frame; `frames` the hull on the
+ * stocks' (its table `slipFrames`: [{ x, y, b, h }], y over the sea).
+ */
 export function docksPoints(lv = 1.25, shipX = 24) {
   const pts = buildingPoints(DOCKS_FILE, null, { level: lv, shipX });
   if (!pts.length) throw new Error(`docks: its file ${DOCKS_FILE} is not read (models/buildingFile.js loadBuildingFiles)`);
@@ -42,10 +52,19 @@ export function docksPoints(lv = 1.25, shipX = 24) {
   const bollards = of('bollard');
   const names = bollards.map((P) => P.name);
   const at = (P) => P.position.map(r6);
+  const her = frigatePoints();
+  const shipPoint = (n) => {
+    if (!her[n]) throw new Error(`docks: a mooring names ${n}, not a point of the frigate's (frigate.rig.json layout.points)`);
+    return her[n].at.slice();
+  };
+  const T = buildingRig(DOCKS_FILE)?.layout?.tables?.slipFrames;
+  if (!T) throw new Error(`docks: its file ${DOCKS_FILE} has no slipFrames table`);
   return {
     bollards: bollards.map((P) => [r6(P.position[0]), r6(P.position[2])]),
-    moorings: of('mooring').map((P) => ({ at: at(P), ship: P.ship, bollard: names.indexOf(P.bollard) })),
+    moorings: of('mooring').map((P) => ({ at: at(P), line: P.ship, ship: shipPoint(P.ship), bollard: names.indexOf(P.bollard) })),
     browFoot: at(of('brow')[0]),
+    browHead: her.browHead.at.slice(),
+    frames: T.values.map(([x, y, b, h]) => ({ x, y: lv + y, b, h })),
   };
 }
 
@@ -56,15 +75,10 @@ export function docksLayout(p = {}) {
   const shipX = p.shipX ?? 24, shipZ = p.shipZ ?? 8;
   const Q = docksPoints(lv, shipX);
   const roadZ = -5.5;
-  const slip = { x0: 3, x1: 25, z: -10.4, half: 3.0, depth: 3.2, keel0: 0.3, keel1: 1.1 };
-  // the hull on the stocks: its frames (stations along the keel), each a rib of half-breadth b and height h
-  const frames = [];
-  for (let k = 0; k <= 16; k++) {
-    const u = k / 16; // (0 the stern, in the west; 1 the stem)
-    const x = slip.x0 + 1.2 + u * (slip.x1 - slip.x0 - 2.6);
-    const fair = Math.max(0, 1 - Math.abs(2 * u - 0.92) ** 2.6);
-    frames.push({ x, y: lv + slip.keel0 + (slip.keel1 - slip.keel0) * u + 0.35, b: 0.45 + (slip.half - 0.45) * fair ** 0.7, h: slip.depth * (0.82 + 0.18 * Math.abs(2 * u - 1)) });
-  }
+  const slip = { ...SLIP };
+  // the hull on the stocks: its frames (stations along the keel, from the stern in the west), each a rib of half-breadth
+  // b and height h: the quay file's table (as the frigate's lines are hers)
+  const frames = Q.frames;
   const node = (id, x, z, y = lv) => ({ id, p: [x, y, z] });
   const nodes = [
     node('L0', 4, roadZ), node('L1', 12, roadZ), node('L2', 20, roadZ), node('L3', 26.5, roadZ), node('L4', 36, roadZ), node('L5', 40.5, roadZ), node('L6', 46, roadZ), node('gate', 50.6, -6.2),
@@ -77,9 +91,9 @@ export function docksLayout(p = {}) {
   return {
     L, D, level: lv, roadZ,
     berth: { x: shipX, z: shipZ, yaw: 0 },
-    // the brow: from the quay up onto the ship's rail at her entry port (her frame: x -1.6, her starboard gangway's
-    // bulwark, 7 m over the sea), and `steps` down inboard from it to her gangway's deck (6 m); its foot the quay file's
-    brow: { foot: Q.browFoot, top: [shipX - 1.6, 7.0, shipZ - 4.83], width: 0.9, steps: 3, deck: 6.0 },
+    // the brow: from the quay up onto the ship's rail at her entry port (her point browHead: her starboard gangway's
+    // bulwark), and `steps` down inboard from it to her gangway's deck (6 m); its foot the quay file's
+    brow: { foot: Q.browFoot, top: [shipX + Q.browHead[0], Q.browHead[1], shipZ + Q.browHead[2]], width: 0.9, steps: 3, deck: 6.0 },
     // (the quay file's: its bollards, and her hawsers' ends, each { at: on its bollard, ship: the point of her frame, bollard })
     bollards: Q.bollards,
     moorings: Q.moorings,

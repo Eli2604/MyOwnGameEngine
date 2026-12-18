@@ -1,0 +1,668 @@
+{
+ "id": "buildings/docks/stage",
+ "name": "Stage (slung over a ship’s side)",
+ "tags": [
+  "stage",
+  "docks",
+  "wood",
+  "rope"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 17256
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 10072
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4188
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.2
+ },
+ "parts": [
+  {
+   "name": "object / Stage (board)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Oak (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rope (rope, drawn)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:spring",
+    "drawn",
+    "look:rope"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Wood (wood, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:wood"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Straw (straw, drawn)",
+   "color": "#9e7a4d",
+   "material": "twigs",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:straw",
+    "moisture:0.06"
+   ],
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 60,
+ "shape": {
+  "min": [
+   -1.7999999523162842,
+   0,
+   -1.0007522106170654
+  ],
+  "max": [
+   1.7999999523162842,
+   6.26419734954834,
+   1.0007522106170654
+  ],
+  "size": [
+   3.5999999046325684,
+   6.264197348952293,
+   2.001504421234131
+  ],
+  "cell": 0.2,
+  "origin": [
+   -1.8,
+   -0.06790132522583026,
+   -1.1
+  ],
+  "n": [
+   18,
+   32,
+   11
+  ],
+  "cells": "AQABAg4AAQICAAEDDgABA50EABIBAQABAwMFCQABBAEAAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQPnAwASAQIAAwUIAAMEJwABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABA58DABIBfwABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQPqAgABAg4AAQICAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABA24AAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAED/AIAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABA0oAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDoAMAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDFAABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQPEAwABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABA9YDAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDjAQAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDAgABAw4AAQMCAAEDDgABAwIAAQMOAAEDngQAAQMOAAEDAgABAw4AAQMCAAEDDgABAwEA",
+  "count": 212,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0.30325,
+    -0.95291,
+    0.97182
+   ],
+   [
+    0,
+    0,
+    -1,
+    1.00075
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.8
+   ],
+   [
+    -0.39809,
+    0,
+    -0.91734,
+    1.52911
+   ],
+   [
+    -0.22083,
+    -0.97531,
+    0,
+    0.33897
+   ],
+   [
+    0.22083,
+    -0.97531,
+    0,
+    0.33897
+   ],
+   [
+    0.39809,
+    0,
+    -0.91734,
+    1.52911
+   ],
+   [
+    0,
+    -0.19613,
+    0.98058,
+    -0.24588
+   ],
+   [
+    0,
+    0.96826,
+    0.24994,
+    6.30874
+   ],
+   [
+    -0.99892,
+    0.04645,
+    0,
+    1.80317
+   ],
+   [
+    -0.05176,
+    0.96696,
+    0.24961,
+    6.37793
+   ],
+   [
+    -0.33757,
+    -0.1828,
+    0.92338,
+    0.28663
+   ],
+   [
+    -0.70688,
+    -0.11625,
+    0.69771,
+    1.03116
+   ],
+   [
+    -0.97742,
+    0,
+    0.21133,
+    1.68839
+   ],
+   [
+    1,
+    0,
+    0,
+    1.8
+   ],
+   [
+    0.05176,
+    0.96696,
+    0.24961,
+    6.37793
+   ],
+   [
+    0.33757,
+    -0.1828,
+    0.92338,
+    0.28663
+   ],
+   [
+    0.70688,
+    -0.11625,
+    0.69771,
+    1.03116
+   ],
+   [
+    0.33514,
+    0.28743,
+    -0.89725,
+    1.42962
+   ],
+   [
+    0.70688,
+    0.23593,
+    -0.66682,
+    1.88898
+   ],
+   [
+    0.99892,
+    0.04645,
+    0,
+    1.80317
+   ],
+   [
+    -0.70688,
+    0.23593,
+    -0.66682,
+    1.88898
+   ],
+   [
+    -0.33514,
+    0.28743,
+    -0.89725,
+    1.42962
+   ],
+   [
+    0.97742,
+    0,
+    0.21133,
+    1.68839
+   ]
+  ],
+  "tris": 272
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T15:01:56.672Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0.11,
+     -0.5508
+    ],
+    "note": "its maker’s origin: the frame its drawing and voxels are given back in (where the yard places it)"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     0,
+     0.11,
+     -0.5508
+    ],
+    "kind": "docks:stage",
+    "groups": [
+     "Stage (board)",
+     "Oak (oak, drawn)",
+     "Rope (rope, drawn)",
+     "Wood (wood, drawn)",
+     "Straw (straw, drawn)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 24,
+      "name": "stage",
+      "key": "board",
+      "tint": [
+       0.9703,
+       0.853,
+       0.677
+      ]
+     },
+     {
+      "g": 1,
+      "n": 24,
+      "name": "",
+      "key": "oak",
+      "tint": [
+       0.8019,
+       0.715,
+       0.6131
+      ],
+      "follow": 0
+     },
+     {
+      "g": 2,
+      "n": 64,
+      "name": "",
+      "key": "rope",
+      "tint": [
+       0.82,
+       0.72,
+       0.56
+      ],
+      "follow": 0
+     },
+     {
+      "g": 3,
+      "n": 80,
+      "name": "",
+      "key": "wood",
+      "tint": [
+       0.5,
+       0.4,
+       0.3
+      ],
+      "follow": 0
+     },
+     {
+      "g": 4,
+      "n": 80,
+      "name": "",
+      "key": "straw",
+      "tint": [
+       0.75,
+       0.62,
+       0.42
+      ],
+      "follow": 0
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint, what it follows and when it is shown; in its own frame"
+   }
+  }
+ },
+ "generator": {
+  "model": "dockPiece",
+  "params": {
+   "kind": "stage",
+   "len": 3.6,
+   "drop": 6.15,
+   "inboard": 1.5377855416393396
+  }
+ },
+ "motion": {
+  "model": "plant",
+  "parts": [
+   {
+    "name": "Stage (board)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Oak (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rope (rope, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood (wood, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Straw (straw, drawn)",
+    "phys": {
+     "role": "branch",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.35,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-rope-rope-drawn-",
+   "name": "Rope (rope, drawn)",
+   "shape": "box",
+   "center": [
+    0,
+    3.145,
+    0.008
+   ],
+   "size": [
+    3.028,
+    6.238,
+    1.985
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Rope (rope, drawn)"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 108,
+    "vertices": 72,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 26,
+    "vertices": 27,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-stage-board-",
+   "name": "Stage (board)",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-oak-drawn-",
+   "name": "Oak (oak, drawn)",
+   "regions": [
+    1
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rope-rope-drawn-",
+   "name": "Rope (rope, drawn)",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-wood-drawn-",
+   "name": "Wood (wood, drawn)",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-straw-straw-drawn-",
+   "name": "Straw (straw, drawn)",
+   "regions": [
+    4
+   ],
+   "material": "twigs",
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

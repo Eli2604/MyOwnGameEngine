@@ -311,12 +311,6 @@ async function village(kind, p, o = {}) {
   return bakeParts(buildProp(kind, p).parts, { hp: 80, ...o });
 }
 
-async function dockPiece(kind, p = {}, o = {}) {
-  const { buildDockPiece } = await import('../render/docks.js');
-  const out = buildDockPiece(kind, p);
-  return bakeParts(out.parts ?? out, o);
-}
-
 // (the dolphin and the humpback: no code makes them any more, their files are the source (public/library/objects/
 // creatures/sea/dolphin, creatures/sea/whale; render/cetaceans.js draws them with public/examples/rigs/cetaceans.rig.json), FEAT-200)
 // (the giant spider: its file the source, FEAT-200 (PLAN3 GY): creatures/fantasy/giant-spider, its object.glb at rest from
@@ -344,8 +338,9 @@ export const BAKED_RECIPES = [
   // its figure.glb, render/partFigures.js; creatures/animals/cat every cat's body, the leopard the tiger's shape in its coat)
   // (the dogs: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/dog-shepherd (its figure.glb every breed's body) and
   // creatures/animals/dog-labrador (its drop ears); the Malinois, the husky and the wolf are the shepherd's shape in their coats)
-  { id: 'ships/boats/dock-launch', name: 'Shipyard launch', tags: ['boat', 'launch', 'docks', 'vehicle'], category: V, kind: 'vehicle', kg: 400, notes: 'The shipyard’s boat (render/docks.js buildDockPiece launch): thwarts and oars.', build: () => dockPiece('launch', {}, { physics: { environment: 'sea', gravity: 1, buoyancy: 1, wind: 1 } }) },
-  { id: 'machines/harbour/dock-sheers', name: 'Sheer legs', tags: ['sheers', 'crane', 'docks', 'prop'], category: B, kind: 'thing', kg: 600, notes: 'The shipyard’s sheer legs (render/docks.js buildDockPiece sheers): two spars lashed at the head, a tackle hanging from it.', build: () => dockPiece('sheers', { h: 9 }) },
+  // (the yard's launch: its file the source, FEAT-200 (PLAN3 GW): ships/boats/dock-launch, written by scripts/makeBuildingFiles.mjs
+  // (models/docksDesign.js) and drawn by the yard from it; the 9 m sheer legs, the 13 m ones at another height, removed as a
+  // duplicate: its old id is an alias of buildings/docks/sheers, public/library/layout.json)
   // (the village's houses: their files the source, FEAT-200 (PLAN3 HI): buildings/stone-house, buildings/cottage and the
   // scenes' (buildings/village/*), models/villageHouseDesign.js; their tiles stored once, buildings/parts/village)
   ...[['barrel', 'Barrels', 60, { count: 3 }], ['crate', 'Crates', 40, { count: 4 }], ['cart', 'Hand cart', 150, {}], ['well', 'Well', 3000, {}], ['fence', 'Village fence', 40, { length: 4 }], ['woodpile', 'Woodpile', 300, {}], ['sacks', 'Sacks', 100, {}], ['lantern', 'Lantern post', 20, {}], ['stall', 'Market stall', 120, {}], ['forge', 'Forge', 2000, {}], ['hive', 'Beehive', 25, {}]].map(([k, name, kg, p]) => ({

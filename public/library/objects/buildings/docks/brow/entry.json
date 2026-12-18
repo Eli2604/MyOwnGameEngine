@@ -1,0 +1,980 @@
+{
+ "id": "buildings/docks/brow",
+ "name": "Brow (its shapes, laid to its length)",
+ "tags": [
+  "brow",
+  "gangplank",
+  "docks",
+  "wood"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 15492
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 11100
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3084
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.04
+ },
+ "parts": [
+  {
+   "name": "object / Stringer (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Plank (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cleat (wood, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:wood"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stanchion (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Man Rope (rope, drawn)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:spring",
+    "drawn",
+    "look:rope"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Lower Rope (rope, drawn)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:spring",
+    "drawn",
+    "look:rope"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Step (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Step Side (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Trestle Leg (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Trestle Cap (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 250,
+ "shape": {
+  "min": [
+   -0.44999998807907104,
+   0,
+   -0.5674999952316284
+  ],
+  "max": [
+   0.44999998807907104,
+   1.100000023841858,
+   0.5674999952316284
+  ],
+  "size": [
+   0.8999999761581421,
+   1.100000025331974,
+   1.1349999904632568
+  ],
+  "cell": 0.04,
+  "origin": [
+   -0.46,
+   -0.009999988079071098,
+   -0.58
+  ],
+  "n": [
+   23,
+   28,
+   29
+  ],
+  "cells": "LgAuB9YEAC4H1gQALgeyBAADARQAAwEKAAcHAwIDAQMCDgcDAgMBAwIHBwoAAwEUAAMEFAADBBQAAwQUAAMEFQABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBUAAwEUAAEBAQgBAQoABwcDAgEBAQIBAQMCDgcDAgEBAQIBAQMCBwcKAAMBFQABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQWAAEEFgABBBYAAQQVAAMBFAABAQEIAQEKAAcHAwIBAQECAQEDAg4HAwIBAQECAQEDAgcHCgADARUAAQiPBAADARQAAQEBCAEBCgAHBwMCAQEBAgEBAwIOBwMCAQEBAgEBAwIHBwoAAwEVAAEIjwQAAwEUAAEBAQgBAQoABwcDAgEBAQIBAQMCDgcDAgEBAQIBAQMCBwcKAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAABAQEIAQERAAMCAQEBAgEBAwIOAAMCAQEBAgEBAwIRAAMBFQABCI8EAAMBFAADAREAAwIDAQMCDgADAgMBAwIRAAMBFQABCIUEAA==",
+  "count": 1058,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.5675
+   ],
+   [
+    0.17737,
+    -0.98414,
+    0,
+    0.00355
+   ],
+   [
+    0,
+    -0.86725,
+    -0.49787,
+    0.21533
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.5675
+   ],
+   [
+    -0.85594,
+    0.41914,
+    0.3028,
+    0.34644
+   ],
+   [
+    0,
+    1,
+    0,
+    1.1
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.45
+   ],
+   [
+    0.91435,
+    0.40492,
+    0,
+    0.46106
+   ],
+   [
+    0.85594,
+    0.41914,
+    0.3028,
+    0.34644
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.45
+   ],
+   [
+    -0.91435,
+    0.40492,
+    0,
+    0.46106
+   ],
+   [
+    -0.86218,
+    0.4221,
+    -0.28014,
+    0.59867
+   ],
+   [
+    0,
+    0.12229,
+    -0.9925,
+    0.57822
+   ],
+   [
+    0.43704,
+    0.66869,
+    0.60154,
+    0.48622
+   ],
+   [
+    -0.43704,
+    0.66869,
+    0.60154,
+    0.48622
+   ],
+   [
+    -0.42067,
+    0.67307,
+    0.6083,
+    0.48823
+   ],
+   [
+    0.86218,
+    0.4221,
+    -0.28014,
+    0.59867
+   ],
+   [
+    -0.17737,
+    -0.98414,
+    0,
+    0.00355
+   ],
+   [
+    -0.94275,
+    0,
+    0.3335,
+    0.32502
+   ],
+   [
+    0.94275,
+    0,
+    0.3335,
+    0.32502
+   ],
+   [
+    0.42067,
+    0.67307,
+    0.6083,
+    0.48823
+   ],
+   [
+    0,
+    0.73722,
+    0.67566,
+    0.53088
+   ],
+   [
+    -0.52092,
+    -0.83348,
+    0.18428,
+    0.115
+   ],
+   [
+    0.52092,
+    -0.83348,
+    0.18428,
+    0.115
+   ]
+  ],
+  "tris": 184
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T15:01:56.643Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0.1,
+     -0.4325
+    ],
+    "note": "its maker’s origin: the frame its drawing and voxels are given back in (where the yard places it)"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     0,
+     0.1,
+     -0.4325
+    ],
+    "kind": "docks:brow",
+    "groups": [
+     "Stringer (board, drawn)",
+     "Plank (board, drawn)",
+     "Cleat (wood, drawn)",
+     "Stanchion (oak, drawn)",
+     "Man Rope (rope, drawn)",
+     "Lower Rope (rope, drawn)",
+     "Step (board, drawn)",
+     "Step Side (board, drawn)",
+     "Trestle Leg (oak, drawn)",
+     "Trestle Cap (oak, drawn)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 28,
+      "name": "stringer",
+      "key": "board",
+      "tint": [
+       0.7613,
+       0.6846,
+       0.5825
+      ]
+     },
+     {
+      "g": 1,
+      "n": 12,
+      "name": "plank",
+      "key": "board",
+      "tint": [
+       0.7613,
+       0.6846,
+       0.5825
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "cleat",
+      "key": "wood",
+      "tint": [
+       1.051,
+       0.9678,
+       0.8084
+      ]
+     },
+     {
+      "g": 3,
+      "n": 20,
+      "name": "stanchion",
+      "key": "oak",
+      "tint": [
+       0.8205,
+       0.6985,
+       0.5721
+      ]
+     },
+     {
+      "g": 4,
+      "n": 16,
+      "name": "manRope",
+      "key": "rope",
+      "tint": [
+       0.82,
+       0.72,
+       0.56
+      ]
+     },
+     {
+      "g": 5,
+      "n": 16,
+      "name": "lowerRope",
+      "key": "rope",
+      "tint": [
+       0.82,
+       0.72,
+       0.56
+      ]
+     },
+     {
+      "g": 6,
+      "n": 12,
+      "name": "step",
+      "key": "board",
+      "tint": [
+       0.7811,
+       0.6915,
+       0.5796
+      ]
+     },
+     {
+      "g": 7,
+      "n": 12,
+      "name": "stepSide",
+      "key": "board",
+      "tint": [
+       0.7811,
+       0.6915,
+       0.5796
+      ]
+     },
+     {
+      "g": 8,
+      "n": 28,
+      "name": "trestleLeg",
+      "key": "oak",
+      "tint": [
+       0.884,
+       0.7568,
+       0.6233
+      ]
+     },
+     {
+      "g": 9,
+      "n": 28,
+      "name": "trestleCap",
+      "key": "oak",
+      "tint": [
+       0.884,
+       0.7568,
+       0.6233
+      ]
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint, what it follows and when it is shown; in its own frame"
+   }
+  }
+ },
+ "generator": {
+  "model": "browShapes",
+  "params": {
+   "width": 0.9
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Stringer (board, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Plank (board, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cleat (wood, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stanchion (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Man Rope (rope, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Lower Rope (rope, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Step (board, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Step Side (board, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Trestle Leg (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Trestle Cap (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-plank-board-drawn-",
+   "name": "Plank (board, drawn)",
+   "shape": "box",
+   "center": [
+    0,
+    0.1,
+    0.067
+   ],
+   "size": [
+    0.288,
+    0.05,
+    1
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Plank (board, drawn)"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 74,
+    "vertices": 53,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 20,
+    "vertices": 8,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-stringer-board-drawn-",
+   "name": "Stringer (board, drawn)",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-plank-board-drawn-",
+   "name": "Plank (board, drawn)",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cleat-wood-drawn-",
+   "name": "Cleat (wood, drawn)",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stanchion-oak-drawn-",
+   "name": "Stanchion (oak, drawn)",
+   "regions": [
+    3
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-man-rope-rope-drawn-",
+   "name": "Man Rope (rope, drawn)",
+   "regions": [
+    4
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-lower-rope-rope-drawn-",
+   "name": "Lower Rope (rope, drawn)",
+   "regions": [
+    5
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-step-board-drawn-",
+   "name": "Step (board, drawn)",
+   "regions": [
+    6
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-step-side-board-drawn-",
+   "name": "Step Side (board, drawn)",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-trestle-leg-oak-drawn-",
+   "name": "Trestle Leg (oak, drawn)",
+   "regions": [
+    8
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-trestle-cap-oak-drawn-",
+   "name": "Trestle Cap (oak, drawn)",
+   "regions": [
+    9
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

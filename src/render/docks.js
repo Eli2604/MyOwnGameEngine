@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { docksLayout } from '../models/docks.js';
-import { Parts, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, mat4, tint } from './villageKit.js';
+import { Parts, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, mat4, tint, prism, chamferSection, frameAlong } from './villageKit.js';
 
 /**
  * The docks and the shipyard modelled (models/docks.js: the layout, and what of it is voxels;
@@ -413,47 +413,9 @@ export function buildDockPiece(kind, p = {}) {
       // (the hull on the stocks as far as it has got: { layout, frames, planks })
       slipHull(B, p.layout ?? docksLayout(p), R, wood, { frames: p.frames, planks: p.planks ?? 0 });
       break;
-    case 'brow': {
-      const a = p.a, b = p.b, w = p.width ?? 0.9;
-      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const len = Math.hypot(d[0], d[1], d[2]);
-      const u = d.map((v) => v / len);
-      const side = norm3([u[2], 0, -u[0]]);
-      const up = norm3([-u[0] * u[1], u[0] * u[0] + u[2] * u[2], -u[2] * u[1]]);
-      const at = (s, x, y) => [a[0] + u[0] * s + side[0] * x + up[0] * y, a[1] + u[1] * s + side[1] * x + up[1] * y, a[2] + u[2] * s + side[2] * x + up[2] * y];
-      const deck = B.part('board', { tint: wood([0.8, 0.7, 0.58]), name: 'brow' });
-      for (const x of [-w / 2 + 0.06, w / 2 - 0.06]) deck.add(beam(at(-0.2, x, -0.09), at(len + 0.2, x, -0.09), 0.1, 0.16, 0.01, { side }));
-      for (let i = 0; i < 3; i++) deck.add(beam(at(-0.25, (i - 1) * (w / 3), 0), at(len + 0.25, (i - 1) * (w / 3), 0), w / 3 - 0.012, 0.045, 0, { side }));
-      const cl = B.part('wood', { tint: wood(PINE), name: 'cleats', follow: deck.id });
-      for (let s = 0.35; s < len; s += 0.36) cl.add(beam(at(s, -w / 2 + 0.05, 0.04), at(s, w / 2 - 0.05, 0.04), 0.045, 0.03, 0, { side: u }));
-      const st = B.part('oak', { tint: wood(), name: 'stanchions', follow: deck.id });
-      const rp = B.part('rope', { tint: [0.82, 0.72, 0.56], name: 'manRopes', follow: deck.id });
-      const n = Math.max(2, Math.round(len / 1.9));
-      for (const x of [-w / 2 - 0.02, w / 2 + 0.02]) {
-        let prev = null;
-        for (let k = 0; k <= n; k++) {
-          const s = 0.15 + ((len - 0.3) * k) / n;
-          const foot = at(s, x, -0.05);
-          const head = [foot[0], foot[1] + 1.0, foot[2]];
-          st.add(rod(foot, head, 0.022, 0.018, 5));
-          if (prev) rp.add(rod(prev, head, 0.013, 0.013, 4), rod([prev[0], prev[1] - 0.45, prev[2]], [head[0], head[1] - 0.45, head[2]], 0.01, 0.01, 4));
-          prev = head;
-        }
-      }
-      // the steps down inboard from its head (over her rail) to her deck
-      if (p.steps) {
-        const sp = B.part('board', { tint: wood([0.8, 0.7, 0.58]), name: 'browSteps', follow: deck.id });
-        for (let k = 0; k < p.steps; k++) sp.add(box(w, 0.045, 0.27, b[0], b[1] - (k + 1) * 0.25, b[2] + 0.25 + k * 0.25));
-        for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) sp.add(beam([b[0] + x, b[1] - 0.05, b[2] + 0.05], [b[0] + x, (p.deck ?? b[1] - 1), b[2] + 0.2 + p.steps * 0.25], 0.04, 0.2, 0));
-      }
-      // a trestle under it where it leaves the quay's edge
-      if (p.trestle) {
-        const [tx, ty, tz] = p.trestle;
-        const tr = B.part('oak', { tint: wood(), name: 'browTrestle' });
-        tr.add(beam([tx - side[0] * 0.75, p.ground ?? a[1], tz - side[2] * 0.75], [tx - side[0] * 0.45, ty - 0.2, tz - side[2] * 0.45], 0.1, 0.1), beam([tx + side[0] * 0.75, p.ground ?? a[1], tz + side[2] * 0.75], [tx + side[0] * 0.45, ty - 0.2, tz + side[2] * 0.45], 0.1, 0.1), beam([tx - side[0] * 0.6, ty - 0.22, tz - side[2] * 0.6], [tx + side[0] * 0.6, ty - 0.22, tz + side[2] * 0.6], 0.12, 0.12));
-      }
-      break;
-    }
+    case 'brow':
+      // (its shapes made here, as its file has them: buildings/docks/brow, render/shipyardDrawing.js lays the file's)
+      return layBrow(shapesOf(browShapes(p.width ?? 0.9, p.seed)), p);
     case 'stage': {
       const len = p.len ?? 3.6, drop = p.drop ?? 5.3;
       const pl = B.part('board', { tint: wood([0.92, 0.82, 0.66]), name: 'stage' });
@@ -535,6 +497,104 @@ export function buildDockPiece(kind, p = {}) {
     default:
       B.piece('rope', rod([0, 0, 0], [0, 1, 0], 1, 1, 6, false), { tint: [0.8, 0.7, 0.54], name: 'hawser' });
       break;
+  }
+  return { parts: B };
+}
+
+// ------------------------------------------------------------------ the brow: its shapes once, laid to its length
+
+/**
+ * The brow's shapes (FEAT-200, PLAN3 GW: its file buildings/docks/brow, models/docksDesign.js), each made once along
+ * its own axis, a unit long: the stringers, the deck's planks (a third of its width each), a cleat, a stanchion, the
+ * man-ropes (upper and lower), a step and the steps' side, the trestle's leg and its cap; each part its look and tint.
+ * layBrow lays them to the brow's length: how long a thing is is its parameters', the file holds its shapes once.
+ */
+export function browShapes(w = 0.9, seed = 1) {
+  const B = new Parts((seed ?? 1) * 31 + 'brow'.length * 7);
+  const R = B.R;
+  const wood = (base = OAK) => tint(R, 0.07, 0.03, base);
+  // (the tints drawn in the order the brow's parts were made: its deck, cleats, stanchions, steps, trestle)
+  const deck = wood([0.8, 0.7, 0.58]), cleat = wood(PINE), post = wood(), step = wood([0.8, 0.7, 0.58]), trestle = wood();
+  const rope = [0.82, 0.72, 0.56];
+  const unit = (sec) => prism(sec, 1); // (a beam's section along +z, a unit long: frameAlong lays it)
+  B.piece('board', unit(chamferSection(0.1, 0.16, 0.01)), { tint: deck, name: 'stringer' });
+  B.piece('board', unit(chamferSection(w / 3 - 0.012, 0.045, 0)), { tint: deck, name: 'plank' });
+  B.piece('wood', unit(chamferSection(0.045, 0.03, 0)), { tint: cleat, name: 'cleat' });
+  B.piece('oak', rod([0, 0, 0], [0, 1, 0], 0.022, 0.018, 5), { tint: post, name: 'stanchion' });
+  B.piece('rope', rod([0, 0, 0], [0, 1, 0], 0.013, 0.013, 4), { tint: rope, name: 'manRope' });
+  B.piece('rope', rod([0, 0, 0], [0, 1, 0], 0.01, 0.01, 4), { tint: rope, name: 'lowerRope' });
+  B.piece('board', box(w, 0.045, 0.27), { tint: step, name: 'step' });
+  B.piece('board', unit(chamferSection(0.04, 0.2, 0)), { tint: step, name: 'stepSide' });
+  B.piece('oak', unit(chamferSection(0.1, 0.1, 0.012)), { tint: trestle, name: 'trestleLeg' });
+  B.piece('oak', unit(chamferSection(0.12, 0.12, 0.012)), { tint: trestle, name: 'trestleCap' });
+  return B;
+}
+
+/** A Parts list's shapes by name: { name: { mat, tint, geo() } } (a geometry of its own each time). */
+export function shapesOf(B) {
+  return Object.fromEntries(B.list.map((q) => [q.name, { mat: q.mat, tint: q.tint, geo: () => q.geos[0].clone() }]));
+}
+
+const _S = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _Yv = new THREE.Vector3(0, 1, 0);
+/** A unit beam (its shape along +z) laid from a to b (frameAlong: its side, its roll). */
+function laid(S, a, b, side = null) {
+  const { m, len } = frameAlong(a, b, 0, side);
+  return S.geo().applyMatrix4(m.clone().multiply(_S.makeScale(1, 1, len)));
+}
+/** A unit rod (from its foot up y a unit) stood from a to b. */
+function stood(S, a, b) {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const L = d.length();
+  _Q.setFromUnitVectors(_Yv, d.normalize());
+  return S.geo().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(a[0], a[1], a[2]), _Q, new THREE.Vector3(1, L, 1)));
+}
+
+/**
+ * The brow laid from its shapes (browShapes, or its file's: render/shipyardDrawing.js) to its parameters: { a (its foot
+ * on the quay), b (its head on her rail), width, steps (down inboard from its head to her deck), deck, trestle (where
+ * it leaves the quay's edge), ground }. Its planks and stringers as long as it is, a cleat every 0.36 m, a stanchion
+ * every ~1.9 m with its man-ropes between their heads. → { parts }.
+ */
+export function layBrow(S, p = {}) {
+  const B = new Parts(1);
+  const a = p.a, b = p.b, w = p.width ?? 0.9;
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const len = Math.hypot(d[0], d[1], d[2]);
+  const u = d.map((v) => v / len);
+  const side = norm3([u[2], 0, -u[0]]);
+  const up = norm3([-u[0] * u[1], u[0] * u[0] + u[2] * u[2], -u[2] * u[1]]);
+  const at = (s, x, y) => [a[0] + u[0] * s + side[0] * x + up[0] * y, a[1] + u[1] * s + side[1] * x + up[1] * y, a[2] + u[2] * s + side[2] * x + up[2] * y];
+  const deck = B.part(S.plank.mat, { tint: S.plank.tint, name: 'brow' });
+  for (const x of [-w / 2 + 0.06, w / 2 - 0.06]) deck.add(laid(S.stringer, at(-0.2, x, -0.09), at(len + 0.2, x, -0.09), side));
+  for (let i = 0; i < 3; i++) deck.add(laid(S.plank, at(-0.25, (i - 1) * (w / 3), 0), at(len + 0.25, (i - 1) * (w / 3), 0), side));
+  const cl = B.part(S.cleat.mat, { tint: S.cleat.tint, name: 'cleats', follow: deck.id });
+  for (let s = 0.35; s < len; s += 0.36) cl.add(laid(S.cleat, at(s, -w / 2 + 0.05, 0.04), at(s, w / 2 - 0.05, 0.04), u));
+  const st = B.part(S.stanchion.mat, { tint: S.stanchion.tint, name: 'stanchions', follow: deck.id });
+  const rp = B.part(S.manRope.mat, { tint: S.manRope.tint, name: 'manRopes', follow: deck.id });
+  const n = Math.max(2, Math.round(len / 1.9));
+  for (const x of [-w / 2 - 0.02, w / 2 + 0.02]) {
+    let prev = null;
+    for (let k = 0; k <= n; k++) {
+      const s = 0.15 + ((len - 0.3) * k) / n;
+      const foot = at(s, x, -0.05);
+      const head = [foot[0], foot[1] + 1.0, foot[2]];
+      st.add(stood(S.stanchion, foot, head));
+      if (prev) rp.add(stood(S.manRope, prev, head), stood(S.lowerRope, [prev[0], prev[1] - 0.45, prev[2]], [head[0], head[1] - 0.45, head[2]]));
+      prev = head;
+    }
+  }
+  // the steps down inboard from its head (over her rail) to her deck
+  if (p.steps) {
+    const sp = B.part(S.step.mat, { tint: S.step.tint, name: 'browSteps', follow: deck.id });
+    for (let k = 0; k < p.steps; k++) sp.add(S.step.geo().translate(b[0], b[1] - (k + 1) * 0.25, b[2] + 0.25 + k * 0.25));
+    for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) sp.add(laid(S.stepSide, [b[0] + x, b[1] - 0.05, b[2] + 0.05], [b[0] + x, p.deck ?? b[1] - 1, b[2] + 0.2 + p.steps * 0.25]));
+  }
+  // a trestle under it where it leaves the quay's edge
+  if (p.trestle) {
+    const [tx, ty, tz] = p.trestle;
+    const g = p.ground ?? a[1];
+    const tr = B.part(S.trestleLeg.mat, { tint: S.trestleLeg.tint, name: 'browTrestle' });
+    tr.add(laid(S.trestleLeg, [tx - side[0] * 0.75, g, tz - side[2] * 0.75], [tx - side[0] * 0.45, ty - 0.2, tz - side[2] * 0.45]), laid(S.trestleLeg, [tx + side[0] * 0.75, g, tz + side[2] * 0.75], [tx + side[0] * 0.45, ty - 0.2, tz + side[2] * 0.45]), laid(S.trestleCap, [tx - side[0] * 0.6, ty - 0.22, tz - side[2] * 0.6], [tx + side[0] * 0.6, ty - 0.22, tz + side[2] * 0.6]));
   }
   return { parts: B };
 }

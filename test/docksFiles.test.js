@@ -3,10 +3,11 @@
 // as render/docks.js buildDockPiece made them, the cart's load shown by its ctx.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { docksLayout, DOCK_PIECE_FILES } from '../src/models/docks.js';
+import { docksLayout, DOCK_PIECE_FILES, BROW_FILE } from '../src/models/docks.js';
 import { buildingDrawing, buildingPrims } from '../src/models/buildingFile.js';
 import { partsFromDrawing } from '../src/render/villageKit.js';
-import { buildDockPiece } from '../src/render/docks.js';
+import { buildDockPiece, layBrow, shapesOf } from '../src/render/docks.js';
+import { frigatePoints } from '../src/ship/frigateLayout.js';
 import { DOCK_PIECES } from '../src/models/docksDesign.js';
 
 test('the quay file: its bollards, the hawsers’ ends and the brow’s foot for the quay’s level and the berth', () => {
@@ -49,4 +50,42 @@ test('the pieces’ voxels: their bodies of their material, what follows them dr
   assert.deepEqual(mats(DOCK_PIECE_FILES.spar), ['bark']);
   assert.deepEqual(mats(DOCK_PIECE_FILES.sheers), ['bark']);
   assert.deepEqual(mats(DOCK_PIECE_FILES.cart), ['wood']);
+});
+
+test('the ship’s side from her file (PLAN3 GW): the hawsers made fast to her points, the brow’s head on her rail; the slip’s frames a table', () => {
+  const her = frigatePoints();
+  for (const [lv, shipX, shipZ] of [[1.25, 24, 8], [2, 30.5, 9.5]]) {
+    const Lo = docksLayout({ level: lv, shipX, shipZ });
+    assert.deepEqual(Lo.moorings.map((M) => M.line), ['headLine', 'foreSpring', 'afterSpring', 'sternLine']);
+    for (const M of Lo.moorings) assert.deepEqual(M.ship, her[M.line].at);
+    assert.deepEqual(Lo.brow.top, [shipX + her.browHead.at[0], her.browHead.at[1], shipZ + her.browHead.at[2]]);
+    assert.equal(Lo.frames.length, 17);
+    for (const F of Lo.frames) assert.ok(F.y > lv && F.b > 0.4 && F.h > 2.5);
+  }
+});
+
+test('the brow laid from its file’s shapes to its length, the stage, a hawser and the launch from theirs, as the code makes them', () => {
+  const same = (label, A, B) => {
+    assert.equal(B.length, A.length, `${label}: its parts`);
+    A.forEach((a, k) => {
+      const b = B[k];
+      assert.equal(b.mat, a.mat);
+      assert.equal(b.name, a.name);
+      assert.equal(b.follow, a.follow);
+      for (let i = 0; i < 3; i++) assert.ok(Math.abs(a.tint[i] - b.tint[i]) < 1e-4);
+      const P = (g) => [...(g.index ? g.toNonIndexed() : g).attributes.position.array];
+      const pa = a.geos.flatMap(P), pb = b.geos.flatMap(P);
+      assert.equal(pb.length, pa.length, `${label}: ${a.name || a.mat}'s triangles`);
+      let e = 0;
+      for (let i = 0; i < pa.length; i++) e = Math.max(e, Math.abs(pa[i] - pb[i]));
+      assert.ok(e < 1e-5, `${label}: ${a.name || a.mat} where it was (${e})`);
+    });
+  };
+  const S = shapesOf(partsFromDrawing(buildingDrawing(BROW_FILE)));
+  for (const [lv, shipZ] of [[1.25, 8], [3, 12]]) {
+    const Lo = docksLayout({ level: lv, shipZ });
+    const p = { a: Lo.brow.foot, b: Lo.brow.top, width: Lo.brow.width, steps: Lo.brow.steps, deck: Lo.brow.deck, trestle: [Lo.brow.foot[0], lv + 0.3, -0.35], ground: lv };
+    same(`brow at ${lv}`, buildDockPiece('brow', p).parts.list, layBrow(S, p).parts.list);
+  }
+  for (const kind of ['stage', 'line', 'launch']) same(kind, buildDockPiece(kind, DOCK_PIECES[kind].params).parts.list, partsFromDrawing(buildingDrawing(DOCK_PIECE_FILES[kind])).list);
 });

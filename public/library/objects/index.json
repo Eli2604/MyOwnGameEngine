@@ -378,6 +378,17 @@
    ]
   },
   {
+   "id": "buildings/docks/brow",
+   "name": "Brow (its shapes, laid to its length)",
+   "rev": 3,
+   "savedAt": "2026-12-18T15:01:56.643Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "kit/shields/buckler",
    "name": "Buckler",
    "rev": 2,
@@ -1595,6 +1606,17 @@
    ]
   },
   {
+   "id": "buildings/docks/hawser",
+   "name": "Hawser (a unit long)",
+   "rev": 3,
+   "savedAt": "2026-12-18T15:01:56.681Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "props/pickups/health-crate",
    "name": "Health crate",
    "rev": 2,
@@ -2384,8 +2406,8 @@
   {
    "id": "buildings/docks/quay",
    "name": "Quay (the docks’ points)",
-   "rev": 3,
-   "savedAt": "2026-12-18T13:44:42.335Z",
+   "rev": 6,
+   "savedAt": "2026-12-18T15:01:56.602Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2774,17 +2796,6 @@
    ]
   },
   {
-   "id": "machines/harbour/dock-sheers",
-   "name": "Sheer legs",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.628Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "buildings/docks/sheers",
    "name": "Sheer legs (a ship’s, 13 m)",
    "rev": 3,
@@ -2864,8 +2875,8 @@
   {
    "id": "ships/boats/dock-launch",
    "name": "Shipyard launch",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.624Z",
+   "rev": 8,
+   "savedAt": "2026-12-18T15:03:06.106Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3103,6 +3114,17 @@
    "name": "Staff",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.173Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/docks/stage",
+   "name": "Stage (slung over a ship’s side)",
+   "rev": 3,
+   "savedAt": "2026-12-18T15:01:56.672Z",
    "files": [
     "object.glb",
     "lod1.glb",
