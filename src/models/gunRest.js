@@ -25,7 +25,7 @@ export default {
         { shape: 'box', min: [0.5, 0, -0.3], max: [0.6, 0.75, 0.3], ...wood },
         { shape: 'box', min: [-0.7, 0.75, -0.35], max: [0.7, 0.85, 0.35], ...wood },
       ],
-      gunRest: { p: [0, T.muzzleHeight, 0], every: p.every, weapon: p.weapon, spread: p.spread, aims: parseAims(p.aims), tune: { muzzleOut: T.muzzleOut, firstShot: T.firstShot, range: T.range } },
+      gunRest: { p: [0, T.muzzleHeight, 0], every: p.every, weapon: p.weapon, spread: p.spread, aims: parseAims(p.aims), tune: { muzzleOut: T.muzzleOut, firstShot: T.firstShot, range: T.range }, ...(rig?.rig?.events && rig.file !== 'gun-rest' ? { events: rig.rig.events } : {}) },
     };
   },
 };

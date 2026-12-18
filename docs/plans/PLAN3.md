@@ -10789,3 +10789,19 @@ its sides (the train's: its body's). Tests: test/rigLayoutEdit.test.js (the oper
 train and on a building; the workbench round trip: shown, a part added and moved, repeat, a point, undone, redone,
 saved, read again by a new workbench; the gizmos: drawn, picked, a drag written back in its frame, deleted).
 
+**R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
+(a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
+(rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions
+are the film script's (`holdsCond`, `runActions`, `ACTIONS`), with the rig's own registered there (`emit` a signal,
+`set` a control, `state`, `throw`, `act`: start an act sequence): one set for films and rigs. The format in
+[editor-and-tools.md](../engine/editor-and-tools.md#routines-what-it-does-by-itself-plan3-hh-r4). The proof: the gun
+rest's timer is its rig file's `fire` event (every "$every" after "$firstShot", throw a round), sim/gunRest.js only
+the driver that fires; golden (test/rigRoutines.test.js, seeded): its first rounds and strikes as before.
+
+**R5, munitions (done).** A rig file's `munitions` section: a round, shell, rocket, missile, torpedo or bomb
+(calibre, mass, v0, drag with a cd-by-Mach table, penetration by range, warhead and fuse, motor, seeker) and its
+reader (src/rig/munitions.js: `munition('file#rig/id')`, `munitionsOf`, `allMunitions`, `checkMunition`, drag
+and penetration from the data); the format in
+[editor-and-tools.md](../engine/editor-and-tools.md#munitions-what-it-fires-as-data-plan3-hh-r5). The kind and its
+reader only: the example is the gun rest's rifle round; sim/ballistics.js, the tank's gun, the helicopter's arms
+and the torpedoes keep their tables until their domains move them (WP-2, WP-3). Tests: test/munitions.test.js.
