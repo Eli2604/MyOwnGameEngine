@@ -11330,6 +11330,19 @@ writes the sets in `CITY_SETS`; loadBuildingFiles reads `buildings/houses/` and 
   aluminium); the roof felt is absent where it shares the slab's voxel. test/unbundled.test.js fails on
   getBuiltinModule here as on plan-humans-world (not this work).
 
+**For FEAT-210: how much of a building's load is its inside** (HI, measured in node; not implemented). World build
+and mean step, furnished against not: the furnished house at h 0.1, 416 against 394 ms, 34.4 against 32.5 ms a step
+(169 bodies; its voxels the same, 137 650: the furniture is bodies, not voxels); the office at h 0.25, 235 against
+221 ms, 21.1 against 17.0 ms a step (146 bodies). The city apartments at h 0.2, full against shell: the model 57
+against 18 ms, the world 264 against 183 ms, 53 261 against 35 994 voxels. In the files the inside is little: the
+furnished house's furniture 4 KB of its 271 KB, the office's 7 KB of 266 KB, the city apartments' inside 62 of its
+172 layout parts and 10 KB of an 80 KB entry. The Fantasy world's buildings have no inside in their files: its five
+village houses and the stone house carry 700-1760 piece placements each (entries 107-677 KB, .glb 0.36-0.83 MB) and
+build in 126-145 ms each, all exterior detail; with its 331 trees and 63 animals the inside is not where that world's
+load is. So lazy insides would save about 5-25 % of a building's build and up to a fifth of a step where furniture is
+many bodies; the bigger saving is the exterior's piece count (merged or level-of-detail pieces). Not measured: the
+render side (the furniture's meshes and draw calls), which wants a browser breakdown before FEAT-210 decides.
+
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
 (rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions
