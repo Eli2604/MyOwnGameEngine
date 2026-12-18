@@ -10885,3 +10885,14 @@ there is water, brings its sea life, dresses its bed, and the sea's plants and t
 
   Triangles under after3's above (1.00M) and look3's below (1.21M); the plants cost about 1 ms. Shots:
   ropes-work/shots/hg-hg-look5-reef-* (above, below, bedNear, coralClose, tuftClose).
+- **(h) The dark slivers' cause** (after the merge): the sea plants and coral heads were voxels standing on the bed
+  (models/terrain.js): kelp stipes up to near the surface on 12 % of its columns, sea grass and seaweed 0.25–0.5 m,
+  coral heads 1–3 voxels on a third of the coral, all laid with gaps (fill 0.55–0.85), so parts floated. The ground's
+  height field (render/mesher.js) flattened them, which hid the pillars but folded faces over at their edges. A pass
+  in the mesher that took the field's move back where a face turned only brought the pillars back as spikes
+  (reverted). Now the plants are a whole cover one voxel thick (kelp still here and there) and the coral heads are
+  not voxels at all: the drawn ones (render/underseaDressing.js) stand on the cover, sea grass and seaweed on about
+  half their columns as before. No sim read the taller voxels (the plants do not burn; the water fills round them).
+  The Reef world meshed in node, its ground's faces (ropes-work scratch reefFold.mjs): 214k → 194k triangles, faces
+  turned against their normals 7384 → 2670, facing down under normals up 3099 → 901. Shots: hg-hg-cover1-reef-bedNear
+  and -wall (no slivers, no pillars), hg-hg-cover1-campIsland-default (as before).
