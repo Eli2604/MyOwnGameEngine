@@ -10354,6 +10354,23 @@ checks the files. Started with the kraken.
   the drawing's outcome test passing as it was. A copy of a rig file kept in the browser under her name (📦 Objects saves
   a rig for the Frigate object as frigate) is read only if it has her lines, else the shipped file's. In the browser
   (frigate scene, medium): her hull, ports and wales as they were, ready, no page errors.
+  The tables changed her library object by millimetres; it is made again (codeObjects) in a commit of its own.
+- **WP-2: the submarine's lines as offset tables (FEAT-206 R3).** public/examples/rigs/submarine.rig.json (its rig
+  `submarine`, the library's ships/ships/submarine): the outer hull as its beam, top and keel by station (503 stations,
+  closer at the ends) and one section shape scaled to them (`section`, by the share of the way from the axis to the top
+  or keel; its stations where the drawing's angles fall); the pressure hull's radius, the casing's half-width and
+  sheer, the sail's half-width; 34 KB. sub/subLayout.js reads them where its formulas were (outerHalf, outerTop,
+  outerBottom, hullFull, pressureR, casingHalf, casingY, sailHalf; new: sectionShare, hullYAt), so her cells and
+  tanks, decks and walk boxes go through them; render/submarine.js draws her hull from them. Against the formulas:
+  the half-breadth 0.06 mm at the median, 0.5 mm at p99, 6 mm at p999 (a few cm only at the very top and keel edge,
+  where the section turns vertical); the drawn hull 0.2 mm at p99, 0.9 mm at most; no cell of hers changes (0 of
+  7 888). The same rule as the frigate's for a copy kept in the browser under her name. Her insides stay this code's.
+- **The intro's wreck beat (from the kraken's, or after it in the film): fixed.** Not the sails (ENG-133 only
+  changed what came before it): sim/hullSpray.js takes each side segment's speed from its last place, so placeShip's
+  105 m jump read as a hull going hundreds of m/s, and its slams gave her a 20 m/s blow to leeward in one step. She
+  ended 46 m off and never struck. Now a segment moved more than 40 m/s since the last step begins again (any jump:
+  a film's, a scene's, a boat put somewhere), and placeShip drops her spray state. She runs onto the strike and
+  grounds, and the beat ends wrecked.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no

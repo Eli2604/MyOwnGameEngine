@@ -241,6 +241,12 @@ export function hullSprayBoat(w, f, dt, ctx) {
     S.first = true;
   }
   const P = [0, 0, 0], Q = [0, 0, 0];
+  // (put somewhere else since the last step, a film's or a scene's jump, not sailed there: its sides' speeds
+  // from their last places would be hundreds of m/s, and their slams a blow of tens of m/s on it; begin again)
+  if (!S.first && HL.n) {
+    world(HL.x[0], yWL, HL.z[0], P);
+    if (Math.hypot(P[0] - S.px[0], P[2] - S.px[2]) > 40 * h + 1) S.first = true;
+  }
   const Hs = spec?.Hs ?? 0;
   const depth = Math.max(0.3, level - (f.bottom ?? level - 30));
   const shoaled = spec ? Hs * shoal(depth, Hs, spec.Tp) : 0;
