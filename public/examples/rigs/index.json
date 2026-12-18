@@ -66,6 +66,17 @@
     "straddleCarrier": "cranes#straddleCarrier",
     "camera": "film-camera#filmCamera",
     "human": "human#human",
-    "fish": "fish#fish"
+    "fish": "fish#fish",
+    "octopus": "sea-creatures#octopus",
+    "shark": "sea-creatures#shark",
+    "jellyfish": "sea-creatures#jellyfish",
+    "crab": "sea-creatures#crab",
+    "ray": "sea-creatures#ray",
+    "kraken": "kraken#kraken",
+    "dolphin": "cetaceans#dolphin",
+    "whale": "cetaceans#whale",
+    "ape": "primates#ape",
+    "monkey": "primates#monkey",
+    "giantSpider": "giant-spider#giantSpider"
   }
 }
