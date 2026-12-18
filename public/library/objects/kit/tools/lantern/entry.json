@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 28476
+   "size": 18300
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 15512
+   "size": 10524
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 7540
+   "size": 5228
   }
  ],
  "main": "object.glb",
@@ -35,7 +35,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -43,12 +43,17 @@
  },
  "parts": [
   {
-   "name": "object / Frame top",
-   "color": "#3a3d42",
+   "name": "object / Handle",
+   "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -61,12 +66,17 @@
    }
   },
   {
-   "name": "object / Frame base",
-   "color": "#3a3d42",
+   "name": "object / Frame top",
+   "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -80,11 +90,22 @@
   },
   {
    "name": "object / Glass",
-   "color": "#ffd39a",
+   "color": "#ebd6a2",
    "material": "glass",
    "tags": [
     "physics:glass"
    ],
+   "look": {
+    "name": "glass",
+    "kind": "glass",
+    "color": "#ffe8b0",
+    "draw": {
+     "color": "#ffe8b0",
+     "opacity": 0.55,
+     "emissive": "#ffb040",
+     "emissiveIntensity": 1.2
+    }
+   },
    "phys": {
     "role": "glass",
     "body": "glass",
@@ -98,12 +119,45 @@
    }
   },
   {
-   "name": "object / Light",
-   "color": "#ffca7a",
-   "material": "wax",
+   "name": "object / Frame base",
+   "color": "#ffffff",
+   "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Light",
+   "color": "#ebbf75",
+   "material": "ceramic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "ceramic",
+    "kind": "ceramic",
+    "color": "#ffd080",
+    "draw": {
+     "color": "#ffd080",
+     "emissive": "#ffa020",
+     "emissiveIntensity": 3
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -114,384 +168,415 @@
     "friction": 0.6,
     "damping": 0
    }
-  },
-  {
-   "name": "object / Handle",
-   "color": "#3a3d42",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "handle",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
   }
  ],
  "kg": 1.2,
  "shape": {
   "min": [
-   -0.07999999821186066,
-   0,
-   -0.1599999964237213
+   -0.05999999865889549,
+   -0.2199999988079071,
+   -0.05999999865889549
   ],
   "max": [
-   0.07999999821186066,
-   0.5298804640769958,
-   0.1599999964237213
+   0.05999999865889549,
+   0.039000000804662704,
+   0.05999999865889549
   ],
   "size": [
-   0.1599999964237213,
-   0.5298804640769958,
-   0.3199999928474426
+   0.11999999731779099,
+   0.2589999996125698,
+   0.11999999731779099
   ],
   "cell": 0.02,
   "origin": [
-   -0.08,
-   -0.005059767961502093,
-   -0.16
+   -0.06,
+   -0.2204999990016222,
+   -0.06
   ],
   "n": [
-   8,
-   27,
-   16
+   6,
+   13,
+   6
   ],
-  "cells": "OgAEAwQABAMEAAQDBAAEAwQABAMEAAQDBAAEAwQABAObAQAGAwMABAMEAAQDBAAEAwQABAMEAAQDBAAEAwMABgOaAQAGAwIABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgOaAQAGAwIABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgNhABACKQAGAwIABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgMpABABKAAQAigAQAMoABABKAAQAigACgMEBAQDBQQDAwUEAwMFBAMDBQQDAwQECgMoABABCwACBQYAAgUGAAIFBgACBQMAEAIoAAoDBAQEAwEEAgACBAMDAQQCAAIEAwMBBAIAAgQDAwEEAgACBAMDBAQKAygAEAELAAIFBgACBQYAAgUGAAIFAwAQAigACgMEBAQDAQQCAAIEAwMBBAIAAgQDAwEEAgACBAMDAQQCAAIEAwMEBAoDKAAQAQsAAgUGAAIFBgACBQYAAgUDABACKAAKAwQEBAMFBAMDBQQDAwUEAwMFBAMDBAQKAygAEAELAAIFBgACBQYAAgUGAAIFAwAQAigAQAMoABABKAAQAikABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgMCAAYDKQAQAWEABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgMCAAYDmgEABgMCAAYDAgAGAwIABgMCAAYDAgAGAwIABgMCAAYDmgEABgMDAAQDBAAEAwQABAMEAAQDBAAEAwQABAMDAAYDmwEABAMEAAQDBAAEAwQABAMEAAQDBAAEAwQABAMEAAQDYgA=",
-  "count": 1080,
+  "cells": "BwQEAwEEAQAEAwIABAMCAAQDAgAEAwIABAMBAAYCAQAEAgIABAITAAYEJAMSAhIABgQIAwIFBAMDBQMDAgUOAxICBwABAQIAAQECAAQBAQAGBAgDAgUEAwMFAwMCBQ4DEgIHAAEBAgABAQIABAEBAAYEJAMSAhIABwQEAwEEAQAEAwIABAMCAAQDAgAEAwIABAMBAAYCAQAEAgIABAITAA==",
+  "count": 344,
   "hull": [
    [
     0,
     -1,
     0,
-    0
+    0.22
    ],
    [
-    -1,
+    0.92388,
     0,
+    -0.38268,
+    0.05543
+   ],
+   [
+    0.92388,
     0,
-    0.08
+    0.38268,
+    0.05543
    ],
    [
+    0.38268,
     0,
-    -0.47059,
-    0.88235,
-    0.07059
+    0.92388,
+    0.05543
    ],
    [
-    1,
+    0.38268,
     0,
+    -0.92388,
+    0.05543
+   ],
+   [
+    -0.38268,
     0,
-    0.08
+    0.92388,
+    0.05543
    ],
    [
+    0.90057,
+    0.2232,
+    -0.37303,
+    0.03618
+   ],
+   [
+    0.90057,
+    0.2232,
+    0.37303,
+    0.03618
+   ],
+   [
+    0.37287,
+    0.22505,
+    0.90018,
+    0.03601
+   ],
+   [
+    -0.37287,
+    0.22505,
+    0.90018,
+    0.03601
+   ],
+   [
+    -0.38268,
     0,
-    0.51799,
-    -0.85538,
-    0.29117
+    -0.92388,
+    0.05543
    ],
    [
+    -0.92388,
     0,
-    0.47059,
-    0.88235,
-    0.27294
+    0.38268,
+    0.05543
    ],
    [
+    -0.92388,
     0,
-    0.47059,
-    -0.88235,
-    0.27294
+    -0.38268,
+    0.05543
    ],
    [
-    0,
-    -0.47059,
-    -0.88235,
-    0.07059
+    0.37287,
+    0.22505,
+    -0.90018,
+    0.03601
    ],
    [
-    -0.47996,
-    -0.19964,
-    -0.85428,
-    0.10674
+    0.34102,
+    0.45375,
+    0.82329,
+    0.02301
    ],
    [
-    -0.77806,
-    0,
-    -0.62819,
-    0.1125
+    0.89772,
+    0.22559,
+    0.37844,
+    0.0361
    ],
    [
-    -0.48982,
-    0,
-    -0.87182,
-    0.13949
+    -0.37287,
+    0.22505,
+    -0.90018,
+    0.03601
    ],
    [
-    0.48982,
-    0,
-    0.87182,
-    0.13949
+    0.20673,
+    0.4991,
+    0.84152,
+    0.02211
    ],
    [
-    0.47996,
-    -0.19964,
-    0.85428,
-    0.10674
+    0.34848,
+    0.45415,
+    0.81994,
+    0.02314
    ],
    [
-    0.77806,
-    0,
-    0.62819,
-    0.1125
+    0.34102,
+    0.45375,
+    -0.82329,
+    0.02301
    ],
    [
-    -0.47996,
-    -0.19964,
-    0.85428,
-    0.10674
+    0.89772,
+    0.22559,
+    -0.37844,
+    0.0361
    ],
    [
-    -0.48982,
-    0,
-    0.87182,
-    0.13949
+    0.20673,
+    0.4991,
+    -0.84152,
+    0.02211
    ],
    [
-    -0.77806,
-    0,
-    0.62819,
-    0.1125
+    0.4323,
+    0.56339,
+    0.70406,
+    0.02746
    ],
    [
-    0.80066,
-    0.59912,
-    0,
-    0.32167
+    0.09269,
+    0.70406,
+    -0.70406,
+    0.02746
    ],
    [
-    0,
-    0.51622,
-    0.85646,
-    0.29049
+    0.06867,
+    0.52159,
+    -0.85043,
+    0.02166
    ],
    [
-    0.77806,
-    0,
-    -0.62819,
-    0.1125
+    0.09269,
+    0.70406,
+    0.70406,
+    0.02746
    ],
    [
-    0.48982,
-    0,
-    -0.87182,
-    0.13949
+    -0.09269,
+    0.70406,
+    0.70406,
+    0.02746
    ],
    [
-    0.47996,
-    0.19964,
-    -0.85428,
-    0.19258
+    -0.06867,
+    0.52159,
+    0.85043,
+    0.02166
    ],
    [
-    -0.47996,
-    0.19964,
-    -0.85428,
-    0.19258
+    0.06867,
+    0.52159,
+    0.85043,
+    0.02166
    ],
    [
-    0.47996,
-    0.19964,
-    0.85428,
-    0.19258
+    0.79127,
+    0.32775,
+    0.51621,
+    0.03312
    ],
    [
-    -0.47996,
-    0.19964,
-    0.85428,
-    0.19258
+    0.79127,
+    0.32775,
+    -0.51621,
+    0.03312
    ],
    [
-    -0.33205,
-    0.69398,
-    -0.63885,
-    0.37608
+    0.27176,
+    0.65608,
+    0.70406,
+    0.02746
    ],
    [
-    -0.43303,
-    0.71856,
-    -0.5442,
-    0.38716
+    0.27176,
+    0.65608,
+    -0.70406,
+    0.02746
    ],
    [
-    0.43303,
-    0.71856,
-    -0.5442,
-    0.38716
+    -0.90057,
+    0.2232,
+    0.37303,
+    0.03618
    ],
    [
-    0.33205,
-    0.69398,
-    -0.63885,
-    0.37608
+    -0.89772,
+    0.22559,
+    0.37844,
+    0.0361
    ],
    [
-    0.42906,
-    0.87563,
-    0.22174,
-    0.46462
+    -0.79127,
+    0.32775,
+    0.51621,
+    0.03312
    ],
    [
-    0.4985,
-    0.72573,
-    0.47414,
-    0.38988
+    -0.79127,
+    0.32775,
+    -0.51621,
+    0.03312
    ],
    [
-    0.71772,
-    0.67503,
-    0.17094,
-    0.36135
+    -0.89772,
+    0.22559,
+    -0.37844,
+    0.0361
    ],
    [
-    0.14005,
-    0.60816,
-    0.78136,
-    0.33522
+    -0.90057,
+    0.2232,
+    -0.37303,
+    0.03618
    ],
    [
-    0.43227,
-    0.71881,
-    0.54447,
-    0.38723
+    -0.06867,
+    0.52159,
+    -0.85043,
+    0.02166
    ],
    [
-    -0.14005,
-    0.60816,
-    0.78136,
-    0.33522
+    -0.09269,
+    0.70406,
+    -0.70406,
+    0.02746
    ],
    [
-    -0.80066,
-    0.59912,
-    0,
-    0.32167
+    -0.27176,
+    0.65608,
+    0.70406,
+    0.02746
    ],
    [
-    -0.71772,
-    0.67503,
-    0.17094,
-    0.36135
+    -0.4323,
+    0.56339,
+    0.70406,
+    0.02746
    ],
    [
-    -0.42906,
-    0.87563,
-    0.22174,
-    0.46462
+    -0.34848,
+    0.45415,
+    0.81994,
+    0.02314
    ],
    [
-    0.47996,
-    -0.19964,
-    -0.85428,
-    0.10674
+    -0.34102,
+    0.45375,
+    0.82329,
+    0.02301
    ],
    [
-    0.42906,
-    0.75619,
-    0.49404,
-    0.4055
+    -0.20673,
+    0.4991,
+    0.84152,
+    0.02211
    ],
    [
-    -0.43227,
-    0.71881,
-    0.54447,
-    0.38723
+    0.56407,
+    0.43283,
+    0.7032,
+    0.02749
    ],
    [
-    -0.42906,
-    0.75619,
-    0.49404,
-    0.4055
+    0.56407,
+    0.43283,
+    -0.7032,
+    0.02749
    ],
    [
-    -0.4985,
-    0.72573,
-    0.47414,
-    0.38988
+    0.56265,
+    0.43315,
+    0.70414,
+    0.02746
    ],
    [
-    -0.62852,
-    0.71228,
-    -0.31244,
-    0.38156
+    -0.4323,
+    0.56339,
+    -0.70406,
+    0.02746
    ],
    [
-    -0.77763,
-    0.62657,
-    -0.05192,
-    0.33579
+    -0.56265,
+    0.43315,
+    -0.70414,
+    0.02746
    ],
    [
-    -0.42906,
-    0.90019,
-    -0.07459,
-    0.47678
+    -0.56407,
+    0.43283,
+    -0.7032,
+    0.02749
    ],
    [
-    -0.42906,
-    0.8272,
-    -0.36284,
-    0.44065
+    -0.56407,
+    0.43283,
+    0.7032,
+    0.02749
    ],
    [
-    -0.42906,
-    0.82719,
-    -0.36284,
-    0.44064
+    -0.56265,
+    0.43315,
+    0.70414,
+    0.02746
    ],
    [
-    0.77763,
-    0.62657,
-    -0.05192,
-    0.33579
+    -0.27176,
+    0.65608,
+    -0.70406,
+    0.02746
    ],
    [
-    0.62852,
-    0.71228,
-    -0.31244,
-    0.38156
+    -0.20673,
+    0.4991,
+    -0.84152,
+    0.02211
    ],
    [
-    0.42906,
-    0.82719,
-    -0.36284,
-    0.44064
+    -0.34102,
+    0.45375,
+    -0.82329,
+    0.02301
    ],
    [
-    0.42906,
-    0.8272,
-    -0.36284,
-    0.44065
+    -0.34848,
+    0.45415,
+    -0.81994,
+    0.02314
    ],
    [
-    0.42906,
-    0.90019,
-    -0.07459,
-    0.47678
+    0.4323,
+    0.56339,
+    -0.70406,
+    0.02746
+   ],
+   [
+    0.56265,
+    0.43315,
+    -0.70414,
+    0.02746
+   ],
+   [
+    0.34848,
+    0.45415,
+    -0.81994,
+    0.02314
    ]
   ],
-  "tris": 758
+  "tris": 272
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
-  "from": "example"
+  "from": "kitGear",
+  "crease": 90
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-18T20:54:25.829Z",
  "motion": {
   "model": "rigid",
   "parts": [
@@ -563,7 +648,65 @@
    }
   ]
  },
- "hitZones": [],
+ "hitZones": [
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    0,
+    -0.14,
+    0
+   ],
+   "size": [
+    0.1,
+    0.12,
+    0.1
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Glass"
+  },
+  {
+   "id": "zone-frame-top",
+   "name": "Frame top",
+   "shape": "box",
+   "center": [
+    0,
+    -0.06,
+    0
+   ],
+   "size": [
+    0.12,
+    0.05,
+    0.12
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "none",
+   "linkedPart": "Frame top"
+  },
+  {
+   "id": "zone-frame-base",
+   "name": "Frame base",
+   "shape": "box",
+   "center": [
+    0,
+    -0.21,
+    0
+   ],
+   "size": [
+    0.12,
+    0.05,
+    0.12
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "none",
+   "linkedPart": "Frame base"
+  }
+ ],
  "lod": {
   "thresholds": [
    80,
@@ -572,8 +715,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 302,
-    "vertices": 159,
+    "triangles": 108,
+    "vertices": 125,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -585,8 +728,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 90,
-    "vertices": 53,
+    "triangles": 32,
+    "vertices": 45,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -601,7 +744,7 @@
  "pieces": [
   {
    "id": "piece-0",
-   "name": "Frame top",
+   "name": "Handle",
    "regions": [
     0
    ],
@@ -616,11 +759,13 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": []
+   "tags": [
+    "gear"
+   ]
   },
   {
    "id": "piece-1",
-   "name": "Frame base",
+   "name": "Frame top",
    "regions": [
     1
    ],
@@ -659,9 +804,28 @@
   },
   {
    "id": "piece-3",
-   "name": "Light",
+   "name": "Frame base",
    "regions": [
     3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-4",
+   "name": "Light",
+   "regions": [
+    4
    ],
    "material": "glass",
    "phys": {
@@ -678,28 +842,6 @@
     "gear",
     "light"
    ]
-  },
-  {
-   "id": "piece-4",
-   "name": "Handle",
-   "regions": [
-    4
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "handle",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": [
-    "gear"
-   ]
   }
- ],
- "savedAt": "2026-12-17T07:09:53.153Z"
+ ]
 }

@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 18460
+   "size": 14132
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 10324
+   "size": 8760
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 5576
+   "size": 4764
   }
  ],
  "main": "object.glb",
@@ -36,7 +36,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -44,66 +44,21 @@
  },
  "parts": [
   {
-   "name": "object / Axe bit",
-   "color": "#9aa0a6",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Axe eye",
-   "color": "#3a3d42",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Poll",
-   "color": "#3a3d42",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
    "name": "object / Haft",
-   "color": "#7a4a28",
+   "color": "#ffffff",
    "material": "wood",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -114,210 +69,471 @@
     "friction": 0.6,
     "damping": 0
    }
+  },
+  {
+   "name": "object / Rivet",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#c9ccd0",
+    "draw": {
+     "color": "#c9ccd0",
+     "rough": 0.22
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Axe head",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
   }
  ],
  "kg": 0.9,
  "shape": {
   "min": [
-   -0.17999999225139618,
-   0,
-   -0.22499999403953552
+   -0.01759999990463257,
+   -0.11999999731779099,
+   -0.01759999990463257
   ],
   "max": [
-   0.17999999225139618,
-   0.33500000834465027,
-   0.22499999403953552
+   0.0995069295167923,
+   0.32999998331069946,
+   0.01759999990463257
   ],
   "size": [
-   0.35999999195337296,
-   0.33500000834465027,
-   0.44999998807907104
+   0.11710692942142487,
+   0.44999998062849045,
+   0.03519999980926514
   ],
   "cell": 0.01,
   "origin": [
-   -0.18,
-   -0.002499995827674878,
-   -0.225
+   -0.019046535193920133,
+   -0.12000000700354577,
+   -0.02
   ],
   "n": [
-   36,
-   34,
-   45
+   12,
+   45,
+   4
   ],
-  "cells": "CwACBCIAAgQiAAIEIgACBNoIAAIEIgACBCIAAgQiAAIE2ggAAgQiAAIEIgACBCIAAgTaCAACBCIAAgQiAAIEIgACBNoIAAIEIgACBCIAAgQiAAIE2ggAAgQiAAIEIgACBCIAAgTZCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATYCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATYCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATYCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATYCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABASBBQAKAhMABwMKAhMABwMKAhMABwMKAhMABwMKAhMABwMKAhMABwMKAhMABwMKAhMABwMKAhoACgKJAQAEBCAABAQgAAQEIAAEBPoDABQBEAAUARAAFAEQABQBBwAJAhQBBwMBAggDFAEHAwECCAMUAQcDAQIIAxQBBwMBAggDFAEHAwECCAMUAQcDAQIIAxQBBwMBAggDFAEHAwECAQMHAhQBBwAJAhQBEAAUARAAFAEQABQBCgAEBCAABAQgAAQEIAAEBPoDABQBEAAUARAAFAEQABQBBwAJAgEBEgIBAQcDAQIIAwEBEgIBAQcDAQIIAwEBEgIBAQcDAQIIAwEBEgIBAQcDAQIIAwEBEgIBAQcDAQIIAwEBEgIBAQcDAQIIAwEBEgIBAQcDAQIIAwEBEgIBAQcDAQIBAwcCAQESAgEBBwAJAhQBEAAUARAAFAEQABQBCgAEBCAABAQgAAQEIAAEBPoDABQBEAAUARAAFAEQABQBBwAJAhQBBwMBAggDFAEHAwECCAMUAQcDAQIIAxQBBwMBAggDFAEHAwECCAMUAQcDAQIIAxQBBwMBAggDFAEHAwECAQMHAhQBBwAJAhQBEAAUARAAFAEQABQBCgAEBCAABAQgAAQEIAAEBIEFAAoCEwAHAwoCEwAHAwoCEwAHAwoCEwAHAwoCEwAHAwoCEwAHAwoCEwAHAwoCEwAHAwoCGgAKAokBAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATYCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATYCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATYCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATYCAAEBCAABAQgAAQEIAAEBNgIAAQEIAAEBCAABAQgAAQE2AgABAQgAAQEIAAEBCAABATZCAACBCIAAgQiAAIEIgACBNoIAAIEIgACBCIAAgQiAAIE2ggAAgQiAAIEIgACBCIAAgTaCAACBCIAAgQiAAIEIgACBNoIAAIEIgACBCIAAgQiAAIE2ggAAgQiAAIEIgACBCIAAgTPCAA=",
-  "count": 2394,
+  "cells": "BAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgAAQECAwEBAQAHAwEBAgABAQgDAQECAAEBCAMBAQIAAQEFAwMCAQECAAEBBQMDAgEBAgABAQgDAQECAAEBCAMBAQIDAQEEAAQDBAEGAAIDBAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgAAQECAwEBAQAHAwEBAgABAQgDAQECAAEBCAMBAQIAAQEFAwMCAQECAAEBBQMDAgEBAgABAQgDAQECAAEBCAMBAQIDAQEEAAQDBAEGAAIDBAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgA",
+  "count": 818,
   "hull": [
    [
-    -0.13617,
-    0.57387,
-    -0.80755,
-    0.20708
-   ],
-   [
-    -0.86301,
-    0,
-    -0.50518,
-    0.16545
-   ],
-   [
-    1,
-    0,
-    0,
-    0.18
-   ],
-   [
-    0.6585,
-    0,
-    -0.75258,
-    0.12982
-   ],
-   [
-    0.6133,
-    -0.78985,
-    0,
-    -0.02783
-   ],
-   [
-    0.6585,
-    0,
-    0.75258,
-    0.12982
-   ],
-   [
-    0,
-    0.5671,
-    -0.82365,
-    0.20233
-   ],
-   [
-    0,
-    1,
-    0,
-    0.335
-   ],
-   [
-    0,
-    0.5671,
-    0.82365,
-    0.20233
-   ],
-   [
-    -0.27075,
-    0.96265,
-    0,
-    0.3279
-   ],
-   [
-    -1,
-    0,
-    0,
-    0.18
-   ],
-   [
-    -0.86301,
-    0,
-    0.50518,
-    0.16545
-   ],
-   [
     0,
     -1,
     0,
-    0
+    0.12
    ],
    [
-    -0.13617,
-    0.57387,
-    0.80755,
-    0.20708
+    0.10097,
+    0.002,
+    0.99489,
+    0.01727
    ],
    [
-    0.68557,
-    -0.69992,
-    0.20025,
-    0.00392
+    0.06184,
+    0.00355,
+    0.99808,
+    0.01714
    ],
    [
-    0.6151,
-    -0.7882,
-    -0.01975,
-    -0.02692
-   ],
-   [
-    0.6255,
-    -0.77847,
-    -0.05229,
-    -0.02286
-   ],
-   [
-    -0.90188,
-    -0.43198,
+    -1,
+    0.00138,
     0,
-    0.0673
+    0.01743
    ],
    [
-    0.68557,
-    -0.69992,
-    -0.20025,
-    0.00392
+    -0.06184,
+    0.00355,
+    0.99808,
+    0.01714
    ],
    [
-    0.6255,
-    -0.77847,
-    0.05229,
-    -0.02286
+    0.10308,
+    0.00696,
+    0.99465,
+    0.01886
    ],
    [
-    0.6151,
-    -0.7882,
-    0.01975,
-    -0.02692
+    0.99766,
+    -0.06841,
+    0,
+    0.08006
    ],
    [
-    -0.92848,
-    -0.25374,
-    -0.2712,
-    0.11673
+    0.79813,
+    -0.05473,
+    -0.6,
+    0.06585
    ],
    [
-    -0.90304,
-    -0.42858,
-    0.02899,
-    0.06884
+    0.10097,
+    0.002,
+    -0.99489,
+    0.01727
    ],
    [
-    -0.91048,
-    -0.40648,
-    0.07611,
-    0.07598
+    0.10308,
+    0.00696,
+    -0.99465,
+    0.01886
    ],
    [
-    -0.92848,
-    -0.25374,
-    0.2712,
-    0.11673
+    0.79813,
+    -0.05473,
+    0.6,
+    0.06585
    ],
    [
-    -0.91048,
-    -0.40648,
-    -0.07611,
-    0.07598
+    0.97891,
+    -0.20431,
+    0,
+    0.04175
    ],
    [
-    -0.90304,
-    -0.42858,
-    -0.02899,
-    0.06884
+    -0.15118,
+    0,
+    -0.98851,
+    0.0174
+   ],
+   [
+    -0.38266,
+    -0.01124,
+    -0.92382,
+    0.01761
+   ],
+   [
+    -0.92379,
+    -0.01421,
+    -0.38264,
+    0.01796
+   ],
+   [
+    -0.9992,
+    0,
+    -0.03997,
+    0.01759
+   ],
+   [
+    -0.99779,
+    0.06652,
+    0,
+    0.03792
+   ],
+   [
+    0.99773,
+    0.06734,
+    0,
+    0.11819
+   ],
+   [
+    0.79818,
+    0.05387,
+    0.6,
+    0.09636
+   ],
+   [
+    0.86834,
+    -0.18153,
+    -0.46156,
+    0.03833
+   ],
+   [
+    0.9779,
+    -0.20444,
+    -0.04383,
+    0.04174
+   ],
+   [
+    0.90665,
+    -0.19222,
+    -0.37555,
+    0.03902
+   ],
+   [
+    0.38178,
+    -0.06882,
+    -0.92169,
+    0.02448
+   ],
+   [
+    0.15181,
+    -0.01041,
+    -0.98835,
+    0.01864
+   ],
+   [
+    0.78385,
+    -0.15941,
+    -0.60014,
+    0.03635
+   ],
+   [
+    0.78385,
+    -0.15941,
+    0.60014,
+    0.03635
+   ],
+   [
+    0.15181,
+    -0.01041,
+    0.98835,
+    0.01864
+   ],
+   [
+    0.38178,
+    -0.06882,
+    0.92169,
+    0.02448
+   ],
+   [
+    0.9779,
+    -0.20444,
+    0.04383,
+    0.04174
+   ],
+   [
+    0.86834,
+    -0.18153,
+    0.46156,
+    0.03833
+   ],
+   [
+    0.90665,
+    -0.19222,
+    0.37555,
+    0.03902
+   ],
+   [
+    0,
+    1,
+    0,
+    0.33
+   ],
+   [
+    -0.8443,
+    0.40601,
+    0.34972,
+    0.14749
+   ],
+   [
+    -0.35866,
+    0.34875,
+    0.86587,
+    0.12894
+   ],
+   [
+    -0.9992,
+    0,
+    0.03997,
+    0.01759
+   ],
+   [
+    -0.92379,
+    -0.01421,
+    0.38264,
+    0.01796
+   ],
+   [
+    -0.38266,
+    -0.01124,
+    0.92382,
+    0.01761
+   ],
+   [
+    -0.15118,
+    0,
+    0.98851,
+    0.0174
+   ],
+   [
+    0.10758,
+    0.05575,
+    0.99263,
+    0.03428
+   ],
+   [
+    0.79818,
+    0.05387,
+    -0.6,
+    0.09636
+   ],
+   [
+    0.98071,
+    0.19549,
+    0,
+    0.15414
+   ],
+   [
+    0.78456,
+    0.15639,
+    0.6,
+    0.12511
+   ],
+   [
+    0.06184,
+    0.00355,
+    -0.99808,
+    0.01714
+   ],
+   [
+    -0.06184,
+    0.00355,
+    -0.99808,
+    0.01714
+   ],
+   [
+    0.76034,
+    0.24875,
+    0.6,
+    0.1511
+   ],
+   [
+    0.10865,
+    0.03555,
+    0.99344,
+    0.02795
+   ],
+   [
+    0.10699,
+    0.02133,
+    0.99403,
+    0.02345
+   ],
+   [
+    0.78456,
+    0.15639,
+    -0.6,
+    0.12511
+   ],
+   [
+    0.95043,
+    0.31094,
+    0,
+    0.18662
+   ],
+   [
+    0.12429,
+    0.94579,
+    0.30007,
+    0.31691
+   ],
+   [
+    0.16043,
+    0.68686,
+    0.70886,
+    0.23801
+   ],
+   [
+    -0.35866,
+    0.34875,
+    -0.86587,
+    0.12894
+   ],
+   [
+    -0.8443,
+    0.40601,
+    -0.34972,
+    0.14749
+   ],
+   [
+    0.10699,
+    0.02133,
+    -0.99403,
+    0.02345
+   ],
+   [
+    0.10211,
+    0.99387,
+    0.0423,
+    0.32961
+   ],
+   [
+    0.10388,
+    0.99459,
+    0,
+    0.32988
+   ],
+   [
+    0.10865,
+    0.03555,
+    -0.99344,
+    0.02795
+   ],
+   [
+    0.10758,
+    0.05575,
+    -0.99263,
+    0.03428
+   ],
+   [
+    0.16043,
+    0.68686,
+    -0.70886,
+    0.23801
+   ],
+   [
+    0.76034,
+    0.24875,
+    -0.6,
+    0.1511
+   ],
+   [
+    0.10211,
+    0.99387,
+    -0.0423,
+    0.32961
+   ],
+   [
+    0.12429,
+    0.94579,
+    -0.30007,
+    0.31691
    ]
   ],
-  "tris": 492
+  "tris": 212
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
-  "from": "example"
+  "from": "kitGear",
+  "crease": 20
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-18T20:59:09.062Z",
  "motion": {
   "model": "rigid",
   "parts": [
@@ -375,7 +591,65 @@
    }
   ]
  },
- "hitZones": [],
+ "hitZones": [
+  {
+   "id": "zone-haft",
+   "name": "Haft",
+   "shape": "box",
+   "center": [
+    0,
+    0.105,
+    0
+   ],
+   "size": [
+    0.05,
+    0.45,
+    0.05
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Haft"
+  },
+  {
+   "id": "zone-axe-head",
+   "name": "Axe head",
+   "shape": "box",
+   "center": [
+    0.041,
+    0.282,
+    0
+   ],
+   "size": [
+    0.117,
+    0.081,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Axe head"
+  },
+  {
+   "id": "zone-rivet",
+   "name": "Rivet",
+   "shape": "box",
+   "center": [
+    0.086,
+    0.28,
+    0
+   ],
+   "size": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Rivet"
+  }
+ ],
  "lod": {
   "thresholds": [
    80,
@@ -384,8 +658,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 196,
-    "vertices": 106,
+    "triangles": 84,
+    "vertices": 118,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -397,8 +671,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 58,
-    "vertices": 37,
+    "triangles": 24,
+    "vertices": 47,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -413,9 +687,47 @@
  "pieces": [
   {
    "id": "piece-0",
-   "name": "Axe bit",
+   "name": "Haft",
    "regions": [
     0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Rivet",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-2",
+   "name": "Axe head",
+   "regions": [
+    2
    ],
    "material": "steel",
    "phys": {
@@ -431,67 +743,6 @@
    "tags": [
     "gear"
    ]
-  },
-  {
-   "id": "piece-1",
-   "name": "Axe eye",
-   "regions": [
-    1
-   ],
-   "material": "glass",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": [
-    "gear",
-    "creature part"
-   ]
-  },
-  {
-   "id": "piece-2",
-   "name": "Poll",
-   "regions": [
-    2
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-3",
-   "name": "Haft",
-   "regions": [
-    3
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "weak",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.020Z"
+ ]
 }

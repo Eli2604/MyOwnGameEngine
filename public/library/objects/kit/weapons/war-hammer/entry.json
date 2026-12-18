@@ -1,0 +1,654 @@
+{
+ "id": "kit/weapons/war-hammer",
+ "name": "War hammer",
+ "tags": [
+  "gear",
+  "weapon",
+  "blunt",
+  "steel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8188
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 6380
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 3712
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Haft",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Hammer face",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#8d9196",
+    "draw": {
+     "color": "#8d9196",
+     "rough": 0.45
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Spike",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#c9ccd0",
+    "draw": {
+     "color": "#c9ccd0",
+     "rough": 0.22
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Hammer head",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1.6,
+ "shape": {
+  "min": [
+   -0.1181347444653511,
+   -0.12000001221895218,
+   -0.024000000208616257
+  ],
+  "max": [
+   0.08999999612569809,
+   0.5249999761581421,
+   0.024000000208616257
+  ],
+  "size": [
+   0.2081347405910492,
+   0.6449999883770943,
+   0.04800000041723251
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.12406737416982651,
+   -0.12750001803040506,
+   -0.03
+  ],
+  "n": [
+   11,
+   33,
+   3
+  ],
+  "cells": "BQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQIEAgIFAAIBAgQCAgQAAQQCAQIEAgIFAAIBHwACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQIEAgIFBAQBAgICAAMEAgECBAICBQACAQoAAQMKAAEDCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQkAAgEJAAIBCQACAQIEAgIFAAIBAgQCAgQAAQQCAQIEAgIFAAIBGgA=",
+  "count": 234,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0.12
+   ],
+   [
+    -0.16692,
+    0,
+    0.98597,
+    0.01972
+   ],
+   [
+    -0.16796,
+    -0.0084,
+    0.98576,
+    0.01619
+   ],
+   [
+    -0.21727,
+    0.28048,
+    0.93495,
+    0.14772
+   ],
+   [
+    -0.22037,
+    0.28976,
+    0.93138,
+    0.15213
+   ],
+   [
+    -0.21727,
+    0.28048,
+    -0.93495,
+    0.14772
+   ],
+   [
+    -0.22037,
+    0.28976,
+    -0.93138,
+    0.15213
+   ],
+   [
+    -0.91067,
+    -0.16852,
+    0.37721,
+    0.03425
+   ],
+   [
+    -0.38209,
+    -0.05572,
+    0.92244,
+    0.02089
+   ],
+   [
+    -0.91067,
+    -0.16852,
+    -0.37721,
+    0.03425
+   ],
+   [
+    -0.38209,
+    -0.05572,
+    -0.92244,
+    0.02089
+   ],
+   [
+    -0.0444,
+    0,
+    0.99901,
+    0.01998
+   ],
+   [
+    -0.04251,
+    -0.00851,
+    0.99906,
+    0.01641
+   ],
+   [
+    1,
+    0,
+    0,
+    0.09
+   ],
+   [
+    -0.0444,
+    0,
+    -0.99901,
+    0.01998
+   ],
+   [
+    -0.04251,
+    -0.00851,
+    -0.99906,
+    0.01641
+   ],
+   [
+    -0.16796,
+    -0.0084,
+    -0.98576,
+    0.01619
+   ],
+   [
+    -0.16692,
+    0,
+    -0.98597,
+    0.01972
+   ],
+   [
+    0.00354,
+    0.29706,
+    -0.95485,
+    0.15596
+   ],
+   [
+    0,
+    0.19612,
+    -0.98058,
+    0.10983
+   ],
+   [
+    0,
+    0.28735,
+    -0.95783,
+    0.15134
+   ],
+   [
+    0,
+    0.19612,
+    0.98058,
+    0.10983
+   ],
+   [
+    0.00354,
+    0.29706,
+    0.95485,
+    0.15596
+   ],
+   [
+    0,
+    0.28735,
+    0.95783,
+    0.15134
+   ],
+   [
+    0.91502,
+    -0.13814,
+    0.37901,
+    0.03067
+   ],
+   [
+    0.38159,
+    -0.07547,
+    0.92124,
+    0.02324
+   ],
+   [
+    0.91502,
+    -0.13814,
+    -0.37901,
+    0.03067
+   ],
+   [
+    0.38159,
+    -0.07547,
+    -0.92124,
+    0.02324
+   ],
+   [
+    0.98884,
+    -0.13763,
+    -0.05701,
+    0.03174
+   ],
+   [
+    0.9322,
+    -0.13851,
+    -0.3344,
+    0.03098
+   ],
+   [
+    0.9322,
+    -0.13851,
+    0.3344,
+    0.03098
+   ],
+   [
+    0.98884,
+    -0.13763,
+    0.05701,
+    0.03174
+   ],
+   [
+    0.53072,
+    0.78303,
+    -0.32434,
+    0.41109
+   ],
+   [
+    0.1308,
+    0.3794,
+    -0.91594,
+    0.20069
+   ],
+   [
+    0.13202,
+    0.40082,
+    -0.90659,
+    0.21043
+   ],
+   [
+    0.53072,
+    0.78303,
+    0.32434,
+    0.41109
+   ],
+   [
+    0.13202,
+    0.40082,
+    0.90659,
+    0.21043
+   ],
+   [
+    0.1308,
+    0.3794,
+    0.91594,
+    0.20069
+   ]
+  ],
+  "tris": 92
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear",
+  "crease": 45
+ },
+ "rev": 2,
+ "savedAt": "2026-12-18T20:59:09.196Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Haft",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Hammer face",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Spike",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Hammer head",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [
+  {
+   "id": "zone-haft",
+   "name": "Haft",
+   "shape": "box",
+   "center": [
+    0,
+    0.18,
+    0
+   ],
+   "size": [
+    0.05,
+    0.6,
+    0.05
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Haft"
+  },
+  {
+   "id": "zone-hammer-head",
+   "name": "Hammer head",
+   "shape": "box",
+   "center": [
+    -0.029,
+    0.45,
+    0
+   ],
+   "size": [
+    0.178,
+    0.06,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Hammer head"
+  },
+  {
+   "id": "zone-hammer-face",
+   "name": "Hammer face",
+   "shape": "box",
+   "center": [
+    0.075,
+    0.44,
+    0
+   ],
+   "size": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Hammer face"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 36,
+    "vertices": 66,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 10,
+    "vertices": 22,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Haft",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Hammer face",
+   "regions": [
+    1
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear",
+    "creature part"
+   ]
+  },
+  {
+   "id": "piece-2",
+   "name": "Spike",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-3",
+   "name": "Hammer head",
+   "regions": [
+    3
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear",
+    "creature part"
+   ]
+  }
+ ]
+}

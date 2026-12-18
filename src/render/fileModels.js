@@ -11,6 +11,8 @@
  *                                      own map, { data, mime, name } (its PNG's bytes), or null);
  *                                      fetched once, shared by every drawing of it (a page's own 📦 copy when
  *                                      it was edited there after the project's was saved)
+ *   fileModelNow(id)                 → the same at once where the files can be read so (node: the project's public/;
+ *                                      the tests), else null (a page: fileModel)
  *   pieceGeometry(model, pieces, o)  → one BufferGeometry of its pieces (by name, from the entry's pieces;
  *                                      null: all of it), in its regions' colours per vertex (one draw call
  *                                      for an instanced machine), moved by o.at (the piece's rest put at
@@ -113,6 +115,23 @@ export function readGlbMesh(bytes) {
 }
 
 const MODELS = new Map();
+
+/** An object of the library read at once from the project's files (node only: the tests draw a figure's kit at once), else null. */
+export function fileModelNow(id0) {
+  if (!isNode) return null;
+  const id = resolveObjectId(id0);
+  try {
+    const fs = process.getBuiltinModule('node:fs');
+    const read = (n) => new Uint8Array(fs.readFileSync(new URL(`../../public/${LIBRARY_PATH}${objectPath(id)}/${enc(n)}`, import.meta.url)));
+    const entry = JSON.parse(new TextDecoder().decode(read('entry.json')));
+    const names = [entry.main ?? 'object.glb', ...(entry.lod?.levels ?? []).map((l) => l.file).filter(Boolean)];
+    const levels = names.map((n) => readGlbMesh(read(n)));
+    if (!levels[0]) return null;
+    return { id, entry, levels: levels.filter(Boolean), thresholds: entry.lod?.thresholds ?? [] };
+  } catch {
+    return null;
+  }
+}
 
 /** An object of the library read from its files (its entry, its mesh and its levels), once. An old id: the one it names now. */
 export function fileModel(id0) {

@@ -11,11 +11,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { garmentTagFor, normalizeGarment, kindByPlace, findGarment, garmentSlot, slotOfTemplate, boxOf, GARMENT_KINDS } from '../src/objects/garmentTag.js';
 import { fitGarment, rigidFit, sourceFrame, mapPoint, sourceJoints, BIND, vertexNormals, splitFitted } from '../src/sim/garmentFit.js';
 import { bodyDistance, BONE_NAMES, LiveCloth } from '../src/sim/clothDrape.js';
-import { pirateMesh, FIGURE_EXAMPLES } from '../src/objects/kit/figures.js';
+import { FIGURE_EXAMPLES } from '../src/objects/kit/index.js';
+import { readObjectDesign } from '../src/objects/fileObjects.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign, promotePiece, loadDesign, loadLodMesh, figureBox, GARMENT_LEVELS } from '../src/objects/library.js';
 import { piecesOf } from '../src/objects/pieces.js';
-import { toGeometry } from '../src/objects/design.js';
+import { toGeometry, cloneMesh } from '../src/objects/design.js';
 import { normalizeEntry, registerEntries, unregisterEntry, getEntry } from '../src/models/modelLibrary.js';
 import { setWornLoader } from '../src/operator/wornObjects.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, BARE } from '../src/operator/rig.js';
@@ -42,6 +43,9 @@ function regionMesh(m, names) {
   }
   return { pos: Float32Array.from(pos), idx: Uint32Array.from(idx) };
 }
+// (the pirate's file is his source, FEAT-200, PLAN3 HN: read as his design mesh, a copy each time)
+const PIRATE_FILE = (await readObjectDesign('creatures/humans/pirate')).mesh;
+const pirateMesh = () => cloneMesh(PIRATE_FILE);
 const PIRATE = pirateMesh();
 const FIG_BOX = boxOf(regionMesh(PIRATE, PIRATE.regions.map((r) => r.name).filter((n) => n !== 'Hat')).pos);
 const segDist = (p, a, b) => {

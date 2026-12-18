@@ -127,6 +127,10 @@ test('the CC0 scans: their files in the repo, each under 5 MB, an imported objec
   for (const A of Object.values(ASSETS)) assert.ok(vendoredScan(A.id), A.id);
   const X = SCAN_OBJECT_EXAMPLES.find((x) => x.id === 'scans/gothic-statue');
   assert.match(X.notes, /CC0.*Benny Weimer.*polyhaven\.com\/a\/gothic_statue/);
-  const [f] = await X.files();
-  assert.equal(new TextDecoder().decode(f.data.subarray(0, 4)), 'glTF');
+  // (its folder its source, FEAT-200: the entry beside the .glb, its credit in its design)
+  assert.equal(X.file, true);
+  const E = JSON.parse((await import('node:fs')).readFileSync(new URL('../public/library/objects/scans/gothic-statue/entry.json', import.meta.url), 'utf8'));
+  assert.equal(E.design?.license, 'CC0');
+  const f = (await import('node:fs')).readFileSync(new URL(`../public/library/objects/scans/gothic-statue/${E.main}`, import.meta.url));
+  assert.equal(new TextDecoder().decode(f.subarray(0, 4)), 'glTF');
 });

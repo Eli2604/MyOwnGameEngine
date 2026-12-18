@@ -4,8 +4,9 @@
  * statue (models/statue.js) and the brass candleholders (models/candelabra.js: three candlesticks, a .glb
  * each). Their files are in the repo (decisions D2/D5): public/library/objects/<id>/<file>.glb, each the
  * 1k glTF the game used to fetch from polyhaven.com packed as it is (scripts/vendorScans.mjs).
- * render/assets.js loadPolyHavenModel loads these first (the network only when they are not there);
- * scripts/codeObjects.mjs writes their entries (objects/examples.js: a recipe with files, not a mesh).
+ * render/assets.js loadPolyHavenModel loads these first (the network only when they are not there).
+ * Their folders (entry.json beside the .glb) are their source (FEAT-200, PLAN3 HN: recipes with `file: true`; their
+ * entries were made here from the .glb as 📦 Objects › Import makes one, and that code deleted, each held to it first).
  *
  * Each: CC0 (public domain), by its author on Poly Haven (polyhaven.com/a/<polyhaven id>).
  */
@@ -42,57 +43,5 @@ export const scanCredit = (S) => `CC0 (public domain) scan by ${S.by}, Poly Have
 /** The category they are listed under. */
 export const SCAN_CATEGORY = 'Scans (CC0, Poly Haven)';
 
-/** Its .glb's bytes: from the repo's file (node: the disk; a browser: fetched). */
-async function scanBytes(S) {
-  if (typeof process !== 'undefined' && process.versions?.node) {
-    const { readFile } = await import('node:fs/promises');
-    return new Uint8Array(await readFile(new URL(`../../public/${scanFileUrl(S)}`, import.meta.url)));
-  }
-  const r = await fetch(scanFileUrl(S));
-  if (!r.ok) throw new Error(`${scanFileUrl(S)}: ${r.status}`);
-  return new Uint8Array(await r.arrayBuffer());
-}
-
-/** The recipes (objects/examples.js): an object made of its files (an imported model's entry), not of a mesh. */
-export const SCAN_OBJECT_EXAMPLES = SCANS.map((S) => ({
-  id: S.id,
-  name: S.name,
-  tags: ['scan', 'cc0', 'poly haven', ...S.tags],
-  notes: scanCredit(S),
-  category: SCAN_CATEGORY,
-  kg: S.kg,
-  material: S.material,
-  files: async () => [{ name: scanFileName(S), data: await scanBytes(S) }],
-}));
-
-/**
- * A .glb without its images (its materials' textures taken out): its shape and parts read where no image
- * can be decoded (node: the entry made by scripts/codeObjects.mjs). → Uint8Array.
- */
-export function glbWithoutImages(u8) {
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  const jsonLen = dv.getUint32(12, true);
-  const J = JSON.parse(new TextDecoder().decode(u8.subarray(20, 20 + jsonLen)));
-  const strip = (v) => {
-    if (Array.isArray(v)) return v.map(strip);
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([k]) => !/Texture$/.test(k)).map(([k, x]) => [k, strip(x)]));
-    return v;
-  };
-  J.materials = strip(J.materials ?? []);
-  delete J.textures;
-  delete J.images;
-  delete J.samplers;
-  let js = new TextEncoder().encode(JSON.stringify(J));
-  const pad = (4 - (js.length % 4)) % 4;
-  const rest = u8.subarray(20 + jsonLen);
-  const out = new Uint8Array(20 + js.length + pad + rest.length);
-  const o = new DataView(out.buffer);
-  out.set(u8.subarray(0, 12));
-  o.setUint32(8, out.length, true);
-  o.setUint32(12, js.length + pad, true);
-  o.setUint32(16, 0x4e4f534a, true);
-  out.set(js, 20);
-  out.fill(0x20, 20 + js.length, 20 + js.length + pad);
-  out.set(rest, 20 + js.length + pad);
-  return out;
-}
+/** The recipes (objects/examples.js): their folders are their source (FEAT-200), checked by scripts/codeObjects.mjs. */
+export const SCAN_OBJECT_EXAMPLES = SCANS.map((S) => ({ id: S.id, file: true, notes: scanCredit(S) }));

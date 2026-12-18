@@ -203,8 +203,8 @@ export const ACCESSORIES = {
   necklace: { label: 'A necklace with a pendant', kg: 0.03 }, earrings: { label: 'Earrings (gold hoops)', kg: 0.01 },
 };
 /**
- * The kit's items that are 📦 library objects (FEAT-198: one copy; operator/kitGear.js places the object, its
- * recipe in src/objects/kit, written to public/library/objects by scripts/codeObjects.mjs): by table and key,
+ * The kit's items that are 📦 library objects (FEAT-198: one copy; operator/kitGear.js places the object, its file
+ * in public/library/objects its source, FEAT-200: objects/kit/index.js): by table and key,
  * { object (its id), at (the attach point, rig/attachPoints.js), small (drawn close up only: the ladder) }.
  * What is not listed is still drawn from code (operator/kitGear.js).
  */

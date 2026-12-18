@@ -272,7 +272,7 @@ function gFace(x,y,z){
   d=smin(d,sdE(x,y+.0497,z-.0953,.0195,.003,.0042),.0025);
   d=smin(d,sdE(x,y+.0567,z-.0943,.0178,.004,.0047),.0025);
   d=smin(d,sdCap(x,y,z,[0,-.06,-.005],[0,-.2,.0],.05,.056),.03);
-  // (the soldier's face too: his sunglasses are an object he wears now, FEAT-198 (objects/kit/worn.js), his eyes under them)
+  // (the soldier's face too: his sunglasses are an object he wears now, FEAT-198 (kit/headgear/sunglasses, its file), his eyes under them)
   for(var ex=-1;ex<=1;ex+=2){
     // an eye's socket; with the face's rig (faceRig.js: an eyeball and lids of their own in it) a pit for them
     // (the hollow of the orbit round it first: between the brow, the nose's bridge and the cheekbone)
@@ -301,7 +301,7 @@ function gFace(x,y,z){
   b=smin(b,sdCap(x,y,z,[-.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   b=smin(b,sdCap(x,y,z,[.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   S(b,2,.004);
-  // (his sunglasses: no longer sculpted into his head; an object he wears at his eyes (FEAT-198: objects/kit/worn.js
+  // (his sunglasses: no longer sculpted into his head; an object he wears at his eyes (FEAT-198: its file
   // kit/headgear/sunglasses, the same lenses on the same shell round his face; operator/kitGear.js puts them on him))
 }
 function gHelmet(x,y,z){

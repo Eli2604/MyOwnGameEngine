@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 15784
+   "size": 6260
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 8744
+   "size": 5156
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 5184
+   "size": 3660
   }
  ],
  "main": "object.glb",
@@ -35,7 +35,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -44,11 +44,20 @@
  "parts": [
   {
    "name": "object / Torch handle",
-   "color": "#7a4a28",
+   "color": "#ffffff",
    "material": "wood",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
    "phys": {
     "role": "handle",
     "body": "rigid",
@@ -62,11 +71,19 @@
   },
   {
    "name": "object / Pitch head",
-   "color": "#3a2a18",
-   "material": "pitch",
+   "color": "#ffffff",
+   "material": "fabric",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#3a2a1a",
+    "draw": {
+     "color": "#3a2a1a"
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -80,11 +97,25 @@
   },
   {
    "name": "object / Light",
-   "color": "#ffb35a",
-   "material": "wax",
+   "color": "#eba23a",
+   "material": "ceramic",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "ceramic",
+    "kind": "ceramic",
+    "color": "#ffb040",
+    "draw": {
+     "color": "#ffb040",
+     "emissive": "#ff7010",
+     "emissiveIntensity": 4,
+     "transparent": true,
+     "opacity": 0.85,
+     "depthWrite": false,
+     "side": 2
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -101,186 +132,145 @@
  "shape": {
   "min": [
    -0.04500000178813934,
-   0,
-   -0.22499999403953552
+   -0.4300000071525574,
+   -0.04500000178813934
   ],
   "max": [
    0.04500000178813934,
-   0.48250001668930054,
-   0.22499999403953552
+   0.30000001192092896,
+   0.04500000178813934
   ],
   "size": [
    0.09000000357627869,
-   0.48250000178813934,
-   0.44999998807907104
+   0.7300000190734863,
+   0.09000000357627869
   ],
   "cell": 0.02,
   "origin": [
    -0.05,
-   -0.008749991655349731,
-   -0.23
+   -0.4349999976158142,
+   -0.05
   ],
   "n": [
    5,
-   25,
-   23
+   37,
+   5
   ],
-  "cells": "AgABAQQAAQF3AAEBBAABAXcAAQEEAAEBdwABAQQAAQF2AAMBAgADAXUAAwECAAMBdQADAQIAAwF1AAMBAgADAXUAAwECAAMBOQADAgIAAwICAAMCAgADAioAAwECAAMBOQADAgIAAwICAAMCAgADAgEAKAMBAAMBAgADATkAAwICAAMCAgADAgIAAwIBACgDAQADAQIAAwE5AAMCAgADAgIAAwICAAMCAQAoAwEAAwECAAMBOQADAgIAAwICAAMCAgADAgEAKAMBAAMBAgADATkAAwICAAMCAgADAgIAAwIBACgDAQADAQIAAwE5AAMCAgADAgIAAwICAAMCKgADAQIAAwF1AAMBAgADAXUAAwECAAMBdQADAQIAAwF2AAEBBAABAXcAAQEEAAEBdwABAQQAAQF3AAEBBAABAXUA",
-  "count": 390,
+  "cells": "ggEACgMBAAMDAwABAwQAAQMiAAEBAwADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQEAAQMDAgIDAwIGAwEAAwMCAAMDAgADAwIAAwMCAAMDAwABAw0AAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAEBAQIBAQIAAQEBAAEBAgABAQEAAQECAAMBAQABAwMCAgMDAhADAQADAwIAAwMCAAMDAgADAwMAAQMEAAEDBAABAQMAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwECAAMBAgADAQIAAwEBAAEDAwICAwMCBgMBAAMDAgADAwIAAwMCAAMDAgADAwMAAQOOAQAKAwEAAwMDAAEDBAABAyAA",
+  "count": 359,
   "hull": [
    [
-    0,
-    1,
-    0,
-    0.4825
+    0.90454,
+    0.20352,
+    0.37467,
+    0.06106
    ],
    [
-    0.97014,
-    0,
-    0.24254,
-    0.05457
+    0.37467,
+    0.20352,
+    0.90454,
+    0.06106
    ],
    [
-    1,
-    0,
-    0,
-    0.045
+    0.92253,
+    -0.05396,
+    -0.38213,
+    0.03612
    ],
    [
-    -1,
-    0,
-    0,
-    0.045
+    0.38213,
+    -0.05396,
+    -0.92253,
+    0.03612
    ],
    [
-    -0.97014,
-    0,
-    -0.24254,
-    0.05457
+    0.37467,
+    0.20352,
+    -0.90454,
+    0.06106
    ],
    [
-    0,
-    0.36612,
-    0.93057,
-    0.21853
-   ],
-   [
-    -0.97014,
-    0,
-    0.24254,
-    0.05457
+    0.90454,
+    0.20352,
+    -0.37467,
+    0.06106
    ],
    [
     0,
     -1,
     0,
-    0
+    0.43
    ],
    [
-    0.97014,
-    0,
-    -0.24254,
-    0.05457
+    -0.37467,
+    0.20352,
+    0.90454,
+    0.06106
    ],
    [
-    0.99544,
-    -0.09537,
-    0,
-    0.01213
+    -0.90454,
+    0.20352,
+    0.37467,
+    0.06106
    ],
    [
-    0,
-    0.36612,
-    -0.93057,
-    0.21853
+    0.38213,
+    -0.05396,
+    0.92253,
+    0.03612
    ],
    [
-    -0.99544,
-    -0.09537,
-    0,
-    0.01213
+    0.92253,
+    -0.05396,
+    0.38213,
+    0.03612
    ],
    [
-    0.99513,
-    -0.09494,
-    0.02662,
-    0.01346
+    -0.38213,
+    -0.05396,
+    -0.92253,
+    0.03612
    ],
    [
-    -0.99513,
-    -0.09494,
-    -0.02662,
-    0.01346
+    -0.92253,
+    -0.05396,
+    -0.38213,
+    0.03612
    ],
    [
-    0.99414,
-    -0.08298,
-    0.06926,
-    0.01943
+    -0.90454,
+    0.20352,
+    -0.37467,
+    0.06106
    ],
    [
-    0.97163,
-    -0.00337,
-    0.2365,
-    0.05321
+    -0.37467,
+    0.20352,
+    -0.90454,
+    0.06106
    ],
    [
-    0.99513,
-    -0.09494,
-    -0.02662,
-    0.01346
+    -0.92253,
+    -0.05396,
+    0.38213,
+    0.03612
    ],
    [
-    0.99414,
-    -0.08298,
-    -0.06926,
-    0.01943
-   ],
-   [
-    0.97163,
-    -0.00337,
-    -0.2365,
-    0.05321
-   ],
-   [
-    -0.99414,
-    -0.08298,
-    -0.06926,
-    0.01943
-   ],
-   [
-    -0.97163,
-    -0.00337,
-    -0.2365,
-    0.05321
-   ],
-   [
-    -0.99414,
-    -0.08298,
-    0.06926,
-    0.01943
-   ],
-   [
-    -0.97163,
-    -0.00337,
-    0.2365,
-    0.05321
-   ],
-   [
-    -0.99513,
-    -0.09494,
-    0.02662,
-    0.01346
+    -0.38213,
+    -0.05396,
+    0.92253,
+    0.03612
    ]
   ],
-  "tris": 444
+  "tris": 72
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
-  "from": "example"
+  "from": "kitGear",
+  "crease": 45
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-18T20:54:25.859Z",
  "motion": {
   "model": "rigid",
   "parts": [
@@ -325,7 +315,65 @@
    }
   ]
  },
- "hitZones": [],
+ "hitZones": [
+  {
+   "id": "zone-light",
+   "name": "Light",
+   "shape": "box",
+   "center": [
+    0,
+    0.2,
+    0
+   ],
+   "size": [
+    0.09,
+    0.2,
+    0.09
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "none",
+   "linkedPart": "Light"
+  },
+  {
+   "id": "zone-torch-handle",
+   "name": "Torch handle",
+   "shape": "box",
+   "center": [
+    0,
+    -0.18,
+    0
+   ],
+   "size": [
+    0.05,
+    0.5,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "none",
+   "linkedPart": "Torch handle"
+  },
+  {
+   "id": "zone-pitch-head",
+   "name": "Pitch head",
+   "shape": "box",
+   "center": [
+    0,
+    0.07,
+    0
+   ],
+   "size": [
+    0.056,
+    0.1,
+    0.056
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "none",
+   "linkedPart": "Pitch head"
+  }
+ ],
  "lod": {
   "thresholds": [
    80,
@@ -334,8 +382,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 178,
-    "vertices": 95,
+    "triangles": 28,
+    "vertices": 47,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -347,8 +395,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 52,
-    "vertices": 32,
+    "triangles": 8,
+    "vertices": 17,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -427,6 +475,5 @@
     "light"
    ]
   }
- ],
- "savedAt": "2026-12-17T07:09:53.155Z"
+ ]
 }

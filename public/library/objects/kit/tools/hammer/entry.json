@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 10288
+   "size": 5408
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 5736
+   "size": 4288
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3448
+   "size": 3216
   }
  ],
  "main": "object.glb",
@@ -35,7 +35,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -43,12 +43,44 @@
  },
  "parts": [
   {
+   "name": "object / Handle",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
    "name": "object / Hammer head",
-   "color": "#3a3d42",
+   "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -61,18 +93,23 @@
    }
   },
   {
-   "name": "object / Handle",
-   "color": "#7a4a28",
-   "material": "wood",
+   "name": "object / Peen",
+   "color": "#ffffff",
+   "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
    "phys": {
-    "role": "handle",
+    "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal",
+    "hit": "armour",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -82,57 +119,63 @@
  "kg": 0.9,
  "shape": {
   "min": [
-   -0.06499999761581421,
-   0,
-   -0.1599999964237213
+   -0.08500000089406967,
+   -0.3199999928474426,
+   -0.017500000074505806
   ],
   "max": [
    0.06499999761581421,
-   0.21899999678134918,
-   0.1599999964237213
+   0.007500000298023224,
+   0.017500000074505806
   ],
   "size": [
-   0.12999999895691872,
-   0.21899999864399433,
-   0.3199999928474426
+   0.14999999850988388,
+   0.32749999314546585,
+   0.03500000014901161
   ],
   "cell": 0.01,
   "origin": [
-   -0.065,
-   -0.0005000016093254095,
-   -0.16
+   -0.08500000163912773,
+   -0.32124999627470974,
+   -0.02
   ],
   "n": [
-   13,
-   22,
-   32
+   15,
+   33,
+   4
   ],
-  "cells": "AwABAgwAAQIMAAECggIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADArEBAE4BAgADAgoAAwIKAAMCsQEATgECAAMCCgADAgoAAwKxAQBOAQIAAwIKAAMCCgADArEBAE4BAgADAgoAAwIKAAMCsQEATgECAAMCCgADAgoAAwKxAQBOAQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCgQIAAwIKAAMCCgADAoECAAMCCgADAgoAAwKBAgADAgoAAwIKAAMCggIAAQIMAAECDAABAoACAA==",
-  "count": 744,
+  "cells": "BwADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEJAAMCAwEFAgMAAQMDAgMBBQIDAAEDBAIBAQYCBAAEAgEBBgIHAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQgAAQMDAgEBAQIBAQUCBAMBAgIDAQEBAAUBAQIEAwECAgMHAQECAwABAwMCAwEFAgcAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBCQADAgEBAQIBAQUCBAMBAgIDAQEBAAUBAQIEAwECAgMHAQECAwABAwMCAwEFAgcAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBDAADAQwAAwEMAAMBCQADAgMBBQIDAAEDAwIDAQUCAwABAwQCAQEGAgQABAIBAQYC",
+  "count": 545,
   "hull": [
    [
+    -0.40082,
+    0.91616,
     0,
-    0.57719,
-    -0.81661,
-    0.14682
+    0.02491
    ],
    [
     0,
     1,
     0,
-    0.219
+    0.0075
    ],
    [
     0,
-    0.57719,
-    0.81661,
-    0.14682
+    0,
+    1,
+    0.0175
    ],
    [
-    0.81781,
+    -0.40082,
     0,
-    -0.57549,
-    0.06754
+    0.91616,
+    0.03407
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.0175
    ],
    [
     1,
@@ -142,139 +185,104 @@
    ],
    [
     0,
+    -0.01196,
+    0.99993,
+    0.01783
+   ],
+   [
+    0.38093,
+    -0.09566,
+    0.91964,
+    0.04348
+   ],
+   [
+    0,
     -1,
     0,
-    0
+    0.32
    ],
    [
-    -1,
+    -0.42693,
+    -0.07465,
+    -0.9012,
+    0.03704
+   ],
+   [
+    -0.40082,
     0,
+    -0.91616,
+    0.03407
+   ],
+   [
+    -0.90387,
+    -0.20701,
+    -0.37439,
+    0.0789
+   ],
+   [
+    -0.38175,
+    -0.06976,
+    -0.92163,
+    0.03523
+   ],
+   [
     0,
-    0.065
+    -0.01196,
+    -0.99993,
+    0.01783
    ],
    [
-    0.90104,
-    -0.43373,
+    0.38093,
+    -0.09566,
+    -0.91964,
+    0.04348
+   ],
+   [
+    -0.90387,
+    -0.20701,
+    0.37439,
+    0.0789
+   ],
+   [
+    -0.38175,
+    -0.06976,
+    0.92163,
+    0.03523
+   ],
+   [
+    -0.42693,
+    -0.07465,
+    0.9012,
+    0.03704
+   ],
+   [
+    0.90863,
+    -0.18095,
+    -0.37637,
+    0.07062
+   ],
+   [
+    0.98514,
+    -0.17177,
     0,
-    -0.01473
+    0.06876
    ],
    [
-    0.81781,
-    0,
-    0.57549,
-    0.06754
-   ],
-   [
-    -0.99211,
-    -0.12534,
-    0,
-    0.0433
-   ],
-   [
-    -0.99157,
-    -0.12265,
-    -0.04178,
-    0.04477
-   ],
-   [
-    -0.97178,
-    0,
-    -0.2359,
-    0.06906
-   ],
-   [
-    -0.93062,
-    0.08163,
-    -0.35676,
-    0.08729
-   ],
-   [
-    -0.97178,
-    0,
-    0.2359,
-    0.06906
-   ],
-   [
-    -0.93374,
-    0,
-    0.35796,
-    0.08529
-   ],
-   [
-    -0.93062,
-    0.08163,
-    0.35676,
-    0.08729
-   ],
-   [
-    -0.93374,
-    0,
-    -0.35796,
-    0.08529
-   ],
-   [
-    -0.98974,
-    -0.09284,
-    0.1086,
-    0.05136
-   ],
-   [
-    -0.99157,
-    -0.12265,
-    0.04178,
-    0.04477
-   ],
-   [
-    0.90132,
-    -0.43148,
-    0.03798,
-    -0.01339
-   ],
-   [
-    0.90778,
-    -0.40744,
-    0.0996,
-    -0.00736
-   ],
-   [
-    0.90778,
-    -0.40744,
-    -0.0996,
-    -0.00736
-   ],
-   [
-    0.90132,
-    -0.43148,
-    -0.03798,
-    -0.01339
-   ],
-   [
-    -0.98974,
-    -0.09284,
-    -0.1086,
-    0.05136
-   ],
-   [
-    0.90817,
-    -0.2324,
-    0.34816,
-    0.02846
-   ],
-   [
-    0.90817,
-    -0.2324,
-    -0.34816,
-    0.02846
+    0.90863,
+    -0.18095,
+    0.37637,
+    0.07062
    ]
   ],
-  "tris": 276
+  "tris": 52
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
-  "from": "example"
+  "from": "kitGear",
+  "crease": 45
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-18T20:54:25.634Z",
  "motion": {
   "parts": [
    {
@@ -305,7 +313,65 @@
    }
   ]
  },
- "hitZones": [],
+ "hitZones": [
+  {
+   "id": "zone-handle",
+   "name": "Handle",
+   "shape": "box",
+   "center": [
+    0,
+    -0.16,
+    0
+   ],
+   "size": [
+    0.05,
+    0.32,
+    0.05
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "none",
+   "linkedPart": "Handle"
+  },
+  {
+   "id": "zone-hammer-head",
+   "name": "Hammer head",
+   "shape": "box",
+   "center": [
+    0.01,
+    -0.01,
+    0
+   ],
+   "size": [
+    0.11,
+    0.05,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "none",
+   "linkedPart": "Hammer head"
+  },
+  {
+   "id": "zone-peen",
+   "name": "Peen",
+   "shape": "box",
+   "center": [
+    -0.06,
+    -0.01,
+    0
+   ],
+   "size": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 30,
+   "effect": "none",
+   "linkedPart": "Peen"
+  }
+ ],
  "lod": {
   "thresholds": [
    80,
@@ -314,8 +380,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 110,
-    "vertices": 59,
+    "triangles": 20,
+    "vertices": 37,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -327,8 +393,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 32,
-    "vertices": 20,
+    "triangles": 6,
+    "vertices": 13,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -343,9 +409,30 @@
  "pieces": [
   {
    "id": "piece-0",
-   "name": "Hammer head",
+   "name": "Handle",
    "regions": [
     0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "handle",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  },
+  {
+   "id": "piece-1",
+   "name": "Hammer head",
+   "regions": [
+    1
    ],
    "material": "skin",
    "phys": {
@@ -364,26 +451,23 @@
    ]
   },
   {
-   "id": "piece-1",
-   "name": "Handle",
+   "id": "piece-2",
+   "name": "Peen",
    "regions": [
-    1
+    2
    ],
    "material": "steel",
    "phys": {
-    "role": "handle",
+    "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal",
+    "hit": "armour",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
    },
-   "tags": [
-    "gear"
-   ]
+   "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.141Z"
+ ]
 }

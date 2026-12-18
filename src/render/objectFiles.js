@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fileModel } from './fileModels.js';
+import { fileModel, fileModelNow } from './fileModels.js';
 import { mat, matUnique, MATERIAL_KINDS } from './materials.js';
 import { lod as lodManager } from './lod.js';
 import { material as pbrMaterial } from './pbr.js';
@@ -16,7 +16,8 @@ import { material as pbrMaterial } from './pbr.js';
  *                                                     region its own points and index), their looks, its
  *                                                     pieces; shared by every copy drawn
  *   wantObjectFile(id)                                the same, not waited for (→ the promise); objectFileReady(id)
- *   const M = objectModel(id, o)                      a copy to draw (its file read already, else null):
+ *   const M = objectModel(id, o)                      a copy to draw (its file read already, else null; node reads
+ *                                                     it at once: render/fileModels.js fileModelNow):
  *     M.group                                         the object, in its file's frame
  *     M.pieces.get('Wing L')                          a piece's group (a mesh a region of it, a level each)
  *     M.nodes.get('canopy')                           a pivot's group (rig.pivots of its entry, or joints given in
@@ -78,7 +79,10 @@ export function regionGeometries(mesh) {
 
 /** An object's files read (entry, main file, its levels): → its record. */
 async function load(id) {
-  const model = await fileModel(id);
+  return record(id, await fileModel(id));
+}
+/** Its record made from its model as render/fileModels.js reads it. */
+function record(id, model) {
   const entry = model.entry;
   const levels = model.levels.map((m) => ({ regions: regionGeometries(m) }));
   const box = new THREE.Box3();
@@ -204,8 +208,13 @@ function imageTexture(im) {
  * A copy of the object to draw (see the top). null: its files are not read yet (wantObjectFile(id) first).
  */
 export function objectModel(id, o = {}) {
-  const F = FILES.get(id);
-  if (!F) return null;
+  let F = FILES.get(id);
+  if (!F) {
+    // (node: read at once, the tests drawing a figure's kit; a page reads it first: drawsFrom, wantObjectFile)
+    const now = fileModelNow(id);
+    if (!now) return null;
+    F = record(id, now);
+  }
   const group = new THREE.Group();
   group.name = `object:${id}`;
   const shadows = o.shadows ?? true;

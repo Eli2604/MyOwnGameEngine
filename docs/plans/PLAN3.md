@@ -12059,3 +12059,60 @@ test/kraken.test.js (14), krakenPrey (6), krakenForces (5), rigForces (11) pass 
 Left of (c): nothing of (a)–(c) as asked: the jellyfish and the crabs stay instanced on purpose (12). The cats, the
 small ones, the dogs, the fox and the hoofed were skinned already (render/animals.js mergeCreature, render/beasts.js)
 with their clips by phase (1, 6). Not done: (d).
+
+## Phase HN — The kit and the code-made objects from their files (`kitFiles`)
+
+FEAT-200, the paragraph added 2026-12-18 (the user asked whether anything covers src/objects/kit). The method is GZ's
+and GX's: an object's file is held to the code that made it before that code goes.
+
+**1. The kit's objects** (src/objects/kit: weapons, shields, headgear, armour, garments, tools, worn gear; and the
+pirate figure). The 70 kit objects and the pirate are file recipes (objects/kit/index.js: `{ id, file: true, notes }`,
+the rest the file's); the 9 builder files (weapons.js, shields.js, headgear.js, armour.js, garments.js, tools.js,
+worn.js, figures.js, pieceHelpers.js: about 1,150 lines) deleted. Held to the code first: all 71 object.glb the same
+to the bit as saveDesign makes them from the code (2.0 MB in all); read back as design meshes, every region's triangle
+corners the same (max diff 0). operator/wornObjects.js, which drew a worn object from its recipe until the library's
+copy came in, reads its file instead (node at once, a page in the background; `source: 'file'`): for the 70 objects,
+206 regions, the parts drawn from the file have the same positions, normals and looks as from the recipe (diff 0).
+The tests read the files (kitObjects, wornGear, ninja, garmentTransfer, worldEditor). The recipes' kind 'gear' /
+'garment' was never kept in an entry (normalizeKind): their tags say it.
+
+**2. The kit a figure holds and carries** (operator/kitGear.js). The tools and wands (toolModel, wandModel) and the
+hand weapons (weaponModel) are drawn from their kit objects' files (render/objectFiles.js objectModel; read before a
+scene opens by drawsFrom, node at once: render/fileModels.js fileModelNow); their builders deleted. The files were
+baked from those builders (objects/bakedObjects.js with looks 'mat': a textured mat() kept as that mat() so it is
+drawn as the same shared material, not as its render/pbr.js layer, whose tint the look lost), their parts named, each
+at the crease nearest the builder's normals. So the tool and weapon kit objects are now what the figure holds: the
+hammer, pickaxe, shovel, crowbar, lantern, torch, rope, flask, pouch, radio, wand and staff, and the shuriken,
+dagger, short sword, hand axe, halberd, mace, spear and crossbow re-baked; nine new kit objects for the weapons the
+kit had none of (two-handed sword, sabre, rapier, wakizashi, battle axe, war axe, goedendag, war hammer, pike). The
+crossbow's string (a line) and a banner spear's banner (its colour the gear's) are still drawn in code.
+
+| against the builder | objects | points (both ways) | triangles / corners | materials |
+|---|---|---|---|---|
+| tools and wands | 12 | ≤ 6e-8 m | 2,088 = 2,088 | 28 = 28, each the same shared instance |
+| hand weapons (18 kinds, the banner spear among them) | 17 | ≤ 2e-7 m (the 5.5 m pike's float) | 17,403 = 17,403 corners, 55 = 55 meshes | 54 = 54, each the same shared instance |
+
+No new materials (the budget stays 118 of 119). Normals: a file's are split at its crease; the mean angle to the
+builder's is 0–6° for most, 9–15° for the lantern, flask, staff and the swords (their 10-sided grips and 4-sided rings
+want different creases). Cost: the 29 files (480 KB, 903 KB with their levels) are read before a scene opens (31 ms in
+node); a weapon is made in 0.04–0.07 ms instead of 0.34–0.38 ms (no geometry made). Browser: castleCourt, rescueTeam,
+windowEntry, windowEntry&mode=rig and &mode=objects ready.
+
+**3. The rest of the code-made objects.** The 20 objects objects/codeObjects.js built only to make their files (the
+house, the brick house, the brazier, the fence, the 11 pieces of furniture, the couch, the shipyard, the terminal, the
+cenote, the climbing gym) are file recipes (objects/fileObjects.js), their builders deleted (codeObjects.js 566 → 29
+lines); the 10 CC0 scans' entries are their folders (objects/scanObjects.js; examples.js' import-a-model branch
+deleted). All 30 held to the code first: .glb and levels to the bit, entries the same.
+
+`codeObjects.mjs --check`: 175 match the code, 208 files → 74 and 318 (the kit 71, its 9 new weapons, 30 more).
+Code: src/ 2,082 lines deleted, 329 added.
+
+**Left**: the shields (shieldModel: painted designs and a chosen picture, its material by the gear), the armour layers,
+the cloth over them, the footwear, the helmets and masks and the scabbard (its length by the blade) are still drawn in
+kitGear's code, made to his body or coloured by his gear; operator/rig.js setSword still draws the longsword, katana,
+gladius, machete and bow. ai/agentKit.js's data (HAND_WEAPONS, SHIELD_KINDS, HEADGEAR, ARMOUR_LAYERS, OVER, FOOTWEAR,
+TOOLS, WANDS) is not in the entries yet: the simulation reads it at once, everywhere, so it wants a synchronous reader
+first. operator/sculpt.js's fitting and rig/rigEvents.js needed no change (they name the objects, they do not build
+them). Of the 74 still made by code, 73 are bakes of what the world still draws with its own builders
+(objects/bakedObjects.js, objects/bakedModels.js: the world has to draw their files first, domain by domain) and the
+frigate (objects/shipObject.js, GW's domain; test/riggedObjects builds her).
