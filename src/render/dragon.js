@@ -1,10 +1,14 @@
 import * as THREE from 'three';
-import { PLAN, bodyRadius, smoothGround, dragonZones, dragonWoundPoint, wingPose } from '../ai/dragon.js';
+import { PLAN, smoothGround, dragonZones, dragonWoundPoint, wingPose } from '../ai/dragon.js';
 import { splatTexture } from './blood.js';
 import { lod, updateEvery } from './lod.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic } from './culling.js';
+import { partFigure, partFigureSettled, buildParts } from './partFigures.js';
+
+/** The dragon's figure (FEAT-200, PLAN3 GY): its parts' shapes and the body's fixed data (scripts/creatureFigures/makeDragon.mjs). */
+export const DRAGON_FIGURE = 'creatures/fantasy/dragon';
 
 /**
  * The dragon's level of detail (render/lod.js): its body, legs and wings are posed on the CPU
@@ -41,6 +45,14 @@ export const DRAGON_LOD = { radius: 5, levels: [150, 50, 15], rates: [1, 1, 2, 4
  *    gripping a wall when it climbs.
  *  - Its wounds: blood on the scales where a hit went in (d.stains, placed on its hit
  *    zones so they move with the body), fresh red, drying dark.
+ *
+ * Its shapes are a file (FEAT-200, PLAN3 GY): creatures/fantasy/dragon/figure.glb (render/partFigures.js) holds the
+ * head (the lofted skull and jaw, palate, brows, nostrils, eyes, gill covers, horns, the teeth, the tongue), the feet,
+ * the legs' and wings' bones and joints and the thumb claws, each once at k = 1 (scaled by a dragon's k when it is
+ * built; a bone's unit length along y kept, the pose scales it), each countershaded part's lift (its colours made here
+ * from the palette); the body's fixed data (its rings, the ring's outline, the radius and the fins' height along it,
+ * its uv, the throat's glow, its colours' recipe); the wings' rays and the membrane's triangles and colours' recipe.
+ * Posing stays here, every frame as before. The scene waits for the file (filesReady).
  */
 
 const PALETTES = {
@@ -176,94 +188,6 @@ function eyeTexture(iris) {
   return t;
 }
 
-/** A tube along points with a radius tapering from r0 to r1. */
-function taperTube(points, r0, r1, radial = 8, seg = 10) {
-  const curve = new THREE.CatmullRomCurve3(points);
-  const g = new THREE.TubeGeometry(curve, seg, 1, radial, false);
-  const pos = g.attributes.position;
-  for (let i = 0; i <= seg; i++) {
-    const c = curve.getPointAt(i / seg);
-    const r = r0 + (r1 - r0) * (i / seg);
-    for (let j = 0; j <= radial; j++) {
-      const k = i * (radial + 1) + j;
-      _v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c);
-      pos.setXYZ(k, _v.x, _v.y, _v.z);
-    }
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-/** A shark tooth: a flat serrated triangle, base at y = 0, point at y = h, blade in the yz plane, curving back (-z). */
-function toothGeometry(h, ratio) {
-  const bw = h * ratio;
-  const s = new THREE.Shape();
-  const n = 8;
-  const edge = (ax, ay, bx, by, out) => {
-    const L = Math.hypot(bx - ax, by - ay);
-    const nx = ((by - ay) / L) * out;
-    const ny = (-(bx - ax) / L) * out;
-    for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      const o = i % 2 ? 0.045 * bw : 0;
-      s.lineTo(ax + (bx - ax) * t + nx * o, ay + (by - ay) * t + ny * o);
-    }
-  };
-  s.moveTo(-bw / 2, 0);
-  edge(-bw / 2, 0, 0.04 * bw, h, -1);
-  edge(0.04 * bw, h, bw / 2, 0, -1);
-  s.quadraticCurveTo(0, -0.12 * bw, -bw / 2, 0);
-  const depth = 0.18 * bw;
-  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.05 * bw, bevelSize: 0.03 * bw, bevelSegments: 1, curveSegments: 3 });
-  g.translate(0, 0, -depth / 2);
-  g.rotateY(Math.PI / 2); // the blade along the jaw
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    p.setZ(i, p.getZ(i) - 0.22 * h * (Math.max(0, y) / h) ** 2);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-/**
- * A loft along +z: `ring(z)` gives a closed outline [[x, y], ...] (the same number of
- * points at every station). `mat(j)` picks the material group of the face after point j.
- */
-function loft(zs, ring, mat = () => 0, uvScale = 1) {
-  const pos = [];
-  const uv = [];
-  const rings = zs.map((z) => ring(z));
-  const n = rings[0].length;
-  zs.forEach((z, i) => {
-    for (let j = 0; j <= n; j++) {
-      const [x, y] = rings[i][j % n];
-      pos.push(x, y, z);
-      uv.push((z / uvScale) * 1.0, (j / n) * 4);
-    }
-  });
-  const groups = new Map();
-  for (let i = 0; i < zs.length - 1; i++)
-    for (let j = 0; j < n; j++) {
-      const a = i * (n + 1) + j;
-      const b = a + n + 1;
-      const m = mat(j);
-      if (!groups.has(m)) groups.set(m, []);
-      groups.get(m).push(a, b, a + 1, b, b + 1, a + 1);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const idx = [];
-  for (const [m, list] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
-    g.addGroup(idx.length, list.length, m);
-    idx.push(...list);
-  }
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
 /** Vertex colours by how a surface faces: the back colour on top, the belly colour below. */
 function countershade(g, pal, lift = 0) {
   const n = g.attributes.normal;
@@ -284,12 +208,12 @@ function countershade(g, pal, lift = 0) {
   return g;
 }
 
-/** A unit limb segment along +y (base radius r0, end radius r1); scaled in y to its length. */
-function segmentGeometry(r0, r1, pal) {
-  const g = new THREE.CylinderGeometry(r1, r0, 1, 12, 1, true);
-  g.translate(0, 0.5, 0);
-  g.attributes.uv.array.forEach((v, i, a) => (a[i] = v * (i % 2 ? 1 : 3)));
-  return countershade(g, pal, 0.3);
+/** A colour by its recipe (the figure's): palette key a → b by t, × m, × m2. */
+function recipeColour(pal, [a, b, t, m = 1, m2 = 1], c) {
+  c.copy(lin(pal[a])).lerp(lin(pal[b]), t);
+  if (m !== 1) c.multiplyScalar(m);
+  if (m2 !== 1) c.multiplyScalar(m2);
+  return c;
 }
 
 export class DragonRenderer {
@@ -350,19 +274,24 @@ export class DragonRenderer {
     return m;
   }
 
-  /** Build the meshes of one dragon (body size k). */
+  /** Build the meshes of one dragon (body size k) from its figure; null while the figure is coming. */
   figure(d) {
+    const fig = partFigure(DRAGON_FIGURE);
+    if (!fig) return null;
+    const BD = fig.data.body;
     const k = d.k;
     const M = this.materials(d.colours);
     const pal = M.pal;
     const root = new THREE.Group();
     this.scene.add(root);
-    const f = { root, k, M };
+    const f = { root, k, M, BD };
+    // (a ring's or a vertex's entry in the figure's tables: past their end, their last)
+    const at = (list, m) => list[Math.min(m, list.length - 1)];
 
-    // --- body tube (rebuilt every frame from the spine)
+    // --- body tube (rebuilt every frame from the spine): its uv, glow and colours from the figure's recipe
     const nSp = d.spine.length;
     const rings = (nSp - 1) * 2 + 1;
-    const RS = 28;
+    const RS = BD.RS;
     f.rings = rings;
     f.RS = RS;
     const nv = rings * (RS + 1);
@@ -373,28 +302,25 @@ export class DragonRenderer {
     const uv = new Float32Array(nv * 2);
     const glow = new Float32Array(nv);
     const ds = (PLAN.ds * k) / 2;
-    const back = lin(pal.back);
-    const flank = lin(pal.flank);
-    const belly = lin(pal.belly);
+    const [la, lb] = BD.line.s;
+    const [g0, g1, gw] = BD.glow.s;
     const c = new THREE.Color();
     for (let m = 0; m < rings; m++) {
       const s = m * ds;
+      const sn2 = s / k;
       for (let j = 0; j <= RS; j++) {
-        const th = (j / RS) * Math.PI * 2;
-        const sn = Math.sin(th);
         const i = m * (RS + 1) + j;
-        if (sn > 0.2) c.copy(flank).lerp(back, Math.min(1, (sn - 0.2) / 0.55));
-        else c.copy(flank).lerp(belly, Math.min(1, (0.2 - sn) / 0.7));
+        recipeColour(pal, BD.shade[j], c);
         // a dark lateral line along the flanks, as on a fish
-        if (Math.abs(sn - 0.12) < 0.08 && s > PLAN.neck * k && s < (PLAN.neck + PLAN.trunk + PLAN.tail * 0.8) * k) c.multiplyScalar(0.72);
+        if (BD.line.j[j] && s > la * k && s < lb * k) c.multiplyScalar(BD.line.k);
         col[i * 3] = c.r;
         col[i * 3 + 1] = c.g;
         col[i * 3 + 2] = c.b;
-        uv[i * 2] = s / (0.9 * k);
-        uv[i * 2 + 1] = (j / RS) * 6;
+        uv[i * 2] = s / (BD.uv.s * k);
+        uv[i * 2 + 1] = (j / RS) * BD.uv.v;
         // the throat (under the neck) glows before the fire comes
-        const sn2 = s / k;
-        glow[i] = sn < 0.15 && sn2 > 0.1 && sn2 < 1.9 ? Math.min(1, (0.15 - sn) * 1.6) * Math.sin(Math.PI * Math.min(1, (sn2 - 0.1) / 1.8)) : 0;
+        const gj = BD.glow.j[j];
+        glow[i] = gj && sn2 > g0 && sn2 < g1 ? gj * Math.sin(Math.PI * Math.min(1, (sn2 - g0) / gw)) : 0;
       }
     }
     bg.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -412,26 +338,25 @@ export class DragonRenderer {
     cullDynamic(f.body, { pad: 0.05 }); // (its rings written every frame: the sphere round them, render/culling.js)
     f.frames = Array.from({ length: rings }, () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), u: new THREE.Vector3(), s: new THREE.Vector3(), rx: 0, ry: 0 }));
 
-    // --- the dorsal fin, and the tail fin above and below (rebuilt every frame)
+    // --- the dorsal fin, and the tail fin above and below (rebuilt every frame): two points a ring a side
     const cg = new THREE.BufferGeometry();
     const nc = rings * 2 * 2;
     cg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nc * 3), 3).setUsage(THREE.DynamicDrawUsage));
     const ccol = new Float32Array(nc * 3);
-    const finC = lin(pal.fin);
-    const rayC = lin(pal.ray);
+    const CR = BD.crest.colours;
     for (let m = 0; m < rings; m++)
-      for (let side = 0; side < 2; side++) {
-        const base = (side * rings + m) * 2;
-        for (const [o, cc] of [[0, finC.clone().multiplyScalar(0.8)], [1, m % 2 ? finC : rayC]]) {
-          ccol[(base + o) * 3] = cc.r;
-          ccol[(base + o) * 3 + 1] = cc.g;
-          ccol[(base + o) * 3 + 2] = cc.b;
+      for (let side = 0; side < 2; side++)
+        for (const o of [0, 1]) {
+          const i = (side * rings + m) * 2 + o;
+          recipeColour(pal, CR[(side * BD.rings + Math.min(m, BD.rings - 1)) * 2 + o], c);
+          ccol[i * 3] = c.r;
+          ccol[i * 3 + 1] = c.g;
+          ccol[i * 3 + 2] = c.b;
         }
-      }
     cg.setAttribute('color', new THREE.BufferAttribute(ccol, 3));
     const cidx = [];
-    const s0 = Math.round((0.35 * k) / ds);
-    const sv = Math.round((6.1 * k) / ds);
+    const s0 = Math.round((BD.crest.from[0] * k) / ds);
+    const sv = Math.round((BD.crest.from[1] * k) / ds);
     for (let m = s0; m < rings - 1; m++) {
       const a = m * 2;
       cidx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
@@ -443,30 +368,43 @@ export class DragonRenderer {
     cg.setIndex(cidx);
     f.crest = this.mesh(cg, M.fin, root);
     cullDynamic(f.crest, { pad: 0.05 });
+    f.radius = (m) => at(BD.radius, m);
+    f.fins = (m) => at(BD.fins, m);
+
+    // the parts of the figure: its countershaded ones coloured from the palette (each geometry once)
+    const opts = {
+      share: true,
+      material: (desc) => M[desc.kind],
+      part: (geo, mat, N) => {
+        if (N.shade != null && !geo.userData.shaded) {
+          countershade(geo, pal, N.shade);
+          geo.userData.shaded = true;
+        }
+        return new THREE.Mesh(geo, mat);
+      },
+    };
 
     // --- the head
-    f.head = this.buildHead(M, k);
+    const H = buildParts(fig, 'head', k, opts);
+    H.refs.gills.forEach((g, i) => (g.userData.side = H.refs.gillSides[i]));
+    H.root.userData.gills = H.refs.gills;
+    f.head = { g: H.root, jaw: H.refs.jaw, tongue: H.refs.tongue, L: H.refs.L, Lj: H.refs.Lj };
     root.add(f.head.g);
 
     // --- legs: upper and lower segment, joints, a foot with five clawed toes
     f.legs = [];
     for (const [front, side] of [[1, 1], [1, -1], [0, 1], [0, -1]]) {
-      const a = (front ? 0.85 : 1.0) * k;
-      const b = (front ? 0.75 : 0.85) * k;
-      const r = front ? [0.17, 0.12, 0.12, 0.08] : [0.24, 0.14, 0.14, 0.09];
-      const up = this.mesh(segmentGeometry(r[0] * k, r[1] * k, pal), M.skin, root);
-      const lo = this.mesh(segmentGeometry(r[2] * k, r[3] * k, pal), M.skin, root);
-      const joint = this.mesh(countershade(new THREE.SphereGeometry(r[1] * k, 12, 10), pal, 0.3), M.skin, root);
-      const hipJ = this.mesh(countershade(new THREE.SphereGeometry(r[0] * k, 12, 10), pal, 0.3), M.skin, root);
-      const foot = this.buildFoot(M, k, front, side);
+      const R = buildParts(fig, front ? 'legF' : 'legH', k, opts).refs;
+      for (const m of [R.up, R.lo, R.joint, R.hipJ]) root.add(m);
+      const foot = buildParts(fig, `foot${front ? 'F' : 'H'}${side > 0 ? 'L' : 'R'}`, k, opts).root;
       root.add(foot);
       // the gait: diagonal pairs (left front with right hind) step together
       const phase = (front ? 0 : 0.5) + (side > 0 ? 0 : 0.5);
-      f.legs.push({ front, side, a, b, up, lo, joint, hipJ, foot, phase: phase % 1, plant: null });
+      f.legs.push({ front, side, a: R.a, b: R.b, up: R.up, lo: R.lo, joint: R.joint, hipJ: R.hipJ, foot, phase: phase % 1, plant: null });
     }
 
     // --- wings: bones and a skin on fin rays
-    f.wings = [1, -1].map((side) => this.buildWing(M, k, side, root));
+    f.wings = [1, -1].map((side) => this.buildWing(fig, M, k, side, root, opts));
 
     // --- the fire: a light at the mouth
     f.fireLight = new RigPointLight(0xff8a2a, 0, 30 * k, 1.6);
@@ -484,252 +422,35 @@ export class DragonRenderer {
     return f;
   }
 
-  buildHead(M, k) {
-    const L = PLAN.head * k;
-    const pal = M.pal;
-    const g = new THREE.Group();
-    // upper head: cranium, cheeks, a long snout (lofted along +z)
-    const prof = [
-      [0, 0.3, 0.3, -0.12],
-      [0.2, 0.32, 0.28, -0.1],
-      [0.35, 0.27, 0.22, -0.08],
-      [0.6, 0.18, 0.15, -0.06],
-      [0.85, 0.13, 0.11, -0.05],
-      [0.97, 0.08, 0.08, -0.045],
-      [1.0, 0.03, 0.05, -0.04],
-    ];
-    const at = (zf) => {
-      for (let i = 1; i < prof.length; i++)
-        if (zf <= prof[i][0]) {
-          const a = prof[i - 1];
-          const b = prof[i];
-          const t = (zf - a[0]) / (b[0] - a[0]);
-          return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t].map((v) => v * k);
-        }
-      return prof[prof.length - 1].slice(1).map((v) => v * k);
-    };
-    const zs = [];
-    for (let i = 0; i <= 24; i++) zs.push((i / 24) * L);
-    const N = 32;
-    const upper = loft(zs, (z) => {
-      const [w, t, b] = at(z / L);
-      const pts = [];
-      for (let j = 0; j < N; j++) {
-        const ph = (j / N) * Math.PI * 2;
-        const c = Math.cos(ph);
-        const s = Math.sin(ph);
-        // a flat palate below, a domed skull above; a ridge over the snout
-        pts.push([w * c, s >= 0 ? b + (t - b) * Math.pow(s, 0.7) * (1 + 0.06 * Math.exp(-((c / 0.25) ** 2))) : b + 0.012 * k * s]);
-      }
-      return pts;
-    }, () => 0, 0.5 * k);
-    countershade(upper, pal, -0.15);
-    this.mesh(upper, M.skin, g);
-    // the palate (the roof of the mouth)
-    const pal0 = [];
-    for (let i = 4; i <= 23; i++) {
-      const z = (i / 24) * L;
-      const [w, , b] = at(z / L);
-      pal0.push(new THREE.Vector3(-w * 0.86, b - 0.004 * k, z), new THREE.Vector3(w * 0.86, b - 0.004 * k, z));
-    }
-    const pg = new THREE.BufferGeometry().setFromPoints(pal0);
-    const pidx = [];
-    for (let i = 0; i < pal0.length / 2 - 1; i++) pidx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
-    pg.setIndex(pidx);
-    pg.computeVertexNormals();
-    this.mesh(pg, M.mouth, g);
-    // brows, nostrils, eyes, gill covers, horns
-    for (const sx of [-1, 1]) {
-      const brow = this.mesh(countershade(new THREE.SphereGeometry(1, 16, 10), pal, 0.2), M.skin, g);
-      brow.scale.set(0.085 * k, 0.05 * k, 0.2 * L);
-      brow.position.set(sx * 0.19 * k, 0.205 * k, 0.33 * L);
-      brow.rotation.z = sx * 0.35;
-      const nos = this.mesh(new THREE.SphereGeometry(0.022 * k, 8, 6), M.claw, g);
-      nos.position.set(sx * 0.04 * k, 0.07 * k, 0.955 * L);
-      nos.scale.set(1, 0.6, 1.4);
-      const eye = this.mesh(new THREE.SphereGeometry(0.068 * k, 24, 16), M.eye, g);
-      eye.position.set(sx * 0.215 * k, 0.15 * k, 0.32 * L);
-      eye.rotation.y = sx > 0 ? -0.35 : Math.PI + 0.35;
-      // gill cover (operculum) behind the jaw, as on a fish
-      const gill = this.mesh(countershade(new THREE.SphereGeometry(0.3 * k, 18, 10, -Math.PI * 0.3, Math.PI * 0.6, Math.PI * 0.25, Math.PI * 0.5), pal, -0.1), M.skin, g);
-      gill.position.set(sx * 0.02 * k, -0.02 * k, 0.03 * L);
-      gill.scale.set(sx, 0.9, 0.8);
-      gill.rotation.y = sx > 0 ? Math.PI / 2 - 0.1 : -Math.PI / 2 + 0.1;
-      gill.userData.side = sx;
-      (g.userData.gills ??= []).push(gill);
-      // swept-back horns from behind the brows
-      const hg = taperTube([new THREE.Vector3(sx * 0.15 * k, 0.24 * k, 0.12 * L), new THREE.Vector3(sx * 0.2 * k, 0.36 * k, -0.08 * L), new THREE.Vector3(sx * 0.24 * k, 0.42 * k, -0.35 * L), new THREE.Vector3(sx * 0.26 * k, 0.4 * k, -0.6 * L)], 0.06 * k, 0.006 * k, 8, 12);
-      this.mesh(hg, M.horn, g);
-    }
-    // upper teeth, both rows
-    const broad = toothGeometry(0.1 * k, 0.62);
-    const upperT = broad.clone().rotateZ(Math.PI);
-    const narrow = toothGeometry(0.1 * k, 0.42);
-    const n = 13;
-    for (const sx of [-1, 1])
-      for (let i = 0; i < n; i++) {
-        const fr = i / (n - 1);
-        for (const row of [0, 1]) {
-          const z = (0.36 + 0.6 * (fr + row * 0.5 / n)) * L;
-          if (z > 0.97 * L) continue;
-          const [w, , b] = at(z / L);
-          const t = this.mesh(upperT, M.tooth, g);
-          const sc = (0.5 + 0.5 * fr) * (row ? 0.82 : 1);
-          t.scale.setScalar(sc);
-          t.position.set(sx * (w * 0.88 - row * 0.05 * k), b + 0.004 * k, z);
-          t.rotation.set(row ? 0.6 : 0.05, sx * 0.08, -sx * 0.06);
-        }
-      }
-    for (const sx of [-1, 1]) {
-      const t = this.mesh(upperT, M.tooth, g);
-      t.position.set(sx * 0.03 * k, at(0.985)[2], 0.975 * L);
-      t.scale.setScalar(0.9);
-    }
-    // the lower jaw, hinged behind the eye
-    const jaw = new THREE.Group();
-    const hingeZ = 0.1 * L;
-    jaw.position.set(0, at(0.1)[2] - 0.015 * k, hingeZ);
-    g.add(jaw);
-    const Lj = 0.87 * L;
-    const th = 0.04 * k;
-    const jzs = [];
-    for (let i = 0; i <= 20; i++) jzs.push((i / 20) * Lj);
-    const NO = 16;
-    const NI = 10;
-    const lower = loft(jzs, (z) => {
-      const zf = Math.min(1, (z + hingeZ) / L);
-      const wl = at(zf)[0] * 0.93 * (z > Lj * 0.97 ? 0.5 : 1);
-      const dl = (0.16 - 0.1 * (z / Lj)) * k;
-      const pts = [];
-      for (let a = 0; a <= NO; a++) {
-        const an = (Math.PI * a) / NO;
-        pts.push([wl * Math.cos(an), -dl * Math.sin(an)]);
-      }
-      for (let a = 0; a < NI; a++) {
-        const an = Math.PI * (1 - a / (NI - 1));
-        pts.push([(wl - th) * Math.cos(an), -(dl - th) * 0.75 * Math.sin(an)]);
-      }
-      return pts;
-    }, (j) => (j >= NO + 1 && j < NO + NI ? 1 : 0), 0.5 * k);
-    countershade(lower, pal, -0.6);
-    const lm = new THREE.Mesh(lower, [M.skin, M.mouth]);
-    lm.castShadow = lm.receiveShadow = true;
-    jaw.add(lm);
-    for (const sx of [-1, 1])
-      for (let i = 0; i < 12; i++) {
-        const fr = i / 11;
-        for (const row of [0, 1]) {
-          const z = (0.3 + 0.64 * (fr + row * 0.5 / 12)) * Lj;
-          if (z > 0.96 * Lj) continue;
-          const wl = at(Math.min(1, (z + hingeZ) / L))[0] * 0.93;
-          const t = this.mesh(narrow, M.tooth, jaw);
-          t.scale.setScalar((0.55 + 0.45 * fr) * (row ? 0.8 : 0.95));
-          t.position.set(sx * (wl - th * 0.5 - row * 0.045 * k), 0.002 * k, z);
-          t.rotation.set(row ? -0.6 : -0.05, sx * 0.08, sx * 0.06);
-        }
-      }
-    // the forked tongue, lying in the floor of the mouth
-    const ts = new THREE.Shape();
-    const tl = 0.75 * L;
-    const tw = 0.05 * k;
-    ts.moveTo(-tw, 0);
-    ts.lineTo(-tw * 0.6, tl * 0.8);
-    ts.lineTo(-tw * 0.9, tl);
-    ts.lineTo(0, tl * 0.84);
-    ts.lineTo(tw * 0.9, tl);
-    ts.lineTo(tw * 0.6, tl * 0.8);
-    ts.lineTo(tw, 0);
-    const tg = new THREE.ShapeGeometry(ts);
-    tg.rotateX(Math.PI / 2);
-    const tongue = this.mesh(tg, M.tongue, jaw);
-    tongue.position.set(0, -0.06 * k, 0.05 * Lj);
-    return { g, jaw, tongue, L, Lj };
-  }
-
-  buildFoot(M, k, front, side) {
-    const g = new THREE.Group();
-    const palm = this.mesh(countershade(new THREE.SphereGeometry(1, 14, 10), M.pal, 0.4), M.skin, g);
-    palm.scale.set(0.13 * k, 0.055 * k, 0.15 * k);
-    palm.position.y = 0.05 * k;
-    const angles = [-0.95, -0.45, 0, 0.42, 0.85];
-    const lens = front ? [0.16, 0.24, 0.28, 0.25, 0.17] : [0.18, 0.26, 0.32, 0.38, 0.2];
-    angles.forEach((a0, i) => {
-      const a = a0 * side;
-      const L = lens[i] * k;
-      const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
-      const p0 = dir.clone().multiplyScalar(0.07 * k).setY(0.05 * k);
-      const p1 = dir.clone().multiplyScalar(0.07 * k + L * 0.55).setY(0.05 * k);
-      const p2 = dir.clone().multiplyScalar(0.07 * k + L).setY(0.025 * k);
-      this.mesh(taperTube([p0, p1, p2], 0.035 * k, 0.022 * k, 7, 6), M.skin, g);
-      // a hooked claw
-      const c0 = p2.clone();
-      const c1 = dir.clone().multiplyScalar(0.07 * k + L + 0.06 * k).setY(0.02 * k);
-      const c2 = dir.clone().multiplyScalar(0.07 * k + L + 0.1 * k).setY(-0.01 * k);
-      this.mesh(taperTube([c0, c1, c2], 0.02 * k, 0.002 * k, 6, 6), M.claw, g);
-    });
-    return g;
-  }
-
-  buildWing(M, k, side, root) {
-    const segs = [
-      [0.1, 0.07, 1.5],
-      [0.07, 0.045, 1.8],
-      [0.045, 0.025, 1.1],
-    ].map(([r0, r1, len]) => {
-      const m = this.mesh(segmentGeometry(r0 * k, r1 * k, M.pal), M.skin, root);
-      return { m, len: len * k };
-    });
-    // joints only as thick as the bones (no knobs)
-    const joints = [0.1, 0.07, 0.045].map((r) => this.mesh(countershade(new THREE.SphereGeometry(r * k, 10, 8), M.pal, 0.3), M.skin, root));
-    // the thumb claw at the wrist
-    const thumb = this.mesh(taperTube([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.05 * k, 0.1 * k), new THREE.Vector3(0, 0.01 * k, 0.18 * k)], 0.03 * k, 0.003 * k, 6, 6), M.claw, root);
-    // rays: [bone, position along it, length, spread direction (out, up, fwd)]
-    const rays = [];
-    [0.3, 0.6, 0.92].forEach((fr, i) => rays.push([0, fr, [1.1, 1.4, 1.65][i], [0.05, 0, -1]]));
-    for (let i = 0; i < 7; i++) rays.push([1, 0.08 + (0.92 * i) / 6, 1.75 + 0.05 * i, [0.04 + 0.05 * i, 0, -1]]);
-    for (let i = 0; i < 8; i++) {
-      const t = i / 7;
-      const a = 0.35 + t * 1.15; // fanning from back-out to out along the hand
-      rays.push([2, 0.06 + 0.94 * t, 2.0 + 0.55 * t, [Math.sin(a), 0, -Math.cos(a)]]);
-    }
-    // the skin between the rays: 3 columns (ray, between, ray) x 5 rows per pair
-    const NR = rays.length;
-    const per = 15;
-    const nvM = (NR - 1) * per + 3;
+  /** A wing from the figure: its three bones, their joints, the thumb's claw (on root), the rays; the skin between the rays posed every frame. */
+  buildWing(fig, M, k, side, root, opts) {
+    const R = buildParts(fig, side > 0 ? 'wingL' : 'wingR', k, opts).refs;
+    const segs = R.segs.map((q) => (root.add(q.m), { m: q.m, len: q.len }));
+    for (const j of R.joints) root.add(j);
+    root.add(R.thumb);
+    const joints = R.joints, thumb = R.thumb, rays = R.rays;
+    // the skin between the rays (3 columns: ray, between, ray; 5 rows a pair): its triangles and colours the figure's
+    const MD = fig.data.membrane;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nvM * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    const col = new Float32Array(nvM * 3);
-    const finC = lin(M.pal.fin);
-    const rayC = lin(M.pal.ray);
-    const idx = [];
-    for (let p = 0; p < NR - 1; p++) {
-      for (let r = 0; r < 5; r++)
-        for (let c = 0; c < 3; c++) {
-          const i = p * per + r * 3 + c;
-          const cc = c === 1 ? finC.clone().multiplyScalar(1 + 0.15 * (r / 4)) : rayC.clone().lerp(finC, 0.25);
-          if (r === 4) cc.multiplyScalar(0.7);
-          col[i * 3] = cc.r;
-          col[i * 3 + 1] = cc.g;
-          col[i * 3 + 2] = cc.b;
-        }
-      for (let r = 0; r < 4; r++)
-        for (let c = 0; c < 2; c++) {
-          const a = p * per + r * 3 + c;
-          idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4);
-        }
-    }
-    const pb = (NR - 1) * per;
-    for (let c = 0; c < 3; c++) {
-      col[(pb + c) * 3] = finC.r * 0.85;
-      col[(pb + c) * 3 + 1] = finC.g * 0.85;
-      col[(pb + c) * 3 + 2] = finC.b * 0.85;
-    }
-    idx.push(pb, pb + 1, pb + 2);
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MD.vertices * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    const col = new Float32Array(MD.vertices * 3);
+    const c = new THREE.Color();
+    MD.colours.forEach((q, i) => {
+      recipeColour(M.pal, q, c);
+      col[i * 3] = c.r;
+      col[i * 3 + 1] = c.g;
+      col[i * 3 + 2] = c.b;
+    });
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setIndex(idx);
+    g.setIndex(MD.index);
     const skin = this.mesh(g, M.fin, root);
     cullDynamic(skin, { pad: 0.05 }); // (the membrane between the rays, written every frame)
     return { side, segs, joints, thumb, rays, skin, geo: g };
+  }
+
+  /** The scene ready once the dragons' figure is in, or given up on (render/sceneReady.js). */
+  filesReady(world) {
+    return !world?.dragons?.length || (partFigure(DRAGON_FIGURE), partFigureSettled(DRAGON_FIGURE));
   }
 
   // ---------------------------------------------------------------------------
@@ -738,7 +459,7 @@ export class DragonRenderer {
     const list = world?.dragons ?? [];
     while (this.figures.length > list.length) {
       const f = this.figures.pop();
-      this.scene.remove(f.root);
+      if (f) this.scene.remove(f.root);
     }
     list.forEach((d, n) => {
       if (!d.spine) return;
@@ -746,6 +467,7 @@ export class DragonRenderer {
       if (!f || f.k !== d.k || f.M !== this.materials(d.colours) || f.rings !== (d.spine.length - 1) * 2 + 1) {
         if (f) this.scene.remove(f.root);
         f = this.figures[n] = this.figure(d);
+        if (!f) return; // (its figure coming: render/partFigures.js)
       }
       // level of detail: posed less often small on the screen or out of view
       const c = d.spine[Math.floor(d.spine.length / 3)];
@@ -807,7 +529,7 @@ export class DragonRenderer {
         fr.u.set(ux, uy, uz);
         fr.s.crossVectors(fr.u, fr.t).normalize();
       }
-      const [rx, ry] = bodyRadius((m * PLAN.ds) / 2);
+      const [rx, ry] = f.radius(m); // (the figure's: ai/dragon.js bodyRadius along the spine)
       // breathing: the chest rises and falls
       const breathe = 1 + 0.025 * Math.sin((d.time ?? 0) * (d.state === 'rest' ? 1.4 : 3)) * Math.exp(-(((m / 2) * PLAN.ds - 2.6) ** 2));
       fr.rx = rx * k * breathe;
@@ -816,13 +538,12 @@ export class DragonRenderer {
     const pos = f.body.geometry.attributes.position.array;
     const nor = f.body.geometry.attributes.normal.array;
     const RS = f.RS;
+    const { ring, belly, finShort, tailFin } = f.BD;
     for (let m = 0; m < R; m++) {
       const fr = F[m];
       for (let j = 0; j <= RS; j++) {
-        const th = (j / RS) * Math.PI * 2;
-        const c = Math.cos(th);
-        const s = Math.sin(th);
-        const fy = s < 0 ? 0.85 : 1; // a flatter belly
+        const [c, s] = ring[j];
+        const fy = s < 0 ? belly : 1; // a flatter belly
         const x = fr.rx * c;
         const y = fr.ry * fy * s;
         let nx = c / fr.rx;
@@ -843,13 +564,12 @@ export class DragonRenderer {
     f.body.geometry.attributes.normal.needsUpdate = true;
     // the fins on the back and under the tail
     const cp = f.crest.geometry.attributes.position.array;
-    const tailEnd = (PLAN.neck + PLAN.trunk + PLAN.tail) * k;
     for (let m = 0; m < R; m++) {
       const fr = F[m];
-      const sn = (m * PLAN.ds) / 2;
-      // fin height along the body (m at 9 m): low on the neck, a sail over the shoulders, a tail fin at the end
-      const H = (sn < 1.8 ? 0.1 + 0.32 * (sn / 1.8) : sn < 4.2 ? 0.42 - 0.2 * ((sn - 1.8) / 2.4) : 0.22 + 0.33 * Math.max(0, (sn - 5.5) / 2.3) ** 1.5) * k * (m % 2 ? 0.72 : 1);
-      const Hv = sn > 6.1 ? 0.42 * k * ((sn - 6.1) / 1.7) ** 1.2 * (m % 2 ? 0.72 : 1) : 0;
+      // fin height along the body (the figure's, m at 9 m): low on the neck, a sail over the shoulders, a tail fin at the end
+      const [h0, q] = f.fins(m);
+      const H = h0 * k * (m % 2 ? finShort : 1);
+      const Hv = q > 0 ? tailFin * k * q * (m % 2 ? finShort : 1) : 0;
       const put = (side, sign, h) => {
         const i = (side * R + m) * 2 * 3;
         const bx = fr.p.x + fr.u.x * fr.ry * 0.9 * sign;
@@ -865,7 +585,6 @@ export class DragonRenderer {
       put(0, 1, H);
       put(1, -1, Hv);
     }
-    void tailEnd;
     f.crest.geometry.attributes.position.needsUpdate = true;
     f.crest.geometry.computeVertexNormals();
   }

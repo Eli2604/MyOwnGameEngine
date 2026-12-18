@@ -201,3 +201,46 @@ test('the phoenix from its figure: each feather shape once, each feather its own
   b.g.traverse((o) => o.isMesh && o.geometry.getAttribute('aSeed') && n++);
   assert.equal(n, 70);
 });
+
+test('the dragon from its figure: its parts once at k = 1, its body’s fixed data; built and posed finite at its size, no code makes its object', async () => {
+  const { DRAGON_FIGURE, DragonRenderer } = await import('../src/render/dragon.js');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
+  const bytes = file(DRAGON_FIGURE, 'figure.glb');
+  assert.deepEqual(checkFigure(bytes), []);
+  const F = readFigure(bytes);
+  for (const v of ['head', 'footFL', 'footHR', 'legF', 'legH', 'wingL', 'wingR']) assert.ok(F.data.variants[v], v);
+  const B = F.data.body;
+  assert.equal(B.ring.length, B.RS + 1);
+  assert.equal(B.radius.length, B.rings);
+  assert.ok(F.data.membrane.index.length % 3 === 0 && F.data.membrane.colours.length === F.data.membrane.vertices);
+  assert.ok(entry(DRAGON_FIGURE).files.some((q) => q.name === 'figure.glb'));
+  assert.ok(!CODE_OBJECT_EXAMPLES.some((r) => r.id === DRAGON_FIGURE), 'no code makes its object');
+  // (built and posed: stand-in materials, no canvas in node)
+  const sim = createSimulation({ world: { size: [60, 3, 60], h: 0.4, ground: 'soil' }, objects: [{ type: 'dragon', params: { start: 'ground', length: 8 }, x: 30, z: 30, rotation: 90 }], noFire: true });
+  const w = sim.world;
+  const R = new DragonRenderer(new THREE.Group(), null);
+  const K = ['skin', 'body', 'fin', 'mouth', 'tooth', 'claw', 'horn', 'tongue', 'eye'];
+  R.mats = { bronze: { pal: { back: '#1d3830', flank: '#7d6d3e', belly: '#ddd6bd', fin: '#4f3a22', ray: '#1e140a' }, ...Object.fromEntries(K.map((k) => [k, new THREE.MeshBasicMaterial({ name: k })])) } };
+  R.mats.bronze.body.userData.glow = { value: 0 };
+  R.stainTex = new THREE.Texture();
+  w.dragons[0].colours = 'bronze';
+  assert.equal(R.filesReady(w), true);
+  for (let i = 0; i < 20; i++) {
+    w.time += 0.05;
+    sim.dragonAI.step(0.05);
+    R.update(w, w.time, 0.05);
+  }
+  const f = R.figures[0];
+  assert.ok(f && f.legs.length === 4 && f.wings.length === 2 && f.head.jaw, 'its parts');
+  let n = 0;
+  R.scene.updateMatrixWorld(true);
+  R.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    n++;
+    for (const v of o.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
+  });
+  assert.ok(n > 100, `${n} meshes: the teeth too`);
+  // (its size: the head as long as PLAN.head × k)
+  assert.ok(Math.abs(f.head.L - 1.25 * w.dragons[0].k) < 1e-9);
+});

@@ -10587,7 +10587,30 @@ The user's rule for every conversion: no geometry stored once per variant or pos
   riggedObjects, waterShy, materials, renderCore, projects, libraryLayout green; scenes' "every model builds voxels"
   fails on `light` as on plan-humans-world before this branch.
 
-**Left** (the creatures still built in code, each needing its own file form): the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (codeObjects.js `dragon`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+- **The dragon from its file**: creatures/fantasy/dragon/figure.glb (291.8 KB, 64 geometries; written by
+  scripts/creatureFigures/makeDragon.mjs from render/dragon.js at 0a7d1c00, each part captured at k = 1 and 2 so a size
+  scales it): the head (its loft, jaw with its two materials, teeth, tongue, gills, brows, nostrils, eyes, horns), the
+  four feet, the legs' segments (their length along y kept: the pose stretches them, `ga`), the wings' bones, rays and
+  thumb, and the membrane's triangles, uv and shade. The body's fixed data are tables in the figure: the ring's corners,
+  belly, uv, shade and lateral line, the throat's glow, the radius and the fins along the spine, the crest's place and
+  colour recipe; the colours are made from the palette (PALETTES) at load. render/dragon.js keeps the posing (poseBody,
+  poseLeg, poseWing: the CPU tube round the spine each frame) and the materials: taperTube, toothGeometry, loft,
+  segmentGeometry, buildHead, buildFoot gone (1152 → 871 lines). render/partFigures.js buildParts: `share` (a geometry
+  made once for a build: the teeth), a node's `ga` (the axes its geometry grows on; its normals turned by the scale's
+  inverse, as the old segment's cylinder normals were made at its size) and a part of several materials (`m` a list,
+  `gr` its groups). DragonRenderer waits for the file (`filesReady`, in main.js sceneReady's files). codeObjects.js
+  `dragon` and its recipe deleted: the library object (object.glb, lod1, lod2) is a file (code objects 186 made, 134
+  files).
+- **Checked against the code it replaces** (scripts/creatureFigures/cmpDragon.mjs): a bronze dragon on the ground
+  (k 1) and a koi one in the air (k 0.956), 24 poses stepped by the sim (fire breathed at the 9th): every mesh's world
+  vertices, colours, glow, triangles and uv (where a map reads them): worst difference 1.7e-6 m (float32). A tooth's
+  corners are compared as a set: earcut's diagonals for its flat sides follow the rounding at the size, and the old koi's
+  lower teeth came out short of triangles (area 7.278e-3 for k² × k = 1's 8.108e-3 = 7.404e-3; the figure's keep the
+  whole blade). A tooth's and the tongue's uv (no map reads them) are left out.
+- **poseBody's time** (node, 4000 calls after 200, three runs each, the machine shared): old 565, 492, 498 µs, new 308,
+  438, 487 µs: no slower (the radius and fins a table lookup instead of bodyRadius and its sums).
+
+**Left**: the dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 
 **Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no
