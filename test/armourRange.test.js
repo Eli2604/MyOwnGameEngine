@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { fireGun, TANK } from '../src/sim/tankDynamics.js';
 import { laySolution, aimPoint } from '../src/sim/launchers.js';
 import { ROUNDS, ballisticEl, ballisticSolution, dropAt } from '../src/sim/tankGun.js';

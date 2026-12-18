@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { edgeGround, edgeMaterial, EDGE_SNOW } from '../src/render/edgeGround.js';
 import { SNOW_COVER } from '../src/render/archipelago.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 /**
  * The land round a snowy scene carries its snow (render/edgeGround.js): the winter yard's edge was a

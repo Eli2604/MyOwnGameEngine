@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newCar } from '../src/sim/cars.js';
 import { carWinter, stepOneCar, sightOf, paneClear } from '../src/sim/carWinter.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 /**
  * What a driver sees out of a frosted car in the winter yard (sim/carWinter.js sightOf), as the

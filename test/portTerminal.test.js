@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { attachTerminal, stepTerminal, terminalCounts, makeRoute, TERMINAL } from '../src/harbour/terminal.js';
 import { FT40, CH } from '../src/models/port.js';
 

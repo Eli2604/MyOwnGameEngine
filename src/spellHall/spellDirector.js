@@ -22,8 +22,7 @@
 import { OfficeDirector } from '../office/officeMovie.js';
 import { grab, grabPerson, release } from '../ai/telekinesis.js';
 import { snapshotHall, restoreHall } from './hallReset.js';
-import { HALL, CAST } from './spellHallScene.js';
-import { ruleOf, MAGIC_SKILL, TARGETS } from './spellRules.js';
+import { HALL, ruleOf, MAGIC_SKILL, TARGETS } from './spellRules.js';
 import { groundAt } from '../sim/ground.js';
 import { passDrag } from '../sim/passThrough.js';
 import { shoot } from '../sim/wounds.js';
@@ -99,7 +98,7 @@ export class SpellDirector extends OfficeDirector {
       this.snap = null;
       this.hallWorld = w;
     }
-    for (const [id, name] of Object.entries(CAST)) {
+    for (const [id, name] of Object.entries(HALL.cast)) {
       if (this.cast.get(id)?.e) continue;
       const e = (w.enemies ?? []).find((x) => x.name === name);
       if (!e) continue;

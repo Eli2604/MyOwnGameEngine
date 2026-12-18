@@ -38,7 +38,8 @@ async function atRev(rev) {
   return import(pathToFileURL(join(base, 'src/scenarios.js')).href);
 }
 const REV = process.env.REV ?? null;
-const { SCENARIOS, cloneScene, zoneScene } = REV ? await atRev(REV) : await repo('src/scenarios.js');
+// (no REV: the files against themselves, src/scenarios.js gone: FEAT-205 (e)(2))
+const { SCENARIOS, cloneScene, zoneScene } = REV ? await atRev(REV) : await repo('src/editor/sceneKeys.js').then((K) => ({ ...K, SCENARIOS: K.diskSceneTable() }));
 const { readSceneFile } = await repo('src/editor/sceneFile.js');
 const { createSimulation } = await repo('src/sim/createSimulation.js');
 const { seedRandom } = await repo('src/sim/rng.js').catch(() => ({}));

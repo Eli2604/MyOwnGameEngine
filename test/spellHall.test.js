@@ -3,17 +3,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DISCIPLINES } from '../src/ai/skills.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 import { hasMovie, defaultStart } from '../src/editor/sceneFile.js';
 import { spellFilm, spellScript } from '../src/spellHall/spellFilm.js';
 import { magicNodes, ruleOf, DEFAULT_RULE, SPELL_RULES } from '../src/spellHall/spellRules.js';
 import { runSpellHall, makeSpellStage } from '../src/spellHall/spellStage.js';
 import { SpellDirector } from '../src/spellHall/spellDirector.js';
-import { SPELL_FILM } from '../src/spellHall/spellHallFilm.js';
+import { SPELL_FILM } from '../src/cinema/films.js';
 import { missingHooks } from '../src/cinema/filmScript.js';
 import { SPELL_HOOKS } from '../src/spellHall/spellFilm.js';
-import { HALL } from '../src/spellHall/spellHallScene.js';
+import { HALL } from '../src/spellHall/spellRules.js';
 
 const F_BURNING = 8;
 const finite = (a) => Array.isArray(a) && a.every(Number.isFinite);

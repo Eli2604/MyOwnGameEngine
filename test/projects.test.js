@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { SCENARIOS, SCENARIO_ALIASES, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, cloneScene } from './scenes.js';
 import { PROJECT_FORMAT, toProjectFile, readProjectFile, projectFileText, findExample, exampleUrl, exampleUrls, movedExampleUrl, filterExamples, categoriesOf, readExamplesIndex, projectOfFolder, projectFolderFiles, readLibraryFile, modelsUsed, sceneThumbnail, projectSlug, sceneIdOf, OTHER } from '../src/editor/project.js';
 import { readSceneFile, toSceneFile, sceneFileText } from '../src/editor/sceneFile.js';
 import { BakeStore } from '../src/sim/bake.js';

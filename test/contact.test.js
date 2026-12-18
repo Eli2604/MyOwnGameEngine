@@ -132,7 +132,7 @@ test('the marks into the world: a print in the mud, decals on the hard floor, bu
 });
 
 test('the impact lab: the same things break on concrete and the deck, lie whole in the mud and the grass, and mark them', async () => {
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const { labState } = await import('../src/sim/impactLab.js');
   const sim = createSimulation(cloneScene(SCENARIOS.impactLab));
   const w = sim.world;

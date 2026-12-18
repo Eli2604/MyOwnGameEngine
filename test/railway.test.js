@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, cloneScene, placeBoxes } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene, placeBoxes } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { railLine, pointAt, STATIONS, TRACK_Z } from '../src/rail/line.js';

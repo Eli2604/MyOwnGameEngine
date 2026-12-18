@@ -5,9 +5,9 @@
  * file is read (editor/sceneFile.js), a variant's base with it, and the scene opened as a copy to edit
  * (its places lifted out of their objects: models/composite.js liftPlaces).
  *
- * The page, the editor, the film stages and the scripts open scenes here (async: the files are read),
- * not from src/scenarios.js's SCENARIOS, which is left only as the code the files were once exported
- * from (scripts/scenes.mjs drift says where they differ) until the scenes-out work deletes it.
+ * The page, the editor, the film stages and the scripts open scenes here (async: the files are read);
+ * in node the tests and scripts also read them at once (diskScene, diskSceneTable: src/scenarios.js, the
+ * table of scenes in code, is gone, FEAT-205 (e)(2)).
  *
  * Also the scene helpers that are not scenes (they were scenarios.js's): cloneScene, zoneScene,
  * placeOrigin, surroundingsOf, placeBoxes, and SCENARIO_ALIASES (the old keys that are places of a
@@ -240,9 +240,8 @@ export function sceneFiles(read = fetchText) {
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 
 /**
- * A scene of its own read from its file on disk, at once (node only: the tests, the scripts, src/scenarios.js's
- * table, which holds the scenes whose place builders are deleted as their files: PLAN3 HE (d)). A copy, its places
- * as the file has them (not lifted). Throws in a browser, or for a variant (open it with sceneFiles().open).
+ * A scene of its own read from its file on disk, at once (node only: the tests, the scripts, diskSceneTable).
+ * A copy, its places as the file has them (not lifted). Throws in a browser, or for a variant (open it with sceneFiles().open).
  */
 export function diskScene(key) {
   if (!isNode) throw new Error(`diskScene("${key}"): node only (the page opens scenes with openScene)`);
@@ -250,6 +249,19 @@ export function diskScene(key) {
   const read = readSceneFile(fs.readFileSync(new URL(`../../public/${SCENES_DIR}${key}/${key}.scene.json`, import.meta.url), 'utf8'));
   if (read.base) throw new Error(`diskScene("${key}"): a variant of "${read.base}" (open it with sceneFiles().open)`);
   return JSON.parse(JSON.stringify(read.scene));
+}
+
+/** The built-in scenes of their own (not the variants) by their keys, in the examples' index's order (node only: the tests, the scripts). */
+export function diskSceneKeys() {
+  if (!isNode) throw new Error('diskSceneKeys(): node only (the page reads the index with sceneFiles)');
+  const fs = process.getBuiltinModule('node:fs');
+  const index = readExamplesIndex(fs.readFileSync(new URL(`../../public/${SCENES_DIR}index.json`, import.meta.url), 'utf8'));
+  return index.projects.filter((e) => !e.base).map((e) => e.id);
+}
+
+/** Each built-in scene of its own read from its file, its places lifted as zones (node only: the tests' and scripts' table of scenes). */
+export function diskSceneTable(keys = diskSceneKeys()) {
+  return Object.fromEntries(keys.map((k) => [k, liftPlaces(diskScene(k))]));
 }
 
 /** The page's scene files (fetched from examples/scenes/). */

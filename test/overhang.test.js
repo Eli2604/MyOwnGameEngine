@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { CRAG_ROCKS } from '../src/scenarios.js';
+import CRAG_ROCKS from './fixtures/cragRocks.scene.json' with { type: 'json' };
 import { faceFrame } from '../src/models/climbRock.js';
 import { contactOf, bodyPosition, stepPump, newClimber, rockFrame, CLEAR, BODY } from '../src/ai/climb.js';
 import { poseOf } from '../src/ai/climbAI.js';

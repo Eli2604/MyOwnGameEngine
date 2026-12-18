@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { MAT } from '../src/sim/materials.js';
 import { stepRivers } from '../src/sim/river.js';
 import { stepStirrers, waterStirAt } from '../src/sim/stirrers.js';

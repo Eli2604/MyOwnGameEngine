@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultWeather, exposureOf, liveWeather, WeatherDrift } from '../src/sim/weather.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 test('places get the exposure their flags say', () => {
   assert.equal(exposureOf(SCENARIOS.fantasy.zones.catacombs), 'underground');

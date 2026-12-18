@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Simulation } from '../vendor/drones/src/core/sim.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 test('the camp flies the drones repo swarm: GNSS until jammed, links to the camp, jamming found', () => {
   assert.equal(SCENARIOS.droneCamp.page, 'camp.html');

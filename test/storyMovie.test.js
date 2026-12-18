@@ -145,7 +145,7 @@ test('the Fantasy world’s example story begins with the intro movie, then the 
   assert.deepEqual([movie.kind, movie.film], ['movie', 'intro']);
   const next = S.nodes.find((n) => n.id === S.edges.find((e) => e.from === movie.id).to);
   assert.deepEqual([next.kind, next.scene, next.place], ['scene', 'intro', 'wreck']);
-  const { SCENARIOS } = await import('../src/scenarios.js');
+  const { SCENARIOS } = await import('./scenes.js');
   assert.ok(SCENARIOS.intro?.intro && SCENARIOS.intro.zones?.wreck, 'the intro’s scene, with Wreck Point');
   // played: the movie, then the beach, the beats after it, an ending
   const run = newRun(S);

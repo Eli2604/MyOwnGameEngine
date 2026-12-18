@@ -272,7 +272,7 @@ test('costs: per step (impacts on the waterline) and per frame (the spray)', () 
 });
 
 test('the seaSpray scene: a storm on a sea stack and a breakwater throws spray', async () => {
-  const { openScenario } = await import('../src/scenarios.js');
+  const { openScenario } = await import('./scenes.js');
   const sim = createSimulation(openScenario('seaSpray'));
   const w = sim.world;
   const WL = findWaterline(w);

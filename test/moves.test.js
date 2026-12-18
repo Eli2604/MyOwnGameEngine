@@ -7,7 +7,7 @@ import { clipPose, ONCE } from '../src/operator/rig.js';
 import { animationGroups } from '../src/editor/animations.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { landClose } from '../src/sim/closeCombat.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { ACTIONS } from '../src/ui/settings.js';
 import { GRIP, WALL, WALL_KINDS, LEG, gripOf, footPush, planWallRun, ticTacReach, catLeapRange, planWall, startWall, stepWall, wallRoot } from '../src/ai/wallMoves.js';
 import { wallGrip } from '../src/sim/wallMoves.js';

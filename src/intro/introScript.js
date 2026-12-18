@@ -1,6 +1,6 @@
 /**
  * The intro movie's script (played by src/intro/introMovie.js IntroDirector; its world:
- * src/intro/introScene.js). Edit the film here: each beat has
+ * its scene file, public/examples/scenes/intro/). Edit the film here: each beat has
  *
  *   id, title, place (the place it plays in), dur (s), fadeIn / fadeOut (s), black ([[from, to]] s held black),
  *   weather (the place's weather as it starts: the sky's clock, wind, rain, lightning…),
@@ -16,13 +16,32 @@
  * y up from the waterline, z to port). The docks' spots are the shipyard's (src/ship/shipyard.js
  * Y.spots: captain, browFoot, browTop, gate, camera…), so the opening follows the quay as it is built.
  */
-import { DOCK_PLACE, SEA_PLACE, WRECK, DOCK_WEATHER } from './introScene.js';
+import { WRECK_COAST, wreckCoastAt, shoreOffset } from '../models/wreckCoast.js';
 import { berthAtOnce } from '../ship/frigateWorld.js';
-import { sailOn, standDown, batter, raiseKraken, placeShip, refit, wrecked, clearKrakens, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
+import { sailOn, standDown, batter, raiseKraken, placeShip, refit, wrecked, clearKrakens, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse, DOCK_PLACE, SEA_PLACE } from './introMovie.js';
 import { hydrateFilm } from '../cinema/filmScript.js';
 // (the vessels' actions the film names as data: order, damage, a creature raised, lightning; PLAN3 HE)
 import '../cinema/vesselActions.js';
 import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
+
+export { DOCK_PLACE, SEA_PLACE };
+/**
+ * Wreck Point's marks in its frame (PLAN3 HE, FEAT-205 (e)(4)), from its place in the scene file (its world and its coast
+ * model, models/wreckCoast.js, where it stands): strike, where she is aimed to strike (the reef ledge's middle, its seaward
+ * edge); beach, where you wake (a few metres up from the waterline opposite the reef, y on the sand); night, the open sea
+ * of the night's beats (our ship's position when night falls, her course in degrees as the wind's: the file's intro.night).
+ */
+export const WRECK = (() => {
+  const zd = INTRO_FILE.scene.zones[SEA_PLACE];
+  const o = zd.objects.find((x) => x.type === 'wreckCoast');
+  const coast = { ...Object.fromEntries(Object.entries(WRECK_COAST).map(([k, s]) => [k, s.value])), ...o.params };
+  const toPlace = (x, z) => [x + o.x, z + o.z];
+  const x = coast.reefX - 4;
+  let z = -coast.depth / 2;
+  while (z < 0 && shoreOffset(coast, x, z) < -10) z += 0.25;
+  const [bx, bz] = toPlace(x, z);
+  return { strike: toPlace(coast.reefX, coast.reefZ + coast.ledgeWidth / 2 - 1), beach: [bx, wreckCoastAt(coast, x, z).bed + zd.world.h + 0.25, bz], night: INTRO_FILE.scene.intro.night };
+})();
 
 const W = (q) => ({ f: 'w', q });
 const S = (q) => ({ f: 's', q });

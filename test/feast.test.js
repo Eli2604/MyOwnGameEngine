@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAT } from '../src/sim/materials.js';
 import { F_BURNING } from '../src/sim/world.js';
-import { SCENARIOS, cloneScene, FEAST_SHOTS } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation, buildWorld } from '../src/sim/createSimulation.js';
 import { setFeast, feastTime, showAt, JESTER_ACTS, SHOW_T, BREATH, FEAST_DRESS } from '../src/sim/feast.js';
 import { StoryRunner } from '../src/story/runner.js';
@@ -191,7 +191,7 @@ test('the feast: no NaN anywhere (its people, the show, its heaters)', () => {
 test("the feast's opening camera (and the hall spot) stand in the hall with a clear view down it, not inside its front wall", () => {
   const { world: w } = buildWorld(cloneScene(SCENARIOS.feast));
   const at = (p) => w.mat[Math.floor(p[0] / w.h) + w.nx * (Math.floor(p[1] / w.h) + w.ny * Math.floor(p[2] / w.h))];
-  for (const [cam, look] of [[SCENARIOS.feast.view.camera, SCENARIOS.feast.view.target], [FEAST_SHOTS.hall.cam, FEAST_SHOTS.hall.look]]) {
+  for (const [cam, look] of [[SCENARIOS.feast.view.camera, SCENARIOS.feast.view.target], [SCENARIOS.feast.view.shots.hall.camera, SCENARIOS.feast.view.shots.hall.target]]) {
     assert.equal(at(cam), 0, `the camera in air: ${cam}`);
     // (nothing solid on the first half of its line of sight: the floor and the tables lie further on)
     for (let t = 0; t <= 0.5; t += 0.02) assert.equal(at(cam.map((c, i) => c + (look[i] - c) * t)), 0, `clear at ${t.toFixed(2)}`);

@@ -77,7 +77,7 @@ test('hail dents on a car: a height map of bowls over its plan, nothing elsewher
 
 test('hail on the yard: cars dented in their frame, tiles cracked and drawn, panes chipped', async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const sim = createSimulation(cloneScene(SCENARIOS.hailstorm));
   const w = sim.world;
   for (let t = 0; t < 14; t += sim.dt) sim.step(sim.dt);
@@ -89,7 +89,7 @@ test('hail on the yard: cars dented in their frame, tiles cracked and drawn, pan
 
 test('hurt by glass: falling shards cut the men under the window; a trained man takes a shard for a mirror', async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const { breakPane } = await import('../src/sim/windows.js');
   const sc = cloneScene(SCENARIOS.glassGallery);
   sc.objects.push({ type: 'enemy', params: { count: 3, spread: 0.5 }, x: 4, z: 9 });
@@ -150,7 +150,7 @@ test('walking over broken glass: it crunches; barefoot it cuts the soles, in boo
 
 test('the light through the glass: each kind its own patch; the shafts only where the air scatters', async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const { GlassLight, glassTransmission, shaftAir } = await import('../src/render/glassLight.js');
   const THREE = await import('three');
   const sim = createSimulation(cloneScene(SCENARIOS.glassGallery));
@@ -202,7 +202,7 @@ test('a shard as a knife: short, brittle, cutting a bare hand; wrapped when ther
   const { SHARD_REACH, KNIFE_REACH } = await import('../src/ai/soldier.js');
   assert.ok(SHARD_REACH < KNIFE_REACH && SHARD_BLADE.reach === SHARD_REACH);
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const sc = cloneScene(SCENARIOS.glassGallery);
   sc.objects.push({ type: 'enemy', params: { count: 2, spread: 0.6 }, x: 10, z: 4 });
   const S = createSimulation(sc);
@@ -248,7 +248,7 @@ test('your shard: G cuts with it as their knife (a snap, your bare palm), and he
   const { Walkthrough } = await import('../src/walk/walk.js');
   const { ShardMirror, shardNormal } = await import('../src/render/shardMirror.js');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const sc = cloneScene(SCENARIOS.glassGallery);
   sc.objects.push({ type: 'enemy', params: { count: 1 }, x: 10, z: 4 });
   const sim = createSimulation(sc);

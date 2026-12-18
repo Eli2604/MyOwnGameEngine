@@ -130,7 +130,7 @@ test('the outfit\'s cloth-like pieces give way to the garments near; the plate s
 test('people dressed for where they are (browser check round 5: soldiers in full kit on the sofa, at the wheel, on the crag)', async () => {
   const { dressedAs, DRESS_KINDS } = await import('../src/ai/archetypes.js');
   const { MODELS, defaultParams } = await import('../src/models/index.js');
-  const { SCENARIOS } = await import('../src/scenarios.js');
+  const { SCENARIOS } = await import('./scenes.js');
   const noKit = (m, what) => {
     assert.equal(m.outfit?.id, 'civilian', `${what}: in his own clothes`);
     assert.ok(m.kitGiven && m.kit.armour === 'none' && !m.kit.helmet && m.kit.pack === 'none' && m.kit.radio === 'none' && !m.kit.nvg, `${what}: no soldier's kit`);

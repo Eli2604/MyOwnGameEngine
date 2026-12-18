@@ -11,9 +11,8 @@ import { cloneScene } from '../editor/sceneKeys.js';
 // (its scene is its file: public/examples/scenes/intro/, PLAN3 HE)
 import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 import { makeFilmStage, runFilm } from '../cinema/filmStage.js';
-import { IntroDirector } from './introMovie.js';
+import { IntroDirector, DOCK_PLACE } from './introMovie.js';
 import { INTRO_SCRIPT } from './introScript.js';
-import { DOCK_PLACE } from './introScene.js';
 
 /** The intro's stage (cinema/filmStage.js: the one headless stage of a film of places), the docks first. */
 export const makeNodeStage = (scene = cloneScene(INTRO_FILE.scene)) => makeFilmStage(scene, { place: DOCK_PLACE });

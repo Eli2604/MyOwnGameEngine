@@ -138,7 +138,7 @@ test('the land round a scene: its own ground carried on at its level (grass on a
 // the colossus not built yet (render/proxies.js 'statue'): its figure on its rock, not a grey slab
 import * as THREE from 'three';
 import { ProxyRenderer } from '../src/render/proxies.js';
-import { SCENARIOS as ALL } from '../src/scenarios.js';
+import { SCENARIOS as ALL } from './scenes.js';
 
 test('the colossus before it is built: a statue on its rock where it stands (not a box in the sea)', () => {
   const zd = ALL.fantasy.zones?.colossus ?? null;
@@ -180,7 +180,7 @@ test('a neighbouring place close by is drawn as the world surface (smooth), not 
 
 // the spider forest's grass on the ground, not hung through the pines' crowns
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { cloneScene } from '../src/scenarios.js';
+import { cloneScene } from '../src/editor/sceneKeys.js';
 import { MATERIALS } from '../src/sim/materials.js';
 
 test("the spider forest's grass lies on the ground (placed 'auto' after the pines it hung 4 m up in their crowns)", () => {

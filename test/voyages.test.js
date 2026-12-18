@@ -94,7 +94,7 @@ test('routes: stops parsed and written back; legs planned round the land over de
 });
 
 test('the Fantasy world: the routes between its harbours planned round the coasts, over water deep enough', async () => {
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const sc = cloneScene(SCENARIOS.fantasy);
   assert.ok(sc.voyages?.length >= 3, 'a few routes');
   const depth = (x, z) => -dragonIsleHeight(x, z);
@@ -215,7 +215,7 @@ test('a world of places: out of the place that runs the boat goes on as arithmet
 
 test('a frigate on a route: its legs given to her pilot (goTo) one after another in the place frame; a fight takes her course until she has run it out', async () => {
   const { stepShipRoutes } = await import('../src/voyage/ships.js');
-  const { SCENARIOS } = await import('../src/scenarios.js');
+  const { SCENARIOS } = await import('./scenes.js');
   const SHIP_ROUTES = JSON.parse(JSON.stringify(SCENARIOS.fantasy.shipRoutes));
   const depthAt = (x, z) => -dragonIsleHeight(x, z);
   const svc = { ships: SHIP_ROUTES.map((r) => ({ ...r })), depthAt, origin: [14, 0, 84], box: [14, 84, 67, 101] };
@@ -400,7 +400,7 @@ test('a frigate on a route anchors at an `anchor` stop with a landing and sends 
 
 test('a second house for the crews: the island’s restaurant over its beach, a tavern the island stops know', async () => {
   const { ISLE_INN } = await import('./fantasyFrame.mjs');
-  const { SCENARIOS, cloneScene, zoneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene, zoneScene } = await import('./scenes.js');
   // (the island's berths: their tavern the inn)
   const island = SCENARIOS.fantasy.voyages.flatMap((v) => v.route.stops).filter((s) => s.place === 'island');
   assert.ok(ISLE_INN && island.length >= 2 && island.every((s) => s.tavern === ISLE_INN));

@@ -17,7 +17,7 @@ import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSand } from '../src/sim/sand.js';
 import { MAT } from '../src/sim/materials.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 const LONG = { timeout: 10 * 60 * 1000 };
 const deg = (slope) => (Math.atan(slope) * 180) / Math.PI;
@@ -431,7 +431,7 @@ test("the shallows' depth smoothed over a beach's terraces (the sea's shore foam
 
 test('driftwood: weathered logs drawn on the drift line (render/shore.js driftLog), not voxel pods', async () => {
   const { driftLog } = await import('../src/render/shore.js');
-  const { cloneScene } = await import('../src/scenarios.js');
+  const { cloneScene } = await import('./scenes.js');
   const sim = createSimulation(cloneScene(SCENARIOS.dunes));
   const w = sim.world;
   const D = w.shore?.drift ?? [];

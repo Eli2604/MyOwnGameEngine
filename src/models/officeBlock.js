@@ -6,7 +6,7 @@ export { OFFICE_BLOCK_FILE, partitionsOf };
 
 /**
  * The office building of the office movie (src/office/: ?scenario=officeMovie): a two-storey office
- * block with a lab wing, its rooms, doors and furniture. The scene (src/office/officeScene.js) sets
+ * block with a lab wing, its rooms, doors and furniture. The scene (public/examples/scenes/officeMovie/) sets
  * its glazing (window objects in its facades), its cameras, the power cabinet, the servers, the
  * monitor wall and its lights round it; OFFICE_BLOCK says where everything is.
  *

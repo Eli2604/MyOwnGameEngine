@@ -179,7 +179,7 @@ test('under water: the crew do not pick out a diver deep down (his bubbles give 
 
 test('in the simulation: a hunting gunship, a crewed jeep with a mounted gun (params); they fight with real ordnance', async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { SCENARIOS, resolveScenario } = await import('../src/scenarios.js');
+  const { SCENARIOS, resolveScenario } = await import('./scenes.js');
   const sim = createSimulation({
     world: { size: [40, 8, 40], h: 0.5, ground: 'soil' },
     objects: [

@@ -16,6 +16,7 @@
  *          { flag: 'name', is: true }   a flag set by an action ({ act: 'flag' })
  *          { arrived: '<who>' }         he has walked to the end of his way
  *          { time: s }                  this far into the beat
+ *          { past: s }                  more than this far into the beat (not at it)
  *          { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *          { hook: '<name>', …args }    a named piece of a film's own code (its hooks)
  *  Action: { act, … } (ACTIONS below: say, caption, walk, run, put, pose, board, leave, fire, kill, strike,
@@ -226,6 +227,7 @@ export function condText(c) {
   if (typeof c === 'number') return `at ${c} s`;
   if (!c) return 'at once';
   if (c.time != null) return `at ${c.time} s`;
+  if (c.past != null) return `past ${c.past} s`;
   if (c.after) return `${c.wait ?? 0} s after “${c.after}”`;
   if (c.saw) return `once “${c.saw}”`;
   if (c.event) return `on ${c.event}${c.match ? ` (${Object.entries(c.match).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}${(c.count ?? 1) > 1 ? ` ×${c.count}` : ''}`;
@@ -264,6 +266,7 @@ export function holdsCond(I, c, hooks = {}) {
   if (c.after) return !!I.saw(c.after) && I.since(c.after) > (c.wait ?? 0);
   if (c.saw) return !!I.saw(c.saw);
   if (c.time != null) return I.bt >= c.time;
+  if (c.past != null) return I.bt > c.past;
   if (c.event) return eventsSince(I).filter((e) => eventMatches(e, c)).length >= (c.count ?? 1);
   if (c.flag) return (I.flags?.[c.flag] ?? false) === (c.is ?? true);
   if (c.arrived) return !!I.arrived?.(c.arrived);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, SCENARIO_ALIASES, resolveScenario, openScenario, placeBoxes, placeOrigin, cloneScene, zoneScene } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, resolveScenario, openScenario, placeBoxes, placeOrigin, cloneScene, zoneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { F_BURNING } from '../src/sim/world.js';
 import { MAT } from '../src/sim/materials.js';

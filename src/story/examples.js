@@ -128,7 +128,7 @@ export function riotStory() {
  * Castaway on Wreck Point: a story of the Fantasy world that begins with the intro movie (a movie node:
  * src/intro/, the passage on a frigate, the pirates, the kraken, the wreck). The movie hands you over
  * on the beach of Wreck Point, where the intro's scene (?scenario=intro: the Fantasy world with Wreck
- * Point, src/intro/introScene.js) leaves you walking; the story waits till it ends or is skipped (Esc,
+ * Point, the intro's scene file) leaves you walking; the story waits till it ends or is skipped (Esc,
  * the skip button), then goes on: the beach, the wreck on the reef, the wreckage on the tideline, and
  * the night on the islet, or the sea if you wade out too far (swept).
  */

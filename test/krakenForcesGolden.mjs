@@ -11,7 +11,7 @@
 // kraken's state, place and arms' pulls, her roll, the cracks) and what happened. test/krakenForces.test.js runs both
 // on the rig file's contacts and force tracks (public/examples/rigs/kraken.rig.json, sim/rigForces.js).
 import { writeFileSync } from 'node:fs';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { damageOf } from '../src/ship/shipDamage.js';
 import { seedRandom } from '../src/sim/rng.js';

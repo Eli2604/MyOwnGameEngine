@@ -777,7 +777,7 @@ function wantPlace(name, priority) {
  * you see it through the windows and the open door; it costs what the place drawn beside one in the open costs.
  */
 const SURROUND = { play: true };
-/** The place in the open drawn round the indoor place you are in (scenarios.js surroundingsOf): { name, world } or null. */
+/** The place in the open drawn round the indoor place you are in (editor/sceneKeys.js surroundingsOf): { name, world } or null. */
 function surroundNow() {
   if (!scene?.zones) return null;
   if (editor.mode === 'play' && !SURROUND.play) return null;
@@ -2465,7 +2465,7 @@ function playIntro(opts = {}) {
       opts.onEnd?.(P?.skipped ? 'skipped' : 'ended');
     },
     skippable: opts.skippable,
-    // (the office movie: the same player with its own director and script, src/office/officeFilm.js)
+    // (the office movie: the same player with its own director and script, cinema/films.js OFFICE_FILM)
   }, filmOf(scene)).start();
   return intro;
 }

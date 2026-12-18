@@ -238,9 +238,9 @@ test('the film pane edits a film’s shots: a new one from the view at its time,
   assert.deepEqual(sh.pos, [27.12, 5.5, 17]);
   const times = B.shots.filter((q) => typeof q.at === 'number').map((q) => q.at);
   assert.deepEqual(times, times.slice().sort((a, b) => a - b), 'among them by its time');
-  // the throw's look was the code's (a hook): from the view it is a point of its own
+  // the throw's look was found as the film runs (a Spot: between Hawk one and the guard): from the view it is a point of its own
   const thr = B.shots.find((q) => q.key === 'throw');
-  assert.ok(thr.look?.hook, 'its look the code’s first');
+  assert.ok(thr.look?.spot === 'between', 'its look a spot first');
   setShotFromView(thr, [28, 5.4, 17.6], [27, 5, 16.4]);
   assert.deepEqual(thr.look, [27, 5, 16.4]);
   thr.at = 1;

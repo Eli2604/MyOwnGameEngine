@@ -11,7 +11,7 @@ import { pondBudget, setDrawbridge, drawbridgeNear, useDrawbridge, stepCastleCou
 import { bodySolidAt, bodyFloorAt } from '../src/sim/walkBodies.js';
 import { StoryRunner } from '../src/story/runner.js';
 import { newStory, addNode, addEdge } from '../src/story/story.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { CASTLE_AT, CHERRY_AVENUE } from './fantasyFrame.mjs';
 import { CASTLE_APPROACH, dragonIsleHeight, onRoad } from '../src/models/fantasyIsland.js';
 

@@ -4,7 +4,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { hydrostatic, hingeMoment, heldVolume, capacity, sloshOmega, formDrag } from '../src/sim/waterForce.js';
 import { waterStirAt } from '../src/sim/stirrers.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 /** PLAN3 FL: water with weight and force (sim/waterForce.js). */
 const still = { ...defaultWeather(), windSpeed: 0, ambient: 15, rain: 0 };

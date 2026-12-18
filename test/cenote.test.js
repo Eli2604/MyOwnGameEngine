@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { waterAt, floodedAt } from '../src/sim/waterBody.js';
 import { pathTo, PROFILES } from '../src/sim/nav.js';
 import { sunInCenote, cenoteSites, cenoteAt, stepCenotes, CENOTE_WX } from '../src/sim/cenote.js';

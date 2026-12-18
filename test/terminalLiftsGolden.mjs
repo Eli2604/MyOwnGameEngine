@@ -3,7 +3,7 @@
 // moved onto cranes.rig.json's motor tracks and compares with test/fixtures/terminalLiftsGolden.json
 // (`node test/terminalLiftsGolden.mjs --write` before the move).
 import { writeFileSync } from 'node:fs';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 import { attachTerminal, stepTerminal } from '../src/harbour/terminal.js';
 
 const r = (x) => +x.toFixed(4);

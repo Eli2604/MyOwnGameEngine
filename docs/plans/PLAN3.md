@@ -10765,7 +10765,7 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
   story scenes from the index; scripts/bench, headless, profile and trace from scripts/sceneFiles.mjs `sceneOf`; the
   intro, office and spell-hall stages import their scene files. The helpers (`cloneScene`, `zoneScene`, `placeOrigin`,
   `surroundingsOf`, `placeBoxes`, `SCENARIO_ALIASES`, `resolveKey`, `openKey`) moved to editor/sceneKeys.js, the
-  weathers to src/data/weathers.json; src/scenarios.js re-exports them.
+  weathers to src/data/weathers.json; src/scenarios.js re-exported them until (e)(2) below deleted it.
 - **`scenes.mjs check`** validates the files (the index, each project, scene, variant and zone, every object's type,
   the flags, stray folders, the library kinds) and reports the drift from the code as warnings; `drift` is the old
   check.
@@ -10846,12 +10846,44 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
   places 10, introShots 4, officeJump 8, periodRadio 5, destruction 8, surveil 8, smithy 9, nightLight 9, officeLook 7,
   heliBattle 11; heliTreeFall 2/3 (its rocket test, failing before).
 
-**Left**: the intro's remaining hooks (the docks' and the yard's setups, `enter`s, the far-side shots, the kraken's
-first cue) and the office raid's (the fights, the rope work); the spell hall not on filmStage; the directors not
-merged into cinema/; the flag checks in assistantScripts.js and sceneFile.js; the library's agents, groups and
-stories examples still generated from code (validated as files; `export`/`drift` kept for them); the world's land as
-data (`LANDS`, models/fantasyIsland.js, which the engine imports: FEAT-205 (c), E), the railway as scene objects
-(rail/line.js, rail/plan.js, models/portCoast.js: F, WP-7) and page scenes (camp.html, camp/stage.js: G).
+**The user's check, (e) of FEAT-205 (2026-12-18)**: four of its points done, one at a time, each its own commit.
+- **(e)(2) src/scenarios.js deleted**: its importers (128 test files, three scripts) read the scene files: the tests
+  through test/scenes.js (SCENARIOS, SCENE_KEYS, openScenario, resolveScenario: each scene of its own read from its
+  file, editor/sceneKeys.js `diskSceneKeys`/`diskSceneTable`, in the examples' index's order) or editor/sceneKeys.js
+  (the helpers); scripts/scenes.mjs `export` writes the files as they read (no table in code: `drift` compares the
+  files with what export would write). Its data: the lake house's weathers were src/data/weathers.json already; the
+  feast's camera spots its file's `view.shots`; the crag's natural rock test/fixtures/cragRocks.scene.json.
+- **(e)(7) test/surveil seeded**: the guard at the monitors ran on the simulation's stream seeded from Math.random at
+  load (failing about 2 in 5). Seeded (test/seed.js); over TEST_SEED 1-18 the contact is never the guard at the
+  monitors; on 3 of 18 the yard's patrol (a torch among them) is seen past the building's east side at 41 m in the 4th
+  second, a contact as it should be: the test checks who the contact is, and none with its own seed.
+- **(e)(10) the scanned statue's solid cells**: src/models/data/gothicStatue.js is the `solid` of the statue's library
+  object (public/library/objects/scans/gothic-statue/entry.json), read by models/buildingFile.js (`objectEntry`, an
+  entry without its mesh; `loadObjectEntries` in the page with the buildings' files). Its build compared: equal.
+- **(e)(4) the films, part**: their constants are their scene files': the office raid's places, the van's lane and
+  marks, the guards' posts and arms (`officeMovie` of its file; OFFICE, GUARDS… derived in office/officeScript.js);
+  the spell hall's marks and cast (`spellHall`, read by spellHall/spellRules.js HALL); the intro's places and the
+  night's sea (`intro`), Wreck Point's strike and beach from its place's coast object (intro/introScript.js WRECK).
+  The weathers that were constants too (RAIN_WEATHER, HALL_WEATHER, DOCK_WEATHER) were the files' already, unused.
+  officeScene.js, spellHallScene.js, introScene.js, officeFilm.js and spellHallFilm.js deleted (the players' options
+  are cinema/films.js's). 15 of the office raid's hooks that were only a condition or a point are data in its film
+  (Conds: `{ after, wait }`, `{ arrived }`, `{ saw }` and a new `{ past: s }`, more than s into the beat; Spots: `car`,
+  `near`, `between` with set/add/or). The spell hall plays on cinema/filmStage.js (a scene of one place; runFilm's
+  `only`, `substep`, `build`). Compared, the films play the same: each run headless to its end and its log, its
+  cast's places and captions hashed, before and after: office 72d7a278f94f (beats motorway 0, arrival 32.2, heliCall
+  62.4, roof 79, upstairs 118.6, carPark 162.6, lab 208.4, end 284.4), spell hall bdd0fc2031bc (30 beats, end 394.6),
+  intro 1b504382264b (dock 0, departure 78.4, night 112.6, pirates 146.8, kraken 193.2, wreck 261.4, morning 289,
+  end 313.2), the same hashes. (A first try with `{ time: 9 }` for the code's `bt > 9` cued a line 0.2 s early: hence
+  `past`.)
+
+**Left**: the intro's remaining hooks (the docks' and the yard's setups and shots on the yard's spots, `enter`s, the
+far-side shots, the kraken's first cue) and the office raid's other 21 (its beats' enters and steps, the fights, the
+rope work, the van's arrival, the charge, the flare); the directors not merged into one in cinema/ (the spell hall's
+is the office raid's, the intro's its own); the flag checks in assistantScripts.js and sceneFile.js; the library's
+agents, groups and stories examples still generated from code (validated as files; `export`/`drift` kept for them);
+the world's land as data (`LANDS`, models/fantasyIsland.js: FEAT-205 (c), E), the railway as scene objects
+(rail/line.js, rail/plan.js, rail/trainData.js, models/portCoast.js: F, WP-7, FEAT-205 (e)(5): not started) and page
+scenes (camp.html, camp/stage.js: G).
 
 ## Phase HD — A piece of one figure worn by another (`garmentTransfer`)
 

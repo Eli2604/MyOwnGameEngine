@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { explode } from '../src/sim/explosions.js';
 import { toggleDoor } from '../src/sim/doors.js';
 import { pressureAt, inHull } from '../src/sim/vacuum.js';

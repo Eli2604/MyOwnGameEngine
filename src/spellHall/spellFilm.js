@@ -15,8 +15,7 @@
  *   spellScript(film)   the film hydrated for the director (spellHall/spellDirector.js)
  */
 import { hydrateFilm } from '../cinema/filmScript.js';
-import { HALL } from './spellHallScene.js';
-import { magicNodes, ruleOf, TARGETS } from './spellRules.js';
+import { HALL, magicNodes, ruleOf, TARGETS } from './spellRules.js';
 
 /** The ground's top in the court (the paving): the shots' heights over it. */
 const G = HALL.ground;

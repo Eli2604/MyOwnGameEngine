@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { Flight } from '../src/walk/flight.js';
 import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
 import { ProxyRenderer } from '../src/render/proxies.js';

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, cloneScene, zoneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene, zoneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { getUnderWay, warpToBerth, hullHit, strikeUnderWay, missileHitsHer, carryFrigate, shipPlaceAt, burningAboard } from '../src/ship/frigateWorld.js';
 

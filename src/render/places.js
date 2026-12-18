@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * The overview of a world of places (scenarios.js: a scene with `places`, its zones side by
+ * The overview of a world of places (editor/sceneKeys.js: a scene with `places`, its zones side by
  * side by `origin`): zoomed out, each place is a box at its true location and size with its
  * name over it (`label`); close up, its scenery (the place you are in: its voxels; the others:
  * their stand-ins, render/proxies.js). Edit world shows the boxes all the time. A click on a

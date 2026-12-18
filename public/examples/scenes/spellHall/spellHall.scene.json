@@ -10,7 +10,134 @@
  "scene": {
   "name": "The spell hall: a magician casts every spell of the skill tree",
   "description": "A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire bolt into a straw dummy, a ward of mist, a chair lifted and thrown at the wooden wall, a blink, his circle made unseen (the dog still smells them), a brute lifted and flung into the pond, the storm wind, fog, a clear sky, rain, snow, hail, the day turned, a gravity zone dispelled, weightless, light and heavy gravity, a lift, a well, a push, slow time, haste and a stasis. A caption names each spell and its node; the area is put back as it was before the next. The film pane lists one beat per spell (jump to any); Esc skips to the end and you walk the hall. Walls of stone, brick, wood and steel, a house with a door, a pond, training dummies, brutes, his apprentices, a dog, things to lift. src/spellHall/.",
-  "spellHall": true,
+  "spellHall": {
+   "ground": 1.75,
+   "mark": [
+    18,
+    17
+   ],
+   "markYaw": 3.141592653589793,
+   "apprentices": {
+    "ada": [
+     15.8,
+     18.6
+    ],
+    "bo": [
+     20.2,
+     18.6
+    ]
+   },
+   "walls": {
+    "stone": [
+     6,
+     4.5
+    ],
+    "brick": [
+     12,
+     4.5
+    ],
+    "wood": [
+     18,
+     4.5
+    ],
+    "steel": [
+     24,
+     4.5
+    ]
+   },
+   "house": [
+    31,
+    5.5
+   ],
+   "door": [
+    31,
+    8.2
+   ],
+   "pond": [
+    6.5,
+    16
+   ],
+   "dummies": [
+    [
+     25,
+     12.5
+    ],
+    [
+     27.5,
+     14.5
+    ],
+    [
+     25,
+     16.5
+    ]
+   ],
+   "brutes": {
+    "brute1": [
+     27.5,
+     19.5
+    ],
+    "brute2": [
+     30,
+     21
+    ],
+    "brute3": [
+     27,
+     22.5
+    ]
+   },
+   "dog": [
+    23.5,
+    21.5
+   ],
+   "brazier": [
+    13,
+    10.5
+   ],
+   "woodPile": [
+    21,
+    10
+   ],
+   "props": {
+    "chair": [
+     11.5,
+     15
+    ],
+    "sideTable": [
+     10.5,
+     17.5
+    ],
+    "vase": [
+     12.8,
+     17.8
+    ],
+    "pot": [
+     12.2,
+     19.6
+    ]
+   },
+   "crates": [
+    15,
+    21.5
+   ],
+   "trees": [
+    [
+     3,
+     23
+    ],
+    [
+     33,
+     24
+    ]
+   ],
+   "cast": {
+    "magus": "Magus",
+    "ada": "Ada",
+    "bo": "Bo",
+    "brute1": "Brute 1",
+    "brute2": "Brute 2",
+    "brute3": "Brute 3"
+   }
+  },
   "world": {
    "size": [
     36,

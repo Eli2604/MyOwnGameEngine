@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { makeOfficeStage } from '../src/office/officeStage.js';
 import { OfficeDirector, seeded } from '../src/office/officeMovie.js';
 import { OFFICE_SCRIPT } from '../src/office/officeScript.js';
-import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE } from '../src/office/officeScene.js';
+import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE } from '../src/office/officeScript.js';
 import { FilmHold } from '../src/intro/filmHold.js';
 import { IntroPlayer } from '../src/intro/introPlayer.js';
 import { standInScale } from '../src/render/asyncCompile.js';
@@ -266,7 +266,7 @@ test('the van’s cab is open behind its glass: no paint across it between its s
 });
 
 test('the office building’s finishes: tiles on its voxels’ real faces, each kind its own (facade, plaster, ceilings, carpet, epoxy, raised floor…), gone with their voxel', async () => {
-  const { SCENARIOS, cloneScene, zoneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene, zoneScene } = await import('./scenes.js');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
   const { OfficeDress } = await import('../src/render/officeDress.js');
   const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.officeMovie), OFFICE_PLACE));
@@ -301,7 +301,7 @@ test('the office building’s finishes: tiles on its voxels’ real faces, each 
 });
 
 test('the motorway’s verges and carriageways are laid in its own ground layer (no longer a voxel up)', async () => {
-  const { SCENARIOS, cloneScene, zoneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene, zoneScene } = await import('./scenes.js');
   const { buildScene } = await import('../src/models/voxelizer.js');
   const { MATERIALS } = await import('../src/sim/materials.js');
   const { world: w } = buildScene(zoneScene(cloneScene(SCENARIOS.officeMovie), MOTORWAY_PLACE));

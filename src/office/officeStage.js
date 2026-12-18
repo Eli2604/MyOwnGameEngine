@@ -11,8 +11,7 @@ import { cloneScene } from '../editor/sceneKeys.js';
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
 import { makeFilmStage, runFilm } from '../cinema/filmStage.js';
 import { OfficeDirector } from './officeMovie.js';
-import { OFFICE_SCRIPT } from './officeScript.js';
-import { MOTORWAY_PLACE } from './officeScene.js';
+import { OFFICE_SCRIPT, MOTORWAY_PLACE } from './officeScript.js';
 
 /** The office raid's stage (cinema/filmStage.js: the one headless stage of a film of places), the motorway first. */
 export const makeOfficeStage = (scene = cloneScene(OFFICE_FILE.scene)) => makeFilmStage(scene, { place: MOTORWAY_PLACE });

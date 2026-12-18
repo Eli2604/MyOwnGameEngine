@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, zoneScene } from '../src/scenarios.js';
+import { SCENARIOS, zoneScene } from './scenes.js';
 import { buildWorld } from '../src/sim/createSimulation.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
 import { MODELS, resolveParams } from '../src/models/index.js';

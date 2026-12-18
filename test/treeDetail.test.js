@@ -309,7 +309,7 @@ test('the fire’s tree is untouched: the same voxels with and without a marker;
 });
 
 test('the old wood: its trees, its markers on their trees, the growths the card promises', async () => {
-  const { SCENARIOS } = await import('../src/scenarios.js');
+  const { SCENARIOS } = await import('./scenes.js');
   const sc = SCENARIOS.oldWood;
   assert.ok(sc, 'the scene is there');
   const w = createSimulation({ ...sc, noFire: true }).world;

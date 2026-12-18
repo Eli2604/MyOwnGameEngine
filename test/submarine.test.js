@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Submarine, SUB_SIM } from '../src/sub/subSim.js';
 import { SUB, subLayout, subDeckBoxes, insideHull, inOuterHull } from '../src/sub/subLayout.js';
 import { makeSubModel, subForces } from '../src/sub/subDynamics.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { bodyFloorAt, bodySolidAt, bodyAt } from '../src/sim/walkBodies.js';
 import { subBoardingNear } from '../src/sub/subWorld.js';

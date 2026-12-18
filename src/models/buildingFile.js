@@ -44,6 +44,8 @@
  *   type 'building', params { id }     the scene's object
  *   loadBuildingFiles(ids)             read before a scene is built (the browser; node reads them when asked)
  *   BUILDING_FILES                     the files the world's buildings are (main.js reads them at start)
+ *   ENTRY_FILES, objectEntry(id)       files whose entry alone a model reads (not their mesh: the scanned statue's solid
+ *                                      cells, models/statue.js); read with the buildings (node: from the disk when asked)
  *   registerBuildingFile(id, entry, files)  a file kept in memory (the house generator's: models/houseGenerator.js)
  *   buildingRig(id), buildingIgnite(id, ctx)  its entry (its layout); where its fire starts (its `ignite` point)
  *   buildingPoints(id, type, ctx)      its layout's points of a type, in its maker's frame (its `origin` taken off)
@@ -66,7 +68,11 @@ export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'bui
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
 export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, 'buildings/furnished-house', 'buildings/office-block'];
 
+/** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
+export const ENTRY_FILES = ['scans/gothic-statue'];
+
 const FILES = new Map(); // id → { entry, mesh }
+const ENTRIES = new Map(); // id → entry (read without its mesh)
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 
 /** Its entry and mesh, read from the project's folder (a browser: fetched; node: from the disk). */
@@ -76,6 +82,7 @@ export async function loadBuildingFiles(ids = null) {
     // models/cityBuildingDesign.js: a city building whose parameters have one is built from it)
     const more = await fetch('library/objects/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     ids = [...new Set([...BUILDING_FILES, ...(more?.items ?? []).map((x) => x.id).filter((id) => /^buildings\/(houses|city)\//.test(id))])];
+    await loadObjectEntries(ENTRY_FILES);
   }
   await Promise.all(
     ids.map(resolveObjectId).map(async (id) => {
@@ -92,6 +99,33 @@ export async function loadBuildingFiles(ids = null) {
       if (pieces.length) await loadBuildingFiles(pieces);
     }),
   );
+}
+
+/** The entries of files read without their mesh (the browser: fetched; node reads them when asked: objectEntry). */
+export async function loadObjectEntries(ids = ENTRY_FILES) {
+  await Promise.all(
+    ids.map(resolveObjectId).map(async (id) => {
+      if (ENTRIES.has(id) || FILES.has(id)) return;
+      const r = await fetch(`library/objects/${objectPath(id)}/entry.json`);
+      if (!r.ok) throw new Error(`${id}/entry.json: ${r.status}`);
+      ENTRIES.set(id, await r.json());
+    }),
+  );
+}
+
+/** A library object's entry (read with its mesh or alone), or null (node: read from the disk when first asked). */
+export function objectEntry(old) {
+  const id = resolveObjectId(old);
+  const e = FILES.get(id)?.entry ?? ENTRIES.get(id);
+  if (e || !isNode) return e ?? null;
+  const fs = process.getBuiltinModule('node:fs');
+  try {
+    const entry = JSON.parse(fs.readFileSync(new URL(`../../public/library/objects/${objectPath(id)}/entry.json`, import.meta.url), 'utf8'));
+    ENTRIES.set(id, entry);
+    return entry;
+  } catch {
+    return null;
+  }
 }
 
 /** The pieces a file's layout places (their library ids). */

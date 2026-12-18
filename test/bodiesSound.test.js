@@ -9,7 +9,7 @@ import { bladeHit, swingWhoosh, targetOf, bladeScrape, BLADES } from '../src/aud
 import { impactSound } from '../src/audio/physics.js';
 import { periodMan, periodShout } from '../src/ai/comms.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 const rng = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 const minGap = (L) => {

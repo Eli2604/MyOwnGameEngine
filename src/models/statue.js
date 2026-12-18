@@ -1,14 +1,15 @@
-import gothic from './data/gothicStatue.js';
+import { objectEntry } from './buildingFile.js';
 
 /**
  * A stone statue from a photo scan (CC0, Poly Haven: "gothic_statue" by Benny Weimer).
- * Simulated as voxels of sandstone filling its shape (models/data/: the scan's solid
- * shape, as cells): it takes heat and soot, cracks and spalls in a fire, and blasts break
+ * Simulated as voxels of sandstone filling its shape (its library object's `solid`:
+ * public/library/objects/scans/gothic-statue/entry.json, the scan's solid shape as cells, read
+ * by models/buildingFile.js objectEntry): it takes heat and soot, cracks and spalls in a fire, and blasts break
  * pieces off it, the rest falling if nothing holds it up. Its voxels are hidden and
  * render/statue.js draws the scan over them, losing the pieces that are gone.
  */
 const SHAPES = {
-  gothic: { data: gothic, polyhaven: 'gothic_statue' },
+  gothic: { file: 'scans/gothic-statue', polyhaven: 'gothic_statue' },
 };
 
 export default {
@@ -19,7 +20,12 @@ export default {
   },
   build(p) {
     const S = SHAPES[p.shape] ?? SHAPES.gothic;
-    const { cell, origin, dims, bits } = S.data;
+    const solid = objectEntry(S.file)?.solid;
+    if (!solid) {
+      console.warn(`statue: ${S.file} is not read (models/buildingFile.js loadObjectEntries)`);
+      return { prims: [] };
+    }
+    const { cell, origin, dims, bits } = solid;
     const b = typeof atob === 'function' ? Uint8Array.from(atob(bits), (c) => c.charCodeAt(0)) : Uint8Array.from(Buffer.from(bits, 'base64'));
     const k = p.scale;
     const c = cell * k;

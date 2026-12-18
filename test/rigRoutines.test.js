@@ -102,7 +102,7 @@ test('the gun rest fires by its rig file’s timer: the same rounds as when its 
   const S = seedRandom(7);
   try {
     const { createSimulation } = await import('../src/sim/createSimulation.js');
-    const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+    const { SCENARIOS, cloneScene } = await import('./scenes.js');
     const { stepGunRests } = await import('../src/sim/gunRest.js');
     const sim = createSimulation({ ...cloneScene(SCENARIOS.ricochet), noFire: true });
     const w = sim.world;

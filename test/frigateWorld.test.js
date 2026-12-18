@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS, cloneScene, zoneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene, zoneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 
 test('her place in the Fantasy world: the frigate prop gets her ship, held to her voxels, rocking on the bay; her anchor falls to the voxel sea bed', () => {

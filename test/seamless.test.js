@@ -247,7 +247,7 @@ test('a coarse chunk sent fine and made coarse where it is meshed: the topmost s
 });
 
 test('the Port city’s kerb: the highway rises to the city’s level at its end, walked up shallow steps, driven up as a slope (PLAN3 FU)', async () => {
-  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
   const { CITY_RAMP, HIGHWAY, CITY, SEA_Y, LAND } = await import('../src/models/portCoast.js');
   const { smoothGround } = await import('../src/sim/cars.js');

@@ -5,7 +5,7 @@ import { MODELS, defaultParams } from '../src/models/index.js';
 import { TREE_KINDS, treeKind } from '../src/models/treeKinds.js';
 import { TREE_OBJECTS } from '../src/models/treeObjects.js';
 import { MAT } from '../src/sim/materials.js';
-import { SCENARIOS, SCENARIO_ALIASES, openScenario, resolveScenario, zoneScene, placeBoxes } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, openScenario, resolveScenario, zoneScene, placeBoxes } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { F_BROKEN } from '../src/sim/world.js';
 

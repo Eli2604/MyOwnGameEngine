@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { followShips, battlePoints } from '../src/render/followShips.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { SCENARIOS } from './scenes.js';
 
 const ship = (X, Z, o = {}) => ({ level: 7.5, ship: { level: 7.5, body: { X, Y: 7, Z } }, ...o });
 const v = (x, y, z) => ({ x, y, z });

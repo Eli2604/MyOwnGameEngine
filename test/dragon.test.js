@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene } from './scenes.js';
 import { explode } from '../src/sim/explosions.js';
 import { groundAt, PLAN, pose } from '../src/ai/dragon.js';
 import { F_BURNING } from '../src/sim/world.js';

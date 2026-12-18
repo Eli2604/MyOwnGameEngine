@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { SCENARIOS, cloneScene, zoneScene } from '../src/scenarios.js';
+import { SCENARIOS, cloneScene, zoneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { FurnitureRenderer, woodTint, WOOD_REF } from '../src/render/furniture.js';
 
