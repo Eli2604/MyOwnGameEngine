@@ -7,7 +7,7 @@ import { waterAt } from '../sim/shake.js';
 import { CrowdFigures, figureLook } from './crowdFigures.js';
 import { people, LEVEL } from './people.js';
 import { NATIONS } from '../ship/nations.js';
-import { SUB, hullFull, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
+import { SUB, hullFull, outerTop, outerBottom, sectionShare, hullYAt, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
 import { TORPEDO } from '../sub/torpedo.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
@@ -183,15 +183,17 @@ export function buildHullGeometry(nx = 170, nt = 56) {
     const u = 0.5 - 0.5 * Math.cos(Math.PI * t);
     xs.push(SUB.x0 + (SUB.x1 - SUB.x0) * (0.55 * u + 0.45 * t));
   }
-  const n = 2.5;
+  // (her lines' tables: the beam, top and keel at x, and her section's shape; each point at the share e of the way
+  // from the axis to the top or keel, as the super-ellipse's angle puts it, so they fall on the section's stations)
   for (const x of xs) {
     const f = Math.max(0.002, hullFull(x));
-    const b = SUB.Bo * f, cu = SUB.Cup * f, cd = SUB.Cdown * Math.max(f, 0.25 + 0.75 * f) * (f < 0.01 ? f * 100 : 1);
+    const b = SUB.Bo * f, cu = Math.max(0.006, outerTop(x) - SUB.AXIS), cd = (SUB.AXIS - outerBottom(x)) * (f < 0.01 ? f * 100 : 1);
     for (let j = 0; j < nt; j++) {
       const th = (j / nt) * Math.PI * 2;
       const c = Math.cos(th), s = Math.sin(th);
-      const z = b * Math.sign(c) * Math.abs(c) ** (2 / n);
-      const y = SUB.AXIS + (s >= 0 ? cu : cd) * Math.sign(s) * Math.abs(s) ** (2 / n);
+      const e = Math.sign(s) * Math.abs(s) ** 0.8;
+      const z = c === 0 ? 0 : b * Math.sign(c) * sectionShare(e);
+      const y = SUB.AXIS + (s >= 0 ? cu : cd) * e;
       pos.push(x, y, z);
     }
   }
@@ -212,14 +214,7 @@ export function buildHullGeometry(nx = 170, nt = 56) {
   return g;
 }
 
-/** Where the casing's side meets the hull at x (half-width w): the y on the hull's upper surface. */
-function hullYAt(x, w) {
-  const f = hullFull(x);
-  const b = SUB.Bo * f;
-  if (w >= b) return SUB.AXIS;
-  const e = (1 - (w / b) ** 2.5) ** 0.4;
-  return SUB.AXIS + SUB.Cup * f * e;
-}
+// (where the casing's side meets the hull at x, half-width w: sub/subLayout.js hullYAt, from her lines)
 
 /** The casing: its deck (planked), its sides down to the hull, its bow's front. */
 function buildCasing(C) {
