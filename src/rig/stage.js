@@ -2092,7 +2092,7 @@ export function mountRig(root, opts = {}) {
     buildSiTr(Ag);
     // (its kind's own: a dog's sliders are the agent panel's, above; an animal's instincts, a vehicle's seats)
     if (Ag.kind !== 'dog') {
-      sk.append(mk('div', 'lab', Ag.kind === 'vehicle' ? 'Its crew' : Ag.kind === 'rigged' ? 'Its rig (📦 Objects)' : 'Its instincts (its species’)'));
+      sk.append(mk('div', 'lab', Ag.kind === 'vehicle' ? 'Its crew' : Ag.kind === 'rigged' ? 'Its rig (📦 Objects)' : Ag.kind === 'creature' ? 'Its moves' : 'Its instincts (its species’)'));
       const grid = mk('div', 'siSkills', '');
       for (const r of skillRows(Ag)) {
         const a = mk('span', '', r.label), b = mk('span', '', r.value);
@@ -4440,6 +4440,12 @@ export function mountRig(root, opts = {}) {
     // (a dog, an animal, a vehicle of the world: its agent of the library if one is like it, else it as it is: rig/standIn.js)
     if (what.standIn) {
       const S = what.standIn;
+      // (a creature of a renderer of its own, to key: no agent of the library, its stand-in only: rig/creatureStandIns.js)
+      if (S.kind === 'creature') {
+        showSections(S.kind);
+        if (S.pick) objSel.value = S.pick;
+        return void syncStandIn(S);
+      }
       const lib = agentUI?.library() ?? [];
       const like = lib.find((a) => a.kind === S.kind && (S.name ? a.name === S.name : false)) ?? lib.find((a) => a.kind === S.kind && (S.kind === 'dog' ? a.dog?.breed === S.dog.breed : S.kind === 'animal' ? a.animal?.species === S.animal.species : a.vehicle?.type === S.vehicle.type));
       if (like && !S.entry && !S.pick) return void agentUI.select(like.name);
