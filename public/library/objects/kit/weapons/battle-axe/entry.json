@@ -1,0 +1,801 @@
+{
+ "id": "kit/weapons/battle-axe",
+ "name": "Battle axe",
+ "tags": [
+  "gear",
+  "weapon",
+  "axe",
+  "steel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 14584
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 8604
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4060
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / Haft",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rivet",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#c9ccd0",
+    "draw": {
+     "color": "#c9ccd0",
+     "rough": 0.22
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Axe head",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1.6,
+ "shape": {
+  "min": [
+   -0.01759999990463257,
+   -0.12000000476837158,
+   -0.01759999990463257
+  ],
+  "max": [
+   0.1495008021593094,
+   0.7108439803123474,
+   0.01759999990463257
+  ],
+  "size": [
+   0.16710080206394196,
+   0.830843985080719,
+   0.03519999980926514
+  ],
+  "cell": 0.03,
+  "origin": [
+   -0.024049598872661587,
+   -0.12457801222801207,
+   -0.03
+  ],
+  "n": [
+   6,
+   28,
+   2
+  ],
+  "cells": "AgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQMAAQMCAQIAAgMCAQEAAwMCAQQDAgEDAwECAgEDAwECAgEEAwQAAgMCAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBBAACAQQAAgEEAAIBAwABAwIBAgACAwIBAQADAwIBBAMCAQMDAQICAQMDAQICAQQDBAACAw==",
+  "count": 156,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0.12
+   ],
+   [
+    -0.06048,
+    0.002,
+    0.99817,
+    0.01733
+   ],
+   [
+    -0.06048,
+    0.002,
+    -0.99817,
+    0.01733
+   ],
+   [
+    -1,
+    0.00076,
+    0,
+    0.01751
+   ],
+   [
+    -0.99779,
+    0.06652,
+    0,
+    0.0612
+   ],
+   [
+    -0.8443,
+    0.40601,
+    0.34972,
+    0.2896
+   ],
+   [
+    -0.35866,
+    0.34875,
+    0.86587,
+    0.25101
+   ],
+   [
+    -0.10056,
+    0.73954,
+    -0.66556,
+    0.51354
+   ],
+   [
+    0.90789,
+    -0.18526,
+    0.37606,
+    0.03821
+   ],
+   [
+    0.38172,
+    -0.07097,
+    -0.92155,
+    0.02474
+   ],
+   [
+    -0.35866,
+    0.34875,
+    -0.86587,
+    0.25101
+   ],
+   [
+    -0.8443,
+    0.40601,
+    -0.34972,
+    0.2896
+   ],
+   [
+    -0.19387,
+    0.97773,
+    -0.0803,
+    0.66796
+   ],
+   [
+    -0.16224,
+    0.90568,
+    -0.39169,
+    0.62213
+   ],
+   [
+    -0.9992,
+    0,
+    0.03997,
+    0.01759
+   ],
+   [
+    -0.92386,
+    -0.00725,
+    0.38267,
+    0.01713
+   ],
+   [
+    -0.38268,
+    -0.00574,
+    0.92386,
+    0.01695
+   ],
+   [
+    -0.15118,
+    0,
+    0.98851,
+    0.0174
+   ],
+   [
+    0.38172,
+    -0.07097,
+    0.92155,
+    0.02474
+   ],
+   [
+    0.89408,
+    -0.18184,
+    0.40934,
+    0.03804
+   ],
+   [
+    -0.19302,
+    0.9812,
+    0,
+    0.6703
+   ],
+   [
+    -0.19387,
+    0.97773,
+    0.0803,
+    0.66796
+   ],
+   [
+    -0.16224,
+    0.90568,
+    0.39169,
+    0.62213
+   ],
+   [
+    -0.10056,
+    0.73954,
+    0.66556,
+    0.51354
+   ],
+   [
+    0.0623,
+    0.00196,
+    0.99806,
+    0.01733
+   ],
+   [
+    0.06262,
+    0.00443,
+    0.99803,
+    0.01898
+   ],
+   [
+    0.06048,
+    0.002,
+    0.99817,
+    0.01733
+   ],
+   [
+    0.06048,
+    0.002,
+    -0.99817,
+    0.01733
+   ],
+   [
+    -0.15118,
+    0,
+    -0.98851,
+    0.0174
+   ],
+   [
+    -0.38268,
+    -0.00574,
+    -0.92386,
+    0.01695
+   ],
+   [
+    -0.92386,
+    -0.00725,
+    -0.38267,
+    0.01713
+   ],
+   [
+    -0.9992,
+    0,
+    -0.03997,
+    0.01759
+   ],
+   [
+    0.06276,
+    0.00954,
+    0.99798,
+    0.02245
+   ],
+   [
+    0.06275,
+    0.00507,
+    0.99802,
+    0.01942
+   ],
+   [
+    0.9802,
+    -0.19801,
+    0,
+    0.04101
+   ],
+   [
+    0.90789,
+    -0.18526,
+    -0.37606,
+    0.03821
+   ],
+   [
+    0.89408,
+    -0.18184,
+    -0.40934,
+    0.03804
+   ],
+   [
+    0.99212,
+    -0.12532,
+    0,
+    0.078
+   ],
+   [
+    0.92883,
+    -0.11733,
+    -0.35144,
+    0.07408
+   ],
+   [
+    0.99818,
+    -0.06025,
+    0,
+    0.11368
+   ],
+   [
+    0.98534,
+    0.17062,
+    0,
+    0.26001
+   ],
+   [
+    0.84259,
+    0.1459,
+    -0.51842,
+    0.2239
+   ],
+   [
+    0.12756,
+    -0.01183,
+    -0.99176,
+    0.01887
+   ],
+   [
+    0.79855,
+    -0.0482,
+    -0.6,
+    0.09274
+   ],
+   [
+    0.79658,
+    -0.07389,
+    -0.6,
+    0.07872
+   ],
+   [
+    0.92883,
+    -0.11733,
+    0.35144,
+    0.07408
+   ],
+   [
+    0.99976,
+    -0.02197,
+    0,
+    0.13597
+   ],
+   [
+    0.79981,
+    -0.01758,
+    0.6,
+    0.11057
+   ],
+   [
+    0.06439,
+    0.00156,
+    -0.99792,
+    0.01738
+   ],
+   [
+    0.0623,
+    0.00196,
+    -0.99806,
+    0.01733
+   ],
+   [
+    0.06262,
+    0.00443,
+    -0.99803,
+    0.01898
+   ],
+   [
+    0.7974,
+    0.06448,
+    0.6,
+    0.16218
+   ],
+   [
+    0.84259,
+    0.1459,
+    0.51842,
+    0.2239
+   ],
+   [
+    0.79092,
+    0.1202,
+    0.6,
+    0.19912
+   ],
+   [
+    0.10175,
+    -0.00614,
+    -0.99479,
+    0.01825
+   ],
+   [
+    0.08104,
+    -0.00178,
+    -0.99671,
+    0.01776
+   ],
+   [
+    0.10175,
+    -0.00614,
+    0.99479,
+    0.01825
+   ],
+   [
+    0.12756,
+    -0.01183,
+    0.99176,
+    0.01887
+   ],
+   [
+    0.79658,
+    -0.07389,
+    0.6,
+    0.07872
+   ],
+   [
+    0.79855,
+    -0.0482,
+    0.6,
+    0.09274
+   ],
+   [
+    0.99675,
+    0.0806,
+    0,
+    0.20047
+   ],
+   [
+    0.7974,
+    0.06448,
+    -0.6,
+    0.16218
+   ],
+   [
+    0.79976,
+    0.01936,
+    0.6,
+    0.13326
+   ],
+   [
+    0.06439,
+    0.00156,
+    0.99792,
+    0.01738
+   ],
+   [
+    0.08104,
+    -0.00178,
+    0.99671,
+    0.01776
+   ],
+   [
+    0.79092,
+    0.1202,
+    -0.6,
+    0.19912
+   ],
+   [
+    0.06275,
+    0.00507,
+    -0.99802,
+    0.01942
+   ],
+   [
+    0.06276,
+    0.00954,
+    -0.99798,
+    0.02245
+   ],
+   [
+    0.99971,
+    0.02421,
+    0,
+    0.16433
+   ],
+   [
+    0.79977,
+    0.01937,
+    0.6,
+    0.13326
+   ],
+   [
+    0.79981,
+    -0.01758,
+    -0.6,
+    0.11057
+   ],
+   [
+    0.79976,
+    0.01936,
+    -0.6,
+    0.13326
+   ],
+   [
+    0.79977,
+    0.01937,
+    -0.6,
+    0.13326
+   ]
+  ],
+  "tris": 212
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear",
+  "crease": 20
+ },
+ "rev": 2,
+ "savedAt": "2026-12-18T20:59:09.085Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Haft",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rivet",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Axe head",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [
+  {
+   "id": "zone-haft",
+   "name": "Haft",
+   "shape": "box",
+   "center": [
+    0,
+    0.28,
+    0
+   ],
+   "size": [
+    0.05,
+    0.8,
+    0.05
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Haft"
+  },
+  {
+   "id": "zone-axe-head",
+   "name": "Axe head",
+   "shape": "box",
+   "center": [
+    0.066,
+    0.598,
+    0
+   ],
+   "size": [
+    0.167,
+    0.225,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Axe head"
+  },
+  {
+   "id": "zone-rivet",
+   "name": "Rivet",
+   "shape": "box",
+   "center": [
+    0.136,
+    0.63,
+    0
+   ],
+   "size": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Rivet"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 84,
+    "vertices": 122,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 22,
+    "vertices": 40,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Haft",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Rivet",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-2",
+   "name": "Axe head",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  }
+ ]
+}

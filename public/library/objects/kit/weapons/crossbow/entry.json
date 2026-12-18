@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 16996
+   "size": 15344
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 10012
+   "size": 12044
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 5388
+   "size": 5836
   }
  ],
  "main": "object.glb",
@@ -36,7 +36,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -45,47 +45,19 @@
  "parts": [
   {
    "name": "object / Prod",
-   "color": "#3a2418",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "weak",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Tiller",
-   "color": "#7a4a28",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "weak",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Stirrup",
-   "color": "#3a3d42",
+   "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#8d9196",
+    "draw": {
+     "color": "#8d9196"
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -98,12 +70,94 @@
    }
   },
   {
-   "name": "object / Bolt groove",
-   "color": "#2b2118",
+   "name": "object / Bolt",
+   "color": "#ffffff",
    "material": "wood",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bolt head",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#c9ccd0",
+    "draw": {
+     "color": "#c9ccd0",
+     "rough": 0.22
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Trigger",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stock",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "woodDark",
+    "kind": "woodDark",
+    "draw": {}
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -119,175 +173,542 @@
  "kg": 3,
  "shape": {
   "min": [
-   -0.5375000238418579,
-   0,
-   -0.05000000074505806
+   -0.3029422163963318,
+   -0.25,
+   -0.054999999701976776
   ],
   "max": [
-   0.5375000238418579,
-   0.164000004529953,
-   0.05000000074505806
+   0.3029422163963318,
+   0.5649999976158142,
+   0.3400000035762787
   ],
   "size": [
-   1.074999988079071,
-   0.1639999970793724,
-   0.10000000149011612
+   0.6058844327926636,
+   0.8149999976158142,
+   0.39500000327825546
   ],
   "cell": 0.03,
   "origin": [
-   -0.54,
-   -0.007999997735023495,
-   -0.06
+   -0.315,
+   -0.2625000011920929,
+   -0.06749999806284904
   ],
   "n": [
-   36,
-   6,
-   4
+   21,
+   28,
+   14
   ],
-  "cells": "EwACAyIAAgMiAAIDIgACAyIAAgNGAAIDIgACAyIAAgMPABMCAgMPAAUCHwEFAh8BEwACAyIAAgMiAAIDDwATAgIDDwAFAh8BBQIfARMAAgMiAAIDIgACAyIAAgMiAAIDMwA=",
-  "count": 218,
+  "cells": "CgABBRQAAQUUAAEFFAABBRQAAQUUAAEF4gMAAQUUAAEFEwADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBSgAAQUUAAEFEwADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAwUSAAMFEgABBQEDAQVRAAMFEgADBRIAAwUSAAEFAQQBBRIAAQUBBAEFEgABBQEEAQUSAAEFAQQBBRIAAwUSAAMFEgADBRIAAwUSAAMFEgADBRIAAQUBAgEFEgABBQECAQUSAAEFAQIBBRIAAQUBAgEFEgABBQECAQUSAAEFAQIBBRIAAQUBAgEFEgABBQECAQUSAAEFAQIBBRIAAQUBAgEFEgABBQECAQUSAAEFAQIBBRMAAQO8EQACAREABAERAAIBogQAAwEPAAUBEQACAaMEAAMBDQADAQIAAgEPAAIBpQQAAwELAAMBBAACAQ0AAgGnBAADAQkAAwEGAAMBCQADAakEAA0BCQAEAQMABAGuBAAHAQ4ABwFbAA==",
+  "count": 321,
   "hull": [
    [
+    0.91875,
+    -0.39485,
+    0,
+    0.11249
+   ],
+   [
+    0.78075,
+    -0.42986,
+    0.45349,
+    0.12598
+   ],
+   [
+    0.74915,
+    0.49943,
+    0.43514,
+    0.50388
+   ],
+   [
+    0.55453,
+    0.06787,
+    -0.82939,
+    0.06848
+   ],
+   [
+    0.47694,
+    0.85247,
+    -0.21406,
+    0.47523
+   ],
+   [
+    0,
     -1,
     0,
-    0,
-    0.5375
-   ],
-   [
-    0.24002,
-    -0.97077,
-    0,
-    0.0198
-   ],
-   [
-    0.0767,
-    0,
-    0.99705,
-    0.05618
+    0.25
    ],
    [
     0,
-    -1,
-    0,
-    0
-   ],
-   [
-    1,
-    0,
-    0,
-    0.5375
-   ],
-   [
-    0.0767,
-    0,
-    -0.99705,
-    0.05618
-   ],
-   [
-    0,
-    0.64594,
-    -0.76339,
-    0.11568
+    -0.43644,
+    0.89973,
+    0.12261
    ],
    [
     0,
     0,
     -1,
-    0.05
-   ],
-   [
-    -0.04656,
-    0,
-    -0.99892,
-    0.0475
-   ],
-   [
-    -0.17925,
-    -0.9838,
-    0,
-    -0.00941
-   ],
-   [
-    -0.04656,
-    0,
-    0.99892,
-    0.0475
+    0.055
    ],
    [
     0,
+    0.0461,
+    -0.99894,
+    0.04987
+   ],
+   [
+    0.54546,
+    0.03445,
+    -0.83743,
+    0.05045
+   ],
+   [
+    0.58807,
     0,
-    1,
-    0.05
+    -0.80881,
+    0.05331
    ],
    [
-    0.03298,
-    0.99946,
-    0,
-    0.16515
+    0.72647,
+    -0.42934,
+    0.53658,
+    0.12628
    ],
    [
-    0,
-    0.73593,
-    -0.67706,
-    0.12746
+    0.63618,
+    0.49943,
+    0.58808,
+    0.50388
    ],
    [
-    0.01677,
-    0.71889,
-    -0.69492,
-    0.12548
+    0.69687,
+    0.49943,
+    0.51472,
+    0.50388
    ],
    [
-    0.01699,
-    0.66693,
-    -0.74493,
-    0.11868
+    0.29236,
+    0.91732,
+    0.27026,
+    0.5264
    ],
    [
-    0,
-    1,
-    0,
-    0.164
+    -0.54546,
+    0.03445,
+    -0.83743,
+    0.05045
    ],
    [
-    -0.06557,
-    0.99785,
-    0,
-    0.18742
+    -0.55453,
+    0.06787,
+    -0.82939,
+    0.06848
    ],
    [
-    0,
-    0.64594,
-    0.76339,
-    0.11568
-   ],
-   [
-    0.01699,
-    0.66693,
-    0.74493,
-    0.11868
-   ],
-   [
-    0.01677,
-    0.71889,
-    0.69492,
-    0.12548
+    -0.47694,
+    0.85247,
+    -0.21406,
+    0.47523
    ],
    [
     0,
-    0.73593,
-    0.67706,
-    0.12746
+    0.91037,
+    -0.4138,
+    0.50194
+   ],
+   [
+    -0.78075,
+    -0.42986,
+    0.45349,
+    0.12598
+   ],
+   [
+    -0.72647,
+    -0.42934,
+    0.53658,
+    0.12628
+   ],
+   [
+    -0.74915,
+    0.49943,
+    0.43514,
+    0.50388
+   ],
+   [
+    -0.69687,
+    0.49943,
+    0.51472,
+    0.50388
+   ],
+   [
+    -0.63618,
+    0.49943,
+    0.58808,
+    0.50388
+   ],
+   [
+    -0.29236,
+    0.91732,
+    0.27026,
+    0.5264
+   ],
+   [
+    0.19216,
+    0.91446,
+    0.35614,
+    0.52735
+   ],
+   [
+    0.41139,
+    0.49943,
+    0.76244,
+    0.50388
+   ],
+   [
+    -0.04948,
+    -0.43501,
+    0.89907,
+    0.12298
+   ],
+   [
+    -0.91875,
+    -0.39485,
+    0,
+    0.11249
+   ],
+   [
+    -0.58807,
+    0,
+    -0.80881,
+    0.05331
+   ],
+   [
+    -0.51346,
+    -0.42946,
+    0.74291,
+    0.12621
+   ],
+   [
+    0.59198,
+    -0.42914,
+    0.6822,
+    0.1264
+   ],
+   [
+    0.66328,
+    -0.4291,
+    0.61313,
+    0.12642
+   ],
+   [
+    0.56781,
+    0.49943,
+    0.65434,
+    0.50388
+   ],
+   [
+    0.33946,
+    0.91972,
+    0.19717,
+    0.52556
+   ],
+   [
+    0.31809,
+    0.91849,
+    0.23494,
+    0.52599
+   ],
+   [
+    -0.31809,
+    0.91849,
+    0.23494,
+    0.52599
+   ],
+   [
+    -0.33946,
+    0.91972,
+    0.19717,
+    0.52556
+   ],
+   [
+    0.26255,
+    0.91625,
+    0.30257,
+    0.52676
+   ],
+   [
+    0.22901,
+    0.91529,
+    0.33135,
+    0.52708
+   ],
+   [
+    0.49257,
+    0.49943,
+    0.7127,
+    0.50388
+   ],
+   [
+    0.41139,
+    0.49943,
+    0.76245,
+    0.50388
+   ],
+   [
+    0.4287,
+    -0.43006,
+    0.79452,
+    0.12586
+   ],
+   [
+    0.51346,
+    -0.42946,
+    0.74291,
+    0.12621
+   ],
+   [
+    0.1525,
+    0.91377,
+    0.37651,
+    0.52758
+   ],
+   [
+    -0.04761,
+    0.49943,
+    0.86504,
+    0.50388
+   ],
+   [
+    0.04761,
+    0.49943,
+    0.86504,
+    0.50388
+   ],
+   [
+    0.02245,
+    0.91271,
+    0.40799,
+    0.52792
+   ],
+   [
+    -0.11059,
+    0.91325,
+    0.39211,
+    0.52775
+   ],
+   [
+    -0.1525,
+    0.91377,
+    0.37651,
+    0.52758
+   ],
+   [
+    -0.32524,
+    0.49944,
+    0.80298,
+    0.50388
+   ],
+   [
+    -0.23516,
+    0.49944,
+    0.83382,
+    0.50388
+   ],
+   [
+    -0.32524,
+    0.49943,
+    0.80299,
+    0.50388
+   ],
+   [
+    -0.41139,
+    0.49943,
+    0.76245,
+    0.50388
+   ],
+   [
+    -0.4287,
+    -0.43006,
+    0.79452,
+    0.12586
+   ],
+   [
+    -0.33877,
+    -0.43093,
+    0.83638,
+    0.12536
+   ],
+   [
+    -0.2448,
+    -0.43205,
+    0.86799,
+    0.1247
+   ],
+   [
+    -0.14796,
+    -0.43342,
+    0.88896,
+    0.12391
+   ],
+   [
+    -0.14224,
+    0.49943,
+    0.85459,
+    0.50388
+   ],
+   [
+    -0.23516,
+    0.49943,
+    0.83383,
+    0.50388
+   ],
+   [
+    -0.59198,
+    -0.42914,
+    0.6822,
+    0.1264
+   ],
+   [
+    -0.56781,
+    0.49943,
+    0.65434,
+    0.50388
+   ],
+   [
+    -0.66328,
+    -0.4291,
+    0.61313,
+    0.12642
+   ],
+   [
+    -0.19216,
+    0.91446,
+    0.35614,
+    0.52735
+   ],
+   [
+    -0.49257,
+    0.49943,
+    0.7127,
+    0.50388
+   ],
+   [
+    0.33877,
+    -0.43093,
+    0.83638,
+    0.12536
+   ],
+   [
+    0.32524,
+    0.49943,
+    0.80298,
+    0.50388
+   ],
+   [
+    0.23516,
+    0.49943,
+    0.83383,
+    0.50388
+   ],
+   [
+    0.2448,
+    -0.43205,
+    0.86799,
+    0.1247
+   ],
+   [
+    0.04948,
+    -0.43501,
+    0.89907,
+    0.12298
+   ],
+   [
+    0.14796,
+    -0.43342,
+    0.88896,
+    0.12391
+   ],
+   [
+    0.14224,
+    0.49943,
+    0.8546,
+    0.50388
+   ],
+   [
+    0.14224,
+    0.49943,
+    0.85459,
+    0.50388
+   ],
+   [
+    0.11059,
+    0.91325,
+    0.39211,
+    0.52775
+   ],
+   [
+    0.06702,
+    0.91289,
+    0.40267,
+    0.52786
+   ],
+   [
+    -0.04761,
+    0.49944,
+    0.86504,
+    0.50388
+   ],
+   [
+    -0.02245,
+    0.91271,
+    0.40799,
+    0.52792
+   ],
+   [
+    -0.06702,
+    0.91289,
+    0.40267,
+    0.52786
+   ],
+   [
+    -0.14224,
+    0.49944,
+    0.85459,
+    0.50388
+   ],
+   [
+    -0.56781,
+    0.49944,
+    0.65434,
+    0.50388
+   ],
+   [
+    -0.49257,
+    0.49944,
+    0.7127,
+    0.50388
+   ],
+   [
+    -0.22901,
+    0.91529,
+    0.33135,
+    0.52708
+   ],
+   [
+    -0.26255,
+    0.91625,
+    0.30257,
+    0.52676
    ]
   ],
-  "tris": 432
+  "tris": 304
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
-  "from": "example"
+  "from": "kitGear",
+  "crease": 75
  },
- "rev": 2,
+ "rev": 4,
+ "savedAt": "2026-12-18T20:59:09.274Z",
  "motion": {
   "model": "rigid",
   "parts": [
@@ -345,7 +766,65 @@
    }
   ]
  },
- "hitZones": [],
+ "hitZones": [
+  {
+   "id": "zone-prod",
+   "name": "Prod",
+   "shape": "box",
+   "center": [
+    0,
+    0.42,
+    0.243
+   ],
+   "size": [
+    0.606,
+    0.05,
+    0.195
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Prod"
+  },
+  {
+   "id": "zone-stock",
+   "name": "Stock",
+   "shape": "box",
+   "center": [
+    0,
+    0.145,
+    -0.015
+   ],
+   "size": [
+    0.05,
+    0.79,
+    0.08
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Stock"
+  },
+  {
+   "id": "zone-bolt",
+   "name": "Bolt",
+   "shape": "box",
+   "center": [
+    0,
+    0.37,
+    0.03
+   ],
+   "size": [
+    0.05,
+    0.34,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Bolt"
+  }
+ ],
  "lod": {
   "thresholds": [
    80,
@@ -354,8 +833,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 172,
-    "vertices": 94,
+    "triangles": 122,
+    "vertices": 135,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -367,8 +846,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 52,
-    "vertices": 34,
+    "triangles": 36,
+    "vertices": 45,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -387,13 +866,13 @@
    "regions": [
     0
    ],
-   "material": "wood",
+   "material": "steel",
    "phys": {
-    "role": "body",
+    "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "weak",
+    "hit": "armour",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -402,7 +881,7 @@
   },
   {
    "id": "piece-1",
-   "name": "Tiller",
+   "name": "Bolt",
    "regions": [
     1
    ],
@@ -421,9 +900,31 @@
   },
   {
    "id": "piece-2",
-   "name": "Stirrup",
+   "name": "Bolt head",
    "regions": [
     2
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear",
+    "creature part"
+   ]
+  },
+  {
+   "id": "piece-3",
+   "name": "Trigger",
+   "regions": [
+    3
    ],
    "material": "steel",
    "phys": {
@@ -439,10 +940,10 @@
    "tags": []
   },
   {
-   "id": "piece-3",
-   "name": "Bolt groove",
+   "id": "piece-4",
+   "name": "Stock",
    "regions": [
-    3
+    4
    ],
    "material": "wood",
    "phys": {
@@ -457,6 +958,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.033Z"
+ ]
 }

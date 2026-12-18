@@ -1,0 +1,379 @@
+{
+ "id": "kit/weapons/pike",
+ "name": "Pike",
+ "tags": [
+  "gear",
+  "weapon",
+  "polearm",
+  "steel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 3768
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 3100
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 2468
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.18
+ },
+ "parts": [
+  {
+   "name": "object / Shaft",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Spearhead",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#c9ccd0",
+    "draw": {
+     "color": "#c9ccd0",
+     "rough": 0.22
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 5.5,
+ "shape": {
+  "min": [
+   -0.021448414772748947,
+   -1.350000023841858,
+   -0.02121320366859436
+  ],
+  "max": [
+   0.021448414772748947,
+   4.449999809265137,
+   0.02199999988079071
+  ],
+  "size": [
+   0.042896829545497894,
+   5.799999833106995,
+   0.04321320354938507
+  ],
+  "cell": 0.18,
+  "origin": [
+   -0.09,
+   -1.4200001072883603,
+   -0.08960660189390182
+  ],
+  "n": [
+   1,
+   33,
+   1
+  ],
+  "cells": "HwECAg==",
+  "count": 33,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    1.35
+   ],
+   [
+    0,
+    0.07053,
+    0.99751,
+    0.31388
+   ],
+   [
+    0,
+    0.00014,
+    1,
+    0.02181
+   ],
+   [
+    -1,
+    0.00004,
+    0,
+    0.02139
+   ],
+   [
+    -0.99751,
+    0.07053,
+    0,
+    0.31388
+   ],
+   [
+    -0.43388,
+    -0.00154,
+    0.90097,
+    0.02191
+   ],
+   [
+    -0.97493,
+    -0.00101,
+    0.22252,
+    0.02119
+   ],
+   [
+    0.99751,
+    0.07053,
+    0,
+    0.31388
+   ],
+   [
+    0,
+    -0.00025,
+    -1,
+    0.02016
+   ],
+   [
+    0,
+    0.07053,
+    -0.99751,
+    0.31388
+   ],
+   [
+    0.78183,
+    -0.00182,
+    -0.62349,
+    0.02227
+   ],
+   [
+    1,
+    0.00004,
+    0,
+    0.02139
+   ],
+   [
+    -0.78183,
+    -0.00182,
+    -0.62349,
+    0.02227
+   ],
+   [
+    0.97493,
+    -0.00101,
+    0.22252,
+    0.02119
+   ],
+   [
+    0.43388,
+    -0.00154,
+    0.90097,
+    0.02191
+   ]
+  ],
+  "tris": 36
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear",
+  "crease": 90
+ },
+ "rev": 2,
+ "savedAt": "2026-12-18T20:59:09.234Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Shaft",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Spearhead",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [
+  {
+   "id": "zone-shaft",
+   "name": "Shaft",
+   "shape": "box",
+   "center": [
+    0,
+    1.4,
+    0.001
+   ],
+   "size": [
+    0.05,
+    5.5,
+    0.05
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Shaft"
+  },
+  {
+   "id": "zone-spearhead",
+   "name": "Spearhead",
+   "shape": "box",
+   "center": [
+    0,
+    4.3,
+    0
+   ],
+   "size": [
+    0.05,
+    0.3,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Spearhead"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 14,
+    "vertices": 24,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4,
+    "vertices": 9,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Shaft",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Spearhead",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": [
+    "gear"
+   ]
+  }
+ ]
+}

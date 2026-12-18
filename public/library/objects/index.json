@@ -163,6 +163,17 @@
    ]
   },
   {
+   "id": "kit/weapons/battle-axe",
+   "name": "Battle axe",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:09.085Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "furniture/bed",
    "name": "Bed",
    "rev": 2,
@@ -903,8 +914,8 @@
   {
    "id": "kit/weapons/crossbow",
    "name": "Crossbow",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.033Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:59:09.274Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -959,8 +970,8 @@
   {
    "id": "kit/weapons/dagger",
    "name": "Dagger",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.007Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:59:08.777Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1295,8 +1306,8 @@
   {
    "id": "kit/weapons/mace",
    "name": "Flanged mace",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.023Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:59:09.176Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1592,6 +1603,17 @@
    ]
   },
   {
+   "id": "kit/weapons/goedendag",
+   "name": "Goedendag",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:09.137Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "creatures/birds/eagle",
    "name": "Golden eagle",
    "rev": 2,
@@ -1696,8 +1718,8 @@
   {
    "id": "kit/weapons/halberd",
    "name": "Halberd",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.018Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:59:09.124Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1718,8 +1740,8 @@
   {
    "id": "kit/weapons/hand-axe",
    "name": "Hand axe",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.020Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:59:09.062Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2490,6 +2512,17 @@
    ]
   },
   {
+   "id": "kit/weapons/pike",
+   "name": "Pike",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:09.234Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "nature/trees/pine",
    "name": "Pine",
    "rev": 2,
@@ -2662,6 +2695,17 @@
    "name": "Range target (steel)",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.977Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/weapons/rapier",
+   "name": "Rapier",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:08.999Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2885,6 +2929,17 @@
    "name": "Rudder and tiller",
    "rev": 2,
    "savedAt": "2026-12-17T14:08:22.769Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/weapons/sabre",
+   "name": "Sabre",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:08.930Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3139,8 +3194,8 @@
   {
    "id": "kit/weapons/short-sword",
    "name": "Short sword",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.002Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:59:08.824Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3173,8 +3228,8 @@
   {
    "id": "kit/weapons/shuriken",
    "name": "Shuriken (throwing star)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.037Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:59:08.666Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3284,8 +3339,8 @@
   {
    "id": "kit/weapons/spear",
    "name": "Spear",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.015Z",
+   "rev": 4,
+   "savedAt": "2026-12-18T20:59:09.214Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3926,6 +3981,17 @@
    ]
   },
   {
+   "id": "kit/weapons/two-handed-sword",
+   "name": "Two-handed sword",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:08.871Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "vehicles/road/van",
    "name": "Van (shaped)",
    "rev": 2,
@@ -4036,6 +4102,17 @@
    ]
   },
   {
+   "id": "kit/weapons/wakizashi",
+   "name": "Wakizashi",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:09.030Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "buildings/parts/wall-segment",
    "name": "Wall segment (brick)",
    "rev": 2,
@@ -4062,6 +4139,28 @@
    "name": "Wand",
    "rev": 4,
    "savedAt": "2026-12-18T20:54:26.017Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/weapons/war-axe",
+   "name": "War axe",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:09.102Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/weapons/war-hammer",
+   "name": "War hammer",
+   "rev": 2,
+   "savedAt": "2026-12-18T20:59:09.196Z",
    "files": [
     "object.glb",
     "lod1.glb",

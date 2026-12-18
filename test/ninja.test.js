@@ -50,8 +50,9 @@ test('the shuriken drawn: a flat four-point star with a hole, small on the hand'
   assert.equal(entry.name, 'Shuriken (throwing star)');
   // (an example object is a designed mesh now: its regions are its parts)
   const parts = mesh.regions.map((r) => r.name);
-  assert.ok(parts.some((n) => n.startsWith('Shuriken point')), 'four points');
-  assert.ok(parts.includes('Shuriken hub'), 'the hub');
+  // (the star the figure holds is the object's file, PLAN3 HN: one steel plate, its four points and its hole)
+  assert.deepEqual(parts, ['Shuriken'], 'one steel star');
+  assert.equal(mesh.regions[0].material, 'steel');
 });
 
 test('the ninja skillset: shuriken, silent step, wall climb, rapid throw; cloak and parkour stay theirs', () => {

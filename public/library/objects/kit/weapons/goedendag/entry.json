@@ -1,0 +1,607 @@
+{
+ "id": "kit/weapons/goedendag",
+ "name": "Goedendag",
+ "tags": [
+  "gear",
+  "weapon",
+  "blunt",
+  "steel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8672
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 6780
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 4064
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / Club",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Spike",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#c9ccd0",
+    "draw": {
+     "color": "#c9ccd0",
+     "rough": 0.22
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bands",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:soft"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "draw": {}
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 2.5,
+ "shape": {
+  "min": [
+   -0.03614014759659767,
+   -0.5250000357627869,
+   -0.03799999877810478
+  ],
+  "max": [
+   0.03614014759659767,
+   1.0800000429153442,
+   0.03799999877810478
+  ],
+  "size": [
+   0.07228029519319534,
+   1.605000078678131,
+   0.07599999755620956
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.05,
+   -0.5474999964237214,
+   -0.05
+  ],
+  "n": [
+   2,
+   33,
+   2
+  ],
+  "cells": "PAEGAjwBBgI=",
+  "count": 132,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0.525
+   ],
+   [
+    0.30213,
+    0.20997,
+    -0.92986,
+    0.22676
+   ],
+   [
+    0.30902,
+    0,
+    0.95106,
+    0.03614
+   ],
+   [
+    -0.30902,
+    0,
+    0.95106,
+    0.03614
+   ],
+   [
+    0.30898,
+    -0.01471,
+    0.95095,
+    0.02484
+   ],
+   [
+    0.80902,
+    0,
+    0.58779,
+    0.03614
+   ],
+   [
+    0.30856,
+    0.05427,
+    0.94966,
+    0.08343
+   ],
+   [
+    0.80893,
+    -0.01471,
+    -0.58772,
+    0.02484
+   ],
+   [
+    0.30898,
+    -0.01471,
+    -0.95095,
+    0.02484
+   ],
+   [
+    -0.30902,
+    0,
+    -0.95106,
+    0.03614
+   ],
+   [
+    0.99989,
+    -0.01471,
+    0,
+    0.02484
+   ],
+   [
+    1,
+    0,
+    0,
+    0.03614
+   ],
+   [
+    0.80893,
+    -0.01471,
+    0.58772,
+    0.02484
+   ],
+   [
+    -0.80902,
+    0,
+    0.58779,
+    0.03614
+   ],
+   [
+    -0.30856,
+    0.05427,
+    0.94966,
+    0.08343
+   ],
+   [
+    0.30213,
+    0.20997,
+    0.92986,
+    0.22676
+   ],
+   [
+    0.80782,
+    0.05427,
+    0.58692,
+    0.08343
+   ],
+   [
+    0.79098,
+    0.20997,
+    0.57468,
+    0.22676
+   ],
+   [
+    0.30902,
+    0,
+    -0.95106,
+    0.03614
+   ],
+   [
+    0.80902,
+    0,
+    -0.58779,
+    0.03614
+   ],
+   [
+    -0.30856,
+    0.05427,
+    -0.94966,
+    0.08343
+   ],
+   [
+    -0.80902,
+    0,
+    -0.58779,
+    0.03614
+   ],
+   [
+    -0.30898,
+    -0.01471,
+    0.95095,
+    0.02484
+   ],
+   [
+    -0.80893,
+    -0.01471,
+    -0.58772,
+    0.02484
+   ],
+   [
+    -0.30898,
+    -0.01471,
+    -0.95095,
+    0.02484
+   ],
+   [
+    0.99853,
+    0.05427,
+    0,
+    0.08343
+   ],
+   [
+    0.97771,
+    0.20997,
+    0,
+    0.22676
+   ],
+   [
+    0.79098,
+    0.20997,
+    -0.57468,
+    0.22676
+   ],
+   [
+    -0.79098,
+    0.20997,
+    0.57468,
+    0.22676
+   ],
+   [
+    -0.80782,
+    0.05427,
+    0.58692,
+    0.08343
+   ],
+   [
+    -0.30213,
+    0.20997,
+    0.92986,
+    0.22676
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.03614
+   ],
+   [
+    0.80782,
+    0.05427,
+    -0.58692,
+    0.08343
+   ],
+   [
+    0.30856,
+    0.05427,
+    -0.94966,
+    0.08343
+   ],
+   [
+    -0.30213,
+    0.20997,
+    -0.92986,
+    0.22676
+   ],
+   [
+    -0.99989,
+    -0.01471,
+    0,
+    0.02484
+   ],
+   [
+    -0.80893,
+    -0.01471,
+    0.58772,
+    0.02484
+   ],
+   [
+    -0.99853,
+    0.05427,
+    0,
+    0.08343
+   ],
+   [
+    -0.79098,
+    0.20997,
+    -0.57468,
+    0.22676
+   ],
+   [
+    -0.80782,
+    0.05427,
+    -0.58692,
+    0.08343
+   ],
+   [
+    -0.97771,
+    0.20997,
+    0,
+    0.22676
+   ]
+  ],
+  "tris": 128
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear",
+  "crease": 45
+ },
+ "rev": 2,
+ "savedAt": "2026-12-18T20:59:09.137Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Club",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Spike",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bands",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "hitZones": [
+  {
+   "id": "zone-club",
+   "name": "Club",
+   "shape": "box",
+   "center": [
+    0,
+    0.2,
+    0
+   ],
+   "size": [
+    0.067,
+    1.45,
+    0.07
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "none",
+   "linkedPart": "Club"
+  },
+  {
+   "id": "zone-bands",
+   "name": "Bands",
+   "shape": "box",
+   "center": [
+    0,
+    0.82,
+    0
+   ],
+   "size": [
+    0.072,
+    0.105,
+    0.076
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Bands"
+  },
+  {
+   "id": "zone-spike",
+   "name": "Spike",
+   "shape": "box",
+   "center": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.05,
+    0.16,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 40,
+   "effect": "none",
+   "linkedPart": "Spike"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 50,
+    "vertices": 75,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 14,
+    "vertices": 27,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-0",
+   "name": "Club",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-1",
+   "name": "Spike",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-2",
+   "name": "Bands",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

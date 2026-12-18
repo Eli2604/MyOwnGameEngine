@@ -276,20 +276,37 @@ export function shieldTexture(G) {
 
 /* ---------------------------------------------------------------- the hand weapons */
 
+/** The kit objects kitGear's hand weapons are (ai/agentKit.js HAND_WEAPONS keys; a banner spear the spear's). */
+const WEAPON_OBJECTS = {
+  shuriken: 'kit/weapons/shuriken', dagger: 'kit/weapons/dagger', shortsword: 'kit/weapons/short-sword', twoHander: 'kit/weapons/two-handed-sword',
+  sabre: 'kit/weapons/sabre', rapier: 'kit/weapons/rapier', wakizashi: 'kit/weapons/wakizashi', handAxe: 'kit/weapons/hand-axe',
+  battleAxe: 'kit/weapons/battle-axe', warAxe: 'kit/weapons/war-axe', halberd: 'kit/weapons/halberd', goedendag: 'kit/weapons/goedendag',
+  mace: 'kit/weapons/mace', warHammer: 'kit/weapons/war-hammer', spear: 'kit/weapons/spear', bannerSpear: 'kit/weapons/spear', pike: 'kit/weapons/pike',
+  crossbow: 'kit/weapons/crossbow',
+};
+drawsFrom(...new Set(Object.values(WEAPON_OBJECTS)));
+
 /**
  * A hand weapon (ai/agentKit.js HAND_WEAPONS) in the grip's frame: the fist round the origin, the blade or the haft's
- * head up +y, an edge towards +x (as operator/rig.js holds the knife). null: one the figure draws itself (a longsword,
- * a katana, the gladius, the machete, a spear, the bow: OperatorFigure.setSword; the firearms: setPrimary).
+ * head up +y, an edge towards +x (as operator/rig.js holds the knife). Its kit object's file (FEAT-200, PLAN3 HN:
+ * WEAPON_OBJECTS, made from the builder kitGear had and held to it), its meshes merged by material; a crossbow's
+ * string and a banner spear's banner (its colour the gear's) drawn here. null: one the figure draws itself (a
+ * longsword, a katana, the gladius, the machete, the bow: OperatorFigure.setSword; the firearms: setPrimary), or its
+ * file not read yet.
  */
 export function weaponModel(kind, G = null) {
+  const M = WEAPON_OBJECTS[kind] ? objectModel(WEAPON_OBJECTS[kind]) : null;
+  if (!M) return null;
   const g = new THREE.Group();
   g.userData.kind = kind;
-  const steel = mat('steel', { color: '#c9ccd0', rough: 0.22 });
-  const dark = mat('steel', { color: '#8d9196', rough: 0.45 });
-  const iron = mat('iron');
-  const grip = mat('leather', { color: '#3a2a1c', rough: 0.75 });
+  const list = [];
+  M.group.traverse((m) => m.isMesh && list.push(m));
+  for (const m of list) {
+    m.castShadow = true;
+    m.receiveShadow = false;
+    g.add(m);
+  }
   const ash = mat('wood', { color: '#8a6a44', rough: 0.8 });
-  const brass = mat('brass', { color: '#9a7a3a', rough: 0.4 });
   const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
     const o = new THREE.Mesh(geo, m);
     o.position.set(x, y, z);
@@ -298,184 +315,25 @@ export function weaponModel(kind, G = null) {
     g.add(o);
     return o;
   };
-  // a straight double-edged blade: its outline (width w at the guard, tapering to the point), extruded thin, the fuller dark
-  const blade = (len, w, y0 = 0.06, taper = 0.55, thick = 0.005) => {
-    const s = new THREE.Shape();
-    s.moveTo(-w / 2, 0);
-    s.lineTo(-(w / 2) * taper, len * 0.86);
-    s.lineTo(0, len);
-    s.lineTo((w / 2) * taper, len * 0.86);
-    s.lineTo(w / 2, 0);
-    s.lineTo(-w / 2, 0);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: thick * 0.4, bevelEnabled: true, bevelThickness: thick * 0.3, bevelSize: Math.min(w * 0.18, 0.006), bevelSegments: 1, curveSegments: 4 });
-    geo.translate(0, y0, -thick * 0.2);
-    add(geo, steel);
-    add(new THREE.BoxGeometry(w * 0.22, len * 0.62, thick * 1.05), dark, 0, y0 + len * 0.36);
-  };
-  // a curved single-edged blade (a sabre, a wakizashi): its back and edge as arcs
-  const curved = (len, w, curve, y0 = 0.06) => {
-    const s = new THREE.Shape();
-    const n = 10;
-    const pt = (t, side) => {
-      const y = t * len, bend = curve * t * t;
-      const ww = w * (1 - 0.65 * t * t);
-      return [bend + (side > 0 ? ww / 2 : -ww / 2), y];
-    };
-    s.moveTo(...pt(0, -1));
-    for (let k = 1; k <= n; k++) s.lineTo(...pt(k / n, -1));
-    s.lineTo(curve * 1.02, len * 1.01);
-    for (let k = n; k >= 0; k--) s.lineTo(...pt(k / n, 1));
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0016, bevelSize: 0.003, bevelSegments: 1, curveSegments: 2 });
-    geo.translate(0, y0, -0.001);
-    add(geo, steel);
-  };
-  const hilt = (len = 0.12, r = 0.014, m = grip) => {
-    add(new THREE.CylinderGeometry(r, r * 1.08, len, 10), m, 0, -0.01);
-    for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(r * 1.02, 0.0016, 4, 10), m, 0, -0.01 - len / 2 + ((i + 0.5) * len) / 4, 0, Math.PI / 2);
-  };
-  const haft = (len, from = -0.5, r = 0.016) => add(new THREE.CylinderGeometry(r, r * 1.1, len, 8), ash, 0, from + len / 2);
-  if (kind === 'shuriken') {
-    // a four-point throwing star: a flat steel plate with a hole in the middle, held flat between two fingers
-    const s = new THREE.Shape();
-    const R = 0.09, r = 0.038, pts = [];
-    for (let k = 0; k < 8; k++) {
-      const a = Math.PI / 4 + (k * Math.PI) / 4;
-      const rr = k % 2 ? r : R;
-      pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+  if (kind === 'bannerSpear') {
+    // the banner: a swallow-tailed cloth below the head, its colour the gear's (its stiffness a little wave)
+    const col = G?.banner ?? '#b3161b';
+    const geo = new THREE.PlaneGeometry(0.55, 0.36, 8, 2);
+    const P = geo.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i) + 0.275, y = P.getY(i);
+      P.setZ(i, 0.04 * Math.sin(x * 9) * (x / 0.55));
+      if (x > 0.5) P.setX(i, P.getX(i) - (Math.abs(y) < 0.05 ? 0.12 : 0));
     }
-    pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
-    s.closePath();
-    const hole = new THREE.Path();
-    hole.absarc(0, 0, 0.016, 0, Math.PI * 2, true);
-    s.holes.push(hole);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.0025, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 1, curveSegments: 8 });
-    geo.translate(0, 0.055, -0.00125);
-    add(geo, steel);
-  } else if (kind === 'dagger') {
-    hilt(0.1, 0.013);
-    add(new THREE.BoxGeometry(0.08, 0.012, 0.018), brass, 0, 0.045);
-    add(new THREE.SphereGeometry(0.017, 10, 8), brass, 0, -0.07);
-    blade(0.24, 0.034, 0.05, 0.4);
-  } else if (kind === 'shortsword') {
-    hilt(0.11);
-    add(new THREE.BoxGeometry(0.17, 0.014, 0.02), steel, 0, 0.055);
-    add(new THREE.SphereGeometry(0.022, 10, 8), steel, 0, -0.08);
-    blade(0.6, 0.05, 0.062);
-  } else if (kind === 'twoHander') {
-    hilt(0.34, 0.016);
-    add(new THREE.SphereGeometry(0.03, 12, 8), steel, 0, -0.2);
-    // (the crossguard wide and its quillons turned, the parrying lugs on the ricasso)
-    add(new THREE.BoxGeometry(0.36, 0.02, 0.024), steel, 0, 0.17);
-    for (const s of [-1, 1]) add(new THREE.ConeGeometry(0.012, 0.04, 6), steel, s * 0.19, 0.18, 0, 0, 0, s * 1.2);
-    add(new THREE.BoxGeometry(0.03, 0.18, 0.012), grip, 0, 0.27);
-    for (const s of [-1, 1]) add(new THREE.ConeGeometry(0.01, 0.05, 4), steel, s * 0.04, 0.36, 0, 0, 0, s * -1.5);
-    blade(1.05, 0.055, 0.18);
-  } else if (kind === 'sabre') {
-    hilt(0.12);
-    // (the knuckle bow from the guard to the pommel)
-    const bow = new THREE.TorusGeometry(0.07, 0.004, 5, 16, Math.PI);
-    add(bow, brass, 0.03, -0.0, 0, 0, Math.PI / 2, Math.PI / 2);
-    add(new THREE.BoxGeometry(0.1, 0.012, 0.02), brass, 0, 0.055);
-    curved(0.8, 0.035, 0.07, 0.06);
-  } else if (kind === 'rapier') {
-    hilt(0.12, 0.012, mat('leather', { color: '#1a1414' }));
-    // (the swept hilt: quillons, a ring and the bars round the fist)
-    add(new THREE.BoxGeometry(0.24, 0.008, 0.008), steel, 0, 0.06);
-    add(new THREE.TorusGeometry(0.032, 0.003, 5, 16), steel, 0, 0.075, 0.0, Math.PI / 2);
-    for (const s of [-1, 1]) add(new THREE.TorusGeometry(0.06, 0.003, 5, 14, Math.PI), steel, 0, 0.0, s * 0.015, 0, Math.PI / 2, Math.PI / 2);
-    add(new THREE.SphereGeometry(0.02, 10, 8), steel, 0, -0.075);
-    blade(0.98, 0.018, 0.07, 0.6, 0.006);
-  } else if (kind === 'wakizashi') {
-    add(new THREE.CylinderGeometry(0.013, 0.014, 0.15, 10), mat('leather', { color: '#1a1418' }), 0, -0.03);
-    add(new THREE.CylinderGeometry(0.033, 0.033, 0.006, 16), brass, 0, 0.05);
-    curved(0.48, 0.028, -0.035, 0.055);
-  } else if (kind === 'handAxe' || kind === 'battleAxe' || kind === 'warAxe') {
-    // the haft, the head: an iron wedge, its edge a crescent (a battle axe's bearded: the edge long below)
-    const L = kind === 'handAxe' ? 0.45 : kind === 'battleAxe' ? 0.8 : 1.5;
-    haft(L, kind === 'warAxe' ? -0.55 : -0.12);
-    const top = (kind === 'warAxe' ? -0.55 : -0.12) + L - 0.05;
-    const s = new THREE.Shape();
-    const b = kind === 'handAxe' ? 0.06 : 0.11, h = kind === 'handAxe' ? 0.07 : 0.14;
-    s.moveTo(0, 0.025);
-    s.lineTo(b * 0.6, 0.02);
-    s.quadraticCurveTo(b, h * 0.5, b + 0.015, h * 0.55);
-    s.quadraticCurveTo(b + 0.03, 0, b + 0.015, -h * (kind === 'handAxe' ? 0.5 : 1));
-    s.quadraticCurveTo(b * 0.7, -h * 0.4, 0, -0.025);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 1, curveSegments: 6 });
-    geo.translate(0.014, top, -0.003);
-    add(geo, iron);
-    add(new THREE.BoxGeometry(0.034, 0.07, 0.03), iron, 0, top);
-    add(new THREE.BoxGeometry(0.012, 0.012, 0.012), steel, b + 0.026, top, 0);
-  } else if (kind === 'halberd') {
-    haft(2.0, -0.7, 0.017);
-    const top = 1.28;
-    add(new THREE.ConeGeometry(0.02, 0.34, 4), steel, 0, top + 0.17, 0, 0, Math.PI / 4);
-    const s = new THREE.Shape();
-    s.moveTo(0, 0.06);
-    s.lineTo(0.16, 0.1);
-    s.quadraticCurveTo(0.2, 0, 0.16, -0.1);
-    s.lineTo(0, -0.06);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 1 });
-    geo.translate(0.015, top - 0.06, -0.002);
-    add(geo, steel);
-    add(new THREE.ConeGeometry(0.014, 0.12, 4), steel, -0.08, top - 0.04, 0, 0, 0, Math.PI / 2 + 0.3); // the back spike (the hook)
-    add(new THREE.CylinderGeometry(0.021, 0.021, 0.2, 8), iron, 0, top - 0.06); // the langets
-  } else if (kind === 'goedendag') {
-    // a heavy club of ash, thicker to its head, banded in iron, a spike out of its top
-    add(new THREE.CylinderGeometry(0.035, 0.018, 1.45, 10), ash, 0, 0.2);
-    for (const y of [0.78, 0.86]) add(new THREE.CylinderGeometry(0.038, 0.038, 0.025, 10), iron, 0, y);
-    add(new THREE.ConeGeometry(0.013, 0.16, 4), steel, 0, 1.0, 0, 0, Math.PI / 4);
-  } else if (kind === 'mace') {
-    haft(0.55, -0.12, 0.014);
-    const top = 0.38;
-    add(new THREE.SphereGeometry(0.028, 10, 8), iron, 0, top);
-    for (let k = 0; k < 7; k++) {
-      const a = (k / 7) * Math.PI * 2;
-      add(new THREE.BoxGeometry(0.005, 0.1, 0.034), dark, Math.cos(a) * 0.026, top, Math.sin(a) * 0.026, 0, -a, 0);
-    }
-    add(new THREE.ConeGeometry(0.012, 0.04, 6), iron, 0, top + 0.07);
-  } else if (kind === 'warHammer') {
-    haft(0.6, -0.12, 0.014);
-    const top = 0.44;
-    add(new THREE.BoxGeometry(0.06, 0.04, 0.04), iron, 0.03, top);
-    add(new THREE.CylinderGeometry(0.022, 0.024, 0.03, 8), dark, 0.075, top, 0, 0, 0, Math.PI / 2); // the hammer face
-    add(new THREE.ConeGeometry(0.016, 0.12, 4), iron, -0.06, top + 0.01, 0, 0, 0, Math.PI / 2 + 0.25); // the beak
-    add(new THREE.ConeGeometry(0.01, 0.07, 4), steel, 0, top + 0.05);
-  } else if (kind === 'bannerSpear' || kind === 'spear') {
-    add(new THREE.CylinderGeometry(0.014, 0.016, 2.3, 8), ash, 0, 0.4);
-    add(new THREE.ConeGeometry(0.03, 0.26, 4), steel, 0, 1.68, 0, 0, Math.PI / 4);
-    add(new THREE.CylinderGeometry(0.018, 0.016, 0.08, 8), steel, 0, 1.52);
-    if (kind === 'bannerSpear') {
-      // the banner: a swallow-tailed cloth below the head, its colour the gear's (its stiffness a little wave)
-      const col = G?.banner ?? '#b3161b';
-      const geo = new THREE.PlaneGeometry(0.55, 0.36, 8, 2);
-      const P = geo.attributes.position;
-      for (let i = 0; i < P.count; i++) {
-        const x = P.getX(i) + 0.275, y = P.getY(i);
-        P.setZ(i, 0.04 * Math.sin(x * 9) * (x / 0.55));
-        if (x > 0.5) P.setX(i, P.getX(i) - (Math.abs(y) < 0.05 ? 0.12 : 0));
-      }
-      geo.computeVertexNormals();
-      const flag = add(geo, mat('fabric', { color: col, side: THREE.DoubleSide }), 0.29, 1.3, 0);
-      flag.userData.banner = true;
-      add(new THREE.CylinderGeometry(0.004, 0.004, 0.58, 4), ash, 0.29, 1.48, 0, 0, 0, Math.PI / 2);
-    }
-  } else if (kind === 'pike') {
-    add(new THREE.CylinderGeometry(0.018, 0.022, 5.5, 7), ash, 0, 1.4);
-    add(new THREE.ConeGeometry(0.03, 0.3, 4), steel, 0, 4.3, 0, 0, Math.PI / 4);
+    geo.computeVertexNormals();
+    const flag = add(geo, mat('fabric', { color: col, side: THREE.DoubleSide }), 0.29, 1.3, 0);
+    flag.userData.banner = true;
+    add(new THREE.CylinderGeometry(0.004, 0.004, 0.58, 4), ash, 0.29, 1.48, 0, 0, 0, Math.PI / 2);
   } else if (kind === 'crossbow') {
-    // the stock along the forearm, the prod across its front, the string drawn back to the nut, a bolt laid
-    const wood = mat('woodDark');
-    add(new THREE.BoxGeometry(0.04, 0.72, 0.05), wood, 0, 0.18);
-    add(new THREE.BoxGeometry(0.03, 0.14, 0.07), wood, 0, -0.18, -0.02);
-    const prod = new THREE.TorusGeometry(0.33, 0.01, 6, 20, Math.PI * 0.7);
-    add(prod, mat('steel', { color: '#8d9196' }), 0, 0.42, 0.0, Math.PI / 2, 0, Math.PI * 0.15);
+    // (the string drawn back to the nut: a line)
     const str = new THREE.BufferGeometry().setFromPoints([V(-0.29, 0.52, 0), V(0, 0.2, 0.03), V(0.29, 0.52, 0)]);
     g.add(new THREE.Line(str, new THREE.LineBasicMaterial({ color: 0xe8e2d0 })));
-    add(new THREE.CylinderGeometry(0.004, 0.004, 0.34, 5), ash, 0, 0.37, 0.03);
-    add(new THREE.ConeGeometry(0.008, 0.03, 4), steel, 0, 0.55, 0.03);
-    add(new THREE.BoxGeometry(0.012, 0.08, 0.012), iron, 0, -0.05, 0.03); // the trigger lever
-  } else return null;
+  }
   return mergeByMaterial(g);
 }
 
