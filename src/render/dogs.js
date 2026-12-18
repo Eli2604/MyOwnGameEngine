@@ -4,7 +4,7 @@ import { BREEDS } from '../models/dog.js';
 import { mergeCreature } from './animals.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { BREEDS as DOG_BREEDS } from '../models/dog.js';
-import { bonesOf, clipFor, sampleClip, applyPose } from '../rig/beastClips.js';
+import { bonesOf, clipOf, playClip } from '../rig/beastClips.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { LIVE } from './quality.js';
@@ -155,14 +155,16 @@ const DT = tuned('animals#dog');
 /** Pose dog figure F for its state (anim, speed) at time t (dt since the last). */
 export function poseDog(F, d, t, dt) {
   poseDogBy(F, d, t, dt);
-  // (a clip of its own by keys for this act, made in the Rig: in place of the built-in move; rig/beastClips.js)
-  const K = F.clipKey && d.anim ? clipFor(F.clipKey, d.anim) : null;
-  if (K) applyPose(F, sampleClip(K, t), null);
+  // (a clip of its own by keys for this act or its gait, made in the Rig: a gait by the stride's phase, so its feet stay
+  // planted at any speed; in place of the built-in move, layered or added by its weight: rig/beastClips.js playClip)
+  const K = clipOf(F, d.anim);
+  if (K) playClip(F, K, t, null);
 }
 function poseDogBy(F, d, t, dt) {
   const { body, neck, head, jaw, tongue, tail, legs, s } = F;
   const v = d.speed ?? 0;
   const gait = v < DT.walkFrom ? null : v < DT.trotFrom ? 'walk' : v < DT.gallopFrom ? 'trot' : 'gallop';
+  F.gait = gait ?? 'stand';
   const anim = d.anim ?? 'stand';
   // (the stride's phase: by the distance covered)
   if (gait) F.phase = (F.phase + (v * dt) / ((gait === 'walk' ? DT.strideWalk : gait === 'trot' ? DT.strideTrot : DT.strideGallop) * s)) % 1;
