@@ -319,94 +319,9 @@ async function dockPiece(kind, p = {}, o = {}) {
 
 // (the dolphin and the humpback: no code makes them any more, their files are the source (public/library/objects/
 // creatures/sea/dolphin, creatures/sea/whale; render/cetaceans.js draws them with public/examples/rigs/cetaceans.rig.json), FEAT-200)
-/**
- * The giant spider (sim/giantSpider.js, drawn by render/giantSpider.js) at rest: no figure of its own, so one is written
- * from the sim's own layout: spawned on flat ground with no lair (sim/giantSpider.js spawnSpider: its legs planted where
- * its footRest puts them, its joints by its own IK) and drawn by its renderer at that pose; its instanced parts made
- * plain (the chitin under its hair: the hair's shells are the renderer's shader), a piece each. Its legs' segments
- * (coxa, femur, tibia, metatarsus) on pivots, each the child of the one before (the coxa swings about the vertical,
- * the rest bend in the leg's plane), its palps too: so it can be rigged and posed.
- */
-async function giantSpider() {
-  const { spawnSpider } = await import('../sim/giantSpider.js');
-  const { GiantSpiderRenderer } = await import('../render/giantSpider.js');
-  const world = { size: [20, 10, 20], h: 0.1 };
-  const O = [10, 0, 10];
-  const S = spawnSpider(world, { at: O, lair: null, seed: 3 });
-  const holder = new THREE.Group();
-  const R = new GiantSpiderRenderer(holder);
-  R.update(world, 0, 0, { x: O[0], y: 2, z: O[2] + 4 });
-  const it = [...R.items.values()][0];
-  const root = new THREE.Group();
-  const COL = { carapace: 0x3a2a1e, abdomen: 0x2e2218, cheli: 0x2a1c14, fang: 0x1a0705, eye: 0x050403, leg: 0x3b2b1f };
-  const mats = Object.fromEntries(Object.entries(COL).map(([k, c]) => [k, bakeMaterial({ roughness: k === 'eye' || k === 'fang' ? 0.2 : 0.85, color: c })]));
-  const m4 = new THREE.Matrix4();
-  // (an instance of an instanced mesh, plain, where it is: moved to the spider's own frame, its feet on y = 0)
-  const plain = (IM, i, mat) => {
-    IM.getMatrixAt(i, m4);
-    const g = IM.geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
-    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(IM.matrix, m4));
-    g.translate(-O[0], -O[1], -O[2]);
-    const m = new THREE.Mesh(g, mat);
-    root.add(m);
-    return m;
-  };
-  const parts = [];
-  // (the carapace and abdomen: their first shell, the skin)
-  parts.push(['Carapace', plain(it.carapace, 0, mats.carapace)], ['Abdomen', plain(it.abdomen, 0, mats.abdomen)]);
-  for (let i = 0; i < 2; i++) parts.push([`Chelicera ${i ? 'R' : 'L'}`, plain(it.cheli, i, mats.cheli)], [`Fang ${i ? 'R' : 'L'}`, plain(it.fangs, i, mats.fang)]);
-  parts.push(['Eyes', Array.from({ length: it.eyes.count }, (_, i) => plain(it.eyes, i, mats.eye))]);
-  // (the legs: the renderer put each leg's segments in order, coxa…meta, then the palps' tibia and meta)
-  const legName = (L) => `Leg ${L.side < 0 ? 'L' : 'R'}${L.j + 1}`;
-  const SEG = ['coxa', 'femur', 'tibia', 'meta'];
-  const SEG_LABEL = { coxa: 'coxa', femur: 'femur', tibia: 'tibia', meta: 'metatarsus' };
-  const n = { coxa: 0, femur: 0, tibia: 0, meta: 0 };
-  const pivots = [];
-  const here = (p) => {
-    const o = new THREE.Object3D();
-    o.position.set(p[0] - O[0], p[1] - O[1], p[2] - O[2]);
-    root.add(o);
-    return o;
-  };
-  const up = [0, 1, 0];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const unit = (a) => {
-    const l = Math.hypot(...a) || 1;
-    return a.map((v) => v / l);
-  };
-  for (const L of S.legs) {
-    if (!L.knee) continue;
-    const joints = [L.hip, L.coxa, L.knee, L.ankle];
-    // (its plane's normal: across the leg, seen from above: the knee and ankle bend about it)
-    const out = unit([L.foot[0] - L.hip[0], 0, L.foot[2] - L.hip[2]]);
-    const bendAxis = unit(cross(up, out));
-    SEG.forEach((seg, k) => {
-      const name = `${legName(L)} ${SEG_LABEL[seg]}`;
-      parts.push([name, plain(it.legs[seg], n[seg]++, mats.leg)]);
-      const pname = `${legName(L).replace(/ /g, '')}${seg}`;
-      pivots.push({ name: pname, label: name, role: 'other', of: here(joints[k]), axis: k === 0 ? up : bendAxis, min: k === 0 ? -0.5 : -0.7, max: k === 0 ? 0.5 : 0.7, parts: [name], ...(k ? { parent: `${legName(L).replace(/ /g, '')}${SEG[k - 1]}` } : {}) });
-    });
-  }
-  S.palps.forEach((P, i) => {
-    if (!P.base) return;
-    const side = P.side < 0 ? 'L' : 'R';
-    parts.push([`Palp ${side} base`, plain(it.legs.tibia, n.tibia++, mats.leg)], [`Palp ${side} tip`, plain(it.legs.meta, n.meta++, mats.leg)]);
-    pivots.push({ name: `palp${side}`, label: `Palp ${side}`, role: 'other', of: here(P.base), axis: [1, 0, 0], min: -0.6, max: 0.6, parts: [`Palp ${side} base`, `Palp ${side} tip`] });
-    void i;
-  });
-  R.dispose();
-  return bakeObject(root, parts, {
-    material: Object.fromEntries(parts.map(([nm]) => [nm, /Eyes|Fang/.test(nm) ? 'bone' : 'skin'])),
-    like: 'spider',
-    pivots,
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 },
-    effect: 'blood',
-    hp: 240,
-    zones: 4,
-  });
-}
-
+// (the giant spider: its file the source, FEAT-200 (PLAN3 GY): creatures/fantasy/giant-spider, its object.glb at rest from
+// the sim's own leg layout, each leg segment a piece on a pivot; its figure.glb every part's geometry once, which
+// render/giantSpider.js instances over the legs and palps, placed by the sim's IK)
 /** A bone of an ape's or a monkey's skeleton (render/apeAnatomy.js BONES, monkeyAnatomy.js MBONES) → the piece it is in. */
 function primatePart(bone) {
   const m = /^(clav|upperArm|foreArm|hand|fingA|fingB|thumb|thigh|shin|foot|toes)([LR])$/.exec(bone);
@@ -503,7 +418,6 @@ export const BAKED_RECIPES = [
   // its figure.glb, render/partFigures.js; creatures/animals/cat every cat's body, the leopard the tiger's shape in its coat)
   // (the dogs: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/dog-shepherd (its figure.glb every breed's body) and
   // creatures/animals/dog-labrador (its drop ears); the Malinois, the husky and the wolf are the shepherd's shape in their coats)
-  { id: 'creatures/fantasy/giant-spider', name: 'Giant spider', tags: ['spider', 'giant', 'monster', 'creature', 'rigged'], category: C, kind: 'creature', kg: 60, notes: 'The giant spider (sim/giantSpider.js, drawn by render/giantSpider.js) at a neutral rest written from the sim’s own leg layout (spawned on flat ground: its feet where it plants them, its joints by its IK), its chitin under its hair: carapace, abdomen, chelicerae, fangs, eyes, and each leg’s coxa, femur, tibia and metatarsus a piece on a pivot, each the child of the one before, the palps too.', build: giantSpider },
   { id: 'creatures/animals/gorilla-silverback', name: 'Gorilla (silverback)', tags: ['gorilla', 'silverback', 'ape', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: 170, notes: 'A silverback gorilla as the world sculpts him (render/creatureSculpt.js apeSculpt, render/apeAnatomy.js silverback, the medium preset’s grid) at his skeleton’s rest: his skin in his coat’s colours (the silver saddle), his limbs as pieces on pivots (neck, shoulders, elbows, wrists, hips, knees, ankles). His hair is not in it: the world draws it as shells by its own shader (render/apes.js coatMaterial).', build: () => primate('ape', 'silverback') },
   { id: 'creatures/animals/chimpanzee', name: 'Chimpanzee', tags: ['chimpanzee', 'chimp', 'ape', 'primate', 'animal', 'creature', 'rigged'], category: C, kind: 'creature', kg: 55, notes: 'A chimpanzee as the world sculpts him (render/creatureSculpt.js apeSculpt, render/apeAnatomy.js chimpanzee, 0.92 of a gorilla as render/apes.js draws him) at his skeleton’s rest: his skin in his coat’s colours, his pale face, his limbs as pieces on pivots. His hair: the world’s shells (render/apes.js), not in it.', build: () => primate('ape', 'chimpanzee', 0.92) },
   ...[['macaque', 'Macaque', 8], ['capuchin', 'Capuchin', 3.5], ['langur', 'Langur', 12]].map(([k, name, kg]) => ({

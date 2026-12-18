@@ -19,6 +19,9 @@ now. Each script names its revision (`REV=` overrides it).
 | `cmpAnimals.mjs <species…>` | cats, squirrel, rabbit, mouse: every coat, three sizes, nine acts | `c7ab3e65^` |
 | `cmpDogs.mjs` | every breed, three sizes, five acts | `c7ab3e65^` render/dogs.js (+ animals.js) |
 | `cmpPhoenix.mjs` | four acts, the feathers' seeds, the wing tips | `fe62ce64^` |
+| `makeSpider.mjs <out.glb>` | the giant spider: each part's geometry once (carapace, abdomen, chelicera, fang, eye, the four leg segments near and far, the cocoon), the eyes' places and segments' profiles in its data | `af7ba84b` render/giantSpider.js |
+| `cmpSpider.mjs` | the spider from its figure: near, mid, far, fangs, wrapping, dead, legs moved; every instance's every vertex (to the bit) | `af7ba84b` |
+| `makePrimates.mjs <outDir>` | the apes' and monkeys' figures as sculpt prims (a file a species, a variant a build: its numbers, rest, prims, face); the mesher meshes them | the working tree until the anatomy builders go (then `REV=`) |
 | `installFigure.mjs <id> <glb> [notes]` | copy a figure beside its object, list it in entry.json and index.json (as a module: its parts' sim materials too) | – |
 
 The compares put every mesh's every world vertex, then its material's numbers (colour, fur length, part, scale,

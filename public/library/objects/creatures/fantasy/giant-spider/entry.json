@@ -17,6 +17,11 @@
    "size": 4099528
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 646612
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 1559768
@@ -155,7 +160,7 @@
   {
    "name": "object / Eyes",
    "color": "#050403",
-   "material": "bone",
+   "material": "glass",
    "tags": [
     "physics:rigid"
    ],
@@ -5493,7 +5498,7 @@
    "regions": [
     6
    ],
-   "material": "bone",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -6191,5 +6196,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.469Z"
+ "savedAt": "2026-12-17T07:09:53.469Z",
+ "notes": "The giant spider the world draws (render/giantSpider.js), its file its source (FEAT-200): at a neutral rest written from the sim’s own leg layout (its feet where it plants them, its joints by its IK), its chitin under its hair: carapace, abdomen, chelicerae, fangs (bone), eyes (glass), and each leg’s coxa, femur, tibia and metatarsus a piece on a pivot, each the child of the one before, the palps too. Its figure.glb holds each part once (the carapace, the abdomen, a chelicera, a fang, an eye, each kind of leg segment near and far, the cocoon; the eyes’ places and the segments’ profiles), which the world instances over the legs and palps, placed by the sim’s IK each frame."
 }
