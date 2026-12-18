@@ -10853,10 +10853,12 @@ on its window frames, curtains and sofa heaped at the back wall: now what gives 
 rigid ground its belly is not high-centred (sim/groundContact.js: on a 1 m grid the 15 cm slab is a 1 m step, and on
 its edge it stalled in the house). It rides 1.3 m high (2.8 before HI): the test's bound back to 0.97 + 2 CLIMB + 0.3,
 far under the roof stair (8.75). On the armour range the driving tank now breaks its way through the range house's
-walls (~3 s at a crawl) where it rode over them 3.6 m high: its lap test runs 44 s (was 40) to the sapling. Open:
-armourRange's "as a driver sees it" (the tank stops for good at (109.6, 40.7) at 64 s on the open meadow, its second
-lap; it fails the same with the tank code before this fix and these houses) and village's "every model builds a valid
-mesh" (villageProp dung: its mesh -0.55..1.04 m against its voxels' 0.25..1.00) fail; neither is the houses'. Sizes: house.js 11.0 KB of code → houseGenerator.js 21.9 KB + buildingDesign.js
+walls (~3 s at a crawl) where it rode over them 3.6 m high: its lap test runs 44 s (was 40) to the sapling. With the lap
+3 s later the driving tank crossed the firing lane behind the bunker (x 110, z 40) as an HE round burst on it: a track
+thrown (sim/vehicleParts.js), it slewed to a stop for good on the meadow (armourRange "as a driver sees it": 11.4 s
+still). The range's own sector fire (sim/launchers.js) now holds a check fire (`rangeClear`): no shot while another
+vehicle is within 6 m of the line of fire out past the target, or 20 m of the point of aim, now or in 2 s (lineClear
+looked along the line only). Sizes: house.js 11.0 KB of code → houseGenerator.js 21.9 KB + buildingDesign.js
 9.7 KB (shared with every building to come); each house file 77–84 KB (object.glb 31 KB, levels 16 + 5 KB), each
 piece 7.7–8.2 KB. Screenshots: ropes-work/shots/hi-hiBefore-carHouse(-burn).png, hi-hiAfter2-carHouse(-burn).png.
 
