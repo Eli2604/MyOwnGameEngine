@@ -7,6 +7,7 @@ import { createSimulation, spawnFloor } from '../src/sim/createSimulation.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { explode, burstPipeAt } from '../src/sim/explosions.js';
 import { defaultWeather } from '../src/sim/weather.js';
+import { houseFileFor } from '../src/models/houseGenerator.js';
 
 // the office corridor with its suspended ceiling, its gas and water pipes (the old Hallway: gas
 // pipe burst scene; its gas line burst is now in the carrier's main passageway below deck)
@@ -28,7 +29,8 @@ const RAINY_HOUSE = {
   timeScale: 10,
   objects: [
     { type: 'grass', params: { width: 13, depth: 11, height: 0.15, density: 0.7, moisture: 0.6 }, x: 7, z: 6 },
-    { type: 'house', params: { width: 7, depth: 5, roofMaterial: 'wood shingles', doorOpen: true }, x: 7, z: 6, ignite: true },
+    // (its file written by the house generator, kept in memory: PLAN3 HI)
+    { type: 'house', params: { file: await houseFileFor({ width: 7, depth: 5, roofMaterial: 'wood shingles', doorOpen: true }) }, x: 7, z: 6, ignite: true },
     { type: 'tree', params: { height: 5, crownRadius: 1.6 }, x: 12, z: 2.5 },
   ],
 };

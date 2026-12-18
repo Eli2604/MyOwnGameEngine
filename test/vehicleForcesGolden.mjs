@@ -4,6 +4,7 @@
 // moved onto the rig files' contacts and force tracks (public/examples/rigs/vehicle.rig.json, tank.rig.json) and
 // compares with test/fixtures/vehicleForcesGolden.json, recorded from the old code
 // (`node test/vehicleForcesGolden.mjs --write` before the move).
+import { houseFileFor } from '../src/models/houseGenerator.js';
 import { writeFileSync } from 'node:fs';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { deriveWeather } from '../src/sim/weather.js';
@@ -59,12 +60,15 @@ function gardenWall() {
   run(6, () => drive(c, 1));
   return { car: car(c), built: built(w), crashes: w.events.filter((e) => e.type === 'crash').length };
 }
-function throughHouse(params) {
+// (the houses' files written by the house generator, kept in memory: PLAN3 HI; the generator is not seeded, its files the same each time)
+const HOUSE = (params) => houseFileFor({ width: 7, depth: 5, storeys: 1, roofMaterial: 'tiles', windowsPerSide: 2, furnished: true, chimney: false, ...params });
+const HOUSES = { brick: await HOUSE({ wallMaterial: 'brick', wallThickness: 0.25 }), concrete: await HOUSE({ wallMaterial: 'concrete', wallThickness: 0.5, width: 9, depth: 7, storeys: 2 }) };
+function throughHouse(file) {
   const { w, run } = scene({
     world: { size: [70, 10, 30], h: 1, ground: 'soil' },
     objects: [
       { type: 'tank', params: {}, x: 8, z: 15, y: 'auto' },
-      { type: 'house', params: { width: 7, depth: 5, storeys: 1, roofMaterial: 'tiles', windowsPerSide: 2, furnished: true, chimney: false, ...params }, x: 32, z: 15, y: 'auto', rotation: 0 },
+      { type: 'house', params: { file }, x: 32, z: 15, y: 'auto', rotation: 0 },
     ],
   });
   const t = w.cars[0];
@@ -88,8 +92,8 @@ function overCar() {
 export function capture() {
   return round({
     gardenWall: gardenWall(),
-    brickHouse: throughHouse({ wallMaterial: 'brick', wallThickness: 0.25 }),
-    concreteHouse: throughHouse({ wallMaterial: 'concrete', wallThickness: 0.5, width: 9, depth: 7, storeys: 2 }),
+    brickHouse: throughHouse(HOUSES.brick),
+    concreteHouse: throughHouse(HOUSES.concrete),
     overCar: overCar(),
   });
 }

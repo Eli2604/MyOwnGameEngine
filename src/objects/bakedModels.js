@@ -457,26 +457,7 @@ async function filmCamera() {
 // (the submarine: her file the source, FEAT-200: objects/fileObjects.js FILE_OBJECT_RECIPES, her parts drawn from it by
 // render/submarine.js)
 
-/* ------------------------------------------------------------------ the mill's wheel */
-
-async function mill() {
-  const { WaterworksRenderer } = await import('../render/waterworks.js');
-  const b = await buildModel('mill', {});
-  const ww = new WaterworksRenderer(new THREE.Group());
-  const wh = ww.buildWheel(b.mills[0]);
-  const P = primsObject(b.prims.filter((p) => !p.hidden), {});
-  const parts = [['Water wheel', wh.spin], ...P.parts];
-  const T = together(P, { root: wh.root, parts: [['Water wheel', wh.spin]], material: { 'Water wheel': 'wood' } });
-  const sprays = [];
-  ww.group.traverse((o) => o.isPoints && sprays.push(o));
-  return bake(T, {
-    skip: [wh.simple],
-    pivots: [{ name: 'wheel', label: 'Water wheel', role: 'wheel', of: wh.spin, axis: [0, 0, 1], parts: ['Water wheel'] }],
-    hp: 2000, zones: 4,
-  });
-  void parts;
-  void sprays;
-}
+// (the mill: its file the source, FEAT-200 HI: scripts/makeBuildingFiles.mjs, its wheel drawn on its pivot)
 
 /* ------------------------------------------------------------------ the recipes */
 
@@ -543,9 +524,6 @@ export const BAKED_MODEL_RECIPES = [
   // vehicles
   // buildings
   { id: 'buildings/deck', name: 'Lookout deck', tags: ['deck', 'lookout', 'building'], category: B, kind: 'building', kg: 40000, notes: 'The raised deck of models/deck.js baked as an object: its concrete frame, stairs and glass balustrade.', build: M('deck', {}, { hp: 3000, zones: 3 }) },
-  { id: 'buildings/mill', name: 'Water mill', tags: ['mill', 'water', 'wheel', 'building', 'rigged'], category: B, kind: 'building', kg: 120000, notes: 'The water mill of models/mill.js baked as an object (its voxels, windows and doors cut), with the wheel the world turns (render/waterworks.js buildWheel) on its pivot.', build: mill },
-  { id: 'buildings/smithy', name: 'Smithy', tags: ['smithy', 'forge', 'building'], category: B, kind: 'building', kg: 90000, notes: 'The smithy of models/smithy.js baked as an object: its walls, forge, anvil and trough by what they are made of.', build: M('smithy', {}, { hp: 4000, zones: 4 }) },
-  { id: 'buildings/temple', name: 'Temple', tags: ['temple', 'building', 'stone'], category: B, kind: 'building', kg: 900000, notes: 'The temple of models/temple.js baked as an object (its ashlar walls with their doors and slits cut, its altar and furniture).', build: M('temple', {}, { hp: 20000, zones: 4 }) },
   { id: 'buildings/church', name: 'Church', tags: ['church', 'building', 'stone'], category: B, kind: 'building', kg: 2000000, notes: 'The church of models/church.js baked as an object (its voxels: ashlar walls, windows, tiled roofs and tower).', build: M('church', {}, { hp: 30000, zones: 4 }) },
   { id: 'buildings/office-block', name: 'Office block', tags: ['office', 'building'], category: B, kind: 'building', kg: 1500000, notes: 'The office block of models/officeBlock.js (unfurnished) baked as an object: its concrete frame, plaster walls and doors.', build: M('officeBlock', { furnished: false }, { hp: 30000, zones: 4 }) },
   ...[['shop', 'Shop', { width: 10, depth: 8, floors: 1 }], ['house', 'Town house', { width: 8, depth: 8, floors: 2 }], ['apartments', 'Apartments', { width: 14, depth: 10, floors: 3 }]].map(([k, name, p]) => ({

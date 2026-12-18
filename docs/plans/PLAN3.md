@@ -10923,6 +10923,138 @@ its sides (the train's: its body's). Tests: test/rigLayoutEdit.test.js (the oper
 train and on a building; the workbench round trip: shown, a part added and moved, repeat, a point, undone, redone,
 saved, read again by a new workbench; the gizmos: drawn, picked, a drag written back in its frame, deleted).
 
+## Phase HI — The buildings from their files, part by part (`filesBuildings`)
+
+FEAT-200, package V of [code-to-files.md](code-to-files.md) ("T, V", decided 2026-12-17). A building is parts, each its
+own sim material at its real thickness, voxelized per part (models/meshVoxels.js, models/buildingFile.js); its
+repeated pieces (a window's pane and frame members, a curtain, a door leaf, a timber) stored once and placed by its rig
+layout (FEAT-206 R3, src/rig/rigLayout.js: frames, parts with repeat and mirror, points, spaces); its named points
+(ignite, doors, later seats, portals, spawn, heaters, lookouts, the mill's axle) and its floor plan (`room` spaces) in
+that layout, no field of their own. Order: (1) the house generator, the scenes' houses as files, the tests; (2) mill,
+smithy, temple; (3) deck, church, village house; then the docks and shipyard (the ships agent's: the village kit's
+per-piece tints and the timber's char binding kept; the launch, the sheers, the spar and the cart as files; moorings,
+bollards and the brow's foot as layout points); (4) office block, furnished house, city buildings (their repeated
+windows and floors stored once).
+
+**1. The house generator (done).** models/house.js builds nothing: a house is a file
+(public/library/objects/buildings/houses/<name>/) written by models/houseGenerator.js from the 18 parameters it had
+(option c). The parts: Slab (15 cm concrete), Walls (the wall's material and thickness, laid as the fewest boxes round
+their windows and doors: buildingDesign.js `wall`/`plate`), Gable walls, Floor boards (2.2 cm) on Floor joists (pine
+5 × 15 cm a 40 cm, trimmed at the stairwell), Stairs, Ceiling joists and Attic boards, Rafters (pine 5 × 15 cm a
+60 cm: one layout entry, repeated along the roof and mirrored to the other slope), Roof boards (2.2 cm), Roof covering
+(tiles 2.4 cm, shingles 1.2 cm, steel 0.6 mm; `cover`), Fascia and soffits, Gutter (a U of the gutter's wall),
+Chimney; Window glass (buildings/parts/pane, 6 mm), Window frames (buildings/parts/frame-wood | frame-upvc |
+frame-aluminium: 6 cm members, the profile's solid share deep), Curtains (buildings/parts/curtain, 3 mm, on a rail
+15 cm off the wall), Front door / Back door (buildings/parts/door-leaf, tagged `door:<name>`: a door of the world);
+its windows one layout entry per wall and piece (repeat along the wall at its windows and up the storeys that have
+that row, in the wall's frame); its furniture a code model laid in by the layout (`{ model: 'livingRoom' | 'bedroom'
+| 'bed', room }`, models/furniture.js, until furniture files exist); its fire's start the layout point `fire`
+(`ignite`: the sofa's seat); its rooms `room` spaces; its doors `door` points. The shared maker
+(models/buildingDesign.js: Building, box, hexa, prism, gable, plate, wall; bakeBuilding) is scripts/makeBuildingFiles.mjs's,
+which writes the scenes' houses (`SCENE_HOUSES`: house, timber-house, garden-house, range-house, cottage) and the
+pieces. The editor's House panel ("House (writes its file)") shows the parameters read from the file's entry
+(`generator: { model: 'house', params }`); a change writes the file of the new ones (`generateHouse`: its id the hash
+of the parameters, buildings/houses/house-<hash>; /__dev/objects) and the scene names it. The assistant's
+`buildHouse` (the generate group: 1520 → 1801 tokens, ceiling 2400; picked by "build/make/design … house") writes one:
+"build a two-storey brick house with 3 windows a side" → `buildHouse { storeys: 2, wallMaterial: 'brick',
+windowsPerSide: 3 }` → `placeObject { type: 'house', params: { file } }`. The page reads every buildings/houses/* file
+of the library's index before a scene is built (loadBuildingFiles); node reads one when first asked, and
+`houseFileFor(params)` keeps a generated one in memory (the tests' houses).
+
+The engine, on the way: meshVoxels takes a face on a voxel's middle for the near face only (a 20 cm wall on a 10 cm
+grid is 2 voxels, was 3 where its faces fell on voxel middles); each part's shares scaled to its mesh's volume (a
+sloped sheet was counted in every voxel it crossed); a shared voxel's density the layers' weight over its own
+material's (boards under tiles weigh as boards); a ray on a quad's shared diagonal moved off it. buildingFile: the
+layout read through rigLayout's layoutParts (degrees, frames, repeat, mirror; the old array read as parts), a
+mirrored copy's triangles turned, a piece placed by its middle (the bake stands a piece on its base: the tiled shed's
+timbers stood half their own height too high: its studs 1.15 m, its plates 2.5 cm, its rafters 5 cm along
+their depth; now where the table says), `door:<name>` tags, the furniture models, `buildingIgnite`. modelLibrary keeps an R3 layout and
+the `generator` in an entry. bakeBuilding refuses a building whose box is not centred across and standing at 0 (its
+layout would be off after the bake).
+
+Results (group 1, the houses). Masses from the parts' mesh volumes (the default house, 7 × 5 m, two storeys, brick
+0.25 m, tiles): brick 11.3 m³ (+1.75 the gables) ≈ 21.2 t, concrete slab 4.5 m³ ≈ 6.9 t (before: brick 22.9 t,
+concrete 7.2 t), tiles 1.08 m³ ≈ 2.5 t (before 1.3 t: the old shell was a voxel layer, real clay tiles of a 60 m²
+roof are 2–3 t), floors and roof boards wood 0.66 t + pine joists and rafters 0.55 t (before 1.06 t together);
+34.5 t whole (a real two-storey brick house of this size: 30–50 t). The scenes' houses: timber-house 21.2 t,
+garden-house 48.8 t, range-house 42.5 t, cottage 25.1 t. Fire (scratchpad burn: 14 × 9 × 12 m, the file's fire point,
+seeded, 180 s, voxels alight at 30/60/120/180 s): the default house at h 0.1 167/178/299/284 before, 198/351/242/224
+after; the range house 110/93/83/78 → 143/126/113/110; the timber house (h 0.15) 120/215/157/169 → 144/226/217/328 (its
+walls real planks, it burns faster). On the way the default house's fire had died (119/90/71/63): not the thin parts
+(a voxel's share sets its fuel, its burning per exposed face is a full voxel's, sim/simulation.js; nothing gates its
+ignition on its share) but the curtains: the back wall's frame is turned 180°, its curtain hung on the window's
+other side, off the sofa (the code's hung over it, the sofa's flames ran up it to the ceiling and across the room to
+the armchair and the bookshelf), and 15 cm clear of the wall none was held: they fell at the first step. Now drawn to
+the lower x or z whatever the wall's frame (as the code's) and `anchored` on their rail. Also the fire point at the
+code's height (the seat + 5 cm: 0.35 m over the slab, was 0.4), and the joists and rafters dried timber
+(buildingFile's tag `moisture:0.12`: the timber piece's pine is a living tree's, 0.45). Cost per step: the same as the
+code's house, measured back to back (alternating, 30 s of fire: 129/122/103 before, 130/154/99 after, the machine
+shared; without a fire 16 → 14 ms); over 180 s it follows the fire's size (88 → 147 ms with the fire twice as big at
+60 s). The 120 ms of the first measure was the dying fire's run while other agents ran, not the parts: the house has
+fewer voxels than the code's (45.7k against 46.8k), as many awake blocks (6161 against 5911 at 60 s) and as much
+churn (2333 against 1720 geometry changes in 40 s).
+vehicleForcesGolden rewritten: brick house rammed 80 → 56, built 222 → 125 voxels, its crack 11.8 → 2.0 m; concrete
+house built 508 → 426 (its walls of real thickness on the 1 m grid, the slab under them not a voxel row, the roof not a
+2.2 t shell); over the car and through the wall: built 94 → 95. The tank through the light brick house rode 3.9 m high
+on its window frames, curtains and sofa heaped at the back wall: now what gives under it is crushed
+(sim/tankCrush.js `crushable`: cloth, foam, paper, glass whatever their size, wood and plastic and rubble of anything
+(a roof's 4 cm tiles heaped as 1 m voxels) by breaksInBending at their share's thickness; not rammed at its bow; cleared in its footprint up to its hull's height each crush tick) and never ridden on
+(tankDynamics ground's `firm`, heap, its hull's collision: `hullGives`, also rubble low enough for its tracks); on
+rigid ground its belly is not high-centred (sim/groundContact.js: on a 1 m grid the 15 cm slab is a 1 m step, and on
+its edge it stalled in the house). It rides 1.3 m high (2.8 before HI): the test's bound back to 0.97 + 2 CLIMB + 0.3,
+far under the roof stair (8.75). On the armour range the driving tank now breaks its way through the range house's
+walls (~3 s at a crawl) where it rode over them 3.6 m high: its lap test runs 44 s (was 40) to the sapling. With the lap
+3 s later the driving tank crossed the firing lane behind the bunker (x 110, z 40) as an HE round burst on it: a track
+thrown (sim/vehicleParts.js), it slewed to a stop for good on the meadow (armourRange "as a driver sees it": 11.4 s
+still). The range's own sector fire (sim/launchers.js) now holds a check fire (`rangeClear`): no shot while another
+vehicle is within 6 m of the line of fire out past the target, or 20 m of the point of aim, now or in 2 s (lineClear
+looked along the line only). Sizes: house.js 11.0 KB of code → houseGenerator.js 21.9 KB + buildingDesign.js
+9.7 KB (shared with every building to come); each house file 77–84 KB (object.glb 31 KB, levels 16 + 5 KB), each
+piece 7.7–8.2 KB. Screenshots: ropes-work/shots/hi-hiBefore-carHouse(-burn).png, hi-hiAfter2-carHouse(-burn).png.
+
+On the way (the village's, found by the rig agent): the baked cottage had lost its thatch, ridge roll and bark (the
+village house's ridge sag undefined made their points NaN: models/villageHouse.js housePlan now 0.04 by default) and
+the stone house its tiles and roof timbers (its recipe's roof 'tile', not 'tiles'); their entries' pieces then named
+regions shifted by the lost ones (the cottage's thatch on its table). Both baked again; objects/fileCheck.js now
+reports a piece whose region bears another piece's name (codeObjects --check).
+
+**2. Mill, smithy, temple (done).** Their files are their source (scripts/makeBuildingFiles.mjs); models/mill.js,
+smithy.js and temple.js build nothing of the building, and their code-baked recipes are gone (objects/bakedModels.js).
+- **The mill** (buildings/mill): rubble walls (45 cm) to 1.8 m, timbering above (its tag `density:0.5`), a footing
+  down into the bank (`fill`: only where the bank is lower), a roof of 3 cm boards under 2 cm shingles (`cover`), a
+  loft floor, the hurst (`density:0.4`), the stones, the hopper, the sacks. Its wheel is on its pivot as the world
+  draws it (render/waterworks.js), not voxels (tag `drawn`). The axle (`hidden`) and the race wall are pieces
+  (buildings/parts/axle, buildings/parts/rubble), placed for the scene's ctx (`high`: the axle at 0.6 m, else
+  0.4; `race`). Its points: the wheel at 0.4 and at 0.6 (type `axle`, with the wheel's radius, width, paddles and
+  cd, which models/mill.js reads), `ignite` on the sacks, and `origin`. The mill is made about its floor's middle
+  (its footing below it), and buildingFile gives its prims and points back in that frame. The axleHeight parameter
+  is now 0.4 or 0.6: the size parameters are gone, since no scene set them.
+- **The smithy** (buildings/smithy): its boxes on the 4 cm cells as before (a cell's faces at the half cell). Its
+  point is `spawn`; the fire pot's charcoal (how full, how hot) and the smith's stations stay the scene's.
+- **The temple**: two files, one per voxel size its walls are made for, since its walls (3 h and 6 h, at least
+  0.6 and 1.2 m) close the air grid. buildings/temple is the fantasy isle's (14 × 9 × 6 m, h 0.4);
+  buildings/temple-hall is the tests' (10 × 6 × 4 m, door 3 m, a niche a side, h 0.2). The model takes the file
+  whose sizes the scene asks for (models/temple.js TEMPLE_FILES, templeFileFor). The doors are tagged
+  `door:great door` and `door:back door`, and which stand open is the scene's (ctx `open`). The braziers stand at
+  its `heater` points (templeObject reads them). Its scenes place it with faces on voxel middles: its solids and
+  openings are a tenth of a voxel bigger each way, so a 1.2 m wall is six voxels as before, not five. Without that
+  the draught test fell to 16 of 24 candles out. The altar cloth (2 cm) is a `cover`.
+- New in buildingFile: `ctx` (layout `when`, a cache per ctx), the `origin` point, the tags `fill`, `hidden`,
+  `drawn` and `density:<share>`, and buildingPoints(id, type, ctx). New in buildingDesign: `cylinder`, `hollow` (a
+  box round box holes) and standBuilding.
+- **Voxels, old builder against file.**
+  - Mill (h 0.2): the same, with the shingles one 2 cm layer instead of two h-thick ones (550 vs 1000). Its wheel's
+    point is the same.
+  - Smithy (h 0.04): every material's count the same (66 964).
+  - Temple hall (h 0.2): 62 666 vs 62 658.
+  - Fantasy temple (h 0.4): 22 312 vs 22 400, with the door leaf 2 voxels (its max(2 h, 0.2)) rather than 3.
+- **Burns** (seed 7, burning voxels at 10/30/60/120 s): the mill's sacks 135/108/94/59 (old) vs 136/115/102/70
+  (file), and only the sacks burn in both. The smithy's forge coal 130/126/124 both (to 60 s).
+- **Tests**, each file alone, all pass: waterfall 6, smithy 9, smithSound 5, webs 4, fantasy 9, bakedObjects 9,
+  buildingFiles 4, objectFiles 6, fileModels 11. temple passes 5 of 6. Its grenade test ("the side wall: through
+  after two grenades") fails at e82aaec8 too, before these files, and with the old builder, so it is not the files.
+  Its hall is now the tests' file (niches 1, not 0).
+
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
 (rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions
@@ -11123,3 +11255,45 @@ seconds later (the camp's own made then, 19-34 programs compiling); city gets on
 one program is waited on, then idle's 1.5 s settle. The figures, the surface and the files were in at every dip.
 Holding the first ready until such late-made things are in is the scenes' business (what they make after loading),
 not the compile queue's.
+
+## Phase HK — The reef's draw cost after HJ (`drawCost`)
+
+The coordinator's hg-cost run (reef, medium, 1280×720) showed the views dearer at 0a7d1c00 than at 5f8c6626, the
+HJ merge between them (above 94 → 115 draws, 39.5 → 55.1 ms; below 79 → 102). **HJ was not the cause: that step was
+how the run was measured.** On medium the sun's shadow map (`shadowEvery` 2) and the water's mirror (`mirrorEvery` 2)
+are drawn every other frame, so a frame's draws are in two modes (reef above: 78-80 or 115-118). hg-cost reports the
+*median* frame, and with about half the frames in each mode the median falls in either one from run to run.
+ropes-work/hk-cost2.mjs also gives the mean and the quartiles. On the means, 5f8c6626, 0a7d1c00, and 3141d739 with
+HJ's src change (a9869b50) reverted are the same:
+
+| tree | above draws / ktris | below | bedNear | city |
+|---|---|---|---|---|
+| 5f8c6626 (two runs) | 98 / 786, 99 / 830 | 86 / 976, 86 / 973 | 81 / 831, 81 / 880 | 653 / 3979 |
+| 0a7d1c00 (two runs) | 100 / 791, 100 / 925 | 89 / 980, 85 / 1050 | 82 / 875, 77 / 822 | 647 / 3936, 658 / 4020 |
+| 3141d739 | 150 / 911, 151 / 907 | 141 / 1132, 146 / 1134 | 111 / 1016, 113 / 1010 | 685 / 3446, 653 / 3979 |
+| 3141d739, HJ reverted | 151 / 938, 152 / 917 | 137 / 1131, 147 / 1115 | 113 / 980, 108 / 971 | 653 / 3979, 659 / 4026 |
+
+The draws did go up later, at HG's merge (3141d739), by 35-55 a frame in all three reef views and not in the city.
+A list of every draw by object over 2 s, 0a7d1c00 against 3141d739, put the new draws in seaLife: an octopus. HG's
+seabed (a one-voxel cover, no coral-head voxels) moves where the sea life settles, and now an octopus is within its
+50 m and in view. An octopus was 52 meshes: a mantle, a head, two eyes, and 6 segments on each of 8 arms, each
+segment a mesh of its own. The added triangles (+100-150k) are the fish schools and the seabed's mesh in their new
+places. They are not a draw-cost bug.
+
+**The fix (render/seaLife.js octopusFigure):** the arms' segments are drawn instanced. Each segment place along the
+arm (its own taper) is one InstancedMesh, and the 8 arms are its instances. The joints are still groups, posed as
+before but kept out of the scene, and poseOctopus copies each segment's matrix down its arm into the instance. Culling
+uses a 1 m sphere round the octopus (culling.js cullFollow). An octopus is now 10 draws, not 52. In close shots
+(ropes-work/hk-octo.mjs) it looks as before. HJ is untouched: asyncCompile 11/11.
+
+Means of every frame over 4 s, HEAD (3141d739) against the fix, run back to back, two pairs (draws / ktris / GPU ms):
+
+| view | 3141d739 | fix |
+|---|---|---|
+| reef above | 152 / 915 / 46.4, 151 / 926 / 46.3 | 110 / 933 / 47.4, 108 / 918 / 33.2 |
+| reef below | 137 / 1128 / 32.5, 141 / 1140 / 31.9 | 106 / 1134 / 29.7, 100 / 1137 / 25.5 |
+| reef bedNear | 108 / 1004 / 30.7, 112 / 1039 / 28.2 | 89 / 1010 / 28.0, 92 / 1021 / 22.1 |
+| city | 647 / 3936 / 80.8, 658 / 4014 / 57.8 | 649 / 3943 / 73.3, 654 / 3980 / 63.8 |
+
+GPU ms swings 20-40 % between runs on the shared machine; the draw counts are steady. When comparing on medium, use
+the means (hk-cost2.mjs), not hg-cost's medians.

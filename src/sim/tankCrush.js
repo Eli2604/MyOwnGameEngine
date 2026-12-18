@@ -36,6 +36,14 @@ import { pushVehicle } from './reaction.js';
  *   tankCrush(c, ctx)            each crush tick (sim/cars.js crushAhead)
  *   rideHeight(c, x, z)          what it rides on at a point (a crushed car's top), or -Infinity
  *   breaksInBending(M, t, F, y)  does a thing of t m thick break under F N at y m
+ *   crushable(w, i)              does voxel i give under its tracks (crushed flat, never climbed)
+ *   hullGives(c)                 (w, i) => does voxel i not stop its hull (crushable, or rubble it climbs)
+ *
+ * What gives under its tracks (crushable): cloth, upholstery foam, paper, glass, leaves whatever
+ * their size, and wood and plastic as thin as their voxel's share says (a window frame's member, a
+ * board, a sofa's frame; rubble of anything, a roof's tiles: breaksInBending at that thickness). Under its footprint they are crushed
+ * flat (gone, each crush tick); sim/tankDynamics.js never rides up on them (a house's curtains,
+ * window frames and sofa heaped at its back wall were a stair 3.9 m high: PLAN3 HI).
  */
 export const TANK_PUSH = TANK_CRUSH.push; // N: its tracks' push, tank.rig.json crush (FEAT-201; 4.5e5)
 export const SNAP_R = 0.22; // m: the thickest trunk it snaps
@@ -50,6 +58,54 @@ export { tensileOf };
 /** A thing t m thick (over b m of the bow), its material M, under F N at y m over its foot: does it break? */
 export function breaksInBending(M, t, F, y, b = 0.55) {
   return (tensileOf(M) * b * t * t) / 6 < F * Math.max(0.3, y);
+}
+
+// (crushed whatever their size)
+const SOFT_UNDER = new Set(['fabric', 'cotton', 'polyester', 'foam', 'paper', 'pages', 'books', 'glass', 'leaves', 'needles', 'twigs', 'wax', 'beeswax', 'wick', 'skin', 'seaweed', 'kelp', 'seagrass']);
+// (broken by its thickness: breaksInBending)
+const BENDS = new Set(['wood', 'bark', 'oak', 'willow', 'pine', 'deadWood', 'plastic', 'rubber', 'shingles']);
+const SOFT_M = Uint8Array.from(MATERIALS, (M) => (M && SOFT_UNDER.has(M.name) ? 1 : M && BENDS.has(M.name) ? 2 : 0));
+/** Does voxel i give under a tank's tracks (crushed flat, not climbed)? Its share of the cell (dens) its thickness. */
+export function crushable(w, i) {
+  const s = SOFT_M[w.mat[i]];
+  if (s === 1) return true;
+  // (rubble, what broke away and lies (F_BROKEN), of anything: by its thickness too: a roof's tiles, 4 cm, heaped as
+  // 1 m voxels were a stair 4 m high on the armour range's house)
+  if (s !== 2 && !(w.flags[i] & 32 && w.mat[i] && !isGround(MATERIALS[w.mat[i]]))) return false;
+  return breaksInBending(MATERIALS[w.mat[i]], w.h * Math.min(1, w.dens[i] ?? 1), (TANK_PUSH * 0.55) / 3.7, 0.3);
+}
+
+/**
+ * What does not stop its hull (sim/cars.js collideWorld): what it crushes, and rubble (F_BROKEN) low enough for its
+ * tracks to climb (its foot under its climb): it rides up on that when its tracks reach it (sim/tankDynamics.js heap).
+ */
+export function hullGives(c) {
+  return (c._hullGives ??= (w, i) => crushable(w, i) || (!!(w.flags[i] & 32) && (Math.floor(i / w.nx) % w.ny) * w.h < c.y + CLIMB));
+}
+
+
+/** What gives in its footprint (its hull's length and width, its height) crushed flat. */
+function crushUnder(c, w, skip) {
+  const h = w.h, { f, r, W, L } = frame(c);
+  const nx = w.nx, ny = w.ny, nz = w.nz;
+  const y0 = Math.max(0, Math.floor(c.y / h)), y1 = Math.min(ny - 1, Math.floor((c.y + (c.spec.H ?? 2.5)) / h));
+  let n = 0;
+  for (let a = -L / 2; a <= L / 2 + 0.36; a += h)
+    for (let b = -W / 2; b <= W / 2 + 1e-6; b += h) {
+      const cx = Math.floor((c.x + f[0] * a + r[0] * b) / h), cz = Math.floor((c.z + f[2] * a + r[2] * b) / h);
+      if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue;
+      for (let y = y0; y <= y1; y++) {
+        const i = cx + nx * (y + ny * cz);
+        if (!w.mat[i] || !(SOFT_M[w.mat[i]] || w.flags[i] & 32) || w.owner[i] === c.owner || skip.has(w.owner[i])) continue;
+        if (!crushable(w, i)) continue;
+        w.clearVoxel(i);
+        n++;
+      }
+    }
+  if (n) {
+    c.td.crushedSoft = (c.td.crushedSoft ?? 0) + n;
+    w.structureDirty = true;
+  }
 }
 
 const isGround = (M) => !M || /soil|sand|grass|gravel|mud|tephra|pebbles|snow/.test(M.name) || M.granular || M.fluidity >= 0.95;
@@ -192,6 +248,8 @@ export function tankCrush(c, ctx) {
     } else if (s.r >= BLOCK_R) blocked = true;
   }
   const trees = new Set((w.trees ?? []).map((t) => t.owner));
+  // what gives under it crushed flat (cloth, foam, paper, glass; thin wood and plastic)
+  if (w.mat && w.clearVoxel) crushUnder(c, w, new Set([...carOwners(w, c), ...trees]));
   // the voxels ahead: by their strength in bending against its push
   const cars = carOwners(w, c);
   const h = w.h;
@@ -204,7 +262,8 @@ export function tankCrush(c, ctx) {
           const x = c.x + f[0] * (bow + s) + r[0] * k, z = c.z + f[2] * (bow + s) + r[2] * k;
           const i = w.voxelAt(x, c.y + y, z);
           // (not its own, a car, a tree; nor rubble, what broke away and lies (F_BROKEN): it climbs that)
-          const M = i >= 0 && w.mat[i] && w.owner[i] !== c.owner && !cars.has(w.owner[i]) && !trees.has(w.owner[i]) && !(w.flags[i] & 32) ? MATERIALS[w.mat[i]] : null;
+          // (nor what it crushes under it, a curtain, a sofa, a window frame: crushUnder)
+          const M = i >= 0 && w.mat[i] && w.owner[i] !== c.owner && !cars.has(w.owner[i]) && !trees.has(w.owner[i]) && !(w.flags[i] & 32) && !crushable(w, i) ? MATERIALS[w.mat[i]] : null;
           if (!M || isGround(M)) {
             if (t > 0 && ++gap > 1) break;
             if (!t && s > 0.6) break;

@@ -140,9 +140,15 @@ export function newId(name = 'model') {
 
 /**
  * A building's layout table (models/buildingFile.js): the pieces stored once that it places, each
- * { id, at [x, y, z], rot [x, y, z] (radians), scale [x, y, z], part (the building's part it is) } (null: none).
+ * { id, at [x, y, z], rot [x, y, z] (radians), scale [x, y, z], part (the building's part it is) } (null: none);
+ * or its rig layout (FEAT-206 R3, src/rig/rigLayout.js: { frames, points, boxes, spaces, tables, parts }; PLAN3 HI),
+ * kept as it is (plain data).
  */
 export function normalizeLayout(L) {
+  if (L && typeof L === 'object' && !Array.isArray(L)) {
+    const keys = ['frames', 'points', 'boxes', 'spaces', 'tables', 'parts'].filter((k) => L[k] != null);
+    return keys.length ? JSON.parse(JSON.stringify(Object.fromEntries(keys.map((k) => [k, L[k]])))) : null;
+  }
   if (!Array.isArray(L)) return null;
   const v3 = (a) => (Array.isArray(a) && a.length === 3 && a.every((x) => Number.isFinite(+x)) ? a.map((x) => Math.round(+x * 1e4) / 1e4) : null);
   const out = L.filter((x) => x && typeof x.id === 'string' && x.id).map((x) => {
@@ -188,6 +194,8 @@ export function normalizeEntry(e = {}) {
     // (what it is: a plant, a vehicle…; its parts' roles and forces, objects/partPhysics.js)
     ...(normalizeKind(e.kind) ? { kind: e.kind } : {}),
     ...(normalizeLayout(e.layout) ? { layout: normalizeLayout(e.layout) } : {}),
+    // (written by a generator from its parameters: the house generator's, models/houseGenerator.js; PLAN3 HI)
+    ...(e.generator && typeof e.generator === 'object' && typeof e.generator.model === 'string' ? { generator: JSON.parse(JSON.stringify(e.generator)) } : {}),
     // (it sways in the wind: objects/wind.js)
     ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
     // (its one motion map: what it physically is, parts and forces; rig and wind read into it; objects/motionMap.js)

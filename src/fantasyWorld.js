@@ -125,7 +125,7 @@ function islandPlace() {
       { type: 'mill', params: { axleHeight: 0.4 }, x: 15.34, z: 26.94, y: 4.0, rotation: -167.3 },
       // a gothic church being built on the plateau: tower and south arm still in scaffolding
       { type: 'church', params: { crypt: 'catacombs' }, x: CHURCH_AT[0], z: CHURCH_AT[1], y: 'auto' },
-      { type: 'house', params: { width: 5, depth: 4 }, x: 49.3, z: 47, y: 'auto' },
+      { type: 'house', params: { file: 'buildings/houses/cottage' }, x: 49.3, z: 47, y: 'auto' },
       { type: 'grass', params: { width: 3.4, depth: 3, height: 0.3, density: 0.8, moisture: 0.1, clearRadius: 0.9 }, x: 52, z: 38.1, y: 'auto' },
       { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 1.8, logRadius: 0.12, moisture: 0.1, stones: false }, x: 52, z: 38.1, y: 'auto', ignite: true },
       { type: 'tree', params: { species: 'oak', height: 6, crownRadius: 2.4 }, x: 40, z: 14, y: 'auto' },

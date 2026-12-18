@@ -6,7 +6,7 @@ import { WATER_GLSL } from './waterOptics.js';
 import { fishGeometry, fishFragment, fishFigure, fishFigureSettled } from './fishLook.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
-import { cullDynamic } from './culling.js';
+import { cullDynamic, cullFollow } from './culling.js';
 import { tuft, coralGeometries } from './reefMeshes.js';
 import { tuned } from '../rig/rigTuning.js';
 
@@ -665,6 +665,18 @@ function octopusFigure() {
     return m;
   });
   root.add(mantle, head, ...eyes);
+  // (the arms' segments drawn instanced: one mesh per segment along the arm, its eight arms its instances. A mesh a
+  // segment was 48 draws an octopus, 52 with its body: the reef's views ~45 draws more with one of them in sight;
+  // PLAN3 HK. The arms' joints stay groups, posed as before, not in the scene: their matrices go to the instances)
+  const segMeshes = [];
+  for (let j = 0; j < 6; j++) {
+    const r0 = 0.022 * (1 - j / 6.5), r1 = 0.022 * (1 - (j + 1) / 6.5);
+    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(r1, r0, 0.07, 5).rotateZ(-Math.PI / 2).translate(0.035, 0, 0), mat, 8);
+    // (a sphere of 1 m round the octopus: its arms reach ~0.45 of its frame, scaled 1.36 × its size; render/culling.js)
+    cullFollow(m, root, 1);
+    root.add(m);
+    segMeshes.push(m);
+  }
   const arms = [];
   for (let k = 0; k < 8; k++) {
     const base = new THREE.Group();
@@ -673,19 +685,15 @@ function octopusFigure() {
     let parent = base;
     const segs = [];
     for (let j = 0; j < 6; j++) {
-      const r0 = 0.022 * (1 - j / 6.5), r1 = 0.022 * (1 - (j + 1) / 6.5);
       const seg = new THREE.Group();
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 0.07, 5).rotateZ(-Math.PI / 2).translate(0.035, 0, 0), mat);
-      seg.add(m);
       seg.position.x = j ? 0.07 : 0.03;
       parent.add(seg);
       parent = seg;
       segs.push(seg);
     }
-    root.add(base);
     arms.push({ base, segs });
   }
-  return { root, mat, arms, mantle };
+  return { root, mat, arms, mantle, segMeshes };
 }
 
 /** Its pose: resting, the arms spread and curling slowly; crawling, the arms walking; jetting, the arms trailing together behind the mantle. Its colour. */
@@ -705,5 +713,15 @@ function poseOctopus(F, o, t) {
       s.rotation.z = jet ? -0.08 : 0.12 + 0.18 * Math.sin(ph + j * 0.7) + (j > 3 ? 0.25 : 0);
       s.rotation.y = jet ? 0 : 0.1 * Math.sin(ph * 0.7 + j);
     });
+    // (each segment's place in the octopus: down its arm's joints, into its instance)
+    A.base.updateMatrix();
+    _arm.copy(A.base.matrix);
+    A.segs.forEach((s, j) => {
+      s.updateMatrix();
+      _arm.multiply(s.matrix);
+      F.segMeshes[j].setMatrixAt(i, _arm);
+    });
   });
+  for (const m of F.segMeshes) m.instanceMatrix.needsUpdate = true;
 }
+const _arm = new THREE.Matrix4();

@@ -34,6 +34,7 @@
  * No DOM, no three.js (the tests and scripts/scenes.mjs use it in node).
  */
 import { SCENE_EXT, START_MODES } from './sceneFile.js';
+import { buildingRig } from '../models/buildingFile.js';
 
 export const PROJECT_FORMAT = 'fireSim.project';
 export const PROJECT_VERSION = 1;
@@ -303,7 +304,9 @@ export function sceneThumbnail(scene, { w = 160, h = 100 } = {}) {
   // (the largest first, the small on top; at most 300 marks, those of a colour in one group: a few kB)
   const marks = objs
     .map((o) => {
-      const P = o.params ?? {};
+      // (a generated building's size its generator's parameters: a house's file, PLAN3 HI)
+      const P0 = o.params ?? {}, G = typeof P0.file === 'string' ? buildingRig(P0.file)?.generator?.params : null;
+      const P = G ? { ...G, ...P0 } : P0;
       const c = colourOf(o.type ?? '');
       if (!c) return null;
       const round = num(P.radius, num(P.crownRadius, NaN)) * 2;

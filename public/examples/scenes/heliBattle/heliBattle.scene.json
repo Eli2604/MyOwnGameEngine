@@ -1490,10 +1490,7 @@
      {
       "type": "house",
       "params": {
-       "width": 7,
-       "depth": 5,
-       "wallMaterial": "wood",
-       "roofMaterial": "wood shingles"
+       "file": "buildings/houses/timber-house"
       },
       "x": 7,
       "z": 7.5
@@ -1605,9 +1602,7 @@
      {
       "type": "house",
       "params": {
-       "width": 8,
-       "depth": 6,
-       "windowsPerSide": 3
+       "file": "buildings/houses/garden-house"
       },
       "x": 9,
       "z": 8,

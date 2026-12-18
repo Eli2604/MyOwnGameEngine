@@ -163,7 +163,7 @@ export function housePlan(p) {
       const chOps = chimney && ((s.side === 'left' && chimney.side < 0) || (s.side === 'right' && chimney.side > 0)) ? [{ u: cz, w: 0.84, y0: 0, y1: G }] : [];
       frames.push({ side: s.side, storey: 0, yb: 0.25, yt: G, L: s.L, ...frameWall(s.L, 0.25, G, [...ops(s.side, 0), ...chOps]) });
     }
-  return { W, D, hx, hz, S, ground, wt, ut, G, U, J, H, hzU, roof, pitch, tan, oh, gx, half, y0, rise, ridge, openings, door, chimney, frames, seed: p.seed ?? 1, plaster: p.plasterColor, sag: p.sag };
+  return { W, D, hx, hz, S, ground, wt, ut, G, U, J, H, hzU, roof, pitch, tan, oh, gx, half, y0, rise, ridge, openings, door, chimney, frames, seed: p.seed ?? 1, plaster: p.plasterColor, sag: p.sag ?? 0.04 }; // (no sag given: its default; undefined made the roof's covering NaN, lost from the baked cottage and stone house: PLAN3 HI)
 }
 
 /**

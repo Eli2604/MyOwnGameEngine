@@ -473,15 +473,7 @@
    {
     "type": "house",
     "params": {
-     "width": 7,
-     "depth": 5,
-     "storeys": 1,
-     "wallMaterial": "brick",
-     "wallThickness": 0.25,
-     "roofMaterial": "tiles",
-     "windowsPerSide": 2,
-     "furnished": true,
-     "chimney": false
+     "file": "buildings/houses/range-house"
     },
     "x": 116,
     "z": 73.5,

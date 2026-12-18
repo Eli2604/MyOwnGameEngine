@@ -12,17 +12,22 @@
  * below) … }] — the rest of a part's fields (anchored, moisture, finish, door …) go to its prim as they are.
  *
  * A voxel is a part's where its middle is inside that part's closed mesh (the winding of its triangles about it, so
- * overlapping shells of one part are one solid), as a prim's box is (a face on the middle takes it). A part thinner
+ * overlapping shells of one part are one solid); a face on a voxel's middle: its near face takes it, its far face not
+ * (along each axis), so a 20 cm wall on a 10 cm grid is two voxels wherever its faces fall. A part thinner
  * than a voxel (a 1.2 mm steel door, a 4 mm pane, a 2 cm board) still makes the line of voxels its middle is in, its
  * density the share of the voxel it fills (its thickness over the voxel's: the code's `thin(m) = m / h`), as a prim
  * box thinner than a voxel did. The thickness is measured along the three axes, a ray down each line of voxels: a
  * sheet is thin across itself, and along it a ray runs inside it only when it is in the sheet.
  * Where parts share a voxel: a covering (a roof's tiles, shingles: `cover`) has it if it is in it at all, else the part
- * that fills more of it; its density is their shares together (at most 1), so the layers' mass stays.
+ * that fills more of it; its density is their weights together over its own material's (at most 1), so the layers'
+ * mass stays. Each part's shares are scaled so that its weight is its mesh's volume (a slanted sheet counted in every
+ * voxel it crosses would weigh more than it is).
  *
  * The voxels are worked out once, on a grid of the world's voxel size laid through the first voxel asked (so a model
  * placed square to the world is filled exactly; turned, each voxel takes the grid's nearest).
  */
+import { MATERIALS, MAT } from '../sim/materials.js';
+
 const AXES = [
   [0, 1, 2],
   [1, 2, 0],
@@ -56,10 +61,10 @@ function bucketsFor(T, axis, lo, hi, cell) {
 }
 
 /** Where the line through (u, v) along the axis crosses the triangles: [[t, sign, part], …], by t. */
-function crossings(T, K, axis, u, v) {
+function crossings(T, K, axis, u, v, again = 0) {
   const { U, V } = K;
-  u += NUDGE_U;
-  v += NUDGE_V;
+  u += again ? NUDGE_U * 23.3 : NUDGE_U;
+  v += again ? NUDGE_V * 41.7 : NUDGE_V;
   const i = Math.floor((u - K.lo[U]) / K.cell), j = Math.floor((v - K.lo[V]) / K.cell);
   if (i < 0 || j < 0 || i >= K.nu || j >= K.nv) return [];
   const L = K.B.get(i + K.nu * j);
@@ -72,7 +77,14 @@ function crossings(T, K, axis, u, v) {
     // (the line's point in the triangle's projection: its three edges' signs alike)
     const e0 = au * bv - av * bu, e1 = bu * cv - bv * cu, e2 = cu * av - cv * au;
     const pos = e0 > 0 && e1 > 0 && e2 > 0, neg = e0 < 0 && e1 < 0 && e2 < 0;
-    if (!pos && !neg) continue;
+    if (!pos && !neg) {
+      // (the line on an edge two triangles share, a quad's diagonal, within rounding: neither would have it and the
+      // line would pass through the solid unseen. Moved off it a little: PLAN3 HI, a window pane's middle row)
+      const m = Math.abs(e0) + Math.abs(e1) + Math.abs(e2), tol = m * 1e-6;
+      const z0 = Math.abs(e0) <= tol, z1 = Math.abs(e1) <= tol, z2 = Math.abs(e2) <= tol;
+      if (!again && m > 0 && z0 + z1 + z2 === 1 && ((z0 || e0 > 0) && (z1 || e1 > 0) && (z2 || e2 > 0) || (z0 || e0 < 0) && (z1 || e1 < 0) && (z2 || e2 < 0))) return crossings(T, K, axis, u - NUDGE_U, v - NUDGE_V, 1);
+      continue;
+    }
     const s = e0 + e1 + e2;
     out.push([(e1 * p[o + axis] + e2 * p[o + 3 + axis] + e0 * p[o + 6 + axis]) / s, pos ? 1 : -1, T.part[t]]);
   }
@@ -125,6 +137,17 @@ function triangles(mesh, parts) {
   return { T, lo, hi, pb };
 }
 
+/** Each part's volume from its closed mesh (the triangles' signed tetrahedra about the origin; a shell inside out counts the same). */
+function volumes(T, P) {
+  const V = new Float64Array(P);
+  const p = T.p;
+  for (let t = 0; t < T.n; t++) {
+    const o = t * 9;
+    V[T.part[t]] += (p[o] * (p[o + 4] * p[o + 8] - p[o + 5] * p[o + 7]) - p[o + 1] * (p[o + 3] * p[o + 8] - p[o + 5] * p[o + 6]) + p[o + 2] * (p[o + 3] * p[o + 7] - p[o + 4] * p[o + 6])) / 6;
+  }
+  return Array.from(V, Math.abs);
+}
+
 /**
  * The grid of claims, its voxels' middles at g0 + k h: for each voxel the part that has it (+1; 0 none) and its density.
  * f along an axis: 1 inside a span as thick as a voxel; its thickness over the voxel's in a thinner span it is in, or
@@ -154,12 +177,15 @@ function claimGrid(T, lo, hi, parts, h, g0) {
             const len = t1 - t0;
             // the voxels along this line, k: their middles at c(k) = g0 + (i0 + k) h
             const kOf = (t) => (t - g0[a]) / h - i0[a];
+            // (the middles from its near face on, up to but not on its far face: a wall 2 voxels thick whose faces
+            // fall on voxel middles is 2 voxels, not 3, so its weight is its own; PLAN3 HI)
+            const k0 = Math.max(0, Math.ceil(kOf(t0 - EPS))), k1 = Math.min(na - 1, Math.ceil(kOf(t1 - EPS)) - 1);
             if (len >= h - 1e-9) {
-              for (let k = Math.max(0, Math.ceil(kOf(t0 - EPS))); k <= Math.min(na - 1, Math.floor(kOf(t1 + EPS))); k++) g[q * na + k] = Math.max(g[q * na + k], 1);
+              for (let k = k0; k <= k1; k++) g[q * na + k] = Math.max(g[q * na + k], 1);
             } else {
               // (a thin span: the voxels whose middle it covers, else the one its middle is in)
               let any = false;
-              for (let k = Math.max(0, Math.ceil(kOf(t0 - EPS))); k <= Math.min(na - 1, Math.floor(kOf(t1 + EPS))); k++) (g[q * na + k] += len / h), (any = true);
+              for (let k = k0; k <= k1; k++) (g[q * na + k] += len / h), (any = true);
               if (!any) {
                 const k = Math.floor(kOf((t0 + t1) / 2) + 0.5);
                 if (k >= 0 && k < na) g[q * na + k] += len / h;
@@ -176,19 +202,31 @@ function claimGrid(T, lo, hi, parts, h, g0) {
           }
       }
   }
+  // (each part's weight its own: its shares scaled so their sum is its mesh's volume. A sheet across voxels at a
+  // slant (a roof's tiles, its boards) is counted in each voxel it passes, so more than it is: scaled down; never up
+  // past a full voxel. PLAN3 HI)
+  const V = volumes(T, P);
+  const k = F.map((Fq, q) => {
+    let s = 0;
+    for (let i = 0; i < N; i++) s += Fq[i];
+    return s > 0 && V[q] > 0 ? Math.min(4, V[q] / (s * h * h * h)) : 1;
+  });
   // each voxel: the part that has it, its density
   const who = new Uint16Array(N), dens = new Float32Array(N);
   const cover = parts.map((q) => !!q.cover);
+  // (a voxel shared by layers: its weight theirs together, as the material that has it: boards under tiles weigh in
+  // the tiles' voxel as boards, not as tiles)
+  const rho = parts.map((q) => MATERIALS[MAT[q.material]]?.density ?? 1000);
   for (let i = 0; i < N; i++) {
-    let best = -1, bf = 0, sum = 0, cov = false;
+    let best = -1, bf = 0, kg = 0, cov = false;
     for (let q = 0; q < P; q++) {
       const f = F[q][i];
       if (f <= 0) continue;
-      sum += f;
+      kg += f * k[q] * rho[q];
       const better = cover[q] && !cov ? true : cov && !cover[q] ? false : f > bf + 1e-9;
       if (better) (best = q), (bf = f), (cov = cover[q]);
     }
-    if (best >= 0) (who[i] = best + 1), (dens[i] = Math.min(1, sum));
+    if (best >= 0) (who[i] = best + 1), (dens[i] = Math.min(1, kg / rho[best]));
   }
   return { who, dens, i0, n, g0 };
 }

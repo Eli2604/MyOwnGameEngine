@@ -1,0 +1,243 @@
+{
+ "id": "buildings/parts/frame-upvc",
+ "name": "Window frame member (uPVC)",
+ "tags": [
+  "window",
+  "frame",
+  "upvc",
+  "plastic",
+  "part"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 1792
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 1416
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1416
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / Frame",
+   "color": "#f2f2f0",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1000,
+ "shape": {
+  "min": [
+   -0.5,
+   0,
+   -0.5
+  ],
+  "max": [
+   0.5,
+   1,
+   0.5
+  ],
+  "size": [
+   1,
+   1,
+   1
+  ],
+  "cell": 0.03,
+  "origin": [
+   -0.51,
+   -0.010000000000000009,
+   -0.51
+  ],
+  "n": [
+   34,
+   34,
+   34
+  ],
+  "cells": "iLMCAQ==",
+  "count": 39304,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.5
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.5
+   ],
+   [
+    0,
+    1,
+    0,
+    1
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.5
+   ]
+  ],
+  "tris": 12
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 9,
+ "savedAt": "2026-12-18T06:10:07.683Z",
+ "kind": "building",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-frame",
+   "name": "Frame",
+   "shape": "box",
+   "center": [
+    0,
+    0.5,
+    0
+   ],
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "multiplier": 1,
+   "hp": 50,
+   "effect": "break",
+   "linkedPart": "Frame"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    0
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
