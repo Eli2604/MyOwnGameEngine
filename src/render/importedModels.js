@@ -4,7 +4,8 @@
  * (turned, scaled, the pivot at the origin: models/meshTools.js placedModel). Read once per entry
  * and transform; render/statue.js draws one over its voxels as a scanned object. A designed object's
  * regions are drawn with their looks (PLAN3 FZ, objects/looks.js: a look of its own, else its sim
- * material's kind in its colour), as the Objects module draws them.
+ * material's kind in its colour), as the Objects module draws them. An object with looks (entry.looks: the frigate's
+ * flags) drawn in the one its id names ('<id>#<look>', else its default): its parts' maps its look's files.
  */
 import { getEntry } from '../models/modelLibrary.js';
 import { objectVariant } from '../objects/libraryIds.js';
@@ -66,6 +67,9 @@ export function loadImportedModel(id, level = 0) {
       p.catch(() => cache.delete(key));
       return p;
     }
+    // (one of its looks, '<id>#<look>': its files the object's, its parts' maps the look's)
+    const look = e.looks?.variants?.[variant] ? variant : null;
+    const fid = look ? e.id : id;
     const lv = level > 0 ? e.lod?.levels?.[level - 1] : null;
     if (level > 0 && !lv) return loadImportedModel(id, 0);
     const file = lv?.file ?? null;
@@ -74,22 +78,52 @@ export function loadImportedModel(id, level = 0) {
       cache.set(
         key,
         (async () => {
-          const root = await S.model(id, file);
+          const root = await S.model(fid, file);
           if (!root) throw new Error(`the files of model ${id} are not in this browser`);
           // (its animated textures' bytes, kept as files of the entry beside its .glb)
           const names = new Set((e.parts ?? []).map((p) => p?.anim?.file).filter(Boolean));
           let anims = null;
           if (names.size) {
             anims = new Map();
-            for (const f of await S.files(id)) if (names.has(f.name)) anims.set(f.name, f.data);
+            for (const f of await S.files(fid)) if (names.has(f.name)) anims.set(f.name, f.data);
           }
-          return withLooks(placedModel(root, e), e, anims);
+          const g = await withLooks(placedModel(root, e), e, anims);
+          return look && look !== e.looks.default ? inLook(g, e.looks.variants[look], await S.files(fid)) : g;
         })(),
       );
     const p = cache.get(key);
     p.catch(() => cache.delete(key));
     return p;
   })();
+}
+
+/** An object drawn in one of its looks: each part its look names its map from the look's file (where its mesh has uv; else the look's colour). */
+async function inLook(g, L, files) {
+  const THREE = await import('three');
+  const tex = new Map();
+  for (const [part, file] of Object.entries(L.maps ?? {})) {
+    const f = files.find((q) => q.name === file);
+    if (!f || typeof createImageBitmap !== 'function') continue;
+    const T = new THREE.Texture(await createImageBitmap(new Blob([f.data], { type: 'image/png' })));
+    // (as glTF's maps: rows from the top, sRGB)
+    T.flipY = false;
+    T.colorSpace = THREE.SRGBColorSpace;
+    T.needsUpdate = true;
+    tex.set(part, T);
+  }
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    const uv = !!o.geometry?.getAttribute('uv');
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      const part = m?.name;
+      if (!part || !(part in (L.maps ?? {}))) continue;
+      const T = uv ? tex.get(part) : null;
+      m.map = T ?? null;
+      m.color?.set(T ? '#ffffff' : L.colors?.[part] ?? '#ffffff');
+      m.needsUpdate = true;
+    }
+  });
+  return g;
 }
 
 /** A designed object's regions (its glb's materials, named as them) drawn with their looks. */

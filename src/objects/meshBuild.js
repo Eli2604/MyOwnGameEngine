@@ -6,8 +6,9 @@
  *   const M = new MeshBuild();
  *   const hull = M.region('Hull', '#3a2a1c', 'oak', { phys: { role: 'body' } });
  *   M.geometry(threeGeometry, hull, matrix4?)      a three.js geometry (welded by position), its triangles in a region
- *   M.triangles(flatXYZ, indices, regionOf)        raw triangles; regionOf: a region, or (t, a, b, c) → a region
- *   M.mesh() → { pos, idx, reg, regions, col: null, uv: null, texture: null }
+ *   M.triangles(flatXYZ, indices, regionOf, uv?)   raw triangles; regionOf: a region, or (t, a, b, c) → a region; uv: a
+ *                                                  flat u, v a vertex (a flag's cloth: its region's own map), else 0, 0
+ *   M.mesh() → { pos, idx, reg, regions, col: null, uv (null when none was given), texture: null }
  *
  * Node or a browser (three.js only).
  */
@@ -19,6 +20,8 @@ export class MeshBuild {
     this.P = [];
     this.I = [];
     this.R = [];
+    this.U = [];
+    this.hasUv = false;
     this.regions = [];
     this.byName = new Map();
   }
@@ -33,9 +36,11 @@ export class MeshBuild {
   }
 
   /** Raw triangles: pos flat xyz, idx (or null: in threes), region (a number, or a function of the triangle). */
-  triangles(pos, idx, region) {
+  triangles(pos, idx, region, uv = null) {
     const base = this.P.length / 3;
     for (let i = 0; i < pos.length; i++) this.P.push(pos[i]);
+    if (uv) this.hasUv = true;
+    for (let i = 0; i < (pos.length / 3) * 2; i++) this.U.push(uv ? uv[i] : 0);
     const I = idx ?? Array.from({ length: pos.length / 3 }, (_, i) => i);
     for (let t = 0; t + 2 < I.length; t += 3) {
       const a = I[t], b = I[t + 1], c = I[t + 2];
@@ -69,7 +74,7 @@ export class MeshBuild {
 
   /** The designed mesh (objects/design.js's form). */
   mesh() {
-    return { pos: Float32Array.from(this.P), idx: Uint32Array.from(this.I), reg: Uint8Array.from(this.R), regions: this.regions.map((r) => ({ ...r })), col: null, uv: null, texture: null };
+    return { pos: Float32Array.from(this.P), idx: Uint32Array.from(this.I), reg: Uint8Array.from(this.R), regions: this.regions.map((r) => ({ ...r })), col: null, uv: this.hasUv ? Float32Array.from(this.U) : null, texture: null };
   }
 }
 

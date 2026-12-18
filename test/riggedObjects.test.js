@@ -108,9 +108,10 @@ test('the frigate baked: her parts named and of their materials; her moving part
   assert.equal(by['Guns'].material, 'steel', 'iron guns');
   assert.equal(by['Fore sails'].phys.role, 'sail');
   assert.equal(by['Masts and bowsprit'].phys.role, 'mast');
-  assert.ok(Object.keys(by).some((n) => /^Ensign \(red\)/.test(n)) && Object.keys(by).some((n) => /^Ensign \(gold\)/.test(n)), 'the Spanish ensign');
-  assert.ok(Object.keys(shipMesh({ nation: 'pirates' }).mesh.regions.map((r) => r.name)).length, 'the pirate built');
-  assert.ok(shipMesh({ nation: 'pirates' }).mesh.regions.some((r) => r.name === 'Ensign (black)'), 'the black flag');
+  // (her flags a part each, the cloth's uv for its look's image: one hull and rig for every flag, FEAT-200 looks)
+  assert.ok(by['Ensign'] && by['Pennant'] && mesh.uv?.length === (mesh.pos.length / 3) * 2, 'the ensign and pennant, a part each, with uv');
+  assert.equal(by['Ensign'].color, '#f2c226', 'the Spanish ensign: gold amidships');
+  assert.ok(shipMesh({ nation: 'pirates' }).mesh.regions.find((r) => r.name === 'Ensign'), 'the pirate built: her ensign the same part');
   assert.ok(mesh.idx.length / 3 < 12000, `${mesh.idx.length / 3} triangles: light`);
   // base-centred: her keel on the ground
   let lo = Infinity;
@@ -283,4 +284,29 @@ test('the library’s files: the kraken and the frigate in their folders (one fr
     assert.ok(files[0].data.length > 50000);
     if (kind === 'pivots') assert.ok(entry.rig.pivots.every((q) => q.parts.every((p) => entry.parts.some((e) => e.name === 'object / ' + p))), `${id}: each pivot's parts are its parts`);
   }
+});
+
+test("the library's frigate: her flags her looks ('ships/ships/frigate#britain'), each look's ensign and pennant a PNG of hers, her default's in her .glb", async () => {
+  const { frigateObject, FLAG_LOOKS, flagImage } = await import('../src/objects/shipObject.js');
+  const { checkObjectLooks } = await import('../src/objects/fileCheck.js');
+  const B = await frigateObject();
+  assert.deepEqual(Object.keys(B.looks.variants), FLAG_LOOKS);
+  assert.equal(B.looks.default, 'spain');
+  const files = new Map(B.files.map((f) => [f.name, f.data]));
+  const E = { id: 'ships/ships/frigate', looks: B.looks, parts: B.mesh.regions.map((r) => ({ name: `object / ${r.name}` })), files: B.files.map((f) => ({ name: f.name })) };
+  assert.deepEqual(await checkObjectLooks((id, n) => files.get(n) ?? null, E), []);
+  // (her default's flags her parts' own maps: drawn so in the Objects module and placed without a look)
+  const by = Object.fromEntries(B.mesh.regions.map((r) => [r.name, r]));
+  assert.equal(by.Ensign.map.name, B.looks.variants.spain.maps.Ensign);
+  // (a look's image missing, or on a part she has not: found)
+  const bad = await checkObjectLooks((id, n) => (n === 'flag-france-ensign.png' ? null : files.get(n) ?? null), { ...E, looks: { ...B.looks, variants: { ...B.looks.variants, x: { name: 'x', maps: { Jib: 'flag-x.png' } } } } });
+  assert.ok(bad.some((b) => /france.*missing/.test(b)) && bad.some((b) => /#x: its map is for Jib/.test(b)) && bad.some((b) => /flag-x.png is not among/.test(b)), bad.join('; '));
+  // (the union in the British ensign's upper hoist; the pirates' black field)
+  const I = flagImage('britain'), P = flagImage('pirates');
+  const px = (F, x, y) => Array.from(F.rgba.slice((y * F.w + x) * 4, (y * F.w + x) * 4 + 3));
+  let blue = 0;
+  for (let y = 0; y < I.h / 2; y++) for (let x = 0; x < I.w * 0.45; x++) if (px(I, x, y)[2] > 80 && px(I, x, y)[0] < 60) blue++;
+  assert.ok(blue > 100, `the union's blue in the upper hoist (${blue} px)`);
+  assert.deepEqual(px(I, I.w - 1, I.h - 1), [184, 23, 20], 'the red fly');
+  assert.ok(px(P, 0, 0).every((c) => c < 20) && px(P, P.w / 2, Math.round(P.h * 0.42)).every((c) => c > 200), 'black, the white skull amidships');
 });

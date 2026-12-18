@@ -113,10 +113,11 @@ for (const it of asFiles) {
   differ += bad.length;
 }
 // (every object's parts: a plant's leaves or grass not of timber or skin, objects/partMaterials.js)
-const { checkPartMaterials } = await import('../src/objects/fileCheck.js');
+const { checkPartMaterials, checkObjectLooks } = await import('../src/objects/fileCheck.js');
 for (const it of index.items) {
   const E = await readFile(base(it.id, 'entry.json'), 'utf8').then(JSON.parse).catch(() => null);
-  const bad = checkPartMaterials(E);
+  // (and its looks' images there: the frigate's flags; a file object's are checked with it above)
+  const bad = [...checkPartMaterials(E), ...(want.has(it.id) && E ? await checkObjectLooks(readF, E) : [])];
   for (const b of bad) console.error('code objects: ' + b);
   differ += bad.length;
 }

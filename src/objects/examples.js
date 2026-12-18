@@ -35,7 +35,8 @@ export const OBJECT_EXAMPLES = [
   {
     id: 'ships/ships/frigate', name: 'Frigate', tags: ['frigate', 'ship', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
     notes: 'The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards and sails, the gaff, each gun’s barrel.',
-    build: async () => (await import('./shipObject.js')).shipMesh({ nation: 'spain' }),
+    // (her flags her looks: 'ships/ships/frigate#britain' …, each look's flags PNG files of hers: shipObject.js frigateObject)
+    build: async () => (await import('./shipObject.js')).frigateObject(),
   },
   // code-built models as objects with pieces, rigs and physics (objects/codeObjects.js, FEAT-177)
   ...CODE_OBJECT_EXAMPLES,
@@ -76,9 +77,14 @@ export async function exampleObjects(store) {
     // (a recipe that builds its mesh and its rig: the movie's, rigged; its heading, kind and weight kept)
     const B = X.build ? await X.build() : { mesh: X.mesh() };
     const { id, name, tags, notes, build, mesh, ...meta } = X;
-    const built = Object.fromEntries(Object.entries(B).filter(([k]) => k !== 'mesh'));
+    const built = Object.fromEntries(Object.entries(B).filter(([k]) => k !== 'mesh' && k !== 'files'));
     const entry = { ...meta, ...built, id, name, tags, created: T0, rev: 0 };
-    const E = await saveDesign(store, B.mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: X.name, design: { from: 'example' } });
+    let E = await saveDesign(store, B.mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: X.name, design: { from: 'example' } });
+    // (files of its own beside its mesh: a look's images, the frigate's flags)
+    if (B.files?.length) {
+      await store.putFiles(X.id, B.files);
+      E = await store.save({ ...E, files: [...E.files.filter((f) => !B.files.some((q) => q.name === f.name)), ...B.files.map((f) => ({ name: f.name, type: f.mime ?? 'image/png', size: f.data.length }))] });
+    }
     out.push({ id: X.id, entry: E, notes: X.notes });
   }
   return out;
