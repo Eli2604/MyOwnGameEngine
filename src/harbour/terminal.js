@@ -62,10 +62,9 @@ export const CRANE_JOINTS = Object.fromEntries(Object.entries(CRANE_RIG.joints).
 export const TERMINAL = {
   crane: { ...CRANE_RIG.machine, gantry: CRANE_RIG.joints.gantry.motion, trolley: CRANE_RIG.joints.trolley.motion, hoist: CRANE_RIG.joints.hoist.motion },
   carrier: { ...CARRIER_RIG.machine },
-  lanes: { T: 82, B: 66.5, Q: 90, xW: 36, xE: 184, xFar: 230, xFar2: 236, park: [224, 212, 200], entry: 186 },
   call: { pause: 90, perBay: 3 },
 };
-const C = TERMINAL.crane, K = TERMINAL.carrier, LN = TERMINAL.lanes;
+const C = TERMINAL.crane, K = TERMINAL.carrier;
 const hyp = Math.hypot;
 const VESSELS = [['Maersk Antwerp', 'Maersk'], ['MSC Scheldt', 'MSC'], ['CMA CGM Brabo', 'CMA CGM'], ['Hapag Doel', 'Hapag-Lloyd'], ['ONE Kallo', 'ONE'], ['Evergreen Lillo', 'Evergreen']];
 
@@ -73,8 +72,15 @@ const rng = (seed) => mulberry32(seed >>> 0 || 1);
 
 /* ------------------------------------------------------------------ the layout */
 
-/** The terminal's layout from its place's def: the ship's stowage, the cranes, the yard's working blocks, the lanes. */
+/**
+ * The terminal's layout from its place's def: the ship's stowage, the cranes, the yard's working blocks, the lanes. All
+ * its places are the def's (the scene's file: the place's `terminal`), none of this module's: its lanes `lanes` (z of
+ * the apron's lane under the cranes T, of the yard's front B, of the queue's second lane Q; x of the west turn xW, the
+ * east turn xE, the far turns xFar and xFar2, the queue's places park, its entry).
+ */
 export function terminalLayout(def) {
+  const LN = def.lanes;
+  if (!LN) throw new Error('terminal: no lanes in its def (the place\'s terminal.lanes)');
   const G = def.ground;
   const sp = def.ship;
   const S = shipStowage(sp);
@@ -110,7 +116,7 @@ export function terminalLayout(def) {
     cr.bays = Array.from({ length: b - a }, (_, j) => a + j);
     cr.home = ship.bays[i === 0 ? cr.bays[0] : i === nc - 1 ? cr.bays.at(-1) : cr.bays[Math.floor(cr.bays.length / 2)]];
   });
-  return { G, ship, blocks, zones, cranes, craneZ: def.craneZ, waterRail: def.craneZ + C.gauge / 2, landRail: def.craneZ - C.gauge / 2 };
+  return { G, ship, blocks, zones, cranes, lanes: LN, craneZ: def.craneZ, waterRail: def.craneZ + C.gauge / 2, landRail: def.craneZ - C.gauge / 2 };
 }
 
 /* ------------------------------------------------------------------ attach */
@@ -118,6 +124,7 @@ export function terminalLayout(def) {
 export function attachTerminal(sim, def) {
   const L = terminalLayout(def);
   const R = rng(def.seed ?? 5);
+  const LN = L.lanes;
   const T = {
     def, L, R, t: 0, boxes: [], cranes: [], carriers: [], slots: [], ship: [], yard: [], call: null, calls: 0, nextCall: 0,
     stats: { discharged: 0, loaded: 0, yardIn: 0, yardOut: 0, carrierM: 0, waits: 0 }, log: [], events: [],
@@ -328,6 +335,7 @@ function gantryOk(T, cr, x) {
 }
 /** No carrier under a crane's drop (within 8 m along the lane, in it). */
 function laneClear(T, x, but = null) {
+  const LN = T.L.lanes;
   return T.carriers.every((c) => c === but || Math.abs(c.z - LN.T) > 4 || Math.abs(c.x - x) > K.half + 3);
 }
 
@@ -387,6 +395,7 @@ function doOp(T, cr, op, dt) {
 
 /** The crane's next move (or none): discharge, then load, then home. */
 function plan(T, cr) {
+  const LN = T.L.lanes;
   const L = T.L, G = L.G, top = G + C.travel;
   if (T.call && cr.dis > 0) {
     // the highest stack of its bays (ties: the nearest), reachable without meeting another crane
@@ -620,6 +629,7 @@ function importJob(T, c, s, dest) {
 }
 
 function exportJob(T, c, src, cr, x) {
+  const LN = T.L.lanes;
   leaveQueue(T, c);
   c.job = { kind: 'export', src, crane: cr };
   const B = T.L.blocks[src.block];
@@ -688,6 +698,7 @@ function goPark(T, c) {
  * the apron's lane, a bay in a row, a spot in a queue.
  */
 function waypoints(T, c, to) {
+  const LN = T.L.lanes;
   const L = T.L;
   const pts = [[c.x, c.z]];
   let st = c.where; // where it is now: { k: 'T' | 'B' | 'row' | 'park', ... }
@@ -916,6 +927,7 @@ function axisB(T, c, dt) {
 }
 
 function drive(T, c, op, dt, sees, i) {
+  const LN = T.L.lanes;
   if (!op.R) {
     const pts = waypoints(T, c, op.to);
     op.R = makeRoute(pts);
