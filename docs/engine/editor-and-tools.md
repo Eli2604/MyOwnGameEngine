@@ -1700,15 +1700,18 @@ parts (each: its object, into, frame, at, rot, repeat's axis, count, spacing, fr
 the context, mirror and flip per axis, its condition), its points (by type, with an icon: seat, door, portal, hatch,
 ladder, station, mount, spawn, ignite, heater, lookout, axle; their own fields as JSON), frames, boxes and spaces; ＋
 Part (a library object, the part it goes into, a frame), ＋ Point (by type), ＋ frame / box / space. The **context**
-field sets the flags and values the conditions read (`{"cabFront":true,"storeys":2}`, over its tuning's values). On
-the stage, while the section is open: its frames as axes, its points as their icons, its boxes and spaces as wire
-boxes, its parts as their placed copies (the library objects' models, read when first asked). A click picks one (◎
-in the list too), the Rig's gizmo moves (✥) or turns (⟳) it, written back in its frame; Delete removes it. Every
+field sets the flags and values the conditions read (`{"cabFront":true,"storeys":2}`, over its tuning's values). A point's
+type, at, turn and frame have their own inputs, its other fields JSON. While the section is open the stage is the
+item's alone (the stage's figures and props are put off the camera's layer, untouched, and come back after): its own
+model when its parts go into it or it has none (a building to mark), its placed parts, framed by the camera the first
+time; its frames as axes, its points as their icons, its boxes and spaces as wire
+boxes, its parts as their placed copies (the library objects' models, read when first asked). A click picks one and marks its row in the
+list (the row's ◎ picks it on the stage), the Rig's gizmo moves (✥) or turns (⟳) it, written back in its frame; Delete removes it. Every
 change is one undo step (↶ ↷), is kept with the item, drawn again at once, and saved into the rig file with 💾.
 `?mode=rig&wb=layout&wbItem=vehicles/rail/train-car` opens it on the train.
 
 **The assistant** (its **layout** group, picked by words such as "every 2 m along the south wall", "both storeys",
-"a seat at the bow", "an ignite point"): `getRigLayout { target }` (a compact summary: frames, points by type, boxes,
+"a seat at the bow", "an ignite point"): `getRigLayout { target? }` (no target: the workbench's item, else the list of layouts there are; a compact summary: frames, points by type, boxes,
 spaces, parts with their copies, its bounds, its problems) and `editRigLayout { target, op, … }`: `addPart`,
 `movePart`, `removePart`, `setRepeat`, `placeAlong` (part.object every `spacing` m along a `side`, centred, on
 `storeys` storeys, facing out), `addPoint` (a type, at or `near`: a point, frame or room's name, or a side: bow,

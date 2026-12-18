@@ -374,9 +374,13 @@ export function mountRigWorkbenchPanel(o = {}) {
       const [kind, name] = String(ref).split(':');
       return kind === 'part' ? this.removeLayoutPart(name) : this.setLayoutItem(kind, name, null);
     },
+    /** One picked (the gizmo's click, or its row's ◎): its row marked and in view. */
     pickLayout(ref) {
       this.layoutPicked = ref;
       this.render();
+      const row = ref && panel.querySelector?.(`[data-ref="${CSS?.escape ? CSS.escape(ref) : ref}"]`);
+      row?.scrollIntoView?.({ block: 'nearest' });
+      return ref;
     },
     layoutBlock() {
       const L = this.layout();
@@ -392,6 +396,9 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('span', { class: 'wbSmall' }, `${layoutParts(L, this.layoutCtx()).length} placed`)));
       const v3 = (v, on, title) => el('input', { type: 'text', value: (v ?? [0, 0, 0]).join(', '), title, style: 'width:86px', onchange: (e) => on(e.target.value.split(/[,\s]+/).filter(Boolean).map((x) => (x.startsWith('$') ? x : +x))) });
       const pick = (ref) => el('button', { class: this.layoutPicked === ref ? 'on' : '', title: 'Pick it (the gizmo on it)', onclick: () => (o.onLayoutPick?.(ref), this.pickLayout(ref)) }, '◎');
+      // (the picked one's row marked: the gizmo's pick and the row's ◎ the same)
+      const rowOf = (ref, attrs, ...kids) => el('div', { class: 'wbRow', 'data-ref': ref, ...(this.layoutPicked === ref ? { 'data-picked': '1', style: 'outline:1px solid #f93;background:rgba(255,153,51,0.12)' } : {}), ...attrs }, ...kids);
+      const frameNames = Object.keys(L.frames ?? {});
       // parts
       B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Parts')));
       for (const P of readParts(L.parts)) {
@@ -402,7 +409,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         const axisSel = el('select', { title: 'Repeat along', onchange: (e) => (e.target.value ? rep({ axis: e.target.value }) : this.setLayoutRepeat(P.id, null)) }, el('option', { value: '' }, '—'), ...['x', 'y', 'z'].map((a) => el('option', { value: a, selected: R?.axis === a }, a)));
         const repIn = (k, t) => el('input', { type: 'text', value: R?.[k] ?? '', placeholder: k, title: t, style: 'width:42px', onchange: (e) => rep({ [k]: numOrRef(e.target.value) }) });
         const axes = (key) => ['x', 'y', 'z'].map((a) => el('label', { class: 'wbSmall', title: `${key} ${a}` }, el('input', { type: 'checkbox', checked: (P[key] ?? []).includes(a), onchange: (e) => this.updateLayoutPart(P.id, { [key]: e.target.checked ? [...(P[key] ?? []), a] : (P[key] ?? []).filter((x) => x !== a) }) }), a));
-        B.append(el('div', { class: 'wbRow', 'data-part': P.id }, pick(ref), el('span', { style: 'width:70px' }, P.id),
+        B.append(rowOf(ref, { 'data-part': P.id }, pick(ref), el('span', { style: 'width:70px' }, P.id),
           el('input', { type: 'text', value: P.object, title: 'Its library object', style: 'width:150px', onchange: (e) => this.updateLayoutPart(P.id, { object: e.target.value }) }),
           el('input', { type: 'text', value: P.into ?? '', placeholder: 'into', title: 'The host’s part it goes into', style: 'width:60px', onchange: (e) => this.updateLayoutPart(P.id, { into: e.target.value || null }) }),
           el('input', { type: 'text', value: P.frame ?? '', placeholder: 'frame', title: 'Its frame', style: 'width:60px', onchange: (e) => this.updateLayoutPart(P.id, { frame: e.target.value || null }) }),
@@ -421,9 +428,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Points')));
       for (const [name, P] of Object.entries(L.points ?? {})) {
         const { type, at, rot, frame, ...data } = P;
-        B.append(el('div', { class: 'wbRow', 'data-point': name }, pick(`point:${name}`), el('span', {}, `${POINT_TYPES[type]?.icon ?? '•'} ${name}`), el('span', { class: 'wbSmall' }, type),
-          el('span', { class: 'wbSmall' }, 'at'), v3(at, (v) => this.setLayoutItem('point', name, { ...P, at: v }), 'At (m)'),
-          el('input', { type: 'text', value: JSON.stringify(data), title: `Its own fields (${(POINT_TYPES[type]?.fields ?? []).join(', ') || 'any'})`, style: 'width:150px', onchange: (e) => { try { this.setLayoutItem('point', name, { type, at, ...(rot ? { rot } : {}), ...(frame ? { frame } : {}), ...JSON.parse(e.target.value || '{}') }); } catch (er) { this.fail(er.message); } } }),
+        const setP = (patch) => this.setLayoutItem('point', name, Object.fromEntries(Object.entries({ ...P, ...patch }).filter(([, v]) => v != null && v !== '')));
+        const types = [...new Set([...Object.keys(POINT_TYPES), type].filter(Boolean))];
+        B.append(rowOf(`point:${name}`, { 'data-point': name }, pick(`point:${name}`), el('span', { style: 'width:80px' }, `${POINT_TYPES[type]?.icon ?? '•'} ${name}`),
+          el('select', { title: 'Its type', 'data-id': 'wbPointType', onchange: (e) => setP({ type: e.target.value }) }, ...types.map((t) => el('option', { value: t, selected: t === type }, `${POINT_TYPES[t]?.icon ?? '•'} ${t}`))),
+          el('span', { class: 'wbSmall' }, 'at'), v3(at, (v) => setP({ at: v }), 'At (m)'),
+          el('span', { class: 'wbSmall' }, 'rot'), v3(rot, (v) => setP({ rot: v.some((x) => x) ? v : null }), 'Turn (°)'),
+          el('select', { title: 'Its frame', onchange: (e) => setP({ frame: e.target.value || null }) }, el('option', { value: '' }, '— frame'), ...[...new Set([...frameNames, frame].filter(Boolean))].map((f) => el('option', { value: f, selected: f === frame }, f))),
+          el('input', { type: 'text', value: JSON.stringify(data), title: `Its own fields (${(POINT_TYPES[type]?.fields ?? []).join(', ') || 'any'})`, style: 'width:120px', onchange: (e) => { try { this.setLayoutItem('point', name, { type, at, ...(rot ? { rot } : {}), ...(frame ? { frame } : {}), ...JSON.parse(e.target.value || '{}') }); } catch (er) { this.fail(er.message); } } }),
           el('button', { title: 'Remove it', onclick: () => this.setLayoutItem('point', name, null) }, '✕')));
       }
       const typeSel = el('select', { 'data-id': 'wbNewPointType' }, ...Object.entries(POINT_TYPES).map(([k, t]) => el('option', { value: k }, `${t.icon} ${k}`)));
@@ -434,7 +446,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         const key = LAYOUT_KINDS[kind];
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, key[0].toUpperCase() + key.slice(1))));
         for (const [name, V] of Object.entries(L[key] ?? {}))
-          B.append(el('div', { class: 'wbRow', [`data-${kind}`]: name }, pick(`${kind}:${name}`), el('span', { style: 'width:80px' }, name),
+          B.append(rowOf(`${kind}:${name}`, { [`data-${kind}`]: name }, pick(`${kind}:${name}`), el('span', { style: 'width:80px' }, name),
             el('input', { type: 'text', value: JSON.stringify(V), style: 'width:260px', onchange: (e) => { try { this.setLayoutItem(kind, name, JSON.parse(e.target.value)); } catch (er) { this.fail(er.message); } } }),
             el('button', { title: 'Remove it', onclick: () => this.setLayoutItem(kind, name, null) }, '✕')));
         const nn = el('input', { type: 'text', placeholder: `new ${kind}`, style: 'width:80px' });

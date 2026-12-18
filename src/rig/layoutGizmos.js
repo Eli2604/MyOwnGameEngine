@@ -48,7 +48,7 @@ function wireBox(min, max, colour) {
   return h;
 }
 
-export function layoutGizmos({ scene, camera, dom, controls = null, onMove = null, onDelete = null, onSelect = null, models = null } = {}) {
+export function layoutGizmos({ scene, camera, dom, controls = null, onMove = null, onDelete = null, onSelect = null, models = null, layer = 0 } = {}) {
   const group = new THREE.Group();
   group.name = 'layoutGizmos';
   scene.add(group);
@@ -56,6 +56,9 @@ export function layoutGizmos({ scene, camera, dom, controls = null, onMove = nul
   drag.setSize(0.8);
   const helper = drag.getHelper?.() ?? drag;
   scene.add(helper);
+  // (a camera layer of its own too: the Rig's Layout stage shows the item and these alone)
+  const onLayer = (o) => layer && o.traverse((m) => m.layers.enable(layer));
+  onLayer(helper);
   const proxy = new THREE.Object3D();
   scene.add(proxy);
   let L = null, ctx = {}, picked = null, dragging = false;
@@ -97,6 +100,7 @@ export function layoutGizmos({ scene, camera, dom, controls = null, onMove = nul
     }
     obj.userData.layoutRef = ref;
     obj.traverse((o) => (o.userData.layoutRef = ref));
+    onLayer(obj);
     group.add(obj);
     if (!byRef.has(ref)) byRef.set(ref, { obj, matrix });
     pickables.push(obj);
@@ -116,6 +120,8 @@ export function layoutGizmos({ scene, camera, dom, controls = null, onMove = nul
     group,
     /** What the gizmo moves (the picked one's stand-in). */
     proxy,
+    /** The gizmo's own drawing. */
+    helper,
     show(layout, context = {}) {
       L = layout;
       ctx = context;

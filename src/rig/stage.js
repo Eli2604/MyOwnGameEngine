@@ -750,6 +750,82 @@ export function mountRig(root, opts = {}) {
    * The workbench's Layout drawn over the model (PLAN3 HH, R3: rig/layoutGizmos.js): its parts as their library
    * objects' models (read when first asked), a click picks one, the gizmo moves or turns it, Delete removes it.
    */
+  /**
+   * The Layout's own stage: the item alone (the stage's figures and props off the camera's layer, not touched), its
+   * own model when its parts go into it or it has none (a building's points, a host's windows), the camera framed on
+   * it the first time (put back after).
+   */
+  const LAYOUT_LAYER = 7;
+  const layoutStage = { item: null, host: null, hostId: null, cam: null, layers: null };
+  /** The library object its layout is drawn on: the item's own model, unless its parts are the whole of it. */
+  function layoutHostOf(id, L) {
+    if (!id || !String(id).includes('/')) return null;
+    const parts = L?.parts ?? [];
+    return !parts.length || parts.some((p) => p.into || p.part) ? id : null;
+  }
+  function onLayoutLayer(o) {
+    o?.traverse?.((m) => m.layers.enable(LAYOUT_LAYER));
+  }
+  function layoutStageOn(item, OF, frame) {
+    const G = globalThis.__rigLayoutGizmos;
+    if (!G) return;
+    if (!layoutStage.layers) {
+      layoutStage.layers = camera.layers.mask;
+      layoutStage.cam = { p: camera.position.clone(), t: controls.target.clone() };
+    }
+    layoutStage.item = item;
+    // its own model (a host its parts go into)
+    const hostId = OF && item ? item : null;
+    if (layoutStage.hostId !== hostId || (hostId && !layoutStage.host && OF.objectFileReady(hostId))) {
+      if (layoutStage.host) scene.remove(layoutStage.host);
+      layoutStage.host = hostId && OF.objectFileReady(hostId) ? OF.objectModel(hostId).group : null;
+      layoutStage.hostId = hostId;
+      if (layoutStage.host) {
+        layoutStage.host.name = 'layoutHost';
+        scene.add(layoutStage.host);
+      }
+    }
+    // (what the camera sees: the lights, the ground, the item, its gizmos)
+    scene.traverse((o) => (o.isLight || o.userData.stageGround) && o.layers.enable(LAYOUT_LAYER));
+    onLayoutLayer(layoutStage.host);
+    onLayoutLayer(G.group);
+    onLayoutLayer(G.helper);
+    camera.layers.set(LAYOUT_LAYER);
+    if (!frame) return;
+    const b = new THREE.Box3();
+    if (layoutStage.host) b.expandByObject(layoutStage.host);
+    for (const c of G.group.children) if (!c.isSprite) b.expandByObject(c);
+    if (b.isEmpty()) for (const c of G.group.children) b.expandByObject(c);
+    if (b.isEmpty()) b.set(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 2, 1));
+    const c = b.getCenter(new THREE.Vector3()), r = Math.max(1, b.getSize(new THREE.Vector3()).length() / 2);
+    const d = (r / Math.sin(((camera.fov / 2) * Math.PI) / 180)) * 1.05;
+    controls.target.copy(c);
+    camera.position.copy(c).add(new THREE.Vector3(0.62, 0.42, 0.66).normalize().multiplyScalar(d));
+    // (the workbench over the stage's left: the item framed in what is left of it)
+    const cv = renderer.domElement.getBoundingClientRect?.(), pr = globalThis.__rigWorkbenchPanel?.panel?.getBoundingClientRect?.();
+    if (cv?.width && pr?.width && !globalThis.__rigWorkbenchPanel.panel.hidden && pr.left <= cv.left + 40) {
+      const f = Math.min(0.6, Math.max(0, (pr.right - cv.left) / cv.width));
+      const W = 2 * d * Math.tan(((camera.fov / 2) * Math.PI) / 180) * (cv.width / cv.height);
+      const right = new THREE.Vector3().subVectors(c, camera.position).cross(camera.up).normalize();
+      const shift = right.multiplyScalar((-f / 2) * W);
+      camera.position.add(shift);
+      controls.target.add(shift);
+    }
+    if (camera.far < d * 3) (camera.far = d * 3), camera.updateProjectionMatrix();
+    controls.update?.();
+  }
+  function layoutStageOff() {
+    if (layoutStage.layers == null) return;
+    camera.layers.mask = layoutStage.layers;
+    if (layoutStage.host) scene.remove(layoutStage.host);
+    if (layoutStage.cam) {
+      camera.position.copy(layoutStage.cam.p);
+      controls.target.copy(layoutStage.cam.t);
+      controls.update?.();
+    }
+    Object.assign(layoutStage, { item: null, host: null, hostId: null, cam: null, layers: null });
+  }
+  globalThis.__rigLayoutStage = () => ({ item: layoutStage.item, host: layoutStage.hostId, on: layoutStage.layers != null, layer: LAYOUT_LAYER, camera: camera.position.toArray().map((v) => +v.toFixed(2)), target: controls.target.toArray().map((v) => +v.toFixed(2)), box: layoutStage.host ? (({ min, max }) => [min.toArray(), max.toArray()].map((v) => v.map((x) => +x.toFixed(2))))(new THREE.Box3().setFromObject(layoutStage.host)) : null, mask: camera.layers.mask });
   function showLayoutGizmos(L, ctx, P) {
     if (!L && !globalThis.__rigLayoutGizmos) return;
     Promise.all([import('./layoutGizmos.js'), import('../render/objectFiles.js')]).then(([{ layoutGizmos }, OF]) => {
@@ -759,6 +835,7 @@ export function mountRig(root, opts = {}) {
         G = globalThis.__rigLayoutGizmos = layoutGizmos({
           scene, camera, dom: renderer.domElement, controls,
           models: (id) => (OF.objectFileReady(id) ? OF.objectModel(id).group : null),
+          layer: LAYOUT_LAYER,
           onMove: (ref, move) => panel()?.moveLayout(ref, move),
           onDelete: (ref) => panel()?.removeLayoutRef(ref),
           onSelect: (ref) => panel() && panel().layoutPicked !== ref && panel().pickLayout(ref),
@@ -775,11 +852,21 @@ export function mountRig(root, opts = {}) {
           if (G.group.visible && G.picked && (e.key === 'Delete' || e.key === 'Backspace') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '')) G.deleteSelected();
         });
       }
-      if (!L) return G.hide();
+      if (!L) return void (G.hide(), layoutStageOff());
       G.show(L, ctx);
-      // (the parts' files not read yet: drawn again when they are)
-      const want = [...new Set((L.parts ?? []).map((p) => p.object ?? p.id).filter((id) => id && !OF.objectFileReady(id)))];
-      if (want.length) OF.loadObjectFiles(want).then(() => P?.section === 'layout' && P.open && G.show(P.layout(), P.layoutCtx())).catch(() => {});
+      const host = layoutHostOf(P?.id, L);
+      const first = layoutStage.item !== (P?.id ?? null);
+      layoutStageOn(P?.id ?? null, host ? OF : null, first);
+      // (the parts' and its own files not read yet: drawn again, and framed, when they are)
+      const want = [...new Set([...(L.parts ?? []).map((p) => p.object ?? p.id), ...(host ? [host] : [])].filter((id) => id && !OF.objectFileReady(id)))];
+      if (want.length)
+        OF.loadObjectFiles(want)
+          .then(() => {
+            if (!(P?.section === 'layout' && P.open)) return;
+            G.show(P.layout(), P.layoutCtx());
+            layoutStageOn(P.id, layoutHostOf(P.id, P.layout()) ? OF : null, true);
+          })
+          .catch(() => {});
     }).catch((e) => console.warn('rig: the layout gizmos not made', e));
   }
   {
@@ -810,6 +897,7 @@ export function mountRig(root, opts = {}) {
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ map: t, roughness: 1 }));
     gm.rotation.x = -Math.PI / 2;
     gm.receiveShadow = true;
+    gm.userData.stageGround = true;
     scene.add(gm);
   }
   // loose gear (rifle, helmet, pack) falls onto the flat ground

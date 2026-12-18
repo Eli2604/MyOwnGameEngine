@@ -15,7 +15,7 @@
  * Its own frame: x forward (a vehicle's head, a ship's bow), y up, z right (starboard); north is −z, south +z, east
  * +x, west −x (the world's, before the thing is turned). A part's own +z faces out of the side it is put on.
  */
-import { rigRef } from './rigFiles.js';
+import { rigRef, rigFileOfItem, RIG_FILE_NAMES, rigFile } from './rigFiles.js';
 import { loadRigEvents } from './rigEvents.js';
 import { layoutOf, readParts, layoutParts, layoutPoints, layoutBoxes, layoutSpaces, checkLayout } from './rigLayout.js';
 
@@ -250,8 +250,25 @@ async function targetLayout(T, target) {
   if (R) return { key, layout: clone(R.rig.layout ?? {}) };
   return { key, layout: await objectLayout(t) };
 }
+/** The layouts there are: each rig file's rigs with one ('file#rig'). */
+export function layoutTargets() {
+  const out = [];
+  for (const f of RIG_FILE_NAMES) for (const [id, r] of Object.entries(rigFile(f)?.rigs ?? {})) if (r?.layout) out.push(`${f}#${id}`);
+  return out;
+}
+/** No target given: the Rig workbench's item (its rig file's rig, else it as a library object), else null. */
+export function defaultLayoutTarget() {
+  const P = globalThis.__rigWorkbenchPanel;
+  const id = P?.id;
+  if (!id) return null;
+  const F = rigFileOfItem(id);
+  if (F?.rig?.layout) return `${F.file}#${F.id}`;
+  return String(id).includes('/') ? String(id) : null;
+}
 export const rigLayoutMethods = {
-  async getRigLayout({ target } = {}) {
+  async getRigLayout({ target = null } = {}) {
+    target ??= defaultLayoutTarget();
+    if (!target) return { target: null, note: 'No target: name one of these, or a building’s library id.', targets: layoutTargets() };
     const { key, layout } = await targetLayout(this, target);
     return { target: key, ...layoutSummary(layout) };
   },

@@ -10610,3 +10610,4 @@ every 2 m along the south wall on both storeys" is one `placeAlong`, "a seat at 
 its sides (the train's: its body's). Tests: test/rigLayoutEdit.test.js (the operations; the words; each tool on the
 train and on a building; the workbench round trip: shown, a part added and moved, repeat, a point, undone, redone,
 saved, read again by a new workbench; the gizmos: drawn, picked, a drag written back in its frame, deleted).
+

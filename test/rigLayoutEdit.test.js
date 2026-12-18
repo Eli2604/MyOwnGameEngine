@@ -68,6 +68,12 @@ test('the assistant’s tools: in their own group, small; read and edit the trai
   for (const q of ['put a window every 2 m along the south wall on both storeys', 'add a seat at the bow', 'mark an ignite point in the kitchen']) assert.ok(pickToolGroups(q).includes('layout'), q);
   const T = { lib: {}, o: { storage: memStorage() } };
   const get = (a) => rigLayoutMethods.getRigLayout.call(T, a);
+  // (no target: the workbench's item, else the layouts there are)
+  const none = await get({});
+  assert.ok(none.targets.includes('train#emu'));
+  globalThis.__rigWorkbenchPanel = { id: 'vehicles/rail/train-car' };
+  assert.equal((await get()).target, 'train#emu');
+  delete globalThis.__rigWorkbenchPanel;
   const edit = (a) => rigLayoutPlans.editRigLayout(a, T);
   // the train
   const g = await get({ target: 'train#emu' });
@@ -125,6 +131,16 @@ test('the workbench’s Layout: the train’s layout shown on the stage, a part 
   P.setLayoutRepeat('pan2', { axis: 'x', count: 2, spacing: 5 });
   P.setLayoutItem('point', 'guard', { type: 'seat', at: [-9, 0.8, 0], pose: 'sit' });
   assert.ok(findAttr(P.panel, 'data-point', 'guard'));
+  // (picked: by the gizmo or its ◎, its row marked)
+  P.pickLayout('point:guard');
+  assert.equal(findAttr(P.panel, 'data-ref', 'point:guard').getAttribute('data-picked'), '1');
+  assert.equal(findAttr(P.panel, 'data-ref', 'part:body').getAttribute('data-picked'), null);
+  // (its common fields: type, at, rot, frame)
+  P.setLayoutItem('frame', 'cab', { at: [9, 0, 0] });
+  P.setLayoutItem('point', 'guard', { type: 'station', at: [-0.5, 0.8, 0], rot: [0, 180, 0], frame: 'cab', pose: 'sit' });
+  assert.deepEqual(layoutPoints(P.layout(), null, {}).find((q) => q.name === 'guard').position.map((v) => +v.toFixed(3)), [8.5, 0.8, 0]);
+  P.undoLayout();
+  P.undoLayout();
   P.undoLayout();
   assert.equal(P.layout().points?.guard, undefined, 'one step back: the seat');
   P.undoLayout();
