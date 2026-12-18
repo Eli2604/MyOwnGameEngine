@@ -3210,8 +3210,8 @@
   {
    "id": "ships/ships/submarine",
    "name": "Submarine",
-   "rev": 2,
-   "savedAt": "2026-12-17T21:01:26.724Z",
+   "rev": 5,
+   "savedAt": "2026-12-18T17:09:01.851Z",
    "files": [
     "object.glb",
     "lod1.glb",
