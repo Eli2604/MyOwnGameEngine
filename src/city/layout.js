@@ -1,6 +1,7 @@
-import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR } from './plan.js';
+import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR, GENERATOR_RUNS } from './plan.js';
 import { STATION, stationPlan } from '../rail/plan.js';
 import { mulberry32 } from '../sim/rng.js';
+import RULES from '../data/cityRules.json' with { type: 'json' };
 
 /**
  * The city's layout (no three.js, no DOM: the city place, its people and its traffic share it):
@@ -38,30 +39,35 @@ import { mulberry32 } from '../sim/rng.js';
  *
  * A building's units (flats, offices, shops, wards, classrooms) are counted from its floor plan
  * (src/city/plan.js), the plan its model is built from (models/cityBuilding.js).
+ *
+ * Its rules are data: src/data/cityRules.json (the roads, the grid's spacing, the blocks' uses, the civic buildings,
+ * the kinds by district, the buildings' widths, depths and storeys). It is the generator: scripts/makeCity.mjs runs
+ * it and writes the city into its scene's file (the scene's `city.layout`, its objects); a scene that opens reads that.
  */
 
-export const ROADS = {
-  avenue: { width: 14, lanes: 4, speed: 13.9, pavement: 4 },
-  street: { width: 8, lanes: 2, speed: 8.3, pavement: 3 },
-};
+/** The roads' kinds (src/data/cityRules.json). */
+export const ROADS = { avenue: RULES.roads.avenue, street: RULES.roads.street };
 /** Floor heights (m, slab to slab): multiples of 0.4 so the stairs' steps fall on a 0.2 m grid. */
-export const FLOOR_H = { house: 2.8, apartments: 2.8, mixed: 3.2, offices: 3.6, shop: 4.0, school: 3.6, hospital: 3.6, police: 3.2, fire: 4.0 };
-const EDGE = 12; // the outermost roads from the place's edge (m)
+export const FLOOR_H = RULES.floorH;
+const GRID = RULES.roadGrid;
+const EDGE = GRID.edge; // the outermost roads from the place's edge (m)
+const BL = RULES.blocks, BU = RULES.buildings;
+const CIVIC = Object.fromEntries(Object.entries(RULES.civic).filter(([k]) => k !== 'note'));
 
 export const rng = (seed) => mulberry32(seed >>> 0 || 1);
 const r2 = (v) => Math.round(v * 100) / 100;
 
-/** Road lines from lo to hi, spaced 55..110 m (one of them through `through`, if given). */
+/** Road lines from lo to hi, spaced 55..110 m (the rules' gap; one of them through `through`, if given). */
 function lines(R, lo, hi, through) {
-  const gap = () => 55 + R() * 55;
+  const gap = () => GRID.gap[0] + R() * (GRID.gap[1] - GRID.gap[0]);
   const run = (from, to, dir) => {
     // from `from` on towards `to`: the last one at `to` itself, or none closer than 45 m to it
     const out = [];
     let x = from;
     for (;;) {
       const g = gap();
-      if (dir * (to - (x + dir * g)) < 30) {
-        if (dir * (to - x) >= 45) out.push(to);
+      if (dir * (to - (x + dir * g)) < GRID.lastWithin) {
+        if (dir * (to - x) >= GRID.lastAtLeast) out.push(to);
         break;
       }
       x += dir * g;
@@ -74,6 +80,7 @@ function lines(R, lo, hi, through) {
 }
 
 export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: centreAt = null } = {}) {
+  GENERATOR_RUNS.layouts++;
   const [w, d] = size;
   const R = rng(seed * 9973 + 7);
   // ---- the road grid
@@ -123,9 +130,9 @@ export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: c
     for (let j = 0; j + 1 < zs.length; j++) {
       const x0 = xs[i] + half(xKind[i]), x1 = xs[i + 1] - half(xKind[i + 1]);
       const z0 = zs[j] + half(zKind[j]), z1 = zs[j + 1] - half(zKind[j + 1]);
-      if (x1 - x0 < 20 || z1 - z0 < 14) continue;
+      if (x1 - x0 < BL.least[0] || z1 - z0 < BL.least[1]) continue;
       const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-      const centre = Math.hypot((mx - cx) / w, (mz - cz) / d) < 0.2;
+      const centre = Math.hypot((mx - cx) / w, (mz - cz) / d) < BL.centreWithin;
       blocks.push({ id: blocks.length, poly: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map((q) => q.map(r2)), rect: [r2(x0), r2(z0), r2(x1), r2(z1)], district: centre ? 'centre' : 'residential', use: 'buildings', i, j });
     }
   if (!blocks.some((b) => b.district === 'centre') && blocks.length) {
@@ -144,11 +151,11 @@ export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: c
     const k = res.findIndex(pred);
     return k < 0 ? null : res.splice(k, 1)[0];
   };
-  for (const [kind, need] of [['hospital', [44, 22]], ['school', [40, 20]], ['police', [26, 16]], ['fire', [26, 18]]]) {
+  for (const [kind, need] of Object.entries(CIVIC).map(([k, c]) => [k, c.block])) {
     const b = take((q) => q.rect[2] - q.rect[0] >= need[0] && q.rect[3] - q.rect[1] >= need[1]);
     if (b) civic[kind] = b;
   }
-  const parkBlock = res.length > 3 ? take((q) => area(q) < 6000) ?? take(() => true) : null;
+  const parkBlock = res.length > 3 ? take((q) => area(q) < BL.parkUnder) ?? take(() => true) : null;
   if (parkBlock) parkBlock.use = 'park';
   const centreBlocks = blocks.filter((b) => b.district === 'centre');
   const parkingBlocks = [];
@@ -225,7 +232,7 @@ export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: c
       parking.push(carPark(parking.length, blk, blk.rect, roadOn));
       continue;
     }
-    const twoRows = bd >= 30;
+    const twoRows = bd >= BL.twoRowsFrom;
     const rows = twoRows ? [{ facing: 'n', z0: bz0, z1: bz0 + bd / 2 }, { facing: 's', z0: bz0 + bd / 2, z1: bz1 }] : [{ facing: 'n', z0: bz0, z1: bz1 }];
     let civicKind = Object.keys(civic).find((k) => civic[k] === blk);
     for (const row of rows) {
@@ -233,8 +240,7 @@ export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: c
       let x = bx0;
       // a civic building first in its block's first row
       if (civicKind) {
-        const spec = { hospital: [42, 18, 5], school: [38, 16, 3], police: [24, 14, 3], fire: [24, 16, 2] }[civicKind];
-        const [cw, cd0, fl] = spec;
+        const [cw, cd0, fl] = [...CIVIC[civicKind].size, CIVIC[civicKind].floors];
         const cd = Math.min(cd0, rowD - 1);
         place(blk, civicKind, x, x + Math.min(cw, bw), row, cd, { floors: fl });
         x += Math.min(cw, bw) + 2;
@@ -244,34 +250,36 @@ export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: c
         const kind = pickKind(R, blk.district);
         if (kind === 'house') {
           // a terrace of houses of one width, touching
-          const hw = 7.5 + Math.round(R() * 2) * 0.5;
-          const n = Math.min(Math.floor((bx1 - x) / hw), 4 + Math.floor(R() * 5));
+          const T = BU.terrace;
+          const hw = T.width[0] + Math.round(R() * T.width[1]) * T.width[2];
+          const n = Math.min(Math.floor((bx1 - x) / hw), T.count[0] + Math.floor(R() * T.count[1]));
           if (n < 1) break;
-          const fl = 2 + (R() < 0.4 ? 1 : 0);
-          const hd = Math.min(10, rowD - 4);
-          for (let k = 0; k < n; k++) place(blk, 'house', x + k * hw, x + (k + 1) * hw, row, hd, { floors: fl, setback: 2 });
-          x += n * hw + 1.5;
+          const fl = 2 + (R() < T.thirdFloor ? 1 : 0);
+          const hd = Math.min(T.deepest, rowD - 4);
+          for (let k = 0; k < n; k++) place(blk, 'house', x + k * hw, x + (k + 1) * hw, row, hd, { floors: fl, setback: T.setback });
+          x += n * hw + T.gap;
           continue;
         }
-        const W0 = { apartments: [18, 34], offices: [20, 36], shop: [14, 26] }[kind];
+        const W0 = BU.width[kind];
         let bwid = Math.round(W0[0] + R() * (W0[1] - W0[0]));
         const left = bx1 - x;
         if (left < W0[0]) {
-          if (left < 12) break;
+          if (left < BU.leastLeft) break;
           bwid = left;
-        } else if (left - bwid < 12) bwid = left;
-        bwid = Math.min(bwid, 40);
-        const depth = Math.min(rowD - 1, kind === 'offices' ? 15 + Math.round(R() * 4) : kind === 'shop' ? 14 + Math.round(R() * 4) : 13 + Math.round(R() * 2));
+        } else if (left - bwid < BU.leastLeft) bwid = left;
+        bwid = Math.min(bwid, BU.widest);
+        const DP = BU.depth[kind] ?? BU.depth.apartments;
+        const depth = Math.min(rowD - 1, DP[0] + Math.round(R() * DP[1]));
         if (depth < minDepth(kind)) break;
-        const floors =
-          kind === 'offices' ? 5 + Math.floor(R() * 4) : kind === 'shop' ? 1 + (R() < 0.5 ? 1 : 0) : blk.district === 'centre' ? 4 + Math.floor(R() * 4) : 3 + Math.floor(R() * 3);
-        const mixed = blk.district === 'centre' && kind !== 'shop' && R() < 0.7;
-        place(blk, kind, x, x + bwid, row, depth, { floors, mixed, setback: blk.district === 'centre' ? 0 : 1.5 });
-        x += bwid + (blk.district === 'centre' ? 1 : 3);
+        const FL = BU.floors[kind === 'offices' ? 'offices' : blk.district];
+        const floors = kind === 'shop' ? BU.floors.shop[0] + (R() < BU.floors.shop[1] ? 1 : 0) : FL[0] + Math.floor(R() * FL[1]);
+        const mixed = blk.district === 'centre' && kind !== 'shop' && R() < BU.mixedInCentre;
+        place(blk, kind, x, x + bwid, row, depth, { floors, mixed, setback: BU.setback[blk.district] });
+        x += bwid + BU.gap[blk.district];
       }
     }
     // a courtyard car park behind a single row in a deep enough block
-    if (!twoRows && bd >= 36) parking.push(carPark(parking.length, blk, [bx0 + 2, bz0 + 22, bx1 - 2, bz1 - 2], roadOn, 's'));
+    if (!twoRows && bd >= BL.courtyardParkingFrom) parking.push(carPark(parking.length, blk, [bx0 + 2, bz0 + 22, bx1 - 2, bz1 - 2], roadOn, 's'));
   }
 
   function place(blk, kind, x0, x1, row, depth, o = {}) {
@@ -303,8 +311,8 @@ function minDepth(kind) {
 
 function pickKind(R, district) {
   const r = R();
-  if (district === 'centre') return r < 0.55 ? 'offices' : r < 0.9 ? 'apartments' : 'shop';
-  return r < 0.6 ? 'apartments' : r < 0.93 ? 'house' : 'shop';
+  const K = RULES.kinds[district] ?? RULES.kinds.residential;
+  return (K.find(([, p]) => r < p) ?? K[K.length - 1])[0];
 }
 
 /** A building's frame to the place's: (x, z) of it, turned by `rotation` (as the voxelizer turns it) about its middle. */

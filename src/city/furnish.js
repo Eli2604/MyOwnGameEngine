@@ -1,7 +1,8 @@
 import chair from '../models/chair.js';
-import { deskGrid, bedRow, inner } from './plan.js';
+import { deskGrid, bedRow, inner, GENERATOR_RUNS } from './plan.js';
 import { placed } from '../models/furniturePieces.js';
 import { simRandom } from '../sim/rng.js';
+import { rng } from './layout.js';
 
 /**
  * The furniture of the city's rooms (models/cityBuilding.js furnishes each room of a building
@@ -199,6 +200,18 @@ const coatRack = () => ({ w: 0.9, d: 0.3, tag: 'coats', prims: [box(-0.45, 1.0, 
 const hoseRack = (w) => ({ w, d: 0.4, tag: 'hoses', prims: [box(-w / 2, 0, 0, w / 2, 1.8, 0.4, 'steel', { color: [0.6, 0.15, 0.12], density: 0.08 }), box(-w / 2 + 0.05, 0.4, 0.05, w / 2 - 0.05, 1.6, 0.35, 'rubber', { color: [0.75, 0.7, 0.6], density: 0.4 })] });
 const bunk = () => ({ w: 0.9, d: 2.0, tag: 'bed', prims: [box(-0.45, 0, 0, 0.45, 0.45, 2.0, 'concrete', { color: [0.6, 0.6, 0.6] }), box(-0.4, 0.45, 0.05, 0.4, 0.55, 1.95, 'foam', { color: [0.5, 0.55, 0.6] })] });
 
+const rugPiece = (sx, sz, col) => ({ w: sx, d: sz, tag: 'rug', prims: [box(-sx / 2, 0, 0, sx / 2, 0.02, sz, 'fabric', { color: col, density: 0.3 })] });
+const coffeeTable = () => ({ w: 1.0, d: 0.55, tag: 'coffeeTable', body: [{ kind: 'coffeeTable', at: [0, 0, 0.275] }], prims: [box(-0.5, 0.38, 0, 0.5, 0.42, 0.55, 'wood', { color: [0.4, 0.28, 0.18] }), ...[-0.44, 0.44].flatMap((x) => [0.05, 0.5].map((z) => box(x - 0.025, 0, z - 0.025, x + 0.025, 0.38, z + 0.025, 'wood')))] });
+const wardCurtain = () => ({ w: 0.05, d: 2.2, tag: 'curtain', prims: [box(-0.02, 0.2, 0, 0.02, 2.0, 2.2, 'fabric', { color: [0.6, 0.75, 0.8], density: 0.2 })] });
+const tablePiece = (w, d, col) => ({
+  w, d, tag: 'table',
+  body: [{ kind: 'diningTable', at: [0, 0, d / 2], o: { width: w, depth: d, color: col } }],
+  prims: [
+    box(-w / 2, 0.72, 0, w / 2, 0.76, d, 'wood', { color: col }),
+    ...[-1, 1].flatMap((sx) => [0.06, d - 0.06].map((z) => box(sx * (w / 2 - 0.06) - 0.03, 0, z - 0.03, sx * (w / 2 - 0.06) + 0.03, 0.72, z + 0.03, 'wood', { color: col }))),
+  ],
+});
+
 /** A chair of models/chair.js as a piece (turned to face +z, out from the wall). */
 function chairPiece(kind, w = 0.5) {
   const built = chair.build({ kind, color: '' });
@@ -212,6 +225,17 @@ function chairPiece(kind, w = 0.5) {
       return { p: [x, s.p[1], z], facing: [0, 0, 1] };
     }),
   };
+}
+
+/* ---------------- the pieces by name: what a room's furniture is as data ---------------- */
+
+/** The pieces a room's furniture is made of, by name (a placement's `make`: [name, …its arguments]). */
+const PIECES = { sofa, bookshelf, tv, lamp, armchair, wardrobe, bed, hospitalBed, nightstand, desk, counter, stove, fridge, bath, shower, basin, toilet, towel, shelf, lockers, blackboard, mailboxes, bench, plant, washer, coatRack, hoseRack, bunk, chairPiece, rugPiece, coffeeTable, wardCurtain, tablePiece };
+const r4 = (v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : Array.isArray(v) ? v.map(r4) : v);
+/** A piece by its name and its arguments (its numbers to 0.1 mm: what a file keeps is what was placed). */
+function mk(name, ...args) {
+  const a = r4(args);
+  return { ...PIECES[name](...a), make: [name, ...a] };
 }
 
 /* ---------------- the packer ---------------- */
@@ -246,6 +270,7 @@ class Room {
     this.prims = [];
     this.seats = [];
     this.items = [];
+    this.placed = [];
   }
   free(a) {
     const [x0, z0, x1, z1] = this.r, e = 0.01;
@@ -259,9 +284,12 @@ class Room {
     return [Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz)];
   }
   put(pc, t, { force = false, solid = true } = {}) {
+    // (its place to 0.1 mm: a placement kept in a file is the one made)
+    t = T(t.q, r4(t.X), r4(t.Z));
     const a = this.foot(pc, t);
     if (!force && !this.free(a)) return null;
     if (solid) this.taken.push(a);
+    if (pc.make) this.placed.push([pc.make, t.q, t.X, t.Z]);
     if (this.bodies && pc.body) {
       // (as bodies: each where its frame is in the room, turned with the piece; its seats the body's)
       for (const b of pc.body) {
@@ -316,14 +344,7 @@ function wallOrder(room, pref) {
 /** A table with chairs round it, free in the room near (cx, cz) (its long side along x, or z when turned). */
 function tableSet(R, cx, cz, w, d, n, col, kind = 'wooden') {
   const turned = R.r[2] - R.r[0] < R.r[3] - R.r[1];
-  const table = {
-    w, d, tag: 'table',
-    body: [{ kind: 'diningTable', at: [0, 0, d / 2], o: { width: w, depth: d, color: col } }],
-    prims: [
-      box(-w / 2, 0.72, 0, w / 2, 0.76, d, 'wood', { color: col }),
-      ...[-1, 1].flatMap((sx) => [0.06, d - 0.06].map((z) => box(sx * (w / 2 - 0.06) - 0.03, 0, z - 0.03, sx * (w / 2 - 0.06) + 0.03, 0.72, z + 0.03, 'wood', { color: col }))),
-    ],
-  };
+  const table = mk('tablePiece', w, d, col);
   const tt = turned ? T(1, cx - d / 2, cz) : T(0, cx, cz - d / 2);
   // (with the chairs' room round it: the whole set must be free)
   const foot = R.foot({ w: w + 1.2, d: d + 1.2 }, turned ? T(1, cx - d / 2 - 0.6, cz) : T(0, cx, cz - d / 2 - 0.6));
@@ -333,8 +354,8 @@ function tableSet(R, cx, cz, w, d, n, col, kind = 'wooden') {
   for (let k = 0; k < per; k++) {
     const x = -w / 2 + (w * (k + 0.5)) / per;
     // (a chair either side, facing the table: one turned to face -z)
-    R.put(chairPiece(kind), compose(tt, T(0, x, -0.65)), { force: true, solid: false });
-    R.put(chairPiece(kind), compose(tt, T(2, x, d + 0.65)), { force: true, solid: false });
+    R.put(mk('chairPiece', kind), compose(tt, T(0, x, -0.65)), { force: true, solid: false });
+    R.put(mk('chairPiece', kind), compose(tt, T(2, x, d + 0.65)), { force: true, solid: false });
   }
   R.taken.push(foot);
   return true;
@@ -348,6 +369,7 @@ const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
  * (its unit's: one style a flat).
  */
 export function furnishRoom(room, { f = 0, doors = [], rng = simRandom, bodies = false } = {}) {
+  GENERATOR_RUNS.rooms++;
   const rect = inner(room.rect, 0.12);
   const R = new Room(rect, f, doors, bodies);
   const [x0, z0, x1, z1] = rect;
@@ -355,58 +377,58 @@ export function furnishRoom(room, { f = 0, doors = [], rng = simRandom, bodies =
   const w = x1 - x0, d = z1 - z0;
   const order = wallOrder(room);
   let ignite = null;
-  const rug = (sx, sz) => R.put({ w: sx, d: sz, tag: 'rug', prims: [box(-sx / 2, 0, 0, sx / 2, 0.02, sz, 'fabric', { color: pick(rng, RUGS), density: 0.3 })] }, T(0, cx, cz - sz / 2), { force: true, solid: false });
+  const rug = (sx, sz) => R.put(mk('rugPiece', sx, sz, pick(rng, RUGS)), T(0, cx, cz - sz / 2), { force: true, solid: false });
   switch (room.kind) {
     case 'living': {
-      if (room.beds) R.wall(bed(1.4, pick(rng, RUGS)), order);
-      const s = R.wall(sofa(pick(rng, SOFAS), Math.min(2.0, Math.max(1.4, w - 1.2))), order);
+      if (room.beds) R.wall(mk('bed', 1.4, pick(rng, RUGS)), order);
+      const s = R.wall(mk('sofa', pick(rng, SOFAS), Math.min(2.0, Math.max(1.4, w - 1.2))), order);
       if (s) {
         // the coffee table in front of it, the rug under that, the TV across the room from it
-        R.put({ w: 1.0, d: 0.55, tag: 'coffeeTable', body: [{ kind: 'coffeeTable', at: [0, 0, 0.275] }], prims: [box(-0.5, 0.38, 0, 0.5, 0.42, 0.55, 'wood', { color: [0.4, 0.28, 0.18] }), ...[-0.44, 0.44].flatMap((x) => [0.05, 0.5].map((z) => box(x - 0.025, 0, z - 0.025, x + 0.025, 0.38, z + 0.025, 'wood')))] }, compose(s, T(0, 0, 1.1)), { solid: true });
+        R.put(mk('coffeeTable'), compose(s, T(0, 0, 1.1)), { solid: true });
         ignite = { p: [...applyY(s, 0, 0.46 + f, 0.5)], radius: 0.35, materials: ['foam', 'fabric'], power: 8000 };
       }
-      R.wall(tv(), order.slice().reverse());
-      R.wall(bookshelf(1.0), order);
-      R.wall(bookshelf(0.8), order);
-      R.wall(armchair(), order);
-      R.wall(lamp(), order);
+      R.wall(mk('tv'), order.slice().reverse());
+      R.wall(mk('bookshelf', 1.0), order);
+      R.wall(mk('bookshelf', 0.8), order);
+      R.wall(mk('armchair'), order);
+      R.wall(mk('lamp'), order);
       if (w * d > 16) tableSet(R, cx + (w > d ? w * 0.22 : 0), cz + (w > d ? 0 : d * 0.22), 1.2, 0.8, 4, [0.5, 0.36, 0.22]);
       rug(Math.min(2, w - 1.2), Math.min(1.4, d - 1.4));
       break;
     }
     case 'bedroom': {
-      const b = R.wall(bed(Math.min(1.6, w - 1.1), pick(rng, RUGS)), order) ?? R.put(bed(1.4, pick(rng, RUGS)), T(0, cx, z0), { force: true });
+      const b = R.wall(mk('bed', Math.min(1.6, w - 1.1), pick(rng, RUGS)), order) ?? R.put(mk('bed', 1.4, pick(rng, RUGS)), T(0, cx, z0), { force: true });
       if (b) {
-        R.put(nightstand(), compose(b, T(0, 1.05, 0)));
-        R.put(nightstand(), compose(b, T(0, -1.05, 0)));
+        R.put(mk('nightstand'), compose(b, T(0, 1.05, 0)));
+        R.put(mk('nightstand'), compose(b, T(0, -1.05, 0)));
       }
-      R.wall(wardrobe(), order);
-      R.wall(desk(1.0, 0.5), order);
+      R.wall(mk('wardrobe'), order);
+      R.wall(mk('desk', 1.0, 0.5), order);
       rug(Math.min(1.6, w - 1.2), 0.9);
       break;
     }
     case 'study':
-      R.wall(desk(1.4, 0.7), order);
-      R.wall(bookshelf(1.0), order);
-      R.wall(bookshelf(1.0), order);
-      R.wall(chairPiece('armchair', 0.8), order);
+      R.wall(mk('desk', 1.4, 0.7), order);
+      R.wall(mk('bookshelf', 1.0), order);
+      R.wall(mk('bookshelf', 1.0), order);
+      R.wall(mk('chairPiece', 'armchair', 0.8), order);
       break;
     case 'kitchen': {
       const L = Math.min(2.4, Math.max(w, d) - 0.9);
       const side = w >= d ? wallOrder(room, ['z0', 'z1']) : wallOrder(room, ['x0', 'x1']);
-      R.wall(fridge(), side);
-      R.wall(counter(Math.max(0.6, L - 1.4)), side);
-      R.wall(stove(), side);
-      R.wall(counter(0.6), side);
+      R.wall(mk('fridge'), side);
+      R.wall(mk('counter', Math.max(0.6, L - 1.4)), side);
+      R.wall(mk('stove'), side);
+      R.wall(mk('counter', 0.6), side);
       if (w * d > 7.5) tableSet(R, cx, cz, 0.8, 0.7, 2, [0.85, 0.82, 0.75]);
       break;
     }
     case 'bathroom':
-      if (Math.max(w, d) >= 1.8 && Math.min(w, d) >= 1.4) R.wall(bath(), order) ?? R.wall(shower(), order);
-      else R.wall(shower(), order);
-      R.wall(basin(), order);
-      R.wall(toilet(), order);
-      R.wall(towel(), order);
+      if (Math.max(w, d) >= 1.8 && Math.min(w, d) >= 1.4) R.wall(mk('bath'), order) ?? R.wall(mk('shower'), order);
+      else R.wall(mk('shower'), order);
+      R.wall(mk('basin'), order);
+      R.wall(mk('toilet'), order);
+      R.wall(mk('towel'), order);
       break;
     case 'office':
     case 'classroom': {
@@ -416,30 +438,30 @@ export function furnishRoom(room, { f = 0, doors = [], rng = simRandom, bodies =
         // (the desk's far side at -z, its chair at +z facing it)
         const dd = office ? 0.7 : 0.55;
         const t = T(0, x, z - dd / 2);
-        R.put(desk(office ? 1.4 : 1.2, dd, office), t, { force: true, solid: false });
-        R.put(chairPiece(office ? 'office' : 'wooden'), compose(t, T(2, 0, dd + 0.65)), { force: true, solid: false });
+        R.put(mk('desk', office ? 1.4 : 1.2, dd, office), t, { force: true, solid: false });
+        R.put(mk('chairPiece', office ? 'office' : 'wooden'), compose(t, T(2, 0, dd + 0.65)), { force: true, solid: false });
       }
       R.taken.push([x0 + 1.1, z0 + 1.1, x1 - 1.1, z1 - 1.1]);
       if (office) {
-        for (let k = 0; k < 3; k++) R.wall(shelf(1.2, 'paper', [0.85, 0.8, 0.6]), order);
-        R.wall(plant(), order);
+        for (let k = 0; k < 3; k++) R.wall(mk('shelf', 1.2, 'paper', [0.85, 0.8, 0.6]), order);
+        R.wall(mk('plant'), order);
       } else {
-        R.wall(blackboard(Math.min(3, w - 1)), wallOrder(room, ['x0', 'x1']));
-        R.wall(desk(1.4, 0.7), order);
-        R.wall(bookshelf(1.2), order);
+        R.wall(mk('blackboard', Math.min(3, w - 1)), wallOrder(room, ['x0', 'x1']));
+        R.wall(mk('desk', 1.4, 0.7), order);
+        R.wall(mk('bookshelf', 1.2), order);
       }
       break;
     }
     case 'meeting':
       tableSet(R, cx, cz, Math.min(2.4, Math.max(w, d) - 1.8), 1.0, 8, [0.4, 0.3, 0.22], 'office');
-      R.wall(shelf(1.2, 'paper', [0.9, 0.88, 0.8]), order);
+      R.wall(mk('shelf', 1.2, 'paper', [0.9, 0.88, 0.8]), order);
       break;
     case 'shop': {
       // a counter by the street door, rows of shelves through the room
-      R.wall(counter(1.8), wallOrder(room, ['x1', 'x0']));
+      R.wall(mk('counter', 1.8), wallOrder(room, ['x1', 'x0']));
       const goods = pick(rng, [['paper', [0.8, 0.6, 0.4]], ['plastic', [0.7, 0.3, 0.3]], ['fabric', [0.4, 0.4, 0.6]], ['books', [0.5, 0.35, 0.3]]]);
-      for (let x = x0 + 1.4; x + 0.6 < x1 - 1.0; x += 2.2) R.put(shelf(Math.min(4, d - 2.6), goods[0], goods[1]), T(1, x, cz));
-      for (const s of order) R.wall(shelf(1.5, goods[0], goods[1]), [s]);
+      for (let x = x0 + 1.4; x + 0.6 < x1 - 1.0; x += 2.2) R.put(mk('shelf', Math.min(4, d - 2.6), goods[0], goods[1]), T(1, x, cz));
+      for (const s of order) R.wall(mk('shelf', 1.5, goods[0], goods[1]), [s]);
       break;
     }
     case 'ward':
@@ -447,39 +469,80 @@ export function furnishRoom(room, { f = 0, doors = [], rng = simRandom, bodies =
       const ward = room.kind === 'ward';
       for (const b of bedRow(room.rect.map((v, k) => v + (k < 2 ? 0.1 : -0.1)), ward ? 4 : 8, room.bedWall)) {
         const t = b.wall === 'z0' ? T(0, b.s, z0) : b.wall === 'z1' ? T(2, b.s, z1) : b.wall === 'x0' ? T(1, x0, b.s) : T(3, x1, b.s);
-        R.put(ward ? hospitalBed() : bed(0.9, [0.4, 0.4, 0.5]), t, { force: true });
-        if (ward) R.put({ w: 0.05, d: 2.2, tag: 'curtain', prims: [box(-0.02, 0.2, 0, 0.02, 2.0, 2.2, 'fabric', { color: [0.6, 0.75, 0.8], density: 0.2 })] }, compose(t, T(0, 0.67, 0)), { force: true, solid: false });
+        R.put(ward ? mk('hospitalBed') : mk('bed', 0.9, [0.4, 0.4, 0.5]), t, { force: true });
+        if (ward) R.put(mk('wardCurtain'), compose(t, T(0, 0.67, 0)), { force: true, solid: false });
       }
-      R.wall(ward ? shelf(1.0, 'plastic', [0.9, 0.9, 0.95]) : lockers(2.0), order.slice().reverse());
+      R.wall(ward ? mk('shelf', 1.0, 'plastic', [0.9, 0.9, 0.95]) : mk('lockers', 2.0), order.slice().reverse());
       break;
     }
     case 'cell':
-      R.wall(bunk(), order);
-      R.wall(toilet(), order);
+      R.wall(mk('bunk'), order);
+      R.wall(mk('toilet'), order);
       break;
     case 'lobby':
-      R.wall(mailboxes(), order);
-      R.wall(bench(), order);
-      R.wall(plant(), order);
+      R.wall(mk('mailboxes'), order);
+      R.wall(mk('bench'), order);
+      R.wall(mk('plant'), order);
       break;
     case 'hall':
-      R.wall(coatRack(), order);
+      R.wall(mk('coatRack'), order);
       break;
     case 'utility':
-      R.wall(washer(), order);
-      R.wall(shelf(1.0, 'paper', [0.8, 0.7, 0.5]), order);
+      R.wall(mk('washer'), order);
+      R.wall(mk('shelf', 1.0, 'paper', [0.8, 0.7, 0.5]), order);
       break;
     case 'storage':
-      for (const s of order) R.wall(shelf(Math.min(2, Math.max(w, d) - 0.6), 'paper', [0.75, 0.6, 0.4]), [s]);
+      for (const s of order) R.wall(mk('shelf', Math.min(2, Math.max(w, d) - 0.6), 'paper', [0.75, 0.6, 0.4]), [s]);
       break;
     case 'garage':
-      for (const s of order) R.wall(hoseRack(2.0), [s]);
-      R.wall(lockers(3.0), order);
+      for (const s of order) R.wall(mk('hoseRack', 2.0), [s]);
+      R.wall(mk('lockers', 3.0), order);
       break;
     default:
       break;
   }
-  return { prims: R.prims, seats: R.seats, items: R.items, furniture: R.furniture, ignite };
+  return { prims: R.prims, seats: R.seats, items: R.items, furniture: R.furniture, ignite, placed: R.placed };
+}
+
+/**
+ * A room's furniture from its placements as a file keeps them (furnishRoom's `placed`: [[[name, …args], q, X, Z], …],
+ * each in the room's frame on its floor): the same pieces where they were put, no packing. f: its floor's height.
+ */
+export function furnishFrom(placed, { f = 0, bodies = false } = {}) {
+  const R = new Room([-Infinity, -Infinity, Infinity, Infinity], f, [], bodies);
+  for (const [make, q, X, Z] of placed ?? []) {
+    if (!PIECES[make[0]]) continue;
+    R.put(mk(...make), T(q, X, Z), { force: true, solid: false });
+  }
+  return { prims: R.prims, seats: R.seats, items: R.items, furniture: R.furniture };
+}
+
+/**
+ * The furniture of a building's rooms as data (scripts/makeCity.mjs writes it into a scene's building: its
+ * `furniture` param): { rooms: { <room id>: placements }, ignite?: [room id, x, y, z] (y from its floor) }. P: its plan
+ * (src/city/plan.js, its file's), seed: the building's (one style a unit), floors: [lo, hi) of them.
+ */
+export function furnishData(P, seed, [lo, hi] = [0, P.floors]) {
+  const rooms = {};
+  let ignite;
+  for (const L of P.levels) {
+    if (L.floor < lo || L.floor >= hi) continue;
+    for (const r of L.rooms) {
+      const doors = L.doors.filter((d) => d.a === r.id || d.b === r.id);
+      const fr = furnishRoom(r, { f: 0, doors, rng: roomRng(seed, r), bodies: true });
+      if (fr.placed.length) rooms[r.id] = fr.placed;
+      if (fr.ignite && !ignite) ignite = [r.id, ...fr.ignite.p];
+    }
+  }
+  return { rooms, ...(ignite ? { ignite } : {}) };
+}
+
+/** A room's random source: its unit's (one style a flat), by the building's seed. */
+export function roomRng(seed, r) {
+  const k = r.unit ?? r.id;
+  let x = 7;
+  for (let i = 0; i < k.length; i++) x = (x * 31 + k.charCodeAt(i)) >>> 0;
+  return rng(seed * 131 + (x % 100003));
 }
 
 /** A point of a piece's frame (x, z) at height y, in the room. */

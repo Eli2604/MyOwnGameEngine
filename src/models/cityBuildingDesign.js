@@ -33,17 +33,10 @@
 import * as THREE from 'three';
 import { Building, bakeBuilding } from './buildingDesign.js';
 import { floorPlan, WT, IW, CORE_W } from '../city/plan.js';
+import RULES from '../data/cityRules.json' with { type: 'json' };
 
-export const CITY_WALLS = {
-  apartments: ['brick', ['#8a4b3a', '#9a6a4f', '#7a5a4a', '#b49a7a', '#a35a40']],
-  house: ['brick', ['#8a4b3a', '#7d3f30', '#a0705a', '#6f5a50']],
-  offices: ['concrete', ['#9aa0a6', '#b5b2aa', '#7f8790', '#c8c4ba']],
-  shop: ['concrete', ['#c9c0b0', '#b0a898', '#d8d0c0']],
-  school: ['brick', ['#a0603a']],
-  hospital: ['concrete', ['#e2e2dc']],
-  police: ['brick', ['#6f6a66']],
-  fire: ['brick', ['#9a3a2a']],
-};
+/** The walls by kind: [material, palette] (src/data/cityRules.json's walls). */
+export const CITY_WALLS = Object.fromEntries(Object.entries(RULES.walls).filter(([k]) => k !== 'note'));
 
 const ST = 0.2; // a floor slab
 const PT = 0.25; // a flat roof's parapet

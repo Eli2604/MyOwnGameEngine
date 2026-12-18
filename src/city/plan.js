@@ -30,17 +30,27 @@
  * found by ai/enemies.js paths (a step up of at most 0.45 m in 0.4 m).
  */
 
-export const WT = 0.3; // outer walls (m)
-export const IW = 0.2; // inner walls
-export const CORRIDOR = 1.6; // corridor width
-export const CORE_W = 2.8; // the stair core across (two flights of 1.3 m and a 0.2 m wall between)
-export const LANDING = 1.2; // the half landing at the back of the core (at least)
-export const TREAD = 0.3; // a step's going
-export const MAX_RISE = 0.2; // a step's rise (at most)
-export const DOOR_W = 1.0; // an inner door
-export const WET_W = 2.6; // a flat's hall, bathroom and kitchen column
-export const HALL_D = 1.4; // a flat's hall (from the corridor in)
-export const BATH_D = 2.0;
+import RULES from '../data/cityRules.json' with { type: 'json' };
+
+// (the sizes: src/data/cityRules.json's plan)
+const S = RULES.plan;
+export const WT = S.outerWall; // outer walls (m)
+export const IW = S.innerWall; // inner walls
+export const CORRIDOR = S.corridor; // corridor width
+export const CORE_W = S.coreWidth; // the stair core across (two flights of 1.3 m and a 0.2 m wall between)
+export const LANDING = S.landing; // the half landing at the back of the core (at least)
+export const TREAD = S.tread; // a step's going
+export const MAX_RISE = S.maxRise; // a step's rise (at most)
+export const DOOR_W = S.innerDoor; // an inner door
+export const WET_W = S.wetColumn; // a flat's hall, bathroom and kitchen column
+export const HALL_D = S.hallDepth; // a flat's hall (from the corridor in)
+export const BATH_D = S.bathDepth;
+
+/**
+ * How often the generator ran in this page or process (its layouts, plans and rooms furnished): a scene opened from
+ * its file runs none (test/cityFromFile.test.js).
+ */
+export const GENERATOR_RUNS = { layouts: 0, plans: 0, rooms: 0 };
 
 /** The stair of one storey: its steps a flight, their rise, the flights' run (m). */
 export function stairOf(floorH) {
@@ -106,6 +116,7 @@ const r2 = (v) => Math.round(v * 1000) / 1000;
  *           hall along a house's side), stair }
  */
 export function floorPlan(b) {
+  GENERATOR_RUNS.plans++;
   const W = b.width, D = b.depth, H = b.floorH, F = Math.max(1, Math.round(b.floors));
   const plan = b.plan ?? planKind(b.kind);
   const toRect = (u0, v0, u1, v1) => [r2(u0 - W / 2), r2(D / 2 - v1), r2(u1 - W / 2), r2(D / 2 - v0)];

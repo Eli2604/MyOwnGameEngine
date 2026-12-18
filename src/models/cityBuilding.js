@@ -1,5 +1,5 @@
 import { WT, CORE_W } from '../city/plan.js';
-import { furnishRoom } from '../city/furnish.js';
+import { furnishRoom, furnishFrom, roomRng } from '../city/furnish.js';
 import { rng as seeded } from '../city/layout.js';
 import { hexToRgb } from './util.js';
 import { buildingPrims, buildingRig, loadBuildingFiles } from './buildingFile.js';
@@ -66,6 +66,19 @@ export const cityFileIdOf = (p) => (p.file && madeOf(buildingRig(p.file), p) ? p
 export function cityFileOf(p) {
   const id = cityFileIdOf(p);
   return buildingRig(id) ? id : null;
+}
+
+/**
+ * A layout's building's plan from its file (its `file`: scripts/makeCity.mjs), its units named as the layout names them
+ * (`<id>-f<k>-u<n>`): what its people walk (src/city/indoor.js). null: no file.
+ */
+const plans = new Map();
+export function cityPlanOf(b) {
+  const P = b?.file ? buildingRig(b.file)?.plan : null;
+  if (!P) return null;
+  const k = `${b.id}|${b.file}`;
+  if (!plans.has(k)) plans.set(k, JSON.parse(JSON.stringify(P).replaceAll('"b-f', `"${b.id}-f`)));
+  return plans.get(k);
 }
 
 /** Every city building's params in a scene (its places', its buildings' insides', at any depth). */
@@ -152,6 +165,7 @@ const MODEL = {
     downTo: { value: '', label: 'Place its stairs lead down to (the band below)' },
     bodies: { value: true, label: 'Inside: its furniture as bodies (they fall, tip, break, burn)' },
     file: { value: '', label: 'Its file (scripts/makeCity.mjs; empty: its parameters’ set)' },
+    furniture: { value: null, list: true, label: 'Inside: its furniture, where it stands room by room (scripts/makeCity.mjs; none: furnished by its rooms’ kinds)' },
   },
   build(p, { h }) {
     // (an old scene's far 'box' is a shell: its fabric its file's)
@@ -202,13 +216,21 @@ const MODEL = {
     const furniture = [];
     let ignite = null;
     const band = P.levels.filter((L) => L.floor >= lo && L.floor < hi);
+    const data = p.furniture && typeof p.furniture === 'object' && p.furniture.rooms ? p.furniture : null;
     for (const L of band) {
       const f = (L.floor - lo) * H;
-      // the furniture, room by room (one style a unit)
+      // the furniture, room by room: where its scene's file put it (`furniture`: scripts/makeCity.mjs), else furnished
+      // now by its rooms' kinds (one style a unit: a building placed in the editor)
       for (const r of L.rooms) {
-        const rr = seeded(p.seed * 131 + hashStr(r.unit ?? r.id));
-        const doors = L.doors.filter((d) => d.a === r.id || d.b === r.id);
-        const fr = furnishRoom(r, { f, doors, rng: rr, bodies: p.bodies !== false });
+        let fr;
+        if (data) {
+          fr = furnishFrom(data.rooms?.[r.id], { f, bodies: p.bodies !== false });
+          const ig = data.ignite;
+          if (ig?.[0] === r.id) fr.ignite = { p: [ig[1], ig[2] + f, ig[3]], radius: 0.35, materials: ['foam', 'fabric'], power: 8000 };
+        } else {
+          const doors = L.doors.filter((d) => d.a === r.id || d.b === r.id);
+          fr = furnishRoom(r, { f, doors, rng: roomRng(p.seed, r), bodies: p.bodies !== false });
+        }
         prims.push(...fr.prims);
         seats.push(...fr.seats);
         furniture.push(...fr.furniture);
@@ -227,12 +249,6 @@ const LABEL = { apartments: 'apartment block', offices: 'office block', shop: 's
 function summary(P) {
   return { W: P.W, D: P.D, floorH: P.floorH, floors: P.floors, plan: P.plan, core: P.core, levels: P.levels, units: P.units, entrances: P.entrances };
 }
-
-const hashStr = (s) => {
-  let x = 7;
-  for (let k = 0; k < s.length; k++) x = (x * 31 + s.charCodeAt(k)) >>> 0;
-  return x % 100003;
-};
 
 /** A point of the stair core: a along its entry side (0..CORE_W), b in from it. */
 function coreMap(core) {

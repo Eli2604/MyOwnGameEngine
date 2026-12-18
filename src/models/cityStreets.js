@@ -12,6 +12,10 @@ import { cityLayout, ROADS } from '../city/layout.js';
  * Its frame is the city place's own: the object stands at the middle of the place (x = w/2,
  * z = d/2) and draws everything at the layout's coordinates (metres from the place's corner),
  * allowing for its origin being put on a voxel's middle.
+ *
+ * Its layout is its scene's (`layout`: what of the city's layout it draws, streetsData; scripts/makeCity.mjs writes it
+ * with the city): nothing is generated as the scene opens. One placed in the editor with none is laid out from its seed
+ * (the generator, src/city/layout.js).
  */
 const memo = new Map();
 export function layoutOf(seed, w, d, o = {}) {
@@ -23,6 +27,16 @@ export function layoutOf(seed, w, d, o = {}) {
   }
   return memo.get(k);
 }
+/** What of a city's layout its streets draw (its roads, car parks, park, station's ground): the object's `layout`. */
+export function streetsData(L) {
+  return {
+    roads: { nodes: L.roads.nodes.map((n) => ({ id: n.id, p: n.p })), edges: L.roads.edges.map((e) => ({ id: e.id, a: e.a, b: e.b, kind: e.kind })) },
+    parking: L.parking.map((pk) => ({ id: pk.id, rect: pk.rect, spaces: pk.spaces.map((q) => ({ p: q.p })) })),
+    parks: L.parks.map((pk) => ({ id: pk.id, poly: pk.poly })),
+    stations: (L.stations ?? []).map((st) => ({ id: st.id, trough: st.trough, hall: st.hall, rect: st.rect, platforms: st.platforms.map((pl) => ({ id: pl.id, rect: pl.rect })) })),
+  };
+}
+
 /** A city streets object's params → the layout's options (its station, its centre). */
 export function layoutOpts(p) {
   return { ...(p.rail ? { rail: { from: p.rail, name: p.station || undefined } } : {}), ...(p.centreX || p.centreZ ? { centre: [p.centreX, p.centreZ] } : {}) };
@@ -39,9 +53,10 @@ export default {
     station: { value: '', label: "The station's name" },
     centreX: { value: 0, min: 0, max: 1000, step: 1, label: 'Centre district at X (0: the middle)' },
     centreZ: { value: 0, min: 0, max: 1000, step: 1, label: 'Centre district at Z (0: the middle)' },
+    layout: { value: null, list: true, label: 'Its layout: roads, car parks, park, station (scripts/makeCity.mjs; none: laid out from its seed)' },
   },
   build(p, { h }) {
-    const L = layoutOf(p.seed, p.width, p.depth, layoutOpts(p));
+    const L = p.layout?.roads ? p.layout : layoutOf(p.seed, p.width, p.depth, layoutOpts(p));
     // (the origin went to a voxel's middle: the layout's coordinates from the place's corner)
     const ox = (Math.floor(p.width / 2 / h) + 0.5) * h, oz = (Math.floor(p.depth / 2 / h) + 0.5) * h;
     const prims = [];

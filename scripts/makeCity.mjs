@@ -9,6 +9,13 @@
  *                                           files of sets no scene or library object places removed; each building of
  *                                           the scenes given its file's id (`file`: read as it is, no plan made)
  *
+ *   node scripts/makeCity.mjs scene         each city place of the scenes (its zone with a `city` and a cityStreets) made
+ *                                           again from its seed and the rules (src/data/cityRules.json;
+ *                                           src/city/cityMake.js cityOfZone): its layout (`city.layout`: what its
+ *                                           crowd, traffic, police and people read), its streets' layout, its buildings
+ *                                           (each its file), their furniture where it stands, its insides as places
+ *                                           of their own; written into the scene's file (the buildings' files first)
+ *
  * The sets: the library's three (the baked examples' and the tests': a shop, a terraced house, a block of flats) and
  * every city building of the scenes' files (the Port city's).
  */
@@ -16,6 +23,7 @@ import { readFile, readdir, rm, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../src/models/cityBuildingDesign.js';
 import { cityBuildingsOf } from '../src/models/cityBuilding.js';
+import { cityOfZone } from '../src/city/cityMake.js';
 import { writeObject, readIndex, LIBRARY_DIR } from './devObjects.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
@@ -44,7 +52,7 @@ async function setsWanted() {
   return sets;
 }
 
-/** A scene's file written (one line, as the scenes' files are) and its size in the scenes' index. */
+/** A scene's file written (one line, as the scenes' files are) and its size in the scenes' index (as git keeps it: LF). */
 async function writeSceneFile(key, F) {
   const text = JSON.stringify(F) + '\r\n';
   await writeFile(sceneFile(key), text);
@@ -52,7 +60,7 @@ async function writeSceneFile(key, F) {
   const I = await readFile(ip, 'utf8');
   const at = I.indexOf(`"id": "${key}",`);
   const m = at < 0 ? null : /"bytes": \d+/.exec(I.slice(at));
-  if (m) await writeFile(ip, I.slice(0, at + m.index) + `"bytes": ${Buffer.byteLength(text)}` + I.slice(at + m.index + m[0].length));
+  if (m) await writeFile(ip, I.slice(0, at + m.index) + `"bytes": ${Buffer.byteLength(text) - 1}` + I.slice(at + m.index + m[0].length));
 }
 
 async function writeBuildings() {
@@ -96,5 +104,25 @@ async function writeBuildings() {
   console.log(`city buildings: ${sets.size} sets, ${pieces} pieces (${written.size} files), ${(bytes / 1048576).toFixed(1)} MB; ${gone.length} old removed; ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 
+/** Each scene's city places made again and written into its file. */
+async function writeScenes() {
+  for (const key of CITY_SCENES) {
+    const t0 = Date.now();
+    const F = JSON.parse(await readFile(sceneFile(key), 'utf8'));
+    const done = [];
+    const S = F.scene;
+    for (const [k, zd] of Object.entries(S.zones ?? {})) {
+      if (!zd?.city || !zd.objects?.some((o) => o.type === 'cityStreets')) continue;
+      const { zone, interiors } = cityOfZone(zd, k);
+      S.zones[k] = zone;
+      Object.assign(S.zones, interiors);
+      done.push(`${k} (${zone.city.layout.buildings.length} buildings, ${Object.keys(interiors).length} insides)`);
+    }
+    await writeSceneFile(key, F);
+    console.log(`${key}: ${done.join(', ')}; ${(Buffer.byteLength(JSON.stringify(F)) / 1048576).toFixed(2)} MB; ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  }
+}
+
 const what = process.argv.slice(2);
 if (!what.length || what.includes('buildings')) await writeBuildings();
+if (!what.length || what.includes('scene')) await writeScenes();

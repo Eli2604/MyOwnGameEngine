@@ -1,6 +1,6 @@
 import { buildScene } from '../models/voxelizer.js';
 import { MODELS } from '../models/index.js';
-import { floorBand } from '../models/cityBuilding.js';
+import { floorBand, cityPlanOf } from '../models/cityBuilding.js';
 import { Simulation } from './simulation.js';
 import { applyStoredZones } from './zoneTables.js';
 import { defaultWeather, exposureOf, INSIDE_AIR, liveWeather } from './weather.js';
@@ -111,7 +111,8 @@ export function createSimulation(scene, prebuilt = null) {
     // (a city on the railway: its key in the line, for its commuters: src/rail/trains.js)
     const zk = scene.zone ?? scene.startZone;
     const railCity = zone?.group === 'port' && LINE_PLACES.has(zk) && cityDef.layout.stations?.length ? zk : null;
-    cityLife(sim, cityDef.layout, { persist: !!zone, ...cityDef, origin, railCity });
+    // (its buildings' plans their files', models/cityBuilding.js: what its people walk inside)
+    cityLife(sim, cityDef.layout, { persist: !!zone, ...cityDef, origin, railCity, planOf: cityPlanOf });
   } else if (zone) {
     const zkey = scene.zone ?? scene.startZone;
     const bld = (scene.objects ?? []).find((o) => o.type === 'cityBuilding' && o.params?.floorFrom != null);

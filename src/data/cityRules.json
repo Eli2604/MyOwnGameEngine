@@ -1,0 +1,80 @@
+{
+ "format": "fireSim.cityRules",
+ "version": 1,
+ "note": "The rules the city generator lays a city out by (src/city/layout.js, plan.js, streets.js; models/cityBuildingDesign.js): its roads, its blocks' uses, its buildings' kinds, sizes and storeys, their floor plans' sizes, the walls' materials and colours. scripts/makeCity.mjs runs the generator with them and writes what it makes into the scene's file and the library: a scene that opens reads that, not these. Lengths in metres, speeds in m/s.",
+ "roads": {
+  "avenue": { "width": 14, "lanes": 4, "speed": 13.9, "pavement": 4 },
+  "street": { "width": 8, "lanes": 2, "speed": 8.3, "pavement": 3 }
+ },
+ "roadGrid": {
+  "edge": 12,
+  "gap": [55, 110],
+  "lastAtLeast": 45,
+  "lastWithin": 30,
+  "note": "edge: the outermost roads from the place's edge; gap: road lines spaced from .. to; the last line at the far edge itself unless it would be within lastAtLeast of the one before (a new one not closer than lastWithin to it)"
+ },
+ "floorH": { "house": 2.8, "apartments": 2.8, "mixed": 3.2, "offices": 3.6, "shop": 4.0, "school": 3.6, "hospital": 3.6, "police": 3.2, "fire": 4.0 },
+ "blocks": {
+  "least": [20, 14],
+  "centreWithin": 0.2,
+  "parkUnder": 6000,
+  "twoRowsFrom": 30,
+  "courtyardParkingFrom": 36,
+  "note": "least: a block's least width and depth; centreWithin: a block in the centre district within this share of the city's size of its centre; parkUnder: the park on a block smaller than this (m²); twoRowsFrom: a block this deep has a row of buildings along each of its roads; courtyardParkingFrom: a single row's block this deep has a car park behind it"
+ },
+ "civic": {
+  "hospital": { "block": [44, 22], "size": [42, 18], "floors": 5 },
+  "school": { "block": [40, 20], "size": [38, 16], "floors": 3 },
+  "police": { "block": [26, 16], "size": [24, 14], "floors": 3 },
+  "fire": { "block": [26, 18], "size": [24, 16], "floors": 2 },
+  "note": "the civic buildings, in this order, each on the first residential block at least `block` (width, depth) in a shuffled order, `size` (width, depth) and `floors`"
+ },
+ "kinds": {
+  "centre": [["offices", 0.55], ["apartments", 0.9], ["shop", 1]],
+  "residential": [["apartments", 0.6], ["house", 0.93], ["shop", 1]],
+  "note": "a building's kind by its district: the first whose number is over a random draw"
+ },
+ "buildings": {
+  "width": { "apartments": [18, 34], "offices": [20, 36], "shop": [14, 26] },
+  "depth": { "offices": [15, 4], "shop": [14, 4], "apartments": [13, 2] },
+  "floors": { "offices": [5, 4], "shop": [1, 0.5], "centre": [4, 4], "residential": [3, 3] },
+  "widest": 40,
+  "leastLeft": 12,
+  "mixedInCentre": 0.7,
+  "gap": { "centre": 1, "residential": 3 },
+  "setback": { "centre": 0, "residential": 1.5 },
+  "terrace": { "width": [7.5, 2, 0.5], "count": [4, 5], "thirdFloor": 0.4, "deepest": 10, "setback": 2, "gap": 1.5 },
+  "note": "width: [least, most] along the road; depth: [least, more by up to]; floors: [least, more by up to] (a shop: [least, the chance of one more]; apartments by their district); widest: no building wider; leastLeft: a gap left at the row's end narrower than this goes to the last building; gap, setback: between buildings and from the pavement, by district; terrace: a row of houses: width [least, steps of 0.5 m up to], count [least, more by up to], a third floor's chance, deepest, setback, the gap after it"
+ },
+ "plan": {
+  "outerWall": 0.3,
+  "innerWall": 0.2,
+  "corridor": 1.6,
+  "coreWidth": 2.8,
+  "landing": 1.2,
+  "tread": 0.3,
+  "maxRise": 0.2,
+  "innerDoor": 1.0,
+  "wetColumn": 2.6,
+  "hallDepth": 1.4,
+  "bathDepth": 2.0,
+  "note": "a floor plan's sizes (src/city/plan.js): its walls, its corridor, the stair core across and its half landing, a step's going and its most rise, an inner door, a flat's hall, bathroom and kitchen column, its hall's and bathroom's depth"
+ },
+ "streets": {
+  "crossing": 3,
+  "kerbStep": 6.5,
+  "cycle": { "green": 24, "amber": 3, "allRed": 2 },
+  "note": "a crossing's width, kerb bays this far apart, the traffic lights' phases (s)"
+ },
+ "walls": {
+  "apartments": ["brick", ["#8a4b3a", "#9a6a4f", "#7a5a4a", "#b49a7a", "#a35a40"]],
+  "house": ["brick", ["#8a4b3a", "#7d3f30", "#a0705a", "#6f5a50"]],
+  "offices": ["concrete", ["#9aa0a6", "#b5b2aa", "#7f8790", "#c8c4ba"]],
+  "shop": ["concrete", ["#c9c0b0", "#b0a898", "#d8d0c0"]],
+  "school": ["brick", ["#a0603a"]],
+  "hospital": ["concrete", ["#e2e2dc"]],
+  "police": ["brick", ["#6f6a66"]],
+  "fire": ["brick", ["#9a3a2a"]],
+  "note": "a building's outer walls by its kind: their material and the colours one is picked from by its seed"
+ }
+}

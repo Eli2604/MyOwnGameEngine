@@ -1,3 +1,4 @@
+import RULES from '../data/cityRules.json' with { type: 'json' };
 import { search } from '../sim/navSearch.js';
 /**
  * The city's streets as its people and its traffic use them (no three.js, no DOM): built once
@@ -24,9 +25,10 @@ import { search } from '../sim/navSearch.js';
  * along from its stop line at the start.
  */
 
-export const CROSS_W = 3; // a crossing's width (m)
-export const KERB_STEP = 6.5; // kerb bays this far apart (m)
-export const CYCLE = { green: 24, amber: 3, allRed: 2 };
+// (src/data/cityRules.json's streets)
+export const CROSS_W = RULES.streets.crossing; // a crossing's width (m)
+export const KERB_STEP = RULES.streets.kerbStep; // kerb bays this far apart (m)
+export const CYCLE = RULES.streets.cycle;
 export const CYCLE_T = 2 * (CYCLE.green + CYCLE.amber + CYCLE.allRed);
 
 const hyp = Math.hypot;
