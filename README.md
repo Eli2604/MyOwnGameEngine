@@ -54,6 +54,7 @@ they are listed in [performance: known limits](docs/engine/performance-and-rende
 
 Fixing failing tests with a local model (Continue + Ollama in VS Code): [docs/local-ai-continue.md](docs/local-ai-continue.md).
 The Ollama benchmark script, its results and the best performance settings: [docs/local-ai-benchmark.md](docs/local-ai-benchmark.md).
+Offloading Qwen or TRELLIS.2 to a rented GPU server (Thunder Compute and others): [docs/engine/gpu-offload.md](docs/engine/gpu-offload.md).
 
 ## The source
 

@@ -45,7 +45,13 @@ head with real proportions from scanned data; pores and fine wrinkles from a det
 nose, cheeks, lips) that stretch and compress with expression (wrinkle maps); eyes with a refracting cornea, an
 iris with depth (parallax), a limbal ring, a wet meniscus and caruncle, eye occlusion (the lids' shadow on the
 ball); teeth and gums with SSS; a FACS-like expression set (about 50 shapes) driven by clips, by the voice and by
-a webcam.
+a webcam. And the face lives in every state and interaction: the pupils widen and narrow with fear, anger, pain and
+light; the eyes move (the gaze on what he attends to, saccades, blinks, the lids with the gaze); the mouth follows
+speech (visemes from the voice) over the emotion on the face (anger, a smile, fear, surprise, pain, disgust, sadness);
+and who or what he interacts with shows on the face (a person, an object he handles, a threat). The head is a piece of
+the body: a head imported as a mesh (.glb, a scan or the user's own sculpt) replaces the base head, fitted at the neck
+and rigged to the head and neck bones and the face's controls, so one body can wear any head. His voice changes with
+his emotion as his face does, in spoken lines and in the vocal sounds alike.
 
 **What is genuinely unavailable as open source.** High-quality *scanned* heads are almost all non-commercial
 (FaceScape, FaceVerse, NPHM, FLAME's non-"Open" models, Digital Emily 2, the 3D Scan Store free heads). MetaHuman's
@@ -166,9 +172,14 @@ sculpt, render/sculpt.js); the crowd rung baked per build (3 builds). **Priority
 [teaser-p05.jpg](../showcase/shots/teaser-p05.jpg): the patterns' cloth reads as smooth coloured plastic (no weave,
 no seams, few folds); **the body and the trousers poke through the jacket** (the dark patches at the hem and the
 shoulder); the boots' shell did not show in the Rig. The clothes by patterns do not move with the jiggle (FH).
+No cloth can be set sheer: voile, organza, chiffon and gauze — every garment material is opaque (operator/clothFigure.js
+FABRICS has cotton, denim, wool, knit, canvas, nylon, silk and leather only).
 
 **Target.** Fabric you can name at a glance (denim, cotton twill, ripstop nylon, leather), seams with stitching and
-piping, wrinkles where the body bends, no clipping. Reference: Red Dead Redemption 2's clothing.
+piping, wrinkles where the body bends, no clipping, and sheer cloth you can see through: voile, organza, chiffon and
+gauze. A fabric's openness is set per fabric: the body and the garment under it show through, light passes through the
+weave (backlit at the edges), it is layered over opaque cloth, clings a little and turns darker and heavier when wet.
+Reference: Red Dead Redemption 2's clothing.
 
 **Sources.** **Poly Haven fabrics (CC0**, 43 sets: denim, cotton, wool, fleece, knit, leather, velvet, satin…) and
 **ambientCG's Fabric category (CC0)** into the material library (render/materials.js, render/pbr.js layers, the
@@ -180,7 +191,10 @@ strain), Filament's cloth BRDF (sheen, Charlie distribution: Apache-2.0 docs; th
 **What we build.** A fabric layer per garment pattern (operator/clothFigure.js) with a real-world tile size, a
 seam/stitch decal along each pattern edge (the panels' edges are known), a strain-driven wrinkle normal; a
 **skin-under-garment mask** (the body's triangles under a closed garment hidden or pushed in: fixes the
-poke-through, the teaser's worst artefact); sheen on the cloth's material.
+poke-through, the teaser's worst artefact); sheen on the cloth's material; **sheer fabrics** (voile, organza, chiffon,
+gauze): a `sheer` value on each fabric in FABRICS (opacity or transmission, the weave's open gaps), drawn over the skin
+and the garment under it (the close rung's mask, or the layers drawn inside first), light through the weave at the
+edges, the cloth's mass and cling by it.
 
 **Cost.** The mask and the fabric maps are free at run time (a texture array layer). **Priority: 2** (the clipping
 fix is S and first; fabrics M).
@@ -714,14 +728,23 @@ the screenshots of [docs/showcase/rescue-team-script.md](../showcase/rescue-team
 
 - **AAA-1** · partly done (PLAN3 [GM](PLAN3.md#phase-gm--faces-at-a-close-up-the-clothes-fitted-to-the-sculpted-body-p1body)) · P1 · L · A5, A6 — **Faces**: the face sliders on the base head read as a caricature at a close-up
   (large eyes, a hard nasolabial line, a long woman's head); no scanned or high-frequency base, no detail normal map per
-  region (1.1).
+  region; the head cannot be imported as a piece of the body (1.1).
   *Done (GM):* the eyes' size slider ±8 % (was ±14 %: a doll's eyeball at 1; the look of a large or small eye is the
   lids' opening, the arcs); the nasolabial fold a soft crease under the cheek's fullness (was a 1.1 mm groove 2.7 mm
   wide) and its painted line a soft shade; the lids' shade on the eyeball by where this pose's lid edges are (lid,
   squint, the sculpt's arcs) and turned with the gaze (was a shade by height that turned with the eye, the white bright
   round the iris); the lips deeper towards the line between them, the upper's pale roll at its border, the lower's
-  middle wetter. *Left:* the woman's long head (the fem deltas), a scanned or high-frequency base, detail normals by
-  region, the slider ranges past these.
+  middle wetter.   *Left:* the woman's long head (the fem deltas), a scanned or high-frequency base, detail normals by
+  region, the slider ranges past these. The face must also live at this close-up (PLAN3 ET did the gaze, saccades,
+  blinks, the mouth's visemes, joy, surprise, disgust and the rest): the pupils widen and narrow with fear, anger, pain
+  and light (today pupil size is a look slider only, sim/faceSculpt.js; the cats' pupils already widen in fear,
+  render/animals.js); the mouth from the voice's sound, not its spelling only; a sad expression (ET has no 'sad' face);
+  and expressions that answer who or what he interacts with — the one he talks to, a thing he handles, a threat —
+  beyond the gaze on the talk partner and the expressions from his own state only. The head is a piece of the body that
+  can be imported: a scanned or sculpted head mesh (.glb) replaces the base head on any figure, fitted at the neck with
+  no seam, rigged to the head and neck bones and the face's own controls (lids, jaw, eyes, brows, the gaze), with its
+  own skin detail and colours; today the head is only the sculpted base (operator/sculpt.js, faceRig.js) and imported
+  models go only to the object library.
 - **AAA-2** · partly done (PLAN3 [GJ](PLAN3.md#phase-gj--fabric-you-can-name-skin-that-takes-the-light-p1look)) · P1 · M · A6 — **Skin**: plastic-smooth at the close rung in the Rig's studio (the pores and the
   subsurface do not show); a soft line across the upper chest where the bare body's layers meet (1.2).
   *Done (GJ):* the operator program's direct diffuse wrapped round the terminator per channel where it is skin (red
@@ -733,14 +756,15 @@ the screenshots of [docs/showcase/rescue-team-script.md](../showcase/rescue-team
 - **AAA-3** · open · P1 · L · A7 — **Hair**: short hair and the shells read as square tiles at a close-up (the 1.2 cm
   groom cells); body hair at a density of 0.08 reads as a pelt (1.3).
 - **AAA-4** · partly done (PLAN3 [GJ](PLAN3.md#phase-gj--fabric-you-can-name-skin-that-takes-the-light-p1look)) · P1 · M · A3 — **Garments**: the patterns' cloth reads as smooth coloured plastic (no weave, no
-  seams or stitching, few folds); the boots' shell did not show in the Rig (1.5).
+  seams or stitching, few folds); the boots' shell did not show in the Rig; no cloth can be set sheer (voile, organza,
+  chiffon, gauze) — every garment material is opaque (1.5).
   *Done (GJ):* each garment's material is the material library's (render/materials.js `matUnique`, its new `sheen`
   option: the fibres' Charlie sheen tinted by the albedo) with a procedural fabric by cloth (operator/clothFigure.js
   FABRICS: plain cotton, denim twill with gold topstitching, wool twill or knit, canvas, nylon ripstop, silk satin,
   leather grain): the weave's relief as a surface-gradient bump in the pattern's metres, the yarn's streaks, a soft
   crumple, a fold and welt along every panel edge with a row of stitches (each vertex's nearness to its panel's edge,
   `seamNearness`), each band-limited to the pixel and off on low/lowest (the library's detail); before, the cloth was a
-  smooth tint. *Left:* the strain-driven wrinkle normal, CC0 fabric scans, the boots' shell in the Rig, the clipping (AAA-9: fitted in GM but for the posed creases).
+  smooth tint.   *Left:* the strain-driven wrinkle normal, CC0 fabric scans, the boots' shell in the Rig, the clipping (AAA-9: fitted in GM but for the posed creases), sheer and translucent fabrics (voile, organza, chiffon, gauze: a per-fabric openness, the skin and the garment under it seen through, light through the weave, layers over opaque cloth; today every garment material is opaque).
 - **AAA-5** · open · P2 · S · A0 (bench), A4 — **The Rig's stage**: a saturated blue gradient over a flat sand floor, no
   environment for a portrait (1.11).
 - **AAA-9** · mostly done (PLAN3 [GM](PLAN3.md#phase-gm--faces-at-a-close-up-the-clothes-fitted-to-the-sculpted-body-p1body)) · P1 · M · A3 — **Cloth through the body** (CM, sculpting phase 4): an obese chest pokes through the
@@ -765,8 +789,14 @@ the screenshots of [docs/showcase/rescue-team-script.md](../showcase/rescue-team
   `bodyParade`): the far crowd has one silhouette for every build; the muscle view is the skin drawn as muscle over his
   lean bake, not modelled muscles; the skinny neck and the woman's neck seam (not looked at since the sculpt fix).
 - **AAA-20** (was TODO 26, 41, 42's left) · open · P2 · M · A5, A6, A7 — **Faces that live, further; the face gallery**
-  ([ET](PLAN3.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands)): the tongue's own
-  shapes (the visemes move the jaw and lips, the tongue lies on the mouth's floor); sweat beads (the body weather's
+  ([ET](PLAN3.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands)): the pupils widen
+  and narrow with fear, anger, pain and light (today pupil size is a look slider only; the cats' pupils widen in fear);
+  the tongue's own   shapes (the visemes move the jaw and lips, the tongue lies on the mouth's floor); the mouth from the
+  voice's sound (today visemes come from the line's spelling only); a sad expression (calm, strain, fear, pain, anger,
+  shout, dead, asleep, joy, surprise, disgust exist); expressions that answer what he interacts with (the gaze already
+  goes to his target, the one he talks to, a noise; the expression comes from his own state only); the voice changed by
+  his emotion (today audio/voice.js applyState changes vocal sounds with hurt, fear and breath; spoken lines use the
+  browser's speech voice at the voice's fixed pitch, rate and loudness; no anger, joy or sadness in the voice); sweat beads (the body weather's
   sheen only); the ears' and nose's size are the face sculpt's (DB); the far face is the low sculpt's painted one (no
   baked texture of his own face); small kit beyond jewellery (buckles, a watch) not yet meshes of their own;
   goosebumps' fine body hairs drawn as hairs. `faceGallery`'s close rung (FP): the three nearest sitters stand 0.65 m

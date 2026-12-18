@@ -22,6 +22,7 @@ test('the generation tools: in the table, their own group, picked by their words
   }
   const P = TOOLS.find((t) => t.name === 'modelFromPhoto').input;
   assert.deepEqual(checkArgs(P, { file: 'C:/x.jpg', matte: 'auto', resolution: 512 }), []);
+  assert.deepEqual(checkArgs(P, { image: 'x', server: 'https://gpu.example:8080' }), [], 'a rented GPU server URL is a field');
   assert.ok(checkArgs(P, { image: 'x', resolution: 700 }).length, '512 or 1024');
   assert.ok(pickToolGroups('make a 3D model from this photo').includes('generate'));
   assert.ok(pickToolGroups('motion capture from a video of me').includes('generate'));

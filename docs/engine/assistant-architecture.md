@@ -156,7 +156,7 @@ flowchart LR
     Client["MCP client<br/>Claude Code, Claude Desktop,<br/>ollmcp, Open WebUI"]
   end
 
-  subgraph GPU["GPU service (optional, 24 GB NVIDIA)"]
+  subgraph GPU["GPU service (optional: local 24 GB NVIDIA, or a rented GPU server when allowed)"]
     Trellis["TRELLIS.2 (MIT)<br/>image → mesh + PBR<br/>mesh + image → texture"]
     UniRig["UniRig (MIT)<br/>mesh → skeleton"]
     T2I["text → image model<br/>(licence to be chosen)"]
@@ -179,7 +179,11 @@ flowchart LR
   Every edit is previewed first and applied as one undo step (src/editor/assistantApi.js).
 - **The bridge** (scripts/mcp-server.mjs) only listens on 127.0.0.1, needs the token it prints, and
   refuses other hosts and origins; nothing leaves the machine unless the user points a tool at a GPU
-  service of their own.
+  service of their own. A rented GPU server (Thunder Compute or another) is such a service: the
+  Objects panel's **Allow a rented GPU server** box lets `modelFromPhoto` use an https TRELLIS
+  server, and the pane's **Online / GPU endpoint** lets a task role run Qwen there first
+  (`online:<model>`); [gpu-offload.md](gpu-offload.md) has the architecture, setup and the Thunder
+  Compute MCP server.
 - **Groups for a small model** (TOOL_GROUPS; PLAN3 GG): every request carries its tools, so a local model gets a few
   groups. The editor pane picks them from the question's words (`pickToolGroups`) and the model asks for more with
   `moreTools`; the bridge takes `--tools <groups>` and, with a subset, offers `loadTools` / `unloadTools`, which change

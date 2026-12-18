@@ -2773,6 +2773,10 @@ of rivers and ponds due to sun / rain". Engine page: [weather-sky-water.md](../e
     the run-off every 2 s. The soil's moisture under a sheet and the sheet's soaking are two stores.
   - Evaporation does not go into the air's humidity; a river's own source (sim/river.js) does not feel
     the rain; no bank undercutting or landslides; the mud is laid a voxel at a time.
+  - A big mudflow is not yet a force like a tsunami's bore: its flow's speed and pressure do not shove
+    parked cars, loose objects, trees or agents as one mass, and it does not rip a tree out of the
+    ground; what it pushes, it pushes by water drag (people, loose bodies, a car once the water is
+    over its sills) (FEAT-197).
   - The tide's range is the scene's (no amphidromes or resonance; the diurnal part a fixed tenth); one
     shore wave of the peak period (no groups or sets), no rip currents, longshore drift or set-up.
   - The run-off costs ~150 ms a simulated second on a 72 m terrain in heavy rain: a coarser grid
@@ -2907,6 +2911,8 @@ ature-shots): a quake on
     a bay); the sea's draw-back and set-up are of the whole sea at once; cars are not carried.
   - A tornado's funnel is the wind hose's points (no debris cloud of its own); a lifted car is placed
     where its throw lands rather than flown.
+  - A tornado tears a tree apart piece by piece (leaves, twigs and wood voxels past `TORNADO.cap`);
+    it does not rip a whole tree out of the ground at a wind speed (FEAT-197).
   - A comet stays where it is put (no orbit); the shower's streaks are drawn by render/natureFx.js,
     not render/nightSky.js's pool; no capture of a shower yet.
   - A strike on a large scene stalls the page for seconds (to trace: explode's fragments as rigid

@@ -1565,9 +1565,10 @@ drives nothing. A parked car is shoved, not floated off. Hydrostatic pressure on
 
 - Nature's forces (PLAN3 CZ): the tsunami is a run-up line over the ground (its front's speed, the
   water's height falling off inland, joined to the sea), not a solved shallow-water wave: it does not
-  reflect, refract or funnel up a bay; its draw-back and set-up are of the whole sea at once. A
-  tornado's funnel is the wind hose's points (no debris cloud of its own), and its wind in the air
-  model is only where the air grid is. A comet stays where it is put (no orbit).
+  reflect, refract or funnel up a bay; its draw-back and set-up are of the whole sea at once. A tornado's funnel is the wind hose's points (no debris cloud of its own), and its wind in the air
+  model is only where the air grid is; it tears a tree apart piece by piece (leaves and needles at
+  22–25 m/s, twigs 30, bark and wood voxels 48–55), not a whole tree ripped out of the ground at one
+  wind speed (FEAT-197). A comet stays where it is put (no orbit).
 
 - Water on the land and the sea by its floor (PLAN3 CX): the run-off's sheet and the ponds' voxels are
   two models joined at the bank (a pond rises a voxel layer at a time, its surface spreading by the
@@ -1575,7 +1576,11 @@ drives nothing. A parked car is shoved, not floated off. Hydrostatic pressure on
   the voxel ground's moisture under a sheet is not the sheet's soaking (two soil stores); the
   evaporated water does not go into the air's humidity; a river's own source (sim/river.js) does not
   feel the rain; no undercutting of banks, no landslides (the mud is laid a voxel at a time where it
-  settles); the tide's range is the scene's (no amphidromes, no resonance; the diurnal part a fixed
+  settles); a big mudflow is not yet a force like a tsunami's bore: its flow's speed and pressure do
+  not shove parked cars, loose objects, trees or agents as one mass (the sheet's current reaches
+  people, loose bodies and cars only by its drag, and a car only where the water stands over its
+  sills), and it does not rip a tree out of the ground (the trees are voxels the sheet runs past)
+  (FEAT-197); the tide's range is the scene's (no amphidromes, no resonance; the diurnal part a fixed
   tenth); the shore's wave is one wave of the sea's peak period (no groups, no set waves), its
   phase from the travel-time field 8 m beyond the voxels fading into the open sea's; no rip
   currents, no longshore drift, no wave set-up; the boats feel the shore's wave as a plane wave over

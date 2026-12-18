@@ -778,6 +778,15 @@ frigate-crew, gun-crew, frigate-fleet, terminal-fleet.
 - **FEAT-196** · open · P3 · S — **Paths on a moving deck**: crewNav, aloftRoute and the sub's ladders as group pathing
   in the vessel's frame.
 
+- **FEAT-197** · open · P3 · M — **A big mudflow as a force, and a tornado that uproots a tree** ([CX](PLAN3.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides),
+  [CZ](PLAN3.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets)):
+  a big mud stream should be treated almost as a tsunami: its flow's speed and pressure act as a force
+  on parked cars, loose objects, trees and agents, and drag them along; a tree caught in it is ripped
+  out of the ground (today the sheet's current pushes people, loose bodies and cars by water drag only,
+  and trees are voxels it runs past). A tornado rips a tree out of the ground at a wind speed past what
+  the tree holds, while its leaves and branches come off before that (today the tornado tears the tree
+  apart piece by piece, past `TORNADO.cap`, and never uproots it whole).
+
 ## Known bugs
 
 From the browser checks (the last, 2026-12-10, [FP](PLAN3.md#phase-fp--the-backlog-verified); captures in

@@ -178,7 +178,7 @@ export function mountObjectsPanel(root, o = {}) {
   const selection = { region: null, hitZone: null };
   const librarySelection = new Set();
   const forceTest = { direction: [1, 0, 0], strength: 100 };
-  const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', busy: null };
+  const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', allowRemote: false, busy: null };
   const cloudO = { res: 96 };
   // the remesh (Model › Shape): its method and settings; preview: the result shown before Apply
   const remeshT = { method: 'quad', faces: 2000, target: 1000, voxel: 0.02, symmetry: false, sharp: 40, pure: false, normalMap: true, voxelNormal: false, preview: null, busy: false, of: null };
@@ -2009,7 +2009,7 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(mk('div', 'sub', 'A point cloud or scan, meshed here (normals, a signed distance, marching cubes; at most 2 M points)'));
     to.append(field('Detail (cells)', num(cloudO.res, 32, 192, 8, (v) => (cloudO.res = v), 'objCloudRes')));
     to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => importCloud(F[0]), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
-    to.append(mk('div', 'sub', 'A photo to 3D (nothing leaves this machine)'));
+    to.append(mk('div', 'sub', 'A photo to 3D (this machine, or a rented GPU server when allowed)'));
     to.append(field('Make', select(Object.entries(PHOTO_MODES), photo.mode, (v) => ((photo.mode = v), draw()), 'objPhotoMode')));
     const relief = photo.mode === 'relief' || photo.mode === 'slab';
     const full = photo.mode === 'model';
@@ -2027,7 +2027,8 @@ export function mountObjectsPanel(root, o = {}) {
       srv.dataset.id = 'objGenServer';
       srv.addEventListener('change', () => (photo.server = srv.value.trim() || 'http://127.0.0.1:8080'));
       to.append(field('Model server', srv));
-      to.append(mk('p', 'hint', 'TRELLIS.2 (MIT) by trellis.cpp on this machine’s GPU: start it with npm run trellis. One photo of one object; a textured mesh comes back and is imported here. Its image encoder (DINOv3) has Meta’s own licence: check it before a model ships.'));
+      to.append(check('Allow a rented GPU server (https; the photo leaves this machine)', photo.allowRemote, (v) => ((photo.allowRemote = v), draw()), 'objGenRemote'));
+      to.append(mk('p', 'hint', 'TRELLIS.2 (MIT) by trellis.cpp on this machine’s GPU: start it with npm run trellis. A rented GPU server (e.g. Thunder Compute) runs the same trellis-server over https, or over http through an SSH tunnel on 127.0.0.1; tick the box to allow it (docs/engine/gpu-offload.md). One photo of one object; a textured mesh comes back and is imported here. Its image encoder (DINOv3) has Meta’s own licence: check it before a model ships.'));
     } else {
       to.append(slider('Background tolerance', photo.tol, 0.02, 0.6, 0.01, (v) => (photo.tol = v), 'objPhotoTol'));
       to.append(mk('p', 'hint', photo.bg ? `Background: rgb(${photo.bg.map(Math.round).join(', ')}) (picked)` : 'Background: the colour round its border (click the photo below to pick it)'));
@@ -2161,20 +2162,21 @@ export function mountObjectsPanel(root, o = {}) {
   /** A full 3D model from the photo (FEAT-4): cut out here, made by the local TRELLIS.2 server, imported as its GLB. */
   async function makeModelFromPhoto() {
     if (!photo.file || photo.busy) return;
-    await modelFromPhoto(photo.file, { matte: photo.matte, bg: photo.bg, tol: photo.tol, res: photo.res, server: photo.server }).catch(() => {});
+    await modelFromPhoto(photo.file, { matte: photo.matte, bg: photo.bg, tol: photo.tol, res: photo.res, server: photo.server, allowRemote: photo.allowRemote }).catch(() => {});
   }
   /**
-   * file (an image) → a new object: cut out here, made by the local TRELLIS.2 server, imported as its GLB.
-   * o: { matte, bg, tol, res, server, name }. → { entry, how, seconds } (throws; the panel says it too).
+   * file (an image) → a new object: cut out here, made by the TRELLIS.2 server (local, or a rented GPU
+   * server when photo.allowRemote is ticked), imported as its GLB.
+   * o: { matte, bg, tol, res, server, allowRemote, name }. → { entry, how, seconds } (throws; the panel says it too).
    */
-  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, name = null } = {}) {
+  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, allowRemote = photo.allowRemote, name = null } = {}) {
     if (photo.busy) throw new Error('A model is being made already (📦 Objects › Import/Export: Stop).');
     const G = await import('./generate.js');
     const P = await import('./photo.js');
     const ctl = (photo.busy = new AbortController());
     draw();
     try {
-      const ready = await G.serverReady(server);
+      const ready = await G.serverReady(server, { allowRemote });
       if (ready !== true) throw new Error(ready);
       // (finer than the preview: the server takes 518 px and more)
       const img = await P.imagePixels(file, 1024);
@@ -2184,7 +2186,7 @@ export function mountObjectsPanel(root, o = {}) {
       // (given to TRELLIS on white, its own threshold cutting it out: a soft matte edge made a camel a flat card)
       const white = await G.pixelsToPng(G.onWhite(pixels));
       const t0 = Date.now();
-      const glb = await G.generateModel(white, { base: server, resolution: res, bgRemoval: 'threshold', signal: ctl.signal, onProgress: (t) => say(t) });
+      const glb = await G.generateModel(white, { base: server, allowRemote, resolution: res, bgRemoval: 'threshold', signal: ctl.signal, onProgress: (t) => say(t) });
       name ??= (file.name ?? 'photo').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
       const entry = await importFiles([new File([glb], `${name}.glb`, { type: 'model/gltf-binary' })], { throws: true });
       const seconds = Math.round((Date.now() - t0) / 1000);

@@ -84,6 +84,12 @@ For Kimodo, switch the **animation** side instead:
 5. Test root motion, joint naming, 30/77-joint differences, frame rate and retargeting; the upstream
    kimodo.cpp native GLB export is currently skeleton-only, not a skinned character mesh.
 
+### Rented GPU server
+
+The same `trellis-server` contract can run on a rented GPU (for example Thunder Compute, CUDA build)
+over an SSH tunnel (keep `http://127.0.0.1:8080`) or over https with **Allow a rented GPU server**
+ticked in 📦 Objects. Matting stays on this machine. See [gpu-offload.md](gpu-offload.md).
+
 ### Setup (once)
 
 Nothing of it is in the repo. Into `~/tools/trellis-cpp` (or set `TRELLIS_HOME`):

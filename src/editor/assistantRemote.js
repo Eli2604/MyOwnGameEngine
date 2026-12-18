@@ -5,9 +5,15 @@
  * remote fallback in the pane, and only after the task's local model crashes.
  *
  *   escalationChain({ primary, fallbacks, remote })  → the models to try in order
+ *   taskChoice(name, remote)  → the first choice for a task model: { kind: 'local', model },
+ *     or, for "online:<model>" / "remote:<model>" with remote.allow, that model on the remote
+ *     endpoint first (a rented GPU with Qwen, or OpenRouter for Claude)
  *   openaiChatLoop({ base, apiKey, model, messages, tools, call, onEvent })
  *     same tool loop contract as chatLoop (assistantOllama.js): tools are Ollama/OpenAI function
  *     definitions, call(name, args) does the tool, onEvent gets the same events with usage.
+ *
+ * The remote endpoint may be a paid model provider or a rented GPU server running an
+ * OpenAI-compatible server (vLLM, Ollama, …); docs/engine/gpu-offload.md.
  */
 import { usageOf, resultText, resultImage } from './assistantOllama.js';
 
@@ -24,6 +30,23 @@ export function remoteBase(base) {
     throw new Error(`Remote fallback must use https (or http on localhost), not ${u.protocol}//${u.host}.`);
   }
   return `${u.protocol}//${u.host}${u.pathname}`.replace(/\/+$/, '');
+}
+
+/**
+ * The first model for a task role: local, or the remote endpoint when the task model is written
+ * "online:<model>" or "remote:<model>" and the remote endpoint is allowed. Throws (in words) when
+ * the prefix asks for the remote endpoint but it is not allowed.
+ */
+export function taskChoice(name, remote) {
+  const raw = String(name ?? '').trim();
+  const m = /^(?:online|remote):(.+)$/i.exec(raw);
+  if (!m) return { kind: 'local', model: raw };
+  const model = m[1].trim();
+  if (!remote?.allow) {
+    throw new Error(`Task model "${raw}" asks for the online/GPU endpoint: tick "Allow the assistant to send prompts to this online model" in the pane, with its URL and model.`);
+  }
+  if (!remote.base) throw new Error(`Task model "${raw}" asks for the online/GPU endpoint: fill in its URL (and model, if needed) in the pane.`);
+  return { kind: 'remote', model, base: remote.base, key: remote.key ?? '', label: remote.label || model };
 }
 
 /** The model choices in order: local fallbacks, then the remote model when it is allowed. */

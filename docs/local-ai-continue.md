@@ -98,6 +98,15 @@ loading every engine tool. The `/route-task` plan says which groups are needed; 
 groups. Engine edits remain previews and must not be applied by the task agent unless the user has enabled the
 editor preview's Apply action or the MCP tool call has `apply: true`.
 
+## Rented GPU server (offload when wanted)
+
+To run Qwen (or TRELLIS.2) on a rented GPU such as Thunder Compute instead of this laptop, add an
+OpenAI-compatible model for the GPU server's vLLM/Ollama endpoint to `~/.continue/config.yaml` and
+switch to it in the model menu; the pane's **Online / GPU endpoint** plus `online:<model>` in
+**Task-specific models** does the same for one role. TRELLIS.2 uses the 📦 Objects **Model server**
+and **Allow a rented GPU server** box. Thunder Compute's MCP server (OAuth, no token) lets an agent
+create and delete the instance. Setup, configs and safety notes: [gpu-offload.md](engine/gpu-offload.md).
+
 ## Subagent progress
 
 The editor assistant shows live subagent cards while a routed request runs:

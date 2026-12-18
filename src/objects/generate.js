@@ -8,7 +8,10 @@
  * then only the main subject kept (mainSubject: a neighbouring tree's fronds at the edge dropped). The cutout (a PNG with alpha) goes to the server's /jobs; its GLB
  * (UV-textured, PBR) comes back and is imported as any GLB (📦 Objects › Import/Export).
  *
- * Nothing leaves this machine: the server is local (127.0.0.1); the models load from their CDNs once.
+ * Local by default: the server is on this machine (127.0.0.1); the models load from their CDNs once.
+ * A rented GPU server (Thunder Compute or another) is opt-in: the user ticks "Allow a rented GPU server"
+ * in 📦 Objects, and the URL must be https (or http through an SSH tunnel on localhost).
+ * The same trellis-server contract (/health, /jobs or /generate) is used; docs/engine/gpu-offload.md.
  */
 import { DEPTH_MODEL, maskFromImage } from './photo.js';
 
@@ -222,11 +225,27 @@ export async function pixelsToPng({ data, w, h }) {
   return c.convertToBlob ? c.convertToBlob({ type: 'image/png' }) : new Promise((r) => c.toBlob(r, 'image/png'));
 }
 
-const localOnly = (base) => {
-  const u = new URL(base);
-  if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(u.hostname)) throw new Error(`The model server must be on this machine (127.0.0.1), not ${u.hostname}.`);
-  return u.origin;
-};
+/**
+ * A model server's base: on this machine, or (only with allowRemote) a rented GPU server over https,
+ * or http on localhost through an SSH tunnel. Returns the base without a trailing slash.
+ */
+export function generatorBase(base, { allowRemote = false } = {}) {
+  let u;
+  try {
+    u = new URL(String(base ?? ''));
+  } catch {
+    throw new Error(`Not an address: ${base}`);
+  }
+  const local = /^(localhost|127(\.\d+){3}|\[::1\])$/.test(u.hostname);
+  if (!/^https?:$/.test(u.protocol)) throw new Error(`Not an http(s) address: ${base}`);
+  if (!local && !allowRemote) {
+    throw new Error(`The model server must be on this machine (127.0.0.1), or a rented GPU server with "Allow a rented GPU server" ticked in 📦 Objects (not ${u.host}).`);
+  }
+  if (!local && u.protocol !== 'https:') {
+    throw new Error(`A rented GPU model server must use https (or http through an SSH tunnel on localhost), not ${u.protocol}//${u.host}.`);
+  }
+  return `${u.protocol}//${u.host}${u.pathname}`.replace(/\/+$/, '');
+}
 const sleep = (ms, signal) =>
   new Promise((res, rej) => {
     const t = setTimeout(res, ms);
@@ -234,9 +253,10 @@ const sleep = (ms, signal) =>
   });
 
 /** Is the server there? → true, or the reason it is not (how to start it). */
-export async function serverReady(base = GENERATOR.server, { fetch: f = globalThis.fetch } = {}) {
+export async function serverReady(base = GENERATOR.server, { fetch: f = globalThis.fetch, allowRemote = false } = {}) {
+  const b = generatorBase(base, { allowRemote });
   try {
-    const r = await f(`${localOnly(base)}/health`);
+    const r = await f(`${b}/health`);
     if (r.ok) return true;
     return `The model server at ${base} answered ${r.status}.`;
   } catch (e) {
@@ -246,13 +266,14 @@ export async function serverReady(base = GENERATOR.server, { fetch: f = globalTh
 
 /**
  * A 3D model made from a cut-out picture (a PNG blob) by the server: its GLB bytes (ArrayBuffer).
- * o: { base, resolution (512 | 1024 | 1536), seed, faces (a face target, or 'auto'), bgRemoval ('threshold':
- * on a plain white picture, onWhite; 'birefnet'; null: the server's own, alpha kept), onProgress (text),
- * signal, poll (ms between asks, 3000), fetch }. Runs as one of the server's jobs: minutes on an iGPU.
+ * o: { base, allowRemote (a rented https server; false: this machine only), resolution (512 | 1024 | 1536),
+ * seed, faces (a face target, or 'auto'), bgRemoval ('threshold': on a plain white picture, onWhite;
+ * 'birefnet'; null: the server's own, alpha kept), onProgress (text), signal, poll (ms between asks, 3000),
+ * fetch }. Runs as one of the server's jobs: minutes on an iGPU.
  */
 export async function generateModel(png, o = {}) {
-  const { base = GENERATOR.server, resolution = 512, seed = null, faces = null, bgRemoval = null, onProgress = () => {}, signal, poll = 3000, fetch: f = globalThis.fetch } = o;
-  const b = localOnly(base);
+  const { base = GENERATOR.server, allowRemote = false, resolution = 512, seed = null, faces = null, bgRemoval = null, onProgress = () => {}, signal, poll = 3000, fetch: f = globalThis.fetch } = o;
+  const b = generatorBase(base, { allowRemote });
   const form = new FormData();
   form.append('image', png, 'cutout.png');
   form.append('resolution', String(resolution));
