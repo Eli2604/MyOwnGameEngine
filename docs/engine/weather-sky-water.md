@@ -752,6 +752,13 @@ light by depth (red goes first).
   table, live): the beat (beatBase + beatPerLength × body lengths a second, at most beatMax), how hard (swing…), the
   bend, roll and pitch into a turn, a lone fish's beat, and the body's wave in the vertex shader (wave, sway…, bendSway:
   uniforms). test/seaPoses.test.js: the poses the same as the code with its numbers inline.
+- **The octopus, shark, jellyfish, crab and ray are a file too** (FEAT-200, PLAN3 GY part 5):
+  `public/library/objects/creatures/sea/sea-creatures/figure.glb` (98 KB), a variant a creature: the octopus's mantle,
+  head, eye and its arms' six tapering segments, the shark (grey over white by vertex), the jellyfish's bell and
+  tentacles, the crab and the ray, as drawn. The renderer builds its creatures once the figure is read (the scene waits:
+  `filesReady`). Their motion is `public/examples/rigs/sea-creatures.rig.json`'s tuning: the octopus's arm rates, phase,
+  curl, sway and jet, its mantle's nod and breath; the shark's wag and its body wave (uniforms); the jellyfish's pulse,
+  the crab's scuttle, the ray's ripple and flap.
 
 ## The beach and wind-blown sand
 

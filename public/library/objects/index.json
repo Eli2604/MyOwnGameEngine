@@ -2629,6 +2629,18 @@
    ]
   },
   {
+   "id": "creatures/sea/sea-creatures",
+   "name": "Sea creatures",
+   "rev": 2,
+   "savedAt": "2026-12-18T11:49:59.337Z",
+   "files": [
+    "object.glb",
+    "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "props/city/cctv",
    "name": "Security camera",
    "rev": 8,

@@ -37,7 +37,8 @@
     "fish",
     "animals",
     "primates",
-    "giant-spider"
+    "giant-spider",
+    "sea-creatures"
   ],
   "items": {
     "dragon": "dragon#dragon",
