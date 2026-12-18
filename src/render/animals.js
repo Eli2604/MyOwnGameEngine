@@ -12,7 +12,7 @@ import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStra
 import { patchShader } from './shaderPatch.js';
 import { groomPresetOf } from '../sim/groomPresets.js';
 import { setFurMood } from './furGroom.js';
-import { cullStatic, cullDynamic, occludee } from './culling.js';
+import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CREATURE_WX } from './furShade.js';
 import { bonesOf, clipOf, playClip } from '../rig/beastClips.js';
@@ -764,10 +764,52 @@ function buildSnake(sp, coatName, size) {
   const L = S.length * size, R = S.radius * size;
   const { root, refs } = buildParts(fig, key, size, { material: (d) => (d.kind === 'snake' ? snakeMaterial(coat, L, R) : plainOf(d)) });
   const F = { ...refs, kind: 'snake', species: sp, root, trail: null, coilK: 0, riseK: 0, amp: 0, world: true };
-  // (its rings written every frame: the sphere round them)
-  for (const n of ['position', 'normal']) F.mesh.geometry.attributes[n].setUsage(THREE.DynamicDrawUsage);
-  cullDynamic(F.mesh, { pad: 0.02 });
+  skinSnake(F);
   return F;
+}
+
+/**
+ * A snake's skeleton (FEAT-208, PLAN3 HM): a bone at each ring of its body, posed along its track each frame
+ * (poseSnake); its body a skin on them, each ring's outline in its bone's frame (once: its radius and its flattened
+ * belly and head), so the rings are no longer written each frame.
+ */
+function skinSnake(F) {
+  const old = F.mesh, n = F.ringS.length, RS = SNAKE_SIDES;
+  const g = old.geometry.clone();
+  const P = g.attributes.position.array, N = g.attributes.normal.array;
+  const sI = new Uint16Array(P.length / 3 * 4), sW = new Float32Array(P.length / 3 * 4);
+  for (let i = 0; i < n; i++) {
+    const r = F.radius[i], hy = i < n * 0.12 ? 0.7 : 0.88;
+    for (let j = 0; j <= RS; j++) {
+      const th = (j / RS) * TAU, cs = Math.cos(th), sn = Math.sin(th);
+      const vy = sn < 0 ? sn * 0.62 : sn * hy;
+      const v = i * (RS + 1) + j, k3 = v * 3;
+      P[k3] = r * cs, P[k3 + 1] = r * vy, P[k3 + 2] = 0;
+      const nl = Math.hypot(cs, sn) || 1;
+      N[k3] = cs / nl, N[k3 + 1] = sn / nl, N[k3 + 2] = 0;
+      sI[v * 4] = i;
+      sW[v * 4] = 1;
+    }
+  }
+  for (const a of ['position', 'normal']) g.attributes[a].setUsage(THREE.StaticDrawUsage);
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sI, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sW, 4));
+  F.bones = Array.from({ length: n }, (_, i) => {
+    const b = new THREE.Bone();
+    b.name = 'spine' + i;
+    b.matrixAutoUpdate = false;
+    F.root.add(b);
+    return b;
+  });
+  const m = new THREE.SkinnedMesh(g, old.material);
+  m.name = old.name;
+  m.castShadow = old.castShadow;
+  m.receiveShadow = old.receiveShadow;
+  m.bind(new THREE.Skeleton(F.bones, F.bones.map(() => new THREE.Matrix4())), new THREE.Matrix4());
+  old.parent.add(m);
+  old.removeFromParent();
+  F.mesh = m;
+  cullSkinned(m, { pad: 0.02 }); // (the sphere round its bones: render/culling.js)
 }
 
 const _v = new THREE.Vector3();
@@ -872,8 +914,8 @@ function poseSnake(F, a, t, dt) {
     const lift = s < L * 0.12 ? H * (1 - s / (L * 0.12)) : 0;
     C[i][1] = (q[1] + R * 0.8 + lift) * (1 - kk) + cy * kk;
   }
-  // the rings round the spine
-  const P = F.mesh.geometry.attributes.position.array, N = F.mesh.geometry.attributes.normal.array;
+  // the spine's bones (FEAT-208, PLAN3 HM): one at each ring, x its side, y its up, z along it to the head; the
+  // rings round them are its skin, carried on the GPU (buildSnake)
   let hx = 0, hz = 1;
   for (let i = 0; i < n; i++) {
     const a0 = C[Math.max(0, i - 1)], a1 = C[Math.min(n - 1, i + 1)];
@@ -886,26 +928,13 @@ function poseSnake(F, a, t, dt) {
     const sl = Math.hypot(sx, sz) || 1;
     sx /= sl, sz /= sl;
     const ux = -sz * ty, uy = sz * tx - sx * tz, uz = sx * ty;
-    const r = radius[i];
-    for (let j = 0; j <= SNAKE_SIDES; j++) {
-      const th = (j / SNAKE_SIDES) * TAU;
-      const cs = Math.cos(th), sn = Math.sin(th);
-      // (flat below, its head flattened)
-      const hy = i < n * 0.12 ? 0.7 : 0.88;
-      const vy = sn < 0 ? sn * 0.62 : sn * hy;
-      const k3 = (i * (SNAKE_SIDES + 1) + j) * 3;
-      P[k3] = C[i][0] + r * (cs * sx + vy * ux);
-      P[k3 + 1] = C[i][1] + r * vy * uy;
-      P[k3 + 2] = C[i][2] + r * (cs * sz + vy * uz);
-      const nx = cs * sx + sn * ux, ny = sn * uy, nz = cs * sz + sn * uz;
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      N[k3] = nx / nl;
-      N[k3 + 1] = ny / nl;
-      N[k3 + 2] = nz / nl;
-    }
+    const b = F.bones[i], e = b.matrix.elements;
+    e[0] = sx, e[1] = 0, e[2] = sz, e[3] = 0;
+    e[4] = ux, e[5] = uy, e[6] = uz, e[7] = 0;
+    e[8] = tx, e[9] = ty, e[10] = tz, e[11] = 0;
+    e[12] = C[i][0], e[13] = C[i][1], e[14] = C[i][2], e[15] = 1;
+    b.matrixWorld.multiplyMatrices(F.root.matrixWorld, b.matrix);
   }
-  F.mesh.geometry.attributes.position.needsUpdate = true;
-  F.mesh.geometry.attributes.normal.needsUpdate = true;
   // the eyes on its head, the tongue out of its snout, flicking
   const hd = C[Math.round(n * 0.03)];
   const hl = Math.hypot(hx, hz) || 1;

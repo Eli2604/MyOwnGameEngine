@@ -234,8 +234,12 @@ moves and hunts, render/dragon.js for how it looks). It is about 9 m from nose t
   holds the head (jaw, teeth, tongue, gills, horns), the four feet, the legs' segments and the wings' bones, rays and
   membrane, each part once at size 1 (a dragon's size scales it), and the body's fixed tables: the rings' corners, uv,
   the countershading's shade and the lateral line, the throat's glow, the radius and the fins along the spine. The
-  colours come from the *Scales* palette when it is read. Its posing (the body's rings, the legs, the wings) stays in
-  code, every frame as before; the scene waits for the file (`filesReady`).
+  colours come from the *Scales* palette when it is read. The scene waits for the file (`filesReady`).
+- **Its skeleton** (FEAT-208, PLAN3 HM): its body and its fins are a skin (`THREE.SkinnedMesh`) on a bone at each of
+  the spine's rings (`spine0` at the snout's end … the tail's), each ring's outline and the fins' points kept once in
+  their bone's frame. Each frame `poseBody` sets the bones from the simulation's trail (the ring's point, its side,
+  its up rolled by the bank, the breath's swell as the bone's scale); the GPU carries the skin. The legs reach the
+  ground or a wall by two-bone IK, the wings beat by `flapPhase`, the head looks at its target, as before.
 - **It crawls like a lizard.** Its legs sprawl out to the sides, and the diagonal pairs (left
   front with right hind) step together. Its trunk swings side to side in a standing wave and
   a travelling wave runs down its tail. It lies down to rest, chin and belly on the ground.
@@ -519,13 +523,14 @@ More species of the animal (models/animal.js), with their own bodies, gaits and 
 - **Their bodies are files** (FEAT-200, PLAN3 GY): each bird's and snake's `figure.glb` beside its library object
   (creatures/birds/<species>, creatures/animals/adder, -grass-snake, -bat; render/animals.js `partsFigureOf`): a body of
   parts as the dogs' (render/partFigures.js), a variant a coat and sex, drawn × its size; the feathers' and scales'
-  looks the shaders'. A snake's figure holds its rings (where they lie is written each frame). The scene waits for them.
+  looks the shaders'. A snake's figure holds its rings; on it they are a skin on a bone at each ring (FEAT-208, PLAN3 HM: render/animals.js
+  `skinSnake`), the bones set along its track each frame (`poseSnake`). The scene waits for them.
 
 - **Mice** (a house mouse, a wood mouse; in fur): they keep to the walls and under cover, scurry
   in darts and freeze between them, sniff, sit up to wash their faces; frightened, they run for
   their nest (where they were set down) and are gone into it till it is quiet.
-- **Snakes** (an adder, a grass snake): a smooth tube of rings along the spine, rebuilt each frame
-  from where the body lies, the scales and the coat's pattern in the fragment shader (a viper's
+- **Snakes** (an adder, a grass snake): a smooth tube of rings along the spine, skinned on a bone at each ring that
+  is set each frame from where the body lies, the scales and the coat's pattern in the fragment shader (a viper's
   zigzag and flank spots, a grass snake's black bars, its yellow collar and chequered belly). They
   slither by a wave travelling back down the body as fast as the snake goes forward (slither():
   its sweep wider, its beat quicker the faster it goes, so the body runs along its own track); they
