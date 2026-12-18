@@ -1,0 +1,649 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The animals posed by code each frame, driven by the simulation (render/animals.js, render/beasts.js, render/dogs.js; sim/animals.js wingbeat): their gaits' numbers as their tuning (PLAN3 GY part 5, FEAT-200: what were tables and literals in the code). A stride is in the animal's own size (a cat's shoulder, a small one's size, a beast's shoulder height, a dog's withers); a leg's phase a fraction of the stride; a swing the leg's angle (rad) at its furthest. Read live (rig/rigTuning.js tuned): the Rig workbench's Tuning edits them in place.",
+  "rigs": {
+    "parted": {
+      "id": "parted",
+      "label": "Cats and small animals (gaits)",
+      "object": "creatures/animals/cat",
+      "driver": "render/animals.js",
+      "tuning": {
+        "phases": {
+          "value": {
+            "walk": {
+              "LH": 0,
+              "LF": 0.25,
+              "RH": 0.5,
+              "RF": 0.75
+            },
+            "trot": {
+              "LF": 0,
+              "RH": 0,
+              "RF": 0.5,
+              "LH": 0.5
+            },
+            "run": {
+              "LH": 0,
+              "RH": 0.08,
+              "LF": 0.5,
+              "RF": 0.58
+            },
+            "bound": {
+              "LH": 0,
+              "RH": 0.03,
+              "LF": 0.5,
+              "RF": 0.55
+            },
+            "hop": {
+              "LH": 0,
+              "RH": 0,
+              "LF": 0.5,
+              "RF": 0.55
+            }
+          },
+          "unit": "of the stride",
+          "note": "Each gait's legs' phase offsets (0..1 of the stride): left/right, hind/fore"
+        },
+        "strideWalk": {
+          "value": 0.9,
+          "unit": "× size",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "A walk’s stride"
+        },
+        "strideTrot": {
+          "value": 1.3,
+          "unit": "× size",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "A trot’s stride"
+        },
+        "strideRun": {
+          "value": 2.6,
+          "unit": "× size",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "A run’s (a cat’s bound) stride"
+        },
+        "strideBound": {
+          "value": 2.4,
+          "unit": "× size",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "A squirrel’s bound"
+        },
+        "strideHop": {
+          "value": 2.2,
+          "unit": "× size",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "A rabbit’s hop"
+        },
+        "strideScurry": {
+          "value": 1.6,
+          "unit": "× size",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "A mouse’s scurry"
+        },
+        "catSwingWalk": {
+          "value": 0.38,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A cat’s legs walking"
+        },
+        "catSwingTrot": {
+          "value": 0.55,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A cat’s legs trotting"
+        },
+        "catSwingRun": {
+          "value": 0.95,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A cat’s legs running (its bound)"
+        },
+        "squirrelSwingWalk": {
+          "value": 0.45,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A squirrel’s legs walking"
+        },
+        "squirrelSwingBound": {
+          "value": 0.9,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A squirrel’s legs bounding"
+        },
+        "squirrelHindFold": {
+          "value": 0.6,
+          "unit": "×",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "note": "How much of its hind legs’ rest fold a squirrel keeps as it moves"
+        },
+        "rabbitSwingHop": {
+          "value": 0.6,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A rabbit’s legs hopping"
+        },
+        "rabbitSwingRun": {
+          "value": 1,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A rabbit’s legs running"
+        },
+        "rabbitHindFold": {
+          "value": 0.5,
+          "unit": "×",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "note": "How much of its hind legs’ rest fold a rabbit keeps as it moves"
+        },
+        "mouseSwingWalk": {
+          "value": 0.5,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A mouse’s legs walking"
+        },
+        "mouseSwingRun": {
+          "value": 0.8,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "A mouse’s legs trotting or running"
+        }
+      }
+    },
+    "bird": {
+      "id": "bird",
+      "label": "Birds (wingbeat)",
+      "object": "creatures/birds/crow",
+      "driver": "sim/animals.js",
+      "tuning": {
+        "takeoffRate": {
+          "value": 1.35,
+          "unit": "×",
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "note": "Its beats a second taking off, × its species’ flap rate"
+        },
+        "takeoffSweep": {
+          "value": 1.25,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "Its wings’ sweep taking off"
+        },
+        "flapSweep": {
+          "value": 0.85,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "Its wings’ sweep flapping (at its species’ flap rate)"
+        },
+        "landRate": {
+          "value": 1.2,
+          "unit": "×",
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "note": "Its beats a second landing, × its flap rate"
+        },
+        "landSweep": {
+          "value": 0.7,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "Its wings’ sweep landing"
+        }
+      }
+    },
+    "hoofed": {
+      "id": "hoofed",
+      "label": "Hoofed animals and the fox (gaits)",
+      "object": "creatures/animals/sheep",
+      "driver": "render/beasts.js",
+      "tuning": {
+        "phases": {
+          "value": {
+            "walk": {
+              "LH": 0,
+              "LF": 0.25,
+              "RH": 0.5,
+              "RF": 0.75
+            },
+            "trot": {
+              "LF": 0,
+              "RH": 0,
+              "RF": 0.5,
+              "LH": 0.5
+            },
+            "canter": {
+              "LH": 0,
+              "RH": 0.3,
+              "LF": 0.3,
+              "RF": 0.6
+            },
+            "gallop": {
+              "LH": 0,
+              "RH": 0.1,
+              "LF": 0.48,
+              "RF": 0.58
+            },
+            "amble": {
+              "LH": 0,
+              "LF": 0.22,
+              "RH": 0.5,
+              "RF": 0.72
+            }
+          },
+          "unit": "of the stride",
+          "note": "Each gait's legs' phase offsets (0..1 of the stride; amble: an elephant's fast walk)"
+        },
+        "walkDuty": {
+          "value": 0.62,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot is down walking"
+        },
+        "walkSwing": {
+          "value": 0.3,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "How far the legs swing (walk)"
+        },
+        "walkFold": {
+          "value": 0.75,
+          "unit": "×",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "note": "How much the legs fold coming forward (walk)"
+        },
+        "walkStride": {
+          "value": 1,
+          "unit": "shoulder heights",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "The stride (walk)"
+        },
+        "trotDuty": {
+          "value": 0.44,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot is down at a trot"
+        },
+        "trotSwing": {
+          "value": 0.36,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "How far the legs swing (trot)"
+        },
+        "trotFold": {
+          "value": 1,
+          "unit": "×",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "note": "How much the legs fold coming forward (trot)"
+        },
+        "trotStride": {
+          "value": 1.55,
+          "unit": "shoulder heights",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "The stride (trot)"
+        },
+        "canterDuty": {
+          "value": 0.4,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot is down at a canter"
+        },
+        "canterSwing": {
+          "value": 0.48,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "How far the legs swing (canter)"
+        },
+        "canterFold": {
+          "value": 1.1,
+          "unit": "×",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "note": "How much the legs fold coming forward (canter)"
+        },
+        "canterStride": {
+          "value": 2,
+          "unit": "shoulder heights",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "The stride (canter)"
+        },
+        "gallopDuty": {
+          "value": 0.32,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot is down at a gallop"
+        },
+        "gallopSwing": {
+          "value": 0.6,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "How far the legs swing (gallop)"
+        },
+        "gallopFold": {
+          "value": 1.2,
+          "unit": "×",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "note": "How much the legs fold coming forward (gallop)"
+        },
+        "gallopStride": {
+          "value": 3.1,
+          "unit": "shoulder heights",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "The stride (gallop)"
+        },
+        "ambleDuty": {
+          "value": 0.5,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot is down at a amble"
+        },
+        "ambleSwing": {
+          "value": 0.34,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "How far the legs swing (amble)"
+        },
+        "ambleFold": {
+          "value": 1,
+          "unit": "×",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "note": "How much the legs fold coming forward (amble)"
+        },
+        "ambleStride": {
+          "value": 1.35,
+          "unit": "shoulder heights",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "The stride (amble)"
+        },
+        "graze": {
+          "value": {
+            "horse": [
+              1.5,
+              0.4,
+              -1.6,
+              0
+            ],
+            "deer": [
+              1.9,
+              0.4,
+              -1.6,
+              0
+            ],
+            "cattle": [
+              1.3,
+              0.4,
+              -1.6,
+              0.2
+            ],
+            "sheep": [
+              1.85,
+              0,
+              -1.6,
+              0.2
+            ],
+            "boar": [
+              0.6,
+              0.1,
+              0.1,
+              0
+            ],
+            "fox": [
+              1.95,
+              0.5,
+              -1.6,
+              0.2
+            ]
+          },
+          "unit": "rad",
+          "note": "How far down each lowers its neck to graze: [the neck, its upper half, the head, the chest pitched down] (the nose to the ground)"
+        }
+      }
+    },
+    "dog": {
+      "id": "dog",
+      "label": "Dogs (gaits, the tail)",
+      "object": "creatures/animals/dog-shepherd",
+      "driver": "render/dogs.js",
+      "tuning": {
+        "phases": {
+          "value": {
+            "walk": {
+              "LH": 0,
+              "LF": 0.25,
+              "RH": 0.5,
+              "RF": 0.75
+            },
+            "trot": {
+              "LF": 0,
+              "RH": 0,
+              "RF": 0.5,
+              "LH": 0.5
+            },
+            "gallop": {
+              "LH": 0,
+              "RH": 0.1,
+              "LF": 0.45,
+              "RF": 0.55
+            }
+          },
+          "unit": "of the stride",
+          "note": "Each gait's legs' phase offsets (0..1 of the stride)"
+        },
+        "walkFrom": {
+          "value": 0.15,
+          "unit": "m/s",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "Under this it stands"
+        },
+        "trotFrom": {
+          "value": 2.2,
+          "unit": "m/s",
+          "min": 0.5,
+          "max": 6,
+          "step": 0.05,
+          "note": "From this it trots"
+        },
+        "gallopFrom": {
+          "value": 5.5,
+          "unit": "m/s",
+          "min": 2,
+          "max": 12,
+          "step": 0.1,
+          "note": "From this it gallops"
+        },
+        "strideWalk": {
+          "value": 0.75,
+          "unit": "withers",
+          "min": 0.1,
+          "max": 4,
+          "step": 0.05,
+          "note": "A walk’s stride"
+        },
+        "strideTrot": {
+          "value": 1.3,
+          "unit": "withers",
+          "min": 0.1,
+          "max": 4,
+          "step": 0.05,
+          "note": "A trot’s stride"
+        },
+        "strideGallop": {
+          "value": 2.6,
+          "unit": "withers",
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "note": "A gallop’s stride"
+        },
+        "swingWalk": {
+          "value": 0.38,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "The legs’ swing walking"
+        },
+        "swingTrot": {
+          "value": 0.55,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "The legs’ swing trotting"
+        },
+        "swingGallop": {
+          "value": 0.85,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "The legs’ swing galloping"
+        },
+        "wagRate": {
+          "value": 9,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 30,
+          "step": 0.5,
+          "note": "Its tail’s wag"
+        },
+        "wagRateBark": {
+          "value": 14,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 30,
+          "step": 0.5,
+          "note": "Its tail’s wag barking"
+        },
+        "wagStill": {
+          "value": 0.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "The wag sitting or standing"
+        },
+        "wagMoving": {
+          "value": 0.15,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "The wag on the move"
+        },
+        "joyWagHz": {
+          "value": 2.8,
+          "unit": "Hz",
+          "min": 0,
+          "max": 8,
+          "step": 0.1,
+          "note": "Its wag for joy (its mood), at the least"
+        },
+        "joyWagHzMore": {
+          "value": 1.2,
+          "unit": "Hz",
+          "min": 0,
+          "max": 8,
+          "step": 0.1,
+          "note": "Faster by this at full joy"
+        },
+        "joyWag": {
+          "value": 0.7,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "Its tail’s root swung for joy at full wag"
+        },
+        "joyWagTip": {
+          "value": 0.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "Each piece of its tail more, the wave down it"
+        }
+      }
+    }
+  }
+}

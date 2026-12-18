@@ -444,6 +444,12 @@ creature of its own (sim/dogs.js), drawn in fur (render/dogs.js: shells over a b
 coat's pattern by breed) with its gaits by its speed (walk, trot, gallop) and its acts (sit, lie,
 sniff with its nose to the ground, bark, bite and hold, pant after a run).
 
+- **Its gaits' numbers are its rig file's tuning** (PLAN3 GY part 5): `public/examples/rigs/animals.rig.json` `dog` (the
+  speeds it walks, trots and gallops from, the legs' phases, strides and swings, its tail's wag), shown in the Rig
+  workbench's Tuning table and read live (rig/rigTuning.js `tuned`); likewise the cats' and small ones' (`parted`), the
+  birds' wingbeat (`bird`), the hoofed ones' (`hoofed`), primates.rig.json (the apes' and monkeys' duty, reach and
+  head turn), phoenix.rig.json (its head) and giant-spider.rig.json (the spider's gait). The posing stays code, driven
+  each frame by the sim.
 - **Its body is a file** (FEAT-200, PLAN3 GY): `public/library/objects/creatures/animals/dog-shepherd/figure.glb`, a body of
   parts (render/partFigures.js: each part's geometry once at the unit size, a withers of 0.62 m; its tree, the parts'
   places, turns and materials, in the scene's extras, a variant a breed). One shape for the shepherd, the Malinois,

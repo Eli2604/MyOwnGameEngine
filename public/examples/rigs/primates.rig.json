@@ -1,0 +1,103 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The apes and monkeys posed by code each frame, driven by the simulation (render/apePose.js poseOf, render/monkeyPose.js monkeyPoseOf; their bodies sculpted from their figures): their gaits' numbers and limits as their tuning (PLAN3 GY part 5, FEAT-200). Read live (rig/rigTuning.js tuned).",
+  "rigs": {
+    "ape": {
+      "id": "ape",
+      "label": "Apes (gaits)",
+      "object": "creatures/animals/gorilla-silverback",
+      "driver": "render/apePose.js",
+      "tuning": {
+        "walkDuty": {
+          "value": 0.64,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot or knuckle is down walking on all fours (the diagonal sequence)"
+        },
+        "walkReachHind": {
+          "value": 0.62,
+          "unit": "m",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "How far a hind foot reaches along its stride (× the build)"
+        },
+        "walkReachFore": {
+          "value": 0.54,
+          "unit": "m",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "How far a fore hand reaches along its stride (× the build)"
+        },
+        "runDuty": {
+          "value": 0.42,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot is down galloping"
+        },
+        "headTurn": {
+          "value": 1.1,
+          "unit": "rad",
+          "min": 0,
+          "max": 2.5,
+          "step": 0.05,
+          "note": "The most it turns its head to what it looks at (each way)"
+        }
+      }
+    },
+    "monkey": {
+      "id": "monkey",
+      "label": "Monkeys (gaits)",
+      "object": "creatures/animals/monkey-macaque",
+      "driver": "render/monkeyPose.js",
+      "tuning": {
+        "walkDuty": {
+          "value": 0.62,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot is down walking"
+        },
+        "runDuty": {
+          "value": 0.4,
+          "unit": "of the stride",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.01,
+          "note": "How long a foot is down bounding"
+        },
+        "headTurn": {
+          "value": 1.2,
+          "unit": "rad",
+          "min": 0,
+          "max": 2.5,
+          "step": 0.05,
+          "note": "The most it turns its head to what it looks at (each way)"
+        },
+        "pitchMax": {
+          "value": 0.9,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "note": "The most its body pitches with the ground or its climb"
+        },
+        "hangPitchMax": {
+          "value": 0.6,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "note": "The most its body pitches hanging"
+        }
+      }
+    }
+  }
+}

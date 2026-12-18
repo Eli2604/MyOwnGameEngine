@@ -16,6 +16,7 @@ import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
 import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /** How each kind sleeps (sim/animalLife.js a.asleep): lying down, a snake coiled, a bird on its perch, a rabbit flat. */
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
@@ -1251,16 +1252,18 @@ export function groundAt(w, x, z, y = w.size[1]) {
   return g && g.kind !== 'water' && g.kind !== 'liquid' && g.kind !== 'sea' ? g.y : null;
 }
 
+/** A bird's wingbeat's numbers: its rig file's tuning (public/examples/rigs/animals.rig.json bird, live; PLAN3 GY part 5). */
+const WING = tuned('animals#bird');
 /** How a bird's wings go: beats a second (0: held out, gliding or soaring; folded on the ground) and their sweep (rad). */
 export function wingbeat(species, anim) {
   const S = SPECIES[species] ?? SPECIES.crow;
   switch (anim) {
     case 'takeoff':
-      return { hz: S.flap * 1.35, amp: 1.25 };
+      return { hz: S.flap * WING.takeoffRate, amp: WING.takeoffSweep };
     case 'flap':
-      return { hz: S.flap, amp: 0.85 };
+      return { hz: S.flap, amp: WING.flapSweep };
     case 'land':
-      return { hz: S.flap * 1.2, amp: 0.7 };
+      return { hz: S.flap * WING.landRate, amp: WING.landSweep };
     case 'glide':
     case 'soar':
       return { hz: 0, amp: 0 };

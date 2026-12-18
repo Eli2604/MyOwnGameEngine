@@ -10,6 +10,7 @@ import { setFurMood } from './furGroom.js';
 import { LIVE } from './quality.js';
 import { cullStatic } from './culling.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts } from './partFigures.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -144,13 +145,12 @@ export function buildDog(breed = 'shepherd', size = 1) {
 }
 
 const TAU = Math.PI * 2;
-// the legs' phase offsets per gait (of the stride: 0..1)
-const OFFSETS = {
-  walk: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 },
-  trot: { LF: 0, RH: 0, RF: 0.5, LH: 0.5 },
-  gallop: { LH: 0, RH: 0.1, LF: 0.45, RF: 0.55 },
-};
-const STRIDE = { walk: 0.75, trot: 1.3, gallop: 2.6 };
+/**
+ * The dog's gaits and tail: its rig file's tuning (public/examples/rigs/animals.rig.json dog, live; PLAN3 GY part 5): the
+ * speeds it walks, trots and gallops from, the legs' phases (of the stride), the strides (× its withers), the legs'
+ * swing, its tail's wag (rate, sweep) and its wag for joy.
+ */
+const DT = tuned('animals#dog');
 
 /** Pose dog figure F for its state (anim, speed) at time t (dt since the last). */
 export function poseDog(F, d, t, dt) {
@@ -162,10 +162,10 @@ export function poseDog(F, d, t, dt) {
 function poseDogBy(F, d, t, dt) {
   const { body, neck, head, jaw, tongue, tail, legs, s } = F;
   const v = d.speed ?? 0;
-  const gait = v < 0.15 ? null : v < 2.2 ? 'walk' : v < 5.5 ? 'trot' : 'gallop';
+  const gait = v < DT.walkFrom ? null : v < DT.trotFrom ? 'walk' : v < DT.gallopFrom ? 'trot' : 'gallop';
   const anim = d.anim ?? 'stand';
   // (the stride's phase: by the distance covered)
-  if (gait) F.phase = (F.phase + (v * dt) / (STRIDE[gait] * s)) % 1;
+  if (gait) F.phase = (F.phase + (v * dt) / ((gait === 'walk' ? DT.strideWalk : gait === 'trot' ? DT.strideTrot : DT.strideGallop) * s)) % 1;
   // defaults: standing square, head up, tail level, mouth closed
   body.position.y = 0.5 * s;
   body.rotation.set(0, 0, 0);
@@ -178,11 +178,11 @@ function poseDogBy(F, d, t, dt) {
     L.low.rotation.x = 0;
     L.top.position.y = -0.02 * s;
   }
-  const wag = Math.sin(t * (anim === 'bark' ? 14 : 9)) * (anim === 'sit' || anim === 'stand' ? 0.35 : 0.15);
+  const wag = Math.sin(t * (anim === 'bark' ? DT.wagRateBark : DT.wagRate)) * (anim === 'sit' || anim === 'stand' ? DT.wagStill : DT.wagMoving);
   tail[0].rotation.z = wag;
   if (gait) {
-    const O = OFFSETS[gait];
-    const amp = gait === 'walk' ? 0.38 : gait === 'trot' ? 0.55 : 0.85;
+    const O = DT.phases[gait];
+    const amp = gait === 'walk' ? DT.swingWalk : gait === 'trot' ? DT.swingTrot : DT.swingGallop;
     for (const [id, L] of Object.entries(legs)) {
       const ph = TAU * ((F.phase + O[id]) % 1);
       const sw = Math.sin(ph);
@@ -295,13 +295,13 @@ export function poseDogMood(F, d, t, L) {
     else e.m.rotation.set(0.2 * M.prick - 1.15 * M.flat + 0.15 * M.droop, yaw, z);
   }
   // afraid and standing: crouched, the head low (cowering)
-  if (M.fear > 0.3 && d.anim === 'stand' && (d.speed ?? 0) < 0.15) {
+  if (M.fear > 0.3 && d.anim === 'stand' && (d.speed ?? 0) < DT.walkFrom) {
     F.body.position.y -= 0.12 * F.s * M.fear;
     F.body.rotation.x += 0.1 * M.fear;
     neck.rotation.x += 0.45 * M.fear;
   }
   // the head to the sound, standing or sitting
-  if ((d.anim === 'stand' || d.anim === 'sit') && (d.speed ?? 0) < 0.15) neck.rotation.y = 0.55 * M.earYaw * M.alert;
+  if ((d.anim === 'stand' || d.anim === 'sit') && (d.speed ?? 0) < DT.walkFrom) neck.rotation.y = 0.55 * M.earYaw * M.alert;
   // the tail: held high, wagging, tucked between the legs, or low
   const strong = Math.max(M.high, M.wag, M.tuck);
   if (strong > 0.05) {
@@ -312,10 +312,10 @@ export function poseDogMood(F, d, t, L) {
       x += (-0.4 - x) * M.tuck;
     }
     tail[0].rotation.x = x;
-    const f = 2 * Math.PI * (2.8 + 1.2 * M.wag);
-    tail[0].rotation.z = M.wag * 0.7 * Math.sin(t * f) + (1 - M.wag) * tail[0].rotation.z * (1 - M.tuck) * (1 - M.high * 0.7);
+    const f = 2 * Math.PI * (DT.joyWagHz + DT.joyWagHzMore * M.wag);
+    tail[0].rotation.z = M.wag * DT.joyWag * Math.sin(t * f) + (1 - M.wag) * tail[0].rotation.z * (1 - M.tuck) * (1 - M.high * 0.7);
     for (let k = 1; k < tail.length; k++) {
-      tail[k].rotation.z = M.wag * 0.35 * Math.sin(t * f - k * 0.9);
+      tail[k].rotation.z = M.wag * DT.joyWagTip * Math.sin(t * f - k * 0.9);
       tail[k].rotation.x += 0.45 * M.tuck;
     }
   } else tail[0].rotation.z *= 0.3 + 0.7 * (1 - M.droop); // (at rest: hardly a sway)

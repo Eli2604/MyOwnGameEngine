@@ -34,7 +34,10 @@
     "train",
     "frigate",
     "submarine",
-    "fish"
+    "fish",
+    "animals",
+    "primates",
+    "giant-spider"
   ],
   "items": {
     "dragon": "dragon#dragon",

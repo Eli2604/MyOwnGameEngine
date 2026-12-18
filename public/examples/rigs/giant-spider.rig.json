@@ -1,0 +1,101 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The giant spider (sim/giantSpider.js walks it, its legs by its own IK; render/giantSpider.js draws it from its figure): its gait's numbers as its tuning (PLAN3 GY part 5, FEAT-200: what was in sim/giantSpider.js SPIDER): where its legs leave its body and where its feet go, how far a foot strays before it steps, its speeds and turn. Its build (the carapace, the leg segments' lengths) and its bite, venom and courage stay the sim's. Read live (rig/rigTuning.js tuned).",
+  "rigs": {
+    "giantSpider": {
+      "id": "giantSpider",
+      "label": "Giant spider (gait)",
+      "object": "creatures/fantasy/giant-spider",
+      "driver": "sim/giantSpider.js",
+      "tuning": {
+        "stance": {
+          "value": 0.36,
+          "unit": "m",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Its body’s middle over what it stands on (for a 3.4 m spider, × its size)"
+        },
+        "hipA": {
+          "value": [
+            32,
+            62,
+            102,
+            138
+          ],
+          "unit": "°",
+          "note": "From forward: where each pair of legs leaves the carapace"
+        },
+        "footA": {
+          "value": [
+            36,
+            70,
+            112,
+            150
+          ],
+          "unit": "°",
+          "note": "From forward: where each foot is put"
+        },
+        "reach": {
+          "value": [
+            1.42,
+            1.28,
+            1.24,
+            1.38
+          ],
+          "unit": "m",
+          "note": "Each foot out from the middle (× its size)"
+        },
+        "stride": {
+          "value": 0.34,
+          "unit": "m",
+          "min": 0.05,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "A foot this far from its place steps (× its size)"
+        },
+        "walk": {
+          "value": 1.1,
+          "unit": "m/s",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "Its walk"
+        },
+        "creep": {
+          "value": 0.45,
+          "unit": "m/s",
+          "min": 0.05,
+          "max": 3,
+          "step": 0.05,
+          "note": "Its creep (stalking)"
+        },
+        "run": {
+          "value": 4.2,
+          "unit": "m/s",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1,
+          "note": "Its run"
+        },
+        "climb": {
+          "value": 1.4,
+          "unit": "m/s",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "Its climb"
+        },
+        "turn": {
+          "value": 4,
+          "unit": "rad/s",
+          "min": 0.5,
+          "max": 12,
+          "step": 0.1,
+          "note": "How fast it turns"
+        }
+      }
+    }
+  }
+}
