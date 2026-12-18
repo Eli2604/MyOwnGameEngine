@@ -5,8 +5,8 @@
  * then its source (models/buildingFile.js voxelizes it). Shared by scripts/makeBuildingFiles.mjs (the fixed buildings)
  * and the editor's house generator (models/houseGenerator.js: its parameters write a house file).
  *
- *   Building()                    { root, parts, part, box, hexa, gable, prism, plate, wall, cylinder, hollow }: a
- *                                 building being made
+ *   Building()                    { root, parts, part, box, hexa, gable, prism, plate, wall, cylinder, hollow, mesh }:
+ *                                 a building being made
  *   standBuilding(b)              stood as the bake stands it (a building made about its own origin): → p ↦ baked p
  *   bakeBuilding(id, R, old)      → { entry, files: [{ name, data (base64) }] }: R is what a maker returns:
  *                                   { b, layout?, kg, hp, zones, name, tags, notes, category?, pivots?, generator? }
@@ -145,7 +145,21 @@ export function Building() {
         }
       }
   };
-  return { root, parts, part, box, hexa, prism, gable, plate, wall, cylinder, hollow };
+  /** Any closed geometry (a sphere, a capsule, an extruded outline), its triangles turned outward if they were not. */
+  const mesh = (name, geo) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const p = g.attributes.position.array;
+    let v = 0;
+    for (let i = 0; i < p.length; i += 9)
+      v += p[i] * (p[i + 4] * p[i + 8] - p[i + 5] * p[i + 7]) - p[i + 1] * (p[i + 3] * p[i + 8] - p[i + 5] * p[i + 6]) + p[i + 2] * (p[i + 3] * p[i + 7] - p[i + 4] * p[i + 6]);
+    if (v < 0)
+      for (let i = 0; i < p.length; i += 9)
+        for (let a = 0; a < 3; a++) [p[i + 3 + a], p[i + 6 + a]] = [p[i + 6 + a], p[i + 3 + a]];
+    g.deleteAttribute('normal');
+    g.computeVertexNormals();
+    add(name, g);
+  };
+  return { root, parts, part, box, hexa, prism, gable, plate, wall, cylinder, hollow, mesh };
 }
 
 /**

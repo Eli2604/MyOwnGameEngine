@@ -7,9 +7,12 @@ import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 
+// (its file, buildings/deck: 7.2 × 6 m, 3 m up; PLAN3 HI)
+const DECK = { width: 7.2, depth: 6, height: 3 };
+
 test('the deck model: a slab up on pillars, stairs, glass rails, lookouts at deck height', () => {
-  const p = defaultParams('deck');
-  const built = MODELS.deck.build(p, { h: 0.2 });
+  const p = DECK;
+  const built = MODELS.deck.build(defaultParams('deck'), { h: 0.2 });
   assert.ok(built.prims.some((q) => q.material === 'glass'), 'glass rails');
   assert.ok(built.lookouts.length >= 4 && built.lookouts.every((l) => Math.abs(l[1] - p.height) < 0.11), 'lookouts at deck height');
   assert.ok(built.lookouts.every((l) => Math.abs(l[0]) < p.width / 2 && Math.abs(l[2]) < p.depth / 2), 'lookouts on the deck');
@@ -21,7 +24,7 @@ test('the squad range: the deck stands, the world has lookouts, a soldier climbs
   assert.ok(obj, 'a deck in the scenario');
   const sim = createSimulation(scene);
   const w = sim.world, h = w.h;
-  const H = defaultParams('deck').height;
+  const H = DECK.height;
   const deckY = h + H; // the deck's top (the ground layer is one voxel)
   // the slab is there, 3 m up, with open air under it
   const solid = (x, y, z) => w.mat[w.voxelAt(x, y, z)] > 0;

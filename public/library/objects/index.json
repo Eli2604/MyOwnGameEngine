@@ -625,9 +625,9 @@
   },
   {
    "id": "buildings/church",
-   "name": "Church",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.250Z",
+   "name": "Church (the dragon isle’s)",
+   "rev": 14,
+   "savedAt": "2026-12-18T11:40:00.097Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1895,8 +1895,8 @@
   {
    "id": "buildings/deck",
    "name": "Lookout deck",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.221Z",
+   "rev": 5,
+   "savedAt": "2026-12-18T11:09:45.108Z",
    "files": [
     "object.glb",
     "lod1.glb",
