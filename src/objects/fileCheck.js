@@ -10,9 +10,13 @@
  *   - a rig file that names it (rig/rigFiles.js: the kraken's) finds in it what it draws (its parts' regions),
  *     its frame a matrix, its weight the rig file's (body.mass);
  *   - a creature's figure (figure.glb, objects/figureFile.js) whole;
+ *   - its looks (entry.looks, '<id>#<look>': the frigate's flags) whole (checkObjectLooks);
  *   - it is in the index.
  *
  * checkObjectFiles(read, id, index) → [problems] (none: it is whole). read(id, name) → the file's bytes, or null.
+ *
+ * checkObjectLooks(read, entry) → [problems]: every object's with looks (made by code or a file): its default one of
+ * them; each look's maps naming parts it has, their images (a PNG each) among its files and there.
  *
  * checkPartMaterials(entry) → [problems]: every object's (made by code or a file): a part or piece whose name says it
  * is a plant's or hair's (leaf, needle, grass, foliage, flower, moss, fur) made of wood, oak, pine, skin, plastic or a stone (stone, ashlar, marble, brick, concrete, ceramic, tiles)
@@ -88,6 +92,31 @@ export async function checkObjectFiles(read, id, index = null) {
     const b = await read(id, FIGURE_FILE);
     if (b) for (const w of checkFigure(b)) bad.push(`${id}/${FIGURE_FILE}: ${w}`);
   }
+  bad.push(...(await checkObjectLooks(read, E)));
   if (index && !index.items?.some((x) => x.id === id)) bad.push(`${id}: not in the index`);
+  return bad;
+}
+
+/** Its looks whole: the default one of them; each look's maps on parts it has, each map's image a PNG among its files and there. */
+export async function checkObjectLooks(read, E) {
+  const L = E?.looks;
+  if (!L) return [];
+  const id = E.id, bad = [];
+  const V = L.variants ?? {};
+  if (!Object.keys(V).length) return [`${id}: looks, but none in them`];
+  if (!V[L.default]) bad.push(`${id}: its default look ${L.default} is not one of its looks`);
+  const parts = new Set((E.parts ?? []).map((p) => String(p.name).replace(/^object \/ /, '')));
+  const files = new Set((E.files ?? []).map((f) => f.name));
+  for (const [k, v] of Object.entries(V)) {
+    const maps = Object.entries(v.maps ?? {});
+    if (!maps.length) bad.push(`${id}#${k}: no maps`);
+    for (const [part, file] of maps) {
+      if (!parts.has(part)) bad.push(`${id}#${k}: its map is for ${part}, not one of its parts`);
+      if (!files.has(file)) bad.push(`${id}#${k}: ${part}'s image ${file} is not among its files`);
+      const b = await read(id, file);
+      if (!b) bad.push(`${id}#${k}: ${part}'s image ${file} is missing`);
+      else if (!(b[0] === 137 && b[1] === 80 && b[2] === 78 && b[3] === 71)) bad.push(`${id}#${k}: ${part}'s image ${file} is not a PNG`);
+    }
+  }
   return bad;
 }

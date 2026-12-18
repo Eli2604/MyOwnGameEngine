@@ -10371,6 +10371,18 @@ checks the files. Started with the kraken.
   ended 46 m off and never struck. Now a segment moved more than 40 m/s since the last step begins again (any jump:
   a film's, a scene's, a boat put somewhere), and placeShip drops her spray state. She runs onto the strike and
   grounds, and the beat ends wrecked.
+  The intro's film reference (test/fixtures/filmScriptRef.json) recorded again for both (the tables and the wreck fix
+  each move it by centimetres): the same 40 marks in order, the wreck sooner (end 317.2 -> 312 s).
+- **The frigate's flags as looks of her one file (FEAT-200's '<id>#<look>').** The library's ships/ships/frigate: her
+  ensign and pennant a part each with its cloth's uv (was: a part per colour, so another flag was other geometry);
+  entry.looks { default: spain, variants: spain, britain, france, netherlands, pirates }, each its parts' maps: PNGs of
+  hers drawn from ship/nations.js (flag-<nation>-ensign.png 96 by 64, -pennant.png 128 by 8; 98 to 468 B each); her
+  default's also in her .glb (the Objects module and a placed frigate show it). objects/shipObject.js frigateObject;
+  objects/meshBuild.js carries uv; objects/examples.js keeps a recipe's own files; models/modelLibrary.js keeps
+  entry.looks. render/importedModels.js draws 'ships/ships/frigate#britain' with that look's images on those parts
+  (where a level has no uv, its colour). objects/fileCheck.js checkObjectLooks (codeObjects --check, every object with
+  looks): its default one of them, each look's maps on parts it has, each image a PNG among its files and there.
+  object.glb 331 -> 404 KB (her uv), no material added. Not yet: the Objects panel picking a look.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no

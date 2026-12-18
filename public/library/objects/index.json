@@ -1184,9 +1184,19 @@
    "id": "ships/ships/frigate",
    "name": "Frigate",
    "rev": 2,
-   "savedAt": "2026-12-18T06:06:35.349Z",
+   "savedAt": "2026-12-18T07:49:39.117Z",
    "files": [
     "object.glb",
+    "flag-spain-ensign.png",
+    "flag-spain-pennant.png",
+    "flag-britain-ensign.png",
+    "flag-britain-pennant.png",
+    "flag-france-ensign.png",
+    "flag-france-pennant.png",
+    "flag-netherlands-ensign.png",
+    "flag-netherlands-pennant.png",
+    "flag-pirates-ensign.png",
+    "flag-pirates-pennant.png",
     "lod1.glb",
     "lod2.glb"
    ]

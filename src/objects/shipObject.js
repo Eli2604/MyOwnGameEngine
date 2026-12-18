@@ -1,7 +1,7 @@
 /**
  * The frigates of the intro movie (models/frigate.js; her layout src/ship/frigateLayout.js, drawn by render/frigate.js)
  * as objects of the 📦 Objects library, their moving parts named and rigged on pivots (objects/rigFit.js 'pivots'):
- * our Spanish frigate and the pirate (the same ship under the black flag, nations.js).
+ * one frigate, her flags her looks: the Spanish (her default), the British, the French, the Dutch and the pirates' (nations.js).
  *
  * Baked from the code that builds her, lighter than the drawing (some 9 000 triangles to its 375 000):
  *  - her hull lofted on the layout's half-breadths (render/frigateHull.js hullPoint), banded as she is painted:
@@ -9,7 +9,7 @@
  *    transom; her decks (the layout's outlines: the upper deck, the quarterdeck, the forecastle, the gangways);
  *  - her masts, tops, bowsprit and jib boom; her yards (each mast's: one part, braced round together); her sails as
  *    the drawing sets them (render/frigate.js sailGrid: their belly), a mast's square sails one part, the staysails
- *    and jibs another, the spanker with the gaff and boom; her ensign (her flag's colours, a part each) and pennant;
+ *    and jibs another, the spanker with the gaff and boom; her ensign and pennant (a part each, its cloth's uv: the flag a texture);
  *  - her guns (36: each barrel on its trunnions) on their carriages, the rudder and tiller, the double wheel, the
  *    capstan with its bars, the launch on the booms.
  *
@@ -18,7 +18,11 @@
  * and each gun's barrel (elevated about its trunnions). Her parts' physics (objects/partPhysics.js): a vehicle; the
  * hull its body, the masts and yards masts, the sails sails, the flags flags.
  *
- *   shipMesh({ nation: 'spain' | 'pirates' | … }) → { mesh, rig } (both base-centred: her keel on y = 0)
+ *   shipMesh({ nation: 'spain' | 'pirates' | …, flags? }) → { mesh, rig } (both base-centred: her keel on y = 0);
+ *                       flags: { Ensign, Pennant } images ({ name, mime, data }) the parts' own maps
+ *   flagImage(nation, 'ensign' | 'pennant') → { w, h, rgba } (rows from the top: the hoist at the left)
+ *   frigateObject() → { mesh, rig, looks, files }: the library's frigate, a look a flag ('ships/ships/frigate#britain'),
+ *                       each look's flags a PNG file of it (flag-<nation>-ensign.png, …); her default's in her .glb too
  */
 import * as THREE from 'three';
 import { frigateLayout, railY, sternX, stemX, KEEL_Y, DECK_Y } from '../ship/frigateLayout.js';
@@ -26,9 +30,53 @@ import { hullPoint } from '../render/frigateHull.js';
 import { NATIONS } from '../ship/nations.js';
 import { MeshBuild, bar, block, hexOf, centreOnBase } from './meshBuild.js';
 
+/** The flags' images' sizes (px): the ensign 3.6 by 2.4 m, the pennant 9 by 0.4 m. */
+const FLAG_PX = { ensign: [96, 64], pennant: [128, 8] };
+export const FLAG_LOOKS = ['spain', 'britain', 'france', 'netherlands', 'pirates'];
+
+/** A flag as an image of the nation's colours (nations.js: u from the hoist, v down from the top). */
+export function flagImage(nation, which = 'ensign') {
+  const N = NATIONS[nation] ?? NATIONS.spain;
+  const [w, h] = FLAG_PX[which];
+  const f = which === 'pennant' ? N.pennant : N.ensign;
+  const rgba = new Uint8Array(w * h * 4);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const c = f((i + 0.5) / w, (j + 0.5) / h);
+      // (its colours as the drawing's, sRGB)
+      for (let k = 0; k < 3; k++) rgba[(j * w + i) * 4 + k] = Math.round(Math.min(1, Math.max(0, c[k])) * 255);
+      rgba[(j * w + i) * 4 + 3] = 255;
+    }
+  return { w, h, rgba };
+}
+const flagFile = (nation, which) => `flag-${nation}-${which}.png`;
+
+/**
+ * The library's frigate: one hull and rig, her flags her looks (FEAT-200's '<id>#<variant>', render/importedModels.js):
+ * each look's ensign and pennant a PNG of the object; her default (Spain) drawn in her .glb as well.
+ */
+export async function frigateObject() {
+  const { encodePng } = await import('./materialLayers.js');
+  const files = [], variants = {};
+  for (const n of FLAG_LOOKS) {
+    const maps = {}, colors = {};
+    for (const [part, which] of [['Ensign', 'ensign'], ['Pennant', 'pennant']]) {
+      const I = flagImage(n, which);
+      const name = flagFile(n, which);
+      files.push({ name, mime: 'image/png', data: await encodePng(I.rgba, I.w, I.h) });
+      maps[part] = name;
+      const F = which === 'pennant' ? NATIONS[n].pennant : NATIONS[n].ensign;
+      colors[part] = hexOf(F(0.5, 0.5));
+    }
+    variants[n] = { name: NATIONS[n].name, nation: n, maps, colors };
+  }
+  const img = (part) => files.find((f) => f.name === variants.spain.maps[part]);
+  const B = shipMesh({ nation: 'spain', flags: { Ensign: img('Ensign'), Pennant: img('Pennant') } });
+  const looks = { default: 'spain', note: 'Her flags (src/ship/nations.js): a look each, its ensign and pennant the parts\' maps (files of hers); \'ships/ships/frigate#<look>\' places her under it.', variants };
+  return { ...B, looks, files };
+}
+
 const MAST_NAME = { fore: 'Fore', main: 'Main', mizzen: 'Mizzen' };
-const FLAG_COLOURS = { red: [0.72, 0.09, 0.08], gold: [0.95, 0.76, 0.15], white: [0.93, 0.92, 0.88], blue: [0.1, 0.16, 0.42], orange: [0.92, 0.45, 0.1], black: [0.04, 0.04, 0.04] };
-const colourName = (c) => Object.entries(FLAG_COLOURS).reduce((b, [n, v]) => (Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2]) < b[1] ? [n, Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])] : b), ['white', Infinity])[0];
 
 /**
  * A sail's rest shape as the drawing sets it (render/frigate.js buildSails, the same sums: its corners, its belly full
@@ -56,7 +104,7 @@ export function sailGrid(S, nu = S.kind === 'square' ? 8 : 6, nv = S.kind === 's
 }
 
 /** A frigate baked: { mesh, rig } (see above). */
-export function shipMesh({ nation = 'spain' } = {}) {
+export function shipMesh({ nation = 'spain', flags = null } = {}) {
   const L = frigateLayout();
   const N = NATIONS[nation] ?? NATIONS.spain;
   const M = new MeshBuild();
@@ -163,29 +211,27 @@ export function shipMesh({ nation = 'spain' } = {}) {
     }
     M.triangles(pos, idx, square ? sailsOf[S.mast] : S.id === 'spanker' ? SPANKER : STAYSAILS);
   }
-  // her ensign at the gaff's peak (streaming aft), her pennant from the main topgallant's truck: their colours parts
-  const flagParts = new Set();
-  const flag = (anchor, w, h, nu, nv, colour, name, region) => {
-    const pos = [], idx = [];
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) pos.push(anchor[0] - (i / nu) * w, anchor[1] - (j / nv) * h, anchor[2] + 0.12 * Math.sin((i / nu) * 3));
+  // her ensign at the gaff's peak (streaming aft), her pennant from the main topgallant's truck: a part each, its cloth's
+  // uv the flag's (u from the hoist, v up), its look's image its map (frigateObject); without one, its middle's colour
+  const flag = (anchor, w, h, nu, nv, colour, name) => {
+    const pos = [], idx = [], uv = [];
+    for (let j = 0; j <= nv; j++)
+      for (let i = 0; i <= nu; i++) {
+        pos.push(anchor[0] - (i / nu) * w, anchor[1] - (j / nv) * h, anchor[2] + 0.12 * Math.sin((i / nu) * 3));
+        uv.push(i / nu, 1 - j / nv);
+      }
     for (let j = 0; j < nv; j++)
       for (let i = 0; i < nu; i++) {
         const q = j * (nu + 1) + i;
         idx.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1);
       }
-    M.triangles(pos, idx, (t) => {
-      if (region != null) return region;
-      const q = Math.floor(t / 2), i = q % nu, j = Math.floor(q / nu);
-      const c = colour((i + 0.5) / nu, (j + 0.5) / nv);
-      const nm = `${name} (${colourName(c)})`;
-      flagParts.add(nm);
-      return M.region(nm, hexOf(c), 'fabric', phys('flag'));
-    });
+    const map = flags?.[name] ?? null;
+    M.triangles(pos, idx, M.region(name, hexOf(colour(0.5, 0.5)), 'fabric', { ...phys('flag'), ...(map ? { map } : {}) }), uv);
   };
   const peak = L.spars.gaff.b;
-  flag([peak[0] - 0.1, peak[1] - 0.15, 0], 3.6, 2.4, 24, 16, N.ensign, 'Ensign', null);
+  flag([peak[0] - 0.1, peak[1] - 0.15, 0], 3.6, 2.4, 24, 16, N.ensign, 'Ensign');
   const mm = L.masts.find((m) => m.id === 'main');
-  flag([mm.x - 0.15, mm.parts[2].b[1] - 0.25, 0], 9, 0.4, 16, 1, (u, v) => N.pennant(u, v), 'Pennant', M.region('Pennant', hexOf(N.pennant(0.5, 0.5)), 'fabric', phys('flag')));
+  flag([mm.x - 0.15, mm.parts[2].b[1] - 0.25, 0], 9, 0.4, 16, 1, N.pennant, 'Pennant');
 
   // ---- her guns: each barrel on its trunnions (a pivot each), its carriage under it
   const GUNS = M.region('Guns', '#2a2b2d', 'steel', phys('metal part'));
@@ -270,7 +316,7 @@ export function shipMesh({ nation = 'spain' } = {}) {
   // ---- the yards braced about their masts, the gaff swung about the mizzen
   for (const m of L.masts) pivots.push({ name: `${m.id}Yards`, label: `${MAST_NAME[m.id]} yards (braced)`, role: 'yard', at: [m.x, 0, 0], axis: [0, 1, 0], min: -0.65, max: 0.65, parts: [`${MAST_NAME[m.id]} yards`, `${MAST_NAME[m.id]} sails`] });
   const miz = L.masts.find((m) => m.id === 'mizzen');
-  pivots.push({ name: 'gaff', label: 'Gaff, boom and spanker', role: 'gaff', at: [miz.x, 0, 0], axis: [0, 1, 0], min: -1, max: 1, parts: ['Gaff and boom', 'Spanker', ...flagParts] });
+  pivots.push({ name: 'gaff', label: 'Gaff, boom and spanker', role: 'gaff', at: [miz.x, 0, 0], axis: [0, 1, 0], min: -1, max: 1, parts: ['Gaff and boom', 'Spanker', 'Ensign'] });
 
   const mesh = M.mesh();
   const d = centreOnBase(mesh);
