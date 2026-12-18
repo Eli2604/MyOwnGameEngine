@@ -11416,6 +11416,11 @@ one program is waited on, then idle's 1.5 s settle. The figures, the surface and
 Holding the first ready until such late-made things are in is the scenes' business (what they make after loading),
 not the compile queue's.
 
+**Second pass (plan-humans-world at f0aabe43).** Each failing on the untouched tree, its cause found:
+- *bodyDesignRig, drone-fpv* (code): render/fileModels.js, objects/fileObjects.js and models/buildingFile.js took
+  node for a browser whenever a `window` existed (test/fakeDom.js makes one), so they fetched a relative URL node
+  cannot parse. Node is known by `process.getBuiltinModule` now, as figureFile.js and rigFiles.js already did.
+
 ## Phase HK — The reef's draw cost after HJ (`drawCost`)
 
 The coordinator's hg-cost run (reef, medium, 1280×720) showed the views dearer at 0a7d1c00 than at 5f8c6626, the
