@@ -10,6 +10,7 @@
  *   cover           a covering (a roof's tiles, shingles): where it shares a voxel with what it lies on, the voxel is it
  *   finish:<name>   not voxels of its own: the surface of the voxels of its material it lies on is drawn as <name> (a room's plaster
  *                   over its brick: models/voxelizer.js mode 'finish')
+ *   ctx.colors      { <part name>: colour }: its colour the scene's (a city building's walls by its seed)
  *   vary:<0..1>     its colour's noise (else the world's for its material)
  *   moisture:<kg/kg> its water (else its material's: pine's 0.45 is a living tree's; a house's dried timber 0.12)
  *   density:<0..1>  its share of what its mesh holds (a frame of posts and boards drawn as its box: a mill's hurst)
@@ -19,7 +20,11 @@
  *   carve           air: what the world has there is cleared before the building is laid (a church's nave cut into
  *                   its hill, its crypt's stairwell): never its own parts
  *
+ *   doors           many doors' leaves (a city building's): each `door` point with a `leaf` ([half x, height, half z])
+ *                   is a door of the world, its voxels this part's in that box
  *   door:<name>     a door of the world (sim's doors: it opens, shuts, burns through) named <name>
+ *                   (its `door` point whose `door` is that name, read in any case, gives its name as the world
+ *                   knows it and its `locked`, `key` and `style`: the office block's locked 'Lab door', a security door)
  *
  * Its layout (the entry's `layout`: FEAT-206 R3, src/rig/rigLayout.js; PLAN3 HI):
  *   parts   a piece stored once (a timber, a pane, a window frame's member, a door) laid in wherever the table says
@@ -59,7 +64,7 @@ export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-h
 /** The docks' files: the quay's points (models/docks.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, 'buildings/furnished-house'];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, 'buildings/furnished-house', 'buildings/office-block'];
 
 const FILES = new Map(); // id → { entry, mesh }
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
@@ -67,9 +72,10 @@ const isNode = typeof process !== 'undefined' && !!process.versions?.node && typ
 /** Its entry and mesh, read from the project's folder (a browser: fetched; node: from the disk). */
 export async function loadBuildingFiles(ids = null) {
   if (ids == null) {
-    // (and every house the generator wrote to the library: the editor's, PLAN3 HI)
+    // (and every house the generator wrote to the library: the editor's, PLAN3 HI; and the city's buildings' files,
+    // models/cityBuildingDesign.js: a city building whose parameters have one is built from it)
     const more = await fetch('library/objects/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    ids = [...new Set([...BUILDING_FILES, ...(more?.items ?? []).map((x) => x.id).filter((id) => /^buildings\/houses\//.test(id))])];
+    ids = [...new Set([...BUILDING_FILES, ...(more?.items ?? []).map((x) => x.id).filter((id) => /^buildings\/(houses|city)\//.test(id))])];
   }
   await Promise.all(
     ids.map(resolveObjectId).map(async (id) => {
@@ -207,29 +213,52 @@ export function buildingPrims(id, h, ctx = {}) {
   if (!F.asm.has(key)) F.asm.set(key, assembled(F, ctx));
   const { mesh, parts: P0 } = F.asm.get(key);
   const parts = [], finishes = [], carves = [];
+  const doors = new Map((Array.isArray(F.entry.layout) ? [] : layoutPoints(F.entry, 'door', ctx)).filter((D) => D.door).map((D) => [String(D.door).toLowerCase(), D]));
   P0.forEach((P) => {
     const tags = P.tags ?? [];
     if (tags.includes('drawn')) return;
     const tag = (k) => tags.find((t) => t.startsWith(k + ':'))?.slice(k.length + 1);
     const q = { material: P.material ?? 'wood', color: rgb(P.color), regions: P.regions };
+    // (its colour the scene's where it says: a city building's walls by its seed)
+    const cc = ctx.colors?.[partName(P.name)];
+    if (cc) q.color = Array.isArray(cc) ? cc : rgb(cc);
     if (tags.includes('anchored')) q.anchored = true;
     if (tags.includes('cover')) q.cover = true;
     if (tags.includes('fill')) q.mode = 'fill';
     if (tags.includes('hidden')) q.hidden = true;
+    if (tags.includes('doors')) q.doors = true;
     const share = parseFloat(tag('density'));
     if (Number.isFinite(share)) q.density = share;
     const vary = parseFloat(tag('vary'));
     if (Number.isFinite(vary)) q.variation = vary;
     const moist = parseFloat(tag('moisture'));
     if (Number.isFinite(moist)) q.moisture = moist;
-    const door = tag('door');
-    if (door) q.door = door;
-    if (door && ctx.open?.includes(door)) q.doorOpen = true;
+    // (its name as the world knows it, its lock and look: its `door` point of that name, the tags being lower case)
+    const door = tag('door'), D = door && doors.get(door.toLowerCase());
+    if (door) q.door = D?.door ?? door;
+    if (D?.locked) q.doorLocked = true;
+    if (D?.key) q.doorKey = D.key;
+    if (D?.style) q.doorStyle = D.style;
+    if (D?.open) q.doorOpen = true;
+    if (door && (ctx.open?.includes(q.door) || ctx.open?.includes(door))) q.doorOpen = true;
     const fin = finishName(tag('finish'));
     if (tags.includes('carve')) carves.push({ material: 'air', regions: P.regions, mode: 'carve' });
     else (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);
   });
-  const { prims } = meshParts(mesh, parts, h);
+  const { prims: P1 } = meshParts(mesh, parts, h);
+  // (a part of many doors' leaves (`doors`: a city building's, each the library's leaf): a door of the world each, its
+  // voxels those in its `door` point's `leaf` box; its name and whether it stands open the point's)
+  const leaves = [...doors.values()].filter((D) => D.leaf);
+  const prims = P1.flatMap(({ doors: many, ...p }) =>
+    !many
+      ? [p]
+      : leaves.map((D) => {
+          const lo = [D.position[0] - D.leaf[0] - h / 2, D.position[1] - h / 2, D.position[2] - D.leaf[2] - h / 2];
+          const hi = [D.position[0] + D.leaf[0] + h / 2, D.position[1] + D.leaf[1] + h / 2, D.position[2] + D.leaf[2] + h / 2];
+          const inside = (x, y, z) => x >= lo[0] && x <= hi[0] && y >= lo[1] && y <= hi[1] && z >= lo[2] && z <= hi[2];
+          return { ...p, bounds: [lo, hi], test: (x, y, z) => inside(x, y, z) && p.test(x, y, z), door: D.door, ...(D.open || ctx.open?.includes(D.door) ? { doorOpen: true } : {}) };
+        }),
+  );
   // (its air first: it clears the world's (a hill's) voxels, and its own are laid after it)
   if (carves.length) prims.unshift(...meshParts(mesh, carves, h).prims.map(({ densityAt: _d, material: _m, ...rest }) => rest));
   // (a finish: the surface of the voxels under it drawn as it says, their material left)

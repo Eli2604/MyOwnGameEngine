@@ -11223,7 +11223,7 @@ buildDockPiece: their sizes the yard's).
   against buildDockPiece with the cart's load by ctx, their voxels' materials), shipyard 10, buildingFiles 4,
   objectFiles 6, fileModels 11, village 7.
 
-**5. Group 5 (in part).** The furnished house is a file; the office block and the city buildings are not done (below).
+**5. Group 5 (done).** The furnished house and the office block are files; the city buildings are files from a generator (below).
 - **The furnished house** (buildings/furnished-house, models/furnishedHouseDesign.js; models/furnishedHouse.js builds
   nothing of the house): its parts at their real thickness where the code's were voxel layers at a share: a 10 cm
   concrete slab, 30 cm brick walls round their windows and the front door (`hollow`: no carves; their outer faces
@@ -11259,12 +11259,89 @@ buildDockPiece: their sizes the yard's).
 - **Tests**, each file alone: furnishedHouseFile 2 (new), aaaScenes 13 (its ceiling line now the plaster board under
   the joists, the boards over them), furniture 10, extractedPieces 6. heliTreeFall fails 3 of 3 here and on
   plan-humans-world at f35b1d92 alike (its helicopter scene: `crew` of undefined), not the house.
-- **Not done**: the office block (models/officeBlock.js: its walls, carves, the lab's locked steel door, the vents'
-  sparse fill and its furniture could go the same way, the door's name and style needing tags of their own: the tags
-  are lower case, its scripts find 'Lab door'; officeDress draws from OFFICE_BLOCK, which the office scene and script
-  read too) and the city buildings (models/cityBuilding.js: made per block from width, depth, floors, kind and seed in
-  three details; their repeated floors and windows stored once wants a generator writing a file per parameter set, as
-  the house generator does).
+- **The office block** (buildings/office-block, models/officeBlockDesign.js; models/officeBlock.js builds nothing of
+  it): its parts at their real thickness: a 25 cm ground slab, the precast outer walls 25 cm of concrete (a hollow
+  round the main entrance and the lab's door: no carves) painted inside by a `finish:plaster` part of the same shape
+  (were concrete voxels with their own finish), the upper floor a 33 cm slab, 5 × 15 cm battens a 40 cm and 22 mm
+  boards (were a 25 cm layer of solid wood), the roof a 25 cm slab and a 25 cm build-up at 0.3 its share, the
+  partitions 15 cm of plaster (were 25 cm) with concrete lintels plastered over their doors, the lab's steel door
+  5 cm at 0.12 (a sheet door's 47 kg/m²), the three ceiling grilles 3 cm at 0.3 (were a 25 cm box at a random 0.55
+  fill), the fume hood's cabinet 2 mm sheet (hidden, as before), the plant room's casing 3 mm (was a solid steel
+  block), the hatch an upstand and a lid. Its furniture 63 layout parts `{ model: 'piece', …, when: 'furnished' }`
+  (146 bodies as before). The window objects stay the scene's (they cut their own openings).
+- **Its points, read from the file**: the vents (`vent` ×3), the doors (`door`: `labDoor` with `door: 'Lab door'`,
+  `locked`, `style: 'security'`; `entrance`; 14 inner `opening`s), the windows (`window` ×37: width, height,
+  heading), the lab office's `desk`; its 15 rooms `room` spaces; the hood, the plant room and the hatch `boxes`.
+  OFFICE_BLOCK keeps its plan's sizes and reads its rooms, vents, labDoor, entrance, desk and windows from the file
+  (getters; the plan's until the file is read: the browser builds its scenario list, the office scene's windows with
+  it, before it reads the files), doorsOf() its openings; the dress's params from them and its boxes; the script's
+  vents read when first wanted. test/officeBlockFile.test.js holds the file's points to the plan's.
+- buildingFile: a part's `door:<name>` tag finds its `door` point of that name (any case): the world's door is that
+  point's `door` (its case: the scripts find 'Lab door'), `locked`, `key`, `style`.
+- **Voxels** (old code against file; count, then the summed share), h 0.25 (the office scene's): concrete 36 156 vs
+  28 783 (24 905: the old box prims made the 25 cm walls two voxels where their faces fall on the grid's lines, the
+  file one), plaster 6354 vs 6120 (3708), steel 1613 vs 889 (18), wood 5225 vs 5170 (830); finish plaster 14 040 vs
+  7279 (the walls one voxel thick); the lab door 90 vs 36 voxels, locked, 'security' both. h 0.1: concrete 479 172 vs
+  481 954 (389 177), plaster 115 584 vs 38 490, steel 21 573 vs 5937 (277), wood 95 175 vs 39 715 (12 972); finish
+  plaster 137 106 vs 112 354. Furniture 146 bodies both.
+- **Burn** (h 0.25, seed 7, unfurnished, an office's floor upstairs lit; alight at 10/30/60/120/180/240 s): 8 kW:
+  old 0/0/0/0, file 6/6/6/6; 40 kW: old 0 throughout (its 25 cm of solid wood never caught), file 16/16/16/18/18/18
+  (the boards).
+- **The film**: officeMovie's beats the same to the tenth of a second as on plan-humans-world (motorway 0, arrival
+  32.2, heliCall 62.4, roof 79, upstairs 118.6, carPark 162.6, lab 208.4, end 284).
+- **Size**: 230 KB (object.glb 156 KB, its levels 42 + 15 KB, its entry 55 KB with its points and furniture table);
+  was the code model baked to a 2.0 MB .glb (its voxels meshed: objects/bakedModels.js, its recipe removed).
+- **Tests**, each file alone: officeBlockFile 2 (new), officeLook 7, officeMovie 8.
+
+**The city buildings** (HI, FEAT-200). models/cityBuildingDesign.js writes one file per parameter set (kind, width,
+depth, floors, storey height, mixed; the id `buildings/city/<kind>-<W>x<D>-<F>x<H>[-mixed]-<hash of the plan>`), its
+repeated modules stored once as pieces and placed by the layout: a facade per storey kind (the outer walls round the
+windows and doors, the street door's panel tagged `door:`), the slab (whole, or round the stair core when inside), the
+roof (parapet, felt and plant, or the house's gable, tiles and gable walls, in the frame `roof`), the inside per storey
+kind (party walls, partitions, the core round its doors), the stair and the top rail; the windows as rows of the
+library's pane and frame members (`repeat {axis, at}`), curtains, inner door leaves (`buildings/parts/door-leaf`,
+tagged `doors`: buildingPrims cuts that part into one door per door point carrying a `leaf`, with its name and `open`)
+and the rooms as spaces in the storeys' frames `f<k>`. The storeys, the band (floorFrom/floorTo) and the detail are
+the context: `f<k>`/`t<k>`/`y<k>`, `inside`, `coarse` (shell on a grid of 0.5 m or more: whole slabs, no core),
+`fine` (h 0.3 or less: the canopy), `roofed`; `ctx.colors` gives the walls' and curtains' colours per building.
+models/cityBuilding.js builds the fabric from the file when its set's file is read (`cityFileOf`), else from code as
+before; the furniture, portals, spawn and the city summary stay code (furnish.js). scripts/makeBuildingFiles.mjs
+writes the sets in `CITY_SETS`; loadBuildingFiles reads `buildings/houses/` and `buildings/city/` from the index.
+- **The sets written**: shop 10x8 one storey, house 8x8 two, apartments 14x10 three (the baked examples' and the
+  tests'): 29 objects, 1.1 MB. A three-storey block makes 11 files, about 408 KB, in 0.3-0.6 s. The baked examples
+  rebuilt from them: city-apartments object.glb 1279 to 858 KB, city-house 1333 to 1056, city-shop 699 to 497.
+- **Voxels** (code against file, seed 1; count, then the summed share in brackets for the main materials):
+  apartments shell h 1: 986 vs 844 (concrete 437 both; brick 423 vs 355); shell h 0.25: 23 993 vs 20 639 (concrete
+  11 069 both; brick 11 897 vs 8662); full h 0.2: 61 642 vs 54 534 (concrete 18 434 vs 18 112, brick 24 830 vs 20 559,
+  plaster 6786 vs 5664, wood 1844 vs 1299); house full h 0.2: 25 996 vs 20 826 (wood 2265 vs 935: the code's 25 cm
+  slabs and boxes two voxels where the file's are one, as in the office); house shell h 1: 511 vs 493; shop full:
+  18 670 vs 16 902; offices (20x14, five storeys, mixed) band 2-4 full: 55 032 vs 51 509. Doors (count, open) the
+  same in all: apartments 39/26, house 7/6, shop 3/2, offices 10/2; furniture and seats the same (151/25, 27/4,
+  56/24).
+- **Burn** (house, h 0.2, its sofa lit, 8 kW for 30 s; alight at 10/30/60/120 s): code 32/130/83/34, file
+  12/71/55/36 (the code's sofa stood 0.2 m higher on its two-voxel slab).
+- **Browser**: a scene of the three sets ready in 11 s; portCity drawn (world true) with the city files read.
+- **Tests**, each file alone: cityBuildingFile 4 (new: the pieces shared; doors, furniture and seats code against
+  file; an offices band; a house shell on a 1 m grid), cityBuildings 10, buildingFiles 4, docksFiles 5,
+  furnishedHouseFile 2, officeBlockFile 2, portCity 7.
+- **Open**: only the three sets are written; the Port City (seed 1: 113 buildings, 61 sets, about 300 KB a set) is
+  built from code until its sets are written (by the generator at startup or per city); the `box` detail stays code;
+  curtains one colour per building; the aluminium frames lose their voxels to the panes (shop and offices: no
+  aluminium); the roof felt is absent where it shares the slab's voxel. test/unbundled.test.js fails on
+  getBuiltinModule here as on plan-humans-world (not this work).
+
+**For FEAT-210: how much of a building's load is its inside** (HI, measured in node; not implemented). World build
+and mean step, furnished against not: the furnished house at h 0.1, 416 against 394 ms, 34.4 against 32.5 ms a step
+(169 bodies; its voxels the same, 137 650: the furniture is bodies, not voxels); the office at h 0.25, 235 against
+221 ms, 21.1 against 17.0 ms a step (146 bodies). The city apartments at h 0.2, full against shell: the model 57
+against 18 ms, the world 264 against 183 ms, 53 261 against 35 994 voxels. In the files the inside is little: the
+furnished house's furniture 4 KB of its 271 KB, the office's 7 KB of 266 KB, the city apartments' inside 62 of its
+172 layout parts and 10 KB of an 80 KB entry. The Fantasy world's buildings have no inside in their files: its five
+village houses and the stone house carry 700-1760 piece placements each (entries 107-677 KB, .glb 0.36-0.83 MB) and
+build in 126-145 ms each, all exterior detail; with its 331 trees and 63 animals the inside is not where that world's
+load is. So lazy insides would save about 5-25 % of a building's build and up to a fifth of a step where furniture is
+many bodies; the bigger saving is the exterior's piece count (merged or level-of-detail pieces). Not measured: the
+render side (the furniture's meshes and draw calls), which wants a browser breakdown before FEAT-210 decides.
 
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`

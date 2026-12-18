@@ -60,6 +60,17 @@
    ]
   },
   {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu",
+   "name": "Apartments (14 × 10 m, 3 floors)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.218Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "nature/trees/apple",
    "name": "Apple tree",
    "rev": 2,
@@ -455,6 +466,28 @@
    ]
   },
   {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-canopy",
+   "name": "Canopy (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.161Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r-canopy",
+   "name": "Canopy (shop-10x8-1x2_8-1y451r)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.723Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "kit/headgear/cap",
    "name": "Cap",
    "rev": 2,
@@ -660,7 +693,7 @@
    "id": "buildings/city-apartments",
    "name": "City building (apartments)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.295Z",
+   "savedAt": "2026-12-18T18:35:31.503Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -671,7 +704,7 @@
    "id": "buildings/city-shop",
    "name": "City building (shop)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.271Z",
+   "savedAt": "2026-12-18T18:35:31.469Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -682,7 +715,7 @@
    "id": "buildings/city-house",
    "name": "City building (town house)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.280Z",
+   "savedAt": "2026-12-18T18:35:31.488Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1104,6 +1137,61 @@
    ]
   },
   {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-facade-0",
+   "name": "Facade of storey 0 (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.148Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m-facade-0",
+   "name": "Facade of storey 0 (house-8x8-2x2_8-1kc17m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.879Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r-facade-0",
+   "name": "Facade of storey 0 (shop-10x8-1x2_8-1y451r)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.705Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-facade-1",
+   "name": "Facade of storey 1 (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.154Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m-facade-1",
+   "name": "Facade of storey 1 (house-8x8-2x2_8-1kc17m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.888Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "buildings/village/range-farmhouse",
    "name": "Farmhouse (the armour range’s)",
    "rev": 3,
@@ -1242,6 +1330,72 @@
    "name": "Floor lamp",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.332Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-slab",
+   "name": "Floor slab (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.167Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m-slab",
+   "name": "Floor slab (house-8x8-2x2_8-1kc17m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.895Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-slab-core",
+   "name": "Floor slab (round the stair core) (apartments-14x10-3x2_8-49",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.174Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m-slab-core",
+   "name": "Floor slab (round the stair core) (house-8x8-2x2_8-1kc17m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.904Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r-slab-core",
+   "name": "Floor slab (round the stair core) (shop-10x8-1x2_8-1y451r)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.735Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r-slab",
+   "name": "Floor slab (shop-10x8-1x2_8-1y451r)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.729Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1764,6 +1918,50 @@
    ]
   },
   {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-inside-0",
+   "name": "Inside of storey 0 (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.189Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m-inside-0",
+   "name": "Inside of storey 0 (house-8x8-2x2_8-1kc17m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.927Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r-inside-0",
+   "name": "Inside of storey 0 (shop-10x8-1x2_8-1y451r)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.746Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-inside-1",
+   "name": "Inside of storey 1 (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.199Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "machines/comms/jammer",
    "name": "Jammer",
    "rev": 2,
@@ -2193,9 +2391,9 @@
   },
   {
    "id": "buildings/office-block",
-   "name": "Office block",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.260Z",
+   "name": "Office block with a lab",
+   "rev": 5,
+   "savedAt": "2026-12-18T17:43:53.844Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2584,6 +2782,39 @@
    ]
   },
   {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-roof",
+   "name": "Roof (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.182Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m-roof",
+   "name": "Roof (house-8x8-2x2_8-1kc17m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.916Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r-roof",
+   "name": "Roof (shop-10x8-1x2_8-1y451r)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.741Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "kit/tools/rope",
    "name": "Rope coil",
    "rev": 2,
@@ -2895,6 +3126,17 @@
    ]
   },
   {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r",
+   "name": "Shop (10 × 8 m, 1 floor)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.766Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "kit/weapons/short-sword",
    "name": "Short sword",
    "rev": 2,
@@ -3132,6 +3374,72 @@
    ]
   },
   {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-stair",
+   "name": "Stair (a storey) (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.206Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m-stair",
+   "name": "Stair (a storey) (house-8x8-2x2_8-1kc17m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.936Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r-stair",
+   "name": "Stair (a storey) (shop-10x8-1x2_8-1y451r)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.752Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-rail",
+   "name": "Stair rail (apartments-14x10-3x2_8-49n0hu)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:01.212Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m-rail",
+   "name": "Stair rail (house-8x8-2x2_8-1kc17m)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.946Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-10x8-1x2_8-1y451r-rail",
+   "name": "Stair rail (shop-10x8-1x2_8-1y451r)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.759Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "creatures/birds/starling",
    "name": "Starling",
    "rev": 2,
@@ -3345,6 +3653,17 @@
    "name": "Terminal",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.353Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x8-2x2_8-1kc17m",
+   "name": "Terraced house (8 × 8 m, 2 floors)",
+   "rev": 3,
+   "savedAt": "2026-12-18T18:34:00.956Z",
    "files": [
     "object.glb",
     "lod1.glb",

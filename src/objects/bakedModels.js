@@ -523,7 +523,7 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'props/wood-pile', name: 'Wood pile (fire)', tags: ['woodpile', 'firewood', 'fire', 'prop'], category: P, kind: 'thing', kg: 120, notes: 'The wood pile of models/woodPile.js baked as an object: its logs, kindling and the ring of stones round it.', build: M('woodPile', {}, { skip: (p) => (p.fill ?? 1) < 0.3, partOf: (p) => ({ wood: 'Logs', twigs: 'Kindling', concrete: 'Stones' })[p.material] ?? 'Logs', hp: 100, zones: 2, effect: 'fire' }) },
   // vehicles
   // buildings
-  { id: 'buildings/office-block', name: 'Office block', tags: ['office', 'building'], category: B, kind: 'building', kg: 1500000, notes: 'The office block of models/officeBlock.js (unfurnished) baked as an object: its concrete frame, plaster walls and doors.', build: M('officeBlock', { furnished: false }, { hp: 30000, zones: 4 }) },
+  // (the office block: its file the source, FEAT-200 HI: scripts/makeBuildingFiles.mjs, models/officeBlockDesign.js)
   ...[['shop', 'Shop', { width: 10, depth: 8, floors: 1 }], ['house', 'Town house', { width: 8, depth: 8, floors: 2 }], ['apartments', 'Apartments', { width: 14, depth: 10, floors: 3 }]].map(([k, name, p]) => ({
     id: libraryId(`city-${k}`), name: `City building (${name.toLowerCase()})`, tags: ['city', k, 'building'], category: B, kind: 'building', kg: 500000,
     notes: `A city building (models/cityBuilding.js ${k}, shell) baked as an object: its walls, windows and floors by what they are made of.`,

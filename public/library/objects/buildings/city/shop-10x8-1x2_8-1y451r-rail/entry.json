@@ -1,0 +1,242 @@
+{
+ "id": "buildings/city/shop-10x8-1x2_8-1y451r-rail",
+ "name": "Stair rail (shop-10x8-1x2_8-1y451r)",
+ "tags": [
+  "city",
+  "building",
+  "piece"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 1876
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 1500
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1500
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.04
+ },
+ "parts": [
+  {
+   "name": "object / Rail",
+   "color": "#4d4d52",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "anchored",
+    "density:0.3"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 40,
+ "shape": {
+  "min": [
+   -0.6499999761581421,
+   0,
+   -0.04999999701976776
+  ],
+  "max": [
+   0.6499999761581421,
+   1,
+   0.04999999701976776
+  ],
+  "size": [
+   1.2999999523162842,
+   1,
+   0.09999999403953552
+  ],
+  "cell": 0.04,
+  "origin": [
+   -0.66,
+   0,
+   -0.06
+  ],
+  "n": [
+   33,
+   25,
+   3
+  ],
+  "cells": "qxMB",
+  "count": 2475,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.05
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.65
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.05
+   ],
+   [
+    0,
+    1,
+    0,
+    1
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.65
+   ]
+  ],
+  "tris": 12
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T18:34:00.759Z",
+ "kind": "building",
+ "motion": {
+  "parts": [
+   {
+    "name": "Rail",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-rail",
+   "name": "Rail",
+   "shape": "box",
+   "center": [
+    0,
+    0.5,
+    0
+   ],
+   "size": [
+    1.3,
+    1,
+    0.1
+   ],
+   "multiplier": 1,
+   "hp": 2000,
+   "effect": "break",
+   "linkedPart": "Rail"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4,
+    "vertices": 4,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-rail",
+   "name": "Rail",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
