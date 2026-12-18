@@ -6,7 +6,7 @@ import { GRASS_TIERS, SEABED_TIERS, coverLod, coverBand, midTuft, crossCard } fr
 import { GroundCoverRenderer } from '../src/render/groundCover.js';
 import { GRASS_KINDS } from '../src/sim/groundCover.js';
 import { undersea, UnderseaDressing, BLADES } from '../src/render/underseaDressing.js';
-import { SEABED_KINDS } from '../src/render/seabed/index.js';
+import { seabedKinds } from '../src/render/coverFigures.js';
 import { reefTerrain } from '../src/models/reef.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { seed } from './seed.js';
@@ -102,7 +102,8 @@ test('a reef’s bed: sea grass of two kinds, sea whips on the crest, shells, ru
   const { blades, bed } = undersea(w);
   const kinds = new Set(blades.map((b) => BLADES[b.kind].id));
   for (const k of ['eelgrass', 'turtleGrass', 'kelp', 'seaWhip']) assert.ok(kinds.has(k), `${k} on the reef (${[...kinds]})`);
-  const by = (id) => bed.filter((o) => SEABED_KINDS[o.kind].id === id);
+  // (the bed's kinds its file's: nature/sea/sea-bed, render/coverFigures.js)
+  const by = (id) => bed.filter((o) => seabedKinds()[o.kind].id === id);
   assert.ok(bed.length > 50, `${bed.length} things on the bed`);
   // (as they are: sea grass in tufts 18-60 cm tall, its blades 5-12 mm wide; cowries 2-8 cm, conches 10-30 cm, half in the sand)
   for (const b of blades.filter((b) => b.kind === 1 || b.kind === 2)) assert.ok(b.h <= 0.6 && b.w * 0.009 >= 0.005 && b.w * 0.009 <= 0.0125, JSON.stringify(b));

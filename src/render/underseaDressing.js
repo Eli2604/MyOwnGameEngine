@@ -6,7 +6,7 @@ import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 import { addUnderwater } from './waterSurface.js';
 import { cullDynamic } from './culling.js';
-import { SEABED_KINDS } from './seabed/index.js';
+import { coverGeometry, seabedKinds } from './coverFigures.js';
 import { SEABED_TIERS, coverLod, lodMatrix } from './coverLod.js';
 import { tuft, coralGeometries, CORAL_SHAPES, mottle } from './reefMeshes.js';
 
@@ -25,7 +25,7 @@ import { tuft, coralGeometries, CORAL_SHAPES, mottle } from './reefMeshes.js';
  *  - on a reef's bed (world.seaSpawns with `bed`: a painted reef, models/reef.js) by its zones (the
  *    bed's material: coral the crest, white sand the flat, sea grass the meadow, kelp and rock the
  *    slope): shells (cowries, conches, clams, scallops, urchins' tests), coral rubble, sponges and
- *    stones, each kind one instanced mesh (render/seabed: one small file a kind).
+ *    stones, each kind one instanced mesh (their file: nature/sea/sea-bed, render/coverFigures.js).
  *
  * The blades move with the water, not with a fixed swell: they lean downstream in the local current
  * (world.sea.current, and a river's or a whirlpool's where the eye is: sim/stirrers.js waterStirAt),
@@ -149,7 +149,8 @@ export function undersea(world, { max = 16000, bedMax = 8000 } = {}) {
       if (reef) {
         // the reef's bed: its shells, rubble, sponges and stones by its zone (a few to a column at most)
         const zone = zoneOf(m);
-        SEABED_KINDS.forEach((K, j) => {
+        // (its kinds its file's: render/coverFigures.js, nature/sea/sea-bed)
+        (seabedKinds() ?? []).forEach((K, j) => {
           const p = (BED_DENSITY[K.id] ?? 0.1) * (K.zones[zone] ?? 0) * h * h;
           if (!(r(100 + j) < p) || bed.length >= bedMax) return;
           const s = K.size[0] + (K.size[1] - K.size[0]) * r(120 + j);
@@ -308,8 +309,9 @@ export class UnderseaDressing {
     // (a brain coral: meandering ridges over the polyps, its grooves darker)
     this.brainMat = matUnique('organic', { color: 0xffffff, vertexColors: true, rough: 0.72, rain: 0, side: THREE.DoubleSide });
     addCoralLook(this.brainMat, true);
-    // the bed's things: one geometry a kind (render/seabed), made once, its colour over it (spots, bands, ribs)
-    this.bedGeos = SEABED_KINDS.map((K) => mottle(K.geometry(), K.id));
+    // the bed's things: one geometry a kind (its file's: render/coverFigures.js), made once its file is read, its
+    // colour over it (spots, bands, ribs)
+    this.bedGeos = null;
     this.bedMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.5, rain: 0 });
     this.tier = SEABED_TIERS.medium;
     this.meshes = [];
@@ -328,6 +330,11 @@ export class UnderseaDressing {
     this.world = world;
     this.last = null;
     if (!world) return;
+    // (a reef's bed drawn from its file: laid once it is read, update; the scene waits on it)
+    this.pending = null;
+    const kinds = world.seaSpawns?.some((s) => s.bed && s.box) ? seabedKinds() : [];
+    if (!kinds) return void (this.pending = world);
+    this.bedGeos ??= kinds.length ? kinds.map((K) => mottle(coverGeometry('seabed', K.id), K.id)) : null;
     const { blades, heads, bed } = undersea(world);
     this.stats = { blades: blades.length, heads: heads.length, bed: bed.length };
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), e = new THREE.Euler();
@@ -367,7 +374,7 @@ export class UnderseaDressing {
         return M;
       });
     else this.bladeMeshes = [];
-    this.bedMeshes = SEABED_KINDS.map((K, j) => {
+    this.bedMeshes = kinds.map((K, j) => {
       const n = bed.filter((o) => o.kind === j).length;
       if (!n) return null;
       const M = new THREE.InstancedMesh(this.bedGeos[j], this.bedMat, n);
@@ -409,6 +416,7 @@ export class UnderseaDressing {
    * when the eye has moved ~2 m, the blades and the bed's things within reach refilled.
    */
   update(time, world = this.world, eye = null, waves = null) {
+    if (this.pending && this.pending === this.world && seabedKinds()) this.setWorld(this.pending);
     const U = this.uniforms;
     const dt = this.t0 == null ? Infinity : Math.max(0, time - this.t0);
     this.t0 = time;
@@ -498,7 +506,7 @@ export class UnderseaDressing {
   clear() {
     for (const M of this.meshes) {
       this.group.remove(M);
-      if (![...Object.values(this.coralGeos).flat(), ...this.bedGeos].includes(M.geometry)) M.geometry.dispose();
+      if (![...Object.values(this.coralGeos).flat(), ...(this.bedGeos ?? [])].includes(M.geometry)) M.geometry.dispose();
       M.dispose();
     }
     this.meshes = [];

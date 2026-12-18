@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MUSHROOM_KINDS, GRASS_KINDS, FLOWER_KINDS } from '../sim/groundCover.js';
-import { MUSHROOM_MESHES, GRASS_MESHES, FLOWER_MESHES, FLOWER_REF_H } from './groundCoverMeshes.js';
+import { coverFigure, coverGeometry, coverFilesReady } from './coverFigures.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
@@ -8,7 +8,7 @@ import { GRASS_TIERS, coverLod, itemHash, lodMatrix, midTuft, crossCard, meshLoo
 
 /**
  * The ground cover drawn (PLAN3 BP; sim/groundCover.js places it): mushrooms, grass tufts and
- * wildflowers, each kind one instanced mesh (render/groundCoverMeshes.js), so a forest's floor is
+ * wildflowers, each kind one instanced mesh (their shapes their files': render/coverFigures.js), so a forest's floor is
  * at most 17 draw calls however much grows on it (only the kinds that are near).
  *
  * Culled by distance: the items sit in 8 m cells; when the camera has moved ~1.5 m (or the
@@ -76,7 +76,12 @@ export class GroundCoverRenderer {
     this.last = null;
   }
 
-  /** The meshes (made once, the first time a world has any ground cover). */
+  /** The files its shapes are (render/coverFigures.js): read, or given up on (main.js waits on it). */
+  filesReady(world) {
+    return coverFilesReady(world);
+  }
+
+  /** The meshes (made once, the first time a world has any ground cover, its files read). */
   makePools() {
     const P = [];
     const add = (group, name, geo, mat, max) => {
@@ -92,10 +97,10 @@ export class GroundCoverRenderer {
       P.push({ group, name, mesh: m, items: [] });
     };
     const shroomMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.55 });
-    for (const k of MUSHROOM_KINDS) add('mushroom', k, MUSHROOM_MESHES[k](), shroomMat, MAX.mushroom);
+    for (const k of MUSHROOM_KINDS) add('mushroom', k, coverGeometry('mushrooms', k), shroomMat, MAX.mushroom);
     this.looks = [];
     for (const k of GRASS_KINDS) {
-      const g = GRASS_MESHES[k]();
+      const g = coverGeometry('grass', k);
       this.looks.push(meshLook(g));
       add('grass', k, g, windy(matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.85, side: THREE.DoubleSide }), this.windU, 0.5), MAX.grass);
     }
@@ -104,7 +109,8 @@ export class GroundCoverRenderer {
     add('grassMid', 'mid', midTuft(), sm, MAX.grassMid);
     add('grassFar', 'far', crossCard(), sm, MAX.grassFar);
     const fm = windy(matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.7, side: THREE.DoubleSide }), this.windU, 0.4);
-    for (const k of FLOWER_KINDS) add('flower', k, FLOWER_MESHES[k](), fm, MAX.flower);
+    for (const k of FLOWER_KINDS) add('flower', k, coverGeometry('flowers', k), fm, MAX.flower);
+    this.refH = coverFigure('flowers').data.refH;
     this.pools = P;
     this.midPool = P.find((p) => p.group === 'grassMid');
     this.farPool = P.find((p) => p.group === 'grassFar');
@@ -120,6 +126,9 @@ export class GroundCoverRenderer {
       if (this.pools) for (const p of this.pools) p.mesh.visible = false;
       return;
     }
+    // (its shapes' files not read yet: made when they are, update)
+    if (!this.pools && !['mushrooms', 'grass', 'flowers'].every((k) => coverFigure(k))) return void (this.pending = world);
+    this.pending = null;
     if (!this.pools) this.makePools();
     this.index(world);
   }
@@ -155,7 +164,7 @@ export class GroundCoverRenderer {
     for (const o of world.flowers ?? []) {
       if (o.k == null) continue;
       const kind = FLOWER_KINDS[o.k];
-      put(pools[nf + o.k], o, make(o, o.s / FLOWER_REF_H[kind], 1.2));
+      put(pools[nf + o.k], o, make(o, o.s / this.refH[kind], 1.2));
     }
     void poolOf;
     this.cells = cells;
@@ -164,6 +173,7 @@ export class GroundCoverRenderer {
 
   /** Every frame: the camera (world-local [x, y, z]); refills when it has moved or the cover changed. */
   update(cam) {
+    if (this.pending && this.pending === this.world) this.setWorld(this.pending);
     const w = this.world;
     if (!w || !this.cells || !cam) return;
     if ((w.groundCoverVersion ?? 0) !== this.version) {

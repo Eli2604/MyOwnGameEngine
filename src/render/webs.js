@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { webBasis, stepWebSway } from '../sim/webs.js';
-import { spiderGeometry } from './groundCoverMeshes.js';
+import { coverGeometry } from './coverFigures.js';
 import { lcg } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
@@ -436,8 +436,9 @@ export class WebRenderer {
       this.glints.renderOrder = 6;
       this.group.add(this.glints);
     }
-    if (nSpider) {
-      this.spiderGeo ??= spiderGeometry();
+    // (the spider's shape its file's: render/coverFigures.js; the scene waits on it)
+    if (nSpider) this.spiderGeo ??= coverGeometry('spider', 'spider');
+    if (nSpider && this.spiderGeo) {
       const geo = this.spiderGeo.clone();
       const sp = new THREE.InstancedMesh(geo, this.spiderMat, nSpider);
       const wi = new Float32Array(nSpider), sw = new Float32Array(nSpider).fill(1);
