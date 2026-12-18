@@ -16,6 +16,8 @@
  *   fill            only where the world is empty (a footing down into a bank wherever it is lower)
  *   hidden          voxels not drawn (a mill's axle: drawn turning by its own model)
  *   drawn           not voxels at all: the world draws it itself (a mill's wheel: render/waterworks.js)
+ *   carve           air: what the world has there is cleared before the building is laid (a church's nave cut into
+ *                   its hill, its crypt's stairwell): never its own parts
  *
  *   door:<name>     a door of the world (sim's doors: it opens, shuts, burns through) named <name>
  *
@@ -49,7 +51,7 @@ import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
 /** The houses the scenes place (written by the house generator: scripts/makeBuildingFiles.mjs, models/houseGenerator.js). */
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', ...HOUSE_FILES];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES];
 
 const FILES = new Map(); // id → { entry, mesh }
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
@@ -192,7 +194,7 @@ export function buildingPrims(id, h, ctx = {}) {
   const key = JSON.stringify(ctx);
   if (!F.asm.has(key)) F.asm.set(key, assembled(F, ctx));
   const { mesh, parts: P0 } = F.asm.get(key);
-  const parts = [], finishes = [];
+  const parts = [], finishes = [], carves = [];
   P0.forEach((P) => {
     const tags = P.tags ?? [];
     if (tags.includes('drawn')) return;
@@ -212,9 +214,12 @@ export function buildingPrims(id, h, ctx = {}) {
     if (door) q.door = door;
     if (door && ctx.open?.includes(door)) q.doorOpen = true;
     const fin = tag('finish');
-    (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);
+    if (tags.includes('carve')) carves.push({ material: 'air', regions: P.regions, mode: 'carve' });
+    else (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);
   });
   const { prims } = meshParts(mesh, parts, h);
+  // (its air first: it clears the world's (a hill's) voxels, and its own are laid after it)
+  if (carves.length) prims.unshift(...meshParts(mesh, carves, h).prims.map(({ densityAt: _d, material: _m, ...rest }) => rest));
   // (a finish: the surface of the voxels under it drawn as it says, their material left)
   for (const f of finishes) {
     const { prims: P } = meshParts(mesh, [{ ...f, regions: f.regions }], h);

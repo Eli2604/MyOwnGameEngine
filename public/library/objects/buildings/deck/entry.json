@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 658952
+   "size": 67336
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 142564
+   "size": 28820
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 24632
+   "size": 7900
   }
  ],
  "main": "object.glb",
@@ -43,11 +43,13 @@
  },
  "parts": [
   {
-   "name": "object / Concrete",
-   "color": "#d1d0cb",
+   "name": "object / Slab",
+   "color": "#a3a199",
    "material": "concrete",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "anchored",
+    "vary:0.04"
    ],
    "phys": {
     "role": "body",
@@ -61,11 +63,53 @@
    }
   },
   {
-   "name": "object / Glass",
-   "color": "#cee5ed",
+   "name": "object / Pillars",
+   "color": "#a3a199",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored",
+    "vary:0.04"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stairs",
+   "color": "#a3a199",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored",
+    "vary:0.04"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass rails",
+   "color": "#9ec7d9",
    "material": "glass",
    "tags": [
-    "physics:glass"
+    "physics:glass",
+    "anchored",
+    "vary:0.02"
    ],
    "phys": {
     "role": "glass",
@@ -83,45 +127,45 @@
  "kg": 40000,
  "shape": {
   "min": [
-   -3.625,
+   -3.700000047683716,
    0,
-   -10.524999618530273
+   -5.600000381469727
   ],
   "max": [
-   3.625,
+   3.700000047683716,
    4,
-   10.524999618530273
+   5.600000381469727
   ],
   "size": [
-   7.25,
+   7.400000095367432,
    4.0000000476837165,
-   21.049999237060547
+   11.200000286102295
   ],
-  "cell": 0.32890623807907104,
+  "cell": 0.25,
   "origin": [
-   -3.782421737909317,
-   -0.1378905475139618,
-   -10.524999618530273
+   -3.75,
+   0,
+   -5.625
   ],
   "n": [
-   23,
-   13,
-   64
+   30,
+   16,
+   45
   ],
-  "cells": "AgEJAAEBCQAEAQkAAQEJAAQBCQABAQkABAEJAAEBCQAEAQkAAQEJAAQBCQABAQkABAEJAAEBCQAEAQkAAQEJADABRQK4AQAuAQECFQACAhUAAgIVAAECuAEALgEBAhUAAgIVAAICFQABArgBAC4BAQIVAAICFQACAhUAAQK4AQAuAQECFQACAhUAAgIVAAECuAEALgEBAhUAAgIVAAICFQABArgBAC4BAQIVAAICFQACAhUAAQK4AQAuAQECFQACAhUAAgIVAAECAgETAAQBEwAEARMABAETAAQBEwAEARMABAETAAQBEwAwAQECFQACAhUAAgIVAAECAgETAAQBEwAEARMABAETAAQBEwAEARMABAETAAQBEwAwAQECFQACAhUAAgIVAAECuAEALgEBAhUAAgIVAAICFQABArgBAC4BAQIVAAICFQACAhUAAQK4AQAuAQECFQACAhUAAgIVAAECuAEALgEBAhUAAgIVAAICFQABArgBAC4BAQIVAAICFQACAhUAAQK4AQAuAQECFQACAhUAAgIVAAECuAEALgEBAhUAAgIVAAICFQABAgIBCQABAQkABAEJAAEBCQAEAQkAAQEJAAQBCQABAQkABAEJAAEBCQAEAQkAAQEJAAQBCQABAQkABAEJAAEBCQAwAQECFQACAhUAAgIVAAECAgEJAAEBBQAIAQkAAQEFAAgBCQABAQUACAEJAAEBBQAIAQkAAQEFAAgBCQABAQUACAEJAAEBBQAIAQkAAQEFADQBEwIDABQCAwAUAgMAAQIRAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAhEABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQIRAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQIoAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQIoAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQIoAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQIoAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQIoAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAj8ABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECPwAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQI/AAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAj8ABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQJWAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECVgAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAlYABgERAAYBEQAGAREABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQJWAAYBEQAGAREABgERAAYBEQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECVgAGAREABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAlYABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAm0ABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAm0ABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAm0ABgERAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAm0ABgERAAYBEQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECEQACAgMAAQJtAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAoQBAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAoQBAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAoQBAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAoQBAAYBEQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAoQBAAYBEQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECmwEABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQKbAQAGAREABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABApsBAAYBEQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECmwEABgERAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQKbAQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECsgEABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABArIBAAYBEQAGAREABgERAAICAwABAhEAAgIDAAECEQACAgMAAQKyAQAGAREABgERAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAECsgEABgERAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABArIBAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAskBAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAskBAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAskBAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAskBAAYBEQAGAREAAgIDAAECEQACAgMAAQIRAAICAwABAskBAAYBEQACAgMAAQIRAAICAwABAhEAAgIDAAEC4AEABgERAAICAwABAhEAAgIDAAECEQACAgMAAQLPAQA=",
-  "count": 3229,
+  "cells": "AgIHAAICCAACAggAAwIHAAICCAACAgcABAIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAgcABAIHAAICCAACAggAAQJaAVoEAgIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAwIHAAICCAACAggAAQJaAQEEHAACBBwAAgQcAAEErAIAWgEBBBwAAgQcAAIEHAABBKwCAFoBAQQcAAIEHAACBBwAAQSsAgBaAQEEHAACBBwAAgQcAAEErAIAWgEBBBwAAgQcAAIEHAABBKwCAFoBAQQcAAIEHAACBBwAAQSsAgBaAQEEHAACBBwAAgQcAAEErAIAWgEBBBwAAgQcAAIEHAABBKwCAFoBAQQcAAIEHAACBBwAAQSsAgBaAQEEHAACBBwAAgQcAAEErAIAWgEBBBwAAgQcAAIEHAABBAICGwADAhoABAIbAAMCGwADAhsAAwIbAAMCGwADAhsAAwIaAAQCGwABAloBAQQcAAIEHAACBBwAAQSsAgBaAQEEHAACBBwAAgQcAAEErAIAWgEBBBwAAgQcAAIEHAABBKwCAFoBAQQcAAIEHAACBBwAAQSsAgBaAQEEHAACBBwAAgQcAAEErAIAWgEBBBwAAgQcAAIEHAABBKwCAFoBAQQcAAIEHAACBBwAAQSsAgBaAQEEHAACBBwAAgQcAAEErAIAWgEBBBwAAgQcAAIEHAABBKwCAFoBAQQcAAIEHAACBBwAAQSsAgBaAQEEHAACBBwAAgQcAAEErAIAWgEBBBwAAgQcAAIEHAABBAICBwACAggAAgIBAAcDAwIHAAICCAACAgEABgMEAgcAAgIIAAICAQAHAwMCBwACAggAAgIBAAcDAwIHAAICCAACAgEABwMDAgcAAgIIAAICAQAHAwMCBwACAggAAgIBAAcDAwIHAAICCAACAgEABwMDAgcAAgIIAAICAQAGAwQCBwACAggAAgIBAAcDAQJaARgEBQAZBAUAGQQFAAEEFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEFgACBAUAAQQWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYAAgQFAAEENAAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEUgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEFgACBAUAAQRwAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAIEBQABBBYAAgQFAAEEFgACBAUAAQQWAAIEBQABBHAACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEcAAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAIEBQABBBYAAgQFAAEEFgACBAUAAQQWAAIEBQABBI4BAAgDFgAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEFgACBAUAAQSsAQAIAxYACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYAAgQFAAEErAEACAMWAAgDFgAIAxYACAMWAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEygEACAMWAAgDFgAIAxYACAMWAAgDFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEFgACBAUAAQToAQAIAxYACAMWAAgDFgAIAxYACAMWAAIEBQABBBYAAgQFAAEEFgACBAUAAQQWAAIEBQABBOgBAAgDFgAIAxYACAMWAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYAAgQFAAEE6AEACAMWAAgDFgAIAxYACAMWAAIEBQABBBYAAgQFAAEEFgACBAUAAQQWAAIEBQABBIYCAAgDFgAIAxYACAMWAAIEBQABBBYAAgQFAAEEFgACBAUAAQQWAAIEBQABBKQCAAgDFgAIAxYAAgQFAAEEFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEwgIACAMWAAIEBQABBBYAAgQFAAEEFgACBAUAAQQWAAIEBQABBOACAAgDFgACBAUAAQQWAAIEBQABBBYAAgQFAAEEFgACBAUAAQTKAgA=",
+  "count": 4216,
   "hull": [
    [
-    -0.93375,
     0,
-    0.35794,
-    1.78307
+    0,
+    -1,
+    5.6
    ],
    [
-    -1,
+    1,
     0,
     0,
-    3.625
+    3.7
    ],
    [
     0,
@@ -130,28 +174,16 @@
     4
    ],
    [
-    0,
-    0,
     -1,
-    10.525
+    0,
+    0,
+    3.7
    ],
    [
+    0,
+    0,
     1,
-    0,
-    0,
-    3.625
-   ],
-   [
-    -0.00405,
-    0.9809,
-    0.19446,
-    3.06807
-   ],
-   [
-    0,
-    0.98083,
-    0.19485,
-    3.08063
+    5.6
    ],
    [
     0,
@@ -160,56 +192,177 @@
     0
    ],
    [
-    0.00652,
-    0.98069,
-    0.19547,
-    3.10094
+    0,
+    0.86093,
+    0.50873,
+    3.882
+   ],
+   [
+    0.99452,
+    0.09349,
+    0.04674,
+    3.99758
+   ],
+   [
+    0.99409,
+    0.09344,
+    0.05522,
+    4.00605
+   ],
+   [
+    -0.70555,
+    0.06632,
+    -0.70555,
+    6.76058
+   ],
+   [
+    0.9955,
+    0.09358,
+    0.01487,
+    3.97598
    ],
    [
     0,
+    0.89443,
+    0.44721,
+    3.93548
+   ],
+   [
+    -0.66602,
     0,
-    1,
-    10.525
+    0.74594,
+    2.91182
    ],
    [
-    0.08488,
-    -0.11003,
-    -0.9903,
-    10.43348
+    -0.64767,
+    0.06088,
+    0.75948,
+    3.03471
    ],
    [
-    0.7071,
-    0,
-    0.70711,
-    9.97024
+    0.70555,
+    0.06632,
+    -0.70555,
+    6.76058
    ],
    [
-    0.03328,
-    0.04825,
-    0.99828,
-    10.62828
+    -0.70555,
+    0.06632,
+    0.70555,
+    3.23283
    ],
    [
-    0.02396,
-    -0.69482,
-    0.71879,
-    7.61615
+    -0.02375,
+    0.86068,
+    0.50859,
+    3.83354
+   ],
+   [
+    -0.01597,
+    0.89431,
+    0.44716,
+    3.90313
    ]
   ],
-  "tris": 10956
+  "tris": 1080
  },
- "thumb": null,
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-18T11:09:45.108Z",
  "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     -2.5
+    ],
+    "note": "the deck’s middle on the ground: the frame its scene places it in"
+   },
+   "lookout1": {
+    "type": "lookout",
+    "at": [
+     -3,
+     3,
+     -4.9
+    ],
+    "note": "a place on the deck inside the rails with a view (world.lookouts: ai/squad.js sends a gunner up)"
+   },
+   "lookout2": {
+    "type": "lookout",
+    "at": [
+     0,
+     3,
+     -4.9
+    ],
+    "note": "a place on the deck inside the rails with a view (world.lookouts: ai/squad.js sends a gunner up)"
+   },
+   "lookout3": {
+    "type": "lookout",
+    "at": [
+     3,
+     3,
+     -4.9
+    ],
+    "note": "a place on the deck inside the rails with a view (world.lookouts: ai/squad.js sends a gunner up)"
+   },
+   "lookout4": {
+    "type": "lookout",
+    "at": [
+     -3,
+     3,
+     -2.5
+    ],
+    "note": "a place on the deck inside the rails with a view (world.lookouts: ai/squad.js sends a gunner up)"
+   },
+   "lookout5": {
+    "type": "lookout",
+    "at": [
+     3,
+     3,
+     -2.5
+    ],
+    "note": "a place on the deck inside the rails with a view (world.lookouts: ai/squad.js sends a gunner up)"
+   },
+   "lookout6": {
+    "type": "lookout",
+    "at": [
+     -3,
+     3,
+     -0.1
+    ],
+    "note": "a place on the deck inside the rails with a view (world.lookouts: ai/squad.js sends a gunner up)"
+   },
+   "stairsFoot": {
+    "type": "stairs",
+    "at": [
+     2.8,
+     0,
+     6
+    ],
+    "note": "where the stairs start, on the ground"
+   },
+   "stairsHead": {
+    "type": "stairs",
+    "at": [
+     2.8,
+     3,
+     0.2
+    ],
+    "note": "where the stairs come up onto the deck"
+   }
+  }
+ },
  "motion": {
   "model": "rigid",
   "parts": [
    {
-    "name": "Concrete",
+    "name": "Slab",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -222,7 +375,33 @@
     }
    },
    {
-    "name": "Glass",
+    "name": "Pillars",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stairs",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass rails",
     "phys": {
      "role": "glass",
      "body": "glass",
@@ -245,42 +424,61 @@
  },
  "hitZones": [
   {
-   "id": "zone-glass",
-   "name": "Glass",
+   "id": "zone-glass-rails",
+   "name": "Glass rails",
    "shape": "box",
    "center": [
     0,
-    2.025,
+    2.1,
     0
    ],
    "size": [
-    7.25,
-    3.95,
-    21.05
+    7.4,
+    3.8,
+    11.2
    ],
    "multiplier": 1,
    "hp": 3000,
    "effect": "break",
-   "linkedPart": "Glass"
+   "linkedPart": "Glass rails"
   },
   {
-   "id": "zone-concrete",
-   "name": "Concrete",
+   "id": "zone-pillars",
+   "name": "Pillars",
    "shape": "box",
    "center": [
     0,
-    1.5,
-    0
+    1.35,
+    -2.5
    ],
    "size": [
-    7.25,
-    3,
-    21.05
+    7.4,
+    2.7,
+    6.2
    ],
    "multiplier": 1.2,
    "hp": 1500,
-   "effect": "none",
-   "linkedPart": "Concrete"
+   "effect": "break",
+   "linkedPart": "Pillars"
+  },
+  {
+   "id": "zone-stairs",
+   "name": "Stairs",
+   "shape": "box",
+   "center": [
+    2.8,
+    1.5,
+    3.1
+   ],
+   "size": [
+    1.8,
+    3,
+    5
+   ],
+   "multiplier": 1.2,
+   "hp": 1500,
+   "effect": "break",
+   "linkedPart": "Stairs"
   }
  ],
  "lod": {
@@ -291,8 +489,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 3764,
-    "vertices": 1121,
+    "triangles": 432,
+    "vertices": 262,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -304,8 +502,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 1084,
-    "vertices": 114,
+    "triangles": 130,
+    "vertices": 47,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -319,8 +517,8 @@
  },
  "pieces": [
   {
-   "id": "piece-concrete",
-   "name": "Concrete",
+   "id": "piece-slab",
+   "name": "Slab",
    "regions": [
     0
    ],
@@ -338,10 +536,48 @@
    "tags": []
   },
   {
-   "id": "piece-glass",
-   "name": "Glass",
+   "id": "piece-pillars",
+   "name": "Pillars",
    "regions": [
     1
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stairs",
+   "name": "Stairs",
+   "regions": [
+    2
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass-rails",
+   "name": "Glass rails",
+   "regions": [
+    3
    ],
    "material": "glass",
    "phys": {
@@ -357,6 +593,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:54.221Z"
+ ]
 }

@@ -427,6 +427,502 @@ const templeMaker = (q) => () => {
 };
 for (const [id, q] of Object.entries(TEMPLE_FILES)) B[id] = templeMaker(q);
 
+// The squad range's lookout (models/deck.js; scene: h 0.2): a 30 cm concrete slab 3 m up on 30 cm pillars (the corners
+// and every ~3.5 m between), a solid flight of stairs out from its +z edge at its +x end (a column of voxels a step, a
+// voxel up each), 12 mm glass rails a metre high round the deck and along the flight, open at the stairs' head. Made
+// for voxels of 0.2 m placed as the scene places it (the object's origin on a voxel's middle across): its faces between
+// voxels' middles, each rail's pane in the middle of its line of voxels. Its points: the lookouts (on the deck inside
+// the rails, at the corners and the middles of the open sides), the stairs' foot and head; its origin the deck's
+// middle on the ground.
+B['buildings/deck'] = () => {
+  const h = 0.2, Hd = 3, width = 7.2, depth = 6, stairWidth = 1.4, railH = 1.0;
+  const sx = (v) => (Math.round(v / h - 0.5) + 0.5) * h;
+  const sy = (v) => Math.max(1, Math.round(v / h)) * h;
+  const H = sy(Hd), W2 = sx(width / 2), D2 = sx(depth / 2), t = h, slab = Math.max(h, 0.3), pane = 0.012;
+  const b = Building();
+  b.part('Slab', 'concrete', [0.64, 0.63, 0.6], ['anchored', 'vary:0.04']);
+  b.part('Pillars', 'concrete', [0.64, 0.63, 0.6], ['anchored', 'vary:0.04']);
+  b.part('Stairs', 'concrete', [0.64, 0.63, 0.6], ['anchored', 'vary:0.04']);
+  b.part('Glass rails', 'glass', undefined, ['anchored', 'vary:0.02']);
+  // (a rail: its 12 mm pane in the middle of the line of voxels the code's voxel-thick box filled)
+  const rail = (x0, y0, z0, x1, y1, z1) => {
+    if (x1 - x0 <= t + 1e-9) b.box('Glass rails', [(x0 + x1) / 2 - pane / 2, y0, z0], [(x0 + x1) / 2 + pane / 2, y1, z1]);
+    else b.box('Glass rails', [x0, y0, (z0 + z1) / 2 - pane / 2], [x1, y1, (z0 + z1) / 2 + pane / 2]);
+  };
+  b.box('Slab', [-W2, H - slab, -D2], [W2, H, D2]);
+  const pil = 0.3;
+  const along = (a, c) => {
+    const n = Math.max(1, Math.ceil((c - a) / 3.5));
+    return Array.from({ length: n + 1 }, (_, i) => a + ((c - a) * i) / n);
+  };
+  const pillar = (x, z) => b.box('Pillars', [sx(x - pil / 2), 0, sx(z - pil / 2)], [sx(x + pil / 2), H - slab, sx(z + pil / 2)]);
+  for (const x of along(-W2 + pil / 2, W2 - pil / 2)) for (const z of [-D2 + pil / 2, D2 - pil / 2]) pillar(x, z);
+  for (const z of along(-D2 + pil / 2, D2 - pil / 2).slice(1, -1)) for (const x of [-W2 + pil / 2, W2 - pil / 2]) pillar(x, z);
+  // the stairs: out from the +z edge at the +x end, the walkable width between two rails, rising ~0.6 m a metre
+  const sw = Math.max(1, stairWidth), sX1 = W2, sX0 = sx(W2 - sw - 2 * t);
+  const run = Math.max(H / 0.6, (H / h) * 0.25), n = Math.round(run / h);
+  const zTop = D2, zFoot = D2 + n * h;
+  for (let c = 0; c < n; c++) {
+    const z0 = zTop + c * h, z1 = z0 + h, y = Math.max(h, Math.round((H * (n - c - 0.5)) / n / h) * h);
+    b.box('Stairs', [sX0, 0, z0], [sX1, y, z1]);
+    rail(sX0, y, z0, sX0 + t, y + railH, z1);
+    rail(sX1 - t, y, z0, sX1, y + railH, z1);
+  }
+  // the rails round the deck, open at the head of the stairs
+  rail(-W2, H, -D2, W2, H + railH, -D2 + t);
+  rail(-W2, H, -D2, -W2 + t, H + railH, D2);
+  rail(W2 - t, H, -D2, W2, H + railH, D2);
+  rail(-W2, H, D2 - t, sX0 + t, H + railH, D2);
+  const at = standBuilding(b);
+  const i = 0.7;
+  const points = { origin: { type: 'origin', at: at([0, 0, 0]), note: 'the deck’s middle on the ground: the frame its scene places it in' } };
+  [[-W2 + i, -D2 + i], [0, -D2 + i], [W2 - i, -D2 + i], [-W2 + i, 0], [W2 - i, 0], [-W2 + i, D2 - i]].forEach(([x, z], k) => (points[`lookout${k + 1}`] = { type: 'lookout', at: at([x, H, z]), note: 'a place on the deck inside the rails with a view (world.lookouts: ai/squad.js sends a gunner up)' }));
+  points.stairsFoot = { type: 'stairs', at: at([(sX0 + sX1) / 2, 0, zFoot + 0.4]), note: 'where the stairs start, on the ground' };
+  points.stairsHead = { type: 'stairs', at: at([(sX0 + sX1) / 2, H, zTop - 0.4]), note: 'where the stairs come up onto the deck' };
+  return {
+    b, layout: { points }, kg: 40000, hp: 3000, zones: 3, name: 'Lookout deck', tags: ['deck', 'lookout', 'building'],
+    notes: `The squad range’s lookout (${+(2 * W2).toFixed(2)} × ${+(2 * D2).toFixed(2)} m, ${+H.toFixed(2)} m up), its file its source (FEAT-200 HI), made for voxels of ${h} m: a 30 cm concrete slab on pillars, a solid flight of stairs (a voxel up a step: the soldiers’ paths climb it), 12 mm glass rails ${railH} m high round the deck and along the flight. Its points: the lookouts (models/deck.js gives them to the world) and the stairs’ foot and head.`,
+  };
+};
+
+// ---- shapes of any outline (the church's apse, its roofs' slopes, its gables)
+/** A closed prism: a convex outline (its points in 3D, round it) and the same outline moved by off. */
+const prismOf = (poly, off) => {
+  const n = poly.length, top = poly.map((p) => p.map((v, a) => v + off[a])), pos = [];
+  const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  for (let i = 1; i + 1 < n; i++) (tri(poly[0], poly[i + 1], poly[i]), tri(top[0], top[i], top[i + 1]));
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    tri(poly[i], poly[j], top[j]);
+    tri(poly[i], top[j], top[i]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos), 3));
+  return g;
+};
+/** A sheet t thick under a flat convex outline (a roof's slope, its slates): moved down along its normal. */
+const sheetOf = (poly, t) => {
+  const u = poly[1].map((v, a) => v - poly[0][a]), w = poly[2].map((v, a) => v - poly[0][a]);
+  let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+  const L = Math.hypot(...n) * (n[1] < 0 ? -1 : 1);
+  n = n.map((v) => (-v / L) * t);
+  return prismOf(poly, n);
+};
+
+// The gothic church of the dragon isle (models/church.js; scene: the island's plateau, h 0.4, its crypt's stairs to
+// the catacombs): a nave of three bays with transept arms on the middle one, a polygonal apse and a west tower. The
+// nave, the north arm and the apse finished (ashlar walls 80 cm, stained glass in their windows (2 cm panes), a slate
+// roof (4 cm of slates), buttresses, the west portal's door, pews, the altar); the tower and the south arm still being
+// built (ragged masonry, their timber frames, the crane, pole scaffolding with plank decks, the south arm boarded off);
+// the stairwell to the crypt in the north arm, its torches. Made for voxels of 0.4 m placed as the scene places it (the
+// object's origin on a voxel's middle across): its faces between voxels' middles, a face on a middle taken as the
+// code's boxes and carves took it (a tenth of a voxel bigger, as the temple's). Its ragged tops are the code's (its
+// random draws as the island's third object made them). Its air (`carve`): its rooms and its stairwell, cut into the
+// hill. Its points: its drawing (render/church.js: tracery, vaults, ribs, beams, boards, and where its parts' voxels
+// are: `spec`, in its own frame), the crypt's portal, the torches (heaters); its origin the crossing's middle on its
+// floor.
+B['buildings/church'] = () => {
+  const h = 0.4, wallHeight = 8, seed = 3, OWNER = 2;
+  let sd = seed * 7919 + OWNER * 104729 + 17;
+  const rng = () => {
+    sd = (sd * 1664525 + 1013904223) >>> 0;
+    return sd / 4294967296;
+  };
+  const S = (v) => (Math.round(v / h - 0.5) + 0.5) * h;
+  const Y = (v) => Math.max(h, Math.round(v / h) * h);
+  const T = S(3.8) - S(3.0), hw = S(3.0), hwo = hw + T, xW = S(-5.0), xE = S(5.0), xc = S(1.8), xco = xc + T;
+  const zA = S(5.8), zAo = zA + T, WH = Y(wallHeight), FD = -Math.round(2 / h) * h;
+  const tw0 = S(-9.4), tw1 = xW - T, tz = S(2.2), tzi = tz - T, ys = Y(4.8), yc = WH - 0.1, roofRise = (hwo + 0.4) * 1.05;
+  const apseR = hw, apseRo = hwo;
+  const oct = (R, cx = xE) => [-90, -45, 0, 45, 90].map((a) => [cx + R * Math.cos((a * Math.PI) / 180), R * Math.sin((a * Math.PI) / 180)]);
+  const b0 = Building();
+  const g = h / 10, grow = (mn, mx) => [mn.map((v) => v - g), mx.map((v) => v + g)];
+  const b = { ...b0, box: (n, mn, mx) => b0.box(n, ...grow(mn, mx)), hollow: (n, mn, mx, holes) => b0.hollow(n, ...grow(mn, mx), holes.map(([l, u]) => grow(l, u))) };
+  const stone = [0.78, 0.73, 0.63];
+  b.part('Inside', 'stone', [0.9, 0.9, 1], ['carve']);
+  b.part('Floor', 'ashlar', stone, ['vary:0.06']);
+  b.part('Walls', 'ashlar', stone, ['vary:0.06']);
+  b.part('Unfinished walls', 'ashlar', stone, ['vary:0.06']);
+  b.part('Loose blocks', 'ashlar', [0.8, 0.76, 0.66], ['vary:0.06']);
+  b.part('Gables', 'ashlar', stone, ['vary:0.06']);
+  b.part('Buttresses', 'ashlar', stone, ['vary:0.06']);
+  b.part('Slates', 'tiles', [0.25, 0.27, 0.31], ['vary:0.08', 'cover']);
+  b.part('Stained glass', 'glass', undefined, ['hidden', 'anchored']);
+  b.part('West portal', 'wood', [0.36, 0.24, 0.14], ['door:west portal', 'density:0.6']);
+  b.part('Timbers', 'wood', undefined, ['hidden', 'anchored', 'fill']);
+  b.part('Scaffold decks', 'wood', undefined, ['hidden', 'anchored', 'fill']);
+  b.part('Partition', 'wood', undefined, ['hidden', 'anchored', 'fill']);
+  b.part('Pews', 'wood', undefined, ['hidden', 'anchored', 'fill', 'density:0.4']);
+  b.part('Altar', 'ashlar', stone, ['hidden', 'anchored', 'vary:0.06']);
+  b.part('Dressed blocks', 'ashlar', [0.82, 0.78, 0.68], ['vary:0.06']);
+  b.part('Beam pile', 'oak', [0.5, 0.36, 0.22], ['density:0.6']);
+  b.part('Crypt stairs', 'ashlar', stone, ['vary:0.06']);
+  b.part('Torch brackets', 'steel', [0.12, 0.11, 0.1], ['hidden', 'anchored']);
+  b.part('Torches', 'wood', [0.3, 0.2, 0.12], ['hidden', 'anchored', 'density:0.6']);
+  b.part('Torch heads', 'wood', [0.12, 0.07, 0.04], ['hidden', 'anchored', 'moisture:0']);
+
+  // (the drawing: render/church.js, as the code laid it out)
+  const spec = { h, WH, hw, hwo, xW, xE, xc, xco, zA, zAo, tw0, tw1, tz, tzi, ys, yc, roofRise, apseR, apseRo, T, windows: [], openings: [], vaults: [], beams: [], boards: [], ribs: [], parts: {}, pinnacles: [], cornices: [], room: [], pews: [], seed };
+  const anchor = (part, pt) => (spec.parts[part] ??= []).push(pt);
+  /** A timber: its section s along a..c (voxels hidden: drawn as a beam). */
+  const beam = (a, c, s, mat, part, vox = true) => {
+    spec.beams.push({ a, b: c, s, mat, part });
+    if (!vox) return;
+    const d = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]), len = d.length();
+    const geo = new THREE.BoxGeometry(s[0], len, s[1]);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+    geo.translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2);
+    b0.mesh('Timbers', geo);
+    const n = Math.max(2, Math.ceil(len / h));
+    for (let k = 0; k <= n; k++) anchor(part, a.map((v, i) => v + ((c[i] - v) * k) / n));
+  };
+  /** A plank deck (5 cm planks) centred at c, along u, across v (voxels hidden: drawn as boards). */
+  const deck = (c, u, v, l, w, part, vox = true, t = 0.05) => {
+    spec.boards.push({ c, u, v, l, w, t, part });
+    if (!vox) return;
+    const ex = [0, 1, 2].map((i) => (Math.abs(u[i]) * l) / 2 + (Math.abs(v[i]) * w) / 2);
+    b0.box('Scaffold decks', [c[0] - ex[0], c[1] - t, c[2] - ex[2]], [c[0] + ex[0], c[1], c[2] + ex[2]]);
+    for (let a = -0.5; a <= 0.5; a += 0.25) for (let q = -0.5; q <= 0.5; q += 0.5) anchor(part, [0, 1, 2].map((i) => c[i] + u[i] * l * a + v[i] * w * q - (i === 1 ? h / 2 : 0)));
+  };
+
+  // the openings through its walls (the code's carves, as holes in what they cut)
+  const archTop = Y(7.2), pw = S(1.0), ph = Y(3.2), wy0 = Y(2.0);
+  const holes = [];
+  const hole = (x0, y0, z0, x1, y1, z1) => holes.push([[x0, y0, z0], [x1, y1, z1]]);
+  hole(xW, 0, -hw, xE, WH + h, hw); // the nave
+  hole(-xc, 0, -zA, xc, WH + h, -hwo); // the north arm
+  hole(-xc, 0, -hwo, xc, archTop, -hw); // the crossing's arches
+  hole(-xc, 0, hw, xc, archTop, hwo);
+  hole(-xc, 0, hwo, xc, WH + 4, zA); // the south arm
+  hole(tw0 + T, 0, -tzi, tw1, 20, tzi); // the tower
+  hole(tw0, 0, -pw, tw0 + T, ph, pw); // the west portal
+  hole(tw1, 0, -pw, xW, Y(4.0), pw); // the tower arch
+  for (const s of [-1, 1]) hole(S(-7.4), Y(4.4), s > 0 ? tzi : -tz, S(-7.0), Y(6.0), s > 0 ? tz : -tzi); // the stair's slits
+  const sxC = S(0.6), cz0 = -S(3.9), cz1 = -S(5.6);
+  hole(-sxC, FD + h, cz1, sxC, h, cz0); // the crypt's stairwell
+  const rc = [0, Y(5.6), -(zA + T / 2)], Rr = 1.3;
+  hole(-Rr, rc[1] - Rr, -zAo, Rr, rc[1] + Rr, -zA); // (the rose window's square: its stone round its circle below)
+  // the windows (their holes, and their glass: a 2 cm pane in the outer voxel of the wall, as wide as its hole)
+  const panes = [];
+  const win = (o, n, w, y0, kind, extra = {}) => {
+    const u = [n[2], 0, -n[0]], top = y0 + (extra.height ?? 5.4), W2 = w / 2, ax = Math.abs(n[0]) > 0.5, glass = extra.glass !== false;
+    const wd = { o, u, n, w, y0, top, kind, d: T, glass, seed: spec.windows.length * 7 + seed, ...extra };
+    spec.windows.push(wd);
+    const part = `window${spec.windows.length}`;
+    wd.part = part;
+    if (extra.poly) {
+      const P = (a, c) => [o[0] + u[0] * a + n[0] * c, o[2] + u[2] * a + n[2] * c];
+      const m = h * 0.45;
+      if (glass) panes.push(() => b0.mesh('Stained glass', prismOf([P(-W2 + 0.05, m - 0.01), P(W2 - 0.05, m - 0.01), P(W2 - 0.05, m + 0.01), P(-W2 + 0.05, m + 0.01)].map(([x, z]) => [x, y0, z]), [0, top - y0, 0])));
+    } else if (ax) {
+      hole(o[0] - T, y0, o[2] - W2, o[0] + T, top, o[2] + W2);
+      const x = o[0] + (n[0] > 0 ? h / 2 : -h / 2);
+      if (glass) panes.push(() => b0.box('Stained glass', [x - 0.01, y0, o[2] - W2 - g], [x + 0.01, top, o[2] + W2 + g]));
+    } else {
+      hole(o[0] - W2, y0, o[2] - T, o[0] + W2, top, o[2] + T);
+      const z = o[2] + (n[2] > 0 ? h / 2 : -h / 2);
+      if (glass) panes.push(() => b0.box('Stained glass', [o[0] - W2 - g, y0, z - 0.01], [o[0] + W2 + g, top, z + 0.01]));
+    }
+    if (glass) for (let a = -0.35; a <= 0.36; a += 0.35) for (let q = 0.1; q < 0.95; q += 0.2) anchor(part, [o[0] + u[0] * w * a + n[0] * h * 0.5, y0 + (top - y0) * q * 0.8, o[2] + u[2] * w * a + n[2] * h * 0.5]);
+    return wd;
+  };
+  for (const s of [-1, 1]) {
+    for (const bx of [(xW - xc) / 2, (xc + xE) / 2]) win([bx, 0, s * (hw + T / 2)], [0, 0, s], 2.0, wy0, 'two', { height: Y(7.4) - wy0 });
+    for (const sx of [-1, 1]) win([sx * (xc + T / 2), 0, (s * (hwo + zA)) / 2], [sx, 0, 0], 1.2, wy0, 'one', { height: Y(7.2) - wy0, glass: s < 0 });
+  }
+  const apseWins = [];
+  for (const a of [-67.5, -22.5, 22.5, 67.5]) {
+    const r = (a * Math.PI) / 180, ap = ((apseR + apseRo) / 2) * Math.cos(Math.PI / 8);
+    apseWins.push(win([xE + ap * Math.cos(r), 0, ap * Math.sin(r)], [Math.cos(r), 0, Math.sin(r)], 1.2, Y(1.6), 'one', { height: Y(7.2) - Y(1.6), poly: true }));
+  }
+  for (const s of [-1, 1]) {
+    const rcs = [0, Y(5.6), s * (zA + T / 2)];
+    const wd = { o: [0, rcs[1] - Rr, rcs[2]], u: [s, 0, 0], n: [0, 0, s], w: 2 * Rr, y0: rcs[1] - Rr, top: rcs[1] + Rr, kind: 'rose', d: T, glass: s < 0, seed: 40 + s, part: `rose${s}` };
+    spec.windows.push(wd);
+    if (s < 0) for (let k = 0; k < 8; k++) anchor(wd.part, [Math.cos(k) * Rr * 0.6, rcs[1] + Math.sin(k) * Rr * 0.6, s * (zAo - h / 2)]);
+  }
+
+  // ---- the floor and the finished walls (the nave, the north arm: their holes cut; the apse a face at a time)
+  b.hollow('Floor', [tw0, -h, -tz], [xE, 0, tz], holes);
+  b.hollow('Floor', [-xco, -h, -zAo], [xco, 0, zAo], holes);
+  b.hollow('Floor', [xW - T, -h, -hwo], [xE, 0, hwo], holes);
+  b.hollow('Walls', [xW - T, FD, -hwo], [xE, WH, hwo], holes);
+  b.hollow('Walls', [-xco, FD, -zAo], [xco, WH, -hwo], holes);
+  // (the rose window's stone: the square round its circle)
+  {
+    const sh = new THREE.Shape().moveTo(-Rr - g, -Rr - g).lineTo(Rr + g, -Rr - g).lineTo(Rr + g, Rr + g).lineTo(-Rr - g, Rr + g).lineTo(-Rr - g, -Rr - g);
+    sh.holes.push(new THREE.Path().absarc(0, 0, Rr, 0, Math.PI * 2, false));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: T + 2 * g, bevelEnabled: false, curveSegments: 48 });
+    geo.translate(0, rc[1], -zAo - g);
+    b0.mesh('Walls', geo);
+  }
+  // the apse: its foundation a solid half octagon, its walls a face at a time, cut round its windows
+  const Vo = oct(apseRo), Vi = oct(apseR);
+  b0.mesh('Walls', prismOf(Vo.map(([x, z]) => [x, FD, z]), [0, -FD, 0]));
+  for (let k = 0; k < 4; k++) {
+    const W = apseWins[k], uu = [W.u[0], W.u[2]], Mo = [(Vo[k][0] + Vo[k + 1][0]) / 2, (Vo[k][1] + Vo[k + 1][1]) / 2], Mi = [(Vi[k][0] + Vi[k + 1][0]) / 2, (Vi[k][1] + Vi[k + 1][1]) / 2];
+    const at = (M, u) => [M[0] + uu[0] * u, M[1] + uu[1] * u];
+    const uOf = (V, M) => (V[0] - M[0]) * uu[0] + (V[1] - M[1]) * uu[1];
+    const seg = (o0, o1, i1, i0, y0, y1) => y1 > y0 && b0.mesh('Walls', prismOf([o0, o1, i1, i0].map(([x, z]) => [x, y0, z]), [0, y1 - y0, 0]));
+    seg(Vo[k], Vo[k + 1], Vi[k + 1], Vi[k], 0, W.y0);
+    seg(Vo[k], Vo[k + 1], Vi[k + 1], Vi[k], W.top, WH);
+    for (const [V, U] of [[Vo[k], Vi[k]], [Vo[k + 1], Vi[k + 1]]]) {
+      const sgn = Math.sign(uOf(V, Mo));
+      seg(V, at(Mo, (sgn * W.w) / 2), at(Mi, (sgn * W.w) / 2), U, W.y0, W.top);
+    }
+  }
+  b0.mesh('Floor', prismOf(Vo.map(([x, z]) => [x, -h, z]), [0, h, 0]));
+  for (const f of panes) f();
+  const rz = -(zA + T / 2 + h / 2);
+  b0.cylinder('Stained glass', [0, rc[1], rz - 0.01], [0, rc[1], rz + 0.01], Rr - 0.05, Rr - 0.05, 48);
+  for (const s of [-1, 1]) spec.openings.push({ o: [0, 0, s * (hw + T / 2)], u: [1, 0, 0], n: [0, 0, s], w: 2 * xc, h: archTop, spring: Y(4.4), d: T, kind: 'arch' });
+
+  // ---- the south arm and the tower: unfinished masonry, stepped and ragged, a few blocks loose on its top course
+  const ragged = (x0, z0, x1, z1, hA, hB) => {
+    const alongX = x1 - x0 > z1 - z0, L = alongX ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(L / (2 * h)));
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n, top = Y(hA + (hB - hA) * t + (rng() - 0.5) * 0.9);
+      const a = (alongX ? x0 : z0) + (L * k) / n, c = (alongX ? x0 : z0) + (L * (k + 1)) / n;
+      if (alongX) b.hollow('Unfinished walls', [a, FD, z0], [c, top, z1], holes);
+      else b.hollow('Unfinished walls', [x0, FD, a], [x1, top, c], holes);
+      if (rng() < 0.4) b.box('Loose blocks', [alongX ? a : x0, top, alongX ? z0 : a], [alongX ? a + h * 2 : x1, top + h, alongX ? z1 : a + h * 2]);
+    }
+  };
+  ragged(xc, hwo, xco, zAo, 6.4, 4.2);
+  ragged(-xco, hwo, -xc, zAo, 7.0, 4.8);
+  ragged(-xco, zA, xco, zAo, 2.8, 4.0);
+  ragged(tw0, -tz, tw0 + T, tz, 10.4, 9.2);
+  ragged(tw0 + T, -tz, tw1, -tzi, 9.6, 8.4);
+  ragged(tw0 + T, tzi, tw1, tz, 8.8, 9.6);
+  b.box('West portal', [tw0 + T / 2, 0, -pw], [tw0 + T, ph, pw]);
+  spec.portal = { o: [tw0, 0, 0], w: 2 * pw, h: ph, apex: Y(5.0) };
+  spec.openings.push({ o: [xW - T / 2, 0, 0], u: [0, 0, 1], n: [-1, 0, 0], w: 2 * pw, h: Y(4.0), spring: Y(2.8), d: T, kind: 'arch' });
+
+  // ---- the roofs (4 cm of slates on their slopes) and the stone gables under them
+  const slopes = (along, a0, a1, y0, half, rise) => {
+    for (const s of [-1, 1]) {
+      const P = (a, c, y) => (along === 'x' ? [a, y, c] : [c, y, a]);
+      b0.mesh('Slates', sheetOf([P(a0, s * half, y0), P(a1, s * half, y0), P(a1, 0, y0 + rise), P(a0, 0, y0 + rise)], 0.04));
+    }
+  };
+  slopes('x', xW - T, xE, WH, hwo + 0.4, roofRise);
+  const aRise = (xco + 0.4) * 1.05;
+  slopes('z', -zAo - 0.4, -hw, WH, xco + 0.4, aRise);
+  {
+    const Ve = oct(apseRo + 0.4), apex = [xE, WH + roofRise, 0];
+    for (let k = 0; k < 4; k++) b0.mesh('Slates', sheetOf([[Ve[k][0], WH, Ve[k][1]], [Ve[k + 1][0], WH, Ve[k + 1][1]], apex], 0.04));
+  }
+  const aR2 = aRise * (xco / (xco + 0.4));
+  b0.mesh('Gables', prismOf([[-xco, WH, -zAo], [xco, WH, -zAo], [0, WH + aR2, -zAo]], [0, 0, zAo - zA]));
+  const nR2 = roofRise * (hwo / (hwo + 0.4));
+  b0.mesh('Gables', prismOf([[xW - T, WH, -hwo], [xW - T, WH, hwo], [xW - T, WH + nR2, 0]], [T, 0, 0]));
+
+  // ---- buttresses and pinnacles
+  const buttress = (x, z, dx, dz) => {
+    for (const [y0, y1, d] of [[0, Y(3.2), 1.2], [Y(3.2), Y(5.6), 0.8], [Y(5.6), WH - h, 0.4]]) {
+      const x0 = dx ? (dx > 0 ? x : x - d) : x - 0.4, x1 = dx ? (dx > 0 ? x + d : x) : x + 0.4;
+      const z0 = dz ? (dz > 0 ? z : z - d) : z - 0.4, z1 = dz ? (dz > 0 ? z + d : z) : z + 0.4;
+      b.box('Buttresses', [S(x0), y0 === 0 ? FD : y0, S(z0)], [S(x1), y1, S(z1)]);
+    }
+    spec.pinnacles.push([x + dx * 0.2, WH - h, z + dz * 0.2]);
+  };
+  for (const s of [-1, 1]) (buttress(xE - 0.4, s * hwo, 0, s), buttress(xW - T + 0.4, s * hwo, 0, s));
+  buttress(-xco + 0.4, -zAo, 0, -1);
+  buttress(xco - 0.4, -zAo, 0, -1);
+  for (const a of [-45, 0, 45]) {
+    const r = (a * Math.PI) / 180, c = [xE + apseRo * Math.cos(r), apseRo * Math.sin(r)], n = [Math.cos(r), Math.sin(r)], t = [-n[1], n[0]];
+    for (const [y0, y1, d] of [[FD, Y(3.2), 1.3], [Y(3.2), Y(5.6), 0.9], [Y(5.6), WH - h, 0.5]]) {
+      const P = (a2, b2) => [c[0] + t[0] * a2 + n[0] * b2, y0, c[1] + t[1] * a2 + n[1] * b2];
+      b0.mesh('Buttresses', prismOf([P(-0.4, -0.5), P(0.4, -0.5), P(0.4, d), P(-0.4, d)], [0, y1 - y0, 0]));
+    }
+    spec.pinnacles.push([c[0] + n[0] * 0.25, WH - h, c[1] + n[1] * 0.25]);
+  }
+  spec.cornices.push({ a: [xW - T, WH, -hwo], b: [-xco, WH, -hwo] }, { a: [xco, WH, -hwo], b: [xE, WH, -hwo] }, { a: [xW - T, WH, hwo], b: [-xco, WH, hwo] }, { a: [xco, WH, hwo], b: [xE, WH, hwo] });
+  spec.cornices.push({ a: [-xco, WH, -zAo], b: [-xco, WH, -hwo] }, { a: [xco, WH, -zAo], b: [xco, WH, -hwo] });
+  for (let k = 0; k < 4; k++) spec.cornices.push({ a: [Vo[k][0], WH, Vo[k][1]], b: [Vo[k + 1][0], WH, Vo[k + 1][1]] });
+
+  // ---- the vaults (drawn), the finished interior, the pews, the altar
+  spec.vaults.push({ kind: 'bay', x0: xW, x1: -xc, z0: -hw, z1: hw }, { kind: 'bay', x0: -xc, x1: xc, z0: -hw, z1: hw, boss: true }, { kind: 'bay', x0: xc, x1: xE, z0: -hw, z1: hw }, { kind: 'bay', x0: -xc, x1: xc, z0: -zA, z1: -hw, along: 'z' }, { kind: 'apse', cx: xE, R: apseR });
+  spec.room.push([xW, 0, -hw, xE + apseR, WH, hw], [-xc, 0, -zA, xc, WH, -hw]);
+  spec.archTop = archTop;
+  spec.symbol = { c: [0, 0.006, 0], r: Math.min(xc, hw) * 0.92 };
+  for (let k = 0; k < 3; k++) {
+    const x = xW + 0.6 + k * 0.95;
+    for (const s of [-1, 1]) {
+      const z0 = s * 0.7, z1 = s * (hw - 0.35);
+      spec.pews.push({ x, z0: Math.min(z0, z1), z1: Math.max(z0, z1), part: `pew${k}${s}` });
+      b.box('Pews', [x - 0.2, 0, Math.min(z0, z1)], [x + 0.2, Y(0.8), Math.max(z0, z1)]);
+      for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z += 0.4) anchor(`pew${k}${s}`, [x, 0.2, z]);
+    }
+  }
+  const ax0 = S(xE + 0.6);
+  b.box('Altar', [ax0, 0, S(-1.0)], [ax0 + 2 * h, Y(1.2), S(1.0)]);
+  spec.altar = { c: [ax0 + h, 0, 0], w: 2 * h, l: 2 * S(1.0), hgt: Y(1.2), part: 'altar' };
+  anchor('altar', [spec.altar.c[0], 0.6, 0]);
+
+  // ---- the inner structure of the unfinished parts (as the code: its timbers' sections real, their voxels hidden)
+  const oak = 'oak', Pp = 0.24, zs0 = hwo + 0.15, zs1 = zA - 0.15;
+  for (const sx of [-1, 1]) for (const z of [zs0, zs1]) beam([sx * (xc - 0.15), 0, z], [sx * (xc - 0.15), WH, z], [Pp, Pp], oak, `sframe${sx}${z > 4 ? 1 : 0}`);
+  for (const sx of [-1, 1]) beam([sx * (xc - 0.15), WH + 0.12, hwo], [sx * (xc - 0.15), WH + 0.12, zAo + 0.3], [0.26, 0.22], oak, 'splate');
+  const trussZ = [hwo + 0.3, (hwo + zAo) / 2, zAo - 0.1], sHalf = xco + 0.4, sRise = sHalf * 1.05;
+  trussZ.forEach((z, k) => {
+    const part = `struss${k}`, apex = [0, WH + 0.24 + sRise * ((xco + 0.2) / sHalf), z];
+    beam([-xco - 0.2, WH + 0.12, z], [xco + 0.2, WH + 0.12, z], [0.24, 0.3], oak, part);
+    for (const s of [-1, 1]) {
+      beam([s * (xco + 0.2), WH + 0.24, z], apex, [0.22, 0.26], oak, part);
+      beam([0, WH + 0.3, z], [s * (xco * 0.48), WH + 0.24 + sRise * 0.5, z], [0.14, 0.16], oak, part, false);
+      spec.beams.push({ a: [s * (xco + 0.05), WH + 0.12, z - 0.13], b: [s * (xco - 0.35), WH + 0.12, z - 0.13], s: [0.06, 0.012], mat: 'iron', part });
+    }
+    beam([0, WH + 0.24, z], apex, [0.2, 0.2], oak, part);
+    spec.beams.push({ a: [-0.11, WH + 0.2, z - 0.105], b: [0.11, WH + 0.2, z - 0.105], s: [0.05, 0.015], mat: 'iron', part });
+    spec.beams.push({ a: [-0.11, WH + 0.2, z + 0.105], b: [0.11, WH + 0.2, z + 0.105], s: [0.05, 0.015], mat: 'iron', part });
+  });
+  const ridgeY = WH + 0.24 + sRise * ((xco + 0.2) / sHalf);
+  beam([0, ridgeY, 1.3], [0, ridgeY, zAo + 0.4], [0.18, 0.24], oak, 'sridge');
+  for (const s of [-1, 1]) {
+    beam([s * (xco + 0.2) * 0.5, WH + 0.24 + (ridgeY - WH - 0.24) * 0.5 + 0.12, hw - 0.4], [s * (xco + 0.2) * 0.5, WH + 0.24 + (ridgeY - WH - 0.24) * 0.5 + 0.12, zAo + 0.4], [0.16, 0.2], oak, 'sridge');
+    for (let z = hwo + 0.6; z < zAo + 0.2; z += 0.5) spec.beams.push({ a: [s * (xco + 0.45), WH + 0.2, z], b: [0, ridgeY + 0.12, z], s: [0.08, 0.12], mat: oak, part: 'sridge' });
+  }
+  for (const z of [hwo + 0.4, zA - 0.4]) {
+    spec.beams.push({ a: [-xco - 0.05, ys, z], b: [xco + 0.05, ys, z], s: [0.035, 0.035], mat: 'iron', part: 'sridge', round: true });
+    for (const s of [-1, 1]) spec.beams.push({ a: [s * (xco + 0.04), ys - 0.35, z], b: [s * (xco + 0.04), ys + 0.35, z], s: [0.03, 0.06], mat: 'iron', part: 'sridge' });
+  }
+  spec.centering = { x0: -xc, x1: xc, z0: hw, z1: zA, part: 'scenter' };
+  for (const [x, z] of [[-xc * 0.5, (hw + zA) / 2 - 0.5], [xc * 0.5, (hw + zA) / 2 - 0.5], [-xc * 0.5, (hw + zA) / 2 + 0.5], [xc * 0.5, (hw + zA) / 2 + 0.5]]) beam([x, 0, z], [x, ys + 0.5, z], [0.14, 0.14], oak, 'scenter');
+  beam([0, 0, (hw + zA) / 2], [0, yc - 0.15, (hw + zA) / 2], [0.16, 0.16], oak, 'scenter');
+  // the boarding (4 cm) that closes the arch to the crossing
+  spec.partition = { z: hw + 0.12, w: 2 * xc, h: archTop, spring: Y(4.4), part: 'partition' };
+  b0.box('Partition', [-xc, 0, hw + h / 2 - 0.02], [xc, archTop, hw + h / 2 + 0.02]);
+  for (let x = -xc + 0.3; x < xc; x += 0.6) for (let y = 0.4; y < archTop; y += 1.2) anchor('partition', [x, y, hw + h / 2]);
+  // the tower's timber frame, its floors, the bell, the spire's skeleton, the crane
+  const tcx = (tw0 + T + tw1) / 2, tq = tzi - 0.2, tqx = (tw1 - tw0 - T) / 2 - 0.2, lv = [Y(4.0), Y(8.0), Y(11.6), Y(14.4)];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) beam([tcx + sx * tqx, 0, sz * tq], [tcx + sx * tqx, lv[3], sz * tq], [0.26, 0.26], oak, `tpost${sx}${sz}`);
+  lv.forEach((y, k) => {
+    const part = `tlevel${k}`;
+    for (const sz of [-1, 1]) beam([tcx - tqx - 0.15, y, sz * tq], [tcx + tqx + 0.15, y, sz * tq], [0.24, 0.26], oak, part);
+    for (const sx of [-1, 1]) beam([tcx + sx * tqx, y + 0.02, -tq - 0.15], [tcx + sx * tqx, y + 0.02, tq + 0.15], [0.24, 0.26], oak, part);
+    if (k < 3) {
+      for (let z = -tq + 0.4; z < tq; z += 0.55) spec.beams.push({ a: [tcx - tqx, y + 0.12, z], b: [tcx + tqx, y + 0.12, z], s: [0.12, 0.16], mat: oak, part });
+      deck([tcx, y + 0.24, 0], [1, 0, 0], [0, 0, 1], 2 * tqx, 2 * tq * (k === 2 ? 0.45 : 1), part, false);
+      const y1 = lv[k + 1];
+      for (const sz of [-1, 1]) {
+        beam([tcx - tqx, y + 0.1, sz * tq], [tcx + tqx, y1 - 0.1, sz * tq], [0.14, 0.16], oak, part, k >= 1);
+        beam([tcx + tqx, y + 0.1, sz * tq], [tcx - tqx, y1 - 0.1, sz * tq], [0.14, 0.16], oak, part, k >= 1);
+      }
+      for (const sx of [-1, 1]) {
+        beam([tcx + sx * tqx, y + 0.1, -tq], [tcx + sx * tqx, y1 - 0.1, tq], [0.14, 0.16], oak, part, k >= 1);
+        beam([tcx + sx * tqx, y + 0.1, tq], [tcx + sx * tqx, y1 - 0.1, -tq], [0.14, 0.16], oak, part, k >= 1);
+      }
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) spec.beams.push({ a: [tcx + sx * tqx, y - 0.3, sz * tq], b: [tcx + sx * tqx, y - 0.22, sz * tq], s: [0.3, 0.3], mat: 'iron', part });
+  });
+  spec.bell = { p: [tcx, lv[2] - 0.1, 0], r: 0.55, part: 'tlevel2' };
+  beam([tcx, lv[2] + 0.15, -tq], [tcx, lv[2] + 0.15, tq], [0.22, 0.22], oak, 'tlevel2');
+  const apexY = lv[3] + Y(2.2);
+  beam([tcx, lv[3], 0], [tcx, apexY, 0], [0.22, 0.22], oak, 'tspire');
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) beam([tcx + sx * (tqx + 0.1), lv[3] + 0.1, sz * (tq + 0.1)], [tcx, apexY, 0], [0.18, 0.18], oak, 'tspire');
+  const cy = lv[3] + (apexY - lv[3]) * 0.45, cr = 0.55;
+  for (const [a, c] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) beam([tcx + a[0] * (tqx + 0.1) * cr, cy, a[1] * (tq + 0.1) * cr], [tcx + c[0] * (tqx + 0.1) * cr, cy, c[1] * (tq + 0.1) * cr], [0.14, 0.14], oak, 'tspire');
+  spec.cross = { p: [tcx, apexY, 0] };
+  const jz = -(tz + 2.6);
+  beam([tcx, lv[3] + 0.2, tq], [tcx, lv[3] + 0.2, jz - 0.2], [0.2, 0.24], oak, 'crane');
+  beam([tcx, apexY - 0.6, 0], [tcx, lv[3] + 0.3, jz + 0.2], [0.12, 0.12], oak, 'crane', false);
+  spec.crane = { jib: [tcx, lv[3] + 0.2, jz], load: [tcx, Y(6.0), jz], wheel: [tcx, 0, jz - 1.8], part: 'crane' };
+
+  // ---- the pole scaffolding round the tower and the south arm (as the code)
+  const scaffold = (x0, z0, x1, z1, sides, top, name, gap = null) => {
+    const off = 1.05, lifts = [];
+    for (let y = 2.0; y <= top + 0.01; y += 2.0) lifts.push(Y(y));
+    for (const side of sides) {
+      const alongX = side === 'n' || side === 's';
+      const a0 = (alongX ? x0 : z0) - off, a1 = (alongX ? x1 : z1) + off;
+      const fixed = side === 'n' ? z0 - off : side === 's' ? z1 + off : side === 'w' ? x0 - off : x1 + off;
+      const wallLine = side === 'n' ? z0 : side === 's' ? z1 : side === 'w' ? x0 : x1;
+      const out = side === 'n' || side === 'w' ? -1 : 1;
+      const at = (a, y, d = 0) => (alongX ? [a, y, fixed + d] : [fixed + d, y, a]);
+      const n = Math.max(2, Math.round((a1 - a0) / 1.9)), poles = [], poleParts = [];
+      for (let k = 0; k <= n; k++) {
+        const a = a0 + ((a1 - a0) * k) / n;
+        if (gap && side === gap.side && Math.abs(a - gap.c) < gap.w) continue;
+        poles.push(a);
+        poleParts.push(`${name}${side}p${k}`);
+        beam(at(a, 0, 0), at(a, top + 1.0, 0), [0.13, 0.13], 'pole', `${name}${side}p${k}`, true);
+        spec.beams.push({ a: at(a, -2.2, 0), b: at(a, 0, 0), s: [0.13, 0.13], mat: 'pole', part: `${name}${side}p${k}` });
+      }
+      lifts.forEach((y, li) => {
+        const decked = li % 2 === 1 || li === lifts.length - 1;
+        const part = decked ? `${name}${side}l${li}` : poleParts[Math.floor(poleParts.length / 2)];
+        const pa = poles[0], pb = poles[poles.length - 1];
+        if (gap && side === gap.side && y < gap.top) return;
+        spec.beams.push({ a: at(pa - 0.2, y - 0.05, 0), b: at(pb + 0.2, y - 0.05, 0), s: [0.1, 0.1], mat: 'pole', part });
+        for (const a of poles) spec.beams.push({ a: at(a, y - 0.12, 0.15 * out), b: at(a, y - 0.12, wallLine - out * 0.25 - fixed), s: [0.09, 0.09], mat: 'pole', part });
+        const mid = (pa + pb) / 2, c = at(mid, y, -out * (off / 2));
+        if (decked) {
+          deck(c, alongX ? [1, 0, 0] : [0, 0, 1], alongX ? [0, 0, 1] : [1, 0, 0], pb - pa + 0.3, off - 0.15, part);
+          spec.beams.push({ a: at(pa - 0.1, y + 0.95, 0), b: at(pb + 0.1, y + 0.95, 0), s: [0.07, 0.07], mat: 'pole', part });
+        }
+        if (li > 0) {
+          const yb = lifts[li - 1];
+          spec.beams.push({ a: at(pa, yb, 0.08 * out), b: at(pa + (pb - pa) * 0.5, y, 0.08 * out), s: [0.08, 0.08], mat: 'pole', part });
+          spec.beams.push({ a: at(pb, yb, 0.08 * out), b: at(pa + (pb - pa) * 0.5, y, 0.08 * out), s: [0.08, 0.08], mat: 'pole', part });
+        }
+        const la = li % 2 ? pa + 0.5 : pb - 0.5;
+        (spec.ladders ??= []).push({ a: at(la, li ? lifts[li - 1] : 0, -out * 0.45), b: at(la, y + 1.0, -out * 0.45), dir: alongX ? [1, 0, 0] : [0, 0, 1], part });
+      });
+    }
+  };
+  scaffold(tw0, -tz, tw1 - 1.15, tz, ['n', 'w', 's'], 12.0, 'stw', { side: 'w', c: 0, w: 1.3, top: Y(5.4) });
+  scaffold(-xco, hwo + 1.55, xco - 1.05, zAo, ['w', 's'], 8.0, 'ssa');
+
+  // ---- the building site: dressed blocks stacked by the south arm, a pile of beams
+  b.box('Dressed blocks', [S(-4.2), 0, S(-7.4)], [S(-3.0), Y(0.8), S(-6.2)]);
+  b.box('Dressed blocks', [S(-4.2), Y(0.8), S(-7.4)], [S(-3.4), Y(1.2), S(-6.6)]);
+  b.box('Beam pile', [S(-4.6), 0, S(-5.4)], [S(-3.0), Y(0.4), S(-4.6)]);
+  b.box('Beam pile', [S(-4.2), Y(0.4), S(-5.4)], [S(-3.4), Y(0.8), S(-5.0)]);
+
+  // ---- the stairs down to the crypt in the north arm (and on, into the catacombs: its portal), its torches
+  const nSt = Math.max(2, Math.round((cz0 - cz1) / Math.max(h, 0.3)));
+  for (let k = 0; k < nSt; k++) {
+    const za = cz0 - ((cz0 - cz1) * k) / nSt, zb = cz0 - ((cz0 - cz1) * (k + 1)) / nSt;
+    b.box('Crypt stairs', [-sxC, FD, zb], [sxC, Math.min(-h, -((k + 1) * -FD) / (nSt + 1)), za]);
+  }
+  b.box('Crypt stairs', [-sxC - h, 0, cz1 - h], [-sxC, Y(0.8), cz0]);
+  b.box('Crypt stairs', [sxC, 0, cz1 - h], [sxC + h, Y(0.8), cz0]);
+  const heaters = [];
+  for (const s of [-1, 1]) {
+    // (on a line of voxels' middles, 0.8 m out from the middle: a real torch's few centimetres make no voxel off it)
+    const base = [s * 0.8, 1.7, -zA + 0.02], tip = [s * 0.8, 2.0, -zA + 0.32];
+    b0.box('Torch brackets', [s * 0.8 - 0.08, 1.55, -zA], [s * 0.8 + 0.08, 1.71, -zA + 0.16]);
+    const d = new THREE.Vector3(tip[0] - base[0], tip[1] - base[1], tip[2] - base[2]);
+    const cap = new THREE.CapsuleGeometry(0.03, d.length(), 4, 8);
+    cap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    cap.translate((base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2, (base[2] + tip[2]) / 2);
+    b0.mesh('Torches', cap);
+    // (its head: pitch-soaked tow round the handle's last 20 cm, 12 cm thick)
+    const hd = d.clone().normalize(), hb = [tip[0] - hd.x * 0.2, tip[1] - hd.y * 0.2, tip[2] - hd.z * 0.2];
+    const head = new THREE.CapsuleGeometry(0.06, 0.2, 4, 10);
+    head.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), hd));
+    head.translate((hb[0] + tip[0]) / 2, (hb[1] + tip[1]) / 2, (hb[2] + tip[2]) / 2);
+    b0.mesh('Torch heads', head);
+    heaters.push({ pos: [tip[0], tip[1] + 0.05, tip[2]], power: 1500, radius: 0.05, height: 0.35, light: true, label: 'torch' });
+  }
+  // (its air: its rooms and its stairwell, the hill cleared out of them)
+  for (const [l, u] of holes.slice(0, 6)) b.box('Inside', l, u);
+  b.box('Inside', [-sxC, FD + h, cz1], [sxC, h, cz0]);
+  b0.mesh('Inside', prismOf(Vi.map(([x, z]) => [x, 0, z]), [0, WH + h, 0]));
+
+  const at = standBuilding(b0);
+  const r4 = (o) => JSON.parse(JSON.stringify(o, (_k, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v)));
+  const points = { origin: { type: 'origin', at: at([0, 0, 0]), note: 'the crossing’s middle on its floor: the frame its scene places it in, and its drawing’s' } };
+  points.drawing = { type: 'drawing', at: at([0, 0, 0]), kind: 'church', spec: r4(spec), note: 'what render/church.js draws (tracery, vaults, ribs, beams, boards, the glass) and where its parts’ voxels are, in its own frame' };
+  points.crypt = { type: 'portal', at: at([0, FD / 2, (cz0 + cz1) / 2]), r: 1.3, label: 'Stairs: down to the crypt and the catacombs', arrive: { p: r4([0, 0, cz0 + 1.4]), yaw: 0 }, note: 'mid-flight on the crypt’s stairs: the scene names the zone it leads to (models/church.js crypt)' };
+  heaters.forEach((H, k) => (points[`torch${k + 1}`] = { type: 'heater', at: at(H.pos), power: H.power, radius: H.radius, height: H.height, light: true, label: H.label, note: 'a torch over the crypt’s stairwell' }));
+  return {
+    b: b0, layout: { points }, kg: 2000000, hp: 30000, zones: 4, name: 'Church (the dragon isle’s)', tags: ['church', 'building', 'stone', 'gothic'],
+    notes: 'The gothic church of the dragon isle, being built, its file its source (FEAT-200 HI), made for voxels of 0.4 m: a nave of three bays, the north transept arm and the apse finished (ashlar walls 80 cm, stained glass in 2 cm panes, 4 cm of slates on the roofs, buttresses, the west portal’s door, pews, the altar), the tower and the south arm in ragged masonry with their timber frames, the crane and pole scaffolding (their timbers’ sections real, their voxels hidden: render/church.js draws them), the stairwell to the crypt and its torches. Its points: its drawing (render/church.js), the crypt’s portal, the torches. Its air (carve): its rooms and stairwell cut into the hill.',
+  };
+};
+
 // ---- the scenes' houses, written by the house generator from their parameters (models/houseGenerator.js)
 export const SCENE_HOUSES = {
   'buildings/houses/house': [{}, 'House (the generator’s defaults)'],

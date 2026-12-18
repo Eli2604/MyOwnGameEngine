@@ -11037,6 +11037,39 @@ smithy.js and temple.js build nothing of the building, and their code-baked reci
   after two grenades") fails at e82aaec8 too, before these files, and with the old builder, so it is not the files.
   Its hall is now the tests' file (niches 1, not 0).
 
+**3. Deck, church (done); the village house (open).** Their files are their source (scripts/makeBuildingFiles.mjs);
+models/deck.js and church.js build nothing of the building, and their code-baked recipes are gone.
+- **The deck** (buildings/deck): made for the squad range's voxels of 0.2 m (its faces between voxels' middles as the
+  code snapped them): a 30 cm concrete slab 3 m up on pillars, the solid flight of stairs, 12 mm glass rails (each
+  pane in the middle of the line of voxels the code's voxel-thick box filled). Its points: six `lookout` (the world's
+  lookouts) and `stairs` (stairsFoot, stairsHead); `origin`. Its size parameters are gone (no scene set them).
+- **The church** (buildings/church): made for the dragon isle's voxels of 0.4 m, its ragged tops the code's random
+  draws as the island's third object made them. Its walls are made with their openings (hollow, the code's carves as
+  holes; the apse a face at a time round its windows; the rose a square round its circle), a tenth of a voxel bigger
+  as the temple's. Stained glass 2 cm panes in the outer voxel of each window, 4 cm of slates (`cover`) on the roofs'
+  slopes and the apse's half pyramid, the timbers and poles their real sections (were voxel-thick cylinders of 60 %),
+  the scaffold decks 5 cm planks, the partition 4 cm boards, the torches real (on a line of voxels' middles, 0.8 m
+  out from the middle, was 0.95: a torch's few centimetres made no voxel off it). Its points: `drawing` (render/
+  church.js's whole spec, in its maker's frame: windows, beams, boards, where its parts' voxels are), `portal` (the
+  crypt's stairs; the scene's `crypt` names the zone), two `heater` (the torches), `origin`. The crypt's stairwell is
+  always in the file (only the island places a church). Its seed and wall height parameters are gone.
+- New in buildingFile: the tag `carve` (air: what the world has there is cleared before the building is laid, never
+  its own parts: the church's rooms and stairwell cut into the hill, as the code's carves did). New in buildingDesign:
+  `mesh` (any closed geometry, its triangles turned outward).
+- **Voxels, old builder against file.**
+  - Deck (h 0.2, the scene's place): every material the same (concrete 4238, glass 875); its slab's lower half voxel
+    is 30 cm real now, not 40 (concrete mass 3664 vs 4238 voxel-units), the glass the same (53 vs 52).
+  - Church (the island zone, its own voxels): ashlar 9864 vs 9803, glass 581 vs 556 (mass 28 vs 556: panes), tiles
+    870 vs 1026 (mass 129 vs 1026: 16 t of slates, was 131 t), hidden wood 1405 vs 1833 (mass 362 vs 968). The extra
+    ashlar is meshVoxels's thin-part rule at slanted edges (the apse's window jambs, the diagonal buttresses, the rose):
+    a jamb's short run along a ray takes the voxel its middle is in. Its drawing's spec the same (14 windows, 322
+    beams, rounded to 0.1 mm).
+- **Burns** (seed 7, h 0.4): neither spreads: lit at the partition 9/9/9/9 both; at the tower's scaffold 8 (old) vs 4
+  (file), the poles' real 13 cm in 40 cm voxels.
+- **Sizes**: the church 2.9 → 1.5 MB (its entry 52 → 269 KB with its drawing), the deck 834 → 116 KB.
+- **Tests**, each file alone, all pass: deck 2 (its sizes now the file's), church 3, inspectThings 8, lookout 2,
+  bakedObjects 9, buildingFiles 4, objectFiles 6, fileModels 11, places 10, fantasy 9, frigateBattle 6.
+
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
 (rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions
