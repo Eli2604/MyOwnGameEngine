@@ -11702,4 +11702,76 @@ The slide (test/phaseClips.test.js; m/s while a foot is at its lowest, the mean 
 
 The cat's legs (0.16 m) lift their feet less than 2 cm and its stride sweeps them back faster than it goes: locked,
 its slide 0.6–1.1 × v (1.3 × v free); its gait's own numbers need tuning first. Cost (node): `poseAnimal` for a horse
-5–30 µs free, about 90–150 µs with its feet locked (a dog 1.5–7 and 55–150): only near.
+5–30 µs free, about 90–150 µs with its feet locked (a dog 1.5–7 and 55–150): only near. (The cat: 7.)
+
+**7. The cat's gait tuned in its rig file** (public/examples/rigs/animals.rig.json parted: `catStrideWalk` 2.2,
+`catStrideTrot` 2.4 × its shoulder, were the small ones' 0.9 and 1.3; `catSwingWalk` 0.6, `catSwingTrot` 0.7, were
+0.38 and 0.55; `catFold` 1.6, its lower legs' fold on the way forward × the swing, was 0.9 in the code). Its paws now
+lift 5.5 cm (under 2 before) and its stride is in step with its speed. The felines (the tiger, the lion) share them.
+The slide (test/phaseClips.test.js, m/s while a foot is at its lowest, the mean over 4 s):
+
+| | speeds (m/s) | its gait | its gait, its feet locked |
+|---|---|---|---|
+| cat before | 0.50 · 0.90 · 1.50 | 0.635 · 1.143 · 1.898 (1.27 × v) | 0.532 · 1.066 · 1.344 (0.9–1.2 × v) |
+| cat after | 0.54 · 0.90 · 1.40 · 1.80 · 2.60 | 0.045 · 0.071 · 0.103 · 0.162 · 0.230 | 0.029 · 0.074 · 0.076 · 0.042 · 0.102 (0.02–0.08 × v) |
+
+Its walk's floor (0.05–0.08 × v) is its legs': the hip is about a leg's length up, so a straight leg cannot reach a
+foot held behind or in front of it (the foot-lock IK then misses by up to 1 cm), and its foot rises 2.8 cm at the
+ends of its swing (a pendulum). A bent stance or a lower hip would need its build, not its numbers.
+test/fixtures/poseGolden.json written again (the felines', and the jointed legs' lift turned in 2beb3ed4: that test
+had failed since).
+
+**8. The apes and monkeys keyable over their solve** (render/apes.js `keyedOver`, render/boneRig.js `flatRig`,
+`flatToLocal`, `localToFlat`). They were skinned on a skeleton already (37 bones an ape, 42 a monkey), each bone set
+flat in its frame by its pose's solve each frame. Now a clip by keys saved under its species (`species:gorilla`,
+`species:macaque` …) plays over the solve (`playClip`: replaced, layered or added by its weight), a cyclic one
+(walk, run) by the sim's phase (`m.phase`): its bones made a hierarchy for it (each one's turn and place under its
+parent: a keyed shoulder carries the arm and the hand), played, set flat again. With none saved nothing runs: the
+bones are the solve's (0 m). Cost (node, an animal a frame, the mean of 7 runs of six, one walking): apes 10.7 µs
+before, 9.7 after (11.2 with a walk clip); monkeys 15.7 before, 12.2 after (11.6): the noise. The same meshes and
+draws. test/apeClips.test.js. Not done: a stand-in for them in the Rig (their clips are saved and played in the
+world; the Rig's 🦴 Keys has no ape to key yet).
+
+**9. The giant spider's legs a skeleton, skinned** (render/giantSpider.js `LEG_SLOTS`). Its legs were an
+InstancedMesh a kind of segment, each instance placed from the sim's joints. Now a bone a segment (8 legs × 4, the
+palps 2 × 2: 36), set from the same joints (stretched to the segment), and the legs one SkinnedMesh on them (near and
+far: two merged geometries, made once); a normal turned by its bone as an instance's is by its matrix (each axis by
+its scale's inverse: the leg shader's skinnormal). Match (scripts/creatureFigures/cmpSpiderSkin.mjs against
+the instances, walking and hunting, 15 moments near and far, every world vertex): within 0.55 µm. Draws 9 → 6 near,
+6 → 3 far. The update (node): 18 µs a frame before, 20 after. spiderForest (hk-cost2 means): draw calls 113.4 before,
+107.6 and 105.7 after; GPU 26.4 ms before, 26.5 and 32.3 after (noise). Its legs stay the sim's IK (its feet on
+the web, a trunk, the ground): no clip by keys over them yet. test/spiderSkin.test.js.
+
+**10. The sea's octopus and shark, skinned; the sea creatures in the Rig's items** (render/seaLife.js).
+- **The octopus** (`octopusFigure`): its parts bones (the mantle, the head, the eyes, each arm's base and its six
+  segments, `arm<i>_<j>`: 52), its skin two SkinnedMeshes (its body and arms, its eyes), one geometry for them all
+  (`octopusSkin`). Was a mesh for the mantle, the head and each eye and an InstancedMesh a segment: 10 draws an
+  octopus, 2 now. Posed as before, then a clip by keys saved under `species:octopus` over it (its arms chains:
+  `ikHandles` by their names), a cyclic one by its arms' wave's phase. Match (scripts/creatureFigures/cmpOctopusSkin.mjs,
+  the reef's two octopi resting, crawling and jetting, 40 steps, 151,680 vertices): within 0.03 µm, normals 0°.
+- **The shark** (`sharkFigure`, `sharkWave`): 12 bones down its spine, each vertex on the two either side of it.
+  Its tail's wave was the vertex shader's at the world's time plus a phase hashed from its place, so it jumped at
+  random as it swam (up to 3.07 rad from one step to the next in the reef); now its bones carry the same wave, sway
+  and beat (its tuning) by its beat's phase run on as it swims. Its skin within 6.6 mm of the shader's wave at the
+  same phase (mean 1.0 mm; cmpSharkSkin.mjs). A clip by keys under `species:shark` over it. It is in a group of its
+  own: view.js `lazyMatrices` replaces the `updateMatrixWorld` of a renderer group's children with Object3D's, so a
+  SkinnedMesh there never set its bind matrix's inverse (it was drawn twice moved, far off: seen in the browser, not
+  in node).
+- The reef (hk-cost2 means, two runs before, three after): draw calls above 112.4 and 111.0 / 101.2, 102.7, 101.7;
+  below 94.5 and 97.3 / 89.8, 91.8, 89.0; bedNear 91.3 and 92.3 / 80.7, 80.9, 80.7. GPU above 37.9 and 35.3 / 36.0,
+  37.0, 34.0 ms; below 23.9 and 23.4 / 23.3, 22.1, 23.3; bedNear 22.9 and 21.9 / 22.0, 21.1, 23.1. The renderer's
+  update (node, the whole reef, its build included, 40 steps): 1,184 µs a step before, 817 after. Everything else
+  in the reef's poses unchanged (scripts/creatureFigures/seaGolden.mjs: 1,960 meshes, 0 difference); the fixture
+  written again (a skinned mesh's bones now in it). test/seaCreatureSkins.test.js.
+- The Rig workbench's items (public/examples/rigs/index.json): octopus, shark, jellyfish, crab, ray
+  (sea-creatures.rig.json), kraken, dolphin, whale, ape, monkey, giantSpider, each to its rig, so its tuning and file
+  open there.
+
+Left of (c): the jellyfish, the crabs and the rays are still instanced and moved in the vertex shader (many of
+them, one draw a kind: a skeleton each would be a draw each); the birds' wings are two rigid panels a wing on their
+bones (a bone a feather or a ray, as the dragon's, not done); the dolphins, the whales and the phoenix not looked
+at; a stand-in in the Rig for the apes, the monkeys, the spider and the sea's creatures (their clips play in the
+world, saved by species, but the 🦴 Keys has nothing of theirs on its stage). The cats, the small ones, the dogs, the
+fox and the hoofed were skinned already (render/animals.js mergeCreature, render/beasts.js) with their clips by
+phase (1, 6). Of (b), still: the kraken's arms' points are moved by sim/kraken.js (not by the rig's forces), and
+the inner flattening of tight curls on its skinned arms is not back (5).
