@@ -192,6 +192,81 @@ const SWAY_GLSL = `
   transformed += inverse(mat3(instanceMatrix)) * wo;
 }`;
 
+const CORAL_GLSL = /* glsl */ `
+float coralHash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float coralNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(coralHash(i), coralHash(i + vec3(1, 0, 0)), f.x), mix(coralHash(i + vec3(0, 1, 0)), coralHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(coralHash(i + vec3(0, 0, 1)), coralHash(i + vec3(1, 0, 1)), f.x), mix(coralHash(i + vec3(0, 1, 1)), coralHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// (the polyps: little rounded bumps in a jittered ~3 cm grid over the head)
+float coralPolyp(vec3 p) {
+  vec3 q = p * 34.0;
+  vec3 i = floor(q), f = fract(q) - 0.5;
+  vec3 o = vec3(coralHash(i + 3.1), coralHash(i + 7.7), coralHash(i + 13.3)) - 0.5;
+  return smoothstep(0.44, 0.12, length(f - o * 0.55));
+}
+// (faded out where the bumps would be finer than a pixel or two: no shimmer far off)
+float coralAA(vec3 p) { return 1.0 - smoothstep(0.25, 0.9, length(fwidth(p)) * 34.0); }
+float coralRidge(vec3 p) { return abs(sin(p.x * 38.0 + sin(p.z * 21.0) * 2.6 + sin(p.y * 29.0) * 1.4)); }
+`;
+/** A coral's look: underwater optics (caustics, depth colour), polyp bumps in the colour and the normal, a slight glow; ridges for a brain coral. */
+function addCoralLook(m, ridges) {
+  patchShader(m, 'coral:water', (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCoralP;\nvarying vec3 vCoralW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCoralP = position;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+{
+  vec4 cw = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+  cw = instanceMatrix * cw;
+  #endif
+  vCoralW = (modelMatrix * cw).xyz;
+}`,
+      );
+    // (the water's look: caustics on the coral, the depth's colour, the murk: render/waterSurface.js)
+    addUnderwater(sh, 'vCoralW');
+  });
+  patchShader(m, 'coral:look', (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCoralP;\nvarying vec3 vCoralW;\n' + CORAL_GLSL)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  float cAA = coralAA(vCoralP);
+  float cPoly = 0.84 + 0.3 * coralPolyp(vCoralP);
+  float cBig = 0.86 + 0.28 * coralNoise(vCoralP * 6.5);
+  diffuseColor.rgb *= mix(0.93, cPoly, cAA) * cBig;
+  ${ridges ? 'diffuseColor.rgb *= mix(0.88, 0.72 + 0.3 * smoothstep(0.15, 0.75, coralRidge(vCoralP)), cAA);' : ''}
+}`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+{
+  float cAA = coralAA(vCoralP);
+  float cH = (${ridges ? 'coralRidge(vCoralP) * 0.013 + ' : ''}coralPolyp(vCoralP) * 0.0045) * cAA;
+  vec2 dH = vec2(dFdx(cH), dFdy(cH));
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+  float det = dot(sx, r1);
+  normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
+}`,
+      )
+      // (living coral glows a little with the light it scatters)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.1;');
+  });
+}
+
 export class UnderseaDressing {
   constructor(parent) {
     this.group = new THREE.Group();
@@ -218,8 +293,10 @@ export class UnderseaDressing {
   vBladeW = (modelMatrix * bw).xyz;
 }`,
         );
-      // (thin leaves let the light through: a little of their own colour glows, more at the paler tips)
-      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.22;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vBladeW;')
+        // (thin leaves let the light through: a little of their own colour glows, more at the paler tips)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.22;');
       // (the water's look: caustics on the leaves in the shallows, the depth's colour and the murk)
       addUnderwater(sh, 'vBladeW');
     });

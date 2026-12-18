@@ -200,7 +200,7 @@ function layoutArea(w, M, sp) {
     }
     if (sp.coral > 0 && c.depth >= 0.5 && c.depth <= 7) {
       const reef = (kind === 'rock' ? 1 : 0.25) * (patch(3, 5) > 0.45 ? 1 : 0.15);
-      put(M.plants.coral, (sp.coral * reef * 12) / 100, (q, px, pz) => (q.depth < 0.5 ? null : { p: [px, q.bed, pz], h: Math.min(q.depth - 0.3, 0.25 + 0.6 * R()), ph: R() * TAU, yaw: R() * TAU, form: Math.floor(R() * 3), tone: Math.floor(R() * 5) }));
+      put(M.plants.coral, (sp.coral * reef * 12) / 100, (q, px, pz) => (q.depth < 0.5 ? null : { p: [px, q.bed, pz], h: Math.min(q.depth - 0.3, 0.25 + 0.6 * R()), ph: R() * TAU, yaw: R() * TAU, form: Math.floor(R() * 3), tone: Math.floor(R() * 8) }));
     }
   }
   const pickCell = (ok) => {
