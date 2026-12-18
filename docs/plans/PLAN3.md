@@ -11393,3 +11393,34 @@ them again: lod1.glb +500 B and lod2.glb -400 B, with the same 25 parts and mate
 test/editorLooks.test.js: the looks and ids; `pbrDrawsWith` (a world-made material compiled by the stage's renderer
 takes the stage's copies and asks for its layer; the world's and a material's own context are untouched); the
 Objects' and the assistant's placing in a look. ropes-work/hl-looks.mjs and hl-before.mjs take the shots.
+
+## Phase HM — Creatures posed through their rigs, not code (`creatureRigs`)
+
+FEAT-208, decided by the user 2026-12-18. Every creature was posed by code each frame from the simulation's state;
+only humans played clips. Here, one creature at a time, the pose goes through a rig: a skeleton, clips locked to the
+simulation's phase, IK, chains and forces on top.
+
+**1. Phase-locked clips, and clips over the built-in move** (rig/beastClips.js `playClip`, `clipOf`, `syncOf`). A
+beast's clip by keys (the Rig's 🦴 Keys) replaced its built-in pose and was sampled at the world's time, so a gait
+baked at one speed slid at any other. Now a clip has `sync` (`phase`: sampled at the stride's phase `F.phase` ×
+its length, the built-in move advancing the phase by the distance covered; `time`: the world's time; unset: by
+phase for a looped gait, by time for an act), `blend` (`replace`, the default; `layer`: each bone turned toward the
+keys by the weight; `add`: the keys' change from the first key on top, × the weight) and `weight` (0..1). They are
+kept only when not the default, so the clips saved before read as before. A moving creature (act `move`) plays the
+clip saved under its gait's id (`F.gait`, set by render/animals.js `poseAnimal` and render/dogs.js `poseDog`). The
+Keys panel shows them (**Plays (when saved)**: the blend, the weight slider, by phase or by time). On the stage
+(rig/standIn.js) a saved clip plays over the built-in move as in the world; the built-in move posed for a bake or
+under a clip no longer plays the saved clip itself (`F.noClips`), so a bake is the built-in move's.
+
+The test (test/phaseClips.test.js): a horse's walk and a dog's walk baked at one speed and played at three. Each foot's
+slide while it is at its lowest (m/s; the mean over 4 s):
+
+| | speeds (m/s) | built-in | clip by phase | clip by time (before) |
+|---|---|---|---|---|
+| horse | 0.96 · 1.60 · 2.47 | 0.357 · 0.594 · 0.917 | 0.369 · 0.624 · 0.955 | 0.286 · 0.592 · 1.462 |
+| dog | 0.60 · 1.20 · 2.00 | 0.894 · 1.788 · 2.943 | 0.920 · 1.728 · 2.812 | 1.724 · 1.716 · 2.150 |
+
+By phase the clip keeps the built-in gait's footing at every speed (within 5 %). By time it matched only at the
+speed it was baked at. The built-in gaits themselves are swung by forward kinematics and slide (the horse's feet
+about 0.37 × its speed). Planting them needs foot IK on top: a foot locked where it touched down and the leg's
+chain reaching it (`ikChain`). That belongs with (c), each creature's gait as a clip plus IK.

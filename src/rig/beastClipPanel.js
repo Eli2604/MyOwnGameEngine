@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { openOverlay } from '../ui/overlay.js';
 import { h as el } from '../ui/dom.js';
-import { bonesOf, ikHandles, ikChain, bakeClip, normalizeClip, sampleClip, applyPose, setKey, keyAt, clipsFor, saveClip, removeClip, figureKey, isGaitId, ACT_LEN } from './beastClips.js';
+import { bonesOf, ikHandles, ikChain, bakeClip, normalizeClip, sampleClip, applyPose, setKey, keyAt, clipsFor, saveClip, removeClip, figureKey, isGaitId, ACT_LEN, syncOf } from './beastClips.js';
 
 /**
  * The Rig's 🦴 Keys for a dog or an animal (any creature stood in on the stage: rig/standIn.js): its clips by keys
@@ -262,6 +262,20 @@ export function openBeastKeys(o) {
       at(state.t);
       draw();
     }, 'Take the key at this frame away', 'bkDel'), el('label', {}, 'Length ', len, ' s'), el('label', {}, loop, ' looped')));
+    // how it plays over its built-in move (rig/beastClips.js playClip): replacing, layered or added, its weight; by the stride's phase or the time
+    const blend = el('select', { title: 'In place of its built-in move, layered over it (turned toward the keys by the weight) or added on top (the keys’ change from the first, × the weight)' });
+    blend.dataset.id = 'bkBlend';
+    for (const [v, l] of [['replace', 'Replaces its move'], ['layer', 'Layered over it'], ['add', 'Added on top']]) blend.add(new Option(l, v, false, (clip.blend ?? 'replace') === v));
+    blend.addEventListener('change', () => ((clip.blend = blend.value), draw()));
+    const w = el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: clip.weight ?? 1, style: 'width:90px', title: 'Its weight over the built-in move' });
+    w.dataset.id = 'bkWeight';
+    const wRead = el('span', { textContent: (clip.weight ?? 1).toFixed(2) });
+    w.addEventListener('input', () => ((clip.weight = +w.value), (wRead.textContent = (+w.value).toFixed(2))));
+    const sync = el('select', { title: 'A cyclic move (a gait) by the stride’s phase: its feet stay planted at any speed; an act by the time' });
+    sync.dataset.id = 'bkSync';
+    for (const [v, l] of [['phase', 'by the stride’s phase'], ['time', 'by the time']]) sync.add(new Option(l, v, false, syncOf(clip) === v));
+    sync.addEventListener('change', () => ((clip.sync = sync.value), draw()));
+    body.append(el('div', { className: 'lab', textContent: 'Plays (when saved)' }), row(blend, el('label', {}, 'Weight ', w, ' ', wRead), sync));
     // IK handles and bones
     const sel = el('select', { title: 'A handle or a bone to work on (or click one on the stage)' });
     sel.dataset.id = 'bkPick';

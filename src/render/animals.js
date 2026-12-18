@@ -15,7 +15,7 @@ import { setFurMood } from './furGroom.js';
 import { cullStatic, cullDynamic, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CREATURE_WX } from './furShade.js';
-import { bonesOf, clipFor, sampleClip, applyPose } from '../rig/beastClips.js';
+import { bonesOf, clipOf, playClip } from '../rig/beastClips.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 
 /**
@@ -285,9 +285,12 @@ function swingLegs(F, gait, amp, sm = 1) {
 /** Pose figure F for animal a (its anim, speed, pitch) at time t (dt since the last). */
 export function poseAnimal(F, a, t, dt) {
   poseAnimalBy(F, a, t, dt);
-  // (a clip of its own by keys for this act, made in the Rig: it plays in place of the built-in move; rig/beastClips.js)
-  const K = F.clipKey && a.anim ? clipFor(F.clipKey, a.anim) : null;
-  if (K) applyPose(F, sampleClip(K, t), null);
+  // (its gait now, for a clip saved under it: rig/beastClips.js clipOf)
+  F.gait = gaitOf(F.species ?? a.species, a.speed ?? 0);
+  // (a clip of its own by keys for this act or its gait, made in the Rig: over the built-in move, a gait by the stride's
+  // phase so its feet stay planted at any speed; in place of it, layered or added by its weight: rig/beastClips.js playClip)
+  const K = clipOf(F, a.anim);
+  if (K) playClip(F, K, t, null);
 }
 function poseAnimalBy(F, a, t, dt) {
   if (F.beast) return poseBeast(F, a, t, dt);

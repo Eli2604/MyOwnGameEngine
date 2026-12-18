@@ -1318,8 +1318,16 @@ it standing; drag an orange ball (its chain follows: CCD, `ikChain`), the green 
 bone line to turn it: every change keys the frame shown. The timeline: the frame (a slider), its keys, ◀ ▶,
 ▶ play, + Key / ✕ Key, its length, looped or once. **💾 Save** under one of its moves' ids plays the keys in
 place of the built-in move, in the Rig and in the world (render/animals.js `poseAnimal`, render/dogs.js
-`poseDog` read `clipFor`); a new id is a move of its own (▶ under its animations). **↺ Built-in again**
+`poseDog` read `clipOf`); a new id is a move of its own (▶ under its animations). **↺ Built-in again**
 removes it. Kept in this browser (`fireSim.beastClips`) by its body's entry, its species or its breed.
+**Plays (when saved)** (FEAT-208, PLAN3 HM; rig/beastClips.js `playClip`): how the clip goes over the built-in
+move. *Replaces its move* (the default), *Layered over it* (each bone turned toward the keys by the **Weight**)
+or *Added on top* (the keys' change from the first key, × the weight: a nod, a breath over any gait). *By the
+stride's phase* (a looped gait's default) samples it at the built-in move's stride phase (`F.phase` × its length,
+advanced by the distance covered), so a gait baked at one speed keeps its footing at any speed; *by the time* (an
+act's default) at the world's time. A moving creature (its act `move`) plays the clip saved under its gait's id
+(`F.gait`: walk, trot …; `clipOf`). On the stage the clip being edited shows its keys as they are; a saved one
+plays over the built-in move as in the world.
 
 **A creature's Hit zones and Clips** (a dog's or an animal's agent in the Rig): its Hit zones section draws the zones of models/creatureZones.js on its bones (rig/creatureHitZones.js: the head ×3, the heart and lungs ×2.2, the neck, belly, haunch, legs and tail), following its pose; a click on one, or in the list, tells what a round there does. The simulation uses the same table (sim/wounds.js: a round that meets an animal takes its zone's ×; a leg makes it limp, slower). Its Clips section has its own transport along the bottom, as a human's: the clip, ⏮ ▶/⏸, its time scrubbed (held there), ×0.25..×2 and 🦴 Keys….
 

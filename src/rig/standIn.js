@@ -294,7 +294,13 @@ export async function buildStandIn(A) {
     lenOf: (id) => (A.kind === 'rigged' ? RIG_CLIPS[A.rigged?.kind]?.[id]?.len ?? null : null),
     /** Its built-in move id at t (for a bake): the pose by code, as if nothing were saved. */
     poseBuiltIn(id, t, dt) {
-      poseFn(clipMotion(A, id), t, dt);
+      // (its saved clips not played by its pose here: the stage plays them itself, rig/beastClips.js clipOf)
+      if (F) F.noClips = true;
+      try {
+        poseFn(typeof id === 'string' ? clipMotion(A, id) : id, t, dt);
+      } finally {
+        if (F) F.noClips = false;
+      }
     },
     play(id) {
       S.clip = id;
@@ -316,9 +322,14 @@ export async function buildStandIn(A) {
     update(dt) {
       const d = S.playing ? dt : 0;
       S.t += d;
-      const K = S.keyed();
-      if (K) BC.applyPose(F, BC.sampleClip(K, S.t), root);
-      else poseFn(S.motion, S.t, d);
+      // (the one edited: its keys as they are, on the timeline's time; a saved one over its built-in move, as in the
+      // world: a gait by the stride's phase, replacing, layered or added by its weight, rig/beastClips.js playClip)
+      if (S.editing) BC.applyPose(F, BC.sampleClip(S.editing, S.t), root);
+      else {
+        const K = S.keyed();
+        S.poseBuiltIn(S.motion, S.t, d);
+        if (K) BC.playClip(F, K, S.t, root);
+      }
       root.updateMatrixWorld?.(true);
     },
     dispose() {

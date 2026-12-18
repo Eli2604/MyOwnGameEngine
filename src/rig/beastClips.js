@@ -12,7 +12,8 @@ import { rigOf } from './rigFiles.js';
  * world (render/animals.js poseAnimal reads clipFor).
  *
  *  clip: { v: 1, id, label, len (s), loop, keys: [{ t, q: { bone: [x, y, z, w] }, body: [x, y, z] (its offset
- *          from rest), lift (m), roll (rad) }] }
+ *          from rest), lift (m), roll (rad) }], sync?: 'phase'|'time', blend?: 'replace'|'layer'|'add', weight?: 0..1 }
+ *  playClip(F, clip, t)         played over the built-in pose: a gait by the stride's phase, replacing, layered or added
  *  bakeClip(F, poseFn, id, o)   the built-in move sampled into keys (a gait over one stride, an act over its own time)
  *  sampleClip(clip, t) → a pose; applyPose(F, pose); keyPose(F) → the pose on F now
  *  ikChain(bones, end, target)  a chain turned so its end reaches target (world), CCD
@@ -99,7 +100,78 @@ export function normalizeClip(c) {
     .sort((a, b) => a.t - b.t);
   if (!keys.length) return null;
   const id = String(c.id ?? 'clip').replace(/[^\w-]/g, '').slice(0, 32) || 'clip';
-  return { v: 1, id, label: String(c.label ?? id).slice(0, 48), len, loop: c.loop !== false, keys };
+  // (how it plays over the built-in pose, kept only when not the default: playClip)
+  const blend = BLENDS.includes(c.blend) ? c.blend : 'replace';
+  const weight = Number.isFinite(+c.weight) && c.weight !== null && c.weight !== '' ? Math.min(1, Math.max(0, +c.weight)) : 1;
+  const sync = c.sync === 'phase' || c.sync === 'time' ? c.sync : null;
+  return { v: 1, id, label: String(c.label ?? id).slice(0, 48), len, loop: c.loop !== false, keys, ...(blend !== 'replace' ? { blend } : {}), ...(weight !== 1 ? { weight: R4(weight) } : {}), ...(sync ? { sync } : {}) };
+}
+
+/**
+ * How a saved clip plays over the creature's built-in pose (FEAT-208, PLAN3 HM):
+ *  - sync 'phase': a cyclic move (a gait) is sampled at the stride's phase (F.phase × its length), which the built-in
+ *    move advances by the distance covered, so its feet stay planted at any speed; 'time': at the world's time (an act).
+ *    Not set: by phase when it loops and its id is a gait's (walk, trot …), else by time.
+ *  - blend 'replace' (in place of the built-in, the default), 'layer' (the built-in turned toward it by its weight),
+ *    'add' (its change from its first key added on top of the built-in, × its weight).
+ *  - weight 0..1 (default 1).
+ */
+export const BLENDS = ['replace', 'layer', 'add'];
+export const syncOf = (c) => c.sync ?? (c.loop && isGaitId(c.id) ? 'phase' : 'time');
+/** The time in clip c to sample for F at world time t: its stride's phase × its length when phase-locked. */
+export const clipTime = (c, F, t) => (syncOf(c) === 'phase' && Number.isFinite(F?.phase) ? (((F.phase % 1) + 1) % 1) * c.len : t);
+/** The clip for its act: one saved under its act's id (anim), else under its gait's (F.gait, set by its built-in pose: a 'move' plays its walk's). */
+export const clipOf = (F, anim) => (F?.clipKey && !F.noClips ?(anim ? clipFor(F.clipKey, anim) : null) ?? (F.gait && F.gait !== 'stand' ? clipFor(F.clipKey, F.gait) : null) : null);
+
+const _ql = new THREE.Quaternion(), _qr = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _vb = new THREE.Vector3();
+/**
+ * Clip c played on F at world time t over the pose F has now (its built-in move's): sampled by its sync, put on by its
+ * blend and weight. root: the figure's root for its lift and roll (null in the world: its place is the simulation's).
+ */
+export function playClip(F, c, t, root = null) {
+  const P = sampleClip(c, clipTime(c, F, t));
+  const blend = c.blend ?? 'replace', w = c.weight ?? 1;
+  if (blend === 'replace' && w >= 1) return applyPose(F, P, root);
+  if (w <= 0) return;
+  const Bn = bonesOf(F);
+  if (blend === 'add') {
+    // (its change from its first key, × w, on top of each bone's built-in turn and place)
+    const K0 = c.keys[0];
+    for (const [n, v] of Object.entries(P.q)) {
+      const o = Bn[n];
+      if (!o) continue;
+      const r = K0.q[n] ?? [0, 0, 0, 1];
+      _qr.set(r[0], r[1], r[2], r[3]).invert();
+      _ql.set(v[0], v[1], v[2], v[3]).premultiply(_qr);
+      _qi.identity().slerp(_ql, w);
+      o.quaternion.multiply(_qi);
+    }
+    if (Bn.body) Bn.body.position.add(_vb.set(P.body[0] - K0.body[0], P.body[1] - K0.body[1], P.body[2] - K0.body[2]).multiplyScalar(w));
+    for (const [n, v] of Object.entries(P.p ?? {})) {
+      const r = K0.p?.[n] ?? [0, 0, 0];
+      if (Bn[n] && n !== 'body') Bn[n].position.add(_vb.set(v[0] - r[0], v[1] - r[1], v[2] - r[2]).multiplyScalar(w));
+    }
+    if (root) {
+      root.position.y += (P.lift - K0.lift) * w;
+      root.rotation.z += (P.roll - K0.roll) * w;
+    }
+    return;
+  }
+  // layer (or a replace weighed): each bone turned and moved toward the clip's by w
+  for (const [n, o] of Object.entries(Bn)) {
+    const v = P.q[n];
+    if (v) _ql.set(v[0], v[1], v[2], v[3]);
+    else _ql.identity();
+    o.quaternion.slerp(_ql, w);
+    _vb.copy(o.userData.rest);
+    const d = n === 'body' ? P.body : P.p?.[n];
+    if (d) (_vb.x += d[0]), (_vb.y += d[1]), (_vb.z += d[2]);
+    o.position.lerp(_vb, w);
+  }
+  if (root) {
+    root.position.y += (P.lift - root.position.y) * w;
+    root.rotation.z += (P.roll - root.rotation.z) * w;
+  }
 }
 
 /** The pose on F now: each bone's turn, its body's offset from rest, the root's lift and roll; p: the other bones moved from their rest (a slide's). */
