@@ -78,6 +78,27 @@ export const FILE_OBJECT_RECIPES = [
   { id: 'ships/parts/dinghy-spars', file: true, notes: 'A sailing dinghy’s mast, boom and tiller, their file their source (FEAT-200): the boom on its gooseneck, the tiller at the rudder head (their pivots); render/rowBoatMesh.js sizes the mast and boom to its rig, the sail between them its own (it fills and flogs).' },
   { id: 'ships/boats/launch', file: true, notes: 'The frigate’s launch on the booms, its file its source (FEAT-200): its shell black outside with an ochre strake, oiled inside, its transom, thwarts and oars; render/frigateHull.js sets it on its chocks (its mount), its regions parts of her hull.' },
   { id: 'ships/ships/submarine', file: true, notes: 'The submarine the world sails, her file her source (FEAT-200, PLAN3 GW): her hull (over her waterline and under it), casing, sail and fittings outside, a region by the look each is drawn with; her bow and stern planes, rudder, screws, hatches, the tubes\' outer doors and the periscopes on their pivots; her inside (regions Inside …). render/submarine.js draws all of her from it (the fins ahead of the stern planes a stern plane\'s foil); her crew, her ensign\'s cloth and the reloads are drawn apart.' },
+  // the buildings and props objects/codeObjects.js built only to make their files (PLAN3 HN; their builders deleted)
+  { id: 'buildings/house', notes: 'A timber-framed house in the manner of models/house.js: plaster walls, tiled gable roof, chimney, framed windows and a front door on a hinge pivot; walls, roof, door, windows, timber and floor as pieces.' },
+  { id: 'props/lights/brazier', notes: 'The iron brazier in code (models/brazier.js) baked as an object: bowl, coals and legs as pieces; the coals catch fire when hit.' },
+  { id: 'buildings/parts/fence', notes: 'The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.' },
+  { id: 'buildings/brick-house', notes: 'A brick house in the manner of models/furnishedHouse.js baked as an object: brick walls, plaster skin, flat concrete roof, chimney, framed windows, hinged front door and kitchen units inside; every part a piece.' },
+  { id: 'furniture/chair', notes: 'The chair of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/armchair', notes: 'The armchair of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/sofa', notes: 'The sofa of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/coffee-table', notes: 'The coffee table of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/dining-table', notes: 'The dining table of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/desk', notes: 'The desk of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/wardrobe', notes: 'The wardrobe of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/bookshelf', notes: 'The bookshelf of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/bed', notes: 'The bed of models/furniturePieces.js baked as an object: its parts grouped by material into pieces.' },
+  { id: 'furniture/floor-lamp', notes: 'The floor lamp of models/furniturePieces.js baked as an object: its parts grouped by material into pieces, its bulb a light piece.' },
+  { id: 'furniture/table-lamp', notes: 'The table lamp of models/furniturePieces.js baked as an object: its parts grouped by material into pieces, its bulb a light piece.' },
+  { id: 'furniture/couch', notes: 'The couch of models/couch.js baked as an object: wooden frame and legs, foam upholstery (soft, burns), seat and back cushions, and a wool plaid over one arm; each a piece.' },
+  { id: 'buildings/shipyard', notes: 'The shipyard of models/docks.js and models/port.js baked as an object: quay and water, twin slipways, a timber shed, a crane whose jib slews on a pivot, stacked timber and barrels; quay, slipway, shed, crane, cable, timber and barrels as pieces.' },
+  { id: 'buildings/terminal', notes: 'A terminal hall baked as an object: the glazed hall and its roof, a control tower with its cab, desks, lit screens and a front door on a hinge pivot; hall, glazing, roof, tower, desks, screens and door as pieces.' },
+  { id: 'nature/rocks/cenote', notes: 'The cenote of models/cenote.js baked as an object: a limestone rim and inner rock walls round a deep water hole, with hanging roots; rim, walls, water and roots as pieces.' },
+  { id: 'buildings/climb-gym', notes: 'The climbing gym of models/climbGym.js baked as an object: the glazed hall, a bouldering wall and a 12.5 m rope wall with holds, crash mats, belay lines and benches, and a front door on a hinge pivot; hall, glazing, roof, walls, holds, mats, lines, benches and door as pieces.' },
 ].map((R) => ({ ...R, file: true }));
 
 const BASE = 'library/objects/';

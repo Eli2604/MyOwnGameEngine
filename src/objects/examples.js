@@ -16,7 +16,7 @@
 import { saveDesign } from './library.js';
 import { CODE_OBJECT_EXAMPLES } from './codeObjects.js';
 import { KIT_EXAMPLES, FIGURE_EXAMPLES } from './kit/index.js';
-import { SCAN_OBJECT_EXAMPLES, SCANS, glbWithoutImages } from './scanObjects.js';
+import { SCAN_OBJECT_EXAMPLES } from './scanObjects.js';
 
 /** The heading of the intro movie's objects in the Open dialog and the picker. */
 export const MOVIE = 'From the intro movie (rigged)';
@@ -39,7 +39,7 @@ export const OBJECT_EXAMPLES = [
   },
   // code-built models as objects with pieces, rigs and physics (objects/codeObjects.js, FEAT-177)
   ...CODE_OBJECT_EXAMPLES,
-  // the CC0 Poly Haven scans the world draws, their files in the repo (objects/scanObjects.js)
+  // the CC0 Poly Haven scans the world draws, their files in the repo their source (objects/scanObjects.js)
   ...SCAN_OBJECT_EXAMPLES,
 ];
 
@@ -49,21 +49,6 @@ const T0 = Date.UTC(2026, 0, 1);
 export async function exampleObjects(store) {
   const out = [];
   for (const X of OBJECT_EXAMPLES) {
-    // (a recipe of files: an imported model's entry made of them, as 📦 Objects › Import makes one; its id, date fixed)
-    if (X.files) {
-      const files = await X.files();
-      const { parseModel, entryFromModel } = await import('../models/meshTools.js');
-      // (its shape and parts read without its images: none decoded where there is no browser)
-      const root = await parseModel(files.map((f) => (/\.glb$/i.test(f.name) ? { ...f, data: glbWithoutImages(f.data) } : f)));
-      const { id, name, tags, notes, files: _f, material, ...meta } = X;
-      const S = SCANS.find((q) => q.id === id);
-      const e = entryFromModel(root, files, { ...meta, id, name, tags, created: T0, rev: 0, source: 'imported', ...(S ? { design: { from: 'scan', polyhaven: S.polyhaven, ...(S.node ? { node: S.node } : {}), license: 'CC0', by: S.by, url: `https://polyhaven.com/a/${S.polyhaven}` } } : {}) });
-      // (its material, the candles' wax aside)
-      if (material) e.parts = e.parts.map((p) => ({ ...p, material: /candles/i.test(p.name) ? 'wax' : material }));
-      await store.putFiles(id, files);
-      out.push({ id, entry: await store.save(e), notes });
-      continue;
-    }
     // (an object whose file is its source, FEAT-200: read from the project library as it is, objects/fileObjects.js)
     if (X.file) {
       const { readObjectFiles } = await import('./fileObjects.js');
