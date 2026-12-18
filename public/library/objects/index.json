@@ -220,6 +220,17 @@
    ]
   },
   {
+   "id": "buildings/parts/village/board",
+   "name": "Board (village roofs)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:15:08.737Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "furniture/bookshelf",
    "name": "Bookshelf",
    "rev": 2,
@@ -712,6 +723,17 @@
    ]
   },
   {
+   "id": "buildings/parts/village/pantile",
+   "name": "Clay tile (village roofs)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:15:08.693Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "nature/rocks/climb-rock",
    "name": "Climbing boulder",
    "rev": 2,
@@ -1066,6 +1088,17 @@
    "files": [
     "object.glb",
     "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/village/range-farmhouse",
+   "name": "Farmhouse (the armour range’s)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:17:25.399Z",
+   "files": [
+    "object.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1522,6 +1555,17 @@
    "name": "Hand cart",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.660Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/village/harbour-office",
+   "name": "Harbour office (the docks’)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:17:25.233Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2414,6 +2458,17 @@
    "files": [
     "object.glb",
     "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/village/ridge-tile",
+   "name": "Ridge tile (village roofs)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:15:08.758Z",
+   "files": [
+    "object.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -3499,8 +3554,8 @@
   {
    "id": "buildings/cottage",
    "name": "Village cottage (thatched)",
-   "rev": 2,
-   "savedAt": "2026-12-18T07:04:17.057Z",
+   "rev": 5,
+   "savedAt": "2026-12-18T12:17:25.900Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3521,8 +3576,63 @@
   {
    "id": "buildings/stone-house",
    "name": "Village house (stone, two storeys)",
-   "rev": 2,
-   "savedAt": "2026-12-18T07:04:16.832Z",
+   "rev": 5,
+   "savedAt": "2026-12-18T12:17:25.732Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/village/spell-hall-house",
+   "name": "Village house (the spell hall’s)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:17:25.511Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/village/square-shingles",
+   "name": "Village house (the square’s, plaster and shingles)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:17:24.855Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/village/square-tiles",
+   "name": "Village house (the square’s, stone and tiles)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:15:09.040Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/village/square-thatch",
+   "name": "Village house (the square’s, thatched)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:17:24.594Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/village/square-timber",
+   "name": "Village house (the square’s, timber-framed)",
+   "rev": 3,
+   "savedAt": "2026-12-18T12:17:25.076Z",
    "files": [
     "object.glb",
     "lod1.glb",

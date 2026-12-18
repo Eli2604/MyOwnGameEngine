@@ -14,7 +14,9 @@ import { MATERIALS, MAT } from '../src/sim/materials.js';
 // they match their voxels, are the same for the same seed, follow the voxels as they burn and
 // fall, change detail with distance, and draw their repeated pieces instanced.
 
-const HOUSE = { width: 5.5, depth: 4.25, storeys: 2, ground: 'stone', roof: 'tiles', seed: 3 };
+// (a house is its file, PLAN3 HI: the square's houses; HOUSE_P the parameters its drawing was made from)
+const HOUSE = { file: 'buildings/village/square-tiles' };
+const HOUSE_P = { width: 5.5, depth: 4.25, storeys: 2, ground: 'stone', roof: 'tiles', jetty: 0.3, chimney: true, sag: 0.04, seed: 3 };
 
 /** One object alone in a small world (soil under it), and its drawing. */
 function one(type, params, rotation = 0) {
@@ -59,13 +61,14 @@ const finite = (d) => d.meshes.every((m) => m.geometry.attributes.position.array
 test('village: every model builds a valid mesh over its voxels, its bounds those of its voxels', () => {
   const cases = [
     ['villageHouse', HOUSE, 0],
-    ['villageHouse', { ...HOUSE, roof: 'thatch', storeys: 1, seed: 8 }, 90],
-    ['villageHouse', { ...HOUSE, roof: 'shingles', ground: 'timber', seed: 5 }, 180],
+    ['villageHouse', { file: 'buildings/village/square-thatch' }, 90],
+    ['villageHouse', { file: 'buildings/village/square-shingles' }, 180],
+    ['villageHouse', { file: 'buildings/village/square-timber' }, 0],
     ...PROP_KINDS.filter((k) => k !== 'cobbles').map((kind) => ['villageProp', { kind, count: 3, length: 3, seed: 2 }, 0]),
   ];
   for (const [type, params, rot] of cases) {
     const { world, pr, d } = one(type, params, rot);
-    const name = `${type} ${params.kind ?? params.roof}`;
+    const name = `${type} ${params.kind ?? params.file}`;
     assert.ok(d.meshes.length > 0, `${name}: meshes`);
     assert.ok(finite(d), `${name}: finite positions`);
     const v = voxelBounds(world, pr.owner);
@@ -97,18 +100,19 @@ test('village: the same seed makes the same model, another seed another', () => 
     }
     return out;
   };
-  const a = pos(buildHouse(HOUSE, 7));
-  const b = pos(buildHouse(HOUSE, 7));
-  const c = pos(buildHouse(HOUSE, 8));
+  const a = pos(buildHouse(HOUSE_P, 7));
+  const b = pos(buildHouse(HOUSE_P, 7));
+  const c = pos(buildHouse(HOUSE_P, 8));
   assert.deepEqual(a, b, 'deterministic');
   assert.notDeepEqual(a, c, 'varied by seed');
   for (const kind of ['barrel', 'crate', 'well', 'woodpile', 'stall', 'forge']) {
     const x = pos(buildProp(kind, { kind, count: 3, seed: 4 }));
     assert.deepEqual(x, pos(buildProp(kind, { kind, count: 3, seed: 4 })), `${kind}: deterministic`);
   }
-  // the model (its voxels) too: its plan is seeded the same way
-  const p1 = MODELS.villageHouse.build({ ...HOUSE, seed: 9 }, { h: 0.25 }).prims.length;
-  assert.equal(MODELS.villageHouse.build({ ...HOUSE, seed: 9 }, { h: 0.25 }).prims.length, p1);
+  // the model (its voxels) too: read from its file, the same
+  const p1 = MODELS.villageHouse.build(HOUSE, { h: 0.25 }).prims.length;
+  assert.ok(p1 > 0);
+  assert.equal(MODELS.villageHouse.build(HOUSE, { h: 0.25 }).prims.length, p1);
 });
 
 test('village: parts char with their voxels, and are removed when they burn away or fall', () => {
@@ -192,7 +196,7 @@ test('village: repeated pieces are instanced, a house in a handful of draw calls
   assert.equal(tiles.count, d.parts.list.filter((p) => p.inst === 'tile').length);
   assert.ok(d.stats.drawCalls <= 20, `draw calls ${d.stats.drawCalls}`);
   assert.ok(d.stats.parts > 1000, 'over a thousand parts');
-  const shingles = one('villageHouse', { ...HOUSE, roof: 'shingles' }).d.stats.inst.shingle;
+  const shingles = one('villageHouse', { file: 'buildings/village/square-shingles' }).d.stats.inst.shingle;
   assert.ok(shingles > 800, `shingles instanced (${shingles})`);
   const barrels = one('villageProp', { kind: 'barrel', count: 3, seed: 2 }).d;
   assert.equal(Object.entries(barrels.stats.inst).filter(([k]) => k.startsWith('stave')).reduce((s, [, n]) => s + n, 0), 48, 'three barrels of 16 staves');

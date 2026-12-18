@@ -128,7 +128,7 @@ test('the large-scale variation: a function of the place, varying over metres', 
   assert.ok(Math.abs(pbrMacro(5, 2, 2).bright - pbrMacro(5.05, 2, 2).bright) < 0.05);
 });
 
-const HOUSE = { width: 5.5, depth: 4.25, storeys: 2, ground: 'stone', roof: 'tiles', seed: 3 };
+const HOUSE = { file: 'buildings/village/square-tiles' }; // (a house is its file: PLAN3 HI)
 function one(type, params) {
   const { world } = buildScene({ world: { size: [14, 12, 14], h: 0.25 }, objects: [{ type, params, x: 7, z: 7, rotation: 0 }] });
   const pr = world.props.find((p) => p.type === 'village');

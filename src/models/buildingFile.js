@@ -41,6 +41,7 @@
  *   registerBuildingFile(id, entry, files)  a file kept in memory (the house generator's: models/houseGenerator.js)
  *   buildingRig(id), buildingIgnite(id, ctx)  its entry (its layout); where its fire starts (its `ignite` point)
  *   buildingPoints(id, type, ctx)      its layout's points of a type, in its maker's frame (its `origin` taken off)
+ *   buildingDrawing(id, ctx)           its drawing part by part (its `drawing` point's pieces, its instances): the village's
  */
 import { meshParts } from './meshVoxels.js';
 import { readGlbMesh } from '../render/fileModels.js';
@@ -49,9 +50,11 @@ import { layoutParts, layoutPoints, readParts } from '../rig/rigLayout.js';
 import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
 
 /** The houses the scenes place (written by the house generator: scripts/makeBuildingFiles.mjs, models/houseGenerator.js). */
+/** The harbour village's houses (models/villageHouse.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
+export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings/village/square-thatch', 'buildings/village/square-shingles', 'buildings/village/square-timber', 'buildings/village/harbour-office', 'buildings/village/range-farmhouse', 'buildings/village/spell-hall-house', 'buildings/stone-house', 'buildings/cottage'];
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES];
 
 const FILES = new Map(); // id → { entry, mesh }
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
@@ -244,6 +247,70 @@ export function buildingPoints(id, type = null, ctx = {}) {
   if (!E || Array.isArray(E.layout)) return [];
   const o = originOf(E) ?? [0, 0, 0];
   return layoutPoints(E, type, ctx).map((P) => ({ ...P, position: P.position.map((v, a) => v - o[a]) }));
+}
+
+/** A region's triangles from its k-th on, n of them, as plain positions moved by -o (non-indexed). */
+function trianglesOf(mesh, r, k, n, o) {
+  const ix = mesh.regions[r].index, pos = mesh.pos, out = new Float32Array(n * 9);
+  for (let t = 0; t < n * 3; t++) {
+    const v = ix[k * 3 + t] * 3;
+    out[t * 3] = pos[v] - o[0];
+    out[t * 3 + 1] = pos[v + 1] - o[1];
+    out[t * 3 + 2] = pos[v + 2] - o[2];
+  }
+  return out;
+}
+
+/**
+ * Its drawing, part by part, in its maker's frame (PLAN3 HI: the village's house, the docks' pieces): its `drawing`
+ * point's pieces ({ g: its file part, n: its triangles, name, key: the palette's, tint, detail, follow, bind, lit }) with
+ * their triangles (`pos`), its layout's instances ({ object, inst, matrix, tint, name }) and their shapes (object →
+ * { pos, key }: the piece's triangles about its middle), the decals' marks. null: no drawing in it.
+ */
+export function buildingDrawing(id, ctx = {}) {
+  const F = fileOf(id);
+  const E = F?.entry;
+  if (!F?.mesh || !E || Array.isArray(E.layout)) return null;
+  const D = layoutPoints(E, 'drawing', ctx)[0];
+  if (!D?.pieces) return null;
+  const o = originOf(E) ?? [0, 0, 0];
+  const name = (n) => partName(n).replace(/ \d+$/, '');
+  const regionOf = new Map((E.parts ?? []).map((p, r) => [name(p.name), r]));
+  const next = D.groups.map(() => 0);
+  const pieces = D.pieces.map((q) => {
+    const r = regionOf.get(D.groups[q.g]);
+    const pos = r == null ? new Float32Array(0) : trianglesOf(F.mesh, r, next[q.g], q.n, o);
+    next[q.g] += q.n;
+    return { ...q, pos };
+  });
+  const shapes = new Map(), insts = [];
+  for (const L of placedPieces(E, ctx)) {
+    if (!L.object || !L.inst) continue;
+    if (!shapes.has(L.object)) {
+      const P = fileOf(L.object);
+      if (!P?.mesh) {
+        console.warn(`building: its piece ${L.object} is not read`);
+        continue;
+      }
+      const c = (P.mid ??= middleOf(P.mesh.pos));
+      const n = P.mesh.regions.reduce((s, R) => s + R.index.length / 3, 0);
+      const pos = new Float32Array(n * 9);
+      let k = 0;
+      for (let r = 0; r < P.mesh.regions.length; r++) {
+        const t = trianglesOf(P.mesh, r, 0, P.mesh.regions[r].index.length / 3, c);
+        pos.set(t, k);
+        k += t.length;
+      }
+      const look = (P.entry.parts?.[0]?.tags ?? []).find((t) => t.startsWith('look:'))?.slice(5);
+      shapes.set(L.object, { pos, key: look ?? 'wood' });
+    }
+    const m = L.matrix.slice();
+    m[12] -= o[0];
+    m[13] -= o[1];
+    m[14] -= o[2];
+    insts.push({ object: L.object, inst: L.inst, matrix: m, tint: L.tint ?? [1, 1, 1], name: L.name ?? L.inst });
+  }
+  return { pieces, insts, shapes, marks: D.marks ?? [] };
 }
 
 /** Where its fire starts (its layout's first `ignite` point), as a model's build gives it, or null. */

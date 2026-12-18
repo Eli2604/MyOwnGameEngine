@@ -4,18 +4,20 @@
  * rails, braces, plaster infill), a steep gabled roof of clay tiles, wood shingles or thatch, a
  * chimney stack on one gable, glazed windows with shutters, a plank door on a stone step.
  *
- * Simulated as voxels like any building: stone, plaster, the oak of the frame, floor boards,
- * rafters and the roof's covering (thatch is dry straw: kindling, twigs), glass, the door (sim/doors.js:
- * it opens, E) and a little furniture inside (a table, a bench, a bed of straw). The voxels are
- * hidden: the house is drawn by render/villageHouse.js from the same plan (`housePlan`), part by
- * part over its voxels, and follows them as they char, burn away or fall (render/villageDrawing.js).
+ * A house is its file (FEAT-200, PLAN3 HI): models/villageHouseDesign.js writes it from the plan here (`housePlan`)
+ * and its drawing (render/villageHouse.js buildHouse), each drawn part's palette key a sim material its voxels are made
+ * of (stone, ashlar, plaster, the oak of the frame, the roof's timbers, glass, the furniture), with the floors, the
+ * roof's boards and covering (thatch is dry straw: twigs) and the door (sim/doors.js: it opens, E) as voxels only.
+ * The voxels are hidden: render/villageDrawing.js draws the file's parts over them and follows them as they char,
+ * burn away or fall. The scenes name the file (`params.file`: VILLAGE_HOUSES, scripts/makeBuildingFiles.mjs).
  *
  * Frame: origin at the middle of the footprint on the ground; the ridge runs along x, the front
  * (the door) faces +z. Sides: front +z, back -z, left -x, right +x; along a side `u` runs along
  * +x (front, back) or +z (left, right).
  */
 
-const ROOFS = { tiles: 'tiles', shingles: 'shingles', thatch: 'twigs' }; // (straw: kindling-dry stems; not 'grass', which grows blades: render/grassFur.js)
+import { buildingPrims, buildingIgnite } from './buildingFile.js';
+
 const PITCH = { tiles: 44, shingles: 47, thatch: 52 };
 
 /** Seeded numbers for the plan (the same in the model and its drawing). */
@@ -182,111 +184,33 @@ export function wallPoint(P, side, storey, u, y, out = 0) {
 /** The outward normal of a side. */
 export const SIDE_N = { front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0] };
 
+/** The village's house files (scripts/makeBuildingFiles.mjs writes them from these parameters): id → [params, name]. */
+export const VILLAGE_HOUSES = {
+  'buildings/village/square-tiles': [{ width: 5.5, depth: 4.25, storeys: 2, ground: 'stone', roof: 'tiles', plasterColor: 'cream', seed: 3 }, 'Village house (the square’s, stone and tiles)'],
+  'buildings/village/square-thatch': [{ width: 6, depth: 4.5, storeys: 1, ground: 'stone', roof: 'thatch', plasterColor: 'white', seed: 8 }, 'Village house (the square’s, thatched)'],
+  'buildings/village/square-shingles': [{ width: 5.5, depth: 4.25, storeys: 2, ground: 'plaster', roof: 'shingles', plasterColor: 'ochre', seed: 5 }, 'Village house (the square’s, plaster and shingles)'],
+  'buildings/village/square-timber': [{ width: 5.5, depth: 4.25, storeys: 2, ground: 'timber', roof: 'tiles', plasterColor: 'white', jetty: 0.35, seed: 11 }, 'Village house (the square’s, timber-framed)'],
+  'buildings/village/harbour-office': [{ width: 5, depth: 3.5, storeys: 2, ground: 'stone', roof: 'tiles', plasterColor: 'white', jetty: 0, seed: 17 }, 'Harbour office (the docks’)'],
+  'buildings/village/range-farmhouse': [{ width: 7, depth: 5, storeys: 1, ground: 'stone', roof: 'tiles', plasterColor: 'white', seed: 21 }, 'Farmhouse (the armour range’s)'],
+  'buildings/village/spell-hall-house': [{ width: 6, depth: 4.5, storeys: 1, ground: 'stone', roof: 'tiles', plasterColor: 'white', seed: 24 }, 'Village house (the spell hall’s)'],
+  'buildings/stone-house': [{ width: 7, depth: 5.5, storeys: 2, ground: 'stone', roof: 'tiles', jetty: 0.4, seed: 3 }, 'Village house (stone, two storeys)'],
+  'buildings/cottage': [{ width: 6, depth: 4.5, storeys: 1, ground: 'plaster', roof: 'thatch', jetty: 0, seed: 7 }, 'Village cottage (thatched)'],
+};
+
 export default {
   label: 'Village house (stone and timber frame)',
+  about: 'A house of the harbour village, its file (models/villageHouseDesign.js): drawn part by part over its voxels (render/villageDrawing.js)',
   params: {
-    width: { value: 6, min: 4, max: 10, step: 0.25, label: 'Width X (m)' },
-    depth: { value: 4.5, min: 3.5, max: 7, step: 0.25, label: 'Depth Z (m)' },
-    storeys: { value: 2, min: 1, max: 2, step: 1, label: 'Storeys' },
-    ground: { value: 'stone', options: ['stone', 'plaster', 'timber'], label: 'Ground floor' },
-    roof: { value: 'tiles', options: Object.keys(ROOFS), label: 'Roof' },
-    pitch: { value: 0, min: 0, max: 60, step: 1, label: 'Roof pitch (°; 0: by the covering)' },
-    jetty: { value: 0.3, min: 0, max: 0.6, step: 0.05, label: 'Upper storey jettied out (m)' },
-    chimney: { value: true, label: 'Chimney' },
-    plasterColor: { value: 'cream', options: ['cream', 'ochre', 'white', 'pink', 'grey'], label: 'Plaster' },
-    sag: { value: 0.04, min: 0, max: 0.15, step: 0.01, label: 'Ridge sag (m)' },
-    furnished: { value: true, label: 'Furnished (table, bench, bed)' },
-    seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed (its looks)' },
+    file: { value: 'buildings/village/square-tiles', options: Object.keys(VILLAGE_HOUSES), label: 'Its file' },
   },
-  build(p, { h }) {
-    const P = housePlan(p);
-    const { hx, hz, hzU, G, H, wt, ut, S } = P;
-    const thin = (m) => Math.min(1, Math.max(0.004, m / h));
-    const hid = { hidden: true };
-    const groundMat = P.ground === 'stone' ? 'stone' : P.ground === 'plaster' ? 'plaster' : 'plaster';
-    const prims = [
-      // the floor: flagstones on the ground
-      { shape: 'box', min: [-hx, 0, -hz], max: [hx, h, hz], material: 'stone', anchored: true, ...hid },
-      // the ground floor's walls, hollowed out
-      { shape: 'box', min: [-hx, h, -hz], max: [hx, G, hz], material: groundMat, density: P.ground === 'timber' ? 0.6 : 1, ...hid },
-      { shape: 'box', min: [-hx + wt, h * 1.01, -hz + wt], max: [hx - wt, G, hz - wt], mode: 'carve' },
-      // the floor of the upper storey (or the loft): boards on joists, out over the jetty
-      { shape: 'box', min: [-hx, G, -hzU], max: [hx, G + h, hzU], material: 'wood', density: thin(0.05), ...hid },
-    ];
-    if (S === 2) {
-      prims.push(
-        { shape: 'box', min: [-hx, G + h, -hzU], max: [hx, H, hzU], material: 'plaster', density: thin(0.12), ...hid },
-        { shape: 'box', min: [-hx + ut, G + h * 1.01, -hzU + ut], max: [hx - ut, H, hzU - ut], mode: 'carve' },
-        { shape: 'box', min: [-hx, H, -hzU], max: [hx, H + h, hzU], material: 'wood', density: thin(0.03), ...hid },
-      );
+  build(p, { h = 0.25 } = {}) {
+    const file = p.file ?? 'buildings/village/square-tiles';
+    const prims = buildingPrims(file, h);
+    if (!prims) {
+      console.warn(`villageHouse: ${file} is not read (models/buildingFile.js loadBuildingFiles)`);
+      return { prims: [] };
     }
-    // the timber frames: oak where the posts, rails and braces are
-    for (const F of P.frames) {
-      const T = F.storey === 0 ? wt : ut;
-      for (const m of F.members) {
-        if (m.kind === 'brace') {
-          const a = wallPoint(P, F.side, F.storey, m.a[0], m.a[1], -T / 2);
-          const b = wallPoint(P, F.side, F.storey, m.b[0], m.b[1], -T / 2);
-          prims.push({ shape: 'cylinder', a, b, r: 0.08, material: 'oak', mode: 'replace', ...hid });
-          continue;
-        }
-        const a = wallPoint(P, F.side, F.storey, m.u0, m.y0, 0);
-        const b = wallPoint(P, F.side, F.storey, m.u1, m.y1, -T);
-        prims.push({ shape: 'box', min: a.map((v, k) => Math.min(v, b[k])), max: a.map((v, k) => Math.max(v, b[k])), material: 'oak', mode: 'replace', ...hid });
-      }
-    }
-    // the roof: rafters and boards, the covering over them
-    const cover = ROOFS[P.roof];
-    const x0 = -hx - P.gx;
-    const x1 = hx + P.gx;
-    const coverT = P.roof === 'thatch' ? 0.42 : h * 1.05;
-    prims.push(
-      { shape: 'gable', x0, x1, y0: P.y0, half: P.half, rise: P.rise, shell: coverT + h * 1.2, material: 'wood', density: thin(0.04), ...hid },
-      {
-        shape: 'gable', x0, x1, y0: P.y0, half: P.half, rise: P.rise, shell: coverT, material: cover, mode: 'replace', ...hid,
-        ...(P.roof === 'thatch' ? { moisture: 0.08, color: [0.62, 0.52, 0.32] } : { density: thin(P.roof === 'tiles' ? 0.03 : 0.015) }),
-      },
-      // the gables: framed and plastered up to the roof
-      { shape: 'gable', x0: -hx, x1: -hx + ut, y0: H, half: hzU, rise: hzU * P.tan, material: 'plaster', mode: 'fill', density: thin(0.12), ...hid },
-      { shape: 'gable', x0: hx - ut, x1: hx, y0: H, half: hzU, rise: hzU * P.tan, material: 'plaster', mode: 'fill', density: thin(0.12), ...hid },
-    );
-    if (P.chimney) {
-      const C = P.chimney;
-      prims.push({ shape: 'box', min: [C.x0, h, C.z0], max: [C.x1, C.top, C.z1], material: 'stone', ...hid });
-    }
-    // windows: through the wall, a pane in the middle; the door: the plank door (sim/doors.js)
-    for (const o of P.openings) {
-      const T = o.storey === 0 ? wt : ut;
-      const st = Math.min(o.storey, 1);
-      const a = wallPoint(P, o.side, st, o.u - o.w / 2, o.y0 + (o.kind === 'door' ? h * 1.01 : 0), 0.02);
-      const b = wallPoint(P, o.side, st, o.u + o.w / 2, o.y1, -T - 0.02);
-      const mn = a.map((v, k) => Math.min(v, b[k]));
-      const mx = a.map((v, k) => Math.max(v, b[k]));
-      prims.push({ shape: 'box', min: mn, max: mx, mode: 'carve' });
-      const c = wallPoint(P, o.side, st, 0, 0, -T / 2);
-      const n = o.side === 'front' || o.side === 'back' ? 2 : 0;
-      const lo = mn.slice();
-      const hi = mx.slice();
-      lo[n] = c[n] - h / 2;
-      hi[n] = c[n] + h / 2;
-      if (o.kind === 'door') prims.push({ shape: 'box', min: lo, max: hi, material: 'wood', color: [0.42, 0.27, 0.16], density: thin(0.045), door: 'front door' });
-      else prims.push({ shape: 'box', min: lo, max: hi, material: 'glass', density: thin(0.004), ...hid });
-    }
-    // inside: a table and a bench by the window, a bed of straw against the back wall
-    let ignite = { p: [0, 0.8, 0], radius: 0.4, power: 8000 };
-    if (p.furnished) {
-      const ix = hx - wt;
-      const iz = hz - wt;
-      const tx = P.chimney?.side < 0 ? ix - 0.9 : -ix + 0.9;
-      prims.push(
-        { shape: 'box', min: [tx - 0.55, 0.7, -0.4], max: [tx + 0.55, 0.78, 0.4], material: 'wood', ...hid, name: 'table' },
-        { shape: 'box', min: [tx - 0.45, h, -0.3], max: [tx + 0.45, 0.7, 0.3], material: 'wood', density: 0.25, ...hid },
-        { shape: 'box', min: [tx - 0.5, h, 0.55], max: [tx + 0.5, 0.45, 0.85], material: 'wood', density: 0.35, ...hid },
-        { shape: 'box', min: [-0.9, h, -iz + 0.05], max: [0.9, 0.45, -iz + 0.95], material: 'wood', density: 0.4, ...hid },
-        { shape: 'box', min: [-0.85, 0.45, -iz + 0.1], max: [0.85, 0.62, -iz + 0.9], material: 'twigs', moisture: 0.06, color: [0.7, 0.6, 0.38], ...hid },
-      );
-      ignite = { p: [0, 0.55, -iz + 0.5], radius: 0.35, power: 9000 };
-    }
-    return { prims, ignite, props: [{ type: 'village', kind: 'house', params: { ...p }, p: [0, 0, 0] }] };
+    const ignite = buildingIgnite(file) ?? { p: [0, 0.8, 0], radius: 0.4, power: 8000 };
+    return { prims, ignite, props: [{ type: 'village', kind: 'house', params: { file }, p: [0, 0, 0] }] };
   },
 };

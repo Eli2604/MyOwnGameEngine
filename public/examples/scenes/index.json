@@ -660,7 +660,7 @@
    "places": 11,
    "summary": "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old…",
    "showcase": "fantasy",
-   "bytes": 242464
+   "bytes": 242140
   },
   {
    "id": "portCity",
@@ -887,7 +887,7 @@
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 253053
+   "bytes": 252729
   },
   {
    "id": "officeMovie",
@@ -922,7 +922,7 @@
    "movie": true,
    "summary": "A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire…",
    "showcase": "spellHall",
-   "bytes": 10987
+   "bytes": 10890
   },
   {
    "id": "feast",
@@ -1523,7 +1523,7 @@
     "as": "environment"
    },
    "summary": "Open ground. A blue tank and a red one, each with a crew of two, the commander up in his hatch: they find each other, lay on with the rod and fire (a short halt for a long shot); hit, the commander…",
-   "bytes": 7513
+   "bytes": 7417
   },
   {
    "id": "heliTreeFall",
