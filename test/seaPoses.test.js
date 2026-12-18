@@ -41,7 +41,12 @@ test('the octopus, shark, jellyfish, crab and ray: their shapes their file’s, 
   assert.equal(r.sharkGeo.attributes.position.array, fig.geometries.shark.attributes.position.array);
   assert.equal(r.small.ray.geometry.attributes.position.array, fig.geometries.ray.attributes.position.array);
   assert.equal(r.small.tent.geometry.attributes.position.array, fig.geometries.jellyTentacles.attributes.position.array);
-  assert.equal(r.oct.segMeshes[5].geometry.attributes.position.array, fig.geometries.octopusArm5.attributes.position.array);
+  // (the octopus skinned on its bones, FEAT-208: its arms' last segments the file's, on their bones)
+  const body = r.oct.meshes[0].geometry, A5 = fig.geometries.octopusArm5.attributes.position.array, SI = body.attributes.skinIndex;
+  let at = -1;
+  for (let v = 0; v < SI.count && at < 0; v++) if (SI.getX(v) === 4 + 8 * 5) at = v;
+  assert.deepEqual([...body.attributes.position.array.subarray(at * 3, at * 3 + 9)], [...A5.subarray(0, 9)]);
+  assert.equal(r.oct.skeleton.bones.length, 52);
   const T = tuningTable(rigFile('sea-creatures').rigs.octopus);
   assert.equal(SEA_TUNING.octopus.crawlRate, T.crawlRate.value);
   assert.ok(retune('sea-creatures#octopus', setTuningValue(T, 'crawlRate', 5)) >= 1);

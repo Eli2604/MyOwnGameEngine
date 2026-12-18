@@ -10,6 +10,7 @@ import { cullDynamic, cullFollow } from './culling.js';
 import { tuft, coralGeometries } from './reefMeshes.js';
 import { tuned } from '../rig/rigTuning.js';
 import { partFigure, partFigureSettled } from './partFigures.js';
+import { clipOf, playClip } from '../rig/beastClips.js';
 
 /**
  * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
@@ -141,8 +142,8 @@ float seaTail = smoothstep(0.35, -0.5, position.z);
 // (one of many: its own beat, aSwim.x its phase, .y how hard it swims; bent into its turn, .z)
 // (its numbers the fish's tuning: fish.rig.json wave, swayHead, swayTail, swayTail2, bendSway)
 transformed.x += sin(aSwim.x - position.z * uFishWave) * (uFishSway.x + uFishSway.y * seaTail + uFishSway.z * seaTail * seaTail) * aSwim.y + aSwim.z * seaTail * seaTail * uFishBend;
-#else
-// (a shark: its beat, wave and sway the shark's tuning, uShark)
+#elif !defined(USE_SKINNING)
+// (a shark: its beat, wave and sway the shark's tuning, uShark; skinned, its spine's bones carry it: sharkWave)
 transformed.x += sin(uSeaT * uShark.x * uWag + seaPh - position.z * uShark.y) * (uShark.z + uShark.w * seaTail) * min(uWag, 2.0);
 #endif`
     : kind === 'ray'
@@ -342,6 +343,7 @@ export class SeaLifeRenderer {
       o.traverse?.((c) => {
         c.geometry?.dispose();
         c.material?.dispose?.();
+        c.skeleton?.dispose?.();
       });
     }
     this.plants = [];
@@ -433,11 +435,13 @@ export class SeaLifeRenderer {
     const fig = partFigure(SEA_CREATURES_FIGURE) ?? { geometries: {} };
     const fileGeo = (k) => seaCreatureGeometry(fig, k);
     this.sharkGeo = M.sharks.length ? fileGeo('shark') : null;
+    // (a shark skinned on its spine's bones: sharkFigure; one geometry for them all)
+    this.sharkSkin = M.sharks.length ? sharkSkinGeometry(this.sharkGeo) : null;
     for (const a of M.sharks) {
       const mat = seaMaterial({ kind: 'fish', vertexColors: true, roughness: 0.55, far: 200 });
-      const mesh = new THREE.Mesh(this.sharkGeo, mat);
+      const mesh = sharkFigure(this.sharkSkin, mat, a.seed ?? 0);
       mesh.castShadow = true;
-      this.group.add(mesh);
+      this.group.add(mesh.userData.F.root);
       this.sharks.set(a, mesh);
     }
     for (const o of M.octopi) {
@@ -561,13 +565,18 @@ export class SeaLifeRenderer {
     st.fish = total;
     // the sharks
     for (const [a, mesh] of this.sharks) {
-      mesh.visible = near(a.p, 160);
-      if (!mesh.visible) continue;
-      mesh.position.set(...a.p);
-      mesh.rotation.set(a.dead ? 0 : a.pitch ?? 0, a.yaw ?? 0, a.dead ? Math.PI : a.roll ?? 0, 'YXZ');
+      // (placed by its root: its skin under it keeps its own matrices' update, view.js lazyMatrices)
+      const root = mesh.userData.F.root;
+      root.visible = near(a.p, 160);
+      if (!root.visible) continue;
+      root.position.set(...a.p);
+      root.rotation.set(a.dead ? 0 : a.pitch ?? 0, a.yaw ?? 0, a.dead ? Math.PI : a.roll ?? 0, 'YXZ');
       const L = a.length ?? 2.3;
-      mesh.scale.set(L, L, L);
-      mesh.material.userData.U.uWag.value = a.dead ? 0 : a.anim === 'dash' ? SEA_TUNING.shark.wagDash : SEA_TUNING.shark.wagCruise;
+      root.scale.set(L, L, L);
+      const wag = a.dead ? 0 : a.anim === 'dash' ? SEA_TUNING.shark.wagDash : SEA_TUNING.shark.wagCruise;
+      mesh.material.userData.U.uWag.value = wag;
+      // (its tail's wave down its spine's bones, by its beat's phase run on as it swims; a clip by keys over it)
+      sharkWave(mesh.userData.F, a, wag, time, dt);
     }
     // the octopuses
     for (const [o, fig] of this.octopi) {
@@ -631,55 +640,167 @@ export class SeaLifeRenderer {
   }
 }
 
-/** An octopus: its mantle (a bag behind the head), eyes, eight arms (each a tapered tube of segments curling). geo(key): its
- *  file's geometries (octopusMantle, octopusHead, octopusEye, octopusArm0..5). */
+/**
+ * A shark (FEAT-208, PLAN3 HM: a skeleton, skinned): a bone every so far down its spine (SHARK_BONES, spine0 at the
+ * snout … at the tail's tip), each vertex on the two either side of it by how far along it is, so the wave its bones are
+ * moved by runs smoothly down its body. Its tail's wave was the vertex shader's at the world's time and a phase hashed
+ * from where it was (so it jumped as it swam); now its bones carry it (sharkWave), by its beat's phase run on as it
+ * swims (F.phase, rad), the same wave, sway and beat (its tuning: sea-creatures.rig.json shark). Its bones keyable: a
+ * clip by keys saved under species:shark plays over the wave (rig/beastClips.js playClip).
+ */
+export const SHARK_BONES = 12;
+const SHARK_Z = [0.5, -0.62]; // (its snout's and its tail's tip's z in its unit frame)
+const sharkBoneZ = (k) => SHARK_Z[0] + ((SHARK_Z[1] - SHARK_Z[0]) * k) / (SHARK_BONES - 1);
+/** Its geometry on its spine's bones (each vertex on the two either side of its z). */
+function sharkSkinGeometry(g) {
+  const c = g.clone(), P = c.attributes.position, n = P.count;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let v = 0; v < n; v++) {
+    const u = Math.min(SHARK_BONES - 1 - 1e-6, Math.max(0, ((P.getZ(v) - SHARK_Z[0]) / (SHARK_Z[1] - SHARK_Z[0])) * (SHARK_BONES - 1)));
+    const k = Math.floor(u), f = u - k;
+    si[v * 4] = k;
+    si[v * 4 + 1] = k + 1;
+    sw[v * 4] = 1 - f;
+    sw[v * 4 + 1] = f;
+  }
+  c.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  c.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  c.computeBoundingSphere();
+  return c;
+}
+/** A shark's mesh on its own skeleton (its bones its mesh's children, at their places down its spine), in a group of its own (F.root: placed in the world). */
+function sharkFigure(geo, mat, seed = 0) {
+  const bones = Array.from({ length: SHARK_BONES }, (_, k) => {
+    const b = new THREE.Bone();
+    b.name = `spine${k}`;
+    b.position.z = sharkBoneZ(k);
+    b.userData.rest = b.position.clone();
+    return b;
+  });
+  const mesh = new THREE.SkinnedMesh(geo, mat);
+  mesh.add(...bones);
+  mesh.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(bones, bones.map((b) => new THREE.Matrix4().makeTranslation(0, 0, -b.position.z)));
+  mesh.bind(skeleton, new THREE.Matrix4());
+  // (its bounds: its rest's, as wide again as its tail swings)
+  mesh.boundingSphere = geo.boundingSphere.clone();
+  mesh.boundingSphere.radius += 0.2;
+  const b = Object.fromEntries(bones.map((o) => [o.name, o]));
+  const root = new THREE.Group();
+  root.add(mesh);
+  mesh.userData.F = { root, bones, b, clipKey: 'species:shark', phase: 0, ph: (((seed * 7.31) % 1) + 1) % 1 * 2 * Math.PI, gait: null };
+  return mesh;
+}
+/** Its tail's wave down its bones now (its beat's phase run on by dt), then a clip by keys over it. */
+function sharkWave(F, a, wag, t, dt) {
+  const S = SEA_TUNING.shark;
+  F.ph = (F.ph + (dt || 0) * S.beat * wag) % (2 * Math.PI);
+  const amp = Math.min(wag, 2);
+  for (const o of F.bones) {
+    const z = o.position.z;
+    const x = (Math.min(1, Math.max(0, (z - 0.35) / (-0.5 - 0.35))));
+    const tail = x * x * (3 - 2 * x);
+    o.position.x = Math.sin(F.ph - z * S.wave) * (S.swayHead + S.swayTail * tail) * amp;
+    o.quaternion.identity();
+    o.userData.rest.copy(o.position);
+  }
+  F.phase = F.ph / (2 * Math.PI);
+  F.gait = a.anim === 'dash' ? 'dash' : 'swim';
+  const K = clipOf(F, a.anim ?? 'swim');
+  if (K) playClip(F, K, t, null);
+}
+
+/**
+ * An octopus (FEAT-208, PLAN3 HM: a skeleton, skinned): its mantle (a bag behind the head), eyes, eight arms (each a
+ * tapered tube of six segments curling). Its parts are bones (the mantle, the head, the eyes, each arm's base and its
+ * segments down it, arm<i>_<j>) and its skin two meshes on them: its body and arms (one material, its colour) and its
+ * eyes. The geometry the same for every octopus (its file's: octopusMantle, octopusHead, octopusEye, octopusArm0..5,
+ * each part on its bone), made once (octopusSkin). Was a mesh for the mantle, the head and each eye and an instanced
+ * mesh a segment along the arms (10 draws an octopus; 2 now). Its bones posed by code (poseOctopus), a clip by keys
+ * over them (rig/beastClips.js playClip; its arms as chains: ikHandles), saved under species:octopus.
+ */
+export const OCTO_BONES = ['mantle', 'head', 'eye0', 'eye1', ...Array.from({ length: 48 }, (_, n) => `arm${n % 8}_${n >> 3}`)];
+let OCTO_SKIN = null;
+/** The octopus's skin, shared: { body, eyes } geometries, each vertex on its bone (OCTO_BONES' order: an arm's segment j of arm i at 4 + 8j + i). */
+function octopusSkin(geo) {
+  if (OCTO_SKIN?.geo === geo) return OCTO_SKIN;
+  const on = (g, bone) => {
+    const c = g.clone();
+    const n = c.attributes.position.count;
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let v = 0; v < n; v++) (si[v * 4] = bone), (sw[v * 4] = 1);
+    c.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+    c.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    return c;
+  };
+  const segs = Array.from({ length: 6 }, (_, j) => geo(`octopusArm${j}`));
+  const body = [on(geo('octopusMantle'), 0), on(geo('octopusHead'), 1)];
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 8; i++) body.push(on(segs[j], 4 + 8 * j + i));
+  const eye = geo('octopusEye');
+  OCTO_SKIN = { geo, body: mergeGeometries(body), eyes: mergeGeometries([on(eye, 2), on(eye, 3)]) };
+  return OCTO_SKIN;
+}
 function octopusFigure(geo) {
   const root = new THREE.Group();
   const mat = seaMaterial({ color: 0xffffff, roughness: 0.75, far: 60 });
-  const mantle = new THREE.Mesh(geo('octopusMantle'), mat);
+  const bone = (name, parent) => {
+    const b = new THREE.Bone();
+    b.name = name;
+    parent.add(b);
+    return b;
+  };
+  const mantle = bone('mantle', root);
   mantle.scale.setScalar(0.18);
   mantle.position.y = 0.08;
-  const head = new THREE.Mesh(geo('octopusHead'), mat);
+  const head = bone('head', root);
   head.scale.setScalar(0.13);
   head.position.set(0, 0.07, 0.04);
-  const eyeM = new THREE.MeshStandardMaterial({ color: 0xd9c45a, roughness: 0.3 });
-  const eyes = [-1, 1].map((sd) => {
-    const m = new THREE.Mesh(geo('octopusEye'), eyeM);
-    m.position.set(sd * 0.05, 0.11, 0.07);
-    return m;
+  const eyes = [-1, 1].map((sd, i) => {
+    const e = bone(`eye${i}`, root);
+    e.position.set(sd * 0.05, 0.11, 0.07);
+    return e;
   });
-  root.add(mantle, head, ...eyes);
-  // (the arms' segments drawn instanced: one mesh per segment along the arm, its eight arms its instances. A mesh a
-  // segment was 48 draws an octopus, 52 with its body: the reef's views ~45 draws more with one of them in sight;
-  // PLAN3 HK. The arms' joints stay groups, posed as before, not in the scene: their matrices go to the instances)
-  const segMeshes = [];
-  for (let j = 0; j < 6; j++) {
-    const m = new THREE.InstancedMesh(geo(`octopusArm${j}`), mat, 8);
-    // (a sphere of 1 m round the octopus: its arms reach ~0.45 of its frame, scaled 1.36 × its size; render/culling.js)
-    cullFollow(m, root, 1);
-    root.add(m);
-    segMeshes.push(m);
-  }
   const arms = [];
+  const segBones = [];
   for (let k = 0; k < 8; k++) {
-    const base = new THREE.Group();
+    const base = bone(`arm${k}`, root);
     base.position.set(0, 0.04, 0.05);
     base.rotation.y = (k / 8) * Math.PI * 2 + Math.PI / 8;
     let parent = base;
     const segs = [];
     for (let j = 0; j < 6; j++) {
-      const seg = new THREE.Group();
+      const seg = bone(`arm${k}_${j}`, parent);
       seg.position.x = j ? 0.07 : 0.03;
-      parent.add(seg);
       parent = seg;
       segs.push(seg);
     }
     arms.push({ base, segs });
+    segBones.push(segs);
   }
-  return { root, mat, arms, mantle, segMeshes };
+  // (its skeleton in OCTO_BONES' order: an arm's segment j of arm i at 4 + 8j + i, as its skin's vertices are)
+  const list = [mantle, head, ...eyes];
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 8; i++) list.push(segBones[i][j]);
+  const skeleton = new THREE.Skeleton(list, list.map(() => new THREE.Matrix4()));
+  const S = octopusSkin(geo);
+  const eyeM = new THREE.MeshStandardMaterial({ color: 0xd9c45a, roughness: 0.3 });
+  const meshes = [new THREE.SkinnedMesh(S.body, mat), new THREE.SkinnedMesh(S.eyes, eyeM)];
+  for (const m of meshes) {
+    m.bind(skeleton, new THREE.Matrix4());
+    // (a sphere of 1 m round the octopus: its arms reach ~0.45 of its frame, scaled 1.36 × its size; render/culling.js)
+    cullFollow(m, root, 1);
+    root.add(m);
+  }
+  // (its bones for a clip by keys, its arms as chains: rig/beastClips.js bonesOf, ikHandles)
+  const b = { mantle, head };
+  for (let k = 0; k < 8; k++) arms[k].segs.forEach((s, j) => (b[`arm${k}_${j}`] = s));
+  return { root, mat, arms, mantle, skeleton, meshes, b, clipKey: 'species:octopus', phase: 0, gait: null };
 }
 
-/** Its pose: resting, the arms spread and curling slowly; crawling, the arms walking; jetting, the arms trailing together behind the mantle. Its colour. */
+/**
+ * Its pose: resting, the arms spread and curling slowly; crawling, the arms walking; jetting, the arms trailing together
+ * behind the mantle. Its colour. Then a clip by keys saved for its act (rest, crawl, jet) over it, a cyclic one by its
+ * arms' wave's phase (F.phase: the crawl's or the rest's, as the code moves them).
+ */
 function poseOctopus(F, o, t) {
   const T = SEA_TUNING.octopus;
   F.root.position.set(...o.p);
@@ -690,22 +811,19 @@ function poseOctopus(F, o, t) {
   const jet = o.anim === 'jet';
   F.mantle.rotation.x = jet ? T.jetTilt : T.mantleTilt + T.mantleNod * Math.sin(t * T.mantleNodRate);
   F.mantle.scale.setScalar(0.18 * (1 + T.breathe * Math.sin(t * (jet ? T.jetBreatheRate : T.breatheRate))));
+  const rate = o.anim === 'crawl' ? T.crawlRate : T.restRate;
   F.arms.forEach((A, i) => {
-    const ph = t * (o.anim === 'crawl' ? T.crawlRate : T.restRate) + i * T.armPhase;
+    const ph = t * rate + i * T.armPhase;
     A.base.rotation.z = jet ? T.jetLift : T.armLift + T.armSwing * Math.sin(ph);
     A.segs.forEach((s, j) => {
       s.rotation.z = jet ? T.jetCurl : T.curl + T.curlWave * Math.sin(ph + j * T.curlStep) + (j > 3 ? T.tipCurl : 0);
       s.rotation.y = jet ? 0 : T.sway * Math.sin(ph * T.swayRate + j);
     });
-    // (each segment's place in the octopus: down its arm's joints, into its instance)
-    A.base.updateMatrix();
-    _arm.copy(A.base.matrix);
-    A.segs.forEach((s, j) => {
-      s.updateMatrix();
-      _arm.multiply(s.matrix);
-      F.segMeshes[j].setMatrixAt(i, _arm);
-    });
   });
-  for (const m of F.segMeshes) m.instanceMatrix.needsUpdate = true;
+  // (a clip by keys over it: its act's, a cyclic one by the arms' wave's phase)
+  F.phase = (((t * rate) / (2 * Math.PI)) % 1 + 1) % 1;
+  F.gait = o.anim === 'crawl' ? 'crawl' : null;
+  const K = clipOf(F, o.anim ?? 'rest');
+  if (K) playClip(F, K, t, null);
 }
-const _arm = new THREE.Matrix4();
+
