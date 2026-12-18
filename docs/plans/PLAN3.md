@@ -10384,6 +10384,56 @@ checks the files. Started with the kraken.
   looks): its default one of them, each look's maps on parts it has, each image a PNG among its files and there.
   object.glb 331 -> 404 KB (her uv), no material added. Not yet: the Objects panel picking a look.
 
+- **The ships at the docks from their files** (after HI put the quay on its file). The frigate's side of it is her
+  rig file's: frigate.rig.json layout.points `headLine`, `foreSpring`, `afterSpring`, `sternLine` (where her
+  hawsers are made fast on her) and `browHead` (the brow's head on her rail at the entry port), read by
+  ship/frigateLayout.js `frigatePoints`. The quay file's `mooring` points name her points (they were coordinates);
+  models/docks.js docksPoints resolves them (a mooring's `line`, its `ship` point), docksLayout lays the brow from
+  the quay's foot to her browHead (was [shipX − 1.6, 7, shipZ − 4.83] in the code) and frames the hull on the stocks
+  on the quay file's new offset table `slipFrames` (each frame's x, heel height, half-breadth and depth: the
+  frigate hull's format, where a formula was). docksLayout against the code before it: the same numbers for four
+  levels and berths, 8.9e-16 m at most (the frames' heights). The hawsers run from the bollards' mooring points to
+  hers (render/shipyardDrawing.js), each a hawser file stretched.
+- **The brow, a stage, a hawser and the launch from files.** The brow is one file for any length (the user's rule:
+  no geometry per variant): buildings/docks/brow holds its shapes once, each a unit long along its own axis (the
+  stringers, a deck plank, a cleat, a stanchion, the upper and lower man-ropes, a step, the steps' side, the
+  trestle's leg and cap; render/docks.js browShapes), and render/docks.js `layBrow` lays them to its length (a cleat
+  every 0.36 m, a stanchion every ~1.9 m, the steps down inboard, a trestle at the quay's edge). Against the old
+  code at four levels and berths (1.25/8, 2/9.5, 0.7/6.8, 3/12): the same 6 parts, 1 132 to 1 436 triangles, every
+  vertex within 1.9e-6 m, tints within 5e-5. buildings/docks/stage (made for her gangway: its drop 6.15 m and lead
+  in 1.54 m hers; another size is made to it, buildDockPiece), buildings/docks/hawser (a unit long) and the yard's
+  launch drawn from theirs (render/shipyardDrawing.js pieceParts): 272, 12 and 332 triangles, the same as the code's
+  (vertices within 3e-8 m). The hull on the stocks stays framed and planked in code (render/docks.js slipHull), as
+  the frigate's hull is drawn from her tables. Sizes (object.glb): brow 15 KB, stage 17 KB, hawser 2 KB, launch 19 KB.
+- **The last baked recipes of this domain are files.** ships/boats/dock-launch is now a file (its recipe left
+  objects/bakedObjects.js BAKED_RECIPES; written by scripts/makeBuildingFiles.mjs from models/docksDesign.js, a boat
+  of the library still: kind vehicle, its sea physics; its hull drawn only, its faces both ways as made) and the yard
+  draws it. machines/harbour/dock-sheers was buildings/docks/sheers at 9 m instead of 13: removed as a duplicate, its
+  old id an alias of buildings/docks/sheers (public/library/layout.json). models/buildingDesign.js bakeBuilding
+  carries a piece's kind and physics.
+- **The submarine all from her file.** ships/ships/submarine baked once more from the drawing, a region by the look
+  each piece is drawn with: Hull (the 170 stations × 56 over her waterline, with the casing's sides and the sail),
+  Bottom, Deck, Holes, Steel, Dark, Brass, Hatch rims, Staff; the tubes' outer doors (`tubeDoor1..5`) and the
+  periscopes (`periscope1..2`: tube, head, window) on pivots of their own beside the planes, rudder, screws and
+  hatches; her inside (Inside shell, tower, paint, plate, grey, brass, steel, dial, cloth, wood, machine, green, red,
+  pipeR, pipeG, black, dark, lampLit). render/submarine.js reads them (subParts: still, inside, scopes, doors; the
+  file's frame less its bake's shift, from the bow plane's pivot; normals creased at 50°) and builds none of it:
+  buildHullGeometry, buildCasing, buildSail, buildFittings, the inside's shapes, fitting() and Collect deleted
+  (~500 lines). The inside is made when first near once her file is in; her lamps' points from her layout; the
+  jumping wires' lines, the fins (a stern plane's foil), the ensign's cloth and the reloads as before. Against the
+  old code: 102 352 triangles both, every corner within 2.3e-6 m (hull 5 252 + bottom 15 240, inside 79 876 …);
+  four fewer draw calls outside (the rims and the staff with the dark fittings), one fewer inside (shell and tower).
+  Her damage is her sim's (leaks, flooding, crush; their bubbles drawn by SubmarineFx): the drawing never cut holes
+  in her, and the sim is untouched (test/submarine 11 pass). Sizes: object.glb 898 460 → 3 663 868 B, lod1 454 092 →
+  1 997 180 B, lod2 71 680 → 523 364 B (her inside is in them now; the page loads her levels with her: 1.4 → 6.2 MB).
+- **Measured** (headless GPU Chrome, medium, hk-cost2 means, before from the main checkout at f0aabe43 then after
+  from this branch, back to back): submarine calls 159 → 147.7 (quartiles 129/189 → 121/176), triangles 678 618 →
+  677 526, GPU 74.1 → 80.4 ms, load 31.7 → 33.5 s; frigate (the docks) calls 392.9 → 358.4, triangles 2.36 M → 1.94 M
+  (her crew and LOD move between runs), GPU 111.8 → 85.8 ms, load 156 → 164 s (the machine's load). Loaded in the
+  browser (loadcheck): submarine and frigate ready, no page errors, the brow, hawsers and the slip hull drawn.
+  Tests, each file alone: docksFiles 5 (2 new), shipyard 10, buildingFiles 4, objectFiles 6, fileModels 11,
+  shipLooks 19 (1 new), submarine 11, waterLook 15; codeObjects --check (176 match, 178 files whole), scenes check,
+  libraryLayout --check.
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
 degenerate pole triangles), its update 0.8 → 1.1 ms (noise: the code that runs a frame is the same); the kraken
@@ -10404,9 +10454,9 @@ frigateHull.js, frigateSail.js, frigateDamage.js, models/frigate.js, objects/shi
 planking and fitting parts lofted on the layout over voxels that char, each bound to its own; the rig's merged spars
 and instanced lines, blocks and deadeyes; the sails' cloth; the flags; the hull's format (per-part ranges bound to
 voxels) to be decided with WP-2's `layout`; the library's ships/ships/frigate is a separate 9 000-triangle bake of shipObject.js, not what the world draws (375 000)); the row boat, canoe, motor boat, sailing
-dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
-submarine's hull with its holes, casing, sail, tubes' doors, periscopes, inside and crew (her moving parts are from her file),
-the shipyard and docks.
+dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the hull on the stocks (framed and planked in code on the
+quay file's table, as the frigate's hull from hers). The submarine's hull, casing, sail, fittings, inside, doors and
+periscopes are her file's (above); her crew stays the instanced figures.
 
 
 ## Phase GY — The creatures from their files (`filesCreatures`)
@@ -11152,8 +11202,9 @@ buildDockPiece: their sizes the yard's).
   sling drawn), buildings/docks/cart (its body wood voxels; its load, planks, pitch kettle and oakum `when: planks`, the
   canvas `when: canvas`: buildingDrawing draws a piece only when the ctx holds its `when`, the others' `follow`
   renumbered), buildings/docks/sheers (h 13: the legs bark voxels, the tackle drawn). The library's
-  ships/boats/dock-launch and machines/harbour/dock-sheers (h 9) stay baked recipes of buildDockPiece: their output is
-  unchanged, so `codeObjects --check` finds them matching and they needed no new bake.
+  ships/boats/dock-launch and the 9 m sheer legs stayed baked recipes of buildDockPiece: their output was
+  unchanged, so `codeObjects --check` found them matching (since GW: the launch a file the yard draws, the 9 m sheer
+  legs removed as a duplicate of buildings/docks/sheers, their old id an alias of it).
 - **The quay** (buildings/docks/quay, models/docks.js DOCKS_FILE): its eight bollards (stone, its mesh) and R3 points:
   `bollard` ×8, `mooring` ×4 (a hawser's shore end on its bollard, 0.45 m up, and `ship`: the point of her frame it is
   made fast to; were render/shipyardDrawing.js MOORINGS), `brow` (the brow's foot), in the frames `quay` (its top at the
