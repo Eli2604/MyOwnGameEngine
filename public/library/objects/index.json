@@ -1304,6 +1304,17 @@
    ]
   },
   {
+   "id": "buildings/furnished-house",
+   "name": "Furnished house",
+   "rev": 15,
+   "savedAt": "2026-12-18T14:19:04.981Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "kit/armour/gambeson",
    "name": "Gambeson",
    "rev": 2,

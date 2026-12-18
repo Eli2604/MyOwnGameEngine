@@ -55,8 +55,9 @@ test("a prim's mode 'finish' sets only the finish of what is there: the house's 
   assert.deepEqual(at(4.05, 1.5, 5.5), ['brick', null], 'its outer face brick');
   assert.deepEqual(at(6, 0.15, 6), ['concrete', 'timberPlanks'], 'the living room floored');
   assert.deepEqual(at(12, 0.15, 6), ['concrete', 'floorTiles'], 'the kitchen tiled');
-  assert.deepEqual(at(9, 2.95, 6), ['wood', 'plaster'], 'a ceiling under the boards');
-  assert.deepEqual(at(9, 3.05, 6), ['wood', null], 'the boards over it');
+  // (the house from its file, PLAN3 HI: its ceiling a 1.2 cm plaster board under the joists, its own voxels, not a finish)
+  assert.deepEqual(at(9, 2.95, 6), ['plaster', null], 'a ceiling under the joists');
+  assert.deepEqual(at(9, 3.05, 6), ['wood', null], 'the boards over them');
   // (nothing made where there was nothing: a finish box over air leaves it air)
   assert.equal(at(9, 1.5, 6)[0], 'air');
 });

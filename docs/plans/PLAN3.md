@@ -11172,6 +11172,49 @@ buildDockPiece: their sizes the yard's).
   against buildDockPiece with the cart's load by ctx, their voxels' materials), shipyard 10, buildingFiles 4,
   objectFiles 6, fileModels 11, village 7.
 
+**5. Group 5 (in part).** The furnished house is a file; the office block and the city buildings are not done (below).
+- **The furnished house** (buildings/furnished-house, models/furnishedHouseDesign.js; models/furnishedHouse.js builds
+  nothing of the house): its parts at their real thickness where the code's were voxel layers at a share: a 10 cm
+  concrete slab, 30 cm brick walls round their windows and the front door (`hollow`: no carves; their outer faces
+  1 mm out, so that where they fall on voxels' middles, as on the rescue scene's 25 cm grid, a wall is two voxels as
+  the code's was: one voxel thick, its inner plaster was drawn on its outside too), the first floor 3 cm
+  boards on pine joists 5 × 15 cm a 40 cm (dried, `moisture:0.12`) with a 1.2 cm plaster ceiling under them (was a
+  finish on the boards' voxels), the stairwell through it, a 20 cm concrete roof, 15 cm plaster partitions round their
+  doors and the kitchen's arch, sixteen stairs, a 4 cm rail, 6 mm panes in the walls' middles on 5 cm stone sills, the
+  kitchen's units (their shares the code's: `density:0.3`, 0.15, 0.1), 1 cm rugs; its finishes parts tagged
+  `finish:plaster | timberPlanks | floorTiles`, 10 cm into what they finish as the code's (on the scenes' 10 cm grid
+  that face's voxels, never the room's air; a sheet a few cm deep fell into the room's air on the walls' lower side,
+  where the near-face rule gives the wall's last voxel to the other side).
+- buildingFile: a finish part finishes only its own material's voxels (the code's `fin(…, 'plaster', 'brick')`: a
+  pane in the wall is not plastered).
+- **Its furniture as model parts**: its layout's parts `{ model: 'piece', kind, at, yaw (°), o, when: 'furnished' }`
+  (50 entries; models/buildingFile.js `buildingFurniture(id, ctx)`: each a models/furniturePieces.js piece placed as a
+  body with what stands on it), its options from the ctx: "$books", "$lamps", "$seed", "$seed+1" (the shelves'
+  seeds). The model passes { furnished, books, lamps, seed }; 169 bodies, 10 seats, 1 bed as before. Its fire's start
+  the `ignite` point (the sofa's seat, foam and fabric, 8 kW); its rooms `room` spaces (living, kitchen, hall,
+  bedroom, study); the front door a `door` point.
+- buildingFile: a finish tag's name read in the library's case (`finish:timberplanks` → timberPlanks: a part's tags
+  are lower case, render/worldSurface.js looks the layer up by its name).
+- **Voxels** (h 0.1, old code against file; count, then the voxels' summed share): concrete 25 279 vs 24 728, brick
+  53 034 vs 61 893 (53 275: the outer row of the walls whose faces fall on middles, the part's shares scaled to its
+  volume, 0.86 a voxel), stone 845 vs 494 (243: the sills' real 0.24 m³), glass 4056 (243) vs 1872 (112: 13 panes
+  of 1.44 m² × 6 mm), plaster 8640 vs 13 577 (7098, with the ceiling board), wood 22 760 (12 258) vs 13 386 (8768) and
+  pine 3196 (1982: the joists), steel 1323 (154) vs 1080 (123), fabric 700 (70) vs 624 (62); finishes plaster 30 144 vs
+  23 219 (the first floor's ceiling now plaster itself), timberPlanks 4050 vs 3996, floorTiles 3075 vs 2960.
+  h 0.25 (the rescue scene): 12 516 vs 13 397 voxels (brick 5658 vs 5766, its walls two voxels as before).
+- **Burn** (h 0.1, seed 7, the sofa lit; alight at 10/30/60/120/180 s): old 0/65/61/48/35, file 0/53/65/47/33 (the
+  sofa's fabric in both, a voxel of charcoal from 120 s).
+- **Size**: 277 KB (object.glb 158 KB, its levels 66 + 14 KB, its entry 38 KB with the furniture table); models/furnishedHouse.js 9.8 → 2.6 KB (its maker, models/furnishedHouseDesign.js, 11.6 KB).
+- **Tests**, each file alone: furnishedHouseFile 2 (new), aaaScenes 13 (its ceiling line now the plaster board under
+  the joists, the boards over them), furniture 10, extractedPieces 6. heliTreeFall fails 3 of 3 here and on
+  plan-humans-world at f35b1d92 alike (its helicopter scene: `crew` of undefined), not the house.
+- **Not done**: the office block (models/officeBlock.js: its walls, carves, the lab's locked steel door, the vents'
+  sparse fill and its furniture could go the same way, the door's name and style needing tags of their own: the tags
+  are lower case, its scripts find 'Lab door'; officeDress draws from OFFICE_BLOCK, which the office scene and script
+  read too) and the city buildings (models/cityBuilding.js: made per block from width, depth, floors, kind and seed in
+  three details; their repeated floors and windows stored once wants a generator writing a file per parameter set, as
+  the house generator does).
+
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
 (rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions

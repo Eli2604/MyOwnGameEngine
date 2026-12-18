@@ -1,0 +1,2013 @@
+{
+ "id": "buildings/furnished-house",
+ "name": "Furnished house",
+ "tags": [
+  "house",
+  "building",
+  "brick",
+  "furnished"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 158368
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 66152
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 14072
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Slab",
+   "color": "#99948c",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Walls",
+   "color": "#9e5742",
+   "material": "brick",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Floor joists",
+   "color": "#856645",
+   "material": "pine",
+   "tags": [
+    "physics:rigid",
+    "moisture:0.12"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Floor boards",
+   "color": "#9e734d",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Ceiling",
+   "color": "#ebe6db",
+   "material": "plaster",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof",
+   "color": "#737378",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Partitions",
+   "color": "#ebe6db",
+   "material": "plaster",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stairs",
+   "color": "#805733",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rail",
+   "color": "#664529",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Window glass",
+   "color": "#d1e6eb",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Sills",
+   "color": "#bfbdb3",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Kitchen units",
+   "color": "#d9d4c7",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "density:0.3"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Worktop",
+   "color": "#404045",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stove",
+   "color": "#d9d9db",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "density:0.15"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Fridge",
+   "color": "#ededf0",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "density:0.1"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rugs",
+   "color": "#8c3333",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Plaster (brick)",
+   "color": "#ebe6db",
+   "material": "brick",
+   "tags": [
+    "physics:rigid",
+    "finish:plaster"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Plaster (ceiling)",
+   "color": "#ebe6db",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "finish:plaster"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Oak floor",
+   "color": "#99734d",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "finish:timberplanks"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Floor tiles",
+   "color": "#ccccc7",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "finish:floortiles"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 120000,
+ "shape": {
+  "min": [
+   -5.099999904632568,
+   0,
+   -4.099999904632568
+  ],
+  "max": [
+   5.099999904632568,
+   6,
+   4.099999904632568
+  ],
+  "size": [
+   10.199999809265137,
+   6.000000000745058,
+   8.199999809265137
+  ],
+  "cell": 0.25,
+  "origin": [
+   -5.125,
+   0,
+   -4.125
+  ],
+  "n": [
+   41,
+   24,
+   33
+  ],
+  "cells": "KQGEAQIECxACBAsRAgQAEAIEABECBAAQAgQAEQIEABACBADZAgIEABACBAARAgQAEAIEABECBAAQAgQAEQIEABACBACsAQIpAYQBAgQKEAIEChECBAoQAgQKEQIEChACBAoRAgQKEAIECtkCAgQKEAIEChECBAoQAgQKEQIEChACBAoRAgQKEAIECqwBAikBAgIUAAIHCwwCDgIPBAIUAAIHCwwCDgIPBAIUAAIHCwwCDgIPBAIUAAIHCw0CDgIPBAIUAAIHDAADDwQCFAACBwwAAw8EAhQAAgcMAAMPBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIBAwEEAgMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAiUGAgIpAQICFAACBwsMAg4CDwQCFAACBwsMAg4CDwQCFAACBwsMAg4CDwQCFAACBwsNAg4CDwQCFAACBwwAAw8EAhQAAgcMAAMPBAIUAAIHDAADDwQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCBAMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAiUGAgIpAQICFAACBwsMAg4CDwQCFAACBwsMAg4CDwQCFAACBwsMAg4CDwQCFAACBwsNAg4CDwQCFAACBwwAAw8EAhQAAgcMAAMPBAIUAAIHDAADDwQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCAQMBBAIDAQQHAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQECAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCBAMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAiUGAgIpAQICFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIBAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQECAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCBAMBBAQDAQQCAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQECAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAEKAQsCAhQAAgcPAAEKAQACAhQAAgcPAAEKAQACAhQAAgcPAAEKAQACAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAgQDAQQHAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwABCgELAgIUAAIHDwABCgEAAgIUAAIHDwABCgEAAgIUAAIHDwABCgEAAgIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIEAwEEBwMBBAQDAQQCAwEEBAMBBAIDAQQEAwEEAgMBBAQCJQQEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAEKAQACAhQAAgcPAAEKAQACAhQAAgcPAAEKAQACAhQAAgcPAAEKAQACAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAiUGAgIpAQICJQAEAiUABAIlAAQCJQABCgELAgIlAAEKAQACAiUAAQoBAAICJQABCgEAAgIlAAQCFAACBw8ABAIUAAIHDwAEAgQDAQQHAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIlAAQCJQAEAiUABAIlAAEKAQsCAiUAAQoBAAICJQABCgEAAgIlAAEKAQACAiUABAIUAAIHDwAEAhQAAgcPAAQCBAMBBAQDAQQCAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8AAQoBAAICFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIlAAQCJQAEAiUABAIlAAQCJQAEAiUABAIlAAQCJQAEAhQAAgcPAAQCFAACBw8ABAIEAwEEBwMBBAQDAQQCAwEEBAMBBAIDAQQEAwEEAgMBBAQCJQQEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIlAAQCJQAEAiUABAIlAAQCJQAEAiUABAIlAAQCJQAEAhQAAgcPAAQCFAACBw8ABAIEAwEEBwMBBAQDAQQCAwEEBAMBBAIDAQQEAwEEAgMBBAQCJQQEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIlAAQCJQAEAiUABAIlAAQCJQAEAiUABAIlAAQCJQAEAhQAAgcPAAQCFAACBw8ABAIBAwEEAgMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAiUGAgIpAQICFAACBw8ABAIUAAIHDwAEAhQAAgcPAAICAQsBChQAAgcPAAICAQABChQAAgcPAAICAQABChQAAgcPAAICAQABChQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCBAMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8AAgIBAAEKFAACBw8AAgIBAAEKFAACBw8AAgIBAAEKFAACBw8AAgIBAAEKFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQECAhQAAgcPAAQCFAACBw8ABAIUAAIHDwACAgELAQoUAAIHDwACAgEAAQoUAAIHDwACAgEAAQoUAAIHDwACAgEAAQoUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAgQDAQQHAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAICAQABChQAAgcPAAICAQABChQAAgcPAAICAQABChQAAgcPAAICAQABChQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIUAAIHDwAEAhQAAgcPAAQCFAACBw8AAgIBCwEKFAACBw8AAgIBAAEKFAACBw8AAgIBAAEKFAACBw8AAgIBAAEKFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIBAwEEAgMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8AAgIBAAEKFAACBw8AAgIBAAEKFAACBw8AAgIBAAEKFAACBw8AAgIBAAEKFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQECAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCBAMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAgEEAQACBAEAIAQEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAgQDAQQHAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQECAhQADQcCAAIHBAIUAA0HAgACBwQCFAANBwIAAgcEAhQADQcCAAIHBAIUAA0HAgACBwQCFAANBwIAAgcEAhQADQcCAAIHBAIUABEHBAIUABEHBAIUABEHBAIEAwEEBwMBBAQDAQQCAwEEBAMBBAIDAQQEAwEEAgMBBAQCJQQEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIUAA0HAgACBwQCFAANBwIAAgcEAhQADQcCAAIHBAIUAA0HAgACBwQCFAANBwIAAgcEAhQADQcCAAIHBAIUAA0HAgACBwQCFAARBwQCFAARBwQCFAARBwQCBAMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAiUGAgIpAQICFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIEAwEEBwMBBAQDAQQCAwEEBAMBBAIDAQQEAwEEAgMBBAQCJQQEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIlAAQCJQAEAiUABAIlAAQCJQAEAiUABAIlAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCBAMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIlAAQCJQAEAiUABAIlAAQCJQAEAiUABAIlAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIlAAQCJQAEAiUABAIlAAQCJQAEAiUABAIlAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCAQMBBAIDAQQHAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIBBAEAIwQEAiUABAIlAAQCJQAEAiUABAIlAAQCJQAEAiUABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQECAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCAQMBBAIDAQQHAwEEBAMBBAIDAQQEAwEEAgMBBAQDAQQCAwEEBAIlBAQCFAACBwIADAkBAAQCFAACBwIADAkBAAQCFAACBwIADAkBAAQCFAACBwIADAkBAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIUAAIHAgANCAQCFAACBwMADAgEAhQAAgcEAAsIBAIUAAIHBQAKCAQCFAACBwYACQgEAhQAAgcHAAgIBAIUAAIHCQAGCAQCFAACBwoABQgEAhQAAgcKAAUIBAIUAAIHDAADCAQCBAMBBAcDAQQEAwEEAgMBBAQDAQQCAwEEBAMBBAIDAQQEAiUEBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAiUGAgIpAQICFAACBwIADQgEAhQAAgcDAAwIBAIUAAIHBAALCAQCFAACBwUACggEAhQAAgcGAAkIBAIUAAIHBwAICAQCFAACBwkABggEAhQAAgcKAAUIBAIUAAIHCgAFCAQCFAACBwwAAwgEAgEDAQQCAwEEBwMBBAQDAQQCAwEEAwMBBAoAAggEAhkECwABCAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQECAhQAAgcCAA0IBAIUAAIHAwAMCAQCFAACBwQACwgEAhQAAgcFAAoIBAIUAAIHBgAJCAQCFAACBwcACAgEAhQAAgcJAAYIBAIUAAIHCgAFCAQCFAACBwoABQgEAhQAAgcMAAMIBAIBAwEEAgMBBAcDAQQEAwEEAgMBBAMDAQQKAAIIBAIZBAsAAQgEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCJQYCAikBAgIUAAIHAgANCAQCFAACBwMADAgEAhQAAgcEAAsIBAIUAAIHBQAKCAQCFAACBwYACQgEAhQAAgcHAAgIBAIUAAIHCQAGCAQCFAACBwoABQgEAhQAAgcKAAUIBAIUAAIHDAADCAQCAQMBBAIDAQQHAwEEBAMBBAIDAQQDAwEECgACCAQCGQQLAAEIBAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAiUGAgIpAQICFAACBwIADQgEAhQAAgcDAAwIBAIUAAIHBAALCAQCFAACBwUACggEAhQAAgcGAAkIBAIUAAIHBwAICAQCFAACBwkABggEAhQAAgcKAAUIBAIUAAIHCgAFCAQCFAACBwwAAwgEAgEDAQQCAwEEBwMBBAQDAQQCAwEEAwMBBAoAAggEAhkECwABCAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIUAAIHDwAEAhQAAgcPAAQCFAACBw8ABAIlBgICKQEYAgIRAQgmAgMRJgIDERECBAoKAgMKBAIDERECBAoKAgMKBAIDERECBAoKAgMKBAIDERECBAoKAgMKBAIDEdkCAgQKCgIDCgwCBAoIAgQKCgIDCgwCBAoIAgQKCgIDCgwCBAoIAgQKCgIDCgwCBAqpAQIpARgCAwAmAgMAJgIDABECBAsKAgMLBAIDABECBAAKAgMABAIDABECBAAKAgMABAIDABECBAAKAgMABAIDANkCAgQACgIDAAwCBAAIAgQACgIDAAwCBAAIAgQACgIDAAwCBAAIAgQACgIDAAwCBACpAQI=",
+  "count": 12695,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    6
+   ],
+   [
+    0,
+    -0.01724,
+    0.99985,
+    3.99941
+   ],
+   [
+    0.99985,
+    -0.01724,
+    0,
+    4.99926
+   ],
+   [
+    1,
+    0,
+    0,
+    5.1
+   ],
+   [
+    0,
+    0,
+    1,
+    4.1
+   ],
+   [
+    0,
+    0,
+    -1,
+    4.1
+   ],
+   [
+    0,
+    -0.01724,
+    -0.99985,
+    3.99941
+   ],
+   [
+    -0.99985,
+    -0.01724,
+    0,
+    4.99926
+   ],
+   [
+    -1,
+    0,
+    0,
+    5.1
+   ]
+  ],
+  "tris": 2472
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 15,
+ "savedAt": "2026-12-18T14:19:04.981Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "note": "the middle of the house on the ground (its front, the door, at +z)"
+   },
+   "fire": {
+    "type": "ignite",
+    "at": [
+     -2.2,
+     0.57,
+     -3
+    ],
+    "radius": 0.3,
+    "materials": [
+     "foam",
+     "fabric"
+    ],
+    "power": 8000,
+    "note": "the sofa’s seat"
+   },
+   "frontDoor": {
+    "type": "door",
+    "at": [
+     1.3,
+     0.1,
+     3.85
+    ],
+    "note": "the front door’s opening (open: no leaf)"
+   }
+  },
+  "spaces": {
+   "living": {
+    "type": "room",
+    "min": [
+     -4.7,
+     0.1,
+     -3.7
+    ],
+    "max": [
+     0.5,
+     2.8,
+     3.7
+    ],
+    "storey": 0,
+    "use": "living room"
+   },
+   "kitchen": {
+    "type": "room",
+    "min": [
+     0.65,
+     0.1,
+     -3.7
+    ],
+    "max": [
+     4.7,
+     2.8,
+     1
+    ],
+    "storey": 0,
+    "use": "kitchen"
+   },
+   "hall": {
+    "type": "room",
+    "min": [
+     0.65,
+     0.1,
+     1.15
+    ],
+    "max": [
+     4.7,
+     2.8,
+     3.7
+    ],
+    "storey": 0,
+    "use": "hall"
+   },
+   "bedroom": {
+    "type": "room",
+    "min": [
+     -4.7,
+     3,
+     -3.7
+    ],
+    "max": [
+     0.5,
+     5.8,
+     3.7
+    ],
+    "storey": 1,
+    "use": "bedroom"
+   },
+   "study": {
+    "type": "room",
+    "min": [
+     0.65,
+     3,
+     -3.7
+    ],
+    "max": [
+     4.7,
+     5.8,
+     3.7
+    ],
+    "storey": 1,
+    "use": "study"
+   }
+  },
+  "parts": [
+   {
+    "model": "piece",
+    "kind": "sofa",
+    "at": [
+     -2.2,
+     0.1,
+     -3.2
+    ],
+    "o": {
+     "width": 2.2,
+     "color": [
+      0.3,
+      0.42,
+      0.55
+     ]
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "coffeeTable",
+    "at": [
+     -2.2,
+     0.1,
+     -1.8
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "vase",
+    "at": [
+     -2.45,
+     0.52,
+     -1.85
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "bowl",
+    "at": [
+     -1.9,
+     0.52,
+     -1.7
+    ],
+    "o": {
+     "color": [
+      0.82,
+      0.78,
+      0.62
+     ]
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "tvStand",
+    "at": [
+     -2.2,
+     0.1,
+     3.45
+    ],
+    "yaw": 180,
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "tv",
+    "at": [
+     -2.2,
+     0.58,
+     3.5
+    ],
+    "yaw": 180,
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "armchair",
+    "at": [
+     -4,
+     0.1,
+     -1.6
+    ],
+    "yaw": 90,
+    "o": {
+     "color": [
+      0.45,
+      0.3,
+      0.24
+     ]
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "bookshelf",
+    "at": [
+     -4.54,
+     0.1,
+     1.3
+    ],
+    "yaw": 90,
+    "o": {
+     "books": "$books",
+     "shelves": 4,
+     "seed": "$seed"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "bookshelf",
+    "at": [
+     -4.54,
+     0.1,
+     2.35
+    ],
+    "yaw": 90,
+    "o": {
+     "books": "$books",
+     "shelves": 4,
+     "seed": "$seed+1"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "floorLamp",
+    "at": [
+     -4.25,
+     0.1,
+     -3.3
+    ],
+    "o": {
+     "on": "$lamps"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "sideTable",
+    "at": [
+     -0.6,
+     0.1,
+     -3.3
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "tableLamp",
+    "at": [
+     -0.6,
+     0.65,
+     -3.3
+    ],
+    "o": {
+     "on": "$lamps"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plant",
+    "at": [
+     0.1,
+     0.1,
+     3.2
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plant",
+    "at": [
+     -4.25,
+     0.1,
+     3.3
+    ],
+    "o": {
+     "size": 0.8
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "pot",
+    "at": [
+     1.1,
+     1,
+     -3.4
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "kettle",
+    "at": [
+     1.7,
+     1,
+     -3.4
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plates",
+    "at": [
+     2.3,
+     1,
+     -3.4
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "glass",
+    "at": [
+     2.75,
+     1,
+     -3.45
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "glass",
+    "at": [
+     2.9,
+     1,
+     -3.35
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "mug",
+    "at": [
+     3.15,
+     1,
+     -3.4
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "pot",
+    "at": [
+     3.7,
+     1.02,
+     -3.4
+    ],
+    "o": {
+     "radius": 0.13
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "diningTable",
+    "at": [
+     2.6,
+     0.1,
+     -1
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "chair",
+    "at": [
+     2.25,
+     0.1,
+     -1.75
+    ],
+    "o": {
+     "kind": "wooden"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "chair",
+    "at": [
+     2.25,
+     0.1,
+     -0.25
+    ],
+    "yaw": 180,
+    "o": {
+     "kind": "wooden"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plate",
+    "at": [
+     2.25,
+     0.86,
+     -1.25
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plate",
+    "at": [
+     2.25,
+     0.86,
+     -0.75
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "chair",
+    "at": [
+     2.95,
+     0.1,
+     -1.75
+    ],
+    "o": {
+     "kind": "wooden"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "chair",
+    "at": [
+     2.95,
+     0.1,
+     -0.25
+    ],
+    "yaw": 180,
+    "o": {
+     "kind": "wooden"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plate",
+    "at": [
+     2.95,
+     0.86,
+     -1.25
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plate",
+    "at": [
+     2.95,
+     0.86,
+     -0.75
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "glass",
+    "at": [
+     2.6,
+     0.86,
+     -1
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "vase",
+    "at": [
+     2.6,
+     0.86,
+     -0.8
+    ],
+    "o": {
+     "height": 0.22,
+     "radius": 0.06,
+     "flowerColor": [
+      0.95,
+      0.85,
+      0.3
+     ]
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "bed",
+    "at": [
+     -2.2,
+     3,
+     -2.65
+    ],
+    "o": {
+     "width": 1.6
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "nightstand",
+    "at": [
+     -3.4,
+     3,
+     -3.45
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "nightstand",
+    "at": [
+     -1,
+     3,
+     -3.45
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "tableLamp",
+    "at": [
+     -3.4,
+     3.5,
+     -3.45
+    ],
+    "o": {
+     "on": "$lamps"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "tableLamp",
+    "at": [
+     -1,
+     3.5,
+     -3.45
+    ],
+    "o": {
+     "on": "$lamps"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "wardrobe",
+    "at": [
+     -4.38,
+     3,
+     1.8
+    ],
+    "yaw": 90,
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "armchair",
+    "at": [
+     -0.5,
+     3,
+     2.9
+    ],
+    "yaw": 180,
+    "o": {
+     "color": [
+      0.35,
+      0.45,
+      0.35
+     ]
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plant",
+    "at": [
+     -4.25,
+     3,
+     3.3
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "desk",
+    "at": [
+     2.6,
+     3,
+     -3.38
+    ],
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "chair",
+    "at": [
+     2.6,
+     3,
+     -2.65
+    ],
+    "yaw": 180,
+    "o": {
+     "kind": "office"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "bookshelf",
+    "at": [
+     4.52,
+     3,
+     -1
+    ],
+    "yaw": -90,
+    "o": {
+     "books": "$books",
+     "shelves": 4,
+     "seed": "$seed+2"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "floorLamp",
+    "at": [
+     1.05,
+     3,
+     -3.3
+    ],
+    "o": {
+     "on": "$lamps"
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "plant",
+    "at": [
+     1.1,
+     3,
+     1.8
+    ],
+    "o": {
+     "size": 0.9
+    },
+    "when": "furnished"
+   },
+   {
+    "model": "piece",
+    "kind": "mug",
+    "at": [
+     2.2,
+     3.75,
+     -3.35
+    ],
+    "o": {
+     "color": [
+      0.2,
+      0.3,
+      0.6
+     ]
+    },
+    "when": "furnished"
+   }
+  ]
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Slab",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Walls",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Floor joists",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Floor boards",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Ceiling",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Partitions",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stairs",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rail",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Window glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Sills",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Kitchen units",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Worktop",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stove",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fridge",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rugs",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Plaster (brick)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Plaster (ceiling)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Oak floor",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Floor tiles",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-walls",
+   "name": "Walls",
+   "shape": "box",
+   "center": [
+    0,
+    2.95,
+    0
+   ],
+   "size": [
+    10.002,
+    5.7,
+    8.002
+   ],
+   "multiplier": 1,
+   "hp": 3000,
+   "effect": "break",
+   "linkedPart": "Walls"
+  },
+  {
+   "id": "zone-plaster-brick-",
+   "name": "Plaster (brick)",
+   "shape": "box",
+   "center": [
+    0,
+    2.95,
+    0
+   ],
+   "size": [
+    9.6,
+    5.7,
+    7.6
+   ],
+   "multiplier": 1.2,
+   "hp": 1500,
+   "effect": "break",
+   "linkedPart": "Plaster (brick)"
+  },
+  {
+   "id": "zone-window-glass",
+   "name": "Window glass",
+   "shape": "box",
+   "center": [
+    0,
+    3.05,
+    0
+   ],
+   "size": [
+    9.706,
+    4.1,
+    7.706
+   ],
+   "multiplier": 1.2,
+   "hp": 1500,
+   "effect": "break",
+   "linkedPart": "Window glass"
+  },
+  {
+   "id": "zone-sills",
+   "name": "Sills",
+   "shape": "box",
+   "center": [
+    0,
+    2.425,
+    0
+   ],
+   "size": [
+    10,
+    2.95,
+    8
+   ],
+   "multiplier": 1.2,
+   "hp": 1500,
+   "effect": "break",
+   "linkedPart": "Sills"
+  },
+  {
+   "id": "zone-partitions",
+   "name": "Partitions",
+   "shape": "box",
+   "center": [
+    2.6,
+    2.95,
+    0
+   ],
+   "size": [
+    4.2,
+    5.7,
+    7.4
+   ],
+   "multiplier": 1.2,
+   "hp": 1500,
+   "effect": "break",
+   "linkedPart": "Partitions"
+  },
+  {
+   "id": "zone-roof",
+   "name": "Roof",
+   "shape": "box",
+   "center": [
+    0,
+    5.9,
+    0
+   ],
+   "size": [
+    10.2,
+    0.2,
+    8.2
+   ],
+   "multiplier": 1.2,
+   "hp": 1500,
+   "effect": "break",
+   "linkedPart": "Roof"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 1196,
+    "vertices": 445,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 290,
+    "vertices": 109,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-slab",
+   "name": "Slab",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-walls",
+   "name": "Walls",
+   "regions": [
+    1
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-floor-joists",
+   "name": "Floor joists",
+   "regions": [
+    2
+   ],
+   "material": "pine",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-floor-boards",
+   "name": "Floor boards",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ceiling",
+   "name": "Ceiling",
+   "regions": [
+    4
+   ],
+   "material": "plaster",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof",
+   "name": "Roof",
+   "regions": [
+    5
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-partitions",
+   "name": "Partitions",
+   "regions": [
+    6
+   ],
+   "material": "plaster",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stairs",
+   "name": "Stairs",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rail",
+   "name": "Rail",
+   "regions": [
+    8
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-window-glass",
+   "name": "Window glass",
+   "regions": [
+    9
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sills",
+   "name": "Sills",
+   "regions": [
+    10
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-kitchen-units",
+   "name": "Kitchen units",
+   "regions": [
+    11
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-worktop",
+   "name": "Worktop",
+   "regions": [
+    12
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stove",
+   "name": "Stove",
+   "regions": [
+    13
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fridge",
+   "name": "Fridge",
+   "regions": [
+    14
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rugs",
+   "name": "Rugs",
+   "regions": [
+    15
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-plaster-brick-",
+   "name": "Plaster (brick)",
+   "regions": [
+    16
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-plaster-ceiling-",
+   "name": "Plaster (ceiling)",
+   "regions": [
+    17
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-floor",
+   "name": "Oak floor",
+   "regions": [
+    18
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-floor-tiles",
+   "name": "Floor tiles",
+   "regions": [
+    19
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
