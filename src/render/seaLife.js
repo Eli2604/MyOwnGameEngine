@@ -9,6 +9,7 @@ import { tiersOf } from './quality.js';
 import { cullDynamic, cullFollow } from './culling.js';
 import { tuft, coralGeometries } from './reefMeshes.js';
 import { tuned } from '../rig/rigTuning.js';
+import { partFigure, partFigureSettled } from './partFigures.js';
 
 /**
  * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
@@ -54,6 +55,16 @@ export const FISH_TIERS = tiersOf('fish'); // (render/quality.js: the presets' `
  */
 export const FISH_SWIM = tuned('fish#fish');
 const SWIM_U = { uFishWave: { value: 0 }, uFishSway: { value: new THREE.Vector3() }, uFishBend: { value: 0 } };
+// (the shark's, the ray's and the jellyfish's numbers in their shaders: sea-creatures.rig.json's shark, ray, jellyfish)
+export const SEA_TUNING = { octopus: tuned('sea-creatures#octopus'), shark: tuned('sea-creatures#shark'), jellyfish: tuned('sea-creatures#jellyfish'), crab: tuned('sea-creatures#crab'), ray: tuned('sea-creatures#ray') };
+const SHARK_U = { uShark: { value: new THREE.Vector4() } }, RAY_U = { uRay: { value: new THREE.Vector3() } }, JELLY_U = { uJelly: { value: new THREE.Vector3() } };
+const seaUniforms = () => {
+  const { shark: S, ray: R, jellyfish: J } = SEA_TUNING;
+  SHARK_U.uShark.value.set(S.beat, S.wave, S.swayHead, S.swayTail);
+  RAY_U.uRay.value.set(R.rippleRate, R.rippleWave, R.rippleAmp);
+  JELLY_U.uJelly.value.set(J.pulseRate, J.narrow, J.rise);
+};
+seaUniforms();
 const swimUniforms = () => {
   const F = FISH_SWIM;
   SWIM_U.uFishWave.value = F.wave;
@@ -92,7 +103,7 @@ function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind =
     uBelly: { value: new THREE.Color(...(fishCols?.belly ?? [1, 1, 1])) },
     uStripe: { value: new THREE.Color(...(fishCols?.stripe ?? [1, 1, 1])) },
     uPat: { value: fishCols?.pat ?? 0 },
-    ...(kind === 'fish' ? SWIM_U : {}),
+    ...(kind === 'fish' ? { ...SWIM_U, ...SHARK_U } : kind === 'ray' ? RAY_U : kind === 'jelly' ? JELLY_U : {}),
   };
   m.userData.U = U;
   if (look) m.customProgramCacheKey = () => `fish-${look}-v1`;
@@ -103,7 +114,7 @@ function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind =
         '#include <common>',
         `#include <common>
 uniform float uSeaT, uWave, uAmp, uFar, uWag;
-${kind === 'fish' ? 'uniform float uFishWave, uFishBend;\nuniform vec3 uFishSway;\n' : ''}uniform vec2 uCur;
+${kind === 'fish' ? 'uniform float uFishWave, uFishBend;\nuniform vec3 uFishSway;\nuniform vec4 uShark;\n' : kind === 'ray' ? 'uniform vec3 uRay;\n' : kind === 'jelly' ? 'uniform vec3 uJelly;\n' : ''}uniform vec2 uCur;
 #ifdef USE_INSTANCING
 attribute vec3 aSwim;
 #endif
@@ -131,17 +142,18 @@ float seaTail = smoothstep(0.35, -0.5, position.z);
 // (its numbers the fish's tuning: fish.rig.json wave, swayHead, swayTail, swayTail2, bendSway)
 transformed.x += sin(aSwim.x - position.z * uFishWave) * (uFishSway.x + uFishSway.y * seaTail + uFishSway.z * seaTail * seaTail) * aSwim.y + aSwim.z * seaTail * seaTail * uFishBend;
 #else
-transformed.x += sin(uSeaT * 9.0 * uWag + seaPh - position.z * 5.0) * (0.03 + 0.12 * seaTail) * min(uWag, 2.0);
+// (a shark: its beat, wave and sway the shark's tuning, uShark)
+transformed.x += sin(uSeaT * uShark.x * uWag + seaPh - position.z * uShark.y) * (uShark.z + uShark.w * seaTail) * min(uWag, 2.0);
 #endif`
     : kind === 'ray'
       ? `// the wings: a ripple out along them
 float seaWing = abs(position.x);
-transformed.y += sin(uSeaT * 2.6 * uWag + seaPh - seaWing * 3.0) * 0.18 * seaWing * seaWing;`
+transformed.y += sin(uSeaT * uRay.x * uWag + seaPh - seaWing * uRay.y) * uRay.z * seaWing * seaWing;`
       : kind === 'jelly'
         ? `// the bell: pulsing (narrower and taller as it beats)
-float seaB = 0.5 + 0.5 * sin(uSeaT * 1.6 + seaPh);
-transformed.xz *= 1.0 - 0.18 * seaB * smoothstep(-0.2, 0.6, position.y);
-transformed.y += 0.08 * seaB * position.y;`
+float seaB = 0.5 + 0.5 * sin(uSeaT * uJelly.x + seaPh);
+transformed.xz *= 1.0 - uJelly.y * seaB * smoothstep(-0.2, 0.6, position.y);
+transformed.y += uJelly.z * seaB * position.y;`
         : ''
 }`,
       )
@@ -212,49 +224,20 @@ uniform float uPat;`,
 
 /* ───────────────────────────── geometry ───────────────────────────── */
 
-/** Its triangles with positions and normals only (so parts of different kinds merge). */
-const pn = (g) => {
-  const n = g.index ? g.toNonIndexed() : g;
-  for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k);
-  if (!n.attributes.normal) n.computeVertexNormals();
-  return n;
-};
-
-/** A shark 1 m long along +z: a body of revolution (fuller forward), the dorsal fin, two pectorals, the tall tail. */
-function sharkGeometry() {
-  const pts = [];
-  for (let i = 0; i <= 16; i++) {
-    const t = i / 16; // 0 the tail .. 1 the nose
-    const r = 0.11 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.9) + 0.004;
-    pts.push(new THREE.Vector2(r, t - 0.5));
-  }
-  const body = new THREE.LatheGeometry(pts, 12);
-  body.rotateX(Math.PI / 2); // (along z)
-  body.scale(1, 0.85, 1);
-  const tri = (a) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...[a[0], a[1], a[2], a[6], a[7], a[8], a[3], a[4], a[5]]], 3));
-    g.computeVertexNormals();
-    return g;
-  };
-  const dorsal = tri([0, 0.08, 0.12, 0, 0.27, -0.02, 0, 0.08, -0.08]);
-  const tailUp = tri([0, 0.0, -0.44, 0, 0.26, -0.62, 0, 0.02, -0.52]);
-  const tailDn = tri([0, 0.0, -0.44, 0, -0.14, -0.58, 0, -0.01, -0.52]);
-  const pecL = tri([0.06, -0.04, 0.16, 0.26, -0.12, -0.02, 0.06, -0.04, 0.02]);
-  const pecR = tri([-0.06, -0.04, 0.16, -0.26, -0.12, -0.02, -0.06, -0.04, 0.02]);
-  const g = mergeGeometries([body, dorsal, tailUp, tailDn, pecL, pecR].map(pn));
-  // grey over white (vertex colours: the counter-shading)
-  const pos = g.attributes.position;
-  const col = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const k = THREE.MathUtils.smoothstep(pos.getY(i), -0.04, 0.03);
-    col[i * 3] = 0.85 - 0.45 * k;
-    col[i * 3 + 1] = 0.86 - 0.44 * k;
-    col[i * 3 + 2] = 0.86 - 0.4 * k;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+// (the shark, the octopus, the jellyfish, the crab and the ray: their file the source, FEAT-200 (PLAN3 GY part 5):
+// creatures/sea/sea-creatures/figure.glb, seaCreatureGeometry below)
+export const SEA_CREATURES_FIGURE = 'creatures/sea/sea-creatures';
+/** A sea creature's geometry from its file (its arrays the figure's, shared): key one of its figure's geometries
+ *  (octopusMantle, octopusHead, octopusEye, octopusArm0..5, shark, jellyBell, jellyTentacles, crab, ray). */
+function seaCreatureGeometry(fig, key) {
+  const G = fig.geometries[key];
+  const g = new THREE.BufferGeometry();
+  for (const [n, A] of Object.entries(G.attributes)) g.setAttribute(n, new THREE.BufferAttribute(A.array, A.itemSize, A.normalized));
+  if (G.index) g.setIndex(new THREE.BufferAttribute(G.index.array, 1));
   return g;
 }
+/** Whether the sea life M has any of the creatures the file draws. */
+const hasCreatures = (M) => !!(M?.sharks?.length || M?.octopi?.length || M?.jellies?.length || M?.crabs?.length || M?.rays?.length);
 
 /** Kelp 1 m tall (y 0..1): a stipe and blades in pairs up it (scaled to its height). */
 function kelpGeometry() {
@@ -346,10 +329,11 @@ export class SeaLifeRenderer {
     }
   }
 
-  /** The fishes' figure read, when the world has fish (main.js sceneReady's files: render/fishLook.js FISH_FIGURE). */
+  /** The fishes' figure read, when the world has fish (main.js sceneReady's files: render/fishLook.js FISH_FIGURE); the sea
+   *  creatures' (SEA_CREATURES_FIGURE), when it has a shark, an octopus, a jellyfish, a crab or a ray. */
   filesReady(world) {
     const M = world?.marine;
-    return !(M?.schools?.length || M?.fish?.length) || fishFigureSettled();
+    return (!(M?.schools?.length || M?.fish?.length) || fishFigureSettled()) && (!hasCreatures(M) || (partFigure(SEA_CREATURES_FIGURE), partFigureSettled(SEA_CREATURES_FIGURE)));
   }
 
   clear() {
@@ -445,7 +429,10 @@ export class SeaLifeRenderer {
       this.fishMesh[k] = mesh;
     }
     // sharks, octopuses: meshes of their own
-    this.sharkGeo = sharkGeometry();
+    // (their geometries their file's: creatures/sea/sea-creatures, read before this is built; an empty figure where none is)
+    const fig = partFigure(SEA_CREATURES_FIGURE) ?? { geometries: {} };
+    const fileGeo = (k) => seaCreatureGeometry(fig, k);
+    this.sharkGeo = M.sharks.length ? fileGeo('shark') : null;
     for (const a of M.sharks) {
       const mat = seaMaterial({ kind: 'fish', vertexColors: true, roughness: 0.55, far: 200 });
       const mesh = new THREE.Mesh(this.sharkGeo, mat);
@@ -454,21 +441,15 @@ export class SeaLifeRenderer {
       this.sharks.set(a, mesh);
     }
     for (const o of M.octopi) {
-      const fig = octopusFigure();
-      this.group.add(fig.root);
-      this.octopi.set(o, fig);
+      const F = octopusFigure(fileGeo);
+      this.group.add(F.root);
+      this.octopi.set(o, F);
     }
     // jellyfish, crabs, rays: instanced
-    const bell = new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-    const tent = bladeClump(8, 0.01, 0.3);
-    tent.scale(0.5, -1.2, 0.5);
+    const ofFile = (k) => (fig.geometries[k] ? fileGeo(k) : new THREE.BufferGeometry());
+    const bell = ofFile('jellyBell'), tent = ofFile('jellyTentacles');
     const jellyMat = seaMaterial({ color: 0xd8e4f0, kind: 'jelly', transparent: true, opacity: 0.45, roughness: 0.2, emissive: 0x1a2430, side: THREE.DoubleSide, far: 60 });
-    const crabG = mergeGeometries([new THREE.SphereGeometry(0.5, 8, 5).scale(1, 0.35, 0.75).translate(0, 0.25, 0).toNonIndexed(), ...[-1, 1].flatMap((sd) => [0, 1, 2].map((k) => new THREE.CylinderGeometry(0.04, 0.03, 0.55, 4).rotateZ(sd * 1.1).translate(sd * 0.45, 0.12, (k - 1) * 0.28).toNonIndexed())), ...[-1, 1].map((sd) => new THREE.SphereGeometry(0.16, 6, 4).scale(1.2, 0.6, 1).translate(sd * 0.3, 0.22, 0.48).toNonIndexed())]);
-    const rayG = new THREE.CircleGeometry(0.5, 4);
-    rayG.rotateX(-Math.PI / 2);
-    rayG.scale(1.25, 1, 1);
-    const rayTail = new THREE.CylinderGeometry(0.004, 0.015, 0.8, 4).rotateX(Math.PI / 2).translate(0, 0, -0.75);
-    const rayGeo = mergeGeometries([rayG.toNonIndexed(), rayTail.toNonIndexed()]);
+    const crabG = ofFile('crab'), rayGeo = ofFile('ray');
     this.small = {
       jelly: new THREE.InstancedMesh(bell, jellyMat, Math.max(1, M.jellies.length)),
       tent: new THREE.InstancedMesh(tent, jellyMat, Math.max(1, M.jellies.length)),
@@ -494,6 +475,7 @@ export class SeaLifeRenderer {
     // (built again when the sea life changed: a painted reef's laid out or taken away near the eye, sim/seaLife.js spawnNear)
     // (the fishes' meshes are their file's: built once it is read, a frame or more after the scene's start in a page)
     if (M && (M.schools.length || M.fish.length) && !fishFigure()) return;
+    if (hasCreatures(M) && !partFigure(SEA_CREATURES_FIGURE)) return;
     if (world !== this.world || (M && !this.small && M) || (!M && this.small) || (M && (M.laid ?? 0) !== this.laid)) {
       this.world = world;
       this.laid = M?.laid ?? 0;
@@ -515,6 +497,7 @@ export class SeaLifeRenderer {
     const FISH_DRAW = this.tier.far, frac = this.tier.frac;
     const SW = FISH_SWIM;
     swimUniforms();
+    seaUniforms();
     const hdt = Math.min(0.1, Math.max(0, dt || 0));
     let total = 0;
     for (const S of M.schools) {
@@ -584,7 +567,7 @@ export class SeaLifeRenderer {
       mesh.rotation.set(a.dead ? 0 : a.pitch ?? 0, a.yaw ?? 0, a.dead ? Math.PI : a.roll ?? 0, 'YXZ');
       const L = a.length ?? 2.3;
       mesh.scale.set(L, L, L);
-      mesh.material.userData.U.uWag.value = a.dead ? 0 : a.anim === 'dash' ? 0.9 : 0.45;
+      mesh.material.userData.U.uWag.value = a.dead ? 0 : a.anim === 'dash' ? SEA_TUNING.shark.wagDash : SEA_TUNING.shark.wagCruise;
     }
     // the octopuses
     for (const [o, fig] of this.octopi) {
@@ -616,7 +599,7 @@ export class SeaLifeRenderer {
       e.set(0, c.yaw ?? 0, 0);
       q.setFromEuler(e);
       const k = SEA_SPECIES.crab.length * (c.size ?? 1);
-      const bob = c.anim === 'scuttle' ? 0.004 * Math.sin(time * 30 + (c.seed ?? 0) * 9) : 0;
+      const bob = c.anim === 'scuttle' ? SEA_TUNING.crab.scuttleBob * Math.sin(time * SEA_TUNING.crab.scuttleRate + (c.seed ?? 0) * 9) : 0;
       m4.compose(v.set(c.p[0], c.p[1] + bob, c.p[2]), q, s.set(k, k, k));
     });
     put(SM.ray, M.rays, (r) => {
@@ -625,7 +608,7 @@ export class SeaLifeRenderer {
       const k = SEA_SPECIES.ray.length * (r.size ?? 1);
       m4.compose(v.set(...r.p), q, s.set(k, k, k));
     });
-    SM.ray.material.userData.U.uWag.value = M.rays.some((r) => r.anim === 'flap') ? 2.2 : 1;
+    SM.ray.material.userData.U.uWag.value = M.rays.some((r) => r.anim === 'flap') ? SEA_TUNING.ray.wagFlap : SEA_TUNING.ray.wagCruise;
     // the ink
     while (this.inks.length < M.inks.length) {
       const m = new THREE.Mesh(this.inkGeo, this.inkMat.clone());
@@ -648,19 +631,20 @@ export class SeaLifeRenderer {
   }
 }
 
-/** An octopus: its mantle (a bag behind the head), eyes, eight arms (each a tapered tube of segments curling). */
-function octopusFigure() {
+/** An octopus: its mantle (a bag behind the head), eyes, eight arms (each a tapered tube of segments curling). geo(key): its
+ *  file's geometries (octopusMantle, octopusHead, octopusEye, octopusArm0..5). */
+function octopusFigure(geo) {
   const root = new THREE.Group();
   const mat = seaMaterial({ color: 0xffffff, roughness: 0.75, far: 60 });
-  const mantle = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8).scale(1, 1.2, 1.35).translate(0, 0.2, -0.25), mat);
+  const mantle = new THREE.Mesh(geo('octopusMantle'), mat);
   mantle.scale.setScalar(0.18);
   mantle.position.y = 0.08;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 6), mat);
+  const head = new THREE.Mesh(geo('octopusHead'), mat);
   head.scale.setScalar(0.13);
   head.position.set(0, 0.07, 0.04);
   const eyeM = new THREE.MeshStandardMaterial({ color: 0xd9c45a, roughness: 0.3 });
   const eyes = [-1, 1].map((sd) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), eyeM);
+    const m = new THREE.Mesh(geo('octopusEye'), eyeM);
     m.position.set(sd * 0.05, 0.11, 0.07);
     return m;
   });
@@ -670,8 +654,7 @@ function octopusFigure() {
   // PLAN3 HK. The arms' joints stay groups, posed as before, not in the scene: their matrices go to the instances)
   const segMeshes = [];
   for (let j = 0; j < 6; j++) {
-    const r0 = 0.022 * (1 - j / 6.5), r1 = 0.022 * (1 - (j + 1) / 6.5);
-    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(r1, r0, 0.07, 5).rotateZ(-Math.PI / 2).translate(0.035, 0, 0), mat, 8);
+    const m = new THREE.InstancedMesh(geo(`octopusArm${j}`), mat, 8);
     // (a sphere of 1 m round the octopus: its arms reach ~0.45 of its frame, scaled 1.36 × its size; render/culling.js)
     cullFollow(m, root, 1);
     root.add(m);
@@ -698,20 +681,21 @@ function octopusFigure() {
 
 /** Its pose: resting, the arms spread and curling slowly; crawling, the arms walking; jetting, the arms trailing together behind the mantle. Its colour. */
 function poseOctopus(F, o, t) {
+  const T = SEA_TUNING.octopus;
   F.root.position.set(...o.p);
   F.root.rotation.set(0, o.yaw ?? 0, 0);
   const k = 0.85 * (o.size ?? 1);
   F.root.scale.setScalar(k * 1.6);
   F.mat.color.setRGB(...o.color);
   const jet = o.anim === 'jet';
-  F.mantle.rotation.x = jet ? -1.2 : -0.25 + 0.05 * Math.sin(t * 1.3);
-  F.mantle.scale.setScalar(0.18 * (1 + 0.06 * Math.sin(t * (jet ? 9 : 1.4))));
+  F.mantle.rotation.x = jet ? T.jetTilt : T.mantleTilt + T.mantleNod * Math.sin(t * T.mantleNodRate);
+  F.mantle.scale.setScalar(0.18 * (1 + T.breathe * Math.sin(t * (jet ? T.jetBreatheRate : T.breatheRate))));
   F.arms.forEach((A, i) => {
-    const ph = t * (o.anim === 'crawl' ? 3 : 0.7) + i * 0.8;
-    A.base.rotation.z = jet ? -1.3 : -0.15 + 0.08 * Math.sin(ph);
+    const ph = t * (o.anim === 'crawl' ? T.crawlRate : T.restRate) + i * T.armPhase;
+    A.base.rotation.z = jet ? T.jetLift : T.armLift + T.armSwing * Math.sin(ph);
     A.segs.forEach((s, j) => {
-      s.rotation.z = jet ? -0.08 : 0.12 + 0.18 * Math.sin(ph + j * 0.7) + (j > 3 ? 0.25 : 0);
-      s.rotation.y = jet ? 0 : 0.1 * Math.sin(ph * 0.7 + j);
+      s.rotation.z = jet ? T.jetCurl : T.curl + T.curlWave * Math.sin(ph + j * T.curlStep) + (j > 3 ? T.tipCurl : 0);
+      s.rotation.y = jet ? 0 : T.sway * Math.sin(ph * T.swayRate + j);
     });
     // (each segment's place in the octopus: down its arm's joints, into its instance)
     A.base.updateMatrix();

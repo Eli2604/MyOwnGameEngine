@@ -10677,6 +10677,16 @@ The user's rule for every conversion: no geometry stored once per variant or pos
   instance's (eb394ad9 against now): 80 octopus-frames × 48 segments, 61 440 numbers, worst 6.1e-8 (the instance
   matrix is float32, as the GPU draws it); the rest of the sea life (the octopuses' meshes left out) the same to the
   bit (40 frames, 50 meshes a frame).
+- **The octopus, shark, jellyfish, crab and ray from their file** (items 4–6): creatures/sea/sea-creatures (new):
+  object.glb 127 600 (the five side by side), figure.glb 98 420 (14 geometries: octopusMantle, octopusHead, octopusEye,
+  octopusArm0..5, shark, jellyBell, jellyTentacles, crab, ray; a variant a creature), lod1 67 392, lod2 18 964. Made by
+  scripts/creatureFigures/makeSeaCreatures.mjs from the old renderer's own geometries (d6cc48a5); render/seaLife.js's
+  sharkGeometry, its pn helper and the octopus's, jellyfish's, crab's and ray's inline builds are gone (bladeClump and
+  kelpGeometry stay: the plants'). cmpSeaCreatures.mjs: 14 geometries, 23 698 numbers the same to the bit; seaGolden
+  against d6cc48a5: 40 frames, 2 800 meshes, worst 0. Their tuning: sea-creatures.rig.json (new): octopus (20: rates,
+  arm phase, lift and swing, curl, its wave and step, tip, sway, jet, the mantle's tilt, nod and breath), shark (wag
+  cruising and dashing; the shader's beat, wave and sway as a uniform, uShark), jellyfish (pulse rate, narrowing, rise:
+  uJelly), crab (scuttle rate and bob), ray (ripple rate, wave, height: uRay; wag gliding and flapping).
 
 **Left**: the dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).

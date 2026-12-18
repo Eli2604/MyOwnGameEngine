@@ -1,0 +1,325 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The sea's creatures (render/seaLife.js draws them; their meshes creatures/sea/sea-creatures/figure.glb): the octopus's arms, the shark's, the jellyfish's, the crab's and the ray's motion, as their tuning (PLAN3 GY part 5, FEAT-200: what were numbers in render/seaLife.js and its vertex shader).",
+  "rigs": {
+    "octopus": {
+      "id": "octopus",
+      "label": "Octopus (its arms and mantle)",
+      "object": "creatures/sea/sea-creatures",
+      "driver": "render/seaLife.js",
+      "tuning": {
+        "restRate": {
+          "value": 0.7,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How fast its arms curl at rest"
+        },
+        "crawlRate": {
+          "value": 3,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 10,
+          "step": 0.1,
+          "note": "How fast its arms walk when it crawls"
+        },
+        "armPhase": {
+          "value": 0.8,
+          "unit": "rad",
+          "min": 0,
+          "max": 3.2,
+          "step": 0.05,
+          "note": "Each arm behind the one before it"
+        },
+        "armLift": {
+          "value": -0.15,
+          "unit": "rad",
+          "min": -1.5,
+          "max": 1,
+          "step": 0.01,
+          "note": "An arm’s root raised from the body (rotation about its z)"
+        },
+        "armSwing": {
+          "value": 0.08,
+          "unit": "rad",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "How far an arm’s root rises and falls"
+        },
+        "curl": {
+          "value": 0.12,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Each segment bent from the one before it"
+        },
+        "curlWave": {
+          "value": 0.18,
+          "unit": "rad",
+          "min": 0,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "How far the bend runs and returns down the arm"
+        },
+        "curlStep": {
+          "value": 0.7,
+          "unit": "rad",
+          "min": 0,
+          "max": 3,
+          "step": 0.05,
+          "note": "The bend’s wave a segment on"
+        },
+        "tipCurl": {
+          "value": 0.25,
+          "unit": "rad",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The arm’s tip curled more (its last two segments)"
+        },
+        "sway": {
+          "value": 0.1,
+          "unit": "rad",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "An arm’s segments swaying sideways"
+        },
+        "swayRate": {
+          "value": 0.7,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How fast they sway (× its arms’ rate)"
+        },
+        "jetLift": {
+          "value": -1.3,
+          "unit": "rad",
+          "min": -2,
+          "max": 0,
+          "step": 0.05,
+          "note": "Jetting: the arms’ roots swept back"
+        },
+        "jetCurl": {
+          "value": -0.08,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Jetting: each segment’s bend (the arms straight behind)"
+        },
+        "mantleTilt": {
+          "value": -0.25,
+          "unit": "rad",
+          "min": -1.5,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "The mantle’s tilt at rest"
+        },
+        "mantleNod": {
+          "value": 0.05,
+          "unit": "rad",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "How far the mantle nods"
+        },
+        "mantleNodRate": {
+          "value": 1.3,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How fast it nods"
+        },
+        "jetTilt": {
+          "value": -1.2,
+          "unit": "rad",
+          "min": -2,
+          "max": 0,
+          "step": 0.05,
+          "note": "Jetting: the mantle laid back"
+        },
+        "breathe": {
+          "value": 0.06,
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "How much the mantle swells with a breath"
+        },
+        "breatheRate": {
+          "value": 1.4,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "Its breaths at rest"
+        },
+        "jetBreatheRate": {
+          "value": 9,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "note": "Jetting: its pumping"
+        }
+      }
+    },
+    "shark": {
+      "id": "shark",
+      "label": "Shark (its swim)",
+      "object": "creatures/sea/sea-creatures",
+      "driver": "render/seaLife.js",
+      "tuning": {
+        "wagCruise": {
+          "value": 0.45,
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "Its tail’s beat cruising (uWag)"
+        },
+        "wagDash": {
+          "value": 0.9,
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "Dashing"
+        },
+        "beat": {
+          "value": 9,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "note": "The shader’s beat (× uWag)"
+        },
+        "wave": {
+          "value": 5,
+          "unit": "rad/m",
+          "min": 0,
+          "max": 12,
+          "step": 0.1,
+          "note": "The wave back down its body"
+        },
+        "swayHead": {
+          "value": 0.03,
+          "min": 0,
+          "max": 0.2,
+          "step": 0.005,
+          "note": "Its head’s sway (× its length)"
+        },
+        "swayTail": {
+          "value": 0.12,
+          "min": 0,
+          "max": 0.4,
+          "step": 0.005,
+          "note": "Its tail’s, more"
+        }
+      }
+    },
+    "jellyfish": {
+      "id": "jellyfish",
+      "label": "Jellyfish (its bell’s pulse)",
+      "object": "creatures/sea/sea-creatures",
+      "driver": "render/seaLife.js",
+      "tuning": {
+        "pulseRate": {
+          "value": 1.6,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 6,
+          "step": 0.05,
+          "note": "Its pulses"
+        },
+        "narrow": {
+          "value": 0.18,
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "The bell narrowed at a beat (its top most)"
+        },
+        "rise": {
+          "value": 0.08,
+          "min": 0,
+          "max": 0.4,
+          "step": 0.01,
+          "note": "And taller"
+        }
+      }
+    },
+    "crab": {
+      "id": "crab",
+      "label": "Crab (its scuttle)",
+      "object": "creatures/sea/sea-creatures",
+      "driver": "render/seaLife.js",
+      "tuning": {
+        "scuttleRate": {
+          "value": 30,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 60,
+          "step": 1,
+          "note": "Its bob scuttling"
+        },
+        "scuttleBob": {
+          "value": 0.004,
+          "unit": "m",
+          "min": 0,
+          "max": 0.02,
+          "step": 0.0005,
+          "note": "How far it bobs"
+        }
+      }
+    },
+    "ray": {
+      "id": "ray",
+      "label": "Ray (its wings’ ripple)",
+      "object": "creatures/sea/sea-creatures",
+      "driver": "render/seaLife.js",
+      "tuning": {
+        "rippleRate": {
+          "value": 2.6,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 8,
+          "step": 0.05,
+          "note": "The ripple out along its wings (× uWag)"
+        },
+        "rippleWave": {
+          "value": 3,
+          "unit": "rad/m",
+          "min": 0,
+          "max": 8,
+          "step": 0.1,
+          "note": "Its wave across the wing"
+        },
+        "rippleAmp": {
+          "value": 0.18,
+          "min": 0,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "How high (× the distance out, squared)"
+        },
+        "wagCruise": {
+          "value": 1,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "note": "Gliding (uWag)"
+        },
+        "wagFlap": {
+          "value": 2.2,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "note": "Flapping"
+        }
+      }
+    }
+  }
+}

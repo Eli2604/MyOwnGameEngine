@@ -29,3 +29,23 @@ test('the fish swim by their file’s numbers, live: an edit in the workbench pl
   retune('fish#fish', T);
   assert.equal(FISH_SWIM.beatMax, 11);
 });
+
+test('the octopus, shark, jellyfish, crab and ray: their shapes their file’s, their motion its rig file’s', async () => {
+  const { partFigure } = await import('../src/render/partFigures.js');
+  const { SEA_CREATURES_FIGURE, SEA_TUNING } = await import('../src/render/seaLife.js');
+  const fig = partFigure(SEA_CREATURES_FIGURE);
+  assert.ok(fig, 'its figure read');
+  let r = null;
+  await seaPoses(SeaLifeRenderer, 1, (x) => (r = { sharkGeo: x.sharkGeo, small: x.small, oct: [...x.octopi.values()][0] }));
+  // (the renderer's arrays are the figure's, shared)
+  assert.equal(r.sharkGeo.attributes.position.array, fig.geometries.shark.attributes.position.array);
+  assert.equal(r.small.ray.geometry.attributes.position.array, fig.geometries.ray.attributes.position.array);
+  assert.equal(r.small.tent.geometry.attributes.position.array, fig.geometries.jellyTentacles.attributes.position.array);
+  assert.equal(r.oct.segMeshes[5].geometry.attributes.position.array, fig.geometries.octopusArm5.attributes.position.array);
+  const T = tuningTable(rigFile('sea-creatures').rigs.octopus);
+  assert.equal(SEA_TUNING.octopus.crawlRate, T.crawlRate.value);
+  assert.ok(retune('sea-creatures#octopus', setTuningValue(T, 'crawlRate', 5)) >= 1);
+  assert.equal(SEA_TUNING.octopus.crawlRate, 5);
+  retune('sea-creatures#octopus', T);
+  assert.equal(SEA_TUNING.octopus.crawlRate, 3);
+});

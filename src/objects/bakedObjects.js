@@ -329,6 +329,9 @@ async function dockPiece(kind, p = {}, o = {}) {
 // side; its figure.glb each species' mesh at every quality tier's detail, which render/seaLife.js draws)
 // (the insects: their file the source, FEAT-200 (PLAN3 GY): creatures/animals/insects, its object.glb a bee and a fly with
 // their wings, an ant and a beetle; its figure.glb each kind's geometry and the wing's, which render/insects.js instances)
+// (the octopus, the shark, the jellyfish, the crab and the ray: their file the source, FEAT-200 (PLAN3 GY):
+// creatures/sea/sea-creatures, its object.glb the five side by side; its figure.glb each one's geometry, which
+// render/seaLife.js draws)
 
 /* ------------------------------------------------------------------ the recipes */
 
