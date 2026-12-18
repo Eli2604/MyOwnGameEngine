@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/figureFile.js';
+import { partFigure, partFigureSettled, partFiguresReady } from '../objects/figureCache.js';
+
+export { partFigure, partFigureSettled, partFiguresReady };
 
 /**
  * A creature of parts drawn from its file (FEAT-200, PLAN3 GY): the dogs and wolves, the cats, the rabbit, the
@@ -26,52 +28,6 @@ import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/f
  *   partFiguresReady(ids)          → Promise (every one read, or given up on)
  *   buildParts(fig, key, x, { material(desc, k), part(geo, material, node) })  → { root, refs, nodes }
  */
-
-const FIGURES = new Map(); // id → its figure read | a Promise of it | Error (asked again after RETRY_MS)
-const RETRY_MS = 5000;
-
-/** A creature's figure of parts (public/library/objects/<id>/figure.glb), or null while it is coming. */
-export function partFigure(id) {
-  const f = FIGURES.get(id);
-  if (f && !(f instanceof Promise) && !(f instanceof Error)) return f;
-  if (f instanceof Error && !(Date.now() - (f.at ?? 0) > RETRY_MS)) return null;
-  if (!f || f instanceof Error) {
-    const now = figureFileNow(id, FIGURE_FILE);
-    if (now) {
-      const r = readFigure(now);
-      FIGURES.set(id, r);
-      return r;
-    }
-    FIGURES.set(
-      id,
-      figureFile(id, FIGURE_FILE)
-        .then((b) => {
-          const r = readFigure(b);
-          FIGURES.set(id, r);
-          return r;
-        })
-        .catch((e) => {
-          console.warn(`[creatures] ${id}/${FIGURE_FILE} was not read`, e);
-          const E = e instanceof Error ? e : new Error(String(e));
-          E.at = Date.now();
-          FIGURES.set(id, E);
-          return null;
-        }),
-    );
-  }
-  return null;
-}
-
-/** Is it read, or given up on for now (a scene does not wait on a file that failed)? */
-export const partFigureSettled = (id) => {
-  const f = FIGURES.get(id);
-  return !!f && !(f instanceof Promise);
-};
-
-/** These figures read (a scene's creatures asked for at once). → Promise. */
-export function partFiguresReady(ids) {
-  return Promise.all([...new Set(ids)].map((id) => (partFigure(id), FIGURES.get(id))));
-}
 
 /** A value kept as [at 0, per unit] or { l: [at 0, per unit] } (a length that grows with the size), at scale x. */
 export const lin = (v, x) => (Array.isArray(v) ? v[0] + v[1] * x : Array.isArray(v?.l) ? v.l[0] + v.l[1] * x : v);

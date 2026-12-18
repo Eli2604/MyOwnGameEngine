@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { sculpt, fieldAt } from '../src/render/sculpt.js';
-import { BONES, BI, BUILDS, buildOf, restOf, primsOf, faceOf } from '../src/render/apeAnatomy.js';
+import { BONES, BI, APE_BUILDS, buildNumbers, buildOf, restOf, primsOf, faceOf } from '../src/render/apeAnatomy.js';
 import { faceParts } from '../src/render/creatureSculpt.js';
 import { poseOf, solvePose, blendPose } from '../src/render/apePose.js';
 import { ApeRenderer, apeTemplate, APE_TIERS } from '../src/render/apes.js';
 import { FISH_TIERS } from '../src/render/seaLife.js';
 import { QUALITY_LEVELS } from '../src/render/quality.js';
+// (the builds' numbers: their figures' variants, FEAT-200: creatures/animals/gorilla-silverback, chimpanzee)
+const BUILDS = Object.fromEntries(APE_BUILDS.map((b) => [b, buildNumbers(b)]));
 
 /** The great apes sculpted (render/sculpt.js, render/apeAnatomy.js, render/apePose.js, render/apes.js). */
 const span = (M, axis, pick = () => true) => {
@@ -296,4 +298,39 @@ test('drawn: a draw an ape (and one for its hair near), by its distance; what it
   assert.equal(R.thrown.size, 0);
   R.dispose();
   assert.equal(g.children.length, 0);
+});
+
+test('the apes and monkeys from their files (FEAT-200): every build a variant of its figure, its prims checked, the worker sent them', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { readFigure, checkFigure } = await import('../src/objects/figureFile.js');
+  const { checkSculptPrims } = await import('../src/objects/fileCheck.js');
+  const { apeFigureOf, apeVariant } = await import('../src/render/apeAnatomy.js');
+  const { MONKEY_SPECIES, monkeyFigureOf, MBONES } = await import('../src/render/monkeyAnatomy.js');
+  const { sculptData, apeSculpt } = await import('../src/render/creatureSculpt.js');
+  const read = (id) => new Uint8Array(readFileSync(new URL(`../public/library/objects/${id}/figure.glb`, import.meta.url)));
+  for (const b of APE_BUILDS) {
+    const F = readFigure(read(apeFigureOf(b)));
+    assert.equal(F.data.kind, 'sculpt');
+    assert.deepEqual(F.data.bones, BONES.map(([n]) => n), 'its bones the skeleton’s');
+    assert.ok(F.data.variants[b], `${b}: a variant of ${apeFigureOf(b)}`);
+    assert.equal(sculptData('ape', b), apeVariant(b));
+  }
+  for (const b of MONKEY_SPECIES) assert.deepEqual(readFigure(read(monkeyFigureOf(b))).data.bones, MBONES.map(([n]) => n));
+  for (const id of ['creatures/animals/gorilla-silverback', 'creatures/animals/chimpanzee', ...MONKEY_SPECIES.map(monkeyFigureOf)]) {
+    const B = read(id);
+    assert.deepEqual(checkFigure(B), [], id);
+    assert.deepEqual(checkSculptPrims(readFigure(B).data), [], id);
+  }
+  // (a broken one caught: a prim of no type, a bone past the skeleton, a NaN)
+  const D = readFigure(read('creatures/animals/monkey-langur')).data;
+  D.variants.langur.prims.body[0].type = 'box';
+  D.variants.langur.prims.head[1].bone = 99;
+  D.variants.langur.prims.hands[0][0].a[1] = NaN;
+  assert.equal(checkSculptPrims(D).length, 4);
+  // (the sculpt is the data it is given: what the worker is sent)
+  const V = structuredClone(apeVariant('young'));
+  const a = apeSculpt('young', 4.2), b = apeSculpt('young', 4.2, V);
+  assert.deepEqual([...b.position], [...a.position]);
+  // (an unknown build: its figure's default)
+  assert.equal(apeVariant('nonsense'), apeVariant('silverback'));
 });

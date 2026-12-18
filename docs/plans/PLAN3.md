@@ -10548,9 +10548,36 @@ The user's rule for every conversion: no geometry stored once per variant or pos
   (cmpSpider: near, mid and far, fangs shut and open, wrapping, dead, legs moved; 24 poses): every instance's every
   vertex the same to the bit. Its parts' sim materials: the fangs bone, the eyes glass, the rest skin.
 
-**Left** (the creatures still built in code, each needing its own file form): the apes and
-monkeys (sculpted at the quality tier's grid in a worker: to be stored as their sculpt prims, a variant a build: decided 2026-12-18; meshes a tier and level each would be ~40 MB); the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (bakedObjects.js
-`primate`; codeObjects.js `dragon`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+### GY, part 4 (`filesCreatures4`): the apes and monkeys as sculpt prims
+
+- **A figure may hold its shape as sculpt prims** (as well as meshes): the masses a mesher melts and meshes
+  (render/sculpt.js: ellipsoids and capsules, each its blend, colour, fur, bareness and bone), so a creature sculpted at
+  each quality tier's grid keeps one small file, not a mesh a tier and level (~40 MB). Its `data.kind` is 'sculpt',
+  `data.bones` the skeleton's names, no geometry; a variant a build: `{ build (its numbers and colours), rest, prims,
+  face }`. objects/fileCheck.js `checkSculptPrims` checks one (known prim types, bones among data.bones, every number
+  finite; `codeObjects.mjs --check` runs it on every such figure).
+- **The apes and monkeys from their files**: creatures/animals/gorilla-silverback/figure.glb (silverback, blackback,
+  female, young: 100.8 KB), chimpanzee (chimpanzee, chimpanzeeFemale, chimpanzeeYoung: 77.5 KB), monkey-macaque,
+  -capuchin, -langur (24.6, 25.2, 24.6 KB): 252.8 KB in all, written by scripts/creatureFigures/makePrimates.mjs from the
+  code that built them. render/apeAnatomy.js and monkeyAnatomy.js keep the skeletons (BONES, BI, MBONES, the tail),
+  buildOf and monkeyBuild; BUILDS, MONKEY_BUILDS, the joints, faceJoints and the prims' building (about 330 lines) are
+  deleted: restOf, faceOf, primsOf, monkeyRest, monkeyFace, monkeyPrims read the figure's variant (objects/figureCache.js,
+  no three.js: the worker imports the anatomy). render/creatureSculpt.js apeSculpt / monkeySculpt take the variant
+  (`data`), and sculptClient.js requestSculpt sends it in the worker's message; ApeRenderer and MonkeyRenderer wait for
+  the figures (`filesReady`, in main.js sceneReady's files) and draw once they are read. A build opens as an object by
+  its variant (render/importedModels.js: `creatures/animals/gorilla-silverback#female`, `creatures/animals/chimpanzee#chimpanzeeYoung`,
+  sculpted at the library object's grid; no old ids needed them). bakedObjects.js `primate` and its five recipes deleted:
+  their object.glb, levels and entries are files now (code objects 188 made, 132 files).
+- **Checked against the code it replaces** (scripts/creatureFigures/cmpPrimates.mjs, the anatomy at 0a7d1c00): all seven
+  ape builds and three monkeys at five grids (k 1, 1.6, 2.2, 4.2, 8.4), every array of the sculpt (positions, normals,
+  triangles, weights, colours, fur, bareness), the rest and the build's numbers: 67 checks, the same to the bit.
+- Tests: apeSculpt (a new one: every build a variant of its figure, the prims checked, a broken one caught, the sculpt
+  the data it is given), monkeySculpt, coatLook, apeFace, apes, bakedObjects (the apes and monkeys as files),
+  partFigures (an ape's build opened by its variant id), creatureLooks, fileModels, forestCreatures, objectFiles,
+  riggedObjects, waterShy, materials, renderCore, projects, libraryLayout green; scenes' "every model builds voxels"
+  fails on `light` as on plan-humans-world before this branch.
+
+**Left** (the creatures still built in code, each needing its own file form): the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (codeObjects.js `dragon`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 
 **Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no

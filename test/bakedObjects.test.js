@@ -96,17 +96,20 @@ test('the giant spider at rest (its file the source): its feet planted, each leg
   assert.equal(E.pieces.find((p) => p.name === 'Eyes').material, 'glass');
 });
 
-test('the apes and monkeys from their sculpts: limbs as pieces on pivots, their coat’s colours in their vertices', async () => {
+test('the apes and monkeys (their files the source): limbs as pieces on pivots, their coat’s colours in their vertices, their figure of sculpt prims', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { fileModel } = await import('../src/render/fileModels.js');
   for (const [id, tall, tail] of [['creatures/animals/gorilla-silverback', 1.5, false], ['creatures/animals/monkey-langur', 0.6, true]]) {
-    const B = await recipe(id).build();
-    const names = B.pieces.map((p) => p.name);
+    assert.ok(!recipe(id), `${id}: no code makes it`);
+    const E = JSON.parse(await readFile(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
+    const names = E.pieces.map((p) => p.name);
     for (const n of ['Body', 'Head', 'Upper arm L', 'Forearm R', 'Hand L', 'Thigh R', 'Shin L', 'Foot R']) assert.ok(names.includes(n), `${id}: ${n}`);
     assert.equal(names.includes('Tail'), tail, id);
-    assert.equal(B.rig.pivots.find((p) => p.name === 'elbowL').parent, 'shoulderL');
-    assert.ok(B.mesh.col && B.mesh.col.length === B.mesh.pos.length, 'coloured');
-    let hi = -Infinity;
-    for (let i = 1; i < B.mesh.pos.length; i += 3) hi = Math.max(hi, B.mesh.pos[i]);
-    assert.ok(hi > tall && hi < tall * 1.3, `${id}: ${hi} m`);
+    assert.equal(E.rig.pivots.find((p) => p.name === 'elbowL').parent, 'shoulderL');
+    assert.ok(E.files.some((q) => q.name === 'figure.glb'), 'its figure: the sculpt prims');
+    const L = (await fileModel(id)).levels[0];
+    assert.ok(L.col && L.col.length === L.pos.length, `${id}: coloured`);
+    assert.ok(E.shape.max[1] > tall && E.shape.max[1] < tall * 1.3, `${id}: ${E.shape.max[1]} m`);
   }
 });
 

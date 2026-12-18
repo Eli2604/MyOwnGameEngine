@@ -9,7 +9,8 @@
  *   - its levels of detail (FEAT-199): each level's file there and a mesh, its thresholds as many as its levels;
  *   - a rig file that names it (rig/rigFiles.js: the kraken's) finds in it what it draws (its parts' regions),
  *     its frame a matrix, its weight the rig file's (body.mass);
- *   - a creature's figure (figure.glb, objects/figureFile.js) whole;
+ *   - a creature's figure (figure.glb, objects/figureFile.js) whole; one of sculpt prims (the apes', the monkeys':
+ *     data.kind 'sculpt') its prims right too (checkSculptPrims);
  *   - its looks (entry.looks, '<id>#<look>': the frigate's flags) whole (checkObjectLooks);
  *   - it is in the index.
  *
@@ -18,12 +19,16 @@
  * checkObjectLooks(read, entry) → [problems]: every object's with looks (made by code or a file): its default one of
  * them; each look's maps naming parts it has, their images (a PNG each) among its files and there.
  *
+ * checkSculptPrims(data) → [problems]: a figure of sculpt prims (render/sculpt.js' prims, a variant a build): every
+ * variant's rest a place for each of data.bones; each prim a known type (cap: a, b, ra; ell: c, r), its bones
+ * (bone, boneB, [[bone, weight]]) among data.bones; every number in it finite.
+ *
  * checkPartMaterials(entry) → [problems]: every object's (made by code or a file): a part or piece whose name says it
  * is a plant's or hair's (leaf, needle, grass, foliage, flower, moss, fur) made of wood, oak, pine, skin, plastic or a stone (stone, ashlar, marble, brick, concrete, ceramic, tiles)
  * (objects/partMaterials.js materialMismatch): placed in the world it would burn as timber, not as a fine fuel.
  */
 import { readGlbMesh } from '../render/fileModels.js';
-import { FIGURE_FILE, checkFigure } from './figureFile.js';
+import { FIGURE_FILE, checkFigure, readFigure } from './figureFile.js';
 import { materialMismatch } from './partMaterials.js';
 
 export function checkPartMaterials(E) {
@@ -90,10 +95,65 @@ export async function checkObjectFiles(read, id, index = null) {
   // (a creature's figure, what the world draws it with: objects/figureFile.js, FEAT-200 GY)
   if (files.has(FIGURE_FILE)) {
     const b = await read(id, FIGURE_FILE);
-    if (b) for (const w of checkFigure(b)) bad.push(`${id}/${FIGURE_FILE}: ${w}`);
+    if (b) {
+      const why = checkFigure(b);
+      if (!why.length) {
+        const D = readFigure(b).data;
+        if (D.kind === 'sculpt') why.push(...checkSculptPrims(D));
+      }
+      for (const w of why) bad.push(`${id}/${FIGURE_FILE}: ${w}`);
+    }
   }
   bad.push(...(await checkObjectLooks(read, E)));
   if (index && !index.items?.some((x) => x.id === id)) bad.push(`${id}: not in the index`);
+  return bad;
+}
+
+/** The prims a sculpt is made of (render/sculpt.js), as a figure keeps them (FEAT-200, PLAN3 GY): known, on its bones, finite. */
+const PRIM_TYPES = { cap: ['a', 'b', 'ra'], ell: ['c', 'r'] };
+const PRIM_VECTORS = ['a', 'b', 'c', 'r', 'ax', 'ax2', 'col'];
+export function checkSculptPrims(data) {
+  const bad = [];
+  const nb = Array.isArray(data?.bones) ? data.bones.length : 0;
+  if (!nb) return ['no bones (data.bones)'];
+  const vec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+  const boneOk = (i) => Number.isInteger(i) && i >= 0 && i < nb;
+  // (every number anywhere in it finite: a NaN melts the whole field)
+  const finite = (v, at) => {
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) bad.push(`${at}: ${v}`);
+    } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) finite(x, `${at}.${k}`);
+  };
+  for (const [key, V] of Object.entries(data.variants ?? {})) {
+    if (V?.as) continue;
+    finite(V, key);
+    if (!Array.isArray(V?.rest) || V.rest.length !== nb || !V.rest.every(vec3)) bad.push(`${key}: its rest not a place for each of its ${nb} bones`);
+    const P = V?.prims;
+    if (!P || !Array.isArray(P.body) || !Array.isArray(P.head)) {
+      bad.push(`${key}: no prims (body, head)`);
+      continue;
+    }
+    const lists = [['body', P.body], ['head', P.head], ...(P.hands ?? []).map((l, i) => [`hands[${i}]`, l]), ...(P.feet ?? []).map((l, i) => [`feet[${i}]`, l])];
+    for (const [part, list] of lists) {
+      if (!Array.isArray(list) || !list.length) {
+        bad.push(`${key}.${part}: no prims`);
+        continue;
+      }
+      list.forEach((q, i) => {
+        const at = `${key}.${part}[${i}]`;
+        const need = PRIM_TYPES[q?.type];
+        if (!need) return bad.push(`${at}: a prim of no known type (${q?.type})`);
+        for (const f of need) if (q[f] == null) bad.push(`${at}: no ${f}`);
+        for (const f of PRIM_VECTORS) if (q[f] != null && !vec3(q[f])) bad.push(`${at}.${f}: not three numbers`);
+        if (q.type === 'ell' && q.r && !q.r.every((x) => x > 0)) bad.push(`${at}.r: not all over 0`);
+        if (q.type === 'cap' && !(q.ra > 0)) bad.push(`${at}.ra: not over 0`);
+        const bones = Array.isArray(q.bone) ? q.bone.map((x) => x?.[0]) : q.bone != null ? [q.bone] : [];
+        if (Array.isArray(q.bone) && !q.bone.every((x) => Array.isArray(x) && x.length === 2 && Number.isFinite(x[1]))) bad.push(`${at}.bone: not [[bone, weight]]`);
+        if (q.boneB != null) bones.push(q.boneB);
+        for (const b of bones) if (!boneOk(b)) bad.push(`${at}: bone ${b} not among its ${nb}`);
+      });
+    }
+  }
   return bad;
 }
 

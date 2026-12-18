@@ -175,6 +175,12 @@ test('an old breed or species copy opens as its look of the shared figure (layou
   assert.ok(Math.abs(new THREE.Box3().setFromObject(wolf).min.y) < 1e-6, 'its feet at 0');
   const leopard = await loadImportedModel(saved.objects[1].id);
   assert.ok(size(leopard).y > 0.3, 'a leopard drawn');
+  // (an ape's build: its figure's sculpt prims, sculpted, FEAT-200)
+  for (const id of ['creatures/animals/gorilla-silverback', 'creatures/animals/chimpanzee']) registerEntries([entry(id)]);
+  const silverback = await loadImportedModel('creatures/animals/gorilla-silverback#silverback'), young = await loadImportedModel('creatures/animals/gorilla-silverback#young');
+  const chimp = await loadImportedModel('creatures/animals/chimpanzee#chimpanzeeYoung');
+  assert.ok(size(silverback).y > 1.5 && size(young).y < size(silverback).y && size(chimp).y > 0.8, `the builds: ${size(silverback).y}, ${size(young).y}, ${size(chimp).y}`);
+  assert.ok(Math.abs(new THREE.Box3().setFromObject(young).min.y) < 1e-6, 'its feet at 0');
 });
 
 test('the phoenix from its figure: each feather shape once, each feather its own seed (made by a seeded generator)', async () => {
