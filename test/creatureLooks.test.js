@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tickWet, krakenFoam, krakenStreams } from '../src/render/kraken.js';
-import { SEGS, GiantSpiderRenderer } from '../src/render/giantSpider.js';
+import { GiantSpiderRenderer, SPIDER_FIGURE } from '../src/render/giantSpider.js';
+import { partFigure } from '../src/render/partFigures.js';
 
 /** A kraken of one arm for the water round it: its points along x, a hump of it out of the sea (level 0). */
 function oneArm(heights) {
@@ -51,10 +52,10 @@ test('kraken: water streams off what is out of the sea, thinning as it has been 
   assert.equal(krakenStreams(oneArm([-5, -4, -3, -2]), [new Float32Array(4)], 0, top, dims, 0, 30), 0, 'none under the sea');
 });
 
-test('giant spider: jointed, bristly legs (pinched at every joint, spines and setae, claws at the foot)', () => {
+test('giant spider: jointed, bristly legs (pinched at every joint, spines and setae, claws at the foot), from its figure', () => {
   const R = new GiantSpiderRenderer({ add() {}, remove() {} });
-  R.makeShared();
-  for (const [kind, spec] of Object.entries(SEGS)) {
+  assert.equal(R.makeShared(), true, 'its figure read (node: at once)');
+  for (const [kind, spec] of Object.entries(partFigure(SPIDER_FIGURE).data.segments)) {
     const g = R.shared.segG[kind];
     const pos = g.getAttribute('position'), sh = g.getAttribute('aShell'), aj = g.getAttribute('aJ'), av = g.getAttribute('aV');
     assert.ok(aj && av, kind + ': joint and along attributes');

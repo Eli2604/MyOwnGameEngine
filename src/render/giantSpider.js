@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SPIDER, webPoint, inWeb } from '../sim/giantSpider.js';
 import { lcg } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
+import { partFigure, partFigureSettled } from './partFigures.js';
 import { cullStatic, cullDynamic } from './culling.js';
 
 /**
@@ -52,240 +53,30 @@ const sm = (a, b, x) => {
 };
 const rng = (seed) => lcg((seed * 2654435761) >>> 0 || 1);
 
-/* ─────────────────────────── geometry ─────────────────────────── */
+/* ─────────────────────────── geometry: its file's ─────────────────────────── */
 
-/** A closed lofted surface: f(u 0..1 along z, a round) → [x, y, z]; nU rings of nA. */
-function loft(nU, nA, f) {
-  const pos = [], idx = [], uv = [];
-  for (let i = 0; i <= nU; i++)
-    for (let j = 0; j <= nA; j++) {
-      const p = f(i / nU, (j / nA) * TAU);
-      pos.push(p[0], p[1], p[2]);
-      uv.push(j / nA, i / nU);
-    }
-  const row = nA + 1;
-  for (let i = 0; i < nU; i++)
-    for (let j = 0; j < nA; j++) {
-      const a = i * row + j, b = a + 1, c = a + row, d = c + 1;
-      idx.push(a, b, c, b, d, c);
-    }
+/**
+ * The 📦 library object whose figure.glb is the spider's parts (FEAT-200, PLAN3 GY): each part's geometry once, in
+ * metres for a 3.4 m spider (× its size k when placed) — the carapace and abdomen (lofted: the head raised, the fovea
+ * and striations; the abdomen on its pedicel, the spinnerets), a chelicera, a fang, an eye, each kind of leg segment
+ * (coxa, femur, patella-tibia, metatarsus-tarsus: a tube from y 0 to 1, its length the instance's, pinched at each
+ * joint, its spines, setae and claws baked in, aV how far along, aJ how near a joint, aShell 0 the skin .. 1 the outer
+ * shell, -1 a spine, -1..-2 a seta; and a lighter one for far off), the cocoon (a lumpy spindle, 1 long); in its data
+ * the eyes' places on the ocular mound and the segments' profiles. Made by scripts/creatureFigures/makeSpider.mjs.
+ */
+export const SPIDER_FIGURE = 'creatures/fantasy/giant-spider';
+
+/** Its figure's geometry key → a BufferGeometry (its own arrays). */
+function figGeometry(fig, key) {
+  const G = fig.geometries[key];
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
+  for (const [n, a] of Object.entries(G.attributes)) g.setAttribute(n, new THREE.BufferAttribute(a.array.slice(), a.itemSize, a.normalized));
+  if (G.index) g.setIndex(new THREE.BufferAttribute(G.index.array.slice(), 1));
   return g;
 }
 
-/** The carapace (frame: x its side, y up, z forward; metres for a 3.4 m spider). */
-function carapaceGeometry(n = 1) {
-  const [L, W, H] = SPIDER.carapace;
-  return loft(Math.round(26 * n), Math.round(40 * n), (u, a) => {
-    const z = (u - 0.5) * L * 1.02;
-    const t = u;
-    // (an egg in plan: wider behind the middle, the head narrower and raised in front)
-    let r = Math.sin(Math.PI * Math.min(1, Math.max(0, 0.02 + 0.96 * t))) ** 0.55;
-    r *= 1 - 0.22 * sm(0.55, 1, t);
-    const c = Math.cos(a), s = Math.sin(a);
-    const up = c > 0;
-    // (the dome: low over the thorax, the head raised; the fovea a groove behind the middle)
-    let h = H * (0.62 + 0.38 * sm(0.45, 0.85, t)) * (up ? 1 : 0.55);
-    const fov = Math.exp(-(((t - 0.38) / 0.06) ** 2 + (s / 0.18) ** 2));
-    h *= 1 - 0.18 * fov * (up ? 1 : 0);
-    // (the striations: shallow grooves from the fovea out to the rim)
-    const ang = Math.atan2(s * W, (t - 0.38) * L);
-    h *= 1 - (up ? 0.035 * Math.max(0, Math.cos(ang * 9)) * sm(0.1, 0.4, Math.abs(s)) * (1 - sm(0.6, 0.9, t)) : 0);
-    return [s * r * W * 0.5, Math.abs(c) ** 0.8 * Math.sign(c) * r * h, z];
-  });
-}
-
-/** The abdomen (frame: its pedicel at the origin, z back along it (negative), y up). */
-function abdomenGeometry(n = 1) {
-  const [L, W, H] = SPIDER.abdomen;
-  return loft(Math.round(32 * n), Math.round(40 * n), (u, a) => {
-    const t = u; // 0 the pedicel, 1 the spinnerets
-    let r = Math.sin(Math.PI * Math.min(1, 0.015 + t * 0.985)) ** 0.62;
-    r *= 1 + 0.12 * Math.exp(-(((t - 0.55) / 0.25) ** 2));
-    const c = Math.cos(a), s = Math.sin(a);
-    // (the spinnerets: a small cone at the tip, underneath)
-    const sp = Math.exp(-(((t - 0.96) / 0.035) ** 2)) * Math.max(0, -c) ** 3;
-    return [s * r * W * 0.5, c * r * H * 0.5 * (c > 0 ? 1.05 : 0.9) - sp * 0.03, -t * L - sp * 0.05];
-  });
-}
-
-/** A chelicera: a hairy bulge under the front of the head (frame as the carapace's: one side). */
-function cheliceraGeometry() {
-  return loft(12, 16, (u, a) => {
-    const r = Math.sin(Math.PI * Math.min(1, 0.03 + u * 0.97)) ** 0.7 * (0.07 - 0.02 * u);
-    return [Math.sin(a) * r, Math.cos(a) * r * 1.1, u * 0.17];
-  });
-}
-
-/** A fang: a curved, tapering horn along +y then hooking in (unit: 0.12 m). */
-function fangGeometry() {
-  return loft(14, 10, (u, a) => {
-    const r = 0.018 * (1 - u) ** 0.9 + 0.0008;
-    const bend = u * u * 0.06;
-    return [Math.sin(a) * r, -u * 0.12, Math.cos(a) * r + bend];
-  });
-}
-
-/**
- * A leg segment: a tube from y 0 to 1 (its length scaled by the instance), radius r(v) (m, for a
- * 3.4 m spider). Its profile (SEGS): the hard sclerites swelling between the joints, pinched at
- * each joint (its ends and the joints inside it: the patella's knuckle at the head of the
- * tibia, the tarsus below the metatarsus), the soft pale membrane there; an oval section (deeper
- * than wide). Bristling: macrosetae (stiff dark spines in rows on its underside and sides,
- * leaning to the tip) and a pelt of fine setae (thin slivers lying along it, their tips paler),
- * baked into the segment; LEG_SHELLS shells of hair over the skin; a tuft (the scopula) and the
- * claws at the foot. aV: how far along it a vertex is; aJ: how near a joint (the pale band);
- * aShell: 0 the skin .. 1 the outer shell, -1 a spine, -1 .. -2 a seta from its root to its tip.
- */
-function segmentGeometry(spec, seed, lite = false) {
-  const { r0, r1, spines, setae, joints = [], tuft = false, claws = false } = spec;
-  // (lite: far off, the skin and its spines only: no shells, no pelt, fewer rings)
-  const nU = lite ? 12 : 22, nA = lite ? 9 : 14, shells = lite ? 0 : LEG_SHELLS;
-  const pos = [], nor = [], vv = [], jj = [], sh = [], idx = [];
-  const ends = [0, ...joints, 1];
-  const jointK = (v) => {
-    let k = 0;
-    for (const e of ends) k = Math.max(k, Math.exp(-(((v - e) / 0.022) ** 2)));
-    return k;
-  };
-  const rad = (v) => {
-    let r = r0 + (r1 - r0) * v;
-    // each sclerite between two joints: swelling in its middle, pinched at its ends
-    for (let i = 0; i + 1 < ends.length; i++) {
-      const a = ends[i], b = ends[i + 1];
-      if (v < a || v > b) continue;
-      const t = (v - a) / (b - a);
-      r *= 0.86 + 0.2 * Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ** 0.6 + 0.07 * Math.exp(-(((t - 0.12) / 0.1) ** 2));
-    }
-    r *= 1 - 0.18 * jointK(v);
-    if (tuft) r *= 1 + 0.3 * sm(0.86, 1, v) - 0.25 * sm(0.985, 1, v);
-    return r;
-  };
-  const oval = (a) => 1 + 0.1 * Math.cos(2 * a); // (deeper than wide: x is its side)
-  for (let s = 0; s <= shells; s++) {
-    const base = pos.length / 3;
-    for (let i = 0; i <= nU; i++) {
-      const v = i / nU;
-      const r = rad(v);
-      for (let j = 0; j <= nA; j++) {
-        const a = (j / nA) * TAU;
-        const o = oval(a + Math.PI / 2);
-        pos.push(Math.cos(a) * r * o, v, Math.sin(a) * r * o);
-        nor.push(Math.cos(a), 0, Math.sin(a));
-        vv.push(v);
-        jj.push(jointK(v));
-        sh.push(shells ? s / shells : 0);
-      }
-    }
-    for (let i = 0; i < nU; i++)
-      for (let j = 0; j < nA; j++) {
-        const a = base + i * (nA + 1) + j, b = a + 1, c = a + nA + 1, d = c + 1;
-        idx.push(a, b, c, b, d, c);
-      }
-  }
-  // (the caps)
-  for (const [v, sg] of [[0, -1], [1, 1]]) {
-    const c = pos.length / 3;
-    // (domed a little: the joint's knuckle, not a flat disc)
-    pos.push(0, v + sg * 0.025, 0);
-    nor.push(0, sg, 0);
-    vv.push(v);
-    jj.push(0.35);
-    sh.push(0);
-    const ring = v === 0 ? 0 : nU * (nA + 1);
-    for (let j = 0; j < nA; j++) idx.push(c, ring + (sg > 0 ? j : j + 1), ring + (sg > 0 ? j + 1 : j));
-  }
-  const R = rng(seed);
-  /** A sliver out of the skin at (v, a): its tip `L` m out and `up` (a fraction of the segment) on; `w` m wide at its root; aShell root..tip. */
-  const sliver = (v, a, L, lean, up, w, s0, s1) => {
-    const r = rad(v) * oval(a + Math.PI / 2);
-    const out = [Math.cos(a), 0, Math.sin(a)];
-    const root = [out[0] * r * 0.96, v, out[2] * r * 0.96];
-    const tip = [root[0] + out[0] * L * lean, v + up, root[2] + out[2] * L * lean];
-    const side = [-out[2], 0, out[0]];
-    const b0 = pos.length / 3;
-    for (const q of [[side[0] * w, 0, side[2] * w], [-side[0] * w, 0, -side[2] * w]]) {
-      pos.push(root[0] + q[0], root[1] + q[1], root[2] + q[2]);
-      nor.push(out[0], 0.3, out[2]);
-      vv.push(v);
-      jj.push(0);
-      sh.push(s0);
-    }
-    pos.push(...tip);
-    nor.push(out[0], 0.6, out[2]);
-    vv.push(v);
-    jj.push(0);
-    sh.push(s1);
-    // (both faces: a sliver has no back)
-    idx.push(b0, b0 + 1, b0 + 2, b0 + 1, b0, b0 + 2);
-  };
-  // the macrosetae: stiff spines in rows (the underside, the two sides), leaning hard to the tip
-  const rows = [Math.PI, Math.PI * 0.7, Math.PI * 1.3, Math.PI * 0.35, Math.PI * 1.65];
-  for (let k = 0; k < spines; k++) {
-    const v = 0.06 + ((k + R() * 0.5) / spines) * 0.88;
-    if (jointK(v) > 0.3) continue;
-    const a = rows[k % rows.length] + (R() - 0.5) * 0.25;
-    const L = 0.05 + R() * 0.06;
-    sliver(v, a, L, 0.55, (0.6 + R() * 0.3) * L / 0.9, 0.004, -1, -1);
-  }
-  // the fine setae: a pelt of thin hairs lying along it, all round
-  for (let k = 0; k < (lite ? 0 : setae); k++) {
-    const v = 0.02 + R() * 0.96, a = R() * TAU;
-    const L = 0.03 + R() * 0.045;
-    sliver(v, a, L, 0.4 + R() * 0.4, (0.5 + R() * 0.6) * L / 0.9, 0.0026, -1, -2);
-  }
-  // the claws: two curved hooks at the foot (and the scopula's tuft round them, as setae)
-  if (claws)
-    for (const sg of [-1, 1]) {
-      const b0 = pos.length / 3;
-      const pts = [[0, 1], [0.012, 1.025], [0.02, 1.045], [0.01, 1.06]];
-      for (const [x, y] of pts) {
-        for (const w of [-0.003, 0.003]) {
-          pos.push(sg * 0.012 + w, y, x - 0.01);
-          nor.push(0, 0, 1);
-          vv.push(1);
-          jj.push(0);
-          sh.push(-1);
-        }
-      }
-      for (let i = 0; i < pts.length - 1; i++) {
-        const a = b0 + i * 2;
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2, a + 1, a, a + 2, a + 3, a + 1, a + 2);
-      }
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('aV', new THREE.Float32BufferAttribute(vv, 1));
-  g.setAttribute('aJ', new THREE.Float32BufferAttribute(jj, 1));
-  g.setAttribute('aShell', new THREE.Float32BufferAttribute(sh, 1));
-  g.setIndex(idx);
-  return g;
-}
-
-/**
- * The parts' segments (m for a 3.4 m spider): their radius at the top and the foot, their spines
- * and setae, the joints inside them (fractions along: the trochanter on the coxa; the patella's
- * knuckle on the tibia; the tarsus on the metatarsus), the scopula and the claws.
- */
-export const SEGS = {
-  coxa: { r0: 0.064, r1: 0.054, spines: 4, setae: 140, joints: [0.62] },
-  femur: { r0: 0.056, r1: 0.044, spines: 26, setae: 520, joints: [] },
-  tibia: { r0: 0.046, r1: 0.035, spines: 22, setae: 460, joints: [0.24] },
-  meta: { r0: 0.032, r1: 0.016, spines: 16, setae: 380, joints: [0.74], tuft: true, claws: true },
-};
-
-/** A cocoon: a lumpy spindle (unit: 1 long along y, from its top 0 down to -1; 0.5 across). */
-function cocoonGeometry() {
-  return loft(24, 18, (u, a) => {
-    const r = 0.5 * Math.sin(Math.PI * Math.min(1, 0.02 + u * 0.96)) ** 0.75 * (1 + 0.08 * Math.sin(u * 23 + a * 3) * Math.sin(a * 5 + u * 7) + 0.06 * Math.sin(u * 9 + 1.3));
-    return [Math.cos(a) * r, -u, Math.sin(a) * r];
-  });
-}
+/** The leg segments' kinds, in order (each placed from one joint to the next by the sim's IK). */
+const SEG_KINDS = ['coxa', 'femur', 'tibia', 'meta'];
 
 /* ─────────────────────────── materials ─────────────────────────── */
 
@@ -663,14 +454,6 @@ function segMatrix(o, a, b, out, k) {
   return o.set(_x.x * k, _y.x * L, _z.x * k, a[0], _x.y * k, _y.y * L, _z.y * k, a[1], _x.z * k, _y.z * L, _z.z * k, a[2], 0, 0, 0, 1);
 }
 
-/** The eyes on the ocular mound (carapace frame, for a 3.4 m spider): [x, y, z, r]. */
-const EYES = [
-  [0.034, 0.104, 0.19, 0.03], [-0.034, 0.104, 0.19, 0.03], // the anterior medians: big, forward
-  [0.075, 0.09, 0.175, 0.018], [-0.075, 0.09, 0.175, 0.018], // the anterior laterals
-  [0.03, 0.118, 0.155, 0.017], [-0.03, 0.118, 0.155, 0.017], // the posterior medians
-  [0.085, 0.104, 0.145, 0.016], [-0.085, 0.104, 0.145, 0.016], // the posterior laterals
-];
-
 class SpiderMesh {
   constructor(S, parent, shared) {
     this.S = S;
@@ -693,7 +476,7 @@ class SpiderMesh {
     this.abdomen = shells(sh.abdomenG, sh.abdomenM);
     this.cheli = new THREE.InstancedMesh(sh.cheliG, sh.cheliM, 2);
     this.fangs = new THREE.InstancedMesh(sh.fangG, sh.fangM, 2);
-    this.eyes = new THREE.InstancedMesh(sh.eyeG, sh.eyeM, EYES.length);
+    this.eyes = new THREE.InstancedMesh(sh.eyeG, sh.eyeM, sh.eyes.length);
     for (const m of [this.cheli, this.fangs, this.eyes]) {
       cullDynamic(m, { pad: 0.02 });
       m.matrixAutoUpdate = false;
@@ -702,7 +485,7 @@ class SpiderMesh {
     this.cheli.geometry = sh.cheliG.clone();
     this.cheli.geometry.setAttribute('aShell', new THREE.InstancedBufferAttribute(new Float32Array(2), 1));
     this.legs = {};
-    for (const kind of Object.keys(SEGS)) {
+    for (const kind of SEG_KINDS) {
       const m = new THREE.InstancedMesh(sh.segG[kind], sh.legM, 10);
       cullDynamic(m, { pad: 0.05 }); // (its segments placed every frame; the hairs' shells)
       m.castShadow = true;
@@ -766,7 +549,7 @@ class SpiderMesh {
       this.fangs.setMatrixAt(i, frameMatrix(_m, fx, fu, fzz, ftip, k * (1 + 0.3 * open)));
     }
     this.cheli.instanceMatrix.needsUpdate = this.fangs.instanceMatrix.needsUpdate = true;
-    EYES.forEach((E, i) => this.eyes.setMatrixAt(i, frameMatrix(_m, S.s, S.u, S.f, local(E[0], E[1], E[2]), E[3] * k)));
+    this.shared.eyes.forEach((E, i) => this.eyes.setMatrixAt(i, frameMatrix(_m, S.s, S.u, S.f, local(E[0], E[1], E[2]), E[3] * k)));
     this.eyes.instanceMatrix.needsUpdate = true;
     // the legs (and the palps on the last two kinds)
     const n = { coxa: 0, femur: 0, tibia: 0, meta: 0 };
@@ -907,20 +690,29 @@ export class GiantSpiderRenderer {
     this.stats = { spiders: 0, calls: 0, triangles: 0, ms: 0 };
   }
 
+  /** The scene ready once its spiders' figure is in (render/sceneReady.js). */
+  filesReady(world) {
+    return !world?.giantSpiders?.length || (partFigure(SPIDER_FIGURE), partFigureSettled(SPIDER_FIGURE));
+  }
+
+  /** Its shared geometries (its figure's) and materials; false while its figure is coming. */
   makeShared() {
+    const fig = partFigure(SPIDER_FIGURE);
+    if (!fig) return false;
     const segG = {};
     const segLite = {};
-    Object.entries(SEGS).forEach(([kind, spec], i) => {
-      segG[kind] = segmentGeometry(spec, 11 + i * 7);
-      segLite[kind] = segmentGeometry(spec, 11 + i * 7, true);
-    });
+    for (const kind of SEG_KINDS) {
+      segG[kind] = figGeometry(fig, kind);
+      segLite[kind] = figGeometry(fig, fig.data.far[kind]);
+    }
     const eyeM = new THREE.MeshPhysicalMaterial({ color: 0x050403, roughness: 0.04, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, emissive: new THREE.Color(0.35, 0.16, 0.02), emissiveIntensity: 0 });
     this.shared = {
-      carapaceG: carapaceGeometry(),
-      abdomenG: abdomenGeometry(),
-      cheliG: cheliceraGeometry(),
-      fangG: fangGeometry(),
-      eyeG: new THREE.SphereGeometry(1, 16, 12),
+      carapaceG: figGeometry(fig, 'carapace'),
+      abdomenG: figGeometry(fig, 'abdomen'),
+      cheliG: figGeometry(fig, 'chelicera'),
+      fangG: figGeometry(fig, 'fang'),
+      eyeG: figGeometry(fig, 'eye'),
+      eyes: fig.data.eyes,
       segG,
       segLite,
       carapaceM: hairMaterial(0, 0.028, 420),
@@ -929,7 +721,7 @@ export class GiantSpiderRenderer {
       legM: hairMaterial(2, 0.016, 900),
       fangM: new THREE.MeshPhysicalMaterial({ color: 0x1a0705, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.1 }),
       eyeM,
-      cocoonG: cocoonGeometry(),
+      cocoonG: figGeometry(fig, 'cocoon'),
       cocoonM: cocoonMaterial(),
       dewG: new THREE.SphereGeometry(1, 8, 6),
       dewM: new THREE.MeshStandardMaterial({ color: 0xe4f0fa, roughness: 0.03, metalness: 0.3, transparent: true, opacity: 0.8, emissive: 0x30404c, emissiveIntensity: 0.5 }),
@@ -942,6 +734,7 @@ export class GiantSpiderRenderer {
     this.threads = new THREE.Mesh(new THREE.BufferGeometry(), this.shared.threadM);
     cullDynamic(this.threads, { pad: WEB_SWAY });
     this.group.add(this.cocoons, this.threads);
+    return true;
   }
 
   clear() {
@@ -963,7 +756,7 @@ export class GiantSpiderRenderer {
     const list = world?.giantSpiders ?? [];
     if (!list.length && !this.items.size) return;
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-    if (!this.shared) this.makeShared();
+    if (!this.shared && !this.makeShared()) return; // (its figure still coming: drawn once it is in)
     for (const [S, it] of this.items)
       if (!list.includes(S)) {
         it.dispose();
