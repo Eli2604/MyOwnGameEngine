@@ -231,7 +231,7 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (4200 in GH; + paintRiver, editRiver in world since)
   assert.ok(size(['look', 'scene', 'world']) < 4850, `look,scene,world ${size(['look', 'scene', 'world'])}`);
   // (27000 in GH; 27300 with objectMotion: a rig and the wind for the library's objects, one tool;
-  // 38800 with HG's placeReef and the terrain group; 38500 in HJ: + the lights and camera keys, VFX, speech lines, rivers, garments and kit, the
+  // 39200 with HI's buildHouse; 38800 with HG's placeReef and the terrain group; 38500 in HJ: + the lights and camera keys, VFX, speech lines, rivers, garments and kit, the
   // rig's events and detail, the objects' pieces, physics and remesh: 141 tools; a model gets groups)
-  assert.ok(mcpToolTokens(TOOLS) < 38800, `all ${mcpToolTokens(TOOLS)}`);
+  assert.ok(mcpToolTokens(TOOLS) < 39200, `all ${mcpToolTokens(TOOLS)}`);
 });
