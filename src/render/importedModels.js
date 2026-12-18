@@ -88,7 +88,8 @@ export function loadImportedModel(id, level = 0) {
             for (const f of await S.files(fid)) if (names.has(f.name)) anims.set(f.name, f.data);
           }
           const g = await withLooks(placedModel(root, e), e, anims);
-          return look && look !== e.looks.default ? inLook(g, e.looks.variants[look], await S.files(fid)) : g;
+          // (its default look too: its parts untinted by their colours under the map, a level without uv in the look's colour)
+          return e.looks?.variants ? inLook(g, e.looks.variants[look ?? e.looks.default] ?? {}, await S.files(fid)) : g;
         })(),
       );
     const p = cache.get(key);
