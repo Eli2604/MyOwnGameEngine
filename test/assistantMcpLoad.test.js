@@ -187,16 +187,21 @@ test('pickToolGroups: every group, by phrasings that must pick it and near misse
   const cases = {
     generate: { yes: ['make a 3D model from this photo', 'turn these pictures into 3D models', 'mesh this point cloud', 'import the scan.ply as an object', 'an animation from this video of me dancing', 'motion capture from a video', 'generate a 3D model of the camel', 'rig the camel like a horse', 'make the palm sway in the wind'], no: ['take a picture of the scene', 'record a video of the battle', 'paint the photo frame red', 'scan the area for enemies', 'open the rig clip', 'set the wind to 8 m/s'] },
     scene: { yes: ['put a crate next to the house', 'make the wall taller', 'delete the selected car'], no: [] },
+    lights: { yes: ['add a light by the door', 'dim the lamp at night', 'make the spotlight brighter'], no: ['light rain at dusk', 'make the wall taller'] },
+    vfx: { yes: ['make a fire particle shader effect', 'more sparks on the explosion', 'key the portal vfx at 2 s'], no: ['set fire to the barn', 'make it rain at dusk'] },
+    speech: { yes: ['add a text to speech line angry', 'make him say hello', 'speak the line aloud'], no: ['change his voice to deeper', 'the conversation’s reply to Mara'] },
     world: { yes: ['make it rain at dusk', 'raise the ground by the river', 'plant a forest on the hill', 'pause the simulation', 'set the time to 6 o’clock'], no: ['play the movie from the start', 'put the crate on the ground', 'plant a bomb at the door', 'play the conversation with Mara'] },
     files: { yes: ['open the rescue team example', 'export the scene as a file', 'save the scene', 'import this agent file'], no: ['open the door of the barn', 'the soldier opens up with his rifle'] },
     notes: { yes: ['answer the notes the user left', 'resolve the comment on the tower', 'any open questions in the scene?'], no: ['I have a question about the bridge', 'what is selected?'] },
     agents: { yes: ['give the soldier a rifle', 'make a new dog called Rex', 'change his voice to deeper', 'change his looks'], no: ['how does the tower look', 'what it looks like at night'] },
-    body: { yes: ['give the soldier a beard', 'sculpt his nose wider', 'dress him in a wool coat', 'make his body more muscular', 'design her face'], no: ['turn the car to face north', 'a body of water by the cliff', 'give the wall a coat of paint', 'a brick pattern on the floor'] },
+    body: { yes: ['give the soldier a beard', 'sculpt his nose wider', 'make his body more muscular', 'design her face'], no: ['turn the car to face north', 'a body of water by the cliff', 'give the wall a coat of paint', 'a brick pattern on the floor', 'dress him in a wool coat'] },
+    clothes: { yes: ['dress him in a wool coat', 'take off his glasses', 'put the pirate’s hat on him', 'make the jacket sleeves longer'], no: ['give the wall a coat of paint', 'give the soldier a beard', 'a coat of snow on the roof'] },
     animation: { yes: ['make a new climbing clip', 'pose his arm at 2 s', 'animate the wave gesture'], no: ['what is selected?'] },
     layout: { yes: ['put a window every 2 m along the south wall on both storeys', 'add a seat at the bow', 'mark an ignite point in the kitchen'], no: ['make a new climbing clip', 'paint the wall as brick', 'build a two-story house'] },
     groups: { yes: ['make a squad of four medics', 'place the patrol by the gate', 'change the team’s formation to a wedge'], no: ['the wall is 3 units of metres', 'put the clip in the Moving group in the animations'] },
     materials: { yes: ['make a new material of rough steel', 'paint the wall as brick', 'change the textures of the wall to marble'], no: ['plant woods on the hill'] },
     objects: { yes: ['make the lid thicker', 'bevel the edges of the crate', 'unwrap the barrel'], no: ['build a bridge over the river', 'park a rusty car by the gate'] },
+    objectParts: { yes: ['split the crate into pieces', 'give the crate physics, 20 kg', 'put rust on the barrel’s edges', 'add a texture to the lid'], no: ['split the team in two', 'park a rusty car by the gate', 'make the lid thicker'] },
     movie: { yes: ['record a video of the movie', 'add a camera shot of the harbour', 'play the movie'], no: ['the soldier was shot in the leg', 'place a security camera on the wall'] },
     scripts: { yes: ['a new cue in the script', 'add a step to the story', 'the conversation’s reply to Mara', 'when the event fires, start the beat'], no: ['build a two-story house', 'move him two steps forward', 'pull the trigger', 'add steps up to the porch'] },
   };
@@ -215,11 +220,17 @@ test('pickToolGroups: every group, by phrasings that must pick it and near misse
 test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, GH), look + objects fits a small window', () => {
   const size = (g) => mcpToolTokens(toolsOfGroups(g));
   // GH's sizes with a little room: a description grown back past these is a regression to look at
-  const ceiling = { look: 1100, scene: 1400, world: 1750, files: 1360, notes: 1100, agents: 2200, body: 4200 /* GT: + splat */, animation: 980, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1100, materials: 1270, objects: 2550, generate: 2400, movie: 2100, scripts: 6500 };
+  // (HJ: the lights out of scene, the clothes out of body and agents, the pieces, textures and physics
+  // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
+  // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
+  const ceiling = { look: 1100, scene: 1400, lights: 1300, world: 2400, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1100, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, movie: 2650, scripts: 6500 };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
-  assert.ok(size(['look', 'scene', 'world']) < 4200, `look,scene,world ${size(['look', 'scene', 'world'])}`);
-  // (27000 in GH; 27300 with objectMotion: a rig and the wind for the library's objects, one tool)
-  assert.ok(mcpToolTokens(TOOLS) < 27300, `all ${mcpToolTokens(TOOLS)}`);
+  // (4200 in GH; + paintRiver, editRiver in world since)
+  assert.ok(size(['look', 'scene', 'world']) < 4850, `look,scene,world ${size(['look', 'scene', 'world'])}`);
+  // (27000 in GH; 27300 with objectMotion: a rig and the wind for the library's objects, one tool;
+  // 38500 in HJ: + the lights and camera keys, VFX, speech lines, rivers, garments and kit, the
+  // rig's events and detail, the objects' pieces, physics and remesh: 141 tools; a model gets groups)
+  assert.ok(mcpToolTokens(TOOLS) < 38500, `all ${mcpToolTokens(TOOLS)}`);
 });

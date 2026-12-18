@@ -323,21 +323,25 @@ export function helpTopics(html) {
 /** The tools in groups (each tool in one at least): what each group is for, its tools. */
 export const TOOL_GROUPS = {
   look: { about: 'see the scene and what is selected, the object types, the materials, the help', tools: ['getScene', 'getSelection', 'describe', 'listObjectTypes', 'listMaterials', 'help', 'select', 'groundAt', 'screenshot'] },
-  scene: { about: 'place, move, change, paint or delete objects; add, change and key lights and cameras; apply or discard a preview; undo, redo', tools: ['placeObject', 'addLight', 'editLight', 'keyLight', 'keyCamera', 'moveObject', 'deleteObject', 'setParams', 'setMaterial', 'applyPreview', 'discardPreview', 'undo', 'redo'] },
+  scene: { about: 'place, move, change, paint or delete objects; apply or discard a preview; undo, redo', tools: ['placeObject', 'moveObject', 'deleteObject', 'setParams', 'setMaterial', 'applyPreview', 'discardPreview', 'undo', 'redo'] },
+  lights: { about: 'the scene’s lights: add one, change it, key it over time', tools: ['addLight', 'editLight', 'keyLight'] },
   world: { about: 'weather, time of day, terrain, rivers, forests, play and pause the simulation, who is in the world', tools: ['getWeather', 'setWeather', 'setTime', 'paintTerrain', 'paintRiver', 'editRiver', 'placeReef', 'placeForest', 'play', 'pause', 'setMode', 'setPanes', 'listPeople'] },
   vfx: { about: 'Rig VFX particle effect shaders: list effects and presets, make or change an effect and its settings, key it over time', tools: ['listVfx', 'setVfx', 'keyVfx'] },
   speech: { about: 'text lines with text-to-speech: write text for characters, choose an emotion (it sets the voice type, tone and speed), speaker and trigger; change, delete, and speak a line aloud', tools: ['listSpeechLines', 'getSpeechLine', 'listEmotionVoices', 'addSpeechLine', 'updateSpeechLine', 'removeSpeechLine', 'speakLine'] },
   files: { about: 'a new scene, open one, export it; the examples and files of agents, groups, objects and stories: list, open, export, import', tools: ['newScene', 'loadScene', 'exportScene', 'listExamples', 'openExample', 'exportItem', 'importItem'] },
   notes: { about: 'the notes pinned in the scene: read, add, answer, resolve', tools: ['listAnnotations', 'getAnnotation', 'addAnnotation', 'replyToAnnotation', 'resolveAnnotation'] },
-  agents: { about: 'the agents of the library (humans, dogs, animals): make, delete, kit, voice, skills, looks', tools: ['listAgents', 'getAgent', 'newAgent', 'deleteAgent', 'setAgentKit', 'setAgentBody', 'setAgentVoice', 'listSkills', 'setAgentSkills', 'listLooks', 'setAgentLooks', 'wearGarment', 'kitItem', 'showAgent'] },
-  body: { about: 'a human’s body designed, sculpted (skin, face), his hair groomed, his clothes cut; something thrown at him (splat: wet, mud, stains, sand)', tools: ['designBody', 'sculptBody', 'sculptFace', 'setAgentSculpt', 'groomBrush', 'dressAgent', 'wearGarment', 'kitItem', 'getGarment', 'editGarment', 'splat'] },
+  agents: { about: 'the agents of the library (humans, dogs, animals): make, delete, kit, voice, skills, looks', tools: ['listAgents', 'getAgent', 'newAgent', 'deleteAgent', 'setAgentKit', 'setAgentBody', 'setAgentVoice', 'listSkills', 'setAgentSkills', 'listLooks', 'setAgentLooks', 'showAgent'] },
+  body: { about: 'a human’s body designed, sculpted (skin, face), his hair groomed; something thrown at him (splat: wet, mud, stains, sand)', tools: ['designBody', 'sculptBody', 'sculptFace', 'setAgentSculpt', 'groomBrush', 'splat'] },
+  clothes: { about: 'a human’s clothes: dress him, cut a garment, wear another figure’s; his glasses, pack, headset, scarf on or off', tools: ['dressAgent', 'wearGarment', 'kitItem', 'getGarment', 'editGarment'] },
   animation: { about: 'animation clips: list, make, change, delete, pose; a rig item’s animations and the events that trigger them', tools: ['listClips', 'getClip', 'makeClip', 'keyClip', 'updateClip', 'deleteClip', 'getRigEvents', 'editRigEvents', 'getRigDetail', 'editRigDetail'] },
   layout: { about: 'a rig’s or building’s layout: parts placed by a table (windows along a wall, per storey), typed points (seats, doors, spawn, ignite, heaters)', tools: ['getRigLayout', 'editRigLayout'] },
   groups: { about: 'the 👥 Groups library: make, change, place, delete a group', tools: ['makeGroup', 'editGroup', 'placeGroup', 'deleteGroup'] },
   materials: { about: 'the material library: make, change, assign, delete a material', tools: ['listMaterials', 'makeMaterial', 'assignMaterial', 'deleteMaterial'] },
   generate: { about: 'a 3D model made from a photo or a point cloud, rigged or swaying in the wind, an animation clip from a video of a person (motion capture)', tools: ['modelFromPhoto', 'modelFromPointCloud', 'clipFromVideo', 'objectMotion', 'saveObjectToProject', 'listObjectTypes', 'placeObject', 'listClips'] },
-  objects: { about: 'the 📦 Objects module’s object: read it, show it, split into pieces or library objects, edit its mesh, booleans, textures, material layers, uv, remesh and physics', tools: ['getObject', 'objectPicture', 'setObjectView','editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'] },
-  movie: { about: 'the place’s movie: its film script, shots, the camera, play it, record a video', tools: ['getFilmScript', 'editFilmScript', 'addShot', 'playMovie', 'setCamera', 'record', 'wait', 'getRecording'] },
+  objects: { about: 'the 📦 Objects module’s object: read it, show it, edit its mesh, booleans, uv, remesh', tools: ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'unwrapUV', 'remesh', 'quadRemesh'] },
+  // (HJ: split from objects, which had grown to twice its GH size: look + objects fits a small window again)
+  objectParts: { about: 'the 📦 Objects module’s object: split into pieces or library objects, textures, material layers, physics', tools: ['importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics'] },
+  movie: { about: 'the place’s movie: its film script, shots, the camera and its keyed moves, play it, record a video', tools: ['getFilmScript', 'editFilmScript', 'addShot', 'playMovie', 'setCamera', 'keyCamera', 'record', 'wait', 'getRecording'] },
   scripts: { about: 'scripts: their steps (beats, cues, actions), events, dialogue; play one, fire an event', tools: ['listScripts', 'getScript', 'listScriptEvents', 'createScript', 'updateScript', 'deleteScript', 'addScriptStep', 'updateScriptStep', 'deleteScriptStep', 'moveScriptStep', 'setScriptEvent', 'deleteScriptEvent', 'playScript', 'getScriptState', 'fireEvent', 'chooseReply'] },
 };
 
@@ -351,6 +355,9 @@ const OBJ_OWN = /📦|\b(objects? module|mesh(es)?\b|re-?mesh|retopo|decimat|qua
 const OBJ_SHARED = /\b(bridge|layers?|rust(y|ed)?|textures?|thick(er|en)?|thin(ner)?|holes?|faces\b|edges?|slots?|smooth(er|en)?|subdivid|chamfer|round(ed)? off|hollow|seams?)\b/i;
 const OBJ_THING = /\b(the object|this object|objects?\b(?! (in|of) the (scene|world))|lids?|crates?|box(es)?|barrels?|props?\b|model\b|chest\b|trim\b|handles?|knob|mugs?|bottles?|vases?|its (faces|edges|top|sides?))/i;
 const OBJECT_WORDS = { test: (t) => OBJ_OWN.test(t) || (OBJ_SHARED.test(t) && OBJ_THING.test(t)) };
+/** The object's pieces, surface and physics (objectParts): their words beside an object's (OBJ_OWN, OBJ_THING). */
+const OBJ_PARTS = /\b(pieces?\b|split|promot|absorb|library objects?|physics|mass\b|weigh|collid|collision|textures?|material layers?|layers?\b|decals?\b|rust(y|ed)?\b|edge wear|normal (map|slot)|slots?\b)/i;
+const OBJECT_PART_WORDS = { test: (t) => OBJ_PARTS.test(t) && (OBJ_OWN.test(t) || OBJ_THING.test(t)) };
 
 /**
  * The words that call for a group (look is always there; scene when no other group is called). A word
@@ -358,19 +365,22 @@ const OBJECT_WORDS = { test: (t) => OBJ_OWN.test(t) || (OBJ_SHARED.test(t) && OB
  * "story" not in "a two-story house", "face" alone is a turn, not a face to sculpt.
  */
 const GROUP_WORDS = {
-  scene: /\b(add|place|put|insert|spawn|drop|build|move|shift|push|slide|turn|rotate|face|delete|remove|erase|resiz|scal|bigger|smaller|taller|wider|longer|shorter|paint|colou?r|repaint|change|set|replace|swap|duplicate|copy|undo|redo|apply|discard|lights?\b|lamps?\b|on top|next to|beside|behind|in front)/i,
+  scene: /\b(add|place|put|insert|spawn|drop|build|move|shift|push|slide|turn|rotate|face|delete|remove|erase|resiz|scal|bigger|smaller|taller|wider|longer|shorter|paint|colou?r|repaint|change|set|replace|swap|duplicate|copy|undo|redo|apply|discard|on top|next to|beside|behind|in front)/i,
+  lights: /\b(lights?\b(?! (rain|snow|wind|breeze|fog|mist))|lamps?\b|lanterns?|spot ?lights?|flood ?lights?|lighting|brighter|dimmer)/i,
   world: /\b(weather|rain(s|ing|y)?\b|snow|storm|wind(s|y)?\b|fog|mist\b|misty|sun(ny|shine|rise|set)?\b|cloud|temperature|time of day|night|dawn|dusk|morning|evening|noon|midnight|o['’]?clock|terrain|rivers?\b|reefs?\b|coral|hills?\b|mountain|valley|(?<!on the )ground\b|flatten|dig\b|crater|forest|trees?\b|woods\b|plant(s|ed)?\b(?! (a|the) (bomb|charge|mine|explosive))|simulat|people\b|who is|(play|pause|resume)\b(?! (the |a |his |her )?(movie|film|script|clip|animation|video|recording|story|conversation|sequence)))|°c/i,
   vfx: /\b(vfx|particles?\b|shaders?\b|smoke\b|sparks?\b|explosion|portal|visual effects?|magic effect|fire effect)\b/i,
   speech: /\b(text[- ]to[- ]speech|tts|speech|speak(s|ing)?\b|voice lines?|dialogue lines?|subtitles?|voice type|say(s|ing)?\b|spoken line)/i,
   files: /\b(new scene|save|export|import|files?\b|examples?\b|load\b|open\b(?! (the |a |that |this )?(door|window|gate|hatch|fire|lid))(?! up))/i,
   notes: /\b(notes?\b|annotat|comments?\b|todo|resolve|open questions?|questions? (left|pinned|in the scene))/i,
   agents: /\b(agents?|soldiers?|humans?|person|persons|characters?|npcs?|dogs?|horses?|animals?|kit\b|weapons?|rifle|pistol|gun\b|helmet|armou?r|voice|skills?|medics?|(his|her|their|the agent['’]?s?) looks\b|skin (tone|colou?r)|the rig\b)/i,
-  body: /\b(bod(y|ies)\b(?! of water)|sculpt|nose|eyes?\b|jaw|groom|hair|beard|cloth(es|ing)?\b|garments?|dress|shirt|trousers|pants|jacket|coat\b(?! of)|sleeve|muscl|face (sculpt|preset)|(his|her|the soldier['’]?s?|the agent['’]?s?) face\b|cheek|chin\b|scars?\b)/i,
+  body: /\b(bod(y|ies)\b(?! of water)|sculpt|nose|eyes?\b|jaw|groom|hair|beard|muscl|face (sculpt|preset)|(his|her|the soldier['’]?s?|the agent['’]?s?) face\b|cheek|chin\b|scars?\b)/i,
+  clothes: /\b(cloth(es|ing)?\b|garments?|dress|shirt|trousers|pants|jacket|coat\b(?! of)|sleeve|hats?\b|boots|glasses\b|backpack|(his|her) pack\b|headset|scarf|wear(s|ing)?\b|takes? off|put on)/i,
   layout: /\b(layouts?\b|(window|door|seat|column|post|lamp)s? every\b|along the (\w+ )?(wall|side|hull)|(both|each|every|all) storeys|storeys?\b|(seat|bench|hatch|ladder|lookout|station|mount)s? (at|on|by) the (bow|stern|port|starboard)|(ignite|spawn|heater|lookout|seat) points?|walk ?box|compartments?|parts? table)/i,
   animation: /\b(animat|clips?\b|pose\b|poses\b|keyframe|walk cycle|gesture)/i,
   groups: /\b(groups?\b(?! in the animations)|squads?|teams?|platoons?|units?\b(?! of)|patrols?\b|formations?)/i,
   materials: /\b(materials?|textures?|brick|wood\b|wooden|metal\b|metallic|steel|stone\b|concrete|glass|fabric|marble|roughness|metalness)/i,
   objects: OBJECT_WORDS,
+  objectParts: OBJECT_PART_WORDS,
   generate: /\b(3d model|(photo|picture|image|pic)s? (in)?to (a )?(3d|model|object|mesh)|(model|object|mesh) (of|from) (this|the|these|that|a|my) (photo|picture|image|pic)|point ?clouds?|\.(ply|xyz|pts)\b|lidar|photogrammetr|motion ?capture|mocap|from (a|the|this|that|my) (video|clip of)|trellis|generat\w*\b|\brig(ged)? (the|this|that|my|an?) (?!clip)\w+|skin weights|(sway|swaying|move|moving|blow|flutter)\w* (in|with) the wind|leaves (sway|move|flutter))/i,
   movie: /\b(movie|film\b|films|(?<!(was|got|been|is|get) )shots?\b|(?<!(security|cctv|surveillance) )cameras?\b|record(ing)?\b(?! of)|video|cinemat|footage)/i,
   scripts: /\b(scripts?|cues?\b|(?<!(pull|pulls|pulled|squeeze) the )triggers?\b|events?\b|dialog|conversations?|(?<![a-z0-9]-)(?<![0-9] )stor(y|ies)\b(?![- ]?(house|building|tower|high))|beats?\b(?! (the|him|her|them|up))|steps?\b(?! (up|down|to|forward|back|north|south|east|west|away|aside|of))|repl(y|ies))/i,

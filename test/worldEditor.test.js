@@ -398,8 +398,8 @@ test('assistant tools: addLight, piece tools, rig event and clip CRUD are in the
   for (const n of ['addLight', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'getRigEvents', 'editRigEvents', 'updateClip', 'deleteClip']) {
     assert.ok(TOOLS.some((t) => t.name === n), n);
   }
-  assert.ok(TOOL_GROUPS.scene.tools.includes('addLight'));
-  for (const n of ['proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject']) assert.ok(TOOL_GROUPS.objects.tools.includes(n), n);
+  assert.ok(TOOL_GROUPS.lights.tools.includes('addLight'), 'HJ: the lights a group of their own (scene is loaded by default)');
+  for (const n of ['proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject']) assert.ok(TOOL_GROUPS.objectParts.tools.includes(n), n);
   for (const n of ['getRigEvents', 'editRigEvents', 'updateClip', 'deleteClip']) assert.ok(TOOL_GROUPS.animation.tools.includes(n), n);
 });
 

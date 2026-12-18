@@ -2265,6 +2265,7 @@ export class View {
       const t = performance.now();
       if (t - (this._loadDrawAt ?? -Infinity) < this.loadDrawMs) {
         this.asyncCompile?.flush();
+        this.warmPrograms();
         return;
       }
       this._loadDrawAt = t;
@@ -2364,6 +2365,19 @@ export class View {
     else if (this.cinema && this.playLook && (this.playLook.look || this.playLook.flare || this.playLook.motionBlur || this.playLook.dof) && (this.playLookGate?.() ?? true)) this.cinema.renderPlay(this.playLook);
     // the programs of what was held back this frame: their compiles started, the ready ones drawn next frame
     this.asyncCompile?.flush();
+    this.warmPrograms();
+  }
+
+  /**
+   * Every so often, what is in the scene and shown but out of the view queued for its programs too
+   * (render/asyncCompile.js warm): compiled with the scene's, not when it first comes into view after the
+   * scene said it was ready (PLAN3 HJ). About twice a second; a walk of the scene's shown objects.
+   */
+  warmPrograms() {
+    const t = performance.now();
+    if (!this.asyncCompile?.warm || t - (this._warmAt ?? -Infinity) < 500) return;
+    this._warmAt = t;
+    this.asyncCompile.warm(this.scene);
   }
 
   /** The nearest burning torches each light their surroundings, flickering. */

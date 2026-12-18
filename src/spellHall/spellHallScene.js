@@ -40,6 +40,8 @@ export const HALL = {
   brazier: [13, 10.5],
   woodPile: [21, 10],
   props: { chair: [11.5, 15], sideTable: [10.5, 17.5], vase: [12.8, 17.8], pot: [12.2, 19.6] },
+  // (loose crates behind him to his left, for the spell book to pull in: world.loose, models/looseProps.js)
+  crates: [15, 21.5],
   trees: [[3, 23], [33, 24]],
 };
 
@@ -96,6 +98,8 @@ function hallObjects() {
     { type: 'furniturePiece', params: { kind: 'sideTable' }, x: H.props.sideTable[0], z: H.props.sideTable[1], y: 'auto' },
     { type: 'furniturePiece', params: { kind: 'vase' }, x: H.props.vase[0], z: H.props.vase[1], y: 'auto' },
     { type: 'furniturePiece', params: { kind: 'pot' }, x: H.props.pot[0], z: H.props.pot[1], y: 'auto' },
+    // what the spell book pulls in and a force push knocks about (loose things, not furniture)
+    { type: 'looseProps', params: { kind: 'crate', count: 3, spacing: 1.1 }, x: H.crates[0], z: H.crates[1], y: 'auto' },
     // the magician (no tree of his own: every act, so every node of the Magic branch, a spell added
     // later too), his apprentices (robed, no spells), the brutes, the dog
     man(CAST.magus, 'magician', H.mark, { skill: 'elite' }),
