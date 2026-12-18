@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene, placeBoxes, openScenario, surroundingsOf } from '../src/scenarios.js';
-import { CAMP_AT, PAD_TOP, campDeployPoint, CAMP_ISLAND_SEA, HQ_AT, HQ_PLACE, HELIPAD_AT, GATE_AT, CAMP_ISLAND_TERRAIN, CAMP_ISLAND_CENTRE } from '../src/campIsland.js';
+import { CAMP_AT, PAD_TOP, campDeployPoint, CAMP_ISLAND_SEA, HQ_AT, HQ_PLACE, HELIPAD_AT, GATE_AT, CAMP_ISLAND_TERRAIN, CAMP_ISLAND_CENTRE } from './campIslandFrame.mjs';
 import { campIslandLayout } from '../src/models/campIsland.js';
 import { buildWorld, createSimulation, spawnFloor } from '../src/sim/createSimulation.js';
 import { traceVoxels } from '../src/ai/sight.js';
@@ -28,7 +28,7 @@ test('the camp island: a place of its own in the carrier world, with the camp, i
   // its sea level with the others' (2.9 m), its sea floor noted for the archipelago
   const terrain = zone.objects[0];
   assert.ok(Math.abs(zone.origin[1] + zone.world.h + terrain.params.seaLevel - 2.9) < 1e-9);
-  assert.ok(sc.archipelago.zones.includes(CAMP_ISLAND_SEA));
+  assert.ok(sc.archipelago.zones.some((z) => JSON.stringify(z) === JSON.stringify(CAMP_ISLAND_SEA)));
   // the places list can put you down there; ?scenario=campIsland opens the world there
   assert.ok(zone.deploy?.label);
   assert.deepEqual(SCENARIO_ALIASES.campIsland, { scenario: 'carrier', zone: 'camp' });

@@ -96,8 +96,8 @@ test('flame wind: a candle goes out above its limit, stays lit below it, and can
 });
 
 test('the temple stands on the mountain of the Fantasy world: its place keeps the mass of its air; the temple an object of objects (candles, candelabras, braziers, webs)', async () => {
-  const { fantasyWorld } = await import('../src/fantasyWorld.js');
-  const P = fantasyWorld().zones.temple;
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const P = cloneScene(SCENARIOS.fantasy).zones.temple;
   assert.ok(P.world.airPressure);
   const t = P.objects.find((o) => o.type === 'temple');
   const kinds = new Set(t.children.map((c) => c.type));

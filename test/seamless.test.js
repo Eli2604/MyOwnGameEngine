@@ -7,7 +7,7 @@ import { groundAt } from '../src/sim/ground.js';
 import { hardIn } from '../src/sim/cars.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS, LIVE } from '../src/render/quality.js';
 
-// the Port city's three areas side by side (src/portCity.js), a building's inside and a place under deck
+// the Port city's three areas side by side (the Port city's file), a building's inside and a place under deck
 const zones = {
   harbour: { origin: [0, 2, 0], world: { size: [240, 46, 140] } },
   highway: { origin: [240, 8, 0], world: { size: [400, 16, 80] } },
@@ -40,7 +40,7 @@ test('a border crossed once a few cm past it, into the area beside; the edge of 
   assert.equal(openEdge(A, 'harbour', [-0.5, 3, 40]), null);
   assert.equal(openEdge(A, 'harbour', [240.2, 3, 40]), 'highway');
   assert.equal(openEdge(A, 'highway', [300, 3, 90]), null, 'past the highway’s side: the sea, no area');
-  // a gap of a few metres between two (the isle's places: src/fantasyWorld.js) bridged: into the other once nearer to it
+  // a gap of a few metres between two (the isle's places: the Fantasy world's file) bridged: into the other once nearer to it
   const G = areaBoxes({ island: { origin: [0, 0, 0], world: { size: [68, 22, 62] } }, village: { origin: [70, 1, 48], world: { size: [32, 11, 30] } } });
   assert.equal(openEdge(G, 'island', [68.5, 0, 55]), 'village');
   assert.equal(borderCrossing(G, 'island', [68.9, 0, 55]), null, 'still nearer the island');

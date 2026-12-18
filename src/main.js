@@ -847,7 +847,7 @@ function goToPlace(name) {
 
 /**
  * Put the player down at a place (a zone with `deploy`: the camp island's landing ground behind its
- * ridge): it runs, and you are walking from its walk-in start (its terrain's spawn, src/campIsland.js).
+ * ridge): it runs, and you are walking from its walk-in start (its terrain's spawn, the carrier's file, zone camp).
  * The places list ("Deploy here"), the Play panel and ?deploy=<place> do it.
  */
 function deploy(name = Object.keys(scene.zones ?? {}).find((k) => scene.zones[k].deploy)) {

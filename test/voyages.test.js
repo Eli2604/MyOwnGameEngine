@@ -94,8 +94,8 @@ test('routes: stops parsed and written back; legs planned round the land over de
 });
 
 test('the Fantasy world: the routes between its harbours planned round the coasts, over water deep enough', async () => {
-  const { fantasyWorld, VOYAGES } = await import('../src/fantasyWorld.js');
-  const sc = fantasyWorld();
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const sc = cloneScene(SCENARIOS.fantasy);
   assert.ok(sc.voyages?.length >= 3, 'a few routes');
   const depth = (x, z) => -dragonIsleHeight(x, z);
   for (const v of sc.voyages) {
@@ -118,7 +118,6 @@ test('the Fantasy world: the routes between its harbours planned round the coast
       assert.ok(depth(s.p[0], s.p[1]) > 0.3, `${s.name}: afloat where it lies (${depth(s.p[0], s.p[1]).toFixed(2)} m)`);
     }
   }
-  assert.ok(VOYAGES);
 });
 
 test('a voyage: across the sound and back, the crew to the tavern (seated, at the bar) and to a camp (its fire lit, then out), aboard again and away', { timeout: 600000 }, () => {
@@ -216,7 +215,8 @@ test('a world of places: out of the place that runs the boat goes on as arithmet
 
 test('a frigate on a route: its legs given to her pilot (goTo) one after another in the place frame; a fight takes her course until she has run it out', async () => {
   const { stepShipRoutes } = await import('../src/voyage/ships.js');
-  const { SHIP_ROUTES } = await import('../src/fantasyWorld.js');
+  const { SCENARIOS } = await import('../src/scenarios.js');
+  const SHIP_ROUTES = JSON.parse(JSON.stringify(SCENARIOS.fantasy.shipRoutes));
   const depthAt = (x, z) => -dragonIsleHeight(x, z);
   const svc = { ships: SHIP_ROUTES.map((r) => ({ ...r })), depthAt, origin: [14, 0, 84], box: [14, 84, 67, 101] };
   // her pilot as src/ship/frigatePilot.js has it: phase, route (marks), mark, goTo
@@ -399,9 +399,11 @@ test('a frigate on a route anchors at an `anchor` stop with a landing and sends 
 });
 
 test('a second house for the crews: the island’s restaurant over its beach, a tavern the island stops know', async () => {
-  const { HARBOURS, ISLE_INN } = await import('../src/fantasyWorld.js');
-  assert.ok(ISLE_INN && HARBOURS.island.tavern === ISLE_INN && HARBOURS.islandEast.tavern === ISLE_INN);
+  const { ISLE_INN } = await import('./fantasyFrame.mjs');
   const { SCENARIOS, cloneScene, zoneScene } = await import('../src/scenarios.js');
+  // (the island's berths: their tavern the inn)
+  const island = SCENARIOS.fantasy.voyages.flatMap((v) => v.route.stops).filter((s) => s.place === 'island');
+  assert.ok(ISLE_INN && island.length >= 2 && island.every((s) => s.tavern === ISLE_INN));
   const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'island'));
   sim.step(sim.dt);
   const spots = (sim.world.voyageSpots ?? []).filter((s) => s.kind === 'tavern');

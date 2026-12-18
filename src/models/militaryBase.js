@@ -3,7 +3,7 @@ import { hexToRgb } from './util.js';
 import { PLACE } from './composite.js';
 
 /**
- * The buildings and groundwork of a military base (the camp island's complex, src/campIsland.js):
+ * The buildings and groundwork of a military base (the camp island's complex, the carrier's file, zone camp):
  *
  *  - hqBuilding: the headquarters, a flat-roofed concrete block (windows, a parapet, an antenna
  *    mast, air-conditioning units, a flagpole). Its inside is a place of its own (a child of type

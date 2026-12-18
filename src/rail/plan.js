@@ -5,7 +5,7 @@
  *
  * The line (src/rail/line.js gives it as tracks in the world): a double-track electric line from
  * the Port city's station east along the coast to Eastgate's, through a place of its own between
- * them (the railway: src/portCity.js). Left-hand running (as in Belgium): track A, the northern
+ * them (the railway: the Port city's file). Left-hand running (as in Belgium): track A, the northern
  * one, eastbound; track B, the southern one, westbound. Both stations are termini (buffer stops),
  * a scissors crossover in each station's throat (both platforms in use: src/rail/line.js).
  *

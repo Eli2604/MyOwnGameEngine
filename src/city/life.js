@@ -123,7 +123,7 @@ export function cityLife(sim, layout, o = {}) {
   return city;
 }
 
-/** The cities kept going (persist: a world of places, src/portCity.js), by their seed and size. */
+/** The cities kept going (persist: a world of places, the Port city's file), by their seed and size. */
 const LIVE = new Map();
 
 /**

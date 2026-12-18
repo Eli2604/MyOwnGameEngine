@@ -3,9 +3,13 @@
 // compared as data (every path where they differ), then the world each builds (sim/createSimulation.js, its start
 // place, or each place named): the objects (children too), the voxels per material, the world's lists (vessels,
 // doors, props, trees, vehicles, …), the agents (sim.ai's lists) and the film points. Exit 1 if any differ.
-//   node scripts/scenesOut/cmpSceneFiles.mjs rescueTeam heliTreeFall [--places=all|a,b] [--no-build]
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+// With REV=<commit>: the code side is src/scenarios.js and the place builders as they were at that commit (once deleted),
+// fetched from git into the system's temp folder, their other imports today's.
+//   [REV=<commit>] node scripts/scenesOut/cmpSceneFiles.mjs rescueTeam heliTreeFall [--places=all|a,b] [--no-build]
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname, posix } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -15,7 +19,26 @@ const keys = args.filter((a) => !a.startsWith('--'));
 const placesArg = args.find((a) => a.startsWith('--places='))?.split('=')[1] ?? null;
 const build = !args.includes('--no-build');
 
-const { SCENARIOS, cloneScene, zoneScene } = await repo('src/scenarios.js');
+/** The builders' files at REV (scenarios.js imports them), the rest of the repo as it is now. */
+const BUILDERS = ['src/scenarios.js', 'src/campIsland.js', 'src/fantasyWorld.js', 'src/portCity.js', 'src/intro/introScene.js', 'src/office/officeScene.js', 'src/spellHall/spellHallScene.js', 'src/smithyPlace.js', 'src/surveilScene.js', 'src/heliBattle.js', 'src/scenes/rescueTeam.js', 'src/scenes/heliTreeFall.js'];
+async function atRev(rev) {
+  const base = join(tmpdir(), 'cmpSceneFiles', rev.replace(/[^\w.-]/g, '_'));
+  const have = new Set(BUILDERS.filter((p) => { try { execFileSync('git', ['cat-file', '-e', `${rev}:${p}`], { cwd: ROOT, stdio: 'ignore' }); return true; } catch { return false; } }));
+  for (const p of have) {
+    const out = join(base, p);
+    if (existsSync(out)) continue;
+    const src = execFileSync('git', ['show', `${rev}:${p}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const fixed = src.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g, (all, pre, q, spec) => {
+      const target = posix.normalize(posix.join(posix.dirname(p), spec));
+      return have.has(target) ? all : `${pre}${q}${pathToFileURL(join(ROOT, target)).href}${q}`;
+    });
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, fixed);
+  }
+  return import(pathToFileURL(join(base, 'src/scenarios.js')).href);
+}
+const REV = process.env.REV ?? null;
+const { SCENARIOS, cloneScene, zoneScene } = REV ? await atRev(REV) : await repo('src/scenarios.js');
 const { readSceneFile } = await repo('src/editor/sceneFile.js');
 const { createSimulation } = await repo('src/sim/createSimulation.js');
 const { seedRandom } = await repo('src/sim/rng.js').catch(() => ({}));

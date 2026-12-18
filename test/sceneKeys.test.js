@@ -17,7 +17,7 @@ test('every key opens its file as the code opened it (a world, a place of one in
   for (const id of Object.keys(SCENARIOS)) {
     const o = await openScene(id);
     assert.ok(o, `${id}: a file`);
-    assert.deepEqual(strip(o.scene), cloneScene(SCENARIOS[id]), id);
+    assert.deepEqual(strip(o.scene), strip(cloneScene(SCENARIOS[id])), id);
     assert.equal(o.base, null);
   }
   for (const [id, a] of Object.entries(SCENARIO_ALIASES)) {

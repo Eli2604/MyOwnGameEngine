@@ -15,10 +15,9 @@
  *    sim/furniture.js); a smoking brazier (a gust, the storm wind) and a wood pile; two trees for
  *    the wind.
  *
- * Positions (HALL) are the place's (no zones: the world's own frame); y is found on the ground
- * (spellHall/spellDirector.js floorAt).
+ * The world is its scene file (public/examples/scenes/spellHall/: its builder deleted, PLAN3 HE (d)). Positions
+ * (HALL) are the place's (no zones: the world's own frame); y is found on the ground (spellHall/spellDirector.js floorAt).
  */
-import { defaultWeather } from '../sim/weather.js';
 
 /** Where everything stands (x, z). */
 export const HALL = {
@@ -48,81 +47,5 @@ export const HALL = {
 /** The hall's weather: a bright, still autumn afternoon (each spell's change is plain against it). */
 export const HALL_WEATHER = { time: 14.5, day: 270, clock: 'fixed', ambient: 16, humidity: 0.55, windSpeed: 1.2, windDir: 200, rain: 0, fog: 0, clouds: 0.25, cloudKind: 'cumulus', sunshine: 0.85, lightning: 0, season: 'autumn' };
 
-const w = (o) => ({ ...defaultWeather(), ...o });
-
 /** The cast's names (scriptable by name: cinema/filmScript.js agentNamed). */
 export const CAST = { magus: 'Magus', ada: 'Ada', bo: 'Bo', brute1: 'Brute 1', brute2: 'Brute 2', brute3: 'Brute 3' };
-
-/** No weapon, no kit of a soldier's (a guard's default is a rifle): a robe and a staff, or bare hands. */
-const BARE = { primary: 'none', sidearm: 'none', pack: 'none', armour: 'none', helmet: false, radio: 'none', nvg: false, frag: 0, flash: 0, smoke: 0, knife: false, torch: false };
-
-const man = (name, archetype, at, o = {}) => ({
-  type: 'enemy',
-  params: { count: 1, spread: 0, weapon: 'unarmed', patrol: 'area', patrolWidth: 1, patrolDepth: 1, hearing: 0, sightRange: 5, fov: 60, flashlight: false, agent: { name, archetype, kit: BARE, ...o } },
-  x: at[0],
-  z: at[1],
-  y: 'auto',
-});
-
-function hallObjects() {
-  const H = HALL;
-  const out = [
-    // the courtyard's ground: paving, a lawn round the pond, the pond itself (its water: sim/waterBody.js)
-    {
-      type: 'terrain',
-      params: {
-        width: H.size[0], depth: H.size[2], base: 1.5, surface: 'grass', moisture: 0.25, edge: 0,
-        areas: [
-          { name: 'Court', shape: 'rectangle', x: 4, z: 0, width: 26, depth: 24, height: 0, slope: 0, surface: 'paving' },
-          { name: 'Pond', shape: 'ellipse', x: H.pond[0] - H.size[0] / 2, z: H.pond[1] - H.size[2] / 2, width: 7, depth: 5.5, height: -1.3, slope: 1.6, surface: 'water', level: -0.2 },
-        ],
-      },
-      x: H.size[0] / 2,
-      z: H.size[2] / 2,
-    },
-    // the walls of four materials
-    { type: 'wall', params: { length: 4.5, height: 2.6, thickness: 0.5, material: 'stone' }, x: H.walls.stone[0], z: H.walls.stone[1], y: 'auto' },
-    { type: 'wall', params: { length: 4.5, height: 2.6, thickness: 0.5, material: 'brick' }, x: H.walls.brick[0], z: H.walls.brick[1], y: 'auto' },
-    { type: 'wall', params: { length: 4.5, height: 2.6, thickness: 0.25, material: 'wood' }, x: H.walls.wood[0], z: H.walls.wood[1], y: 'auto' },
-    { type: 'wall', params: { length: 4.5, height: 2.6, thickness: 0.25, material: 'steel' }, x: H.walls.steel[0], z: H.walls.steel[1], y: 'auto' },
-    // the house with its door (facing the court: +z)
-    { type: 'villageHouse', params: { file: 'buildings/village/spell-hall-house' }, x: H.house[0], z: H.house[1], y: 'auto' },
-    // the dummies
-    ...H.dummies.map(([x, z]) => ({ type: 'trainingDummy', params: {}, x, z, y: 'auto' })),
-    // a smoking brazier, a wood pile, two trees
-    { type: 'brazier', params: { height: 0.95, radius: 0.35, smoke: 1.1 }, x: H.brazier[0], z: H.brazier[1], y: 'auto' },
-    { type: 'woodPile', params: { arrangement: 'stack', logs: 10, logLength: 1.2, logRadius: 0.12, moisture: 0.15, stones: false }, x: H.woodPile[0], z: H.woodPile[1], y: 'auto' },
-    ...H.trees.map(([x, z], k) => ({ type: 'tree', params: { species: k ? 'pine' : 'birch', height: 6.5, crownRadius: 2.2, seed: 41 + k }, x, z, y: 'auto' })),
-    // what can be lifted (rigid bodies)
-    { type: 'furniturePiece', params: { kind: 'chair', variant: 'wooden' }, x: H.props.chair[0], z: H.props.chair[1], y: 'auto' },
-    { type: 'furniturePiece', params: { kind: 'sideTable' }, x: H.props.sideTable[0], z: H.props.sideTable[1], y: 'auto' },
-    { type: 'furniturePiece', params: { kind: 'vase' }, x: H.props.vase[0], z: H.props.vase[1], y: 'auto' },
-    { type: 'furniturePiece', params: { kind: 'pot' }, x: H.props.pot[0], z: H.props.pot[1], y: 'auto' },
-    // what the spell book pulls in and a force push knocks about (loose things, not furniture)
-    { type: 'looseProps', params: { kind: 'crate', count: 3, spacing: 1.1 }, x: H.crates[0], z: H.crates[1], y: 'auto' },
-    // the magician (no tree of his own: every act, so every node of the Magic branch, a spell added
-    // later too), his apprentices (robed, no spells), the brutes, the dog
-    man(CAST.magus, 'magician', H.mark, { skill: 'elite' }),
-    man(CAST.ada, 'magician', H.apprentices.ada, { skills: [] }),
-    man(CAST.bo, 'magician', H.apprentices.bo, { skills: [] }),
-    ...Object.entries(H.brutes).map(([k, at]) => man(CAST[k], 'soldier', at, { skills: [] })),
-    { type: 'dog', params: { breed: 'shepherd', name: 'Grim', start: 'guard', side: 'blue' }, x: H.dog[0], z: H.dog[1], y: 'auto' },
-  ];
-  return out;
-}
-
-/** The spell hall's scene. Its film (scene.film) is made from the skill tree when it plays (main.js). */
-export function spellHallScene() {
-  return {
-    name: 'The spell hall: a magician casts every spell of the skill tree',
-    description:
-      'A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire bolt into a straw dummy, a ward of mist, a chair lifted and thrown at the wooden wall, a blink, his circle made unseen (the dog still smells them), a brute lifted and flung into the pond, the storm wind, fog, a clear sky, rain, snow, hail, the day turned, a gravity zone dispelled, weightless, light and heavy gravity, a lift, a well, a push, slow time, haste and a stasis. A caption names each spell and its node; the area is put back as it was before the next. The film pane lists one beat per spell (jump to any); Esc skips to the end and you walk the hall. Walls of stone, brick, wood and steel, a house with a door, a pond, training dummies, brutes, his apprentices, a dog, things to lift. src/spellHall/.',
-    spellHall: true,
-    world: { size: HALL.size.slice(), h: HALL.h, ground: 'stone' },
-    weather: w(HALL_WEATHER),
-    timeScale: 1,
-    view: { camera: [18, 8, 33], target: [18, 2.5, 13], edge: 'grass' },
-    walkStart: { p: [18, null, 24], yaw: Math.PI },
-    objects: hallObjects(),
-  };
-}

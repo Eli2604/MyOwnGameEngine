@@ -240,10 +240,9 @@ test('every scene file opens as the scene the code opens (a variant: its place, 
   for (const id of Object.keys(SCENARIOS)) {
     const r = await readExample(id);
     const sc = liftPlaces(await sceneOfFile(r, readExample));
-    // (a film's script is the file's own: the intro's, the office raid's; PLAN3 DO)
-    const { film, ...rest } = sc;
-    if (SCENARIOS[id].intro || SCENARIOS[id].officeMovie) assert.ok(film?.beats?.length, `${id}: its film in its file`);
-    assert.deepEqual(rest, cloneScene(SCENARIOS[id]), id);
+    // (a film's script is the file's own: the intro's, the office raid's; PLAN3 DO; the table reads it with the rest, PLAN3 HE (d))
+    if (SCENARIOS[id].intro || SCENARIOS[id].officeMovie) assert.ok(sc.film?.beats?.length, `${id}: its film in its file`);
+    assert.deepEqual(sc, cloneScene(SCENARIOS[id]), id);
   }
   for (const id of Object.keys(SCENARIO_ALIASES)) {
     const r = await readExample(id);

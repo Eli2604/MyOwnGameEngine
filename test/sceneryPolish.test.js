@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene, zoneScene } from '../src/scenarios.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
-import { CHERRY_AVENUE } from '../src/fantasyWorld.js';
+import { CHERRY_AVENUE } from './fantasyFrame.mjs';
 import { CASTLE } from '../src/models/fantasyIsland.js';
 import { smoothWaterColumns } from '../src/render/waterSurface.js';
 import { familyBody } from '../src/render/cityLife.js';

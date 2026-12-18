@@ -1,5 +1,5 @@
 /**
- * The docks and the shipyard (the Fantasy world's frigate lies alongside: src/fantasyWorld.js;
+ * The docks and the shipyard (the Fantasy world's frigate lies alongside: the Fantasy world's file;
  * its ground is the land's: models/fantasyIsland.js DOCKS). One layout (`docksLayout`) shared by
  * the voxels (here), the drawing (render/docks.js: the quay's walls and paving, bollards, cranes,
  * the slip with a hull in frame on the stocks, the sawpit, timber, the steam box, the rope walk,

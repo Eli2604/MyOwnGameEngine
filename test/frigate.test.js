@@ -6,8 +6,7 @@ import { buildScene } from '../src/models/voxelizer.js';
 import { FrigateDrawing, FRIGATE_LOD } from '../src/render/frigate.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_HIDDEN } from '../src/sim/world.js';
-import { fantasyWorld } from '../src/fantasyWorld.js';
-import { SCENARIO_ALIASES } from '../src/scenarios.js';
+import { SCENARIOS, SCENARIO_ALIASES, cloneScene } from '../src/scenarios.js';
 import { FRIGATE, FRIGATE_AT, SEA_Y, dragonIsleHeight } from '../src/models/fantasyIsland.js';
 
 // The frigate (src/ship/frigateLayout.js: the contract the model, its drawing, the simulation of
@@ -380,7 +379,7 @@ test('frigate: what moves (yards, lines, sails, guns, lids, capstan, rudder, anc
 });
 
 test('frigate: at anchor in the Fantasy world\'s bay, deep enough for her draft, a boat out to her and back', () => {
-  const fw = fantasyWorld();
+  const fw = cloneScene(SCENARIOS.fantasy);
   const Z = fw.zones.frigate;
   assert.ok(Z && Z.label && Z.group === 'isle');
   assert.deepEqual(SCENARIO_ALIASES.frigate, { scenario: 'fantasy', zone: 'frigate' });

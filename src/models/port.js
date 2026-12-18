@@ -1,7 +1,7 @@
 import { hexToRgb } from './util.js';
 
 /**
- * The container terminal's equipment and the highway's furniture (src/portCity.js), after a
+ * The container terminal's equipment and the highway's furniture (the Port city's file), after a
  * terminal like Antwerp's Deurganckdok: ship-to-shore gantry cranes, blocks of container stacks
  * (each container a box of steel, 20 or 40 ft, in the lines' colours), straddle carriers, a
  * container ship moored at the quay, a rail spur with its wagons, the gate's lanes under their

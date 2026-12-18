@@ -62,7 +62,7 @@ src/cinema/     film cameras and the movie: lenses, depth of field, the look, ke
 src/ui/         menu helpers (what is relevant in a menu), settings, overlays, the frigate's orders panel
 src/main.js     app, controls panel, HUD, tools, zones
 src/scenarios.js  built-in scenes
-src/*.js        the big scenes and worlds: campIsland.js, fantasyWorld.js, portCity.js
+src/*.js        the big scenes and worlds: fantasyWorld.js, portCity.js
 scripts/        headless runner, profiler and tracing helpers, bench.js (a scenario's step times)
 test/           node:test suites
 ```

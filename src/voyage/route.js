@@ -8,7 +8,7 @@
  *   {
  *     name, loop (true: from the last stop back to the first),
  *     stops: [{
- *       name, place (the place it is in, a world of places: src/fantasyWorld.js; null: anywhere),
+ *       name, place (the place it is in, a world of places: the Fantasy world's file; null: anywhere),
  *       kind: 'stage' | 'pier' | 'beach' | 'anchor',
  *       p: [x, z]          where the boat lies there (alongside, or run up on the beach),
  *       yaw                its heading there (rad, the boat's: bow along (cos, −sin)),

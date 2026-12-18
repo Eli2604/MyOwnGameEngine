@@ -6,7 +6,7 @@ import { stepSand, sandAt, sandFlux, sandThreshold, frictionSpeed, thresholdWind
 import { PuddleField } from '../src/sim/rainPuddles.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { campIslandLayout } from '../src/models/campIsland.js';
-import { CAMP_ISLAND_TERRAIN, CAMP_ISLAND_CENTRE } from '../src/campIsland.js';
+import { CAMP_ISLAND_TERRAIN, CAMP_ISLAND_CENTRE } from './campIslandFrame.mjs';
 import { beachGround } from '../src/models/beach.js';
 
 const LONG = { timeout: 10 * 60 * 1000 };

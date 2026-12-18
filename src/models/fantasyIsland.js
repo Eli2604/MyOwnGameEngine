@@ -3,7 +3,7 @@ import { placeRowBoat } from './rowBoat.js';
 import { docksPaved } from './docks.js';
 
 /**
- * The dragon isle of the Fantasy world (src/fantasyWorld.js): one land, several places on it.
+ * The dragon isle of the Fantasy world (the Fantasy world's file): one land, several places on it.
  *
  * In its west the old dragon island (models/island.js, its own place: the church on its plateau,
  * the volcano on its main hill, the waterfall, the river and the mill); east of it the land runs
@@ -55,7 +55,7 @@ export const PLAZA = { x0: 72, x1: 101, z0: 37, z1: 65, level: 1.2 };
 export const VALLEY = { level: 2.0 };
 export const CASTLE_HILL = { c: [128, 39], r: 16.5, level: 9 };
 /**
- * The castle's approach (its gate faces north, src/fantasyWorld.js castlePlace): a spur of the hill
+ * The castle's approach (its gate faces north, the Fantasy world's file): a spur of the hill
  * running north from the gate towards the coast, its top level near the castle (from flatFrom) and
  * falling gently to its north end (grade), its sides steep; the cherry avenue along it; across it,
  * in front of the gate, a ditch cut through the spur (z0..z1, half its length across, depth under
@@ -74,7 +74,7 @@ export const SIEGE = { origin: [84, 0.5, 10], size: [27, 18, 32], h: 0.25 };
  * climbing north from it, the peaks on top of that. South of the river a strip of low rainforest
  * (its own lobe of land, LOBES) runs down to the sea: the river has two banks. On its north bank
  * the patrol base (`camp`: its ground levelled; models/riverCamp.js, the river patrols in
- * src/fantasyWorld.js).
+ * the Fantasy world's file).
  */
 export const GREAT_FOREST = { origin: [84, 0.5, 92], size: [96, 44, 76], h: 0.5 };
 export const GREAT_LAND = { river: { z: 148, amp: 3, k: 0.07, half: 3 }, rise: { z0: 140, z1: 95, hgt: 10 }, peaks: [{ c: [164, 104], r: 14, hgt: 23 }, { c: [138, 100], r: 10, hgt: 12 }], camp: { c: [160, 134.5], rx: 7, rz: 4, level: 1.5 } };
@@ -316,7 +316,7 @@ export const LANDS = {
  * A window of a land, as ground: the place's share of it, in voxels (columns from its surface
  * down, a shell of them). Grass on soil, sand on the shore, rock on the steep and high ground,
  * gravel on the roads. Put it at (h/2, h/2) in its place with wx/wz/wy the world position of that
- * point a voxel up (scenario helpers: src/fantasyWorld.js); it covers width × depth from there.
+ * point a voxel up (scenario helpers: the Fantasy world's file); it covers width × depth from there.
  */
 export const fantasyLand = {
   label: 'Land (a window of a larger land: the dragon isle)',
