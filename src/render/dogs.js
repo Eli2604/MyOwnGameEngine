@@ -4,7 +4,7 @@ import { BREEDS } from '../models/dog.js';
 import { mergeCreature } from './animals.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { BREEDS as DOG_BREEDS } from '../models/dog.js';
-import { bonesOf, clipOf, playClip } from '../rig/beastClips.js';
+import { bonesOf, clipOf, playClip, footLock } from '../rig/beastClips.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { LIVE } from './quality.js';
@@ -159,6 +159,8 @@ export function poseDog(F, d, t, dt) {
   // planted at any speed; in place of the built-in move, layered or added by its weight: rig/beastClips.js playClip)
   const K = clipOf(F, d.anim);
   if (K) playClip(F, K, t, null);
+  // (its feet planted where they touch down, its legs reaching them: rig/beastClips.js footLock)
+  footLock(F, F.gait && F.gait !== 'stand' && !d.dead ? d.speed ?? 0 : 0, dt);
 }
 function poseDogBy(F, d, t, dt) {
   const { body, neck, head, jaw, tongue, tail, legs, s } = F;
@@ -190,7 +192,7 @@ function poseDogBy(F, d, t, dt) {
       const sw = Math.sin(ph);
       L.top.rotation.x = amp * sw * (L.front ? 1 : 0.9);
       // (the foot lifted on the way forward: the lower leg folds)
-      const lift = Math.max(0, Math.cos(ph));
+      const lift = Math.max(0, -Math.cos(ph)); // (forward: the top turning back, x falling; it was lifted on the way back, FEAT-208)
       L.low.rotation.x = L.front ? -0.9 * lift * amp : 0.9 * lift * amp;
     }
     // the body: bobbing at twice the stride (walk, trot); the gallop pitching and its back flexing

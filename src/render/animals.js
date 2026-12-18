@@ -15,7 +15,7 @@ import { setFurMood } from './furGroom.js';
 import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CREATURE_WX } from './furShade.js';
-import { bonesOf, clipOf, playClip } from '../rig/beastClips.js';
+import { bonesOf, clipOf, playClip, footLock } from '../rig/beastClips.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 
@@ -278,7 +278,7 @@ function swingLegs(F, gait, amp, sm = 1) {
     const base = L.front || F.rest.hindTop == null ? 0 : F.rest.hindTop * sm;
     const lowBase = L.front || F.rest.hindLow == null ? 0 : F.rest.hindLow * sm;
     L.top.rotation.x = base + amp * Math.sin(ph) * (L.front ? 1 : 0.9);
-    const lift = Math.max(0, Math.cos(ph));
+    const lift = Math.max(0, -Math.cos(ph)); // (forward: the top turning back, x falling; it was lifted on the way back, FEAT-208)
     L.low.rotation.x = lowBase + (L.front ? -0.9 : 0.9) * lift * amp;
   }
 }
@@ -299,6 +299,9 @@ export function poseAnimal(F, a, t, dt) {
       bonesWorld(F.boneOrder, F.root);
     }
   }
+  // (its feet planted where they touch down, its legs reaching them: rig/beastClips.js footLock)
+  if (F.gait !== 'stand' && (a.anim ?? 'move') === 'move' && !a.dead && F.kind !== 'snake' && F.kind !== 'bird') footLock(F, a.speed ?? 0, dt);
+  else if (F._fl) footLock(F, 0, dt);
 }
 function poseAnimalBy(F, a, t, dt) {
   if (F.beast) return poseBeast(F, a, t, dt);
@@ -1408,6 +1411,8 @@ export class AnimalRenderer {
       if (out) continue;
       // (fewer shells of fur, and no shadow, the farther off)
       const lod = animalLod(d);
+      // (its feet planted by IK only near: rig/beastClips.js footLock)
+      F.footLock = lod === 0;
       if (F.lod !== lod && F.setLod) (F.lod = lod), F.setLod(lod);
       if (F.lod !== lod) {
         F.lod = lod;

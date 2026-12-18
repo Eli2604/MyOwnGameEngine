@@ -344,6 +344,67 @@ export function ikChain(chain, end, target, iters = 12, maxStep = 0.6) {
   return d;
 }
 
+/**
+ * Its feet planted (FEAT-208, PLAN3 HM): a foot-lock IK layer over its gait (the built-in move or a clip by keys).
+ * Each foot is locked where it touched down (its foot at its lowest: within 4 % of its leg of the lowest it has been)
+ * and held there as the body goes on (the distance covered, v × dt, along its forward: from its body to its head) by
+ * the leg's chain reaching it (ikChain); let go as the gait lifts it (or past 40 % of its leg from where the gait has
+ * it: turning, stopping). F.footLock false: none (the renderer's far creatures). Its state kept on F (F._fl).
+ */
+export function footLock(F, v, dt) {
+  if (F.footLock === false || !(v > 0)) {
+    if (F._fl) for (const f of F._fl.feet) f.lock = false;
+    return 0;
+  }
+  const S = (F._fl ??= footLockOf(F));
+  if (!S?.feet.length) return 0;
+  S.s += v * dt;
+  F.root.updateMatrixWorld(true);
+  let n = 0;
+  for (const f of S.feet) {
+    f.h.end.getWorldPosition(_fw);
+    F.root.worldToLocal(_fw);
+    // (its lowest, let up slowly: a slope, a gait that lifts it)
+    f.min = Math.min(f.min + dt * 0.05 * f.len, _fw.y);
+    if (_fw.y > f.min + 0.04 * f.len) {
+      f.lock = false;
+      continue;
+    }
+    if (!f.lock) {
+      f.lock = true;
+      f.L.copy(_fw).addScaledVector(S.fwd, S.s);
+    }
+    _ft.copy(f.L).addScaledVector(S.fwd, -S.s);
+    if (_ft.distanceTo(_fw) > 0.4 * f.len) {
+      f.lock = false;
+      continue;
+    }
+    ikChain(f.h.chain, f.h.end, F.root.localToWorld(_ft), 4);
+    n++;
+  }
+  return n;
+}
+function footLockOf(F) {
+  const legs = new Set([...(RIG.skinnedLegs ?? []), ...Object.keys(F.legs ?? {})]);
+  const H = ikHandles(F).filter((h) => h.chain && legs.has(h.id));
+  const b = bonesOf(F);
+  F.root.updateMatrixWorld(true);
+  // (its forward: from its body to its head, level)
+  const fwd = new THREE.Vector3(0, 0, 1);
+  if (b.head && b.body) {
+    const h = F.root.worldToLocal(b.head.getWorldPosition(new THREE.Vector3())), o = F.root.worldToLocal(b.body.getWorldPosition(new THREE.Vector3()));
+    fwd.set(h.x - o.x, 0, h.z - o.z);
+    if (fwd.lengthSq() < 1e-8) fwd.set(0, 0, 1);
+    fwd.normalize();
+  }
+  const feet = H.map((h) => {
+    const top = h.chain[0].getWorldPosition(new THREE.Vector3()), end = h.end.getWorldPosition(new THREE.Vector3());
+    return { h, len: Math.max(1e-3, top.distanceTo(end)), min: Infinity, lock: false, L: new THREE.Vector3() };
+  });
+  return { s: 0, fwd, feet };
+}
+const _fw = new THREE.Vector3(), _ft = new THREE.Vector3();
+
 const LEG_LABEL = RIG.legs;
 /**
  * Its IK handles, found from its bones: each leg to its foot (a skinned beast's bones 0-2, its end the hoof; a jointed

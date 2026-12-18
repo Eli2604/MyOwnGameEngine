@@ -11557,3 +11557,22 @@ mm), normals 0.01° mean. The rest is the old squeeze, the inside of a curl tigh
 mast) pressed flat, which a ring's bone cannot do: 0.72 % of the vertices near, up to 1.5 m (0.43 % mid, 0.05 % far).
 The update a frame (node, near): 1,245–2,708 µs before, 598–1,083 µs after. The kraken scene (hm-b.mjs, hk-cost2's
 means, at its attack): near (45 m, its attack, crushing): draw calls 141.8 before, 143.1 and 141.5 after; GPU 50.0 ms before, 29.9 and 36.9 after; the frame's CPU (median) 68.2 ms before, 54.2 and 50.9 after; its renderer 2.5 ms a frame before, 1.0 and 1.1 after. Mid (260 m): calls 126.5 before, 127.1 and 127.3 after; GPU 31.7 ms before, 29.3 and 28.5 after.
+
+**6. Feet planted: a foot-lock IK layer over the gait** (rig/beastClips.js `footLock`, render/animals.js `poseAnimal`,
+render/dogs.js `poseDog`). After its gait (the built-in move or a clip by keys, by the stride's phase), each foot is
+locked where it touched down (its foot within 4 % of its leg of the lowest it has been) and held there as the body
+goes on (the distance covered, v × dt, along its forward: from its body to its head), the leg's chain reaching it
+(`ikChain`, 4 passes); let go as the gait lifts it, or past 40 % of its leg from where the gait has it (turning,
+stopping). In the Rig a shepherd walking on its stand-in keeps 2.5 of its 4 feet locked on average (browser). Only near: the renderer sets `F.footLock` for its nearest level of detail. Its jointed legs (the dog, the
+cat, the fox …) were lifted on the way back, not forward (`swingLegs`, `poseDog`: the top's turn makes the foot go
+back as it grows, so the fold is now on cos < 0): their feet were dragged forward on the ground.
+The slide (test/phaseClips.test.js; m/s while a foot is at its lowest, the mean over 4 s):
+
+| | speeds (m/s) | its gait | its gait, its feet locked |
+|---|---|---|---|
+| horse | 0.96 · 1.60 · 2.47 | 0.356 · 0.595 · 0.920 (0.37 × v) | 0.055 · 0.031 · 0.109 (0.02–0.06 × v) |
+| dog | 0.60 · 1.20 · 2.00 | 0.257 · 0.521 · 0.887 (0.43 × v; 1.5 × v before the lift's fix) | 0.030 · 0.061 · 0.068 (0.03–0.05 × v) |
+
+The cat's legs (0.16 m) lift their feet less than 2 cm and its stride sweeps them back faster than it goes: locked,
+its slide 0.6–1.1 × v (1.3 × v free); its gait's own numbers need tuning first. Cost (node): `poseAnimal` for a horse
+5–30 µs free, about 90–150 µs with its feet locked (a dog 1.5–7 and 55–150): only near.
