@@ -2486,6 +2486,18 @@
    ]
   },
   {
+   "id": "nature/sea/sea-bed",
+   "name": "Sea bed (shells, rubble, sponge, stone)",
+   "rev": 2,
+   "savedAt": "2026-12-18T07:12:42.170Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb",
+    "lod3.glb"
+   ]
+  },
+  {
    "id": "props/city/cctv",
    "name": "Security camera",
    "rev": 8,

@@ -251,6 +251,28 @@ async function groundCover(kind) {
   return bakeObject(root, parts, { material, hp: 5, zones: 2 });
 }
 
+/** A reef's bed (render/seabed, PLAN3 HG): a shell of each kind, rubble, a sponge and a stone in a row, each a piece (their sim materials: the shells, tests and rubble calcium carbonate, the sim's limestone `stone`; the sponge `foam`). */
+async function seaBed() {
+  const { SEABED_KINDS } = await import('../render/seabed/index.js');
+  const root = new THREE.Group();
+  const parts = [];
+  let x = 0;
+  for (const K of SEABED_KINDS) {
+    const s = (K.size[0] + K.size[1]) / 2;
+    const g = new THREE.Group();
+    g.position.set(x + s / 2, 0, 0);
+    x += s + 0.06;
+    const c = K.colours[0];
+    const m = new THREE.Mesh(K.geometry(), bakeMaterial({ color: new THREE.Color(c[0], c[1], c[2]).getHex() }));
+    m.scale.setScalar(s);
+    g.add(m);
+    root.add(g);
+    parts.push([K.label, g]);
+  }
+  root.position.x = -(x - 0.06) / 2; // (the row centred)
+  return bakeObject(root, parts, { material: Object.fromEntries(SEABED_KINDS.map((K) => [K.label, K.material])), hp: 20, zones: 2 });
+}
+
 async function spiderWeb(kind) {
   const { webGeometry } = await import('../render/webs.js');
   const { w, origin } = await placed('spiderWeb', { kind, dew: 'none' }, { size: [4, 4, 4], h: 0.02 });
@@ -495,6 +517,7 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'nature/rocks/climb-rock', name: 'Climbing boulder', tags: ['climbing', 'rock', 'boulder', 'nature'], category: N, kind: 'thing', kg: 20000, notes: 'A climbing boulder (models/climbRock.js boulder) as the world draws its face (render/climbRock.js rockFaceMesh: its relief and holds), baked as an object.', build: climbRock },
   { id: 'nature/plants/mushrooms', name: 'Mushrooms', tags: ['mushroom', 'fungus', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.3, notes: 'The forest floor’s mushrooms (render/groundCoverMeshes.js MUSHROOM_MESHES): fly agaric, porcini, chanterelle, honey fungus, champignon and a bracket, each a piece.', build: () => groundCover('mushrooms') },
   { id: 'nature/plants/grass-tufts', name: 'Grass tufts', tags: ['grass', 'tuft', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.5, notes: 'The ground cover’s grasses (render/groundCoverMeshes.js GRASS_MESHES): a tussock, seed heads, sedge and fescue, each a piece.', build: () => groundCover('grass') },
+  { id: 'nature/sea/sea-bed', name: 'Sea bed (shells, rubble, sponge, stone)', tags: ['shell', 'cowrie', 'conch', 'clam', 'scallop', 'urchin', 'rubble', 'sponge', 'stone', 'reef', 'sea', 'nature'], category: N, kind: 'thing', kg: 3, notes: 'What lies on a painted reef’s bed (render/seabed, one small file a kind; drawn instanced by render/underseaDressing.js): a cowrie, a conch, a clam, a scallop, an urchin’s test, coral rubble, a sponge and a stone, each a piece. The shells, the test and the rubble are calcium carbonate: the sim’s limestone, stone; the sponge foam.', build: () => seaBed() },
   { id: 'nature/plants/flower-bed', name: 'Flower bed (sample)', tags: ['flowers', 'flowerbed', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.5, notes: 'The wild flowers the world draws in its beds and meadows (render/groundCoverMeshes.js FLOWER_MESHES): daisy, poppy, cornflower, buttercup, bluebell, clover and foxglove, each a piece.', build: () => groundCover('flowers') },
   // props
   { id: 'props/lights/burner', name: 'Gas burner', tags: ['burner', 'gas', 'fire', 'prop'], category: P, kind: 'thing', kg: 6, notes: 'The gas burner of models/burner.js baked as an object.', build: M('burner', {}, { partOf: () => 'Burner', hp: 30, zones: 1 }) },

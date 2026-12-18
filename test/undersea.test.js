@@ -16,9 +16,10 @@ test('the undersea grounds dressed: kelp and sea grass as blades, coral as heads
   });
   const w = sim.world;
   const { blades, heads } = undersea(w);
-  const kelp = blades.filter((b) => b.kind === 0), grass = blades.filter((b) => b.kind === 1);
-  assert.ok(kelp.length > 50, `${kelp.length} kelp`);
-  assert.ok(grass.length > 200, `${grass.length} sea grass`);
+  const kelp = blades.filter((b) => b.kind === 0), grass = blades.filter((b) => b.kind === 1 || b.kind === 2);
+  assert.ok(grass.some((b) => b.kind === 1) && grass.some((b) => b.kind === 2), 'eelgrass and turtle grass mixed on the sea-grass bed');
+  assert.ok(kelp.length > 15, `${kelp.length} kelp tufts`);
+  assert.ok(grass.length > 100, `${grass.length} sea-grass tufts`);
   assert.ok(heads.length > 20, `${heads.length} coral heads`);
   const mean = (L) => L.reduce((s, b) => s + b.h, 0) / L.length;
   assert.ok(mean(kelp) > mean(grass), `kelp the taller (${mean(kelp).toFixed(2)} m against ${mean(grass).toFixed(2)})`);
@@ -26,6 +27,10 @@ test('the undersea grounds dressed: kelp and sea grass as blades, coral as heads
   assert.deepEqual(undersea(w).blades.slice(0, 5), blades.slice(0, 5));
   const D = new UnderseaDressing(new THREE.Group());
   D.setWorld(w);
-  assert.equal(D.meshes.length, 3, 'blades, coral heads, branching coral');
+  // (the blades in three levels of detail, the coral heads in two, refilled by the eye)
+  assert.equal(D.bladeMeshes.length, 3, 'the blades near, middle and far');
+  assert.ok(D.headMeshes.filter(Boolean).length >= 2, 'the corals by shape (each near and far)');
+  D.update(1, w, [12, 3, 12]);
+  assert.ok(D.stats.headsDrawn > 20 && D.stats.near > 50, 'drawn near the eye');
   assert.ok(D.bladeGeo.attributes.position.count > 8, 'a blade bends along its length');
 });

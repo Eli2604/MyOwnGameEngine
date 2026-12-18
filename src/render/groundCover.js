@@ -4,6 +4,7 @@ import { MUSHROOM_MESHES, GRASS_MESHES, FLOWER_MESHES, FLOWER_REF_H } from './gr
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { GRASS_TIERS, coverLod, itemHash, lodMatrix, midTuft, crossCard, meshLook } from './coverLod.js';
 
 /**
  * The ground cover drawn (PLAN3 BP; sim/groundCover.js places it): mushrooms, grass tufts and
@@ -12,13 +13,18 @@ import { cullDynamic } from './culling.js';
  *
  * Culled by distance: the items sit in 8 m cells; when the camera has moved ~1.5 m (or the
  * world's cover changed: a fire wilted or burnt some) the meshes are refilled with what is within
- * reach (mushrooms 30 m, grass 40 m, flowers 45 m, the last 15% of it shrinking away so nothing
- * pops). Each item's matrix is made once. Grass and flowers move in the wind (the trees' wind:
- * render/trees.js windU); a wilted one droops and browns, a burnt one is gone.
+ * reach (mushrooms 30 m, flowers 45 m, the last 15% of it shrinking away so nothing pops). Each
+ * item's matrix is made once. Grass and flowers move in the wind (the trees' wind: render/trees.js
+ * windU); a wilted one droops and browns, a burnt one is gone.
+ *
+ * The grass by levels of detail (PLAN3 HG, render/coverLod.js; the tier's grassLod): every tuft in
+ * full near the eye, a share of them a simpler tuft (seven blades, one mesh for every kind, tinted
+ * by its kind) further, a smaller share a crossed card further still, so a meadow fades into its
+ * turf instead of ending at a line; the flowers in full, fewer of them past the near band.
  */
 export const COVER_RANGE = { mushroom: 30, grass: 40, flower: 45 };
 const CELL = 8;
-const MAX = { mushroom: 6000, grass: 8000, flower: 8000 };
+const MAX = { mushroom: 6000, grass: 8000, flower: 8000, grassMid: 8000, grassFar: 8000 };
 
 function windy(mat, U, amp) {
   patchShader(mat, 'groundCover:21', (sh) => {
@@ -50,7 +56,7 @@ function windy(mat, U, amp) {
 }
 
 export class GroundCoverRenderer {
-  constructor(parent, windU = null) {
+  constructor(parent, windU = null, preset = null) {
     this.parent = parent;
     this.group = new THREE.Group();
     this.group.name = 'groundCover';
@@ -61,6 +67,13 @@ export class GroundCoverRenderer {
     this.last = null;
     this.version = -1;
     this.stats = { drawCalls: 0, instances: 0, refillMs: 0 };
+    this.setQuality(preset);
+  }
+
+  /** The quality tier (render/view.js setQuality): the grass's bands (render/quality.js grassLod). */
+  setQuality(preset) {
+    this.tier = GRASS_TIERS[preset?.name] ?? GRASS_TIERS.medium;
+    this.last = null;
   }
 
   /** The meshes (made once, the first time a world has any ground cover). */
@@ -80,10 +93,21 @@ export class GroundCoverRenderer {
     };
     const shroomMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.55 });
     for (const k of MUSHROOM_KINDS) add('mushroom', k, MUSHROOM_MESHES[k](), shroomMat, MAX.mushroom);
-    for (const k of GRASS_KINDS) add('grass', k, GRASS_MESHES[k](), windy(matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.85, side: THREE.DoubleSide }), this.windU, 0.5), MAX.grass);
+    this.looks = [];
+    for (const k of GRASS_KINDS) {
+      const g = GRASS_MESHES[k]();
+      this.looks.push(meshLook(g));
+      add('grass', k, g, windy(matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.85, side: THREE.DoubleSide }), this.windU, 0.5), MAX.grass);
+    }
+    // (the grass's stand-ins: one mesh each for every kind, 1 m tall, its kind's height, spread and tint per instance)
+    const sm = windy(matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.9, side: THREE.DoubleSide }), this.windU, 1);
+    add('grassMid', 'mid', midTuft(), sm, MAX.grassMid);
+    add('grassFar', 'far', crossCard(), sm, MAX.grassFar);
     const fm = windy(matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.7, side: THREE.DoubleSide }), this.windU, 0.4);
     for (const k of FLOWER_KINDS) add('flower', k, FLOWER_MESHES[k](), fm, MAX.flower);
     this.pools = P;
+    this.midPool = P.find((p) => p.group === 'grassMid');
+    this.farPool = P.find((p) => p.group === 'grassFar');
   }
 
   setWorld(world) {
@@ -110,7 +134,9 @@ export class GroundCoverRenderer {
       const key = Math.floor(o.p[0] / CELL) + ',' + Math.floor(o.p[2] / CELL);
       let c = cells.get(key);
       if (!c) cells.set(key, (c = { x: Math.floor(o.p[0] / CELL), z: Math.floor(o.p[2] / CELL), items: [] }));
-      c.items.push({ pool, o, m: mat });
+      const it = { pool, o, m: mat, h: itemHash(o.p[0], o.p[2], o.k ?? 0) };
+      c.items.push(it);
+      return it;
     };
     const make = (o, scale, droop = 0) => {
       const w = o.wilt ?? 0;
@@ -122,8 +148,10 @@ export class GroundCoverRenderer {
     };
     for (const o of world.mushrooms ?? []) put(pools[o.k], o, make(o, o.s, 0.9));
     const ng = MUSHROOM_KINDS.length;
-    for (const o of world.grassTufts ?? []) put(pools[ng + o.k], o, make(o, o.s, 0.7));
-    const nf = ng + GRASS_KINDS.length;
+    for (const o of world.grassTufts ?? []) {
+      put(pools[ng + o.k], o, make(o, o.s, 0.7)).look = this.looks[o.k];
+    }
+    const nf = pools.findIndex((x) => x.group === 'flower');
     for (const o of world.flowers ?? []) {
       if (o.k == null) continue;
       const kind = FLOWER_KINDS[o.k];
@@ -155,34 +183,61 @@ export class GroundCoverRenderer {
     const t0 = performance.now();
     for (const p of this.pools) p.n = 0;
     const snow = this.world?.snow;
-    const R = Math.max(COVER_RANGE.mushroom, COVER_RANGE.grass, COVER_RANGE.flower);
+    const T = this.tier;
+    const R = Math.max(COVER_RANGE.mushroom, T.far, COVER_RANGE.flower);
     const cx0 = Math.floor((cam[0] - R) / CELL), cx1 = Math.floor((cam[0] + R) / CELL);
     const cz0 = Math.floor((cam[2] - R) / CELL), cz1 = Math.floor((cam[2] + R) / CELL);
+    const FAR = { band: 0, scale: 1, widen: 1, low: 1 };
     for (let cz = cz0; cz <= cz1; cz++)
       for (let cx = cx0; cx <= cx1; cx++) {
         const c = this.cells.get(cx + ',' + cz);
         if (!c) continue;
+        // (a whole cell past every reach: skipped)
+        const dc = Math.hypot(Math.max(0, Math.abs(cam[0] - (cx + 0.5) * CELL) - CELL / 2), Math.max(0, Math.abs(cam[2] - (cz + 0.5) * CELL) - CELL / 2));
+        if (dc > R) continue;
         for (const it of c.items) {
           const o = it.o;
           if (o.gone) continue;
+          const d = Math.hypot(o.p[0] - cam[0], (o.p[1] - cam[1]) * 0.5, o.p[2] - cam[2]);
+          let pool = it.pool, L;
+          if (pool.group === 'grass') {
+            // (its band: the full tuft, the simpler one, the card; or none)
+            L = coverLod(d, it.h, T);
+            if (!L) continue;
+            if (L.band === 1) pool = this.midPool;
+            else if (L.band === 2) pool = this.farPool;
+          } else {
+            // (the flowers: fewer past the near band; the mushrooms all, to their reach)
+            const range = pool.group === 'flower' && it.h >= T.midFrac ? Math.min(COVER_RANGE.flower, T.near * 1.5) : COVER_RANGE[pool.group];
+            if (d > range) continue;
+            FAR.scale = Math.min(1, (range - d) / (range * 0.15));
+            FAR.widen = FAR.low = 1;
+            L = FAR;
+          }
+          if (pool.n >= MAX[pool.group]) continue;
           // (under the snow lying: render/snow.js; a few through it where it is thin, PLAN3 DK)
           if (snow && snow.depthAt(o.p[0], o.p[2]) > 0.04 + 0.08 * ((((o.p[0] * 7.31 + o.p[2] * 3.17) % 1) + 1) % 1)) continue;
-          const pool = it.pool;
-          const range = COVER_RANGE[pool.group];
-          const d = Math.hypot(o.p[0] - cam[0], (o.p[1] - cam[1]) * 0.5, o.p[2] - cam[2]);
-          if (d > range || pool.n >= MAX[pool.group]) continue;
           const A = pool.mesh.instanceMatrix.array;
           const off = pool.n * 16;
           A.set(it.m, off);
-          // (the last 15% of the range: shrinking away)
-          const f = Math.min(1, (range - d) / (range * 0.15));
-          if (f < 1) for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) A[off + k] *= f;
           const wlt = o.wilt ?? 0;
           const C = pool.mesh.instanceColor.array;
           // (wilted: browner, darker)
-          C[pool.n * 3] = 1 - 0.35 * wlt;
-          C[pool.n * 3 + 1] = 1 - 0.55 * wlt;
-          C[pool.n * 3 + 2] = 1 - 0.65 * wlt;
+          let r = 1 - 0.35 * wlt, g = 1 - 0.55 * wlt, bl = 1 - 0.65 * wlt;
+          if (pool !== it.pool) {
+            // (a stand-in, 1 m tall: its kind's height and spread, its tint)
+            const K = it.look;
+            const sy = K.h, sx = K.r * 1.6;
+            for (const k of [0, 1, 2, 8, 9, 10]) A[off + k] *= sx;
+            for (const k of [4, 5, 6]) A[off + k] *= sy;
+            r *= K.tint[0];
+            g *= K.tint[1];
+            bl *= K.tint[2];
+          }
+          lodMatrix(A, off, L);
+          C[pool.n * 3] = r;
+          C[pool.n * 3 + 1] = g;
+          C[pool.n * 3 + 2] = bl;
           pool.n++;
         }
       }
@@ -197,6 +252,6 @@ export class GroundCoverRenderer {
         inst += p.n;
       }
     }
-    this.stats = { drawCalls: dc, instances: inst, refillMs: performance.now() - t0 };
+    this.stats = { drawCalls: dc, instances: inst, refillMs: performance.now() - t0, near: this.pools.filter((p) => p.group === 'grass').reduce((n, p) => n + p.n, 0), mid: this.midPool.n, far: this.farPool.n };
   }
 }

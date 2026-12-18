@@ -24,8 +24,8 @@
  *    waves and the current), wrack on the rocks in the shallows, seagrass meadows on sandy bottoms,
  *    coral in shallow warm water.
  *
- * And `reefCoast`: a stretch of coast for them (the land along its north (−z) edge, a beach, the
- * shallows with rocky outcrops and a reef, the bottom falling away to the deep water in the south).
+ * A coast for them: a terrain with the open sea and a reef painted over its shallows (models/reef.js
+ * reefTerrain; the Terrain mode's Reef brush and area bring a reef's sea life with them, PLAN3 HG).
  */
 
 /** The creatures: body length (m), mass, speeds (m/s), courage (a predator), its bite, how deep the water must be under it. */
@@ -116,106 +116,5 @@ export default {
       coral: pick(p.coral, K.coral) * k,
     };
     return { prims: [], seaLife: [spec] };
-  },
-};
-
-/* ───────────────────────────── a stretch of coast for them ───────────────────────────── */
-
-const hash2 = (i, k, s) => {
-  let n = (Math.imul(i, 374761393) + Math.imul(k, 668265263) + Math.imul(s, 982451653)) | 0;
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-};
-/** Smooth value noise (0..1) at x, z (cells of 1). */
-function vnoise(x, z, s) {
-  const i = Math.floor(x), k = Math.floor(z);
-  const fx = x - i, fz = z - k;
-  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
-  const a = hash2(i, k, s), b = hash2(i + 1, k, s), c = hash2(i, k + 1, s), d = hash2(i + 1, k + 1, s);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-
-/**
- * The reef coast's ground (its frame: x along the shore, z from the land (−) to the sea (+), y
- * from its base): { y, rock } at x, z. The land behind the beach, the beach to the waterline,
- * the sandy shallows (a few metres of water), rocky outcrops and a reef crest across them, then
- * the bottom falling away to `deep` metres in the south.
- */
-export function reefGround(p, x, z) {
-  const D = p.depth / 2;
-  const sea = p.seaLevel;
-  const shore = -D + p.land + 0.12 * (vnoise(x / 9, 0.5, p.seed) - 0.5) * 8; // (the waterline, wandering)
-  const s = z - shore; // m out from the waterline
-  let y;
-  if (s < 0) y = sea + Math.min(2.2, -s * 0.12) + 0.6 * vnoise(x / 7, z / 7, p.seed + 3) * Math.min(1, -s / 6);
-  else if (s < p.shallows) y = sea - 0.1 - s * 0.09 - 0.6 * (vnoise(x / 6, z / 6, p.seed + 5) - 0.3) * Math.min(1, s / 4);
-  else y = sea - 0.1 - p.shallows * 0.09 - (p.deep - p.shallows * 0.09) * smoothstep((s - p.shallows) / p.slope);
-  // rocky outcrops in the shallows, and the reef crest along their seaward edge
-  const n = vnoise(x / 5, z / 5, p.seed + 7) * 0.7 + vnoise(x / 1.8, z / 1.8, p.seed + 9) * 0.3;
-  const crest = Math.exp(-(((s - p.shallows * 0.85) / 2.5) ** 2)) * (0.6 + 0.6 * vnoise(x / 4, 0.2, p.seed + 11));
-  let rock = false;
-  if (s > 1.5) {
-    const out = Math.max(0, n - 0.58) * 6 + crest;
-    if (out > 0.15) {
-      y += Math.min(out, sea - 0.25 - y > 0 ? sea - 0.35 - y + 0.2 : 0.2);
-      rock = true;
-    }
-  }
-  // (rocks at the foot of the land too)
-  if (s > -2 && s < 1.5 && n > 0.72) {
-    y += (n - 0.72) * 3;
-    rock = true;
-  }
-  return { y, rock, s };
-}
-const smoothstep = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-
-export const reefCoast = {
-  label: 'Reef coast (land, a beach, shallows with rocks and a reef, deep water beyond; the sea to its +Z)',
-  about: 'A stretch of coast to swim along: put sea life (seaLife) over it',
-  params: {
-    width: { value: 90, min: 20, max: 300, step: 1, label: 'Length along the shore, X (m)' },
-    depth: { value: 80, min: 20, max: 300, step: 1, label: 'From the land to the sea, Z (m)' },
-    seaLevel: { value: 9, min: 2, max: 30, step: 0.1, label: 'Sea level (m over its base)' },
-    land: { value: 16, min: 4, max: 100, step: 1, label: 'Land and beach (m from the north edge to the waterline)' },
-    shallows: { value: 26, min: 4, max: 120, step: 1, label: 'Shallows (m out from the waterline)' },
-    deep: { value: 8, min: 2, max: 28, step: 0.5, label: 'Deep water (m)' },
-    slope: { value: 14, min: 2, max: 60, step: 1, label: 'The drop-off (m wide)' },
-    seed: { value: 3, min: 1, max: 999, step: 1, label: 'Random seed' },
-  },
-  build(p, { h }) {
-    const cell = h;
-    const nx = Math.round(p.width / cell), nz = Math.round(p.depth / cell);
-    const x0 = -p.width / 2, z0 = -p.depth / 2;
-    const N = nx * nz;
-    const mk = () => ({ lo: new Float32Array(N), hi: new Float32Array(N) });
-    const sand = mk(), rock = mk(), soil = mk(), grass = mk();
-    const Y = new Float32Array(N);
-    const R = new Uint8Array(N);
-    for (let k = 0; k < nz; k++)
-      for (let i = 0; i < nx; i++) {
-        const g = reefGround(p, x0 + (i + 0.5) * cell, z0 + (k + 0.5) * cell);
-        Y[i + nx * k] = Math.max(h, Math.round(g.y / h) * h);
-        R[i + nx * k] = g.rock ? 1 : g.s < 0 && g.y > p.seaLevel + 1.2 ? 2 : 0; // (rock; 2 grass on soil inland)
-      }
-    for (let k = 0; k < nz; k++)
-      for (let i = 0; i < nx; i++) {
-        const c = i + nx * k;
-        const y = Y[c];
-        // down at least to its lowest neighbour (no gap where the ground steps down), 0.6 m of it at least
-        let nb = y;
-        if (i > 0) nb = Math.min(nb, Y[c - 1]);
-        if (i < nx - 1) nb = Math.min(nb, Y[c + 1]);
-        if (k > 0) nb = Math.min(nb, Y[c - nx]);
-        if (k < nz - 1) nb = Math.min(nb, Y[c + nx]);
-        const lo = Math.max(0, Math.min(y - 0.6, nb - h));
-        const M = R[c] === 1 ? rock : R[c] === 2 ? soil : sand;
-        M.lo[c] = lo;
-        M.hi[c] = R[c] === 2 ? y - h : y;
-        if (R[c] === 2) (grass.lo[c] = y - h), (grass.hi[c] = y);
-      }
-    const col = (o, material, color, extra = {}) => ({ shape: 'columns', x0, z0, cell, nx, nz, lo: o.lo, hi: o.hi, material, color, variation: 0.06, anchored: true, ...extra });
-    const prims = [col(sand, 'beachSand', [0.78, 0.7, 0.52]), col(rock, 'hillRock', [0.4, 0.37, 0.33], { variation: 0.1 }), col(soil, 'soil', [0.3, 0.24, 0.16]), col(grass, 'grass', [0.32, 0.42, 0.2], { moisture: 0.3 })];
-    return { prims, sea: { level: p.seaLevel, box: [0, 0, 0, 0] } };
   },
 };
