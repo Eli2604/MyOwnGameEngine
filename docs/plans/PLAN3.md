@@ -10610,6 +10610,50 @@ The user's rule for every conversion: no geometry stored once per variant or pos
 - **poseBody's time** (node, 4000 calls after 200, three runs each, the machine shared): old 565, 492, 498 µs, new 308,
   438, 487 µs: no slower (the radius and fins a table lookup instead of bodyRadius and its sums).
 
+### GY, part 5 (`filesCreatures5`): the sea's creatures, insects and the human face; their pose numbers in their rig files
+
+- **The fish from their file**: creatures/sea/fish/figure.glb (320 KB; scripts/creatureFigures/makeFish.mjs from
+  render/fishLook.js at 0a7d1c00), a variant a species at each quality tier's detail (sardine, snapper, damsel, grouper,
+  wrasse × 1.25, 1, 0.8, 0.6, 0.5: 25), each its mesh as drawn (position, normal as computeVertexNormals made it,
+  aFish, triangles); the numbers the shapes were lofted from (FISH_LOOKS' `shape`) in its data. fishGeometry,
+  fishSection, ringPoint, zOf and the shapes deleted from render/fishLook.js (its colours and looks kept; the mouth's
+  line, which the skin draws, a look's number now, `mouthLine`); fishGeometry reads the file (its arrays shared by
+  every mesh of a species), null till it is read: SeaLifeRenderer waits (`filesReady`, main.js sceneReady's files) and
+  builds once it is. The library object (a temporary bakedObjects recipe, written by codeObjects.mjs, then deleted:
+  object.glb 101 KB, lod1 52 KB, lod2 16 KB, the five species side by side) is a file (code objects 186 made, 135 files).
+  Checked (scripts/creatureFigures/cmpFish.mjs): every species at every tier's detail and a species it has not,
+  positions, aFish, normals and triangles the same to the bit (135 540 numbers), each species' skin shader the same text.
+- **Pose numbers in rig files** (the user's approval: a creature's posing stays code, driven each frame by the sim; its
+  numbers are its rig file's `tuning`, shown in the Rig workbench's Tuning table, read with `tuned()`, live):
+  the fish (public/examples/rigs/fish.rig.json, new, item `fish`, its object creatures/sea/fish): the beat
+  (beatBase 1.3 + beatPerLength 0.8 × body lengths a second, at most beatMax 11), how hard (swingBase, swingPerLength,
+  swingMax), turnBend, bendRate, rollPerBend, pitchGain, pitchMax, sizeVary, a lone fish's beat and swing, and the
+  shader's wave and sway (uniforms now: uFishWave, uFishSway, uFishBend). Golden (scripts/creatureFigures/seaGolden.mjs,
+  test/seaPoses.test.js and its fixture): a reef's sea life stepped 40 frames, every mesh's and instance's matrix, aSwim
+  and wag the same as the code before (eb394ad9) to the bit.
+- **Measured**: reef's load to ready 23, 22 s before (eb394ad9), 24, 21 s after (Chrome, quality medium, the machine
+  shared), no page errors; the page draws the five species (450 of 556 fish at medium, 5 draws) once the figure is in
+  (a few seconds after the world); frigate as before.
+- **The kraken's sucker cup**: creatures/fantasy/kraken/figure.glb (5.4 KB; makeKraken.mjs), the lathe of a rim round a
+  hollow with its colours by vertex; read with its object when its look is loaded (krakenModel: `cup`), cupGeometry's
+  lathe deleted. Checked (cmpKraken.mjs): position, normal, uv, colour and triangles the same to the bit. Its arms stay a
+  tube meshed each frame round the simulation's chains (their length and radius profile are already the rig file's
+  body: arm, armR0, armR1): their skin's coordinates are made at the kraken's size from that profile, so a file of them
+  would hold one size's (not the same to the bit at another), and the tube's topology is the mesher's.
+- **The insects from their file**: creatures/animals/insects (new: object.glb a bee and a fly with their wings, an ant, a
+  beetle, life size; lod1, lod2; figure.glb 184 KB, makeInsects.mjs): a geometry a kind (bee, fly, ant, beetle) and the
+  wing, as drawn (non-indexed, coloured by vertex). render/insects.js: ellipsoid and the five builders deleted; the
+  InsectRenderer builds its instanced meshes from the figure once it is read (`filesReady`, main.js). Checked
+  (cmpInsects.mjs): the file's and the drawn meshes' every number the same to the bit (89 676). Code objects 186 made,
+  136 files.
+- render/animals.js: the unused `ell` and `limb` helpers deleted.
+- **The human face of pieces** ("Human face (feelings)", creatures/humans/human-face): codeObjects.js `humanFace` (its
+  MeshBuild ellipsoids, blocks and the arm's bar) and its recipe deleted, as the dog's were: the object is its file
+  (object.glb, lod1, lod2 as they were). Its mesh read back (readObjectDesign) is the builder's to the bit (positions,
+  triangles, regions: 6 194 numbers), its pieces the same (names, materials, roles, regions); the file's regions keep
+  the sim materials it was written with. The Rig's multi-frame overlay reads it from its file (test/multiFrame.test.js
+  waits for it, `ready()`); pieceAnim takes it from there. Code objects 185 made, 137 files.
+
 **Left**: the dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 

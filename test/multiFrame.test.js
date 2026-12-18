@@ -122,6 +122,7 @@ test('the overlay panel: pick an object and a clip, frames, strong frame; the re
   assert.match(P.panel.textContent, /strong frame/);
   // the human face: happy is the first feeling
   P.setObject('creatures/humans/human-face');
+  await P.ready(); // (the face read from its file, FEAT-200)
   assert.equal(P.clipId, 'emotion:happy');
   assert.equal(P.result.count, 3);
   assert.ok(P.result.frames.some((f) => f.pose['Mouth'] && f.pose['Mouth'].scale[0] > 1), 'smile widens the mouth in some frame');

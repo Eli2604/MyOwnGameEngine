@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { addUnderwater } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic } from './culling.js';
+import { partFigure, partFiguresReady } from './partFigures.js';
 
 /**
  * The kraken drawn (sim/kraken.js: w.krakens).
@@ -23,7 +24,9 @@ import { cullDynamic } from './culling.js';
  *    and carried along the arm between (parallel transport from the root, where it faces the
  *    mouth).
  *  - Its suckers: painted on the arms' pale underside in the shader (two rows, smaller to the
- *    tip), and near the eye real ones (one InstancedMesh of cups, ~770).
+ *    tip), and near the eye real ones (one InstancedMesh of cups, ~770): the cup is its file's
+ *    (FEAT-200, PLAN3 GY part 5: creatures/fantasy/kraken/figure.glb, a lathe of a rim round a
+ *    hollow, its colours by vertex; scripts/creatureFigures/makeKraken.mjs).
  *  - Its skin (skinMaterial): MeshPhysicalMaterial with a clear coat (wet), the colour in the
  *    shader from a noise fixed to the skin (metres along and round it): a dark red-brown back
  *    mottled with darker blotches that swell and shrink (the chromatophores: slowly, faster and
@@ -52,10 +55,6 @@ const LODS = [
 const CUPS = 48; // a row
 const CUP_ANG = 0.44; // rad off the underside's middle
 
-const sm = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 /**
  * Its look from its file (FEAT-200): its 📦 library object (rig file kraken: `object`, creatures/fantasy/kraken; object.glb
  * and its levels lod1.glb, lod2.glb) and its rig file's frame (where its body's own frame lies in the object) and
@@ -88,6 +87,10 @@ async function loadModel() {
   const { fileModel } = await import('./fileModels.js');
   const R = rigOf('kraken');
   const { levels } = await fileModel(R.object);
+  // (its sucker's cup: its figure.glb, render/partFigures.js)
+  await partFiguresReady([R.object]);
+  const cup = partFigure(R.object)?.geometries?.cup;
+  if (!cup) throw new Error(`${R.object}/figure.glb: no cup`);
   const inv = new THREE.Matrix4().fromArray(R.frame).invert();
   const out = [];
   let fit = null;
@@ -99,7 +102,7 @@ async function loadModel() {
     if (body && eyes) out.push({ body, eyes });
   }
   if (!out.length) throw new Error(`${R.object}: no body or eyes (${R.parts.body.join(', ')}; ${R.parts.eyes.join(', ')})`);
-  return { levels: out, object: R.object };
+  return { levels: out, object: R.object, cup };
 }
 
 /**
@@ -244,21 +247,11 @@ function armGeometry(nR, nV, len, r0, rad = null) {
   return g;
 }
 
-/** A sucker: a cup (a raised rim round a hollow), its colours in its vertices. */
-function cupGeometry() {
-  const pts = [[0.001, 0.1], [0.4, 0.08], [0.72, 0.3], [0.95, 0.3], [1.08, 0.0]].map(([r, y]) => new THREE.Vector2(r, y));
-  const g = new THREE.LatheGeometry(pts, 14);
-  const p = g.getAttribute('position');
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const r = Math.hypot(p.getX(i), p.getZ(i));
-    const t = sm(0.3, 0.85, r);
-    // (the hollow dark and red, the rim a muddy cream)
-    col[i * 3] = 0.14 + 0.3 * t;
-    col[i * 3 + 1] = 0.05 + 0.25 * t;
-    col[i * 3 + 2] = 0.045 + 0.19 * t;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+/** A sucker: a cup (a raised rim round a hollow), its colours in its vertices: its file's (model.cup; its arrays shared). */
+function cupGeometry(G) {
+  const g = new THREE.BufferGeometry();
+  for (const [n, a] of Object.entries(G.attributes)) g.setAttribute(n, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized));
+  if (G.index) g.setIndex(new THREE.BufferAttribute(G.index.array, 1));
   return g;
 }
 
@@ -484,7 +477,7 @@ class KrakenMesh {
     this.body = new THREE.Mesh(this.lods[0].body, this.skinB);
     this.eyes = new THREE.Mesh(this.lods[0].eyes, eyeMaterial(this.U));
     this.arms = new THREE.Mesh(this.lods[0].arms, this.skinA);
-    this.cups = new THREE.InstancedMesh(cupGeometry(), cupMaterial(), 8 * 2 * CUPS);
+    this.cups = new THREE.InstancedMesh(cupGeometry(model.cup), cupMaterial(), 8 * 2 * CUPS);
     this.cups.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (const m of [this.body, this.eyes, this.arms, this.cups]) {
       // (the arms and their suckers written every frame; the mantle pulses by 3.5 % of itself; its level changes its geometry: render/culling.js)

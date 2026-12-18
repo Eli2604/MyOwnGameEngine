@@ -1587,6 +1587,18 @@
    ]
   },
   {
+   "id": "creatures/animals/insects",
+   "name": "Insects",
+   "rev": 2,
+   "savedAt": "2026-12-18T10:40:59.293Z",
+   "files": [
+    "object.glb",
+    "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "machines/comms/jammer",
    "name": "Jammer",
    "rev": 2,
@@ -1684,7 +1696,10 @@
    "rev": 2,
    "savedAt": "2026-12-17T08:05:41.894Z",
    "files": [
-    "object.glb"
+    "object.glb",
+    "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
    ]
   },
   {
@@ -2307,6 +2322,18 @@
    "name": "Red fox",
    "rev": 2,
    "savedAt": "2026-12-17T08:14:39.734Z",
+   "files": [
+    "object.glb",
+    "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "creatures/sea/fish",
+   "name": "Reef fish",
+   "rev": 2,
+   "savedAt": "2026-12-18T10:26:51.760Z",
    "files": [
     "object.glb",
     "figure.glb",

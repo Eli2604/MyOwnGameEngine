@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cullDynamic } from './culling.js';
 import { tiersOf } from './quality.js';
 import { mat } from './materials.js';
+import { partFigure, partFigureSettled } from './partFigures.js';
 
 /**
  * The bees and the flies drawn (sim/insects.js w.insects; PLAN3 FC), by their distance from the eye
@@ -28,76 +28,20 @@ const TREE_DRAW = tiersOf('treeDetail');
 const CLOSE = 192; // whole insects at most (each kind)
 const POINTS = 1200; // specks at most
 
-/** A low ellipsoid at (x, y, z) of half extents [a, b, c], its vertices coloured by col(z) (the body's local z). */
-function ellipsoid(x, y, z, a, b, c, col) {
-  const g = new THREE.SphereGeometry(1, 10, 7).toNonIndexed();
-  g.scale(a, b, c).translate(x, y, z);
-  const P = g.attributes.position;
-  const C = new Float32Array(P.count * 3);
-  for (let k = 0; k < P.count; k++) {
-    const rgb = col(P.getZ(k), P.getY(k));
-    C.set(rgb, k * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  g.deleteAttribute('uv');
-  return g;
-}
-/** A honeybee, about 13 mm long, along +z: the head, the furry thorax, the banded abdomen; its legs a dark smudge under. */
-function beeGeometry() {
-  const dark = [0.05, 0.04, 0.03];
-  const amber = [0.78, 0.52, 0.12];
-  const band = (z) => (Math.floor((-z - 0.0012) / 0.0011) % 2 === 0 ? amber : dark);
-  return mergeGeometries([
-    ellipsoid(0, 0, 0.0047, 0.0017, 0.0016, 0.0014, () => dark),
-    ellipsoid(0, 0.0002, 0.0018, 0.0022, 0.0021, 0.0022, (z, y) => (y > 0.0008 ? [0.42, 0.3, 0.14] : [0.25, 0.18, 0.09])),
-    ellipsoid(0, -0.0003, -0.0035, 0.0024, 0.0022, 0.0042, (z) => (z < -0.0072 ? dark : band(z))),
-    ellipsoid(0, -0.0022, 0.0008, 0.0012, 0.0007, 0.003, () => dark),
-  ]);
-}
-/** A house fly, about 7 mm, along +z: red eyes, the grey striped thorax, the abdomen. */
-function flyGeometry() {
-  return mergeGeometries([
-    ellipsoid(0, 0.0001, 0.0026, 0.0013, 0.0011, 0.0009, (z, y) => (Math.abs(y) < 0.0011 && z > 0.0025 ? [0.3, 0.05, 0.03] : [0.05, 0.045, 0.04])),
-    ellipsoid(0, 0.0002, 0.0009, 0.0014, 0.0013, 0.0013, (z, y) => (y > 0.0006 && Math.abs(Math.sin(z * 4000)) > 0.5 ? [0.16, 0.155, 0.15] : [0.06, 0.06, 0.06])),
-    ellipsoid(0, -0.0001, -0.0016, 0.0015, 0.0012, 0.0021, () => [0.07, 0.06, 0.045]),
-  ]);
-}
-/** A wood ant, about 8 mm, along +z, its feet on y 0: a black head, a red-brown thorax, a black gaster; six legs, two antennae. */
-function antGeometry() {
-  const black = [0.05, 0.04, 0.035], red = [0.42, 0.13, 0.05];
-  const leg = (z, side, reach) => {
-    const g = new THREE.BoxGeometry(0.00022, 0.00022, 0.0032).toNonIndexed();
-    g.rotateX(0.5).rotateY(side * reach).translate(side * 0.0013, 0.0009, z);
-    const c = new Float32Array(g.attributes.position.count * 3);
-    for (let k = 0; k < c.length; k += 3) c.set(black, k);
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    g.deleteAttribute('uv');
-    return g;
-  };
-  return mergeGeometries([
-    ellipsoid(0, 0.0016, 0.0029, 0.00085, 0.0008, 0.00095, () => black),
-    ellipsoid(0, 0.0016, 0.0009, 0.00075, 0.0007, 0.0015, () => red),
-    ellipsoid(0, 0.0017, -0.0021, 0.0012, 0.0011, 0.0018, (z) => (z < -0.0026 ? black : [0.08, 0.04, 0.03])),
-    leg(0.0016, 1, 1.0), leg(0.0016, -1, 1.0), leg(0.0009, 1, 1.5), leg(0.0009, -1, 1.5), leg(0.0001, 1, 2.1), leg(0.0001, -1, 2.1),
-    leg(0.0038, 1, 0.45), leg(0.0038, -1, 0.45),
-  ]);
-}
-/** A ground beetle, about 16 mm, along +z, its feet on y 0: dark glossy wing cases, a narrower thorax and head. */
-function beetleGeometry() {
-  const dark = [0.03, 0.035, 0.04];
-  return mergeGeometries([
-    ellipsoid(0, 0.0022, -0.002, 0.0036, 0.0022, 0.0056, (z, y) => (Math.abs(Math.sin(z * 2600)) < 0.25 && y > 0.003 ? [0.015, 0.018, 0.02] : [0.04, 0.05, 0.065])),
-    ellipsoid(0, 0.002, 0.0046, 0.0026, 0.0017, 0.002, () => dark),
-    ellipsoid(0, 0.0018, 0.007, 0.0015, 0.0012, 0.0013, () => dark),
-  ]);
-}
-/** One wing: a thin oval from its hinge (the origin) out along +x, its chord along z. */
-function wingGeometry() {
-  const s = new THREE.Shape();
-  s.absellipse(0.5, 0, 0.5, 0.22, 0, Math.PI * 2, false, 0);
-  const g = new THREE.ShapeGeometry(s, 10);
-  g.rotateX(-Math.PI / 2); // (flat in the x-z plane)
-  g.deleteAttribute('uv');
+/**
+ * Their shapes are a file (FEAT-200, PLAN3 GY part 5): creatures/animals/insects/figure.glb (render/partFigures.js), a
+ * geometry a kind in metres along +z — the honeybee (its head, furry thorax, banded abdomen, the legs a dark smudge
+ * under), the house fly (red eyes, the grey striped thorax), the wood ant (six legs, two antennae, its feet on y 0), the
+ * ground beetle (its glossy wing cases) — coloured by vertex, and one wing (a thin oval from its hinge out along +x).
+ * Made by scripts/creatureFigures/makeInsects.mjs from the code that built them. The scene waits for it (filesReady).
+ */
+export const INSECTS_FIGURE = 'creatures/animals/insects';
+/** A kind's geometry from the file (its arrays the figure's, shared). */
+function insectGeometry(fig, kind) {
+  const G = fig.geometries[kind];
+  const g = new THREE.BufferGeometry();
+  for (const [n, A] of Object.entries(G.attributes)) g.setAttribute(n, new THREE.BufferAttribute(A.array, A.itemSize, A.normalized));
+  if (G.index) g.setIndex(new THREE.BufferAttribute(G.index.array, 1));
   return g;
 }
 
@@ -117,18 +61,24 @@ export class InsectRenderer {
     this.stats = { close: 0, points: 0, shimmer: 0 };
   }
 
-  build() {
+  /** Their figure read, when the world has insects (main.js sceneReady's files). */
+  filesReady(world) {
+    const I = world?.insects;
+    return !(I?.bees?.length || I?.flies?.length || I?.ants?.length) || (partFigure(INSECTS_FIGURE), partFigureSettled(INSECTS_FIGURE));
+  }
+
+  build(fig) {
     this.built = true;
     const body = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.7, metal: 0, vary: 0 });
-    this.beeMesh = new THREE.InstancedMesh(beeGeometry(), body, CLOSE);
-    this.flyMesh = new THREE.InstancedMesh(flyGeometry(), body, CLOSE);
+    this.beeMesh = new THREE.InstancedMesh(insectGeometry(fig, 'bee'), body, CLOSE);
+    this.flyMesh = new THREE.InstancedMesh(insectGeometry(fig, 'fly'), body, CLOSE);
     this.beeMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CLOSE * 3).fill(1), 3);
     const wingMat = mat('glass', { color: 0xdde6ee, rough: 0.15, metal: 0, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
-    this.wingMesh = new THREE.InstancedMesh(wingGeometry(), wingMat, CLOSE * 4);
+    this.wingMesh = new THREE.InstancedMesh(insectGeometry(fig, 'wing'), wingMat, CLOSE * 4);
     // (the ants and the beetles on the bark: the library's own material, glossy chitin)
     const chitin = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.35, vary: 0 });
-    this.antMesh = new THREE.InstancedMesh(antGeometry(), chitin, 512);
-    this.beetleMesh = new THREE.InstancedMesh(beetleGeometry(), chitin, 48);
+    this.antMesh = new THREE.InstancedMesh(insectGeometry(fig, 'ant'), chitin, 512);
+    this.beetleMesh = new THREE.InstancedMesh(insectGeometry(fig, 'beetle'), chitin, 48);
     for (const m of [this.beeMesh, this.flyMesh, this.wingMesh, this.antMesh, this.beetleMesh]) {
       m.count = 0;
       m.castShadow = false;
@@ -197,7 +147,12 @@ export class InsectRenderer {
   update(world, t, cam, o = {}) {
     const I = world?.insects;
     if (!I || !cam || (!I.bees.length && !I.flies.length && !I.ants?.length)) return this.clear();
-    if (!this.built) this.build();
+    if (!this.built) {
+      // (their shapes the file's: drawn once it is read)
+      const fig = partFigure(INSECTS_FIGURE);
+      if (!fig) return;
+      this.build(fig);
+    }
     this.frame++;
     const T = this.tier;
     const px = o.px ?? this.ptsMat?.uniforms.uPx.value ?? 600;

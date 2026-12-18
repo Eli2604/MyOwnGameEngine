@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FISH_LOOKS, fishGeometry, fishSection, fishLightAt, fishSeenColour, fishFragment } from '../src/render/fishLook.js';
+import { FISH_LOOKS, FISH_FIGURE, fishFigure, fishGeometry, fishLightAt, fishSeenColour, fishFragment } from '../src/render/fishLook.js';
 import { FISH_TIERS } from '../src/render/seaLife.js';
 
 /**
@@ -26,12 +26,16 @@ test('each species its own shape: a sardine slim, a sergeant major deep, a group
     // flat sided: deeper than it is broad
     assert.ok(b.max.y - b.min.y > (b.max.x - b.min.x) * 1.5, `${k}: flat sided`);
   }
+  // (the body's depth, its own vertices: the shape is its file's, creatures/sea/fish/figure.glb)
   const depth = (k) => {
-    const s = fishSection(FISH_LOOKS[k].shape, FISH_LOOKS[k].shape.at);
-    return s.top + s.bottom;
+    const g = fishGeometry(k), A = g.attributes.aFish.array, P = g.attributes.position.array;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < A.length / 4; i++) if (A[i * 4] === 0) (lo = Math.min(lo, P[i * 3 + 1])), (hi = Math.max(hi, P[i * 3 + 1]));
+    return hi - lo;
   };
   assert.ok(depth('sardine') < 0.22 && depth('damsel') > 0.45, `a sardine slim (${depth('sardine').toFixed(2)}), a sergeant major deep (${depth('damsel').toFixed(2)})`);
-  assert.ok(FISH_LOOKS.grouper.shape.wide > FISH_LOOKS.sardine.shape.wide * 1.3, 'a grouper heavy');
+  const shapes = fishFigure().data.shapes;
+  assert.ok(shapes.grouper.wide > shapes.sardine.wide * 1.3, 'a grouper heavy');
   // the tail: a sardine's forked (its middle short of its lobes), a grouper's rounded (its middle furthest)
   const tail = (k) => {
     const g = fishGeometry(k), A = g.attributes.aFish.array, P = g.attributes.position.array;
@@ -47,6 +51,19 @@ test('each species its own shape: a sardine slim, a sergeant major deep, a group
   const s = tail('sardine'), g = tail('grouper');
   assert.ok(s.mid > s.lobe + 0.05, `a sardine's tail forked (${s.mid.toFixed(2)} against ${s.lobe.toFixed(2)})`);
   assert.ok(g.mid < g.lobe, `a grouper's tail rounded (${g.mid.toFixed(2)} against ${g.lobe.toFixed(2)})`);
+});
+
+test('the shapes are a file: a variant a species at each tier\'s detail, checked whole', async () => {
+  const { checkFigure, figureFileNow } = await import('../src/objects/figureFile.js');
+  const F = fishFigure();
+  assert.ok(F, `${FISH_FIGURE}/figure.glb read`);
+  assert.deepEqual(checkFigure(figureFileNow(FISH_FIGURE, 'figure.glb')), []);
+  for (const k of Object.keys(FISH_LOOKS)) for (const t of Object.values(FISH_TIERS)) assert.ok(F.geometries[`${k}@${t.detail}`], `${k} at ${t.detail}`);
+  // (one species' arrays shared by every mesh drawn of it: not copied)
+  assert.equal(fishGeometry('grouper', 0.8).attributes.position.array, fishGeometry('grouper', 0.8).attributes.position.array);
+  // (a species it has not: the first's shape; a detail between the tiers': the nearest)
+  assert.equal(fishGeometry('nonsense').attributes.position.count, fishGeometry('sardine').attributes.position.count);
+  assert.equal(fishGeometry('wrasse', 0.85).index.count, fishGeometry('wrasse', 0.8).index.count);
 });
 
 test('every fish has eyes and fins, its body smooth; cheaper on a lower tier', () => {
