@@ -756,7 +756,7 @@ export function mountRig(root, opts = {}) {
    * it the first time (put back after).
    */
   const LAYOUT_LAYER = 7;
-  const layoutStage = { item: null, host: null, hostId: null, cam: null, layers: null };
+  const layoutStage = { item: null, host: null, hostId: null, cam: null, layers: null, pbr: null };
   /** The library object its layout is drawn on: the item's own model, unless its parts are the whole of it. */
   function layoutHostOf(id, L) {
     if (!id || !String(id).includes('/')) return null;
@@ -778,7 +778,7 @@ export function mountRig(root, opts = {}) {
     const hostId = OF && item ? item : null;
     if (layoutStage.hostId !== hostId || (hostId && !layoutStage.host && OF.objectFileReady(hostId))) {
       if (layoutStage.host) scene.remove(layoutStage.host);
-      layoutStage.host = hostId && OF.objectFileReady(hostId) ? OF.objectModel(hostId).group : null;
+      layoutStage.host = hostId && OF.objectFileReady(hostId) ? OF.objectModel(hostId, { pbrContext: layoutStage.pbr?.ctx ?? null }).group : null;
       layoutStage.hostId = hostId;
       if (layoutStage.host) {
         layoutStage.host.name = 'layoutHost';
@@ -787,6 +787,8 @@ export function mountRig(root, opts = {}) {
     }
     // (what the camera sees: the lights, the ground, the item, its gizmos)
     scene.traverse((o) => (o.isLight || o.userData.stageGround) && o.layers.enable(LAYOUT_LAYER));
+    // (the editor stage's studio: its key, fill, rim and the rig's lights, wherever it is drawn now)
+    sv.stage?.studio?.traverse((o) => o.layers.enable(LAYOUT_LAYER));
     onLayoutLayer(layoutStage.host);
     onLayoutLayer(G.group);
     onLayoutLayer(G.helper);
@@ -826,15 +828,20 @@ export function mountRig(root, opts = {}) {
     Object.assign(layoutStage, { item: null, host: null, hostId: null, cam: null, layers: null });
   }
   globalThis.__rigLayoutStage = () => ({ item: layoutStage.item, host: layoutStage.hostId, on: layoutStage.layers != null, layer: LAYOUT_LAYER, camera: camera.position.toArray().map((v) => +v.toFixed(2)), target: controls.target.toArray().map((v) => +v.toFixed(2)), box: layoutStage.host ? (({ min, max }) => [min.toArray(), max.toArray()].map((v) => v.map((x) => +x.toFixed(2))))(new THREE.Box3().setFromObject(layoutStage.host)) : null, mask: camera.layers.mask });
+  // (the probes': the stage's camera and orbit)
+  globalThis.__rigLayoutStage.view = { camera, controls };
   function showLayoutGizmos(L, ctx, P) {
     if (!L && !globalThis.__rigLayoutGizmos) return;
-    Promise.all([import('./layoutGizmos.js'), import('../render/objectFiles.js')]).then(([{ layoutGizmos }, OF]) => {
+    Promise.all([import('./layoutGizmos.js'), import('../render/objectFiles.js'), import('../objects/layerTextures.js').then((T) => T.stagePatterns().then((ctx) => ({ ctx, fill: T.fillStagePatterns })).catch(() => ({ ctx: null, fill: null })))]).then(([{ layoutGizmos }, OF, PB]) => {
+      // (the textured looks drawn with this stage's copies of the world's baked layers: another WebGL context)
+      layoutStage.pbr = PB;
+      const fillPbr = () => PB.ctx && PB.fill?.().catch(() => {});
       let G = globalThis.__rigLayoutGizmos;
       if (!G) {
         const panel = () => globalThis.__rigWorkbenchPanel;
         G = globalThis.__rigLayoutGizmos = layoutGizmos({
           scene, camera, dom: renderer.domElement, controls,
-          models: (id) => (OF.objectFileReady(id) ? OF.objectModel(id).group : null),
+          models: (id) => (OF.objectFileReady(id) ? OF.objectModel(id, { pbrContext: layoutStage.pbr?.ctx ?? null }).group : null),
           layer: LAYOUT_LAYER,
           onMove: (ref, move) => panel()?.moveLayout(ref, move),
           onDelete: (ref) => panel()?.removeLayoutRef(ref),
@@ -854,6 +861,7 @@ export function mountRig(root, opts = {}) {
       }
       if (!L) return void (G.hide(), layoutStageOff());
       G.show(L, ctx);
+      fillPbr();
       const host = layoutHostOf(P?.id, L);
       const first = layoutStage.item !== (P?.id ?? null);
       layoutStageOn(P?.id ?? null, host ? OF : null, first);
@@ -865,6 +873,7 @@ export function mountRig(root, opts = {}) {
             if (!(P?.section === 'layout' && P.open)) return;
             G.show(P.layout(), P.layoutCtx());
             layoutStageOn(P.id, layoutHostOf(P.id, P.layout()) ? OF : null, true);
+            fillPbr();
           })
           .catch(() => {});
     }).catch((e) => console.warn('rig: the layout gizmos not made', e));
