@@ -380,7 +380,19 @@ export function applyMotionRules(entry, rules = [], ctx = {}) {
     if (!p.phys) mapped.push(name);
     return setPartPhys(p, rule.phys);
   });
-  const base = { ...(entry ?? {}), parts };
+  // (an entry made whole carries its motion map, models/modelLibrary.js normalizeEntry: its listed parts
+  // take the parts just mapped, and its model, when it was only the one its old parts implied, is
+  // implied again by the new: green leaves make it a plant; a model chosen otherwise is kept)
+  let motion = entry?.motion;
+  if (motion && typeof motion === 'object') {
+    const changed = parts.filter((p, i) => p !== entry.parts[i]).map((p) => normalizeMotionPart(p));
+    const was = (q) => changed.some((c) => c.name === normalizeMotionPart(q).name);
+    const { model, ...rest } = motion;
+    const implied = normalizeMotion({ ...entry, motion: { ...rest } })?.model;
+    motion = { ...rest, ...(model && model !== implied ? { model } : {}) };
+    if (Array.isArray(rest.parts) && rest.parts.length) motion.parts = [...rest.parts.filter((q) => !was(q)), ...changed];
+  }
+  const base = { ...(entry ?? {}), parts, ...(motion ? { motion } : {}) };
   const fields = motionFields(base, {});
   return { fields, parts, mapped, entry: { ...(entry ?? {}), parts, ...fields, motion: fields.motion } };
 }
@@ -557,6 +569,8 @@ export function paintedWeights(entry, base) {
     if (!byVertex.has(w.vertex)) byVertex.set(w.vertex, []);
     byVertex.get(w.vertex).push(w);
   }
+  // (nothing painted: the fit itself, not a copy of it)
+  if (!byVertex.size) return base;
   for (const [vertex, list] of byVertex) {
     if (vertex < 0 || (vertex + 1) * per > index.length) continue;
     const top = [...list].sort((a, b) => b.weight - a.weight).slice(0, per);
