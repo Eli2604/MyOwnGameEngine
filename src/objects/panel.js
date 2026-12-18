@@ -53,6 +53,7 @@ import { remeshAsync, remapPieces, REMESH_METHODS } from './remesh.js';
 import { voxelFaces, voxelForFaces } from './voxelRemesh.js';
 import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
+import { objectLooks } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -221,6 +222,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.dirty) await save();
     const E = id ? await store.get(id) : null;
     D = { entry: E, mesh: null, sculpt: null, loading: !!E, dirty: false };
+    // (opened as it is: its default look, PLAN3 HL)
+    o.onLook?.(E, null);
     remeshT.preview = null;
     remeshT.of = null;
     lodPreview = 0;
@@ -407,6 +410,14 @@ export function mountObjectsPanel(root, o = {}) {
       btn('Tools', (e) => { const r = e.currentTarget.getBoundingClientRect(); openObjectContextMenu(r.left, r.bottom); }, 'Right-click tools for the object', '', 'objNavTools'),
     );
     list.append(navTools);
+    // (its looks: the frigate's flags, a dog's breed, an ape's build; drawn on the stage, placed as '<id>#<look>': PLAN3 HL)
+    const LK = objectLooks(E);
+    if (LK) {
+      const row = mk('div', 'row');
+      row.title = LK.kind === 'look' ? 'Its looks (its entry’s looks): shown here, and placed in it' : 'Its variants (drawn from its figure): shown here, and placed as it';
+      row.append(mk('span', null, LK.kind === 'look' ? 'Look' : 'Variant'), select(LK.list.map((l) => [l.key, l.label]), D.look ?? LK.default, (v) => setLook(v), 'objLook'));
+      list.append(row);
+    }
     if (D.loading) list.append(mk('p', 'hint', 'Reading its mesh…'));
     if (D.mesh) {
       const B = meshBounds(D.mesh);
@@ -2427,9 +2438,19 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(ops);
   }
 
+  /** One of its looks shown (objects/objectLooks.js; null or its default: as it is), and placed so. */
+  function setLook(key) {
+    const LK = objectLooks(D.entry);
+    D.look = LK && key && key !== LK.default && LK.list.some((l) => l.key === key) ? key : null;
+    o.onLook?.(D.entry, D.look);
+    drawList();
+    if (active === 'place') draw();
+    return D.look;
+  }
   function drawPlace(to) {
     if (!D.entry) return void need(to);
-    to.append(btn(`+ Place: ${D.entry.name}`, async () => (D.dirty && (await save()), o.place?.(D.entry)), 'In Edit world, where the view looks (an imported object of its library id)', 'big', 'objPlace'));
+    const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : null;
+    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
     to.append(mk('p', 'hint', 'Placed, it is an `imported` object of its library id (models/imported.js): voxels of its regions’ materials under its mesh; it burns, breaks and conducts as they do. A saved scene keeps its id and, when small, a copy of its shape: where the library does not have it, the copy stands in (else a magenta cube named after it).'));
     to.append(mk('div', 'lab', 'Used elsewhere'));
     to.append(mk('p', 'hint', 'Edit world: + Add › From 📦 Objects. The Rig: Gear & loadout › Props from 📦 Objects. The Story: a choice’s condition “An object (📦 Objects): there, burning, destroyed”.'));
@@ -2492,6 +2513,8 @@ export function mountObjectsPanel(root, o = {}) {
     active: () => active,
     previewLevel: () => lodPreview,
     doc: () => D,
+    look: () => D.look ?? null,
+    setLook,
     crease: () => creaseOf(D.entry),
     setCrease,
     updateHitZone,

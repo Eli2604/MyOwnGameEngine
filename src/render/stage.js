@@ -6,6 +6,7 @@ import { CLOUD_UNIFORMS } from './clouds.js';
 import { Owned } from './rendererSet.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import { StylePass } from './filmStylePass.js';
+import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
 import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
 
@@ -72,6 +73,9 @@ class EditorStage {
     r.shadowMap.enabled = true;
     // (the world's: PCF, softened by the light's radius)
     r.shadowMap.type = THREE.PCFShadowMap;
+    // (the textured library's looks: the baked layers are the world renderer's, which this context cannot read; every
+    // render/pbr.js material it draws, whoever made it, drawn with the stage's copies, read back as asked for: PLAN3 HL)
+    this.pbr = pbrDrawsWith(r, pbrStageContext(), () => globalThis.window?.fire?.view?.renderer ?? null);
     this.views = new Set();
     this.drawn = 0;
     this.thumbs = 0;
@@ -267,7 +271,11 @@ class EditorStage {
       const job = this.queue.shift();
       if (!job || this.disposed) return void (this.pumping = false);
       try {
-        job.resolve(this.thumbNow(job.object, job.opts));
+        const url = this.thumbNow(job.object, job.opts);
+        // (a look whose layer this picture asked for first: drawn again once the stage's copy of it is in)
+        const wait = this.pbr.pending;
+        if (wait) wait.then(() => job.resolve(this.disposed ? url : this.thumbNow(job.object, job.opts)), () => job.resolve(url));
+        else job.resolve(url);
       } catch (e) {
         job.reject(e);
       }

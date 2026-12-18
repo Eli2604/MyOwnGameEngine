@@ -1219,6 +1219,13 @@ S.stats();                               // { views, drawn, thumbs, queued, canv
   `dispose` its own; `render(scene, camera)` to the screen goes through the stage, into a render target as
   three does (the camp's monitors, lit by the studio too); `info`, `compile`, `getContext` the shared ones.
   The modules' code is otherwise as it was.
+- **The textured looks** (PLAN3 HL): the stage's renderer is registered with render/pbr.js `pbrDrawsWith`, so every
+  library material it draws (render/pbr.js `material()`, whoever made it: objectModel, a vehicle's mesh, an
+  imported model's looks, render/materials.js `mat()`) uses the stage's copies of the baked layers
+  (`pbrStageContext`). Each layer is read back from the world's renderer when a material first asks for it. A
+  picture waits for that read and is drawn again. The 📦 Objects panel's **Look** / **Variant** select (the
+  frigate's flags, a breed, an ape's build: objects/objectLooks.js) redraws the object in that look, and Place
+  writes `<id>#<look>`; the assistant's `placeObject { object, look }` does the same.
 - **The pictures**: editor/modelLibraryUi.js `renderThumb(object)` is `S.thumb` (a promise): one a frame
   (a timer when the page is hidden), 128 px from a three-quarter view on the panels' grey, its shadow framed
   round the object.

@@ -17,6 +17,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { encodeCells, guessMaterial, normalizeEntry, newId, toBase64 } from './modelLibrary.js';
 import { matUnique } from '../render/materials.js';
+import { patchesOf } from '../render/shaderPatch.js';
 
 /** The files a model can be read from (the one read), and those that may come with it. */
 export const MODEL_EXT = ['glb', 'gltf', 'obj', 'fbx', 'ply', 'stl'];
@@ -461,6 +462,9 @@ export function placedModel(root, entry, parts = meshParts(root)) {
   const mat = (m) => {
     if (!m?.isMaterial) return m;
     if (!own.has(m)) {
+      // (a patched one kept as it is, PLAN3 HL: three's clone drops its patches, a figure's fur or a library look drawn
+      // plain white; its userData's uniforms made plain data)
+      if (patchesOf(m).length) return own.set(m, m), m;
       const c = m.clone();
       if (c.metalness > 0.4) c.metalness = 0.4;
       own.set(m, c);

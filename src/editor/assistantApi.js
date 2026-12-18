@@ -37,6 +37,7 @@ import { sceneMethods, scenePlans, SCENE_TOOL_LIBRARY } from './assistantSceneTo
 import { generateMethods } from './assistantGenerate.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
+import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -1111,20 +1112,26 @@ Object.assign(AssistantApi.prototype, objectMethods);
 Object.assign(AssistantApi.prototype, generateMethods);
 /** A 📦 Objects library object (its name or id) placed as + Add's "From 📦 Objects" does (placeObject { object }). */
 AssistantApi.prototype.placeLibraryObject = function (a, T) {
-  const w = String(a.object ?? a.params?.id ?? '').toLowerCase();
+  // (one of its looks: look, or '<id>#<look>', PLAN3 HL: objects/objectLooks.js)
+  const [w0, lk] = splitLook(a.object ?? a.params?.id ?? '');
+  const w = w0.toLowerCase();
   const all = libraryEntries().filter((E) => E.shape);
-  const E = getEntry(a.object ?? a.params?.id) ?? all.find((x) => x.name.toLowerCase() === w) ?? all.find((x) => x.name.toLowerCase().includes(w));
+  const E = getEntry(w0) ?? all.find((x) => x.name.toLowerCase() === w) ?? all.find((x) => x.name.toLowerCase().includes(w));
   if (!E) throw new Error(`No object "${a.object ?? a.params?.id}" in the 📦 Objects library${all.length ? ` (${all.slice(0, 12).map((x) => x.name).join(', ')}${all.length > 12 ? '…' : ''})` : ' (it is empty, or its objects are still loading)'}.`);
   const sc = a.scale ?? 1;
-  // (rigged: an animal with it as its body, objects/rigFit.js; else an imported object)
-  const rig = rigAnimalParams(E, sc);
-  const o = rig ? { type: 'animal', params: rig, x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0 } : { type: 'imported', params: importedParams(E, sc), x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0, ignite: false };
+  const look = a.look ?? lk;
+  const LK = objectLooks(E);
+  if (look && !LK?.list.some((l) => l.key === look)) throw new Error(`${E.name} has no look "${look}"${LK ? ` (its looks: ${LK.list.map((l) => l.key).join(', ')})` : ' (it has none)'}.`);
+  const id = lookedId(E, look);
+  // (rigged: an animal with it as its body, objects/rigFit.js; else, or in another look, an imported object '<id>#<look>')
+  const rig = id === E.id ? rigAnimalParams(E, sc) : null;
+  const o = rig ? { type: 'animal', params: rig, x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0 } : { type: 'imported', params: { ...importedParams(E, sc), id }, x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0, ignite: false };
   if (typeof a.y === 'number') o.y = r2(a.y);
   const S = T.scene;
   uniquifyPlaces(o, placeKeys(S));
   S.objects.push(o);
-  const id = this.entries(S).findIndex((e) => e.node === o);
+  const at = this.entries(S).findIndex((e) => e.node === o);
   const [sx, sy, sz] = (E.shape.size ?? [1.2, 1.2, 1.2]).map((v) => v * sc);
-  return { summary: `Place 📦 ${E.name}${rig ? ` (rigged: an animal, moving as a ${rig.species})` : ''} at ${o.x}, ${o.z}${o.rotation ? `, turned ${o.rotation}°` : ''}${sc !== 1 ? `, scaled ${sc}` : ''}`, ghost: { box: [o.x, (typeof o.y === 'number' ? o.y : 0) + this.groundY(o.x, o.z) + sy / 2, o.z, sx, sy, sz], turn: o.rotation }, select: o, result: { id } };
+  return { summary: `Place 📦 ${E.name}${id !== E.id ? ` (${look})` : ''}${rig ? ` (rigged: an animal, moving as a ${rig.species})` : ''} at ${o.x}, ${o.z}${o.rotation ? `, turned ${o.rotation}°` : ''}${sc !== 1 ? `, scaled ${sc}` : ''}`, ghost: { box: [o.x, (typeof o.y === 'number' ? o.y : 0) + this.groundY(o.x, o.z) + sy / 2, o.z, sx, sy, sz], turn: o.rotation }, select: o, result: { id: at } };
 };
 Object.assign(AssistantApi.prototype.plans, objectPlans);

@@ -12,10 +12,11 @@ import { objectVariant } from '../objects/libraryIds.js';
 import { placedModel } from '../models/meshTools.js';
 import { modelStore } from '../editor/modelStore.js';
 import { createAnimatedTexture, rectangle } from './animTextures.js';
+import { FIGURE_VARIANTS } from '../objects/objectLooks.js';
 
 const cache = new Map();
 /** The objects whose figure has variants an old id may name (PLAN3 GY): their creature pick's kind (objects/creatures.js). */
-const VARIANT_PICKS = { 'creatures/animals/dog-shepherd': 'dog', 'creatures/animals/cat': 'sp', 'creatures/animals/gorilla-silverback': 'ape', 'creatures/animals/chimpanzee': 'ape' };
+const VARIANT_PICKS = Object.fromEntries(Object.entries(FIGURE_VARIANTS).map(([id, F]) => [id, F.pick]));
 /** An ape's size against a silverback's as the world draws it (render/apes.js), its library object made so. */
 const APE_SIZE = (build) => (/^chimpanzee/.test(build) ? 0.92 : 1);
 /**

@@ -151,12 +151,12 @@ export async function regionBakedMaps(m, size = bakeSize()) {
 
 /* ---------------- the looks' patterns on the stage (another WebGL context: PLAN3 GE) ---------------- */
 let patCtx = null;
-/** The stage's copies of the patterns' textures (a render/pbr.js pbrContext), made once; null without the world's renderer. */
+/** The stage's copies of the patterns' textures (render/pbr.js pbrStageContext: the editor stage's one, PLAN3 HL); null without the world's renderer. */
 export async function stagePatterns() {
   if (!world()) return null;
   if (!patCtx) {
-    const { pbrContext } = await import('../render/pbr.js');
-    patCtx ??= pbrContext(256);
+    const { pbrStageContext } = await import('../render/pbr.js');
+    patCtx ??= pbrStageContext();
   }
   return patCtx;
 }
