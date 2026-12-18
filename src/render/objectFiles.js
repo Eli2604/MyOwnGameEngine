@@ -135,6 +135,12 @@ function regionMaterial(r, o) {
       m.name = L.name;
       return m;
     };
+    // (drawn by another renderer, an editor stage: its own copies of the baked layers, o.pbrContext: render/pbr.js)
+    if (o.pbrContext) {
+      const m = pbrMaterial(L.pbr, { ...L.draw, context: o.pbrContext });
+      m.name = L.name;
+      return m;
+    }
     if (o.unique) return make();
     if (!PBRS.has(k)) PBRS.set(k, make());
     return PBRS.get(k);

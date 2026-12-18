@@ -2515,7 +2515,7 @@ function figuresStatus() {
   // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
   // (and the world's surface meshed, every program in: render/sceneReady.js)
   // (and the library files its things are drawn from: the kraken's, the dolphins' and the whale's, FEAT-200)
-  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.floats?.filesReady?.() ?? true) && (view.dogs?.filesReady?.(sim?.world) ?? true) && (view.animals?.filesReady?.(sim?.world) ?? true) };
+  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.floats?.filesReady?.() ?? true) && (view.dogs?.filesReady?.(sim?.world) ?? true) && (view.animals?.filesReady?.(sim?.world) ?? true) && (view.phoenixes?.filesReady?.(sim?.world) ?? true) };
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface, files });
   return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files };
 }
@@ -2551,7 +2551,8 @@ const sceneReady = () => {
   const w = sim?.world;
   const f = view.renderer?.info?.render?.frame ?? 0;
   if (w && !FRAME_AT.has(w)) FRAME_AT.set(w, f);
-  const drawn = !w || f - FRAME_AT.get(w) >= 2;
+  // (the world held still: a stage mode (objects, rig, camp: editor.js STAGE_MODES) or the showcase over it; nothing draws it, the stage is what is seen)
+  const drawn = !w || view.paused || f - FRAME_AT.get(w) >= 2;
   const now = s.ready && drawn;
   if (now && w) READY_SEEN.add(w);
   return { ...s, drawn, readyNow: now, ready: now || (!!w && READY_SEEN.has(w)) };

@@ -48,12 +48,10 @@
  * clew, tack }. "L" is the port side (+z), "R" the starboard side.
  */
 
+import { rigFile, builtinRigFile } from '../rig/rigFiles.js';
+import { offsetTable, layoutOf } from '../rig/rigLayout.js';
+
 const PI = Math.PI;
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const smooth = (a, b, t) => {
-  const u = clamp((t - a) / (b - a), 0, 1);
-  return u * u * (3 - 2 * u);
-};
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const P = (x, y, z) => [r3(x), r3(y), r3(z)];
 const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -75,28 +73,31 @@ export const BREAKS = { quarterdeck: -11.0, forecastle: 11.0 };
 export const DECK_THICK = 0.25;
 export const BEAM_DEPTH = 0.2;
 
-/** The stem's fore edge at height y (the forefoot curving up into it, raked a little forward at the head). */
-export function stemX(y) {
-  const t = clamp((y - KEEL_Y) / 7.5, 0, 1);
-  return 19.4 + 3.5 * Math.sin((t * PI) / 2) + 0.06 * Math.max(0, y - 2.5);
+/**
+ * Her hull's lines (FEAT-206 R3): offset tables in her rig file, public/examples/rigs/frigate.rig.json (rig/rigLayout.js
+ * offsetTable), read when first asked for (the page has its rig files in before its drivers start). They were the
+ * formulas here (a round bilge with tumblehome, fined to a raked stem and to a sternpost under a wide transom), sampled
+ * to the millimetre: the stem and stern by waterline, the rail by station, the half-breadth by the share of the way from
+ * the stern to the stem at each waterline (so her ends stay sharp).
+ */
+let LINES = null;
+function lines() {
+  if (!LINES) {
+    // (a copy of the file kept in this browser if it has her lines, else the file as shipped: a rig saved for the
+    // Frigate object in 📦 Objects is kept under her name too, objects/panel.js, without them)
+    const has = (r) => !!layoutOf(r).tables?.halfBreadth;
+    const R = [rigFile('frigate')?.rigs?.frigate, builtinRigFile('frigate')?.rigs?.frigate].find(has);
+    if (!R) throw new Error('frigate.rig.json: her hull\'s lines (layout.tables) are not there');
+    LINES = { stem: offsetTable(R, 'stemX'), stern: offsetTable(R, 'sternX'), rail: offsetTable(R, 'railY'), half: offsetTable(R, 'halfBreadth') };
+  }
+  return LINES;
 }
+
+/** The stem's fore edge at height y (the forefoot curving up into it, raked a little forward at the head). */
+export const stemX = (y) => lines().stem(y);
 
 /** The stern at height y: the sternpost raked aft, the counter overhanging it over the wing transom. */
-export function sternX(y) {
-  return -21.4 - 0.1 * (y - KEEL_Y) - 0.9 * smooth(-0.5, 2.2, y);
-}
-
-/** How wide the stern stays where it ends (the transom), as a share of its section's breadth there. */
-export function transomShare(y) {
-  return 0.78 * smooth(-1.2, 2.2, y);
-}
-
-/** The midship section: its half-breadth at height y as a share of the half beam (round bilge, tumblehome over 1 m). */
-export function sectionShare(y) {
-  if (y >= 1) return 1 - 0.0045 * (y - 1) ** 2;
-  const t = Math.min(1, (1 - y) / (1 - KEEL_Y));
-  return Math.pow(Math.max(0, 1 - Math.pow(t, 1.9)), 1 / 1.9);
-}
+export const sternX = (y) => lines().stern(y);
 
 /**
  * The hull's half-breadth (its outer planking) at x, y: the midship section, fined away to the
@@ -105,30 +106,14 @@ export function sectionShare(y) {
  */
 export function halfBreadth(x, y) {
   if (y < KEEL_Y) return 0;
-  const xs = sternX(y);
-  const xf = stemX(y);
+  const L = lines();
+  const xs = L.stern(y), xf = L.stem(y);
   if (x > xf || x < xs) return 0;
-  let g = 1;
-  const XB = 3.0;
-  if (x > XB) {
-    const u = (x - XB) / (xf - XB);
-    const p = 1.7 + 0.7 * smooth(-5, 3, y);
-    g = Math.pow(Math.max(0, 1 - Math.pow(u, p)), 1 / p);
-  }
-  const XA = -7.0;
-  if (x < XA) {
-    const u = (XA - x) / (XA - xs);
-    const q = 1.6 + 1.2 * smooth(-5, 3, y);
-    const T = transomShare(y);
-    g = T + (1 - T) * Math.pow(Math.max(0, 1 - Math.pow(u, q)), 1 / q);
-  }
-  return Math.max(0, HALF_BEAM * sectionShare(y) * g);
+  return Math.max(0, L.half((x - xs) / (xf - xs), y));
 }
 
 /** The top of the rail (the bulwarks' cap) at x: a little sheer, the taffrail higher at the stern. */
-export function railY(x) {
-  return 7.05 + 0.22 * (x / 23) ** 2 + 0.55 * smooth(-21.2, -22.8, x);
-}
+export const railY = (x) => lines().rail(x);
 
 /** The hull's planking: its thickness; the wales (thick strakes standing out of it), painted bands. */
 export const HULL = {
@@ -960,7 +945,7 @@ export function frigateLayout() {
     name: 'Spanish frigate (Fregata Siglo XVIII)',
     frame: 'x forward, y up (0 the waterline at rest), z to port; metres',
     dims: { lengthOnDeck: r3(stemX(DECK_Y.upper) - sternX(DECK_Y.upper)), beam: r3(2 * Math.max(...Array.from({ length: 41 }, (_, k) => halfBreadth(-4, -1 + k * 0.1)))), draft: r3(-(KEEL_Y - KEEL_DEPTH)), keel: KEEL_Y - KEEL_DEPTH, waterline: 0, displacement: 1150000 },
-    hull: { halfBreadth, innerHalf, stemX, sternX, railY, transomShare, ...HULL, deckY: DECK_Y, breaks: BREAKS, deckThick: DECK_THICK, beamDepth: BEAM_DEPTH },
+    hull: { halfBreadth, innerHalf, stemX, sternX, railY, ...HULL, deckY: DECK_Y, breaks: BREAKS, deckThick: DECK_THICK, beamDepth: BEAM_DEPTH },
     masts,
     yards,
     spars,

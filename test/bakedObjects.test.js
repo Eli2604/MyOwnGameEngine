@@ -34,7 +34,7 @@ test('a village prop from its Parts and a creature from its figure', async () =>
   for (let i = 0; i < W.mesh.pos.length; i++) assert.ok(Number.isFinite(W.mesh.pos[i]));
   // (the dogs, the cats and the small furred ones: their files the source, FEAT-200; one shape for the shepherd,
   // Malinois, husky and wolf, one for the tiger and the leopard)
-  for (const id of ['creatures/animals/dog-shepherd', 'creatures/animals/dog-wolf', 'creatures/animals/cat', 'creatures/animals/leopard', 'creatures/animals/mouse']) assert.equal(recipe(id), undefined, `no code makes ${id}`);
+  for (const id of ['creatures/animals/dog-shepherd', 'creatures/animals/dog-wolf', 'creatures/animals/cat', 'creatures/animals/leopard', 'creatures/animals/mouse']) assert.equal(recipe(id), undefined, `no code makes ${id}`); // libraryLayout:keep
   // (the whale: its file the source now, FEAT-200: as the file has it)
   const H = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/creatures/sea/whale/entry.json', import.meta.url), 'utf8'));
   assert.equal(recipe('creatures/sea/whale'), undefined, 'no code makes it');

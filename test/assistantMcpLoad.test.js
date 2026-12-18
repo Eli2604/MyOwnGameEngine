@@ -197,6 +197,7 @@ test('pickToolGroups: every group, by phrasings that must pick it and near misse
     body: { yes: ['give the soldier a beard', 'sculpt his nose wider', 'make his body more muscular', 'design her face'], no: ['turn the car to face north', 'a body of water by the cliff', 'give the wall a coat of paint', 'a brick pattern on the floor', 'dress him in a wool coat'] },
     clothes: { yes: ['dress him in a wool coat', 'take off his glasses', 'put the pirate’s hat on him', 'make the jacket sleeves longer'], no: ['give the wall a coat of paint', 'give the soldier a beard', 'a coat of snow on the roof'] },
     animation: { yes: ['make a new climbing clip', 'pose his arm at 2 s', 'animate the wave gesture'], no: ['what is selected?'] },
+    layout: { yes: ['put a window every 2 m along the south wall on both storeys', 'add a seat at the bow', 'mark an ignite point in the kitchen'], no: ['make a new climbing clip', 'paint the wall as brick', 'build a two-story house'] },
     groups: { yes: ['make a squad of four medics', 'place the patrol by the gate', 'change the team’s formation to a wedge'], no: ['the wall is 3 units of metres', 'put the clip in the Moving group in the animations'] },
     materials: { yes: ['make a new material of rough steel', 'paint the wall as brick', 'change the textures of the wall to marble'], no: ['plant woods on the hill'] },
     objects: { yes: ['make the lid thicker', 'bevel the edges of the crate', 'unwrap the barrel'], no: ['build a bridge over the river', 'park a rusty car by the gate'] },
@@ -222,7 +223,7 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (HJ: the lights out of scene, the clothes out of body and agents, the pieces, textures and physics
   // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
   // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
-  const ceiling = { look: 1100, scene: 1400, lights: 1300, world: 2400, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, groups: 1100, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, movie: 2650, scripts: 6500 };
+  const ceiling = { look: 1100, scene: 1400, lights: 1300, world: 2400, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1100, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, movie: 2650, scripts: 6500 };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
