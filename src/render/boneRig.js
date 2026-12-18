@@ -132,3 +132,62 @@ export function skinParts(parts, skeleton, parent, { pad = 0.05 } = {}) {
   }
   return out;
 }
+
+/*
+ * A skeleton solved flat (FEAT-208, PLAN3 HM: the apes' and the monkeys' bones, each set in the figure's own frame by
+ * its pose's solve each frame) made keyable as a hierarchy: a clip by keys (rig/beastClips.js playClip) turns each
+ * bone under its parent, so a keyed shoulder carries the arm. Its proxies F.b hold each bone's turn and place under
+ * its parent (flatToLocal), a clip plays on them, the flat bones are set again from them down the chain
+ * (localToFlat). With no clip nothing of this runs: the solve's bones are drawn as they were.
+ *   flatRig(names, parentOf)   → { b: { name → proxy }, list: [{ o, i, p }] } (parents first; p -1 for the root)
+ *   flatToLocal(R, bones)      the proxies from the flat bones (each one's rest its place now: a layer keeps it)
+ *   localToFlat(R, bones)      the flat bones from the proxies
+ */
+export function flatRig(names, parentOf) {
+  const index = new Map(names.map((n, i) => [n, i]));
+  const b = {}, list = [];
+  const added = new Set();
+  const add = (i) => {
+    if (added.has(i)) return;
+    const pn = parentOf(names[i]);
+    const p = pn != null && index.has(pn) ? index.get(pn) : -1;
+    if (p >= 0) add(p);
+    const o = new THREE.Object3D();
+    o.name = names[i];
+    o.userData.rest = new THREE.Vector3();
+    b[names[i]] = o;
+    list.push({ o, i, p });
+    added.add(i);
+  };
+  names.forEach((_, i) => add(i));
+  return { b, list };
+}
+const _fq = new THREE.Quaternion();
+export function flatToLocal(R, bones) {
+  for (const { o, i, p } of R.list) {
+    const B = bones[i];
+    if (p < 0) {
+      o.position.copy(B.position);
+      o.quaternion.copy(B.quaternion);
+    } else {
+      const P = bones[p];
+      _fq.copy(P.quaternion).invert();
+      o.position.subVectors(B.position, P.position).applyQuaternion(_fq);
+      o.quaternion.multiplyQuaternions(_fq, B.quaternion);
+    }
+    o.userData.rest.copy(o.position);
+  }
+}
+export function localToFlat(R, bones) {
+  for (const { o, i, p } of R.list) {
+    const B = bones[i];
+    if (p < 0) {
+      B.position.copy(o.position);
+      B.quaternion.copy(o.quaternion);
+    } else {
+      const P = bones[p];
+      B.position.copy(o.position).applyQuaternion(P.quaternion).add(P.position);
+      B.quaternion.multiplyQuaternions(P.quaternion, o.quaternion);
+    }
+  }
+}

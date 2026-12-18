@@ -9,6 +9,8 @@ import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
+import { flatRig, flatToLocal, localToFlat } from './boneRig.js';
+import { clipOf, playClip } from '../rig/beastClips.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; PLAN3 BY): sculpted, not put together
@@ -288,6 +290,23 @@ function heldGeometries() {
 
 /* ───────────────────────────── one of them ───────────────────────────── */
 
+/**
+ * A clip by keys over its solved pose (FEAT-208, PLAN3 HM; rig/beastClips.js playClip): one saved under its species for
+ * its act (m.anim), a cyclic one (walk, run …) by the sim's phase (m.phase), replacing, layered over or added to the
+ * solve by its weight; each bone turned under its parent (render/boneRig.js flatRig). → whether one played. The
+ * monkeys' too (render/monkeys.js).
+ */
+export function keyedOver(F, m, time) {
+  F.phase = m.phase ?? 0;
+  F.gait = m.anim === 'walk' || m.anim === 'run' ? m.anim : null;
+  const K = clipOf(F, m.anim);
+  if (!K) return false;
+  flatToLocal(F.R, F.bones);
+  playClip(F, K, time, null);
+  localToFlat(F.R, F.bones);
+  return true;
+}
+
 /** One ape's figure: its bones (each set in the ape's own frame by the pose's solve), its skin (once a level of its sculpt is there), what it holds, its face. */
 function buildApe(m, tier) {
   const T = apeTemplate(buildOf(m.species, m.role), tier);
@@ -305,7 +324,9 @@ function buildApe(m, tier) {
   held.visible = false;
   held.castShadow = true;
   bones[BI.handR].add(held);
-  return { root, bones, skeleton, mesh: null, T, lod: -1, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed) };
+  // (keyable: its bones as a hierarchy for a clip by keys over the solve, kept under its species: FEAT-208)
+  const R = flatRig(BONES.map(([n]) => n), (n) => BONES[BI[n]][1]);
+  return { root, bones, skeleton, mesh: null, T, lod: -1, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed), R, b: R.b, clipKey: `species:${m.species ?? 'gorilla'}`, phase: 0, gait: null };
 }
 
 /** Its skin at level l (made now, or the worker's come). */
@@ -494,6 +515,7 @@ export class ApeRenderer {
         b.position.set(p[0], p[1], p[2]);
         b.quaternion.set(q[0], q[1], q[2], q[3]);
       }
+      keyedOver(F, m, time);
       // what it holds, in its right hand
       const kind = m.carry?.kind ?? null;
       if (kind !== F.heldKind) {

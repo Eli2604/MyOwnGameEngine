@@ -55,6 +55,8 @@ export async function seaPoses(R, frames = 40, probe) {
         const sw = o.geometry.attributes.aSwim;
         if (sw) nums.push(...sw.array.subarray(0, o.count * 3));
       }
+      // (a skinned one: its bones' places, FEAT-208: the octopus)
+      if (o.isSkinnedMesh) for (const b of o.skeleton.bones) nums.push(...b.matrixWorld.elements);
       const U = o.material?.userData?.U;
       if (U) nums.push(U.uWag.value, U.uSeaT.value, U.uWave.value);
       if (o.material?.color) nums.push(o.material.color.r, o.material.color.g, o.material.color.b);

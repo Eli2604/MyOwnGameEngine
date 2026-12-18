@@ -82,6 +82,23 @@ test('its feet planted: a foot-lock IK layer over the gait clip by phase (each f
   }
 });
 
+test("the cat's gait: its stride and its paws' lift tuned (its rig file) so its feet can be planted", () => {
+  // (before: its stride 0.9 × its shoulder, its paws lifted under 2 cm, swept back faster than it went: 1.3 × v free,
+  // 0.6–1.1 × v locked; FEAT-208)
+  const F = buildAnimal('cat');
+  const pose = (F, v, t, dt) => poseAnimal(F, { species: 'cat', anim: 'move', speed: v }, t, dt);
+  const speeds = [0.54, 0.9, 1.4, 1.8, 2.6];
+  F.footLock = false;
+  const free = speeds.map((v) => slip(F, pose, v));
+  F.footLock = true;
+  F._fl = null;
+  const locked = speeds.map((v) => slip(F, pose, v));
+  const r = (a) => a.map((x) => x.toFixed(3)).join(' ');
+  const msg = `cat at ${r(speeds)} m/s: its gait ${r(free)}, its feet locked ${r(locked)} m/s`;
+  console.log(msg);
+  speeds.forEach((v, i) => assert.ok(locked[i] < 0.12 * v && free[i] < 0.25 * v, msg));
+});
+
 test('a clip replaces, is layered over or is added to the built-in pose by its weight', () => {
   const F = buildDog('shepherd');
   const pose = (anim) => poseDog(F, { anim, speed: 0 }, 0.3, 0);

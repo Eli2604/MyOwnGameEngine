@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { MBONES, monkeyBuild, monkeyRest, monkeyNumbers, monkeyVariant, monkeyFiguresSettled } from './monkeyAnatomy.js';
+import { MBONES, MBI, monkeyBuild, monkeyRest, monkeyNumbers, monkeyVariant, monkeyFiguresSettled } from './monkeyAnatomy.js';
 import { monkeyPoseOf, solveMonkey, blendMonkey, rootPitch } from './monkeyPose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
-import { skinGeometry, coatMaterial, dressFur } from './apes.js';
+import { skinGeometry, coatMaterial, dressFur, keyedOver } from './apes.js';
 import { ApeFace } from './apeFace.js';
 import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
+import { flatRig } from './boneRig.js';
 
 /**
  * Monkeys drawn (sim/monkeys.js: w.monkeys): sculpted as the great apes are, not tubes (render/
@@ -77,7 +78,9 @@ function buildMonkey(m, tier) {
     return o;
   });
   const inv = T.rest.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]));
-  return { root, bones, skeleton: new THREE.Skeleton(bones, inv), mesh: null, T, lod: -1, P: null, S: null, m, face: new ApeFace(m.seed ?? 0.5) };
+  // (keyable: its bones as a hierarchy for a clip by keys over the solve, kept under its species: FEAT-208, render/apes.js keyedOver)
+  const R = flatRig(MBONES.map(([n]) => n), (n) => MBONES[MBI[n]][1]);
+  return { root, bones, skeleton: new THREE.Skeleton(bones, inv), mesh: null, T, lod: -1, P: null, S: null, m, face: new ApeFace(m.seed ?? 0.5), R, b: R.b, clipKey: `species:${monkeyBuild(m.species, m.coat)}`, phase: 0, gait: null };
 }
 
 function skinMonkey(F, l) {
@@ -229,6 +232,7 @@ export class MonkeyRenderer {
         b.position.set(p[0], p[1], p[2]);
         b.quaternion.set(q[0], q[1], q[2], q[3]);
       }
+      keyedOver(F, m, time);
       st.drawn++;
       const furT = dressFur(F, coatMaterial(DENSITY));
       st.calls += 1 + (furT ? 1 : 0);
