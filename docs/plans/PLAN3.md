@@ -10729,3 +10729,17 @@ copy it is (`i`, `mirror`, `flip`). The proof: the train (render/railTrain.js) i
 public/examples/rigs/train.rig.json's table (the body with its pieces shown by what the car is, a cab at either end,
 turned at the back, the pantograph, the door leaves: two doorways, mirrored across the car, flipped for the other
 leaf); golden: all 290 meshes, lights and leaves (shut and open) where the code put them (test/rigLayout.test.js).
+
+**R3, the layout edited (done).** By hand: the Rig workbench's **Layout** section (its parts, points by type, frames,
+boxes and spaces; repeat, mirror, flip and conditions; the context its conditions read), drawn over the model on the
+stage while it is open (rig/layoutGizmos.js: frames as axes, points as icons, boxes and spaces as wire boxes, parts
+as their placed copies), picked with a click and moved or turned with the Rig's gizmo, Delete removes; one undo step
+a change, live, saved into the rig file. By the assistant: a **layout** group of two tools, `getRigLayout` and
+`editRigLayout` (addPart, movePart, removePart, setRepeat, placeAlong, addPoint, movePoint, removePoint, setItem),
+on a rig or a building's library object, with words for places (a room's name, bow, port, south …): "put a window
+every 2 m along the south wall on both storeys" is one `placeAlong`, "a seat at the bow" an `addPoint` near the bow,
+"an ignite point in the kitchen" one near the kitchen (629 tokens for the group). A layout's optional `bounds` gives
+its sides (the train's: its body's). Tests: test/rigLayoutEdit.test.js (the operations; the words; each tool on the
+train and on a building; the workbench round trip: shown, a part added and moved, repeat, a point, undone, redone,
+saved, read again by a new workbench; the gizmos: drawn, picked, a drag written back in its frame, deleted).
+
