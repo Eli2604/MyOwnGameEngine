@@ -1,0 +1,268 @@
+{
+ "id": "buildings/parts/village/pantile",
+ "name": "Clay tile (village roofs)",
+ "tags": [
+  "village",
+  "roof",
+  "part",
+  "tile"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 3240
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 2168
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1644
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Clay tile",
+   "color": "#9e5238",
+   "material": "tiles",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:tile"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 3,
+ "shape": {
+  "min": [
+   -0.125,
+   0,
+   -0.18000000715255737
+  ],
+  "max": [
+   0.125,
+   0.05634249374270439,
+   0.18000000715255737
+  ],
+  "size": [
+   0.25,
+   0.05634249335527419,
+   0.36000001430511475
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.125,
+   -0.0018287531286478032,
+   -0.185
+  ],
+  "n": [
+   25,
+   6,
+   37
+  ],
+  "cells": "AgANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAEgEGABQBBAAEAQ0ABQECAAMBEgAHARMABQEDAA0BCgASAQYAFAEEAAQBDQAFAQIAAwESAAcBEwAFAQMADQEKABIBBgAUAQQABAENAAUBAgADARIABwETAAUBAwANAQoAAwEFAAEBBQAEAQYAEQEBAAIBBAAEAQ0ABQECAAMBEgAHARMABQEBAA==",
+  "count": 2764,
+  "hull": [
+   [
+    0,
+    0,
+    -1,
+    0.18
+   ],
+   [
+    0,
+    0,
+    1,
+    0.18
+   ],
+   [
+    0.09009,
+    -0.99593,
+    0,
+    -0.00338
+   ],
+   [
+    -0.1174,
+    0.99309,
+    0,
+    0.04715
+   ],
+   [
+    0,
+    1,
+    0,
+    0.05634
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.125
+   ],
+   [
+    1,
+    0,
+    0,
+    0.125
+   ],
+   [
+    0.68711,
+    0.72656,
+    0,
+    0.10965
+   ],
+   [
+    -0.09794,
+    -0.99519,
+    0,
+    0.00367
+   ],
+   [
+    -0.23115,
+    -0.97292,
+    0,
+    0.01459
+   ]
+  ],
+  "tris": 46
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T12:15:08.693Z",
+ "kind": "building",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Clay tile",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-clay-tile",
+   "name": "Clay tile",
+   "shape": "box",
+   "center": [
+    0,
+    0.028,
+    0
+   ],
+   "size": [
+    0.25,
+    0.056,
+    0.36
+   ],
+   "multiplier": 1,
+   "hp": 20,
+   "effect": "break",
+   "linkedPart": "Clay tile"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 18,
+    "vertices": 13,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 5,
+    "vertices": 5,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-clay-tile",
+   "name": "Clay tile",
+   "regions": [
+    0
+   ],
+   "material": "tiles",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

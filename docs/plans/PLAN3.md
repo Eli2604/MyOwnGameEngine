@@ -11071,7 +11071,7 @@ smithy.js and temple.js build nothing of the building, and their code-baked reci
   after two grenades") fails at e82aaec8 too, before these files, and with the old builder, so it is not the files.
   Its hall is now the tests' file (niches 1, not 0).
 
-**3. Deck, church (done); the village house (open).** Their files are their source (scripts/makeBuildingFiles.mjs);
+**3. Deck, church, the village house (done).** Their files are their source (scripts/makeBuildingFiles.mjs);
 models/deck.js and church.js build nothing of the building, and their code-baked recipes are gone.
 - **The deck** (buildings/deck): made for the squad range's voxels of 0.2 m (its faces between voxels' middles as the
   code snapped them): a 30 cm concrete slab 3 m up on pillars, the solid flight of stairs, 12 mm glass rails (each
@@ -11103,6 +11103,41 @@ models/deck.js and church.js build nothing of the building, and their code-baked
 - **Sizes**: the church 2.9 → 1.5 MB (its entry 52 → 269 KB with its drawing), the deck 834 → 116 KB.
 - **Tests**, each file alone, all pass: deck 2 (its sizes now the file's), church 3, inspectThings 8, lookout 2,
   bakedObjects 9, buildingFiles 4, objectFiles 6, fileModels 11, places 10, fantasy 9, frigateBattle 6.
+- **The village house** (buildings/village/square-tiles, square-thatch, square-shingles, square-timber, harbour-office,
+  range-farmhouse, spell-hall-house; buildings/stone-house and buildings/cottage, their code-baked recipes gone): one
+  file per house a scene places (models/villageHouse.js VILLAGE_HOUSES: the seven parameter sets the scenes gave the old
+  builder, and the library's two), made by models/villageHouseDesign.js from the plan (`housePlan`) and the drawing
+  (render/villageHouse.js buildHouse, still the generator). The scenes name the file (`params.file`); its parameters
+  are gone from the model.
+  - The drawing in the file: its parts grouped into the file's parts by name and palette key ("Wall (stone)", "Post
+    (oak)": 255 regions is a mesh's most, a house has some 500 parts), each part's triangles in order; its tint, name,
+    detail, follow and bind in the `drawing` point's `pieces` (the decals' marks with them). The clay tiles,
+    shingles, ridge tiles and ridge boards stored once (buildings/parts/village/pantile, board, ridge-tile) and placed by
+    the layout's parts, one entry each ({ object, inst, at, rot, scale, tint }; placed by its middle).
+  - Its voxels from the same parts: each palette key a sim material (models/villageHouseDesign.js LOOK_MATERIAL: stone,
+    ashlar, plaster, oak, board → wood, tile → tiles, shingle → shingles, thatch and straw → twigs, iron → steel …); the
+    walls, timbers, infill, gables, panes, frames, sills, the chimney and the furniture voxelized as drawn (tag
+    `hidden`); the shutters, flower boxes, gutters, pots, thatch's coat, fine detail and what follows another part
+    drawn only (`drawn`). The flags (10 cm, anchored), floor boards (5 and 3 cm), roof boards (4 cm) and the covering
+    (tiles 3 cm, shingles 1.5 cm, thatch 36 cm: `cover`) and the door (4.5 cm, `door:front door`) are voxels only.
+  - render/villageDrawing.js rebuilds a house's parts from its file (models/buildingFile.js buildingDrawing,
+    render/villageKit.js partsFromDrawing: normals creased at 36°) and ties them to its voxels as before (charring,
+    burning away, falling). The drawing's plan is now the voxels' (params.seed): the old drawing's seed was
+    params.seed × 7 + owner × 13 for the plan too, so its door and chimney could stand elsewhere than the voxels'; its
+    tints are seed × 7's.
+  - Drawing, file against buildHouse: every house the same part count (240–2111), the same instances by shape, positions
+    exact, tints within 5e-5, instance matrices within 5e-5 (about the piece's middle), the same marks.
+  - Voxels (h 0.25, old builder against file; the material counts): the square's tiled house stone 1855 vs 1623,
+    ashlar 0 vs 132, oak 415 vs 774, plaster 325 vs 547, wood 1617 vs 815 (the floors and roof boards real, not
+    voxel-thick shells), tiles 613 vs 575, glass 94 vs 36 (a 1 cm pane, not a voxel-thick one through the wall), straw
+    21 vs 10; 4940 vs 4512 in all. The others alike (thatched 4331 vs 4081, twigs 1173 vs 1419; stone-house 7347 vs 6484;
+    cottage 4323 vs 4084).
+  - Burn (h 0.25, seed 7, the straw bed lit; voxels alight at 10/30/60/120 s): 9/12/21/28 old, 9/14/15/23 file (the
+    bed and then the bed's and the floor's wood).
+  - Sizes: stone-house 6.4 → 2.0 MB, cottage 0.97 → 1.12 MB (its thatch's panels and its voxel parts), the scenes'
+    houses 0.95–1.7 MB each (their entries 200–420 KB with the instances and the drawing table), the three pieces 52 KB.
+  - Tests, each file alone, all pass: village 7 (its houses the files), pbrLook 8, bakedObjects 9, buildingFiles 4,
+    objectFiles 6, fileModels 11, fantasy 9, villageTavern 2, shipyard 10, worldSurface 16.
 
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`

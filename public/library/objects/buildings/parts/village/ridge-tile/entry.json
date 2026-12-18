@@ -1,0 +1,274 @@
+{
+ "id": "buildings/parts/village/ridge-tile",
+ "name": "Ridge tile (village roofs)",
+ "tags": [
+  "village",
+  "roof",
+  "part",
+  "tile"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 2408
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 2072
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1504
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Ridge tile",
+   "color": "#9e5238",
+   "material": "tiles",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:tile"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 3,
+ "shape": {
+  "min": [
+   -0.20000000298023224,
+   0,
+   -0.11999999731779099
+  ],
+  "max": [
+   0.20000000298023224,
+   0.11999999731779099,
+   0.11999999731779099
+  ],
+  "size": [
+   0.4000000059604645,
+   0.11999999731779099,
+   0.23999999463558197
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.20500000000000002,
+   -1.341104505225843e-9,
+   -0.12
+  ],
+  "n": [
+   41,
+   12,
+   24
+  ],
+  "cells": "zQEBwwMAewHNAQCkAQFSAFIBnwIAewEpAFIByAIAUgEpAFIByAIAUgEpAFIByAIAUgEpACkB8QIAKQEpAFIByAIAUgEpACkB8QIAKQEpACkB8QIAKQEpACkB8QIAKQEpACkB8QIAKQEpACkB8QIAKQEpACkB8QIAKQEpACkByAIAUgEpACkByAIAKQEpAFIBnwIAUgEpACkBnwIAUgEpAFIB9gEAUgEpAFIBzQEAewEpAFIBewCkAQFSAFIByAIAewHNAQDNAQGfAgA=",
+  "count": 3444,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.2
+   ],
+   [
+    0,
+    0.19509,
+    0.98079,
+    0.11769
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.2
+   ],
+   [
+    0,
+    0.19509,
+    -0.98079,
+    0.11769
+   ],
+   [
+    0,
+    0.55557,
+    -0.83147,
+    0.11769
+   ],
+   [
+    0,
+    0.83147,
+    -0.55557,
+    0.11769
+   ],
+   [
+    0,
+    0.98079,
+    0.19509,
+    0.11769
+   ],
+   [
+    0,
+    0.83147,
+    0.55557,
+    0.11769
+   ],
+   [
+    0,
+    0.55557,
+    0.83147,
+    0.11769
+   ],
+   [
+    0,
+    0.98079,
+    -0.19509,
+    0.11769
+   ]
+  ],
+  "tris": 32
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-18T12:15:08.758Z",
+ "kind": "building",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Ridge tile",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-ridge-tile",
+   "name": "Ridge tile",
+   "shape": "box",
+   "center": [
+    0,
+    0.06,
+    0
+   ],
+   "size": [
+    0.4,
+    0.12,
+    0.24
+   ],
+   "multiplier": 1,
+   "hp": 20,
+   "effect": "break",
+   "linkedPart": "Ridge tile"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 13,
+    "vertices": 17,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 4,
+    "vertices": 8,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-ridge-tile",
+   "name": "Ridge tile",
+   "regions": [
+    0
+   ],
+   "material": "tiles",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

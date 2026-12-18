@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../sim/rng.js';
 
 /**
@@ -258,6 +259,32 @@ export class Parts {
     }
     return { parts: this.list.length, inst, tris, box };
   }
+}
+
+/** Plain triangles (non-indexed positions) as a geometry, its normals creased (flat across a beam's edge, smooth over a curve). */
+function fromTriangles(pos) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  return toCreasedNormals(g, Math.PI / 5);
+}
+
+/**
+ * A model's parts read back from its file (models/buildingFile.js buildingDrawing: PLAN3 HI, FEAT-200): its pieces as
+ * parts (their triangles, tints, what they follow), its instances as instances of its stored shapes, its marks.
+ */
+export function partsFromDrawing(D) {
+  const B = new Parts(1);
+  for (const q of D.pieces) {
+    const p = B.part(q.key, { tint: q.tint, detail: !!q.detail, bind: q.bind ?? null, follow: q.follow ?? null, name: q.name, lit: q.lit ?? 0 });
+    if (q.pos.length) p.add(fromTriangles(q.pos));
+  }
+  for (const L of D.insts) {
+    const S = D.shapes.get(L.object);
+    if (!S) continue;
+    B.inst(L.inst, () => fromTriangles(S.pos), S.key, new THREE.Matrix4().fromArray(L.matrix), { tint: L.tint, name: L.name });
+  }
+  B.marks = D.marks;
+  return B;
 }
 
 /** A matrix: translate (x, y, z), turn by Euler angles (rx, ry, rz; order 'YXZ'), scale s. */

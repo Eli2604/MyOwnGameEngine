@@ -3,9 +3,9 @@
  "name": "Village cottage (thatched)",
  "tags": [
   "house",
-  "cottage",
   "village",
   "building",
+  "plaster",
   "thatch"
  ],
  "source": "designed",
@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 586876
+   "size": 643824
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 265012
+   "size": 291116
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 71276
+   "size": 76424
   }
  ],
  "main": "object.glb",
@@ -45,11 +45,13 @@
  },
  "parts": [
   {
-   "name": "object / Wall",
-   "color": "#d3c4a8",
+   "name": "object / Wall (plaster)",
+   "color": "#e6e3db",
    "material": "plaster",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:plaster"
    ],
    "phys": {
     "role": "body",
@@ -63,11 +65,13 @@
    }
   },
   {
-   "name": "object / Plinth",
-   "color": "#aba497",
+   "name": "object / Plinth (ashlar)",
+   "color": "#b3a891",
    "material": "ashlar",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:ashlar"
    ],
    "phys": {
     "role": "body",
@@ -81,11 +85,13 @@
    }
   },
   {
-   "name": "object / Quoin",
-   "color": "#b0a695",
+   "name": "object / Quoin (ashlar)",
+   "color": "#b3a891",
    "material": "ashlar",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:ashlar"
    ],
    "phys": {
     "role": "body",
@@ -99,11 +105,13 @@
    }
   },
   {
-   "name": "object / Gable",
-   "color": "#d1c3a7",
+   "name": "object / Gable (plaster)",
+   "color": "#e6e3db",
    "material": "plaster",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:plaster"
    ],
    "phys": {
     "role": "body",
@@ -117,11 +125,13 @@
    }
   },
   {
-   "name": "object / Kingpost",
-   "color": "#5c3d25",
-   "material": "wood",
+   "name": "object / Kingpost (oak)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -135,11 +145,13 @@
    }
   },
   {
-   "name": "object / Collar",
-   "color": "#5c3d25",
-   "material": "wood",
+   "name": "object / Collar (oak)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -153,11 +165,13 @@
    }
   },
   {
-   "name": "object / Rafter Blade",
-   "color": "#5c3d25",
-   "material": "wood",
+   "name": "object / Rafter Blade (oak)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -171,11 +185,13 @@
    }
   },
   {
-   "name": "object / Door Frame",
-   "color": "#593c24",
-   "material": "wood",
+   "name": "object / Door Frame (oak)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -189,11 +205,13 @@
    }
   },
   {
-   "name": "object / Step",
-   "color": "#a39c8f",
+   "name": "object / Step (ashlar)",
+   "color": "#b3a891",
    "material": "ashlar",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:ashlar"
    ],
    "phys": {
     "role": "body",
@@ -207,11 +225,13 @@
    }
   },
   {
-   "name": "object / Window Frame",
-   "color": "#5c3e25",
-   "material": "wood",
+   "name": "object / Window Frame (oak)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:glass"
+    "physics:glass",
+    "hidden",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -225,11 +245,13 @@
    }
   },
   {
-   "name": "object / Glass",
-   "color": "#9fb0b0",
+   "name": "object / Glass (glass)",
+   "color": "#9ec7d9",
    "material": "glass",
    "tags": [
-    "physics:glass"
+    "physics:glass",
+    "hidden",
+    "look:glass"
    ],
    "phys": {
     "role": "glass",
@@ -244,11 +266,13 @@
    }
   },
   {
-   "name": "object / Came",
-   "color": "#2c2b29",
+   "name": "object / Came (iron, drawn)",
+   "color": "#85878c",
    "material": "steel",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:iron"
    ],
    "phys": {
     "role": "metal part",
@@ -262,11 +286,13 @@
    }
   },
   {
-   "name": "object / Sill",
-   "color": "#a9a192",
+   "name": "object / Sill (ashlar)",
+   "color": "#b3a891",
    "material": "ashlar",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:ashlar"
    ],
    "phys": {
     "role": "body",
@@ -280,11 +306,13 @@
    }
   },
   {
-   "name": "object / Flower Box",
-   "color": "#805e35",
+   "name": "object / Shutter (board, drawn)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:board"
    ],
    "phys": {
     "role": "body",
@@ -298,11 +326,13 @@
    }
   },
   {
-   "name": "object / Box soil",
-   "color": "#5a4632",
-   "material": "stone",
+   "name": "object / Ledge (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
    "tags": [
-    "physics:fluid"
+    "physics:rigid",
+    "drawn",
+    "look:board"
    ],
    "phys": {
     "role": "body",
@@ -316,47 +346,13 @@
    }
   },
   {
-   "name": "object / Leaf",
-   "color": "#628f3e",
-   "material": "leaves",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
-   }
-  },
-  {
-   "name": "object / Petal",
-   "color": "#d8544d",
-   "material": "leaves",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
-   }
-  },
-  {
-   "name": "object / Iron",
-   "color": "#3a3836",
+   "name": "object / Hinge (iron, drawn)",
+   "color": "#85878c",
    "material": "steel",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:iron"
    ],
    "phys": {
     "role": "metal part",
@@ -370,11 +366,13 @@
    }
   },
   {
-   "name": "object / Shutter",
-   "color": "#856035",
+   "name": "object / Flower Box (board, drawn)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:board"
    ],
    "phys": {
     "role": "body",
@@ -388,11 +386,13 @@
    }
   },
   {
-   "name": "object / Ledge",
-   "color": "#856035",
-   "material": "wood",
+   "name": "object / Box soil (soil, drawn)",
+   "color": "#5c4a33",
+   "material": "soil",
    "tags": [
-    "physics:rigid"
+    "physics:fluid",
+    "drawn",
+    "look:soil"
    ],
    "phys": {
     "role": "body",
@@ -406,11 +406,53 @@
    }
   },
   {
-   "name": "object / Hinge",
-   "color": "#3a3836",
+   "name": "object / Leaf (leaf, drawn)",
+   "color": "#3d7329",
+   "material": "leaves",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:leaf"
+   ],
+   "phys": {
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  },
+  {
+   "name": "object / Petal (petal, drawn)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:petal"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Iron (iron, drawn)",
+   "color": "#85878c",
    "material": "steel",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:iron"
    ],
    "phys": {
     "role": "metal part",
@@ -424,11 +466,13 @@
    }
   },
   {
-   "name": "object / Rafter",
-   "color": "#5b3d24",
-   "material": "wood",
+   "name": "object / Rafter (oak)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -442,11 +486,13 @@
    }
   },
   {
-   "name": "object / Ridge Beam",
-   "color": "#5c3d25",
-   "material": "wood",
+   "name": "object / Ridge Beam (oak)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -460,11 +506,13 @@
    }
   },
   {
-   "name": "object / Purlin",
-   "color": "#5c3d25",
-   "material": "wood",
+   "name": "object / Purlin (oak)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:oak"
    ],
    "phys": {
     "role": "body",
@@ -478,47 +526,53 @@
    }
   },
   {
-   "name": "object / Thatch",
-   "color": "#b59858",
-   "material": "grass",
+   "name": "object / Thatch (thatch, drawn)",
+   "color": "#9e7a4d",
+   "material": "twigs",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:thatch"
    ],
    "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
-   "name": "object / Ridge Roll",
-   "color": "#ae9053",
-   "material": "grass",
+   "name": "object / Ridge Roll (thatch, drawn)",
+   "color": "#9e7a4d",
+   "material": "twigs",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:thatch"
    ],
    "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
-   "name": "object / Bark",
-   "color": "#56412d",
+   "name": "object / Bark (bark, drawn)",
+   "color": "#543d29",
    "material": "bark",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:bark"
    ],
    "phys": {
     "role": "trunk",
@@ -532,11 +586,13 @@
    }
   },
   {
-   "name": "object / Table",
-   "color": "#7c5a39",
-   "material": "wood",
+   "name": "object / Chimney (stone)",
+   "color": "#9e9480",
+   "material": "stone",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:stone"
    ],
    "phys": {
     "role": "body",
@@ -550,11 +606,13 @@
    }
   },
   {
-   "name": "object / Bench",
-   "color": "#7c5a39",
-   "material": "wood",
+   "name": "object / Corbel (ashlar)",
+   "color": "#b3a891",
+   "material": "ashlar",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:ashlar"
    ],
    "phys": {
     "role": "body",
@@ -568,11 +626,13 @@
    }
   },
   {
-   "name": "object / Bed",
-   "color": "#7c5a39",
-   "material": "wood",
+   "name": "object / Chimney Top (stone)",
+   "color": "#9e9480",
+   "material": "stone",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:stone"
    ],
    "phys": {
     "role": "body",
@@ -586,21 +646,222 @@
    }
   },
   {
-   "name": "object / Mattress",
-   "color": "#d3b567",
-   "material": "grass",
+   "name": "object / Cap (ashlar)",
+   "color": "#b3a891",
+   "material": "ashlar",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "look:ashlar"
    ],
    "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Pot (tile, drawn)",
+   "color": "#8c3829",
+   "material": "tiles",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:tile"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Table (board)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bench (board)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bed (board)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Mattress (straw)",
+   "color": "#9e7a4d",
+   "material": "twigs",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "look:straw",
+    "moisture:0.06"
+   ],
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Flags",
+   "color": "#8c8780",
+   "material": "stone",
+   "tags": [
+    "physics:cloth",
+    "anchored",
+    "hidden"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Floor boards",
+   "color": "#99734d",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof boards",
+   "color": "#99734d",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof thatch",
+   "color": "#9e8552",
+   "material": "twigs",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "cover",
+    "moisture:0.08"
+   ],
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Front door",
+   "color": "#6b4529",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "door:front door"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   }
  ],
@@ -613,28 +874,46 @@
   ],
   "max": [
    3.4700000286102295,
-   5.709112167358398,
+   6.559868812561035,
    2.8312206268310547
   ],
   "size": [
    6.940000057220459,
-   5.709112173318863,
+   6.559868818521499,
    5.662441253662109
   ],
   "cell": 0.22,
   "origin": [
    -3.52,
-   -0.005443916320800657,
+   -0.020065593719482244,
    -2.86
   ],
   "n": [
    32,
-   26,
+   30,
    26
   ],
-  "cells": "ogEAAhYBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAIWBQACFgEAARYBAAIWARkBFgEAARYCGQEWARkBFgIZARYBGQEWAQABGQEWARkCFgEAARkBAEAZAQAeGQUAAhkDAAIZAwABGQQAAhkBAAEZAgACGe0EAAEUARMHAAETBAABExEAARQBEwcAARMBFQMAARMLAAIWAQABFgEAAhYBEwEWAQABFgIZARYBAAETAhkBFgEAARMBAAEZARYBGQIWAQABGQEAAhkCFgEZARYBGQEWARQBEwEWARkBFgIZARYBGQETARUBGQEWARkBEwIZARYBGQIWAxkCAAEWAgABFgEAARYBAAETARYBAAEWAgABFgEAARMCAAEWAQABEwIAARYBAAEWBAADGQIAAxkBAAEZAgABGQQAAxkCAAEZBQABGQEAIhkBAA8ZAQAOGcMDABwCBAAcAQQAHAEEABwBBAAcAQQACAEDCgYBAwoIAQQACAEDCgYBAwoIAQIAAhkIAQMKBgEDCggBAhkCABwBBAAcAQIAAhkcAQQZHAECGQEAHhmjAwAcAgQAHAEEAAEBAwMVAQIDAQEEAAEBAwMVAQIDAQEEAAEBAwMIAQEKCAECCgIBAgMBAQQACAEDCgYBAwoIAQQAAQEDAwQBAwoBAQEKBAEDCgEBAgoCAQIDAQEEAAEBAwMEAQMKAQEBCgQBAwoBAQIKAwEBAwEBBAABAQIDARYBAQIWCAEBFgkBAgMBAQQAAQECAwEWAQECFgEBAxYEAQEWAgECFgEBAhYCAQIDAQEEAAEBAgMBFgEBAhYBAQEWAQEBFgQBARYCAQEWBgECAwEBAgACGRwBAQADGQIEGBkCBAIZAQABGQIEGBkCBAEZgwMAAgIYAAICBAAcAQQAHAEEABwBBAAcAQQACAEDAAYBAwAIAQQACAEDAAYBAwAIAQQACAEDAAYBAwAIAQQAHAEEABwBBAAcAQQAHAEEAAIEGAACBAEAAxkCBBgZAgQCGQEAARkCBBgZAgQCGQMAARkCAAEZAgABGQEAARkCAAIZAgACGQEAARkCAAIZAQACGcUCAAICGAACAgQAAgEHAAoeBwACAQQAAgEHAAIeBh8CHgcAAgEEAAIBBwACHgYAAh4HAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIBBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQCAAIZAgQDAAIZAgABGQIAARkCAAEZAQACGQIAARkEAAIEBBkCBBgZAgQCGQIADBkBAAUZAQAKGaMCAAICGAACAgQAAgEHAAoeBwACAQQAAgEHAAIeBh8CHgcAAgEEAAIBBwACHgYAAh4HAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQIAAhgCBAEYARYBGAIWARgBFgEYARYCGAEWARgBFgIYARYBGAEWAhgBFgEYARYCBAQYAgQBGAEWARgCFgEYARYBGAEWAhgBFgEYARYCGAEWARgBFgIYARYBGAEWAgQCGAIAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQCAAEZAQACBBgAAgQEGQIEGBkCBAIZAQABGQIEGBkCBAEZgwIAAgIYAAICBAACAQcACh4HAAIBBAACAQcAAh4GHwIeBwACAQQAAgEHAAIeBgACHgcAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBAgACGAIEGBgCBAIYAgACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEAgABGQEAAgQYAAIEAQADGQIEGBkCBAIZAQABGQIEGBkCBAEZ4wEAAgIYAAICBAACAQcACh4HAAIBBAACAQcAAh4GHwIeBwACAQQAAgEHAAIeBgACHgcAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACBBgAAgQEAAIEGAACBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQYAAIEAQADGQIEGBkCBAQZAgQYGQIEAhkCAAQZAQACGQEAAhkCAAQZAQADGQEAARkBAAUZpAEAAgIYAAICBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQEAAIEAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEAgACGQIECAABGQIAARkIAAEZAwACBAQZAgQYGQIEAhkBAAEZAgQYGQIEARmDAQACAhgAAgIEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAIAAhkCBBgAAgQBAAMZAgQYGQIEAhkBAAEZAgQYGQIEARljAAICGAACAgQAAgEBAAIcAgACHBEAAgEDAAEOAgEBAAIcAgACHBEAAgEDAAEOAgEBAAYcEQACAQMAARACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAIAAhkCBBgAAgQBAAMZAgQYGQIEBBkCBBgZAgQCGRwAARklAAICGAACAgQAAgEYAAIBAwABDgIBGAACAQMAAQ4CAQEABhwRAAIBAwABEAIBGAACAQMAARUCChgAAgEEAAIKGAACAQMAARUCChgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBAEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAIAAhcCBAEXARYBFwIWARcBFgEXARYCFwEWARcBFgIXARYBFwEWAhcBFgEXARYCBAQXAgQBFwEWARcCFgEXARYBFwEWAhcBFgEXARYCFwEWARcBFgIXARYBFwEWAgQCFwIAAgQYAAIEAgACGQIEFxkBAAIEBBkCBBgZAgQCGQEaChkBGgUZARoFGQEaBhkCGgIAAgIYAAICBAACARgAAgEDAAEOAgEYAAIBAwABDgIBAQAGHBEAAgEDAAEQAgEYAAIBAwABFQIKGAACAQQAAgoYAAIBAwABFQIKGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEAgACFwIEARcBFgEXAhYBFwEWARcBFgIXARYBFwEWAhcBFgEXARYCFwEWARcBFgIEBBcCBAEXARYBFwIWARcBFgEXARYCFwEWARcBFgIXARYBFwEWAhcBFgEXARYCBAIXAgACBBgAAgQCAAIZAgQXGQEAAgQEGQIEGBkCBAIZARoKGQEaBRkBGgUZARoGGQIaAgACAhgAAgIEAAIBAQACHAIAAhwRAAIBAwABDgIBAQACHAIAAhwRAAIBAwABDgIBAQAGHBEAAgEDAAEQAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQCAAIZAgQYAAIEAQADGQIEGBkCBAQZAgQYGQIEAhkcAAEZJQACAhgAAgIEAAIBAQAGHREAAgEEAAIBAQAGHREAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEAgACGQIEGAACBAEAAxkCBBgZAgQCGQEAARkCBBgZAgQBGWMAAgIYAAICBAACAQEABh0RAAIBBAACAQEABh0RAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQCAAIZAgQIAAEZAgABGQgAARkDAAIEBBkCBBgZAgQCGQEAARkCBBgZAgQBGYMBAAICGAACAgQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIEGAACBAQAAgQYAAIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEBAACBBgAAgQBAAMZAgQYGQIEBBkCBBgZAgQCGQIABBkBAAIZAQACGQIABBkBAAMZAQABGQEABRmkAQACAhgAAgIEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBAgACGAIEGBgCBAIYAgACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEAgABGQEAAgQYAAIEAQADGQIEGBkCBAIZAQABGQIEGBkCBAEZ4wEAAgIYAAICBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQIAAhgCBAEYARYBGAIWARgBFgEYARYCGAEWARgBFgIYARYBGAEWAhgBFgEYARYCBAQYAgQBGAEWARgCFgEYARYBGAEWAhgBFgEYARYCGAEWARgBFgIYARYBGAEWAgQCGAIAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQCAAEZAQACBBgAAgQEGQIEGBkCBAIZAQABGQIEGBkCBAEZgwIAAgIYAAICBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIBBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAQAAgQBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQCAAIZAgQDAAIZAgABGQIAARkCAAEZAQACGQIAARkEAAIEBBkCBBgZAgQCGQIADBkBAAUZAQAKGaMCAAICGAACAgQACwEEAA0BBAALAQQADQEEAAsBBAANAQQACwEEAA0BBAAGAQIAAwEEAAUBAgAGAQQABgECAAMBBAAFAQIABgEEAAYBAgADAQQABQECAAYBBAALAQQADQEEABwBBAAcAQQAHAEEAAIEGAACBAEAAxkCBBgZAgQCGQEAARkCBBgZAgQCGQIAAhkCAAEZAQACGQEAARkCAAIZAgACGQEAARkCAAIZAQACGcUCABwCBAALAQQCDQEEAAEBBAMGAQQAAQEDCAYBAgMBAQQAAQEEAwYBBAABAQMIBgECAwEBBAABAQQDBAEBDQEBBAABAQIIAQ0EAQIKAgMBAQQABgEBCwEKAwEEAAUBAQoBCwYBBAABAQQDAQEBCwEKAQEBCgEBBAABAQMIAQEBCgELAQECCgIDAQEEAAEBBAMBAQIKAQEBCgEBBAABAQMIAQECCgEBAwoBAwEBBAABAQIDARYBAwQBAQoBAQIAARYBAAEBAggBFgQBARYBCgIDAQEEAAEBAgMCFgEBAhYBAQEIBgEDFgEBAhYBAQIWAgMBAQQAAQECAwEWAQMBAQEWAgEBCAEBBAgDAQEWAQEBFgIBARYBAQIDAQECAAIZHAEEGQIEGBkCBAIZAQABGQIEGBkCBAEZgwMAHAIEAAsBBAINAQQACwEEAA0BBAALAQQADQEEAAsBBAANAQQABgEBAAEKAwEEAAUBAQoBAAYBBAAGAQEZAQoDAQIAARkBAAUBAQoBAAYBAgACGQYBAgoDAQIZARYBGQUBAgoGAQIZAgALAQIAARYBAA0BBAAcAQIAAhkcAQQZHAECGQEAHhmsAwAICTQABA4cAAQOHAAEEAgAARMEAAITGQABEwQAAhMIAAIWAQABFgEAAhYBAAEWAQABFgEAARkBFgEAARYBAAETARYBGQEWAQACEwEZAhYDAAIZAhYBGQEWARkCFgEZARYBGQEWAhkBFgEZARYBGQETARYBAAEWARkCEwEZAhYDGQIAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYBAAETARYBAAEWAQACEwEAARYEAAMZAgADGQEAARkCAAEZBAADGQIAARkFAAEZAQAiGQEADxkBAAsZAQACGcwDAAgJhgEAARMIAAIWAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAETAQACFgQAARkCFgEAARYBAAIWARkBFgEAARYCGQEWAQABFgIAARYBGQEWAhkBEwEZAhYCGQEAGRkBEx8ZARMGGQEAHhkFAAIZAwACGQMAARkEAAIZAQABGQIAAhnlAwA=",
-  "count": 6113,
+  "cells": "ogEAAhYBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAIWBQACFgEAARYBAAIWARkBFgEZARYBAAEZARYBAAEWAhkBFgEZARYCAAEWARkCFgEAYhkCAAQZAQAFGQEAAhkCAAEZAQADGQEAARkBAAMZAQABGeoFAAEOCAACDgQAAQ4QAAEOCAACDgMAAQ8BDgoAAhYBAAEWAQABFgEOARkBFgEAARYCAAEWAQACDgEAARYBGQEWAQ4BAAEWARkCFgEAARkBAAIZAhYBGQEWARkBFgEOARkBFgEZARYCGQEWARkCDgEZARYBGQEPAQ4BGQEWARkCFgMZAicCFgEnARYBJwEWAQ4BJwEWAScBFgInARYBJwIOAScBFgEnARYBDgEnARYBJwIWAycCGQQoARkKKAIZCygiGQEAHhnDBAAcAgQAHAEEABwBBAAcAQQAHAEEAAgBAwoGAQMKCAEEAAgBAwoGAQMKCAECAAIZCAEDCgYBAwoIAQIZAiccAQQnHAECJwIZHAEEGRwBAhkBKB4ZASiiBAAcAgQAHAEEAAEBAwMVAQIDAQEEAAEBAwMVAQIDAQEEAAEBAwMIAQEKCAECCgIBAgMBAQQAAQECAwUBAwoBAQEKBAEDCgEBAgoCAQIDAQEEAAgBAwoGAQMKCAEEAAEBAwMEAQMKAQEBCgQBAwoBAQIKAwEBAwEBBAABAQIDARYBAQIWCAEBFgkBAgMBAQIAAicBAQIDARYBAQIWAQEBFgEnARYBAQEnAgEBFgEBAScBFgEnAQECJwEBAScCAwEBBCcBAQEDAScBFgEBAhYBAQEWAScBFgEBAScCAQEWAQEBJwEWAScBAQInAQEBJwEWAQMBAQInAhkcAQEDAxkCBBgZAgQCGQEoARkCBBgZAgQBGQEoggQAAgIYJQICBAAcAQQAHAEEABwBBAAcAQQACAEDAAYBAwAIAQQACAEDAAYBAwAIAQQACAEDAAYBAwAIAQQAHAEEABwBAgACJxwBBCccAQInAigCBBgmAwQDGQIEGBkCBAQZAgQYGQIEAhkCAAMZAQACGQEAARkCAAUZAQACGQEAAhkBAAUZxQMAAgIYJQICBAACAQcACiMHAAIBBAACAQcACiMHAAIBBAACAQcAAiMGAAIjBwACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBAgACJwIBASYBFgEmAhYBJgEWASYBFgImARYBJgEWAiYBFgEmARYCJgEWASYBFgIBBCcCBAEmARYBJgIWASYBFgEmARYCJgEWASYBFgImARYBJgEWAiYBFgEmARYCBAQnAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBJwEWAgQCJwIZAgQEKAEZAigBGQgoARkCKAEZBCgCBAQZAgQYGQIEAhkBAB4ZowMAAgIYJQICBAACAQcACiMHAAIBBAACAQcACiMHAAIBBAACAQcAAiMGAAIjBwACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgmAgECAAIYAgQBGAEWARgCFgEYARYBGAEWAhgBFgEYARYCGAEWARgBFgIYARYBGAEWAgQEGAIEARgBFgEYAhYBGAEWARgBFgIYARYBGAEWAhgBFgEYARYCGAEWARgBFgIEAhgCJwIEAScBFgEnAhYBJwEWAScBFgInARYBJwEWAicBFgEnARYCJwEWAScBFgIEAicBGQEoHAQEGQIEGBkCBAIZASgBGQIEGBkCBAEZASiCAwACAhglAgIEAAIBBwAKIwcAAgEEAAIBBwAKIwcAAgEEAAIBBwACIwYAAiMHAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGCYCAQIAAhgCBBgYAgQCGAIAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQCAAInAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBJwEWAgQEJwIEAScBFgEnAhYBJwEWAScBFgInARYBJwEWAicBFgEnARYCJwEWAScBFgIEAicCKB0EAxkCBBgZAgQEGQIEGBkCBAEZASjiAgACAhglAgIEAAIBBwAKIwcAAgEEAAIBBwAKIwcAAgEEAAIBBwACIwYAAiMHAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGCYCAQQAAgQYJgIEBAACBBgAAgQEAAIEGAACBAIAAicCBAEnARYBJwIWAScBFgEnARYCJwEWAScBFgInARYBJwEWAicBFgEnARYCBAQnAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBJwEWAgQEJwIEGCcCBAEnAxkCBBgZAgQEGQIEGBkCBAIZAQALGQEABRkBAAwZowIAAgIYJQICBAACARgAAgEEAAIBGAACAQQAAgEYAAIBAwABDgIBGAACAQMAAQ4CARgAAgEDAAEOAgEYAAIBAwABDgIBGAACAQMAAQ4CARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgmAgEEAAIEGCYCBAQAAgQYAAIEBAACBBgAAgQEAAIEGAACBAQAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBAAEWAgQCAAInAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBJwEWAgQEJwIEAScBFgEnAhYBJwEWAScBFgInARYBJwEWAicBFgEnARYCJwEWAScBFgIEAicCGQIECCgBGQ8oAgQEGQIEGBkCBAIZASgBGQIEGBkCBAEZASiCAgACAhglAgIEAAIBGAACAQQAAgEYAAIBBAACARgAAgEDAAEOAgEYAAIBAwABDgIBGAACAQMAAQ4CARgAAgEDAAEOAgEYAAIBAwABDgIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGCYCAQQAAgQYJgIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBBgAAgQEAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWAQABFgIEAgACJwIEAScBFgEnAhYBJwEWAScBFgInARYBJwEWAicBFgEnARYCJwEWAScBFgIEBCcCBAEnARYBJwIWAScBFgEnARYCJwEWAScBFgInARYBJwEWAicBFgEnARYCBAInAhkdBAMZAgQYGQIEAhkBKAEZAgQYGQIEARkBKOIBAAICGCUCAgQAAgEBAAIhAgACIQ8AAhwCAQEcAwACAQEAAiECAAIhDwACHAIBARwDAAIBAQAGIQ8AAhwCAQEcAgABDgIBFgACHAIBARwCAAEOAgEWAAIcAgEBHAIAAQ4CARYAAhwCAQEcAgABDgIBFgACHAIBARwCAAEOAgEWAAIcAgEBHAMAAgEWAAIcAgEBHAMAAgEWAAIcAgEBHAMAAgEWJgIcAgEBHAMAAgQWJgIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBHAEWAgQBHAEAAicCBAEnARYBJwIWAScBFgEnARYCJwEWAScBFgInARYBJwEWAicBFgEcARYCBAEcAycCBAEnARYBJwIWAScBFgEnARYCJwEWAScBFgInARYBJwEWAicBFgEcARYCBAEcAScCGRgEAhwCBAEcASgCGQIEGBkCBAQZAgQYGQIEAhkVKAEZBCgCHAEZAhwBKBoABRwaAAEdBRwaAAYdGgABHwUeIwACAhglAgIEAAIBFgACHAICARwDAAIBFgAFHAMAAgEBAAYhDwAFHAMAAgEWAAUcAwACChYABRwDAAIKFgAFHAMAAgoWAAUcAwACARYABRwDAAIBFgAFHAMAAgEWAAUcAwACARYmARwBJgIEARwDAAIEFiYBHAEmAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAEAAhcCBAEXARYBFwIWARcBFgEXARYCFwEWARcBFgIXARYBFwEWAhcBFgEXARYCBAQXAgQBFwEWARcCFgEXARYBFwEWAhcBFgEXARYCFwEWARcBFgIXARYBFwEWAgQCFwInAgQWJwEcAScCBAEcAScCGQIEFxkBJwIEBBkCBBgZAgQCGQEaChkBGhMZARoBAAMaFQABHQIcAxoaAAYdGgABHwUeHQABIAUAAgIYJQICBAACARYAAhwCAgEcAwACARYABRwDAAIBAQAGIQ8ABRwDAAIBFgAFHAMAAgoWAAUcAwACChYABRwDAAIKFgAFHAMAAgEWAAUcAwACARYABRwDAAIBFgAFHAMAAgEWJgEcASYCBAEcAwACBBYmARwBJgIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwBAAIXAgQBFwEWARcCFgEXARYBFwEWAhcBFgEXARYCFwEWARcBFgIXARYBFwEWAgQEFwIEARcBFgEXAhYBFwEWARcBFgIXARYBFwEWAhcBFgEXARYCFwEWARcBFgIEAhcCJwIEFicBHAEnAgQBHAEnAhkCBBcZAScCBAQZAgQYGQIEAhkBGgoZARoTGQEaAQADGhUAAR0CHAMaGgAGHRoAAR8FHhwAAiAFAAICGCUCAgQAAgEBAAIhAgACIQ8AAhwCAgEcAwACAQEAAiECAAIhDwAFHAMAAgEBAAYhDwAFHAIAAQ4CARYABRwCAAEOAgEWAAUcAgABDgIBFgAFHAIAAQ4CARYABRwCAAEOAgEWAAUcAwACARYABRwDAAIBFgAFHAMAAgEWJgEcASYCBAEcAwACBBYmARwBJgIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEFgACHAIEARwDAAIEAQABFgEAAhYBAAEWAQABFgIAARYBAAEWAgABFgEAARYCAAEWARwBFgIEARwBAAInAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBHAEWAgQBHAMnAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBHAEWAgQBHAEnAhkYBAEcAQACBAEcASgCGQIEGBkCBAQZAgQYGQIEAhkWKAEZAygCHAEZAhwBKBoABRwaAAEdBRwaAAYdGgABHwUeIwACAhglAgIEAAIBAgABIgIAASIQAAIcAgEBHAMAAgEBAAYiDwACHAIBARwDAAIBFgACHAIBARwCAAEOAgEWAAIcAgEBHAEAAQ8BDgIBFgACHAIBARwCAAEOAgEWAAIcAgEBHAEAAQ8BDgIBFgACHAIBARwCAAEOAgEWAAIcAgEBHAMAAgEWAAIcAgEBHAMAAgEWAAIcAgEBHAMAAgEWJgIcAgEBHAMAAgQWJgIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQWAAIcAgQBHAMAAgQBAAEWAQACFgEAARYBAAEWAgABFgEAARYCAAEWAQABFgIAARYBHAEWAgQBHAEAAicCBAEnARYBJwIWAScBFgEnARYCJwEWAScBFgInARYBJwEWAicBFgEcARYCBAEcAycCBAEnARYBJwIWAScBFgEnARYCJwEWAScBFgInARYBJwEWAicBFgEcARYCBAEcAScCGRgEAhwCBAEcAxkCBBgZAgQCGQEoARkCBBgZAgQBGQEoGgAFHBsABRwbAAUcGgABHQUcGgAGHRoAAR8FHiMAAgIYJQICBAACAQIAASICAAEiEgACAQQAAgEBAAYiEQACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGCYCAQQAAgQYJgIEBAACBBgAAgQEAAIEGAACBAQAAgQYAAIEBAACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAIAAicCBAEnARYBJwIWAScBFgEnARYCJwEWAScBFgInARYBJwEWAicBFgEnARYCBAQnAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBJwEWAgQCJwIZAgQIKAEZDygCBAQZAgQYGQIEAhkBKAEZAgQYGQIEARkBKIICAAICGCUCAgQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgmAgEEAAIEGCYCBAQAAgQYAAIEBAACBBgAAgQCAAInAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBJwEWAgQEJwIEAScBFgEnAhYBJwEWAScBFgInARYBJwEWAicBFgEnARYCJwEWAScBFgIEBCcCBBgnAgQBJwMZAgQYGQIEBBkCBBgZAgQCGQEABRkBAAUZAQAFGQEADBmjAgACAhglAgIEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYJgIBAgACGAIEGBgCBAIYAgACBAEAARYBAAIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAARYCBAIAAicCBAEnARYBJwIWAScBFgEnARYCJwEWAScBFgInARYBJwEWAicBFgEnARYCBAQnAgQBJwEWAScCFgEnARYBJwEWAicBFgEnARYCJwEWAScBFgInARYBJwEWAgQCJwIoHQQDGQIEGBkCBAQZAgQYGQIEARkBKOICAAICGCUCAgQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgmAgECAAIYAgQBGAEWARgCFgEYARYBGAEWAhgBFgEYARYCGAEWARgBFgIYARYBGAEWAgQEGAIEARgBFgEYAhYBGAEWARgBFgIYARYBGAEWAhgBFgEYARYCGAEWARgBFgIEAhgCJwIEAScBFgEnAhYBJwEWAScBFgInARYBJwEWAicBFgEnARYCJwEWAScBFgIEAicBGQEoHAQEGQIEGBkCBAIZASgBGQIEGBkCBAEZASiCAwACAhglAgIEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQQAAgEYAAIBBAACARgAAgEEAAIBGAACAQIAAicCAQEmARYBJgIWASYBFgEmARYCJgEWASYBFgImARYBJgEWAiYBFgEmARYCAQQnAgQBJgEWASYCFgEmARYBJgEWAiYBFgEmARYCJgEWASYBFgImARYBJgEWAgQEJwIEAScBFgEnAhYBJwEWAScBFgInARYBJwEWAicBFgEnARYCJwEWAScBFgIEAicCGQIEBCgBGQIoARkIKAEZAigBGQQoAgQEGQIEGBkCBAIZAQAeGaMDAAICGCUCAgQACwEEAA0BBAALAQQADQEEAAsBBAANAQQACwEEAA0BBAAGAQIAAwEEAAUBAgAGAQQABgECAAMBBAAFAQIABgEEAAYBAgADAQQABQECAAYBBAALAQQADQEEABwBAgACJxwBBCccAQInAigCBBgmAwQDGQIEGBkCBAQZAgQYGQIEAhkCAAMZAQACGQEAARkBAAYZAQACGQEAAhkBAAUZxQMAHAIEAAsBBAINAQQAAQEEAwYBBCkBAQMIBgECAwEBBAABAQQDBgEEKQEBAwgGAQIDAQEEAAEBBAMEAQENAQEEKQEBAggBDQQBAgoCAwEBBAABAQIDAwEBCwEKAQEBCgEBBCkBAQMIAQEBCgELAQECCgIDAQEEAAYBAQsBCgMBBCkFAQEKAQsGAQQAAQEEAwEBAgoBAQEKAQEEKQEBAwgBAQIKAQEDCgEDAQEEAAEBAgMBFgEDBAEBCgEBAikBFgEpAQECCAEWBAEBFgEKAgMBAQIAAicBAQIDARYBJwEBARYBJwEBAQgGAQInARYBAQEWAScBAQEWAScCAwEBBCcBAQEDAScBFgEnAQEBFgEnAQEBCAEBBAgBAQInARYBAQEWAScBAQEWAScBFgEDAQECJwIZHAEBAwMZAgQYGQIEAhkBKAEZAgQYGQIEARkBKIIEABwCBAALAQQCDQEEAAsBBAANAQQACwEEAA0BBAALAQQADQEEAAYBAQABCgMBBAAFAQEKAQAGAQQABgEBGQEKAwEEAAUBAQoBAAYBAgACGQYBAgoDAQIZARYBGQUBAgoGAQIZAicLAQInARYBJw0BBCccAQInAhkcAQQZHAECGQEoHhkBKKsEAAgJNAABFQIAARUKAAEVAgABFQ4ABBEKAAQRDQACDgMSAg4GAAIOBBICDgsAAg4DAAIOBgACDgQAAg4GAAEZAhYBAAEWAg4BFgEAARYCDgIAARYBAAEWARkCDgEZARYBAAEZAg4CFgMAAhkCFgEZARYCDgEWARkBFgIOAhkBFgEZARYBGQIOARkBFgIZAg4CFgMZAicCFgEnARYCDgEWAScBFgIOAicBFgEnARYBJwIOAScBFgInAg4CFgMnAhkEKAEZCigCGQsoIhkBAB4ZzAQACAlzAAEOGwACFgEAARYBDgIWAQABFgEAARYCAAEWAQABFgIAARYBAAEWAgABFgEAAhYEAAEZAhYBAAEWAQ4CFgEAARYBAAEWAQABGQEWAQABFgEZAQABFgEZARYBAAEZARYBGQIWAQABGQEABhkBDh8ZAQ45GQIABBkBAAUZAQACGQIAARkBAAMZAQABGQEAAxkBAAEZ4gQA",
+  "count": 8692,
   "hull": [
+   [
+    0.97014,
+    -0.24254,
+    0,
+    2.88617
+   ],
+   [
+    -0.99606,
+    -0.0887,
+    0.00007,
+    3.1985
+   ],
+   [
+    -0.16481,
+    -0.37288,
+    0.91313,
+    2.60286
+   ],
    [
     0,
     -1,
@@ -642,160 +921,118 @@
     0
    ],
    [
-    -0.07845,
-    -0.65372,
-    0.75266,
-    1.97038
-   ],
-   [
-    0.98254,
-    -0.18605,
+    0.49614,
+    -0.86824,
     0,
-    2.99675
+    1.40159
    ],
    [
-    -0.97847,
-    -0.20003,
-    0.05087,
-    3.10133
+    0.98479,
+    0.09815,
+    0.14338,
+    3.82417
    ],
    [
-    -0.92198,
-    -0.38723,
+    0.97618,
+    -0.21697,
     0,
-    2.81205
+    2.91226
    ],
    [
-    0.13454,
-    -0.34948,
-    0.92723,
-    2.54299
+    0.97696,
+    -0.21341,
+    -0.00105,
+    2.91812
    ],
    [
-    0.23661,
-    -0.31193,
-    0.92017,
-    2.83807
+    1,
+    0,
+    0,
+    3.35
    ],
    [
     0,
-    -0.39193,
-    -0.92,
-    2.11599
+    -0.45202,
+    -0.89201,
+    1.96182
    ],
    [
-    -0.44463,
-    -0.31369,
-    0.83899,
-    3.28579
+    -0.97018,
+    0.14475,
+    0.19442,
+    4.06893
    ],
    [
-    -0.13275,
-    -0.37449,
-    0.91768,
-    2.51554
+    -0.98683,
+    0.08799,
+    0.13571,
+    3.85272
    ],
    [
-    -0.99123,
-    -0.13216,
-    0,
-    3.16532
+    -0.99602,
+    -0.08908,
+    0.00085,
+    3.19846
    ],
    [
-    -0.98844,
-    -0.14891,
-    0.02852,
-    3.15433
+    -0.98023,
+    -0.19543,
+    0.031,
+    3.061
    ],
    [
-    -0.99652,
-    -0.08332,
-    0,
-    3.21443
-   ],
-   [
-    0.10886,
-    -0.02291,
-    0.99379,
-    3.07116
+    -0.39656,
+    -0.32668,
+    0.85792,
+    3.18272
    ],
    [
     0,
-    0.58989,
-    0.80748,
-    3.45555
+    -0.86824,
+    -0.49614,
+    1.02949
    ],
    [
-    0.99588,
-    -0.09063,
+    0.01591,
+    -0.99965,
+    -0.02136,
+    -0.00419
+   ],
+   [
+    -0.96859,
+    -0.24865,
     0,
-    3.19264
+    2.95421
    ],
    [
-    0.99994,
-    -0.01065,
-    0,
-    3.42122
+    -0.98011,
+    -0.19745,
+    -0.01977,
+    3.03037
    ],
    [
-    0.99996,
-    -0.00634,
-    -0.0061,
-    3.44135
+    -0.82889,
+    -0.34969,
+    -0.43665,
+    3.43416
    ],
    [
-    0.99823,
-    -0.04285,
-    -0.04124,
-    3.38633
+    -0.04258,
+    0.50062,
+    0.86462,
+    3.51568
    ],
    [
-    0.99594,
-    -0.08965,
-    -0.00869,
-    3.20753
+    -0.04556,
+    0.49516,
+    0.86761,
+    3.52076
    ],
    [
-    0.99543,
-    -0.0955,
-    -0.0013,
-    3.17979
-   ],
-   [
-    0.98393,
-    -0.17855,
-    -0.00243,
-    3.00658
-   ],
-   [
-    0.98392,
-    -0.17779,
-    -0.01723,
-    3.04057
-   ],
-   [
-    0,
-    0.04202,
-    -0.99912,
-    2.88112
-   ],
-   [
-    -1,
-    0,
-    0,
-    3.47
-   ],
-   [
-    -0.99994,
-    -0.01065,
-    0,
-    3.42122
-   ],
-   [
-    0,
-    0.04202,
-    0.99912,
-    2.88112
+    -0.00417,
+    0.04534,
+    0.99896,
+    2.89704
    ],
    [
     0,
@@ -804,610 +1041,430 @@
     2.64796
    ],
    [
-    -0.0973,
-    -0.31345,
-    0.94461,
-    2.56298
+    0.95357,
+    -0.23733,
+    -0.18542,
+    3.26366
    ],
    [
-    -0.02255,
-    -0.18794,
-    0.98192,
-    2.61046
+    0.67325,
+    -0.33332,
+    -0.66002,
+    3.47148
    ],
    [
-    -0.96041,
-    0.16483,
-    -0.22459,
-    4.13277
+    0.62524,
+    -0.33735,
+    -0.70375,
+    3.42543
    ],
    [
-    0.96058,
-    0.16494,
-    0.22379,
-    4.13379
+    0.12788,
+    0.48514,
+    -0.86504,
+    3.77033
    ],
    [
-    0.02577,
-    0.02727,
-    -0.9993,
-    2.93096
+    0.97779,
+    0.12971,
+    -0.1646,
+    3.98243
    ],
    [
-    0.0095,
-    0.58792,
-    0.80886,
-    3.476
+    0.99991,
+    0.01312,
+    0.00055,
+    3.37306
    ],
    [
-    0.4622,
-    0.48486,
-    0.74248,
-    4.45126
+    0.61814,
+    0.78607,
+    0,
+    6.86279
    ],
    [
-    0.47325,
-    0.49645,
-    0.72771,
-    4.47674
+    -0.91422,
+    0.24198,
+    0.32503,
+    4.43152
    ],
    [
-    0.0247,
-    0.55326,
-    0.83264,
-    3.4974
+    -0.16217,
+    0.57025,
+    0.8053,
+    3.87933
    ],
    [
-    0.02169,
-    0.55459,
-    0.83184,
-    3.4894
+    -0.12236,
+    0.57531,
+    0.80874,
+    3.77706
    ],
    [
-    0.00126,
-    0.52264,
-    0.85255,
-    3.42703
-   ],
-   [
-    0.0001,
-    0.04236,
-    0.9991,
-    2.88177
-   ],
-   [
-    0.00187,
-    0.04197,
-    0.99912,
-    2.88598
-   ],
-   [
-    -0.00369,
-    0.58596,
-    0.81033,
-    3.44605
-   ],
-   [
-    1,
+    -1,
     0,
     0,
     3.47
    ],
    [
-    -0.60761,
-    0.44956,
-    -0.65476,
-    4.64372
+    -0.99784,
+    -0.01634,
+    -0.06364,
+    3.49249
    ],
    [
-    -0.00017,
-    0.04274,
-    -0.99909,
-    2.88244
+    -0.34169,
+    -0.23375,
+    -0.91028,
+    3.2862
    ],
    [
-    0.21358,
-    -0.32082,
-    -0.92275,
-    2.77372
-   ],
-   [
-    0.14632,
-    -0.16283,
-    -0.97574,
-    2.94404
-   ],
-   [
-    0.38115,
-    -0.32066,
-    -0.86713,
-    3.15688
-   ],
-   [
-    -0.97011,
-    0.17157,
-    -0.17158,
-    4.19418
-   ],
-   [
-    -0.9999,
+    -0.99994,
+    -0.01065,
     0,
-    -0.01411,
-    3.47078
+    3.42122
    ],
    [
-    -0.98033,
-    0.10893,
-    -0.1646,
-    3.93182
+    -0.99832,
+    -0.0456,
+    -0.03563,
+    3.37145
    ],
    [
-    -0.99992,
-    -0.00103,
-    0.01269,
-    3.46585
-   ],
-   [
-    -0.97766,
-    0.11645,
-    0.17497,
-    3.95908
-   ],
-   [
-    -0.98839,
-    0.06056,
-    0.13938,
-    3.78718
-   ],
-   [
-    -0.11722,
-    0.57154,
-    0.81216,
-    3.73944
-   ],
-   [
-    -0.66399,
-    0.42057,
-    0.61825,
-    4.66037
-   ],
-   [
-    -0.80018,
-    0.23902,
-    0.55008,
-    4.5596
-   ],
-   [
-    -0.27734,
-    -0.0784,
-    0.95757,
-    3.42022
-   ],
-   [
-    -0.13544,
-    -0.02123,
-    0.99056,
-    3.167
-   ],
-   [
-    -0.9809,
-    0.18658,
-    -0.05494,
-    4.29546
-   ],
-   [
-    -0.98398,
-    0.17735,
-    0.01835,
-    4.25742
-   ],
-   [
-    -0.9771,
-    0.17797,
-    0.11663,
-    4.24436
-   ],
-   [
+    -0.99608,
+    -0.08845,
     0,
-    0.80906,
-    0.58772,
-    4.65534
+    3.19916
    ],
    [
-    0.50267,
-    0.43533,
-    0.74686,
-    4.48998
+    -0.9983,
+    -0.04588,
+    0.03585,
+    3.37093
    ],
    [
-    0.50664,
-    0.28898,
-    0.81228,
-    4.39691
-   ],
-   [
-    -0.00222,
-    0.54362,
-    -0.83933,
-    3.43125
-   ],
-   [
-    -0.00873,
-    0.58384,
-    0.81182,
-    3.45091
-   ],
-   [
-    -0.01132,
-    0.58329,
-    0.81218,
-    3.45647
-   ],
-   [
-    -0.00948,
-    0.58234,
-    0.81289,
-    3.45126
-   ],
-   [
-    -0.01094,
-    0.58266,
-    0.81265,
-    3.45497
-   ],
-   [
-    0.99996,
-    -0.00634,
-    0.0061,
-    3.44135
-   ],
-   [
-    0.99992,
-    -0.00103,
-    0.01269,
-    3.46585
-   ],
-   [
-    0.97987,
-    0.11025,
-    0.16641,
-    3.93663
-   ],
-   [
-    0.9839,
-    0.08999,
-    0.15439,
-    3.87614
-   ],
-   [
-    0.99204,
-    0.04221,
-    0.11865,
-    3.71767
-   ],
-   [
-    0.99835,
-    -0.04133,
-    0.03978,
-    3.3888
-   ],
-   [
-    -0.97789,
-    -0.2027,
-    -0.05131,
-    3.1006
-   ],
-   [
-    -0.98927,
-    -0.14385,
-    -0.0256,
-    3.16008
-   ],
-   [
-    -0.99639,
-    -0.08486,
-    -0.00301,
-    3.21402
-   ],
-   [
-    -0.99439,
-    0.02282,
-    -0.10324,
-    3.64873
-   ],
-   [
-    -0.72469,
-    0.14871,
-    -0.67284,
-    4.49702
-   ],
-   [
-    -0.43225,
-    -0.3173,
-    -0.84409,
-    3.25976
-   ],
-   [
-    -0.00426,
-    0.04541,
-    -0.99896,
-    2.89739
-   ],
-   [
-    -0.00037,
-    0.04317,
-    -0.99907,
-    2.88349
+    -0.99996,
+    -0.00686,
+    0.00536,
+    3.43892
    ],
    [
     -0.99996,
     -0.0062,
-    -0.0062,
+    0.0062,
     3.442
    ],
    [
     -0.99992,
     -0.0015,
-    -0.01222,
+    0.01222,
     3.46385
    ],
    [
-    -0.99737,
-    -0.00884,
-    -0.072,
-    3.52407
+    -0.9999,
+    0,
+    0.01411,
+    3.47078
    ],
    [
-    -0.9983,
-    -0.04594,
-    -0.03589,
-    3.37083
+    -0.99753,
+    -0.00856,
+    0.06971,
+    3.522
    ],
    [
-    -0.99996,
-    -0.00686,
-    -0.00536,
-    3.43892
+    -0.99779,
+    -0.0149,
+    0.06477,
+    3.49799
    ],
    [
-    -0.99653,
-    -0.08326,
-    0.00008,
-    3.21452
+    -0.31781,
+    -0.21253,
+    0.92403,
+    3.28165
    ],
    [
-    -0.99636,
-    -0.08518,
-    0.00382,
-    3.2139
+    -0.07378,
+    0,
+    0.99727,
+    3.03953
    ],
    [
-    -0.99994,
-    -0.01066,
-    0.00001,
-    3.42118
+    -0.99707,
+    0,
+    0.07652,
+    3.55442
    ],
    [
-    -0.96867,
-    0.14287,
-    0.20316,
-    4.05546
+    0.95357,
+    -0.23733,
+    0.18542,
+    3.26366
    ],
    [
-    -0.90608,
-    0.24338,
-    0.3461,
-    4.41599
+    0.11753,
+    -0.37344,
+    0.92018,
+    2.44843
    ],
    [
-    -0.96015,
-    0.16467,
-    0.22584,
-    4.13117
+    0.02337,
+    -0.19478,
+    0.98057,
+    2.59474
    ],
    [
-    0.49838,
-    0.49158,
-    -0.71412,
-    4.50907
+    0.0751,
+    -0.62581,
+    0.77635,
+    1.99775
    ],
    [
-    0.46197,
-    0.48893,
-    -0.73996,
-    4.45491
+    0.4448,
+    -0.37077,
+    0.81528,
+    3.13172
    ],
    [
-    0.02167,
-    0.55453,
-    -0.83188,
-    3.48933
+    0.72941,
+    -0.33189,
+    0.59817,
+    3.50092
    ],
    [
-    0.02404,
-    0.55348,
-    -0.83252,
-    3.49562
+    0.90932,
+    -0.25075,
+    0.33206,
+    3.46194
    ],
    [
-    0.00182,
-    0.04198,
+    0.24155,
+    -0.34777,
+    0.90593,
+    2.76602
+   ],
+   [
+    0,
+    0.04202,
+    0.99912,
+    2.88112
+   ],
+   [
+    0,
+    0.46619,
+    0.88468,
+    3.40452
+   ],
+   [
+    0.97583,
+    0.21851,
+    0,
+    4.46447
+   ],
+   [
+    0.98676,
+    0.13704,
+    0.08678,
+    4.04069
+   ],
+   [
+    -0.42494,
+    -0.36823,
+    -0.82694,
+    3.1263
+   ],
+   [
+    -0.40821,
+    -0.39213,
+    -0.82438,
+    3.04026
+   ],
+   [
+    -0.43579,
+    -0.38519,
+    -0.81346,
+    3.09912
+   ],
+   [
+    0.02233,
+    0.49118,
+    -0.87077,
+    3.47459
+   ],
+   [
+    0,
+    0.04202,
     -0.99912,
-    2.88586
+    2.88112
    ],
    [
-    0.01432,
-    0.59326,
-    -0.80488,
-    3.49396
+    -0.00018,
+    0.04275,
+    -0.99909,
+    2.88245
    ],
    [
-    0.0079,
-    0.59215,
-    -0.80579,
-    3.47378
+    -0.00204,
+    0.49412,
+    -0.86939,
+    3.41697
    ],
    [
-    0.00211,
-    0.59213,
-    -0.80584,
-    3.46093
+    0,
+    0.49339,
+    -0.86981,
+    3.41698
    ],
    [
-    0.00257,
-    0.7208,
-    -0.69314,
-    4.16643
+    0.00191,
+    0.04195,
+    -0.99912,
+    2.88604
    ],
    [
-    0.01683,
-    0.63595,
-    -0.77154,
-    3.7339
+    0.0098,
+    0.03717,
+    -0.99926,
+    2.90122
    ],
    [
-    -0.00427,
-    0.04512,
-    0.99897,
-    2.89682
+    0.26407,
+    -0.24893,
+    -0.93183,
+    3.02179
    ],
    [
-    -0.00027,
-    0.0431,
-    0.99907,
-    2.8831
+    0.30075,
+    -0.35168,
+    -0.88649,
+    2.86169
    ],
    [
-    -0.0034,
-    0.55062,
-    0.83475,
-    3.43217
+    0.99991,
+    0.01358,
+    0,
+    3.37543
    ],
    [
-    -0.00347,
-    0.55156,
-    0.83413,
-    3.43247
-   ],
-   [
-    -0.00936,
-    0.57489,
-    0.81818,
-    3.44858
-   ],
-   [
-    -0.01694,
-    0.57462,
-    0.81824,
-    3.46722
-   ],
-   [
-    -0.05202,
-    0.55016,
-    0.83344,
-    3.54938
-   ],
-   [
-    -0.30619,
-    -0.11285,
-    -0.94526,
-    3.43205
-   ],
-   [
-    -0.33155,
-    -0.05595,
-    -0.94178,
-    3.59604
-   ],
-   [
-    -0.23504,
-    -0.05613,
-    -0.97036,
-    3.36553
-   ],
-   [
-    -0.05182,
-    0.55181,
-    -0.83236,
-    3.54941
-   ],
-   [
-    -0.99993,
-    -0.00149,
-    0.01212,
-    3.46374
-   ],
-   [
-    -0.99996,
-    -0.00743,
-    0.00466,
-    3.43631
-   ],
-   [
-    -0.99819,
-    -0.05089,
-    0.03191,
-    3.35085
-   ],
-   [
-    -0.99735,
-    -0.00886,
-    0.07217,
-    3.52423
+    -0.1125,
+    0.82317,
+    -0.55654,
+    5.10482
    ],
    [
     0,
     1,
     0,
-    5.70911
+    6.55987
    ],
    [
-    -0.00351,
-    0.98236,
-    -0.18698,
-    5.60839
+    0,
+    0.75926,
+    -0.65079,
+    4.98686
    ],
    [
-    -0.0032,
-    0.89759,
-    -0.44082,
-    5.14112
+    -0.97379,
+    0.17924,
+    0.14004,
+    4.24442
    ],
    [
-    -0.01776,
-    0.95095,
-    -0.30883,
-    5.46854
+    -0.96667,
+    0.24509,
+    0.07403,
+    4.58139
    ],
    [
-    0.96593,
-    0.17731,
-    -0.18851,
-    4.20826
+    -0.97018,
+    0.14475,
+    -0.19442,
+    4.06893
    ],
    [
-    0.99992,
-    -0.00103,
-    -0.01269,
-    3.46585
+    -0.07378,
+    0,
+    -0.99727,
+    3.03953
    ],
    [
-    0.98,
-    0.10987,
-    -0.1659,
-    3.93526
+    0.90064,
+    0.19905,
+    0.3863,
+    4.32248
    ],
    [
-    0.95762,
-    0.17027,
-    -0.23233,
-    4.14948
+    0.52646,
+    0.38346,
+    0.75882,
+    4.49208
    ],
    [
-    0.00129,
-    0.52269,
-    -0.85252,
-    3.42714
+    0.03248,
+    0.02365,
+    0.99919,
+    2.94378
+   ],
+   [
+    0.12413,
+    -0.07825,
+    0.98917,
+    3.02922
+   ],
+   [
+    0.88926,
+    -0.02499,
+    0.45671,
+    4.08643
+   ],
+   [
+    -0.00017,
+    0.04274,
+    0.99909,
+    2.88244
+   ],
+   [
+    -0.00191,
+    0.4669,
+    0.88431,
+    3.40459
+   ],
+   [
+    -0.00394,
+    0.46817,
+    0.88363,
+    3.40775
+   ],
+   [
+    -0.00036,
+    0.04317,
+    0.99907,
+    2.88348
+   ],
+   [
+    0.02179,
+    0.464,
+    0.88557,
+    3.46069
+   ],
+   [
+    0.00197,
+    0.04192,
+    0.99912,
+    2.88618
+   ],
+   [
+    0.99989,
+    0.01456,
+    0,
+    3.38062
+   ],
+   [
+    0.9999,
+    0.01378,
+    0.00153,
+    3.37659
    ],
    [
     0.0001,
@@ -1419,149 +1476,4054 @@
     0.0001,
     0.04235,
     -0.9991,
+    2.88174
+   ],
+   [
+    0.00114,
+    0.49278,
+    -0.87016,
+    3.41689
+   ],
+   [
+    0.00122,
+    0.49275,
+    -0.87017,
+    3.41699
+   ],
+   [
+    -0.147,
+    0.94099,
+    0.30485,
+    5.83796
+   ],
+   [
+    0.16473,
+    0.84607,
+    -0.50699,
+    5.99477
+   ],
+   [
+    0.3877,
+    0.87769,
+    -0.28168,
+    6.81194
+   ],
+   [
+    -0.12665,
+    0.91215,
+    -0.38979,
+    5.6492
+   ],
+   [
+    -0.14053,
+    0.9848,
+    -0.1021,
+    6.0919
+   ],
+   [
+    -0.99996,
+    -0.0062,
+    -0.0062,
+    3.442
+   ],
+   [
+    -0.99996,
+    -0.00686,
+    -0.00536,
+    3.43892
+   ],
+   [
+    -0.97358,
+    0.16146,
+    0.16146,
+    4.1574
+   ],
+   [
+    -0.97505,
+    0.17493,
+    0.13667,
+    4.22501
+   ],
+   [
+    -0.97505,
+    0.17493,
+    0.13667,
+    4.22502
+   ],
+   [
+    -0.98638,
+    0.16448,
+    0,
+    4.20569
+   ],
+   [
+    -0.97358,
+    0.16146,
+    -0.16146,
+    4.1574
+   ],
+   [
+    -0.97505,
+    0.17493,
+    -0.13667,
+    4.22501
+   ],
+   [
+    -0.97505,
+    0.17493,
+    -0.13667,
+    4.22502
+   ],
+   [
+    -0.97147,
+    0.18688,
+    -0.14601,
+    4.27853
+   ],
+   [
+    -0.99992,
+    -0.0015,
+    -0.01222,
+    3.46385
+   ],
+   [
+    -0.9999,
+    0,
+    -0.01411,
+    3.47078
+   ],
+   [
+    -0.98683,
+    0.08799,
+    -0.13571,
+    3.85272
+   ],
+   [
+    -0.99707,
+    0,
+    -0.07652,
+    3.55442
+   ],
+   [
+    -0.99753,
+    -0.00856,
+    -0.06971,
+    3.522
+   ],
+   [
+    -0.85262,
+    0.31204,
+    -0.41913,
+    4.62148
+   ],
+   [
+    -0.00037,
+    0.04318,
+    -0.99907,
+    2.88349
+   ],
+   [
+    -0.00413,
+    0.04537,
+    -0.99896,
+    2.89694
+   ],
+   [
+    -0.00419,
+    0.49543,
+    -0.86864,
+    3.42014
+   ],
+   [
+    0.0001,
+    0.04235,
+    0.9991,
     2.88175
    ],
    [
-    0.00121,
-    0.52288,
-    -0.85241,
-    3.42708
+    0.0001,
+    0.04236,
+    0.9991,
+    2.88177
    ],
    [
-    -0.08674,
-    0.57538,
-    -0.81327,
-    3.66076
+    0.00114,
+    0.46556,
+    0.88501,
+    3.40444
    ],
    [
-    -0.08504,
-    0.56411,
-    -0.82131,
-    3.64871
+    0.00108,
+    0.46558,
+    0.885,
+    3.40437
    ],
    [
-    -0.13123,
-    0.57054,
-    -0.81072,
-    3.77981
+    0.98266,
+    0.15583,
+    -0.10048,
+    4.13532
    ],
    [
-    0.98398,
-    0.17735,
-    -0.01835,
-    4.25742
+    0.9999,
+    0.01419,
+    -0.00077,
+    3.37873
    ],
    [
-    0.98371,
-    0.17975,
+    0.9999,
+    0.01443,
+    -0.0011,
+    3.38011
+   ],
+   [
+    0.99974,
+    0.02295,
     0,
-    4.26914
+    3.42676
    ],
    [
-    0.97685,
-    0.17889,
-    0.11731,
-    4.24886
+    0.9995,
+    0.03021,
+    0.009,
+    3.46798
    ],
    [
-    0.97011,
-    0.17157,
-    0.17158,
-    4.19418
+    0,
+    0.75926,
+    0.65079,
+    5.09804
    ],
    [
-    -0.0088,
-    0.58381,
-    -0.81185,
-    3.45098
+    -0.13942,
+    0.89243,
+    0.4291,
+    5.5594
    ],
    [
-    -0.01142,
-    0.58325,
-    -0.81221,
-    3.45657
+    -0.13034,
+    0.83148,
+    0.54004,
+    5.20385
    ],
    [
-    -0.00473,
-    0.55662,
-    -0.83076,
-    3.43619
+    -0.14559,
+    0.98367,
+    0.10578,
+    6.08933
    ],
    [
-    -0.00476,
-    0.55677,
-    -0.83065,
-    3.43626
+    -0.14328,
+    0.98968,
+    0,
+    6.12256
    ],
    [
-    -0.005,
-    0.58541,
-    -0.81072,
-    3.44733
+    -0.10437,
+    0.58584,
+    -0.80368,
+    3.74139
    ],
    [
-    -0.00334,
-    0.58634,
-    -0.81006,
-    3.44695
+    -0.8646,
+    0.30536,
+    -0.39903,
+    4.62031
    ],
    [
-    -0.00315,
-    0.55269,
-    -0.83338,
-    3.43375
+    -0.8864,
+    0.29126,
+    -0.3598,
+    4.60721
    ],
    [
-    -0.01115,
-    0.58281,
-    -0.81253,
-    3.45552
+    -0.10561,
+    0.59969,
+    -0.79323,
+    3.8209
    ],
    [
-    -0.00949,
-    0.58244,
-    -0.81282,
-    3.4513
+    -0.17284,
+    0.57535,
+    -0.79944,
+    3.90831
    ],
    [
-    -0.00937,
-    0.57509,
-    -0.81804,
-    3.44867
+    -0.1042,
+    0.584,
+    -0.80504,
+    3.73083
    ],
    [
-    -0.01339,
-    0.5799,
-    -0.81458,
-    3.46016
+    -0.03217,
+    0.51819,
+    -0.85466,
+    3.49598
    ],
    [
-    -0.01327,
-    0.57504,
-    -0.81802,
-    3.45831
+    -0.04496,
+    0.49441,
+    -0.86807,
+    3.51862
    ],
    [
-    -0.02649,
-    0.56885,
-    -0.82202,
-    3.49048
+    0.99988,
+    0.01511,
+    0.00373,
+    3.38428
+   ],
+   [
+    0.99929,
+    0.03212,
+    0.0197,
+    3.47982
+   ],
+   [
+    0.99843,
+    0.03777,
+    0.04147,
+    3.51232
+   ],
+   [
+    0.99984,
+    0.01781,
+    -0.00001,
+    3.3985
+   ],
+   [
+    0.99982,
+    0.01781,
+    -0.00582,
+    3.39949
+   ],
+   [
+    0.99888,
+    0.03578,
+    -0.031,
+    3.50087
+   ],
+   [
+    0.9995,
+    0.03021,
+    -0.00901,
+    3.46798
+   ],
+   [
+    0.99984,
+    0.01782,
+    0,
+    3.39852
+   ],
+   [
+    0.99984,
+    0.01783,
+    0,
+    3.39859
+   ],
+   [
+    0.99984,
+    0.01782,
+    0,
+    3.39854
+   ],
+   [
+    0.99984,
+    0.01782,
+    0,
+    3.39853
+   ],
+   [
+    0.99969,
+    0.02461,
+    -0.0022,
+    3.43623
+   ],
+   [
+    0.3877,
+    0.87769,
+    0.28168,
+    6.86006
+   ],
+   [
+    0.16473,
+    0.84607,
+    0.50699,
+    6.08139
    ]
   ],
-  "tris": 11236
+  "tris": 12196
  },
- "thumb": null,
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-18T12:17:25.900Z",
  "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "note": "the middle of its footprint on the ground: the frame its scene places it in, and its drawing’s"
+   },
+   "fire": {
+    "type": "ignite",
+    "at": [
+     0,
+     0.55,
+     -1.4
+    ],
+    "radius": 0.35,
+    "power": 9000,
+    "note": "the straw bed against the back wall"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "kind": "villageHouse",
+    "groups": [
+     "Wall (plaster)",
+     "Plinth (ashlar)",
+     "Quoin (ashlar)",
+     "Gable (plaster)",
+     "Kingpost (oak)",
+     "Collar (oak)",
+     "Rafter Blade (oak)",
+     "Door Frame (oak)",
+     "Step (ashlar)",
+     "Window Frame (oak)",
+     "Glass (glass)",
+     "Came (iron, drawn)",
+     "Sill (ashlar)",
+     "Shutter (board, drawn)",
+     "Ledge (board, drawn)",
+     "Hinge (iron, drawn)",
+     "Flower Box (board, drawn)",
+     "Box soil (soil, drawn)",
+     "Leaf (leaf, drawn)",
+     "Petal (petal, drawn)",
+     "Iron (iron, drawn)",
+     "Rafter (oak)",
+     "Ridge Beam (oak)",
+     "Purlin (oak)",
+     "Thatch (thatch, drawn)",
+     "Ridge Roll (thatch, drawn)",
+     "Bark (bark, drawn)",
+     "Chimney (stone)",
+     "Corbel (ashlar)",
+     "Chimney Top (stone)",
+     "Cap (ashlar)",
+     "Pot (tile, drawn)",
+     "Table (board)",
+     "Bench (board)",
+     "Bed (board)",
+     "Mattress (straw)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9454,
+       0.8827,
+       0.7423
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9248,
+       0.8797,
+       0.7537
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9727,
+       0.9159,
+       0.7768
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9547,
+       0.9016,
+       0.767
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9372,
+       0.8819,
+       0.7474
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9283,
+       0.8809,
+       0.753
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9596,
+       0.8962,
+       0.7538
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9409,
+       0.8794,
+       0.7402
+      ]
+     },
+     {
+      "g": 1,
+      "n": 12,
+      "name": "plinth",
+      "key": "ashlar",
+      "tint": [
+       0.8356,
+       0.8038,
+       0.763
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9548,
+       0.8986,
+       0.7617
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.985,
+       0.9222,
+       0.7777
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9462,
+       0.8852,
+       0.7458
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.972,
+       0.9216,
+       0.787
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9352,
+       0.875,
+       0.7373
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9466,
+       0.8869,
+       0.7484
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9559,
+       0.9095,
+       0.7794
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9452,
+       0.8908,
+       0.7562
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9922,
+       0.9271,
+       0.7803
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9495,
+       0.8913,
+       0.7536
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9585,
+       0.91,
+       0.7781
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9537,
+       0.8976,
+       0.761
+      ]
+     },
+     {
+      "g": 1,
+      "n": 12,
+      "name": "plinth",
+      "key": "ashlar",
+      "tint": [
+       0.8269,
+       0.8169,
+       0.7966
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9594,
+       0.9053,
+       0.7693
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9367,
+       0.8747,
+       0.7357
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9592,
+       0.9025,
+       0.7648
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9403,
+       0.8829,
+       0.7467
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9556,
+       0.9003,
+       0.764
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9342,
+       0.8816,
+       0.7493
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9858,
+       0.925,
+       0.7817
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.95,
+       0.8954,
+       0.7602
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9782,
+       0.9135,
+       0.7684
+      ]
+     },
+     {
+      "g": 1,
+      "n": 12,
+      "name": "plinth",
+      "key": "ashlar",
+      "tint": [
+       0.8653,
+       0.8512,
+       0.8265
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9648,
+       0.9115,
+       0.7756
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9598,
+       0.9038,
+       0.7665
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9477,
+       0.8884,
+       0.7501
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9418,
+       0.8798,
+       0.7401
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9428,
+       0.8856,
+       0.7492
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9897,
+       0.9266,
+       0.7814
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.963,
+       0.9115,
+       0.7771
+      ]
+     },
+     {
+      "g": 0,
+      "n": 12,
+      "name": "wall",
+      "key": "plaster",
+      "tint": [
+       0.9613,
+       0.9034,
+       0.7647
+      ]
+     },
+     {
+      "g": 1,
+      "n": 12,
+      "name": "plinth",
+      "key": "ashlar",
+      "tint": [
+       0.8427,
+       0.8121,
+       0.7724
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9059,
+       0.882,
+       0.8363
+      ],
+      "bind": [
+       [
+        -3.3,
+        0.3,
+        -2.55
+       ],
+       [
+        -2.7,
+        0.58,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.928,
+       0.8807,
+       0.8142
+      ],
+      "bind": [
+       [
+        -3.3,
+        0.6,
+        -2.55
+       ],
+       [
+        -2.7,
+        0.88,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8892,
+       0.8373,
+       0.7679
+      ],
+      "bind": [
+       [
+        -3.3,
+        0.9,
+        -2.55
+       ],
+       [
+        -2.7,
+        1.18,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8991,
+       0.8697,
+       0.8194
+      ],
+      "bind": [
+       [
+        -3.3,
+        1.2,
+        -2.55
+       ],
+       [
+        -2.7,
+        1.48,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9685,
+       0.9101,
+       0.8329
+      ],
+      "bind": [
+       [
+        -3.3,
+        1.5,
+        -2.55
+       ],
+       [
+        -2.7,
+        1.78,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9653,
+       0.9201,
+       0.8544
+      ],
+      "bind": [
+       [
+        -3.3,
+        1.8,
+        -2.55
+       ],
+       [
+        -2.7,
+        2.08,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.947,
+       0.9014,
+       0.8358
+      ],
+      "bind": [
+       [
+        -3.3,
+        2.1,
+        -2.55
+       ],
+       [
+        -2.7,
+        2.38,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8919,
+       0.8376,
+       0.7661
+      ],
+      "bind": [
+       [
+        -3.3,
+        2.4,
+        -2.55
+       ],
+       [
+        -2.7,
+        2.58,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9181,
+       0.887,
+       0.8347
+      ],
+      "bind": [
+       [
+        2.7,
+        0.3,
+        -2.55
+       ],
+       [
+        3.3,
+        0.58,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8989,
+       0.8515,
+       0.7857
+      ],
+      "bind": [
+       [
+        2.7,
+        0.6,
+        -2.55
+       ],
+       [
+        3.3,
+        0.88,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8899,
+       0.8389,
+       0.7701
+      ],
+      "bind": [
+       [
+        2.7,
+        0.9,
+        -2.55
+       ],
+       [
+        3.3,
+        1.18,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.917,
+       0.8729,
+       0.8095
+      ],
+      "bind": [
+       [
+        2.7,
+        1.2,
+        -2.55
+       ],
+       [
+        3.3,
+        1.48,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8944,
+       0.8529,
+       0.7924
+      ],
+      "bind": [
+       [
+        2.7,
+        1.5,
+        -2.55
+       ],
+       [
+        3.3,
+        1.78,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9022,
+       0.8722,
+       0.8213
+      ],
+      "bind": [
+       [
+        2.7,
+        1.8,
+        -2.55
+       ],
+       [
+        3.3,
+        2.08,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.914,
+       0.8735,
+       0.8132
+      ],
+      "bind": [
+       [
+        2.7,
+        2.1,
+        -2.55
+       ],
+       [
+        3.3,
+        2.38,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8859,
+       0.837,
+       0.7702
+      ],
+      "bind": [
+       [
+        2.7,
+        2.4,
+        -2.55
+       ],
+       [
+        3.3,
+        2.58,
+        -1.95
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9045,
+       0.8737,
+       0.822
+      ],
+      "bind": [
+       [
+        -3.3,
+        0.3,
+        1.95
+       ],
+       [
+        -2.7,
+        0.58,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9248,
+       0.8745,
+       0.8054
+      ],
+      "bind": [
+       [
+        -3.3,
+        0.6,
+        1.95
+       ],
+       [
+        -2.7,
+        0.88,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9167,
+       0.8849,
+       0.8321
+      ],
+      "bind": [
+       [
+        -3.3,
+        0.9,
+        1.95
+       ],
+       [
+        -2.7,
+        1.18,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8943,
+       0.8465,
+       0.7804
+      ],
+      "bind": [
+       [
+        -3.3,
+        1.2,
+        1.95
+       ],
+       [
+        -2.7,
+        1.48,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8826,
+       0.8564,
+       0.8093
+      ],
+      "bind": [
+       [
+        -3.3,
+        1.5,
+        1.95
+       ],
+       [
+        -2.7,
+        1.78,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9087,
+       0.875,
+       0.8208
+      ],
+      "bind": [
+       [
+        -3.3,
+        1.8,
+        1.95
+       ],
+       [
+        -2.7,
+        2.08,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9159,
+       0.8899,
+       0.8421
+      ],
+      "bind": [
+       [
+        -3.3,
+        2.1,
+        1.95
+       ],
+       [
+        -2.7,
+        2.38,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8889,
+       0.8603,
+       0.811
+      ],
+      "bind": [
+       [
+        -3.3,
+        2.4,
+        1.95
+       ],
+       [
+        -2.7,
+        2.58,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8991,
+       0.8578,
+       0.7973
+      ],
+      "bind": [
+       [
+        2.7,
+        0.3,
+        1.95
+       ],
+       [
+        3.3,
+        0.58,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9089,
+       0.8535,
+       0.7805
+      ],
+      "bind": [
+       [
+        2.7,
+        0.6,
+        1.95
+       ],
+       [
+        3.3,
+        0.88,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.8947,
+       0.8406,
+       0.7692
+      ],
+      "bind": [
+       [
+        2.7,
+        0.9,
+        1.95
+       ],
+       [
+        3.3,
+        1.18,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9107,
+       0.8887,
+       0.8444
+      ],
+      "bind": [
+       [
+        2.7,
+        1.2,
+        1.95
+       ],
+       [
+        3.3,
+        1.48,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9676,
+       0.9156,
+       0.844
+      ],
+      "bind": [
+       [
+        2.7,
+        1.5,
+        1.95
+       ],
+       [
+        3.3,
+        1.78,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9492,
+       0.9192,
+       0.867
+      ],
+      "bind": [
+       [
+        2.7,
+        1.8,
+        1.95
+       ],
+       [
+        3.3,
+        2.08,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9153,
+       0.8702,
+       0.8058
+      ],
+      "bind": [
+       [
+        2.7,
+        2.1,
+        1.95
+       ],
+       [
+        3.3,
+        2.38,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 2,
+      "n": 12,
+      "name": "quoin",
+      "key": "ashlar",
+      "tint": [
+       0.9049,
+       0.8668,
+       0.8088
+      ],
+      "bind": [
+       [
+        2.7,
+        2.4,
+        1.95
+       ],
+       [
+        3.3,
+        2.58,
+        2.55
+       ]
+      ]
+     },
+     {
+      "g": 3,
+      "n": 8,
+      "name": "gable",
+      "key": "plaster",
+      "tint": [
+       0.973,
+       0.916,
+       0.7766
+      ]
+     },
+     {
+      "g": 3,
+      "n": 8,
+      "name": "gable",
+      "key": "plaster",
+      "tint": [
+       0.9448,
+       0.8842,
+       0.7454
+      ]
+     },
+     {
+      "g": 4,
+      "n": 28,
+      "name": "kingpost",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 5,
+      "n": 28,
+      "name": "collar",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 6,
+      "n": 28,
+      "name": "rafterBlade",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 6,
+      "n": 28,
+      "name": "rafterBlade",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 3,
+      "n": 8,
+      "name": "gable",
+      "key": "plaster",
+      "tint": [
+       0.9442,
+       0.8883,
+       0.7528
+      ]
+     },
+     {
+      "g": 3,
+      "n": 8,
+      "name": "gable",
+      "key": "plaster",
+      "tint": [
+       0.9529,
+       0.905,
+       0.7742
+      ]
+     },
+     {
+      "g": 4,
+      "n": 28,
+      "name": "kingpost",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 5,
+      "n": 28,
+      "name": "collar",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 6,
+      "n": 28,
+      "name": "rafterBlade",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 6,
+      "n": 28,
+      "name": "rafterBlade",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 7,
+      "n": 36,
+      "name": "doorFrame",
+      "key": "oak",
+      "tint": [
+       0.7474,
+       0.6405,
+       0.5655
+      ]
+     },
+     {
+      "g": 8,
+      "n": 12,
+      "name": "step",
+      "key": "ashlar",
+      "tint": [
+       0.7565,
+       0.7433,
+       0.7106
+      ]
+     },
+     {
+      "g": 9,
+      "n": 72,
+      "name": "windowFrame",
+      "key": "oak",
+      "tint": [
+       0.6839,
+       0.5929,
+       0.5295
+      ]
+     },
+     {
+      "g": 10,
+      "n": 12,
+      "name": "glass",
+      "key": "glass",
+      "tint": [
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "g": 11,
+      "n": 108,
+      "name": "came",
+      "key": "iron",
+      "tint": [
+       0.6,
+       0.6,
+       0.6
+      ],
+      "detail": 1,
+      "follow": 97
+     },
+     {
+      "g": 12,
+      "n": 12,
+      "name": "sill",
+      "key": "ashlar",
+      "tint": [
+       0.8629,
+       0.8353,
+       0.7874
+      ]
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.7205,
+       0.3918,
+       0.3195
+      ],
+      "bind": [
+       [
+        -1.95,
+        0.95,
+        1.9
+       ],
+       [
+        -1.65,
+        1.95,
+        2.3
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7384,
+       0.3935,
+       0.3146
+      ],
+      "follow": 101
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 101
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.7437,
+       0.3954,
+       0.3153
+      ],
+      "bind": [
+       [
+        -1.35,
+        0.95,
+        1.9
+       ],
+       [
+        -1.05,
+        1.95,
+        2.3
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7409,
+       0.3889,
+       0.3061
+      ],
+      "follow": 104
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 104
+     },
+     {
+      "g": 16,
+      "n": 12,
+      "name": "flowerBox",
+      "key": "board",
+      "tint": [
+       0.7414,
+       0.3982,
+       0.3208
+      ]
+     },
+     {
+      "g": 17,
+      "n": 12,
+      "name": "box soil",
+      "key": "soil",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 107
+     },
+     {
+      "g": 18,
+      "n": 200,
+      "name": "",
+      "key": "leaf",
+      "tint": [
+       1.0291,
+       1.0045,
+       0.98
+      ],
+      "detail": 1,
+      "follow": 107
+     },
+     {
+      "g": 19,
+      "n": 180,
+      "name": "",
+      "key": "petal",
+      "tint": [
+       0.6,
+       0.25,
+       0.7
+      ],
+      "detail": 1,
+      "follow": 107
+     },
+     {
+      "g": 20,
+      "n": 24,
+      "name": "",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 107
+     },
+     {
+      "g": 9,
+      "n": 72,
+      "name": "windowFrame",
+      "key": "oak",
+      "tint": [
+       0.6915,
+       0.6058,
+       0.5466
+      ]
+     },
+     {
+      "g": 10,
+      "n": 12,
+      "name": "glass",
+      "key": "glass",
+      "tint": [
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "g": 11,
+      "n": 108,
+      "name": "came",
+      "key": "iron",
+      "tint": [
+       0.6,
+       0.6,
+       0.6
+      ],
+      "detail": 1,
+      "follow": 112
+     },
+     {
+      "g": 12,
+      "n": 12,
+      "name": "sill",
+      "key": "ashlar",
+      "tint": [
+       0.9096,
+       0.8623,
+       0.7957
+      ]
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.6921,
+       0.3781,
+       0.3097
+      ],
+      "bind": [
+       [
+        1.05,
+        0.95,
+        1.9
+       ],
+       [
+        1.35,
+        1.95,
+        2.3
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7092,
+       0.3803,
+       0.3059
+      ],
+      "follow": 116
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 116
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.7746,
+       0.4202,
+       0.3419
+      ],
+      "bind": [
+       [
+        1.65,
+        0.95,
+        1.9
+       ],
+       [
+        1.95,
+        1.95,
+        2.3
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7277,
+       0.3858,
+       0.3068
+      ],
+      "follow": 119
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 119
+     },
+     {
+      "g": 16,
+      "n": 12,
+      "name": "flowerBox",
+      "key": "board",
+      "tint": [
+       0.7822,
+       0.4179,
+       0.335
+      ]
+     },
+     {
+      "g": 17,
+      "n": 12,
+      "name": "box soil",
+      "key": "soil",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 122
+     },
+     {
+      "g": 18,
+      "n": 200,
+      "name": "",
+      "key": "leaf",
+      "tint": [
+       1.0107,
+       1.0266,
+       1.0424
+      ],
+      "detail": 1,
+      "follow": 122
+     },
+     {
+      "g": 19,
+      "n": 180,
+      "name": "",
+      "key": "petal",
+      "tint": [
+       0.6,
+       0.25,
+       0.7
+      ],
+      "detail": 1,
+      "follow": 122
+     },
+     {
+      "g": 20,
+      "n": 24,
+      "name": "",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 122
+     },
+     {
+      "g": 9,
+      "n": 72,
+      "name": "windowFrame",
+      "key": "oak",
+      "tint": [
+       0.6885,
+       0.5966,
+       0.5325
+      ]
+     },
+     {
+      "g": 10,
+      "n": 12,
+      "name": "glass",
+      "key": "glass",
+      "tint": [
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "g": 11,
+      "n": 96,
+      "name": "came",
+      "key": "iron",
+      "tint": [
+       0.6,
+       0.6,
+       0.6
+      ],
+      "detail": 1,
+      "follow": 127
+     },
+     {
+      "g": 12,
+      "n": 12,
+      "name": "sill",
+      "key": "ashlar",
+      "tint": [
+       0.8682,
+       0.8472,
+       0.805
+      ]
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.7427,
+       0.3863,
+       0.3011
+      ],
+      "bind": [
+       [
+        -1.4,
+        0.95,
+        -2.3
+       ],
+       [
+        -1.1,
+        1.85,
+        -1.9
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7506,
+       0.3999,
+       0.3195
+      ],
+      "follow": 131
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 131
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.7183,
+       0.3735,
+       0.2911
+      ],
+      "bind": [
+       [
+        -0.9,
+        0.95,
+        -2.3
+       ],
+       [
+        -0.6,
+        1.85,
+        -1.9
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7392,
+       0.3914,
+       0.3108
+      ],
+      "follow": 134
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 134
+     },
+     {
+      "g": 9,
+      "n": 72,
+      "name": "windowFrame",
+      "key": "oak",
+      "tint": [
+       0.7377,
+       0.6245,
+       0.5445
+      ]
+     },
+     {
+      "g": 10,
+      "n": 12,
+      "name": "glass",
+      "key": "glass",
+      "tint": [
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "g": 11,
+      "n": 96,
+      "name": "came",
+      "key": "iron",
+      "tint": [
+       0.6,
+       0.6,
+       0.6
+      ],
+      "detail": 1,
+      "follow": 137
+     },
+     {
+      "g": 12,
+      "n": 12,
+      "name": "sill",
+      "key": "ashlar",
+      "tint": [
+       0.8727,
+       0.8514,
+       0.8087
+      ]
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.7331,
+       0.4025,
+       0.3312
+      ],
+      "bind": [
+       [
+        0.6,
+        0.95,
+        -2.3
+       ],
+       [
+        0.9,
+        1.85,
+        -1.9
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7649,
+       0.4076,
+       0.3259
+      ],
+      "follow": 141
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 141
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.799,
+       0.428,
+       0.3439
+      ],
+      "bind": [
+       [
+        1.1,
+        0.95,
+        -2.3
+       ],
+       [
+        1.4,
+        1.85,
+        -1.9
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7713,
+       0.406,
+       0.3206
+      ],
+      "follow": 144
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 144
+     },
+     {
+      "g": 9,
+      "n": 72,
+      "name": "windowFrame",
+      "key": "oak",
+      "tint": [
+       0.6983,
+       0.6,
+       0.5311
+      ]
+     },
+     {
+      "g": 10,
+      "n": 12,
+      "name": "glass",
+      "key": "glass",
+      "tint": [
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "g": 11,
+      "n": 96,
+      "name": "came",
+      "key": "iron",
+      "tint": [
+       0.6,
+       0.6,
+       0.6
+      ],
+      "detail": 1,
+      "follow": 147
+     },
+     {
+      "g": 12,
+      "n": 12,
+      "name": "sill",
+      "key": "ashlar",
+      "tint": [
+       0.8667,
+       0.8353,
+       0.7839
+      ]
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.745,
+       0.4051,
+       0.3303
+      ],
+      "bind": [
+       [
+        -3.05,
+        0.95,
+        -0.4131
+       ],
+       [
+        -2.65,
+        1.85,
+        -0.1131
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7261,
+       0.3849,
+       0.3061
+      ],
+      "follow": 151
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 151
+     },
+     {
+      "g": 13,
+      "n": 84,
+      "name": "shutter",
+      "key": "board",
+      "tint": [
+       0.7432,
+       0.403,
+       0.3278
+      ],
+      "bind": [
+       [
+        -3.05,
+        0.95,
+        0.0869
+       ],
+       [
+        -2.65,
+        1.85,
+        0.3869
+       ]
+      ]
+     },
+     {
+      "g": 14,
+      "n": 56,
+      "name": "ledge",
+      "key": "board",
+      "tint": [
+       0.7494,
+       0.4032,
+       0.3254
+      ],
+      "follow": 154
+     },
+     {
+      "g": 15,
+      "n": 104,
+      "name": "hinge",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 154
+     },
+     {
+      "g": 9,
+      "n": 48,
+      "name": "windowFrame",
+      "key": "oak",
+      "tint": [
+       0.6985,
+       0.596,
+       0.5239
+      ]
+     },
+     {
+      "g": 10,
+      "n": 12,
+      "name": "glass",
+      "key": "glass",
+      "tint": [
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "g": 11,
+      "n": 60,
+      "name": "came",
+      "key": "iron",
+      "tint": [
+       0.6,
+       0.6,
+       0.6
+      ],
+      "detail": 1,
+      "follow": 157
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7334,
+       0.6302,
+       0.5579
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.6898,
+       0.5962,
+       0.5309
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7359,
+       0.6225,
+       0.5424
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7092,
+       0.6022,
+       0.5267
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.6964,
+       0.6057,
+       0.5426
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7071,
+       0.6059,
+       0.5348
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.6745,
+       0.5834,
+       0.5199
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7352,
+       0.6432,
+       0.5794
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7264,
+       0.6224,
+       0.5493
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7086,
+       0.6043,
+       0.5308
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.6758,
+       0.5912,
+       0.5327
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.6752,
+       0.586,
+       0.5239
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7184,
+       0.6103,
+       0.5341
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7276,
+       0.6383,
+       0.5767
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7302,
+       0.633,
+       0.5652
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.71,
+       0.6138,
+       0.5466
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.6912,
+       0.5869,
+       0.5133
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.695,
+       0.606,
+       0.5443
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7003,
+       0.5933,
+       0.5177
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.6954,
+       0.5904,
+       0.5164
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.6847,
+       0.5862,
+       0.517
+      ]
+     },
+     {
+      "g": 21,
+      "n": 28,
+      "name": "rafter",
+      "key": "oak",
+      "tint": [
+       0.7228,
+       0.6127,
+       0.5349
+      ]
+     },
+     {
+      "g": 22,
+      "n": 28,
+      "name": "ridgeBeam",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 23,
+      "n": 28,
+      "name": "purlin",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 23,
+      "n": 28,
+      "name": "purlin",
+      "key": "oak",
+      "tint": [
+       0.72,
+       0.62,
+       0.55
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9353,
+       0.862,
+       0.7741
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0213,
+       0.9583,
+       0.8767
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0129,
+       0.9502,
+       0.8691
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9272,
+       0.8634,
+       0.7838
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9731,
+       0.9071,
+       0.8244
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.981,
+       0.9137,
+       0.8297
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.8993,
+       0.8279,
+       0.7427
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9479,
+       0.8873,
+       0.8098
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9775,
+       0.9085,
+       0.823
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9157,
+       0.8797,
+       0.8238
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.063,
+       0.9838,
+       0.8875
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.993,
+       0.9294,
+       0.848
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.8943,
+       0.8448,
+       0.778
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9732,
+       0.9424,
+       0.8892
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9799,
+       0.9128,
+       0.8289
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.8465,
+       0.8193,
+       0.7725
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0668,
+       0.9857,
+       0.8877
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9983,
+       0.9428,
+       0.868
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9113,
+       0.8499,
+       0.7727
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0665,
+       0.9892,
+       0.8943
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9513,
+       0.9146,
+       0.857
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9156,
+       0.8564,
+       0.7809
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0398,
+       0.977,
+       0.895
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0237,
+       0.9774,
+       0.9097
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9757,
+       0.9071,
+       0.8221
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0068,
+       0.9493,
+       0.8727
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9795,
+       0.9354,
+       0.8708
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9386,
+       0.9096,
+       0.8588
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9729,
+       0.9213,
+       0.8506
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.037,
+       0.9864,
+       0.9149
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.8635,
+       0.8342,
+       0.7852
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.022,
+       0.9701,
+       0.8979
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0117,
+       0.9373,
+       0.8463
+      ]
+     },
+     {
+      "g": 24,
+      "n": 128,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       0.9425,
+       0.9046,
+       0.8462
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0245,
+       0.9491,
+       0.857
+      ]
+     },
+     {
+      "g": 24,
+      "n": 96,
+      "name": "thatch",
+      "key": "thatch",
+      "tint": [
+       1.0025,
+       0.9252,
+       0.8321
+      ]
+     },
+     {
+      "g": 25,
+      "n": 40,
+      "name": "ridgeRoll",
+      "key": "thatch",
+      "tint": [
+       0.8509,
+       0.8017,
+       0.7364
+      ]
+     },
+     {
+      "g": 26,
+      "n": 168,
+      "name": "",
+      "key": "bark",
+      "tint": [
+       0.9,
+       0.85,
+       0.75
+      ],
+      "detail": 1,
+      "follow": 221
+     },
+     {
+      "g": 25,
+      "n": 40,
+      "name": "ridgeRoll",
+      "key": "thatch",
+      "tint": [
+       0.8509,
+       0.8017,
+       0.7364
+      ]
+     },
+     {
+      "g": 26,
+      "n": 168,
+      "name": "",
+      "key": "bark",
+      "tint": [
+       0.9,
+       0.85,
+       0.75
+      ],
+      "detail": 1,
+      "follow": 223
+     },
+     {
+      "g": 25,
+      "n": 40,
+      "name": "ridgeRoll",
+      "key": "thatch",
+      "tint": [
+       0.8509,
+       0.8017,
+       0.7364
+      ]
+     },
+     {
+      "g": 26,
+      "n": 168,
+      "name": "",
+      "key": "bark",
+      "tint": [
+       0.9,
+       0.85,
+       0.75
+      ],
+      "detail": 1,
+      "follow": 225
+     },
+     {
+      "g": 25,
+      "n": 40,
+      "name": "ridgeRoll",
+      "key": "thatch",
+      "tint": [
+       0.8509,
+       0.8017,
+       0.7364
+      ]
+     },
+     {
+      "g": 26,
+      "n": 168,
+      "name": "",
+      "key": "bark",
+      "tint": [
+       0.9,
+       0.85,
+       0.75
+      ],
+      "detail": 1,
+      "follow": 227
+     },
+     {
+      "g": 25,
+      "n": 40,
+      "name": "ridgeRoll",
+      "key": "thatch",
+      "tint": [
+       0.8509,
+       0.8017,
+       0.7364
+      ]
+     },
+     {
+      "g": 26,
+      "n": 168,
+      "name": "",
+      "key": "bark",
+      "tint": [
+       0.9,
+       0.85,
+       0.75
+      ],
+      "detail": 1,
+      "follow": 229
+     },
+     {
+      "g": 25,
+      "n": 40,
+      "name": "ridgeRoll",
+      "key": "thatch",
+      "tint": [
+       0.8509,
+       0.8017,
+       0.7364
+      ]
+     },
+     {
+      "g": 26,
+      "n": 168,
+      "name": "",
+      "key": "bark",
+      "tint": [
+       0.9,
+       0.85,
+       0.75
+      ],
+      "detail": 1,
+      "follow": 231
+     },
+     {
+      "g": 27,
+      "n": 12,
+      "name": "chimney",
+      "key": "stone",
+      "tint": [
+       1.0271,
+       0.9971,
+       0.9675
+      ]
+     },
+     {
+      "g": 27,
+      "n": 12,
+      "name": "chimney",
+      "key": "stone",
+      "tint": [
+       1.0039,
+       0.9857,
+       0.9676
+      ]
+     },
+     {
+      "g": 27,
+      "n": 12,
+      "name": "chimney",
+      "key": "stone",
+      "tint": [
+       1.0529,
+       1.0474,
+       1.0416
+      ]
+     },
+     {
+      "g": 27,
+      "n": 12,
+      "name": "chimney",
+      "key": "stone",
+      "tint": [
+       1.0221,
+       0.9907,
+       0.9597
+      ]
+     },
+     {
+      "g": 27,
+      "n": 12,
+      "name": "chimney",
+      "key": "stone",
+      "tint": [
+       1.0214,
+       1.0023,
+       0.9833
+      ]
+     },
+     {
+      "g": 27,
+      "n": 12,
+      "name": "chimney",
+      "key": "stone",
+      "tint": [
+       0.622,
+       0.6076,
+       0.5934
+      ]
+     },
+     {
+      "g": 28,
+      "n": 12,
+      "name": "corbel",
+      "key": "ashlar",
+      "tint": [
+       0.6,
+       0.57,
+       0.53
+      ]
+     },
+     {
+      "g": 29,
+      "n": 12,
+      "name": "chimneyTop",
+      "key": "stone",
+      "tint": [
+       0.5141,
+       0.5073,
+       0.5005
+      ]
+     },
+     {
+      "g": 30,
+      "n": 12,
+      "name": "cap",
+      "key": "ashlar",
+      "tint": [
+       0.55,
+       0.53,
+       0.5
+      ]
+     },
+     {
+      "g": 31,
+      "n": 140,
+      "name": "pot",
+      "key": "tile",
+      "tint": [
+       0.6761,
+       0.5373,
+       0.494
+      ],
+      "bind": [
+       [
+        2.47,
+        5.7299,
+        -0.1146
+       ],
+       [
+        2.87,
+        6.2299,
+        0.2854
+       ]
+      ]
+     },
+     {
+      "g": 32,
+      "n": 124,
+      "name": "table",
+      "key": "board",
+      "tint": [
+       0.8165,
+       0.7288,
+       0.6388
+      ]
+     },
+     {
+      "g": 33,
+      "n": 36,
+      "name": "bench",
+      "key": "board",
+      "tint": [
+       0.8165,
+       0.7288,
+       0.6388
+      ]
+     },
+     {
+      "g": 34,
+      "n": 36,
+      "name": "bed",
+      "key": "board",
+      "tint": [
+       0.8165,
+       0.7288,
+       0.6388
+      ]
+     },
+     {
+      "g": 35,
+      "n": 180,
+      "name": "mattress",
+      "key": "straw",
+      "tint": [
+       0.95,
+       0.88,
+       0.7
+      ]
+     }
+    ],
+    "marks": [
+     {
+      "kind": "opening",
+      "a": [
+       -0.75,
+       0,
+       2.25
+      ],
+      "b": [
+       0.25,
+       0,
+       2.25
+      ],
+      "out": [
+       0,
+       0,
+       1
+      ],
+      "y": 2.05
+     },
+     {
+      "kind": "sill",
+      "a": [
+       -1.96,
+       0,
+       2.25
+      ],
+      "b": [
+       -1.04,
+       0,
+       2.25
+      ],
+      "out": [
+       0,
+       0,
+       1
+      ],
+      "y": 0.88
+     },
+     {
+      "kind": "opening",
+      "a": [
+       -1.9,
+       0,
+       2.25
+      ],
+      "b": [
+       -1.1,
+       0,
+       2.25
+      ],
+      "out": [
+       0,
+       0,
+       1
+      ],
+      "y": 1.95
+     },
+     {
+      "kind": "sill",
+      "a": [
+       1.04,
+       0,
+       2.25
+      ],
+      "b": [
+       1.96,
+       0,
+       2.25
+      ],
+      "out": [
+       0,
+       0,
+       1
+      ],
+      "y": 0.88
+     },
+     {
+      "kind": "opening",
+      "a": [
+       1.1,
+       0,
+       2.25
+      ],
+      "b": [
+       1.9,
+       0,
+       2.25
+      ],
+      "out": [
+       0,
+       0,
+       1
+      ],
+      "y": 1.95
+     },
+     {
+      "kind": "sill",
+      "a": [
+       -1.41,
+       0,
+       -2.25
+      ],
+      "b": [
+       -0.59,
+       0,
+       -2.25
+      ],
+      "out": [
+       0,
+       0,
+       -1
+      ],
+      "y": 0.88
+     },
+     {
+      "kind": "opening",
+      "a": [
+       -1.35,
+       0,
+       -2.25
+      ],
+      "b": [
+       -0.65,
+       0,
+       -2.25
+      ],
+      "out": [
+       0,
+       0,
+       -1
+      ],
+      "y": 1.85
+     },
+     {
+      "kind": "sill",
+      "a": [
+       0.59,
+       0,
+       -2.25
+      ],
+      "b": [
+       1.41,
+       0,
+       -2.25
+      ],
+      "out": [
+       0,
+       0,
+       -1
+      ],
+      "y": 0.88
+     },
+     {
+      "kind": "opening",
+      "a": [
+       0.65,
+       0,
+       -2.25
+      ],
+      "b": [
+       1.35,
+       0,
+       -2.25
+      ],
+      "out": [
+       0,
+       0,
+       -1
+      ],
+      "y": 1.85
+     },
+     {
+      "kind": "sill",
+      "a": [
+       -3,
+       0,
+       -0.4231
+      ],
+      "b": [
+       -3,
+       0,
+       0.3969
+      ],
+      "out": [
+       -1,
+       0,
+       0
+      ],
+      "y": 0.88
+     },
+     {
+      "kind": "opening",
+      "a": [
+       -3,
+       0,
+       -0.3631
+      ],
+      "b": [
+       -3,
+       0,
+       0.3369
+      ],
+      "out": [
+       -1,
+       0,
+       0
+      ],
+      "y": 1.85
+     },
+     {
+      "kind": "sill",
+      "a": [
+       -3,
+       0,
+       -0.335
+      ],
+      "b": [
+       -3,
+       0,
+       0.335
+      ],
+      "out": [
+       -1,
+       0,
+       0
+      ],
+      "y": 2.88
+     },
+     {
+      "kind": "opening",
+      "a": [
+       -3,
+       0,
+       -0.275
+      ],
+      "b": [
+       -3,
+       0,
+       0.275
+      ],
+      "out": [
+       -1,
+       0,
+       0
+      ],
+      "y": 3.6
+     },
+     {
+      "kind": "flue",
+      "a": [
+       2.16,
+       0,
+       -0.3946
+      ],
+      "b": [
+       3.18,
+       0,
+       0.5654
+      ],
+      "out": null,
+      "y": 5.3299
+     }
+    ],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint and what it follows; the decals’ marks; in its own frame"
+   }
+  },
+  "parts": []
+ },
+ "generator": {
+  "model": "villageHouse",
+  "params": {
+   "width": 6,
+   "depth": 4.5,
+   "storeys": 1,
+   "ground": "plaster",
+   "roof": "thatch",
+   "pitch": 0,
+   "jetty": 0,
+   "chimney": true,
+   "plasterColor": "cream",
+   "sag": 0.04,
+   "furnished": true,
+   "seed": 7
+  }
+ },
  "motion": {
   "model": "plant",
   "parts": [
    {
-    "name": "Wall",
+    "name": "Wall (plaster)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1574,7 +5536,7 @@
     }
    },
    {
-    "name": "Plinth",
+    "name": "Plinth (ashlar)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1587,7 +5549,7 @@
     }
    },
    {
-    "name": "Quoin",
+    "name": "Quoin (ashlar)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1600,7 +5562,7 @@
     }
    },
    {
-    "name": "Gable",
+    "name": "Gable (plaster)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1613,7 +5575,7 @@
     }
    },
    {
-    "name": "Kingpost",
+    "name": "Kingpost (oak)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1626,7 +5588,7 @@
     }
    },
    {
-    "name": "Collar",
+    "name": "Collar (oak)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1639,7 +5601,7 @@
     }
    },
    {
-    "name": "Rafter Blade",
+    "name": "Rafter Blade (oak)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1652,7 +5614,7 @@
     }
    },
    {
-    "name": "Door Frame",
+    "name": "Door Frame (oak)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1665,7 +5627,7 @@
     }
    },
    {
-    "name": "Step",
+    "name": "Step (ashlar)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1678,7 +5640,7 @@
     }
    },
    {
-    "name": "Window Frame",
+    "name": "Window Frame (oak)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1691,7 +5653,7 @@
     }
    },
    {
-    "name": "Glass",
+    "name": "Glass (glass)",
     "phys": {
      "role": "glass",
      "body": "glass",
@@ -1705,7 +5667,7 @@
     }
    },
    {
-    "name": "Came",
+    "name": "Came (iron, drawn)",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -1718,7 +5680,7 @@
     }
    },
    {
-    "name": "Sill",
+    "name": "Sill (ashlar)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1731,7 +5693,7 @@
     }
    },
    {
-    "name": "Flower Box",
+    "name": "Shutter (board, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1744,7 +5706,7 @@
     }
    },
    {
-    "name": "Box soil",
+    "name": "Ledge (board, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1757,33 +5719,7 @@
     }
    },
    {
-    "name": "Leaf",
-    "phys": {
-     "role": "leaves",
-     "body": "cloth",
-     "wind": "flutter",
-     "stiffness": 0.1,
-     "hit": "weak",
-     "bounce": 0,
-     "friction": 0.5,
-     "damping": 0.5
-    }
-   },
-   {
-    "name": "Petal",
-    "phys": {
-     "role": "leaves",
-     "body": "cloth",
-     "wind": "flutter",
-     "stiffness": 0.1,
-     "hit": "weak",
-     "bounce": 0,
-     "friction": 0.5,
-     "damping": 0.5
-    }
-   },
-   {
-    "name": "Iron",
+    "name": "Hinge (iron, drawn)",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -1796,7 +5732,7 @@
     }
    },
    {
-    "name": "Shutter",
+    "name": "Flower Box (board, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1809,7 +5745,7 @@
     }
    },
    {
-    "name": "Ledge",
+    "name": "Box soil (soil, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1822,7 +5758,33 @@
     }
    },
    {
-    "name": "Hinge",
+    "name": "Leaf (leaf, drawn)",
+    "phys": {
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   },
+   {
+    "name": "Petal (petal, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Iron (iron, drawn)",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -1835,7 +5797,7 @@
     }
    },
    {
-    "name": "Rafter",
+    "name": "Rafter (oak)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1848,7 +5810,7 @@
     }
    },
    {
-    "name": "Ridge Beam",
+    "name": "Ridge Beam (oak)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1861,7 +5823,7 @@
     }
    },
    {
-    "name": "Purlin",
+    "name": "Purlin (oak)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1874,33 +5836,33 @@
     }
    },
    {
-    "name": "Thatch",
+    "name": "Thatch (thatch, drawn)",
     "phys": {
-     "role": "leaves",
-     "body": "cloth",
-     "wind": "flutter",
-     "stiffness": 0.1,
-     "hit": "weak",
-     "bounce": 0,
-     "friction": 0.5,
-     "damping": 0.5
+     "role": "branch",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.35,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
     }
    },
    {
-    "name": "Ridge Roll",
+    "name": "Ridge Roll (thatch, drawn)",
     "phys": {
-     "role": "leaves",
-     "body": "cloth",
-     "wind": "flutter",
-     "stiffness": 0.1,
-     "hit": "weak",
-     "bounce": 0,
-     "friction": 0.5,
-     "damping": 0.5
+     "role": "branch",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.35,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
     }
    },
    {
-    "name": "Bark",
+    "name": "Bark (bark, drawn)",
     "phys": {
      "role": "trunk",
      "body": "rigid",
@@ -1913,7 +5875,7 @@
     }
    },
    {
-    "name": "Table",
+    "name": "Chimney (stone)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1926,7 +5888,7 @@
     }
    },
    {
-    "name": "Bench",
+    "name": "Corbel (ashlar)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1939,7 +5901,7 @@
     }
    },
    {
-    "name": "Bed",
+    "name": "Chimney Top (stone)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1952,16 +5914,146 @@
     }
    },
    {
-    "name": "Mattress",
+    "name": "Cap (ashlar)",
     "phys": {
-     "role": "leaves",
-     "body": "cloth",
-     "wind": "flutter",
-     "stiffness": 0.1,
-     "hit": "weak",
-     "bounce": 0,
-     "friction": 0.5,
-     "damping": 0.5
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Pot (tile, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Table (board)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bench (board)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bed (board)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Mattress (straw)",
+    "phys": {
+     "role": "branch",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.35,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Flags",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Floor boards",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof boards",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof thatch",
+    "phys": {
+     "role": "branch",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.35,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Front door",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
     }
    }
   ]
@@ -1974,27 +6066,65 @@
  },
  "hitZones": [
   {
-   "id": "zone-thatch",
-   "name": "Thatch",
+   "id": "zone-thatch-thatch-drawn-",
+   "name": "Thatch (thatch, drawn)",
    "shape": "box",
    "center": [
     0,
-    3.513,
+    3.512,
     0
    ],
    "size": [
     6.7,
-    4.15,
+    4.153,
     5.6
    ],
    "multiplier": 1,
    "hp": 1200,
-   "effect": "none",
-   "linkedPart": "Thatch"
+   "effect": "break",
+   "linkedPart": "Thatch (thatch, drawn)"
   },
   {
-   "id": "zone-rafter",
-   "name": "Rafter",
+   "id": "zone-roof-thatch",
+   "name": "Roof thatch",
+   "shape": "box",
+   "center": [
+    0,
+    3.577,
+    0
+   ],
+   "size": [
+    6.7,
+    3.805,
+    5.6
+   ],
+   "multiplier": 1.2,
+   "hp": 600,
+   "effect": "break",
+   "linkedPart": "Roof thatch"
+  },
+  {
+   "id": "zone-roof-boards",
+   "name": "Roof boards",
+   "shape": "box",
+   "center": [
+    0,
+    3.454,
+    0
+   ],
+   "size": [
+    6.7,
+    3.608,
+    5.033
+   ],
+   "multiplier": 1.2,
+   "hp": 600,
+   "effect": "break",
+   "linkedPart": "Roof boards"
+  },
+  {
+   "id": "zone-rafter-oak-",
+   "name": "Rafter (oak)",
    "shape": "box",
    "center": [
     -0.15,
@@ -2008,12 +6138,12 @@
    ],
    "multiplier": 1.2,
    "hp": 600,
-   "effect": "none",
-   "linkedPart": "Rafter"
+   "effect": "break",
+   "linkedPart": "Rafter (oak)"
   },
   {
-   "id": "zone-gable",
-   "name": "Gable",
+   "id": "zone-gable-plaster-",
+   "name": "Gable (plaster)",
    "shape": "box",
    "center": [
     0,
@@ -2027,12 +6157,12 @@
    ],
    "multiplier": 1.2,
    "hp": 600,
-   "effect": "none",
-   "linkedPart": "Gable"
+   "effect": "break",
+   "linkedPart": "Gable (plaster)"
   },
   {
-   "id": "zone-rafter-blade",
-   "name": "Rafter Blade",
+   "id": "zone-rafter-blade-oak-",
+   "name": "Rafter Blade (oak)",
    "shape": "box",
    "center": [
     0,
@@ -2046,46 +6176,8 @@
    ],
    "multiplier": 1.2,
    "hp": 600,
-   "effect": "none",
-   "linkedPart": "Rafter Blade"
-  },
-  {
-   "id": "zone-quoin",
-   "name": "Quoin",
-   "shape": "box",
-   "center": [
-    0,
-    1.44,
-    0
-   ],
-   "size": [
-    6.03,
-    2.28,
-    4.53
-   ],
-   "multiplier": 1.2,
-   "hp": 600,
-   "effect": "none",
-   "linkedPart": "Quoin"
-  },
-  {
-   "id": "zone-wall",
-   "name": "Wall",
-   "shape": "box",
-   "center": [
-    0,
-    1.45,
-    0
-   ],
-   "size": [
-    6,
-    2.3,
-    4.5
-   ],
-   "multiplier": 1.2,
-   "hp": 600,
-   "effect": "none",
-   "linkedPart": "Wall"
+   "effect": "break",
+   "linkedPart": "Rafter Blade (oak)"
   }
  ],
  "lod": {
@@ -2096,8 +6188,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 4494,
-    "vertices": 3089,
+    "triangles": 4878,
+    "vertices": 3340,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -2109,8 +6201,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 1121,
-    "vertices": 944,
+    "triangles": 1196,
+    "vertices": 995,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -2124,8 +6216,8 @@
  },
  "pieces": [
   {
-   "id": "piece-wall",
-   "name": "Wall",
+   "id": "piece-wall-plaster-",
+   "name": "Wall (plaster)",
    "regions": [
     0
    ],
@@ -2143,8 +6235,8 @@
    "tags": []
   },
   {
-   "id": "piece-plinth",
-   "name": "Plinth",
+   "id": "piece-plinth-ashlar-",
+   "name": "Plinth (ashlar)",
    "regions": [
     1
    ],
@@ -2162,8 +6254,8 @@
    "tags": []
   },
   {
-   "id": "piece-quoin",
-   "name": "Quoin",
+   "id": "piece-quoin-ashlar-",
+   "name": "Quoin (ashlar)",
    "regions": [
     2
    ],
@@ -2181,8 +6273,8 @@
    "tags": []
   },
   {
-   "id": "piece-gable",
-   "name": "Gable",
+   "id": "piece-gable-plaster-",
+   "name": "Gable (plaster)",
    "regions": [
     3
    ],
@@ -2200,12 +6292,12 @@
    "tags": []
   },
   {
-   "id": "piece-kingpost",
-   "name": "Kingpost",
+   "id": "piece-kingpost-oak-",
+   "name": "Kingpost (oak)",
    "regions": [
     4
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2219,12 +6311,12 @@
    "tags": []
   },
   {
-   "id": "piece-collar",
-   "name": "Collar",
+   "id": "piece-collar-oak-",
+   "name": "Collar (oak)",
    "regions": [
     5
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2238,12 +6330,12 @@
    "tags": []
   },
   {
-   "id": "piece-rafter-blade",
-   "name": "Rafter Blade",
+   "id": "piece-rafter-blade-oak-",
+   "name": "Rafter Blade (oak)",
    "regions": [
     6
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2257,12 +6349,12 @@
    "tags": []
   },
   {
-   "id": "piece-door-frame",
-   "name": "Door Frame",
+   "id": "piece-door-frame-oak-",
+   "name": "Door Frame (oak)",
    "regions": [
     7
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2276,8 +6368,8 @@
    "tags": []
   },
   {
-   "id": "piece-step",
-   "name": "Step",
+   "id": "piece-step-ashlar-",
+   "name": "Step (ashlar)",
    "regions": [
     8
    ],
@@ -2295,12 +6387,12 @@
    "tags": []
   },
   {
-   "id": "piece-window-frame",
-   "name": "Window Frame",
+   "id": "piece-window-frame-oak-",
+   "name": "Window Frame (oak)",
    "regions": [
     9
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2314,8 +6406,8 @@
    "tags": []
   },
   {
-   "id": "piece-glass",
-   "name": "Glass",
+   "id": "piece-glass-glass-",
+   "name": "Glass (glass)",
    "regions": [
     10
    ],
@@ -2334,8 +6426,8 @@
    "tags": []
   },
   {
-   "id": "piece-came",
-   "name": "Came",
+   "id": "piece-came-iron-drawn-",
+   "name": "Came (iron, drawn)",
    "regions": [
     11
    ],
@@ -2353,8 +6445,8 @@
    "tags": []
   },
   {
-   "id": "piece-sill",
-   "name": "Sill",
+   "id": "piece-sill-ashlar-",
+   "name": "Sill (ashlar)",
    "regions": [
     12
    ],
@@ -2372,8 +6464,8 @@
    "tags": []
   },
   {
-   "id": "piece-flower-box",
-   "name": "Flower Box",
+   "id": "piece-shutter-board-drawn-",
+   "name": "Shutter (board, drawn)",
    "regions": [
     13
    ],
@@ -2391,12 +6483,12 @@
    "tags": []
   },
   {
-   "id": "piece-box-soil",
-   "name": "Box soil",
+   "id": "piece-ledge-board-drawn-",
+   "name": "Ledge (board, drawn)",
    "regions": [
     14
    ],
-   "material": "stone",
+   "material": "wood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2410,48 +6502,10 @@
    "tags": []
   },
   {
-   "id": "piece-leaf",
-   "name": "Leaf",
+   "id": "piece-hinge-iron-drawn-",
+   "name": "Hinge (iron, drawn)",
    "regions": [
     15
-   ],
-   "material": "leaves",
-   "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-petal",
-   "name": "Petal",
-   "regions": [
-    16
-   ],
-   "material": "leaves",
-   "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-iron",
-   "name": "Iron",
-   "regions": [
-    17
    ],
    "material": "steel",
    "phys": {
@@ -2467,31 +6521,69 @@
    "tags": []
   },
   {
-   "id": "piece-shutter",
-   "name": "Shutter",
+   "id": "piece-flower-box-board-drawn-",
+   "name": "Flower Box (board, drawn)",
+   "regions": [
+    16
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-box-soil-soil-drawn-",
+   "name": "Box soil (soil, drawn)",
+   "regions": [
+    17
+   ],
+   "material": "soil",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-leaf-leaf-drawn-",
+   "name": "Leaf (leaf, drawn)",
    "regions": [
     18
    ],
-   "material": "wood",
+   "material": "leaves",
    "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    },
    "tags": []
   },
   {
-   "id": "piece-ledge",
-   "name": "Ledge",
+   "id": "piece-petal-petal-drawn-",
+   "name": "Petal (petal, drawn)",
    "regions": [
     19
    ],
-   "material": "wood",
+   "material": "fabric",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2505,8 +6597,8 @@
    "tags": []
   },
   {
-   "id": "piece-hinge",
-   "name": "Hinge",
+   "id": "piece-iron-iron-drawn-",
+   "name": "Iron (iron, drawn)",
    "regions": [
     20
    ],
@@ -2524,12 +6616,12 @@
    "tags": []
   },
   {
-   "id": "piece-rafter",
-   "name": "Rafter",
+   "id": "piece-rafter-oak-",
+   "name": "Rafter (oak)",
    "regions": [
     21
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2543,12 +6635,12 @@
    "tags": []
   },
   {
-   "id": "piece-ridge-beam",
-   "name": "Ridge Beam",
+   "id": "piece-ridge-beam-oak-",
+   "name": "Ridge Beam (oak)",
    "regions": [
     22
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2562,12 +6654,12 @@
    "tags": []
   },
   {
-   "id": "piece-purlin",
-   "name": "Purlin",
+   "id": "piece-purlin-oak-",
+   "name": "Purlin (oak)",
    "regions": [
     23
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2581,46 +6673,46 @@
    "tags": []
   },
   {
-   "id": "piece-thatch",
-   "name": "Thatch",
+   "id": "piece-thatch-thatch-drawn-",
+   "name": "Thatch (thatch, drawn)",
    "regions": [
     24
    ],
-   "material": "grass",
+   "material": "twigs",
    "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   },
   {
-   "id": "piece-ridge-roll",
-   "name": "Ridge Roll",
+   "id": "piece-ridge-roll-thatch-drawn-",
+   "name": "Ridge Roll (thatch, drawn)",
    "regions": [
     25
    ],
-   "material": "grass",
+   "material": "twigs",
    "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   },
   {
-   "id": "piece-bark",
-   "name": "Bark",
+   "id": "piece-bark-bark-drawn-",
+   "name": "Bark (bark, drawn)",
    "regions": [
     26
    ],
@@ -2638,12 +6730,12 @@
    "tags": []
   },
   {
-   "id": "piece-table",
-   "name": "Table",
+   "id": "piece-chimney-stone-",
+   "name": "Chimney (stone)",
    "regions": [
     27
    ],
-   "material": "wood",
+   "material": "stone",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2657,12 +6749,12 @@
    "tags": []
   },
   {
-   "id": "piece-bench",
-   "name": "Bench",
+   "id": "piece-corbel-ashlar-",
+   "name": "Corbel (ashlar)",
    "regions": [
     28
    ],
-   "material": "wood",
+   "material": "ashlar",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2676,11 +6768,68 @@
    "tags": []
   },
   {
-   "id": "piece-bed",
-   "name": "Bed",
+   "id": "piece-chimney-top-stone-",
+   "name": "Chimney Top (stone)",
    "regions": [
     29
    ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cap-ashlar-",
+   "name": "Cap (ashlar)",
+   "regions": [
+    30
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-pot-tile-drawn-",
+   "name": "Pot (tile, drawn)",
+   "regions": [
+    31
+   ],
+   "material": "tiles",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-table-board-",
+   "name": "Table (board)",
+   "regions": [
+    32
+   ],
    "material": "wood",
    "phys": {
     "role": "body",
@@ -2695,24 +6844,156 @@
    "tags": []
   },
   {
-   "id": "piece-mattress",
-   "name": "Mattress",
+   "id": "piece-bench-board-",
+   "name": "Bench (board)",
    "regions": [
-    30
+    33
    ],
-   "material": "grass",
+   "material": "wood",
    "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bed-board-",
+   "name": "Bed (board)",
+   "regions": [
+    34
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-mattress-straw-",
+   "name": "Mattress (straw)",
+   "regions": [
+    35
+   ],
+   "material": "twigs",
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-flags",
+   "name": "Flags",
+   "regions": [
+    36
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-floor-boards",
+   "name": "Floor boards",
+   "regions": [
+    37
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof-boards",
+   "name": "Roof boards",
+   "regions": [
+    38
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof-thatch",
+   "name": "Roof thatch",
+   "regions": [
+    39
+   ],
+   "material": "twigs",
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-front-door",
+   "name": "Front door",
+   "regions": [
+    40
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-18T07:04:17.057Z"
+ ]
 }

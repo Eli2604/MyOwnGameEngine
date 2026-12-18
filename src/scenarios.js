@@ -674,7 +674,7 @@ export const SCENARIOS = {
         x,
         z: 40,
       })),
-      { type: 'villageHouse', params: { width: 7, depth: 5, storeys: 1, ground: 'stone', roof: 'tiles', plasterColor: 'white', seed: 21 }, x: 205, z: 12, y: 'auto', rotation: 15 },
+      { type: 'villageHouse', params: { file: 'buildings/village/range-farmhouse' }, x: 205, z: 12, y: 'auto', rotation: 15 },
       { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 2, logRadius: 0.18, moisture: 0.2, stones: false }, x: 196, z: 16, y: 'auto' },
       ...[[64, 22, 1.4], [140, 50, 1.1], [232, 30, 1.6], [300, 60, 1.2]].map(([x, z, size], k) => ({ type: 'boulder', params: { size, seed: 31 + k }, x, z, y: 'auto' })),
       { type: 'tank', params: { side: 'blue', crewMen: 2 }, x: 20, z: 40, y: 'auto' },
