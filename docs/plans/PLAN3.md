@@ -11001,3 +11001,45 @@ seconds later (the camp's own made then, 19-34 programs compiling); city gets on
 one program is waited on, then idle's 1.5 s settle. The figures, the surface and the files were in at every dip.
 Holding the first ready until such late-made things are in is the scenes' business (what they make after loading),
 not the compile queue's.
+
+## Phase HK — The reef's draw cost after HJ (`drawCost`)
+
+The coordinator's hg-cost run (reef, medium, 1280×720) showed the views dearer at 0a7d1c00 than at 5f8c6626, the
+HJ merge between them (above 94 → 115 draws, 39.5 → 55.1 ms; below 79 → 102). **HJ was not the cause: that step was
+how the run was measured.** On medium the sun's shadow map (`shadowEvery` 2) and the water's mirror (`mirrorEvery` 2)
+are drawn every other frame, so a frame's draws are in two modes (reef above: 78-80 or 115-118). hg-cost reports the
+*median* frame, and with about half the frames in each mode the median falls in either one from run to run.
+ropes-work/hk-cost2.mjs also gives the mean and the quartiles. On the means, 5f8c6626, 0a7d1c00, and 3141d739 with
+HJ's src change (a9869b50) reverted are the same:
+
+| tree | above draws / ktris | below | bedNear | city |
+|---|---|---|---|---|
+| 5f8c6626 (two runs) | 98 / 786, 99 / 830 | 86 / 976, 86 / 973 | 81 / 831, 81 / 880 | 653 / 3979 |
+| 0a7d1c00 (two runs) | 100 / 791, 100 / 925 | 89 / 980, 85 / 1050 | 82 / 875, 77 / 822 | 647 / 3936, 658 / 4020 |
+| 3141d739 | 150 / 911, 151 / 907 | 141 / 1132, 146 / 1134 | 111 / 1016, 113 / 1010 | 685 / 3446, 653 / 3979 |
+| 3141d739, HJ reverted | 151 / 938, 152 / 917 | 137 / 1131, 147 / 1115 | 113 / 980, 108 / 971 | 653 / 3979, 659 / 4026 |
+
+The draws did go up later, at HG's merge (3141d739), by 35-55 a frame in all three reef views and not in the city.
+A list of every draw by object over 2 s, 0a7d1c00 against 3141d739, put the new draws in seaLife: an octopus. HG's
+seabed (a one-voxel cover, no coral-head voxels) moves where the sea life settles, and now an octopus is within its
+50 m and in view. An octopus was 52 meshes: a mantle, a head, two eyes, and 6 segments on each of 8 arms, each
+segment a mesh of its own. The added triangles (+100-150k) are the fish schools and the seabed's mesh in their new
+places. They are not a draw-cost bug.
+
+**The fix (render/seaLife.js octopusFigure):** the arms' segments are drawn instanced. Each segment place along the
+arm (its own taper) is one InstancedMesh, and the 8 arms are its instances. The joints are still groups, posed as
+before but kept out of the scene, and poseOctopus copies each segment's matrix down its arm into the instance. Culling
+uses a 1 m sphere round the octopus (culling.js cullFollow). An octopus is now 10 draws, not 52. In close shots
+(ropes-work/hk-octo.mjs) it looks as before. HJ is untouched: asyncCompile 11/11.
+
+Means of every frame over 4 s, HEAD (3141d739) against the fix, run back to back, two pairs (draws / ktris / GPU ms):
+
+| view | 3141d739 | fix |
+|---|---|---|
+| reef above | 152 / 915 / 46.4, 151 / 926 / 46.3 | 110 / 933 / 47.4, 108 / 918 / 33.2 |
+| reef below | 137 / 1128 / 32.5, 141 / 1140 / 31.9 | 106 / 1134 / 29.7, 100 / 1137 / 25.5 |
+| reef bedNear | 108 / 1004 / 30.7, 112 / 1039 / 28.2 | 89 / 1010 / 28.0, 92 / 1021 / 22.1 |
+| city | 647 / 3936 / 80.8, 658 / 4014 / 57.8 | 649 / 3943 / 73.3, 654 / 3980 / 63.8 |
+
+GPU ms swings 20-40 % between runs on the shared machine; the draw counts are steady. When comparing on medium, use
+the means (hk-cost2.mjs), not hg-cost's medians.
