@@ -6,10 +6,10 @@ import { WATER_GLSL } from './waterOptics.js';
 import { fishGeometry, fishFragment, fishFigure, fishFigureSettled } from './fishLook.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
-import { cullDynamic, cullFollow } from './culling.js';
+import { cullDynamic, cullFollow, cullSkinned } from './culling.js';
 import { tuft, coralGeometries } from './reefMeshes.js';
 import { tuned } from '../rig/rigTuning.js';
-import { partFigure, partFigureSettled } from './partFigures.js';
+import { partFigure, partFigureSettled, partFiguresReady } from './partFigures.js';
 import { clipOf, playClip } from '../rig/beastClips.js';
 
 /**
@@ -147,9 +147,11 @@ transformed.x += sin(aSwim.x - position.z * uFishWave) * (uFishSway.x + uFishSwa
 transformed.x += sin(uSeaT * uShark.x * uWag + seaPh - position.z * uShark.y) * (uShark.z + uShark.w * seaTail) * min(uWag, 2.0);
 #endif`
     : kind === 'ray'
-      ? `// the wings: a ripple out along them
+      ? `// the wings: a ripple out along them (skinned: their bones carry it, raysFigure)
+#ifndef USE_SKINNING
 float seaWing = abs(position.x);
-transformed.y += sin(uSeaT * uRay.x * uWag + seaPh - seaWing * uRay.y) * uRay.z * seaWing * seaWing;`
+transformed.y += sin(uSeaT * uRay.x * uWag + seaPh - seaWing * uRay.y) * uRay.z * seaWing * seaWing;
+#endif`
       : kind === 'jelly'
         ? `// the bell: pulsing (narrower and taller as it beats)
 float seaB = 0.5 + 0.5 * sin(uSeaT * uJelly.x + seaPh);
@@ -449,7 +451,9 @@ export class SeaLifeRenderer {
       this.group.add(F.root);
       this.octopi.set(o, F);
     }
-    // jellyfish, crabs, rays: instanced
+    // jellyfish, crabs: instanced (many and small: a draw for all of a kind; a skeleton each would be a draw each, and
+    // a jellyfish's pulse is its bell's swell, a crab's file has no legs of their own to move); the rays: their wings
+    // on bones, all of them one skinned mesh (raysFigure: one draw, as instanced)
     const ofFile = (k) => (fig.geometries[k] ? fileGeo(k) : new THREE.BufferGeometry());
     const bell = ofFile('jellyBell'), tent = ofFile('jellyTentacles');
     const jellyMat = seaMaterial({ color: 0xd8e4f0, kind: 'jelly', transparent: true, opacity: 0.45, roughness: 0.2, emissive: 0x1a2430, side: THREE.DoubleSide, far: 60 });
@@ -458,13 +462,14 @@ export class SeaLifeRenderer {
       jelly: new THREE.InstancedMesh(bell, jellyMat, Math.max(1, M.jellies.length)),
       tent: new THREE.InstancedMesh(tent, jellyMat, Math.max(1, M.jellies.length)),
       crab: new THREE.InstancedMesh(crabG, seaMaterial({ color: 0x9a3a1e, roughness: 0.6, far: 40 }), Math.max(1, M.crabs.length)),
-      ray: new THREE.InstancedMesh(rayGeo, seaMaterial({ color: 0x6a6050, kind: 'ray', side: THREE.DoubleSide, roughness: 0.8, far: 70 }), Math.max(1, M.rays.length)),
     };
     for (const m of Object.values(this.small)) {
       cullDynamic(m, { pad: 0.5 });
       m.count = 0;
       this.group.add(m);
     }
+    this.rays = raysFigure(rayGeo, seaMaterial({ color: 0x6a6050, kind: 'ray', side: THREE.DoubleSide, roughness: 0.8, far: 70 }), M.rays);
+    this.group.add(this.rays.root);
     // the ink: dark clouds
     this.inkMat = new THREE.MeshBasicMaterial({ color: 0x0b0806, transparent: true, opacity: 0.6, depthWrite: false });
     this.inkGeo = new THREE.IcosahedronGeometry(1, 1);
@@ -611,13 +616,20 @@ export class SeaLifeRenderer {
       const bob = c.anim === 'scuttle' ? SEA_TUNING.crab.scuttleBob * Math.sin(time * SEA_TUNING.crab.scuttleRate + (c.seed ?? 0) * 9) : 0;
       m4.compose(v.set(c.p[0], c.p[1] + bob, c.p[2]), q, s.set(k, k, k));
     });
-    put(SM.ray, M.rays, (r) => {
-      e.set(r.pitch ?? 0, r.yaw ?? 0, r.roll ?? 0);
-      q.setFromEuler(e);
+    // the rays: each on its own bones in the one skinned mesh, its wings' ripple by its own phase (a hidden one's bones
+    // drawn to nothing)
+    M.rays.forEach((r, i) => {
+      const F = this.rays.rays[i];
+      if (!F) return;
+      const show = near(r.p, 60) && !r.dead;
+      F.root.visible = show;
+      if (!show) return void F.root.scale.setScalar(1e-6);
       const k = SEA_SPECIES.ray.length * (r.size ?? 1);
-      m4.compose(v.set(...r.p), q, s.set(k, k, k));
+      F.root.position.set(r.p[0], r.p[1], r.p[2]);
+      F.root.rotation.set(r.pitch ?? 0, r.yaw ?? 0, r.roll ?? 0, 'YXZ');
+      F.root.scale.setScalar(k);
+      rayWave(F, r, time, dt);
     });
-    SM.ray.material.userData.U.uWag.value = M.rays.some((r) => r.anim === 'flap') ? SEA_TUNING.ray.wagFlap : SEA_TUNING.ray.wagCruise;
     // the ink
     while (this.inks.length < M.inks.length) {
       const m = new THREE.Mesh(this.inkGeo, this.inkMat.clone());
@@ -707,6 +719,84 @@ function sharkWave(F, a, wag, t, dt) {
   F.phase = F.ph / (2 * Math.PI);
   F.gait = a.anim === 'dash' ? 'dash' : 'swim';
   const K = clipOf(F, a.anim ?? 'swim');
+  if (K) playClip(F, K, t, null);
+}
+
+/**
+ * The rays (FEAT-208, PLAN3 HM: skeletons, skinned): a bone every so far out along each wing (RAY_SEGS a side, the
+ * middle's shared: ray<k>, wingL<j>, wingR<j>), each vertex on the two either side of how far out it is; every ray of the
+ * sea in one skinned mesh (its copy of the geometry on its own bones, under its own root: one draw, as the instanced
+ * one was). Its wings' ripple was the vertex shader's at the world's time and a phase hashed from where it was (it
+ * jumped as it swam); now its bones carry it (rayWave: the same ripple, rate and wave, its tuning: sea-creatures.rig.json
+ * ray), by its own phase run on as it swims, faster flapping. A clip by keys saved under species:ray plays over it.
+ */
+export const RAY_SEGS = 6;
+const RAY_HALF = 0.625; // (its wings' half span, its unit frame)
+const rayBoneX = (j) => (j / RAY_SEGS) * RAY_HALF;
+function raysFigure(geo, mat, list) {
+  const n = Math.max(1, list.length), P = geo.attributes.position, nv = P.count, B = 2 * RAY_SEGS + 1;
+  const g = new THREE.BufferGeometry();
+  for (const [k, A] of Object.entries(geo.attributes)) {
+    const out = new Float32Array(A.array.length * n);
+    for (let r = 0; r < n; r++) out.set(A.array, r * A.array.length);
+    g.setAttribute(k, new THREE.BufferAttribute(out, A.itemSize));
+  }
+  if (geo.index) {
+    const I = geo.index.array, out = new (nv * n > 65535 ? Uint32Array : Uint16Array)(I.length * n);
+    for (let r = 0; r < n; r++) for (let i = 0; i < I.length; i++) out[r * I.length + i] = I[i] + r * nv;
+    g.setIndex(new THREE.BufferAttribute(out, 1));
+  }
+  const si = new Uint16Array(nv * n * 4), sw = new Float32Array(nv * n * 4);
+  for (let r = 0; r < n; r++)
+    for (let v = 0; v < nv; v++) {
+      const x = P.getX(v), u = Math.min(RAY_SEGS - 1e-6, (Math.abs(x) / RAY_HALF) * RAY_SEGS), j = Math.floor(u), f = u - j;
+      // (bone 0 the middle, 1..RAY_SEGS out along the left wing (+x), the rest along the right)
+      const at = (jj) => r * B + (jj === 0 ? 0 : x > 0 ? jj : RAY_SEGS + jj);
+      const o = (r * nv + v) * 4;
+      (si[o] = at(j)), (si[o + 1] = at(j + 1)), (sw[o] = 1 - f), (sw[o + 1] = f);
+    }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const mesh = new THREE.SkinnedMesh(g, mat);
+  const bones = [], rays = [];
+  for (let r = 0; r < n; r++) {
+    const root = new THREE.Object3D();
+    root.scale.setScalar(1e-6);
+    mesh.add(root);
+    const own = Array.from({ length: B }, (_, i) => {
+      const b = new THREE.Bone();
+      const j = i <= RAY_SEGS ? i : i - RAY_SEGS;
+      b.name = i === 0 ? 'ray0' : i <= RAY_SEGS ? `wingL${j}` : `wingR${j}`;
+      b.position.x = b.userData.x0 = i === 0 ? 0 : i <= RAY_SEGS ? rayBoneX(j) : -rayBoneX(j);
+      b.userData.rest = b.position.clone();
+      root.add(b);
+      return b;
+    });
+    bones.push(...own);
+    rays.push({ root, bones: own, b: Object.fromEntries(own.map((o) => [o.name, o])), clipKey: 'species:ray', species: 'ray', phase: 0, ph: (((list[r]?.seed ?? r * 0.37) * 7.31) % 1) * 2 * Math.PI, gait: null });
+  }
+  // (each bone's rest: its place on its ray, the ray's root at the origin)
+  const skeleton = new THREE.Skeleton(bones, bones.map((b) => new THREE.Matrix4().makeTranslation(-b.position.x, 0, 0)));
+  mesh.bind(skeleton, new THREE.Matrix4());
+  mesh.castShadow = true;
+  cullSkinned(mesh, { pad: 0.4 });
+  const root = new THREE.Group();
+  root.add(mesh);
+  return { root, mesh, rays };
+}
+/** A ray's wings' ripple down its bones now (its phase run on by dt, faster flapping), then a clip by keys over it. */
+function rayWave(F, r, t, dt) {
+  const R = SEA_TUNING.ray, wag = r.anim === 'flap' ? R.wagFlap : R.wagCruise;
+  F.ph = (F.ph + (dt || 0) * R.rippleRate * wag) % (2 * Math.PI);
+  for (const o of F.bones) {
+    const x = Math.abs(o.userData.x0);
+    o.position.set(o.userData.x0, Math.sin(F.ph - x * R.rippleWave) * R.rippleAmp * x * x, 0);
+    o.quaternion.identity();
+    o.userData.rest.copy(o.position);
+  }
+  F.phase = F.ph / (2 * Math.PI);
+  F.gait = r.anim === 'flap' ? 'flap' : 'swim';
+  const K = clipOf(F, r.anim ?? 'swim');
   if (K) playClip(F, K, t, null);
 }
 
@@ -827,3 +917,43 @@ function poseOctopus(F, o, t) {
   if (K) playClip(F, K, t, null);
 }
 
+/**
+ * A shark, an octopus or a ray alone, for the Rig's stand-in (FEAT-208, PLAN3 HM; rig/creatureStandIns.js): its figure
+ * as the sea builds it (its file's geometry, its skeleton), held still in place and posed by its act on the spot (its
+ * wave by its beat's phase, a clip saved under its species over it, as in the sea). kind 'shark' | 'octopus' | 'ray'.
+ * → { F, root, tall, pose(anim, t, dt) } (F: what its clips by keys move, rig/beastClips.js).
+ */
+export async function seaStandIn(kind) {
+  await partFiguresReady([SEA_CREATURES_FIGURE]);
+  const fig = partFigure(SEA_CREATURES_FIGURE) ?? { geometries: {} };
+  const fileGeo = (k) => seaCreatureGeometry(fig, k);
+  if (kind === 'shark') {
+    const mesh = sharkFigure(sharkSkinGeometry(fileGeo('shark')), seaMaterial({ kind: 'fish', vertexColors: true, roughness: 0.55, far: 200 }));
+    mesh.castShadow = true;
+    const F = mesh.userData.F, L = SEA_SPECIES.shark.length;
+    F.root.scale.setScalar(L);
+    F.root.position.y = 0.5;
+    const pose = (anim, t, dt) => {
+      const wag = anim === 'dead' ? 0 : anim === 'dash' ? SEA_TUNING.shark.wagDash : SEA_TUNING.shark.wagCruise;
+      F.root.rotation.set(0, 0, anim === 'dead' ? Math.PI : 0);
+      sharkWave(F, { anim }, wag, t, dt);
+    };
+    return { F, root: F.root, tall: 0.6 * L, pose };
+  }
+  if (kind === 'octopus') {
+    const F = octopusFigure(fileGeo);
+    const o = { p: [0, 0, 0], yaw: 0, size: 1, color: SEA_SPECIES.octopus.base, anim: 'rest' };
+    const pose = (anim, t) => poseOctopus(F, ((o.anim = anim), o), t);
+    return { F, root: F.root, tall: 0.5, pose };
+  }
+  if (kind === 'ray') {
+    const R = raysFigure(fileGeo('ray'), seaMaterial({ color: 0x6a6050, kind: 'ray', side: THREE.DoubleSide, roughness: 0.8, far: 70 }), [{ seed: 0 }]);
+    const F = R.rays[0], k = SEA_SPECIES.ray.length;
+    F.root.scale.setScalar(k);
+    F.root.position.y = 0.3;
+    // (its own root what its clips move: its bones under it, the skinned mesh R.root's)
+    const pose = (anim, t, dt) => rayWave(F, { anim }, t, dt);
+    return { F, root: R.root, tall: 0.4 * k, pose };
+  }
+  return null;
+}

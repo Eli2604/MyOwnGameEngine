@@ -15,7 +15,7 @@ import { setFurMood } from './furGroom.js';
 import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CREATURE_WX } from './furShade.js';
-import { bonesOf, clipOf, playClip, footLock } from '../rig/beastClips.js';
+import { bonesOf, clipOf, clipFor, playClip, footLock } from '../rig/beastClips.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 
@@ -293,7 +293,8 @@ export function poseAnimal(F, a, t, dt) {
   F.gait = gaitOf(F.species ?? a.species, a.speed ?? 0);
   // (a clip of its own by keys for this act or its gait, made in the Rig: over the built-in move, a gait by the stride's
   // phase so its feet stay planted at any speed; in place of it, layered or added by its weight: rig/beastClips.js playClip)
-  const K = clipOf(F, a.anim);
+  // (a bird flapping: its 'wingbeat' clip by the wingbeat's phase, else one for its act)
+  const K = (F.flapping && !F.noClips ? phased(clipFor(F.clipKey, 'wingbeat')) : null) ?? clipOf(F, a.anim);
   if (K) {
     playClip(F, K, t, null);
     // (a snake's spine: its bones' places again down the chain from the keys, layered over its track's wave)
@@ -1201,8 +1202,72 @@ function buildBird(sp, coatName, size, a = null) {
   const { root, refs } = buildParts(fig, key, size, {
     material: (d) => (d.kind === 'feather' ? featherMaterial(plumage, d.part, { L: lin(d.L, size), span0: d.span0, spanK: d.spanK, fold: d.fold }) : plainOf(d)),
   });
-  return { ...refs, kind: 'bird', species: sp, coat: coatName, pl: COATS[coatName], plumage, root, phase: 0 };
+  const F = { ...refs, kind: 'bird', species: sp, coat: coatName, pl: COATS[coatName], plumage, root, phase: 0 };
+  birdBones(F);
+  return F;
 }
+
+/** The birds' wings' own numbers: its rig file's tuning (public/examples/rigs/animals.rig.json bird, live). */
+const BW = tuned('animals#bird');
+/**
+ * A bird's skeleton for its clips by keys (FEAT-208, PLAN3 HM): its parts as they are (the body, the neck, the head,
+ * the tail, each leg's hip and foot, each wing's shoulder, arm and hand) and its hand's feathers a bone a ray: a bone
+ * at each span station of the hand's panel (11 a wing), each under the one before from the wrist, so a turn at one
+ * carries the feathers beyond it (the primaries bending under the air). The panel's vertices at a station are its ray's
+ * (mergeCreature: userData.vertexBones), so a ray's bend bends the panel between them. F.b names them (rig/beastClips.js
+ * bonesOf); F.chains each wing from its shoulder to its tip (the Rig's 🦴 Keys).
+ */
+function birdBones(F) {
+  const b = { body: F.body, neck: F.neck, head: F.head, tail: F.tail };
+  F.legs.forEach((l, i) => ((b['hip' + 'LR'[i]] = l.hip), (b['foot' + 'LR'[i]] = l.foot)));
+  F.chains = [];
+  for (const w of F.wings) {
+    const side = w.sgn > 0 ? 'L' : 'R';
+    const g = w.handM.geometry, U = g.attributes.uv, P = g.attributes.position;
+    const xs = new Map();
+    for (let k = 0; k < U.count; k++) {
+      const u = Math.round(U.getX(k) * 1e4);
+      if (!xs.has(u)) xs.set(u, P.getX(k));
+    }
+    const us = [...xs.keys()].sort((p, q) => p - q);
+    w.rays = [];
+    w.rayX = [];
+    let parent = w.handM, x0 = 0;
+    for (const u of us) {
+      const o = new THREE.Object3D();
+      o.name = 'ray' + side + w.rays.length;
+      o.position.x = xs.get(u) - x0;
+      x0 = xs.get(u);
+      parent.add(o);
+      parent = o;
+      w.rays.push(o);
+      w.rayX.push(x0);
+    }
+    const of = new Uint8Array(U.count);
+    for (let k = 0; k < U.count; k++) of[k] = us.indexOf(Math.round(U.getX(k) * 1e4));
+    w.handM.userData.vertexBones = { bones: w.rays, of };
+    b['shoulder' + side] = w.shoulder;
+    b['arm' + side] = w.arm;
+    b['hand' + side] = w.hand;
+    w.rays.forEach((o) => (b[o.name] = o));
+    F.chains.push({ id: 'wing' + side, label: (side === 'L' ? 'Left' : 'Right') + ' wing', chain: [w.shoulder, w.hand, ...w.rays.slice(0, -1)], end: w.rays.at(-1) });
+  }
+  F.b = b;
+}
+/** Its hand's feathers bent up under the air on the downstroke, down a little on the upstroke (BW.tipFlex at the tip × the beat; 0: the hand rigid). */
+function flexRays(F, tip) {
+  for (const w of F.wings) {
+    const R = w.rays;
+    if (!R) continue;
+    const n = R.length - 1, sum = (n * (n + 1)) / 2;
+    R[0].rotation.set(0, 0, 0);
+    // (each joint's share growing to the tip: the shafts stiff at the wrist, supple at their ends)
+    for (let i = 1; i <= n; i++) R[i].rotation.set(0, 0, (w.sgn * tip * i) / sum);
+  }
+}
+/** A wingbeat clip played by the wingbeat's phase unless it says otherwise. */
+const PHASED = new WeakMap();
+const phased = (K) => (!K || K.sync ? K : PHASED.get(K) ?? (PHASED.set(K, { ...K, sync: 'phase' }), PHASED.get(K)));
 
 /** Pose a bird: on the ground (standing, walking, hopping, pecking, preening, alert, wings folded) or in the air (its wingbeat, gliding, soaring, landing). */
 function poseBird(F, a, t, dt) {
@@ -1212,6 +1277,9 @@ function poseBird(F, a, t, dt) {
   const W = wingbeat(a.species, air ? anim : 'stand');
   F.phase = (F.phase + W.hz * dt) % 1;
   const ph = TAU * F.phase;
+  // (flapping: a saved 'wingbeat' clip plays over its wings by this phase, poseAnimal)
+  F.flapping = air && W.hz > 0;
+  flexRays(F, air ? BW.tipFlex * W.amp * -Math.cos(ph) : 0);
   body.position.set(0, F.rest.bodyY, 0);
   body.rotation.set(0, 0, 0);
   neck.rotation.set(0, 0, 0);
@@ -1545,6 +1613,8 @@ export function mergeCreature(F) {
   const box = new THREE.Box3();
   // (one skeleton for all its meshes: its bones' matrices uploaded once a frame, not once each)
   const bones = [...groups.values()].flatMap((g) => g.list);
+  // (a part's vertices on bones of their own: a bird's hand panel on its feathers' rays, birdBones)
+  for (const o of [...bones]) for (const r of o.userData.vertexBones?.bones ?? []) bones.push(r);
   const boneOf = new Map(bones.map((o, k) => [o, k]));
   const skeleton = new THREE.Skeleton(bones, bones.map(() => IDENTITY.clone()));
   for (const { kind, detail: isDetail, list } of groups.values()) {
@@ -1579,6 +1649,11 @@ export function mergeCreature(F) {
       const mat = o.material;
       const fu = mat.userData.fur;
       const fe = mat.userData.feather;
+      // (its vertices each on its own bone, in that bone's frame: userData.vertexBones)
+      const VB = o.userData.vertexBones;
+      const vbM = VB ? VB.bones.map((r) => new THREE.Matrix4().copy(r.matrixWorld).invert().multiply(o.matrixWorld)) : null;
+      const vbN = vbM ? vbM.map((m) => new THREE.Matrix3().getNormalMatrix(m)) : null;
+      const vbI = VB ? VB.bones.map((r) => boneOf.get(r)) : null;
       if (GR) {
         _m3.setFromMatrix4(_rel);
         const e = _m3.elements;
@@ -1599,11 +1674,16 @@ export function mergeCreature(F) {
           nrm[v * 3 + 1] = N.getY(k);
           nrm[v * 3 + 2] = N.getZ(k);
         }
+        if (VB) {
+          const j = VB.of[k];
+          _pv.fromArray(pos, v * 3).applyMatrix4(vbM[j]).toArray(pos, v * 3);
+          if (N) _pn.fromArray(nrm, v * 3).applyMatrix3(vbN[j]).normalize().toArray(nrm, v * 3);
+        }
         if (uv && T) {
           uv[v * 2] = T.getX(k);
           uv[v * 2 + 1] = T.getY(k);
         }
-        si[v * 4] = bone;
+        si[v * 4] = VB ? vbI[VB.of[k]] : bone;
         sw[v * 4] = 1;
         if (kind === 'fur') {
           A.set([fu.furLen, fu.part, fu.s, fu.density], v * 4);

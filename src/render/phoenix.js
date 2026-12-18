@@ -6,6 +6,8 @@ import { windAt } from '../sim/wind.js';
 import { partFigure, partFigureSettled, partFiguresReady, buildParts } from './partFigures.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { tuned } from '../rig/rigTuning.js';
+import { skinParts } from './boneRig.js';
+import { bonesOf, clipFor, playClip, applyPose, sampleClip } from '../rig/beastClips.js';
 /** Its head's limits as it looks: its rig file's tuning (public/examples/rigs/phoenix.rig.json, live; PLAN3 GY part 5). */
 const PX = tuned('phoenix#phoenix');
 
@@ -52,7 +54,19 @@ const NOISE = /* glsl */ `
   }
 `;
 
+// (skinned, FEAT-208 PLAN3 HM: every feather and part a bone of the phoenix's skeleton, drawn together; each vertex in
+// its part's own frame, rigidly on it: the flutter in the feather's frame, then its bone's place)
+const SKIN = /* glsl */ `
+    #include <skinbase_vertex>
+    #ifdef USE_SKINNING
+      vec4 skP = bindMatrix * vec4(p, 1.0);
+      p = (bindMatrixInverse * (boneMatX * skP * skinWeight.x + boneMatY * skP * skinWeight.y + boneMatZ * skP * skinWeight.z + boneMatW * skP * skinWeight.w)).xyz;
+    #endif
+`;
+
 const FEATHER_VERT = /* glsl */ `
+  #include <common>
+  #include <skinning_pars_vertex>
   attribute float aSeed;
   uniform float uTime;
   uniform float uFlutter;
@@ -67,6 +81,7 @@ const FEATHER_VERT = /* glsl */ `
     // the tip licks and flutters like a flame
     p.y += sin(uTime * 9.0 + aSeed * 6.283 - u * 6.0) * 0.05 * u * u * uFlutter;
     p.x += sin(uTime * 6.3 + aSeed * 4.1 - u * 4.0) * 0.025 * u * u * uFlutter;
+    ${SKIN}
     // (blown downwind: the tips the most)
     vec4 wp = modelMatrix * vec4(p, 1.0);
     wp.xyz += uWind * u * u * (0.8 + 0.2 * sin(uTime * 11.0 + aSeed * 9.0));
@@ -103,13 +118,21 @@ const FEATHER_FRAG = /* glsl */ `
 `;
 
 const BODY_VERT = /* glsl */ `
+  #include <common>
+  #include <skinning_pars_vertex>
   varying vec3 vN;
   varying vec3 vV;
   varying vec3 vP;
   void main() {
     vP = position;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vN = normalize(normalMatrix * normal);
+    vec3 p = position;
+    vec3 objectNormal = normal;
+    ${SKIN}
+    #ifdef USE_SKINNING
+      #include <skinnormal_vertex>
+    #endif
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vN = normalize(normalMatrix * objectNormal);
     vV = normalize(-mv.xyz);
     gl_Position = projectionMatrix * mv;
   }
@@ -213,6 +236,7 @@ export class PhoenixRenderer {
     };
     const P = buildParts(fig, 'phoenix', 1, { material: (d) => M[d.kind], part });
     const b = { ...P.refs, g: P.root };
+    phoenixSkin(b);
     // its own light: a fire you can see by, and its glow
     b.light = new RigPointLight(0xff9440, 0, 11, 1.6);
     b.light.castShadow = true;
@@ -325,7 +349,8 @@ export class PhoenixRenderer {
     // the tail: trailing in flight, hanging down when it sits; the crest and the head
     const sitting = 1 - s;
     b.tail.rotation.set(lerp(0.05 + 0.08 * Math.sin(time * 2), -0.55, sitting), 0.12 * Math.sin(time * 1.3), 0);
-    b.legs.visible = sitting > 0.4 || f.state === 'caged';
+    // (its legs a bone: tucked away to nothing when not shown)
+    b.legs.scale.setScalar(sitting > 0.4 || f.state === 'caged' ? 1 : 1e-6);
     b.legs.rotation.x = lerp(1.3, 0, sitting);
     if (f.look) {
       // turn the head to look (it is on a long neck: up to ~70° each way)
@@ -341,6 +366,16 @@ export class PhoenixRenderer {
       b.head.rotation.x = lerp(b.head.rotation.x, 0, Math.min(1, dt * 2));
     }
     b.lower.rotation.x = Math.PI / 2 - 0.1 + ((f.callT ?? 0) > 0 ? 0.5 : 0); // the beak opens to call
+    // a clip by keys over its pose (FEAT-208, PLAN3 HM): one being edited in the Rig, else one saved under species:phoenix
+    // for its act, or flying its 'wingbeat', by the beat's phase (rig/beastClips.js playClip)
+    const R = b.rig;
+    R.phase = ((ph / (2 * Math.PI)) % 1 + 1) % 1;
+    R.gait = beat && s > 0.5 ? 'wingbeat' : null;
+    const K = this.editing ?? (R.noClips ? null : (R.gait ? phased(clipFor(R.clipKey, 'wingbeat')) : null) ?? clipFor(R.clipKey, this.act ?? f.state));
+    if (K) {
+      if (this.editing) applyPose(R, sampleClip(K, this.editT ?? 0), null);
+      else playClip(R, K, time, null);
+    }
     this.uniforms.uFlutter.value = (0.6 + 0.6 * s) * (1 + flare) * (1 + 0.05 * Math.min(20, wind?.speed ?? 0) + 0.8 * rain);
     // its light: flickering, brighter as it flies; low and red from the ash
     const flick = 0.85 + 0.15 * Math.sin(time * 17) * Math.sin(time * 9.3 + 1);
@@ -414,6 +449,39 @@ export class PhoenixRenderer {
     void time;
   }
 }
+
+/**
+ * Its skeleton (FEAT-208, PLAN3 HM): every part of its figure a bone, as it is placed in the hierarchy (the body, the
+ * head and its beak, the tail's streamers, the legs, each wing's arm, forearm and hand, a bone a feather on them: a
+ * feather's turn its spread or fold); its parts drawn as one skinned mesh a material (the feathers, 70, in one draw;
+ * were a draw each: 87 → 4), each vertex rigidly on its part. b.rig: its bones by name for its clips by keys
+ * (rig/beastClips.js: one saved under species:phoenix, 'wingbeat' played on its wings by the beat's phase), its wings
+ * as chains (the Rig's 🦴 Keys).
+ */
+function phoenixSkin(b) {
+  const g = b.g, meshes = [];
+  g.updateMatrixWorld(true);
+  g.traverse((o) => o.isMesh && meshes.push(o));
+  const skeleton = new THREE.Skeleton(meshes, meshes.map(() => new THREE.Matrix4()));
+  b.skinned = skinParts(meshes.map((mesh, i) => ({ mesh, bone: i, bake: new THREE.Matrix4() })), skeleton, g, { pad: 0.35, extra: ['aSeed'] });
+  for (const m of meshes) m.visible = false; // (bones now: posed, not drawn)
+  const B = { body: b.body, head: b.head, lower: b.lower, tail: b.tail, legs: b.legs };
+  const chains = [];
+  for (const w of b.wings) {
+    const s = w.side > 0 ? 'L' : 'R';
+    Object.assign(B, { ['arm' + s]: w.arm, ['forearm' + s]: w.forearm, ['hand' + s]: w.hand });
+    w.feathers.forEach((fe, i) => (B['feather' + s + i] = fe.m));
+    // (the wing from its shoulder to the hand's longest feather)
+    const tip = w.feathers.filter((fe) => fe.m.parent === w.hand).at(-1)?.m ?? w.hand;
+    chains.push({ id: 'wing' + s, label: (s === 'L' ? 'Left' : 'Right') + ' wing', chain: [w.arm, w.forearm, ...(tip === w.hand ? [] : [w.hand])], end: tip });
+  }
+  b.tail.children.forEach((o, i) => o.isObject3D && (B['streamer' + i] = o));
+  b.rig = { root: g, b: B, chains, clipKey: 'species:phoenix', species: 'phoenix', phase: 0, gait: null };
+  bonesOf(b.rig);
+}
+/** A wingbeat clip by the beat's phase unless it says otherwise. */
+const PHASED = new WeakMap();
+const phased = (K) => (!K || K.sync ? K : PHASED.get(K) ?? (PHASED.set(K, { ...K, sync: 'phase' }), PHASED.get(K)));
 
 /** The folded wing: arm swept back, forearm forward, hand back (a Z along the flank). */
 const FOLD = { arm: 1.25, forearm: -2.45, hand: 2.25 };

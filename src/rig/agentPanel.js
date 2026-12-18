@@ -490,7 +490,7 @@ export function sectionsFor(kind) {
   if (kind === 'dog' || kind === 'animal') return ['agent', 'looks', 'skills', 'anim', 'hit'];
   if (kind === 'vehicle') return ['agent', 'looks', 'skills', 'anim'];
   // (a rigged object of 📦 Objects, an octopus or a ship's parts on pivots: no agent of the library; its clips first, its rig)
-  if (kind === 'rigged') return ['anim', 'skills'];
+  if (kind === 'rigged' || kind === 'creature') return ['anim', 'skills'];
   return ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit'];
 }
 

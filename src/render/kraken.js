@@ -43,8 +43,9 @@ import { partFigure, partFiguresReady } from './partFigures.js';
  *  - Its arms skinned (FEAT-208, PLAN3 HM): a bone at each ring of each arm, set each frame along the
  *    simulation's chain (its centre, its way on, its sucker side, its radius as the bone's scale), the
  *    rings' vertices fixed in their bones (no vertex written per frame). The skin's texture finer towards
- *    the thin tips. (The rings are no longer squeezed flat on the inside of a curl tighter than the arm
- *    is thick, round a mast: scripts/creatureFigures/cmpKrakenSkin.mjs measures what that leaves.)
+ *    the thin tips. Where it curls tighter than it is thick (round a mast) the inside of the curl is
+ *    squeezed flat against the centre of the bend in the skin's vertex shader (each ring's bend, its way
+ *    and its radius over its own: a texel a bone, uKBend), as the rings written each frame were.
  *  - Level of detail by the eye's distance: near (< 160 m: 128 rings of 16 on an arm, the file's
  *    body and eyes, the cups), mid (< 500 m: 72 by 12, its lod1), far (20 by 6, its lod2; the eyes
  *    of the last level that has them). stats: { lod, calls, triangles, ms }.
@@ -323,6 +324,7 @@ attribute float aUp;
 attribute float aAng;
 attribute vec3 aSkin;
 uniform float uKSize, uKPulse;
+${arm ? 'uniform highp sampler2D uKBend;' : ''}
 varying float vKS;
 varying float vKUp;
 varying float vKAng;
@@ -335,6 +337,15 @@ vKS = aS;
 vKUp = aUp;
 vKAng = aAng;
 vKSkin = aSkin${arm ? '' : ' * uKSize'};
+${arm ? `#ifdef USE_SKINNING
+{
+  // (the inside of a curl tighter than the arm is thick pressed flat: its ring's bend, its way in its frame and how far, uKBend)
+  vec4 kb = texelFetch(uKBend, ivec2(int(skinIndex.x), 0), 0);
+  float inw = dot(normal.xy, kb.xy);
+  float rr = dot(transformed.xy - vec2(0.08 * normal.x, 0.0), normal.xy);
+  if (inw > 0.05 && rr * inw > kb.z) transformed.xy = normal.xy * (kb.z / inw) + vec2(0.08 * normal.x, 0.0);
+}
+#endif` : ''}
 ${arm ? '' : 'transformed.xy *= 1.0 + uKPulse * smoothstep(0.3, 0.5, aS) * (1.0 - smoothstep(0.8, 1.0, aS));'}`,
       );
     sh.fragmentShader = sh.fragmentShader
@@ -475,6 +486,27 @@ function cupMaterial() {
   return m;
 }
 
+/**
+ * Each ring's bend along an arm (its bones b0 … b0 + nR, placed): the change of its way on over the arc to its
+ * neighbours (the curvature), as the rings written each frame had it; into out (a texel a bone): its direction in the
+ * ring's frame (x its side, y its back) and 0.8 × the bend's radius over the ring's (how far in a vertex may reach).
+ */
+export function ringBends(bones, b0, nR, out) {
+  for (let j = 0; j <= nR; j++) {
+    const e = bones[b0 + j].matrixWorld.elements, p = bones[b0 + Math.max(0, j - 1)].matrixWorld.elements, q = bones[b0 + Math.min(nR, j + 1)].matrixWorld.elements;
+    const ds = Math.hypot(q[12] - p[12], q[13] - p[13], q[14] - p[14]) || 1e-3;
+    const kx = (q[8] - p[8]) / ds, ky = (q[9] - p[9]) / ds, kz = (q[10] - p[10]) / ds;
+    const kl = Math.hypot(kx, ky, kz), r = Math.hypot(e[0], e[1], e[2]), o = (b0 + j) * 4;
+    if (kl > 1e-5 && r > 1e-6) {
+      // (its side's and its back's columns are the ring's frame × its radius)
+      out[o] = (kx * e[0] + ky * e[1] + kz * e[2]) / (kl * r);
+      out[o + 1] = (kx * e[4] + ky * e[5] + kz * e[6]) / (kl * r);
+      out[o + 2] = 0.8 / (kl * r);
+    } else (out[o] = out[o + 1] = 0), (out[o + 2] = 1e9);
+    out[o + 3] = 0;
+  }
+}
+
 /** One kraken's meshes. */
 class KrakenMesh {
   /** model: its look from its file (krakenModel). */
@@ -490,6 +522,11 @@ class KrakenMesh {
     this.skinA = skinMaterial(this.U, true);
     // (its body and eyes the file's, at the file's level for each of its own: shared by every kraken, not disposed with one)
     this.lods = LODS.map((L, i) => ({ ...L, ...model.levels[Math.min(i, model.levels.length - 1)], arms: armGeometry(L.armR, L.armV, A0.len, A0.rad[0], A0.rad) }));
+    // (each ring's bend for the skin's squeeze, a texel a bone of the level drawn: its way in the ring's frame, x y, and
+    // how far in a ring's vertex may reach, z, in its radii: 0.8 × the bend's radius; none: z huge)
+    const nb = Math.max(...LODS.map((L) => 8 * (L.armR + 1)));
+    this.bend = new Float32Array(nb * 4);
+    this.U.uKBend = { value: new THREE.DataTexture(this.bend, nb, 1, THREE.RGBAFormat, THREE.FloatType) };
     this.body = new THREE.Mesh(this.lods[0].body, this.skinB);
     this.eyes = new THREE.Mesh(this.lods[0].eyes, eyeMaterial(this.U));
     // its arms: a skinned mesh a level, a bone at each ring of each arm (placed in the world each frame: not in the scene's graph)
@@ -636,6 +673,7 @@ class KrakenMesh {
     let bi = 0, ci = 0;
     for (const a of K.arms) {
       this.frames(a);
+      const b0 = bi;
       for (let j = 0; j <= nR; j++, bi++) {
         const r = this.at(a, (j / nR) * (a.n - 1), c, T, D, B) * (j === nR ? 0.35 : 1);
         const e = bones[bi].matrixWorld.elements;
@@ -644,6 +682,7 @@ class KrakenMesh {
         e[8] = T[0]; e[9] = T[1]; e[10] = T[2]; e[11] = 0;
         e[12] = c[0]; e[13] = c[1]; e[14] = c[2]; e[15] = 1;
       }
+      ringBends(bones, b0, nR, this.bend);
       if (!L.cups) continue;
       const ca = Math.cos(CUP_ANG), sa = Math.sin(CUP_ANG);
       for (let j = 0; j < CUPS; j++) {
@@ -676,6 +715,7 @@ class KrakenMesh {
       }
     }
     if (L.cups) this.cups.instanceMatrix.needsUpdate = true;
+    this.U.uKBend.value.needsUpdate = true;
     const tri = (q) => (q.index ? q.index.count : q.getAttribute('position').count) / 3;
     this.stats.lod = L.name;
     this.stats.calls = L.cups ? 4 : 3;
@@ -688,6 +728,7 @@ class KrakenMesh {
     for (const L of this.lods) (L.arms.dispose(), L.skel.dispose());
     this.cups.geometry.dispose();
     for (const m of [this.skinA, this.skinB, this.eyes.material, this.cups.material]) m.dispose();
+    this.U.uKBend.value.dispose();
     this.cups.dispose();
   }
 }

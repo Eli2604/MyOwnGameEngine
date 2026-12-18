@@ -65,9 +65,10 @@ const _n = new THREE.Matrix3();
 /**
  * Parts carried each wholly by one bone, as skinned meshes: one a material (in the order the parts come, so a part's
  * vertices keep their order within it). parts: [{ mesh, bone (its index in the skeleton), bake (Matrix4: the part's
- * shape in its bone's frame) }]. The meshes are added to parent. → [SkinnedMesh]
+ * shape in its bone's frame) }]. The meshes are added to parent. extra: attributes of their own carried too (a phoenix's
+ * feathers' aSeed: copied as they are); each mesh drawn in its first part's render order. → [SkinnedMesh]
  */
-export function skinParts(parts, skeleton, parent, { pad = 0.05 } = {}) {
+export function skinParts(parts, skeleton, parent, { pad = 0.05, extra = [] } = {}) {
   const groups = new Map();
   for (const q of parts) {
     const m = q.mesh.material;
@@ -77,13 +78,14 @@ export function skinParts(parts, skeleton, parent, { pad = 0.05 } = {}) {
   const out = [];
   for (const [mat, list] of groups) {
     let nv = 0, ni = 0;
-    const names = ['position', 'normal', 'uv', 'color'].filter((a) => list.some((q) => q.mesh.geometry.attributes[a]));
+    const names = ['position', 'normal', 'uv', 'color', ...extra].filter((a) => list.some((q) => q.mesh.geometry.attributes[a]));
+    const size = Object.fromEntries(names.map((a) => [a, list.find((q) => q.mesh.geometry.attributes[a]).mesh.geometry.attributes[a].itemSize]));
     for (const q of list) {
       const g = q.mesh.geometry;
       nv += g.attributes.position.count;
       ni += g.index ? g.index.count : g.attributes.position.count;
     }
-    const A = Object.fromEntries(names.map((a) => [a, new Float32Array(nv * (a === 'uv' ? 2 : 3))]));
+    const A = Object.fromEntries(names.map((a) => [a, new Float32Array(nv * size[a])]));
     const I = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
     const sI = new Uint16Array(nv * 4), sW = new Float32Array(nv * 4);
     let v0 = 0, i0 = 0, cast = false, recv = false;
@@ -92,7 +94,7 @@ export function skinParts(parts, skeleton, parent, { pad = 0.05 } = {}) {
       const g = q.mesh.geometry, n = g.attributes.position.count, M = q.bake;
       _n.getNormalMatrix(M);
       for (const a of names) {
-        const src = g.attributes[a], dst = A[a], w = a === 'uv' ? 2 : 3;
+        const src = g.attributes[a], dst = A[a], w = size[a];
         if (!src) continue; // (left 0, as a missing attribute reads)
         for (let i = 0; i < n; i++) {
           if (a === 'position' || a === 'normal') {
@@ -118,13 +120,14 @@ export function skinParts(parts, skeleton, parent, { pad = 0.05 } = {}) {
       recv ||= q.mesh.receiveShadow;
     }
     const geo = new THREE.BufferGeometry();
-    for (const a of names) geo.setAttribute(a, new THREE.BufferAttribute(A[a], a === 'uv' ? 2 : 3));
+    for (const a of names) geo.setAttribute(a, new THREE.BufferAttribute(A[a], size[a]));
     geo.setIndex(new THREE.BufferAttribute(I, 1));
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sI, 4));
     geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sW, 4));
     const sm = new THREE.SkinnedMesh(geo, mat);
     sm.castShadow = cast;
     sm.receiveShadow = recv;
+    sm.renderOrder = list[0].mesh.renderOrder;
     sm.bind(skeleton, new THREE.Matrix4());
     parent.add(sm);
     cullSkinned(sm, { pad });

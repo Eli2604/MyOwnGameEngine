@@ -29,10 +29,16 @@ function arms(it) {
   const sk = new THREE.Matrix4();
   for (let i = 0; i < P.count; i++) {
     if (m.isSkinnedMesh) {
-      m.getVertexPosition(i, v);
-      // (the normal as the shader turns it: by its bone's matrix, then made unit)
+      // (the vertex as the shader places it: squeezed in its ring's frame by its bend where it has one, uKBend, then by its bone)
       const b = g.attributes.skinIndex.getX(i);
       sk.multiplyMatrices(m.skeleton.bones[b].matrixWorld, m.skeleton.boneInverses[b]);
+      v.fromBufferAttribute(P, i);
+      const B = process.env.NOBEND ? null : it.bend;
+      if (B) {
+        const nx = Nm.getX(i), ny = Nm.getY(i), inw = nx * B[b * 4] + ny * B[b * 4 + 1], rr = (v.x - 0.08 * nx) * nx + v.y * ny;
+        if (inw > 0.05 && rr * inw > B[b * 4 + 2]) v.set(nx * (B[b * 4 + 2] / inw) + 0.08 * nx, ny * (B[b * 4 + 2] / inw), v.z);
+      }
+      v.applyMatrix4(sk);
       nv.fromBufferAttribute(Nm, i).transformDirection(sk);
     } else {
       v.fromBufferAttribute(P, i);

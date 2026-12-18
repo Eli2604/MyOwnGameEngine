@@ -7,7 +7,7 @@ import { snatchMan, releaseMan, stepSnatched } from './bodyRagdoll.js';
 import { cursor } from './events.js';
 import { simRandom } from './rng.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
-import { compileRigForces, rigTrack, rigContact, sampleRigForces, stepRigForces, answerBody } from './rigForces.js';
+import { compileRigForces, rigTrack, rigContact, sampleRigForces, stepRigForces, answerBody, chainPointStep, chainLengths } from './rigForces.js';
 /**
  * What the kraken knows of its prey, a ship (ENG-134: the engine imports no ship): her shape (her
  * half-breadth, rail, stem, stern, keel, decks), what its blows do to her (her hull struck, her rig
@@ -1566,8 +1566,13 @@ export class Kraken {
     // the stiffness of the muscle (slack when recoiling: quick)
     const M = ARM_RIG.muscle;
     const kg = a.recoil > 0 ? M.recoil : a.task === 'flail' && a.slap > 0 ? M.flail : a.task === 'wrap' ? M.wrap : M.trail;
-    const cg = 2 * 0.95 * Math.sqrt(kg);
-    const amax = a.task === 'flail' && a.slap > 0 ? M.lash : M.amax;
+    // (its forces: the muscle, its weight, the drag, its rig file's: sim/rigForces.js chainPointStep)
+    const F = (this._chainF ??= { k: 0, c: 0, amax: 0, sink: ARM_RIG.sink, drag: ARM_RIG.drag });
+    F.k = kg;
+    F.c = 2 * 0.95 * Math.sqrt(kg);
+    F.amax = a.task === 'flail' && a.slap > 0 ? M.lash : M.amax;
+    F.sink = ARM_RIG.sink;
+    F.drag = ARM_RIG.drag;
     const ox = _ox;
     // (onto a ship with way on: the muscle works in her frame, the point carried along with her)
     const wrap = a.task === 'wrap' && T?.ready && !(a.recoil > 0);
@@ -1606,20 +1611,8 @@ export class Kraken {
       const sub = !a.above[k]; // (armWater's, a step ago)
       const cv = wrap ? Math.min(1, k / kL) : 0;
       const tvx = cv ? cv * T.v[0] : 0, tvy = cv ? cv * T.v[1] : 0, tvz = cv ? cv * T.v[2] : 0;
-      let ax = kg * (g[i] - x[i]) - cg * (v[i] - tvx);
-      let ay = kg * (g[i + 1] - x[i + 1]) - cg * (v[i + 1] - tvy);
-      let az = kg * (g[i + 2] - x[i + 2]) - cg * (v[i + 2] - tvz);
-      const al = Math.hypot(ax, ay, az);
-      if (al > amax) (ax *= amax / al), (ay *= amax / al), (az *= amax / al);
-      // its weight: in the sea next to none; in the air what the muscle does not carry
-      ay -= sub ? ARM_RIG.sink.sea : ARM_RIG.sink.air;
-      const dr = Math.exp(-dt * (sub ? ARM_RIG.drag.sea : ARM_RIG.drag.air));
-      v[i] = (v[i] + ax * dt) * dr;
-      v[i + 1] = (v[i + 1] + ay * dt) * dr;
-      v[i + 2] = (v[i + 2] + az * dt) * dr;
-      x[i] += v[i] * dt;
-      x[i + 1] += v[i + 1] * dt;
-      x[i + 2] += v[i + 2] * dt;
+      // its muscle to its goal, its weight (in the sea next to none; in the air what the muscle does not carry), the drag
+      chainPointStep(x, v, g, i, F, sub, tvx, tvy, tvz, dt);
       a.cn[i] = a.cn[i + 1] = a.cn[i + 2] = 0;
     }
     a.grips = grips;
@@ -1630,29 +1623,16 @@ export class Kraken {
       const d = Math.hypot(x[first * 3] - x[0], x[first * 3 + 1] - x[1], x[first * 3 + 2] - x[2]);
       rest0 = clamp((d * 1.04) / first, 0.45 * a.seg, 1.5 * a.seg);
     }
-    for (let it = 0; it < 3; it++) {
-      for (let k = 1; k < n; k++) {
+    // (sim/rigForces.js chainLengths: its root and what grips held; the rest of a segment its own, the free span's, or
+    // laid on her as its places there are apart: round a mast the coil is tighter than the arm's own segments)
+    chainLengths(x, n, 3, (k, fa) => {
+      if (a.eng[k] && (a.eng[k - 1] || fa)) {
         const i = k * 3, j = i - 3;
-        const fa = k - 1 === 0 || a.grip[k - 1], fb = a.grip[k];
-        if (fa && fb) continue;
-        const dx = x[i] - x[j], dy = x[i + 1] - x[j + 1], dz = x[i + 2] - x[j + 2];
-        const d = Math.hypot(dx, dy, dz) || 1e-6;
-        let rest = first > 0 && k <= first ? rest0 : a.seg;
-        if (a.eng[k] && (a.eng[k - 1] || fa)) {
-          // laid on her: as its places there are apart (round a mast the coil is tighter than the arm's own segments)
-          const ax = fa ? x[j] : g[j], ay = fa ? x[j + 1] : g[j + 1], az = fa ? x[j + 2] : g[j + 2];
-          rest = clamp(Math.hypot(g[i] - ax, g[i + 1] - ay, g[i + 2] - az), 0.6 * a.seg, a.seg);
-        }
-        const e = (d - rest) / d;
-        const wa = fa ? 0 : fb ? 1 : 0.5, wb = fb ? 0 : fa ? 1 : 0.5;
-        x[j] += dx * e * wa;
-        x[j + 1] += dy * e * wa;
-        x[j + 2] += dz * e * wa;
-        x[i] -= dx * e * wb;
-        x[i + 1] -= dy * e * wb;
-        x[i + 2] -= dz * e * wb;
+        const ax = fa ? x[j] : g[j], ay = fa ? x[j + 1] : g[j + 1], az = fa ? x[j + 2] : g[j + 2];
+        return clamp(Math.hypot(g[i] - ax, g[i + 1] - ay, g[i + 2] - az), 0.6 * a.seg, a.seg);
       }
-    }
+      return first > 0 && k <= first ? rest0 : a.seg;
+    }, (k) => k === 0 || !!a.grip[k]);
     // her hull: no point of an arm inside it
     if (T?.ready) {
       const far = (T.x1 - T.x0) / 2 + 4;
