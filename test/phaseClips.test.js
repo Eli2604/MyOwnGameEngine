@@ -44,8 +44,11 @@ const kinds = () => {
 
 test('a gait clip plays by the stride: its feet keep the built-in footing at three speeds (by the clock they slide)', () => {
   for (const [name, F, pose, vBake, speeds] of kinds()) {
+    // (the gait's own footing, without its feet planted by IK: the test below)
+    F.footLock = false;
     const builtIn = speeds.map((v) => slip(F, pose, v));
-    const walk = BC.bakeClip(F, (id, t, dt) => pose(F, vBake, t, dt), 'walk', { gait: true, step: 0.05 });
+    // (a key a frame: the dog's footing, since its feet are lifted on the way forward, turns on the frames between)
+    const walk = BC.bakeClip(F, (id, t, dt) => pose(F, vBake, t, dt), 'walk', { gait: true, step: 1 / 60 });
     assert.equal(BC.syncOf(walk), 'phase', `${name}: a looped gait plays by its phase`);
     BC.saveClip(F.clipKey, { ...walk, sync: 'time' });
     const byTime = speeds.map((v) => slip(F, pose, v));
@@ -59,6 +62,23 @@ test('a gait clip plays by the stride: its feet keep the built-in footing at thr
     // (by the clock it drifts off the built-in's footing away from the speed it was baked at)
     assert.ok(Math.abs(byTime[2] - builtIn[2]) > 2 * Math.abs(byPhase[2] - builtIn[2]), msg);
     console.log(msg);
+  }
+});
+
+test('its feet planted: a foot-lock IK layer over the gait clip by phase (each foot held where it touched down)', () => {
+  for (const [name, F, pose, vBake, speeds] of kinds()) {
+    F.footLock = false;
+    const free = speeds.map((v) => slip(F, pose, v));
+    const walk = BC.bakeClip(F, (id, t, dt) => pose(F, vBake, t, dt), 'walk', { gait: true, step: 0.05 });
+    BC.saveClip(F.clipKey, walk);
+    F.footLock = true;
+    F._fl = null;
+    const locked = speeds.map((v) => slip(F, pose, v));
+    BC.removeClip(F.clipKey, 'walk');
+    const r = (a) => a.map((x) => x.toFixed(3)).join(' ');
+    const msg = `${name} at ${r(speeds)} m/s: its gait ${r(free)}, its feet locked ${r(locked)} m/s`;
+    console.log(msg);
+    speeds.forEach((v, i) => assert.ok(locked[i] < 0.12 * v && locked[i] < 0.4 * free[i], msg));
   }
 });
 

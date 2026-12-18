@@ -11493,3 +11493,86 @@ air, which a linear skin does not follow; it needs a bone a ray with the bend as
 legs' segments are still placed parts on their IK joints, not bones. Editing the dragon's skeleton in the Rig's 🦴
 Keys is not done either: its bones are set from the trail each frame, so a keyed clip would have to be layered over
 them (`playClip`'s layer and add).
+
+**4. The dragon's wings and legs as bones, keyable in the Rig; the snake keyable** (render/boneRig.js,
+render/dragon.js, rig/dragon.js). The rest of the dragon is now a skeleton too, one hierarchy from the shoulders'
+ring (`spine<hub>`, the root): the neck's bones toward the head (a `head` bone), the tail's toward its tip, each
+leg's `hip`, `thigh`, `knee`, `shin`, `foot` under the girdle's spine bone, each wing's arm (`wingL0..2`,
+`wingR0..2`) under the shoulder's. Each bone's place is set by code in the rig's frame (`userData.R`); the bones
+under it take it as their parent's change (`bonesLocal`), a clip plays on those (`playClip`), and the chain is put
+back together from them (`bonesFromLocal`), so a keyed bone carries every bone under it. render/boneRig.js holds
+this (and `skinParts`: placed parts merged into one skinned mesh per material, a bone each).
+- **Wings:** a bone per ray (18 a wing), a leaf whose matrix maps the membrane's (t, t², 0) onto the ray
+  bending with the air (x the chord, y the bow, z its normal), and the membrane skinned on them, no longer
+  rewritten each frame. Its billow is a pair of bones (+s and −s weights, 3×3 zero) so the normals stay those of
+  the rays. The arm, its joints and the thumb are placed parts merged onto their bones. The beat stays by
+  `flapPhase`; a saved `wingbeat` clip plays on the arm bones by that phase (`RW.phase`).
+- **Legs:** the segments, joints and feet skinned on their bones (scaled along the bone when the IK stretches a
+  segment, as the parts were). The two-bone IK to the ground or a wall sets the bones, as it set the parts.
+- **Keyable:** the Rig's dragon pane has **🦴 Keys…** (its acts and `wingbeat`): a clip by keys layered or added
+  over the trail-driven spine (the trail keeps the hub; the neck and tail turn under the keys), saved under the
+  species (`species:dragon`). On the stage it is drawn as a skeleton (`dragonChains`) with its neck, tail and
+  wings as IK chains. The snake the same: its spine a hierarchy from 0.3 of its length, the neck and tail as IK
+  chains, a clip layered over its track's wave (and its stand-in in the Rig no longer fails: it is given a spot).
+
+Match (scripts/creatureFigures/cmpDragonRig.mjs against f35b1d92; 24 poses × 2 dragons, every world vertex): the
+body 4e-13 m, the leg and wing parts 0.06 µm, the claws 2e-13 m. The membrane within 5.4 µm except near the
+slotted primaries' tips (two rays blended there): up to 6.9 cm. Its normals are now smooth across the rays (before:
+each strip its own): ground mean 6.5° (p95 28.9°), in the air 15.1° (p95 44.8°) from the old ones. The snake
+(cmpSnakeSkin.mjs against f35b1d92): 0 m.
+Cost: `pose()` 80–93 µs a dragon before, 42–52 µs after (node). 382 meshes for the two dragons before, 258 after
+(the limbs' draws 76 → 14 a dragon). dragonSiege (ropes-work/hk-cost2.mjs, the mean of all frames): 479.9 draw calls before, 424.7 and 420.2 after (two runs around the before one); GPU 38.8 ms before, 35.1 and 32.8 after (noise at this size).
+A snake's `poseAnimal` 10.6–15 µs before, 16–23 µs after (the hierarchy's local matrices each frame).
+
+Tests: test/dragonBones.test.js (a bone a ray, the membrane on them; the legs skinned and chained; an added clip
+swings the tail with the front feet planted; the wingbeat clip locked to the phase), test/snakeSkin.test.js (the
+neck and tail chains, a layered clip curls the tail, the hub stays on the track).
+
+**5. The kraken's arms: chains of its rig file, held by its suckers' forces, skinned** (public/examples/rigs/kraken.rig.json,
+sim/kraken.js, render/kraken.js). Its rig file now has its arms as chains (`arm0` … `arm7`, 32 points each: what
+sim/kraken.js makes its arms from), their flesh (`arm`: `sink`, the weight left over in the sea, 0.15 m/s², its flesh
+barely heavier than the water, and in the air, 3.2 m/s², what its muscle does not carry; `drag`, 0.9 and 0.12 /s;
+the muscle's stiffness by task and its most), and in each pull clip (grip, gripMast, drag) a `grip` track on the
+`sucker` contact: what presses each gripping point on her (its suction, 1 atm, over its cups' 0.5 m²: 50 kN). An
+arm's pull and hold go through sim/rigForces.js: `stepRigForces` each step on the arm's clip (its world posed at the
+first gripping point, on her), the pull track a spring on the free span's stretch to the arm's cap (as before), and
+its suckers' answer by `answerBody`: the pull off her surface against what presses them on (more: torn off, it lets
+go there, `slipped`), the pull along her against μ (1.2) of that × e^(μθ), θ how far round her it is laid (a capstan:
+half round her the loop takes the pull off her). The arm pulls no harder than its suckers hold (`krakenHold`): one
+gripping point 60 kN along her, ten 0.6 MN, ten laid half round her 26 MN (more than its 2 MN cap). So in the first
+second of a seize, while few points grip, its pull is less than the old code's; once its arms are laid round her,
+the same. The arms' points themselves are still moved by sim/kraken.js (muscle to the task's goals, its numbers the
+file's; lengths, her hull, her rig, the bottom), not a rigid-body solver.
+The frigate's attack (test/krakenForces.test.js, seeded): the same states (lurk, stalk, rise, seize, crush, drag,
+submerge, lurk), the same masts broken, sunk and dragged under, its pull reaching the same cap; her timbers stove in
+30 times (29 before), her most roll 0.732 rad (0.728); no arm torn off her (before the limit to the hold, the bare
+pull tore single points off a mast 28 times in the seize). The boat's attack is the same step for step.
+Drawn skinned: each level of detail (near 128 rings of 16, mid 72 of 12, far 20 of 6) is a `SkinnedMesh` with a bone
+at each ring of each arm (1,032 near), set each frame along the chain (its centre, its way on, its sucker side, its
+radius as the bone's scale), the rings' vertices fixed in their bones; no vertex written a frame (before: 16,512
+positions and normals near). Culled by its bones (`cullSkinned`); the cups stay instanced. Match
+(scripts/creatureFigures/cmpKrakenSkin.mjs against 75f490c9, the frigate's attack at 21 moments through stalk, rise,
+crush, drag, submerge and lurk, every world vertex at each level): 99.3 % of the vertices near within 1 mm (p95 0.03
+mm), normals 0.01° mean. The rest is the old squeeze, the inside of a curl tighter than the arm is thick (round a
+mast) pressed flat, which a ring's bone cannot do: 0.72 % of the vertices near, up to 1.5 m (0.43 % mid, 0.05 % far).
+The update a frame (node, near): 1,245–2,708 µs before, 598–1,083 µs after. The kraken scene (hm-b.mjs, hk-cost2's
+means, at its attack): near (45 m, its attack, crushing): draw calls 141.8 before, 143.1 and 141.5 after; GPU 50.0 ms before, 29.9 and 36.9 after; the frame's CPU (median) 68.2 ms before, 54.2 and 50.9 after; its renderer 2.5 ms a frame before, 1.0 and 1.1 after. Mid (260 m): calls 126.5 before, 127.1 and 127.3 after; GPU 31.7 ms before, 29.3 and 28.5 after.
+
+**6. Feet planted: a foot-lock IK layer over the gait** (rig/beastClips.js `footLock`, render/animals.js `poseAnimal`,
+render/dogs.js `poseDog`). After its gait (the built-in move or a clip by keys, by the stride's phase), each foot is
+locked where it touched down (its foot within 4 % of its leg of the lowest it has been) and held there as the body
+goes on (the distance covered, v × dt, along its forward: from its body to its head), the leg's chain reaching it
+(`ikChain`, 4 passes); let go as the gait lifts it, or past 40 % of its leg from where the gait has it (turning,
+stopping). In the Rig a shepherd walking on its stand-in keeps 2.5 of its 4 feet locked on average (browser). Only near: the renderer sets `F.footLock` for its nearest level of detail. Its jointed legs (the dog, the
+cat, the fox …) were lifted on the way back, not forward (`swingLegs`, `poseDog`: the top's turn makes the foot go
+back as it grows, so the fold is now on cos < 0): their feet were dragged forward on the ground.
+The slide (test/phaseClips.test.js; m/s while a foot is at its lowest, the mean over 4 s):
+
+| | speeds (m/s) | its gait | its gait, its feet locked |
+|---|---|---|---|
+| horse | 0.96 · 1.60 · 2.47 | 0.356 · 0.595 · 0.920 (0.37 × v) | 0.055 · 0.031 · 0.109 (0.02–0.06 × v) |
+| dog | 0.60 · 1.20 · 2.00 | 0.257 · 0.521 · 0.887 (0.43 × v; 1.5 × v before the lift's fix) | 0.030 · 0.061 · 0.068 (0.03–0.05 × v) |
+
+The cat's legs (0.16 m) lift their feet less than 2 cm and its stride sweeps them back faster than it goes: locked,
+its slide 0.6–1.1 × v (1.3 × v free); its gait's own numbers need tuning first. Cost (node): `poseAnimal` for a horse
+5–30 µs free, about 90–150 µs with its feet locked (a dog 1.5–7 and 55–150): only near.

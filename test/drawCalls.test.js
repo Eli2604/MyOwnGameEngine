@@ -89,10 +89,13 @@ test('the animals drawn: one figure for every animal of the world in sight, fewe
   const snakes = [{ species: 'grassSnake', p: [3, 0, 1], yaw: 0.5, anim: 'bask', speed: 0 }, { species: 'adder', p: [4, 0, 2], yaw: 1, anim: 'move', speed: 0.2, wave: 0.1 }];
   for (let t = 0; t < 3; t++) R.update({ animals: snakes }, t * 0.05, 0.05, new THREE.Vector3(0, 1, 0));
   for (const a of snakes) {
-    const g = R.figs.get(a).mesh.geometry;
-    assert.ok(g.attributes.position.array.every(Number.isFinite), `${a.species}: every vertex a number`);
-    g.computeBoundingSphere();
-    assert.ok(Math.hypot(g.boundingSphere.center.x - a.p[0], g.boundingSphere.center.z - a.p[2]) < 1.5, `${a.species}: where it lies`);
+    // (skinned on its spine's bones, FEAT-208: its vertices where its bones put them)
+    const m = R.figs.get(a).mesh, g = m.geometry, c = new THREE.Vector3(), v = new THREE.Vector3();
+    m.skeleton?.update();
+    for (let i = 0; i < g.attributes.position.count; i++) c.add(m.isSkinnedMesh ? m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld) : v.fromBufferAttribute(g.attributes.position, i));
+    c.divideScalar(g.attributes.position.count);
+    assert.ok(Number.isFinite(c.x + c.y + c.z), `${a.species}: every vertex a number`);
+    assert.ok(Math.hypot(c.x - a.p[0], c.z - a.p[2]) < 1.5, `${a.species}: where it lies`);
   }
 });
 

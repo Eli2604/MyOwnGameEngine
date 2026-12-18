@@ -155,7 +155,8 @@ export function animalPoser(F, sp, tall, pose, root = F.root) {
   return (m, t, dt) => {
     const anim = m.anim;
     let lift = 0;
-    const a = { species: sp, anim, speed: m.speed };
+    // (on the spot: a snake reads its track from where its head is, render/animals.js poseSnake)
+    const a = { species: sp, anim, speed: m.speed, p: [0, 0, 0], yaw: 0 };
     if (anim === 'jump' || anim === 'pounce') {
       const u = (t % 1.6) / 1.6;
       if (u < 0.6) {

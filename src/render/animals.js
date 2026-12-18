@@ -15,7 +15,8 @@ import { setFurMood } from './furGroom.js';
 import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CREATURE_WX } from './furShade.js';
-import { bonesOf, clipOf, playClip } from '../rig/beastClips.js';
+import { bonesOf, clipOf, playClip, footLock } from '../rig/beastClips.js';
+import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 
 /**
@@ -277,7 +278,7 @@ function swingLegs(F, gait, amp, sm = 1) {
     const base = L.front || F.rest.hindTop == null ? 0 : F.rest.hindTop * sm;
     const lowBase = L.front || F.rest.hindLow == null ? 0 : F.rest.hindLow * sm;
     L.top.rotation.x = base + amp * Math.sin(ph) * (L.front ? 1 : 0.9);
-    const lift = Math.max(0, Math.cos(ph));
+    const lift = Math.max(0, -Math.cos(ph)); // (forward: the top turning back, x falling; it was lifted on the way back, FEAT-208)
     L.low.rotation.x = lowBase + (L.front ? -0.9 : 0.9) * lift * amp;
   }
 }
@@ -290,7 +291,17 @@ export function poseAnimal(F, a, t, dt) {
   // (a clip of its own by keys for this act or its gait, made in the Rig: over the built-in move, a gait by the stride's
   // phase so its feet stay planted at any speed; in place of it, layered or added by its weight: rig/beastClips.js playClip)
   const K = clipOf(F, a.anim);
-  if (K) playClip(F, K, t, null);
+  if (K) {
+    playClip(F, K, t, null);
+    // (a snake's spine: its bones' places again down the chain from the keys, layered over its track's wave)
+    if (F.boneOrder) {
+      bonesFromLocal(F.boneOrder);
+      bonesWorld(F.boneOrder, F.root);
+    }
+  }
+  // (its feet planted where they touch down, its legs reaching them: rig/beastClips.js footLock)
+  if (F.gait !== 'stand' && (a.anim ?? 'move') === 'move' && !a.dead && F.kind !== 'snake' && F.kind !== 'bird') footLock(F, a.speed ?? 0, dt);
+  else if (F._fl) footLock(F, 0, dt);
 }
 function poseAnimalBy(F, a, t, dt) {
   if (F.beast) return poseBeast(F, a, t, dt);
@@ -771,7 +782,9 @@ function buildSnake(sp, coatName, size) {
 /**
  * A snake's skeleton (FEAT-208, PLAN3 HM): a bone at each ring of its body, posed along its track each frame
  * (poseSnake); its body a skin on them, each ring's outline in its bone's frame (once: its radius and its flattened
- * belly and head), so the rings are no longer written each frame.
+ * belly and head), so the rings are no longer written each frame. A chain from the neck's end of its body (its root)
+ * to the snout and to the tail's tip, each bone a turn and a move from the one before: a clip by keys plays over the
+ * track's wave (layered or added: rig/beastClips.js playClip; the Rig's 🦴 Keys: F.b, its IK chains F.chains).
  */
 function skinSnake(F) {
   const old = F.mesh, n = F.ringS.length, RS = SNAKE_SIDES;
@@ -794,13 +807,20 @@ function skinSnake(F) {
   for (const a of ['position', 'normal']) g.attributes[a].setUsage(THREE.StaticDrawUsage);
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sI, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sW, 4));
-  F.bones = Array.from({ length: n }, (_, i) => {
-    const b = new THREE.Bone();
-    b.name = 'spine' + i;
-    b.matrixAutoUpdate = false;
-    F.root.add(b);
-    return b;
-  });
+  const hub = Math.round(n * 0.3);
+  F.bones = new Array(n);
+  F.bones[hub] = rigBone('spine' + hub, F.root, true);
+  for (let i = hub - 1; i >= 0; i--) F.bones[i] = rigBone('spine' + i, F.bones[i + 1], true);
+  for (let i = hub + 1; i < n; i++) F.bones[i] = rigBone('spine' + i, F.bones[i - 1], true);
+  F.boneOrder = [hub];
+  for (let i = hub - 1; i >= 0; i--) F.boneOrder.push(i);
+  for (let i = hub + 1; i < n; i++) F.boneOrder.push(i);
+  F.boneOrder = F.boneOrder.map((i) => F.bones[i]);
+  F.b = Object.fromEntries(F.bones.map((b) => [b.name, b]));
+  F.chains = [
+    { id: 'neck', label: 'Neck to the snout', chain: F.bones.slice(1, hub).reverse(), end: F.bones[0] },
+    { id: 'tail', label: 'Tail', chain: F.bones.slice(hub + 1, n - 1), end: F.bones[n - 1] },
+  ];
   const m = new THREE.SkinnedMesh(g, old.material);
   m.name = old.name;
   m.castShadow = old.castShadow;
@@ -914,7 +934,7 @@ function poseSnake(F, a, t, dt) {
     const lift = s < L * 0.12 ? H * (1 - s / (L * 0.12)) : 0;
     C[i][1] = (q[1] + R * 0.8 + lift) * (1 - kk) + cy * kk;
   }
-  // the spine's bones (FEAT-208, PLAN3 HM): one at each ring, x its side, y its up, z along it to the head; the
+  // the spine's bones (FEAT-208, PLAN3 HM): one at each ring, x its side, y its up, z along it to the tail; the
   // rings round them are its skin, carried on the GPU (buildSnake)
   let hx = 0, hz = 1;
   for (let i = 0; i < n; i++) {
@@ -928,13 +948,14 @@ function poseSnake(F, a, t, dt) {
     const sl = Math.hypot(sx, sz) || 1;
     sx /= sl, sz /= sl;
     const ux = -sz * ty, uy = sz * tx - sx * tz, uz = sx * ty;
-    const b = F.bones[i], e = b.matrix.elements;
+    const e = F.bones[i].userData.R.elements;
     e[0] = sx, e[1] = 0, e[2] = sz, e[3] = 0;
     e[4] = ux, e[5] = uy, e[6] = uz, e[7] = 0;
-    e[8] = tx, e[9] = ty, e[10] = tz, e[11] = 0;
+    e[8] = -tx, e[9] = -ty, e[10] = -tz, e[11] = 0; // (z to the tail: a right-handed frame, so it is a turn)
     e[12] = C[i][0], e[13] = C[i][1], e[14] = C[i][2], e[15] = 1;
-    b.matrixWorld.multiplyMatrices(F.root.matrixWorld, b.matrix);
   }
+  bonesLocal(F.boneOrder);
+  bonesWorld(F.boneOrder, F.root);
   // the eyes on its head, the tongue out of its snout, flicking
   const hd = C[Math.round(n * 0.03)];
   const hl = Math.hypot(hx, hz) || 1;
@@ -1390,6 +1411,8 @@ export class AnimalRenderer {
       if (out) continue;
       // (fewer shells of fur, and no shadow, the farther off)
       const lod = animalLod(d);
+      // (its feet planted by IK only near: rig/beastClips.js footLock)
+      F.footLock = lod === 0;
       if (F.lod !== lod && F.setLod) (F.lod = lod), F.setLod(lod);
       if (F.lod !== lod) {
         F.lod = lod;

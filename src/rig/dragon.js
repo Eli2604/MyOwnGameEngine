@@ -16,6 +16,35 @@ import { DragonRenderer } from '../render/dragon.js';
 import { FlameRenderer } from '../render/flames.js';
 import { BloodRenderer } from '../render/blood.js';
 import { LooseRenderer } from '../render/loose.js';
+import * as BC from './beastClips.js';
+
+/**
+ * Its bones as chains of points in its stage's frame (the Rig's skeleton view, FEAT-208 PLAN3 HM): the spine from the
+ * snout to the tail, the head, each leg from the spine's bone at its girdle (hip, knee, foot), each wing from the spine
+ * (arm, forearm, hand to its tip) and its rays (base to tip). f: render/dragon.js's figure.
+ */
+export function dragonChains(f) {
+  const P = (b) => {
+    const e = b.userData.R.elements;
+    return [e[12], e[13], e[14]];
+  };
+  const along = (b, len) => {
+    const e = b.userData.R.elements;
+    return [e[12] + e[4] * len, e[13] + e[5] * len, e[14] + e[6] * len];
+  };
+  return [
+    { name: 'spine', pts: f.bones.map(P) },
+    { name: 'head', pts: [P(f.bones[0]), P(f.headBone)] },
+    ...f.legs.map((L, i) => ({ name: 'leg' + i, pts: [P(L.hip.parent), P(L.hip), P(L.knee), P(L.foot)] })),
+    ...f.wings.flatMap((W) => [
+      { name: W.side > 0 ? 'wingL' : 'wingR', pts: [P(W.arm[0].parent), ...W.arm.map(P), along(W.arm[2], W.segs[2].len)] },
+      ...W.rayB.map((b, i) => {
+        const e = b.userData.R.elements;
+        return { name: (W.side > 0 ? 'rayL' : 'rayR') + i, pts: [P(b), [e[12] + e[0] + e[4], e[13] + e[1] + e[5], e[14] + e[2] + e[6]]] };
+      }),
+    ]),
+  ];
+}
 
 const RS = 12; // sides of a zone tube
 const MAXP = 48; // points of a zone (with its end caps)
@@ -202,10 +231,20 @@ export class DragonRig {
   update(dt) {
     if (!this.active) return;
     this.hideRange(); // (the page re-shows its selection ring every frame; soldiers may have come in since)
-    const sdt = Math.min(0.05, dt) * this.speed;
+    // (its keys edited in the Rig's 🦴 Keys: the simulation held, the clip played over its pose at the editor's time)
+    const K = this.keys?.editing ?? null;
+    if (K && this.keys.playing) this.keys.t += Math.min(0.05, dt);
+    const sdt = K ? 0 : Math.min(0.05, dt) * this.speed;
     if (sdt > 0) this.stage.step(sdt);
     const w = this.stage.world;
     const d = this.stage.dragon;
+    const f = this.drawer.figures[0];
+    if (f) {
+      f.editing = K;
+      f.editT = this.keys?.t ?? 0;
+      f.act = this.stage.act;
+      if (K) f.posed = false; // (posed every frame while edited)
+    }
     if (this.follow && d.chest) {
       // the camera keeps its offset to the dragon's chest (as it flies off, the view goes with it)
       const c = new THREE.Vector3(d.chest[0], d.chest[1], d.chest[2]).add(this.group.position);
@@ -220,6 +259,58 @@ export class DragonRig {
     this.loose.update(w);
     this.poseZones(dt);
     this.status();
+  }
+
+  /**
+   * The dragon for the Rig's 🦴 Keys (rig/beastClipPanel.js, FEAT-208 PLAN3 HM): its bones (the spine, the head, the
+   * wings' arms: render/dragon.js f.rig), its IK chains (the neck to the head, the tail, each wing), its acts baked into
+   * keys by the simulation's own dragon (each act from its start), its clips kept under 'species:dragon': one saved under
+   * an act's id or its gait's ('walk', 'fly') plays over the trail's pose; 'wingbeat' over the wings by their phase.
+   */
+  keysStandIn() {
+    const f = this.drawer.figures[0];
+    if (!f) return null;
+    const st = this.stage, R = this.drawer;
+    const S = {
+      root: f.root,
+      kind: 'dragon',
+      figure: f.rig,
+      tall: 3 * f.k,
+      clip: DRAGON_ACTS[st.act] ? st.act : 'walk',
+      motion: null,
+      playing: false,
+      t: 0,
+      keys: BC,
+      figKey: f.rig.clipKey,
+      editing: null,
+      keyed: () => S.editing ?? BC.clipFor(S.figKey, S.clip),
+      lenOf: () => 2,
+      /** Its act id at t (a bake): the simulation's dragon from the act's start, posed by code with no clip over it. */
+      poseBuiltIn(id, t, dt) {
+        if (typeof id === 'string' && t === 0 && DRAGON_ACTS[id]) {
+          st.play(id);
+          // (a gait baked from the start of a stride and of a wingbeat)
+          st.dragon.gait = Math.floor(st.dragon.gait ?? 0);
+          st.dragon.flapPhase = Math.floor(st.dragon.flapPhase ?? 0);
+        }
+        if (dt > 0) st.step(dt);
+        f.rig.noClips = true;
+        try {
+          R.pose(f, st.dragon, st.world, st.world.time, dt || 1 / 60);
+        } finally {
+          f.rig.noClips = false;
+        }
+        f.root.updateMatrixWorld(true);
+      },
+      play(id) {
+        S.clip = id;
+        st.play(id);
+        S.playing = true;
+      },
+      pause: () => (S.playing = false),
+      resume: () => (S.playing = true),
+    };
+    return (this.keys = S);
   }
 
   /** A few steps ahead at once (for screenshots: ?dsteps=n). */

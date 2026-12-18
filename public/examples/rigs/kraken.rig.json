@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The kraken of the intro movie (FEAT-200, PLAN3 GW): its look is its 📦 library object (creatures/fantasy/kraken: object.glb and its levels lod1.glb, lod2.glb), drawn by render/kraken.js; its body moved by the simulation (sim/kraken.js). frame: where its body's own frame lies in the object (a matrix, by columns: x its side, y its back, z from its head to its mantle's end, a unit its mantle's length; the renderer and the simulation work in it). parts: the object's regions that are its body and its eyes (drawn from the file) and its arms (simulated chains: their shape is the simulation's, from body: drawn round the chain's points). body: its mantle's length (m), its arms' length, their radius at the root and at the tip (× its mantle's length), the points of an arm's chain, its mass (kg, its object's weight). contacts and forces (FEAT-201, sim/rigForces.js): its suckers (sucker: an arm's grip from its first gripping point, its friction), its bulk bearing down on her rail (bulk) and a hull arm squeezing her planks (squeeze: the hole it stoves in, the mass behind it); the clips: grip (an arm round her hull pulls up to 2 MN, as a spring of 6e5 N/m on its stretch with a quarter of that on its rate), gripMast (round a mast: 0.55 MN, the pull at 12 m up that heels her ~30°), drag (dragging her down: 5 MN an arm, its own weight on them), crush (its bulk on her near rail, rising over 5 s to 1.2 MN; a plank stove in every 2 s, 0.7–1.3 of that, by 8 t at 10 m/s: 0.4 MJ into her hull, a 0.5 m² hole) and dragLean (its bulk on her as it drags her under: 1.5 MN). sim/kraken.js lands them: the pulls on her hull's own integrator, the push as her impulse, the squeeze through her hull's damage (shipDamage.hullStruck).",
+  "note": "The kraken of the intro movie (FEAT-200, PLAN3 GW): its look is its 📦 library object (creatures/fantasy/kraken: object.glb and its levels lod1.glb, lod2.glb), drawn by render/kraken.js; its body moved by the simulation (sim/kraken.js). frame: where its body's own frame lies in the object (a matrix, by columns: x its side, y its back, z from its head to its mantle's end, a unit its mantle's length; the renderer and the simulation work in it). parts: the object's regions that are its body and its eyes (drawn from the file) and its arms (simulated chains: their shape is the simulation's, from body: drawn round the chain's points). body: its mantle's length (m), its arms' length, their radius at the root and at the tip (× its mantle's length), the points of an arm's chain, its mass (kg, its object's weight). contacts and forces (FEAT-201, sim/rigForces.js): its suckers (sucker: an arm's grip from its first gripping point, its friction), its bulk bearing down on her rail (bulk) and a hull arm squeezing her planks (squeeze: the hole it stoves in, the mass behind it); the clips: grip (an arm round her hull pulls up to 2 MN, as a spring of 6e5 N/m on its stretch with a quarter of that on its rate), gripMast (round a mast: 0.55 MN, the pull at 12 m up that heels her ~30°), drag (dragging her down: 5 MN an arm, its own weight on them), crush (its bulk on her near rail, rising over 5 s to 1.2 MN; a plank stove in every 2 s, 0.7–1.3 of that, by 8 t at 10 m/s: 0.4 MJ into her hull, a 0.5 m² hole) and dragLean (its bulk on her as it drags her under: 1.5 MN). sim/kraken.js lands them: the pulls on her hull's own integrator, the push as her impulse, the squeeze through her hull's damage (shipDamage.hullStruck). FEAT-208 (PLAN3 HM): chains, its arms (arm0 … arm7: the points of each, simulated by sim/kraken.js, drawn skinned on a bone a ring by render/kraken.js); arm, their flesh (sink: the weight left over in the sea and in the air; drag; the muscle by task); each pull clip's grip track, what presses each gripping point on her (the sucker's suction over its area, N), so its pull is no more than its suckers hold (× e^(μθ) laid round her: sim/rigForces.js answerBody).",
   "rigs": {
     "kraken": {
       "id": "kraken",
@@ -22,6 +22,22 @@
         "nodes": 32,
         "mass": 4600000
       },
+      "chains": {
+        "arm0": { "label": "Arm 1", "lod": "far", "nodes": 32 },
+        "arm1": { "label": "Arm 2", "lod": "far", "nodes": 32 },
+        "arm2": { "label": "Arm 3", "lod": "far", "nodes": 32 },
+        "arm3": { "label": "Arm 4", "lod": "far", "nodes": 32 },
+        "arm4": { "label": "Arm 5", "lod": "far", "nodes": 32 },
+        "arm5": { "label": "Arm 6", "lod": "far", "nodes": 32 },
+        "arm6": { "label": "Arm 7", "lod": "far", "nodes": 32 },
+        "arm7": { "label": "Arm 8", "lod": "far", "nodes": 32 }
+      },
+      "arm": {
+        "note": "an arm's flesh between its points (sim/kraken.js armMove): sink, m/s² of its weight left over (in the sea its flesh, 1040 kg/m³, barely heavier than the water, 1025: g × 0.015; in the air what its muscle does not carry, a third of g); drag, 1/s its speed is lost to the sea or the air; muscle, the stiffness (1/s²) its points are pulled to where its task wants them by (trail, wrap, flail, recoil) and the most it accelerates them (m/s², a lash's)",
+        "sink": { "sea": 0.15, "air": 3.2 },
+        "drag": { "sea": 0.9, "air": 0.12 },
+        "muscle": { "trail": 9, "wrap": 14, "flail": 22, "recoil": 16, "amax": 28, "lash": 60 }
+      },
       "contacts": {
         "sucker": {
           "bone": "arm",
@@ -30,8 +46,9 @@
           "size": [0.4,0.05],
           "scale": "k",
           "mu": 1.2,
+          "suction": 100000,
           "material": "flesh",
-          "note": "an arm’s hold: its first gripping point, the suckers on her"
+          "note": "an arm’s hold: its first gripping point, the suckers on her; suction (Pa) over its cups’ area pressing each gripping point on her"
         },
         "bulk": {
           "bone": "body",
@@ -63,6 +80,12 @@
               "keys": [[0,2000000]],
               "stiffness": 600000,
               "damping": 0.25
+            },
+            {
+              "contact": "sucker",
+              "kind": "grip",
+              "keys": [[0,50000]],
+              "note": "each gripping point pressed on her by its suction (N): what the pull is answered with (sim/rigForces.js answerBody: torn off, slid or held, × e^(μθ) round her)"
             }
           ]
         },
@@ -76,6 +99,12 @@
               "keys": [[0,550000]],
               "stiffness": 600000,
               "damping": 0.25
+            },
+            {
+              "contact": "sucker",
+              "kind": "grip",
+              "keys": [[0,50000]],
+              "note": "each gripping point pressed on her by its suction (N): what the pull is answered with (sim/rigForces.js answerBody: torn off, slid or held, × e^(μθ) round her)"
             }
           ]
         },
@@ -89,6 +118,12 @@
               "keys": [[0,5000000]],
               "stiffness": 600000,
               "damping": 0.25
+            },
+            {
+              "contact": "sucker",
+              "kind": "grip",
+              "keys": [[0,50000]],
+              "note": "each gripping point pressed on her by its suction (N): what the pull is answered with (sim/rigForces.js answerBody: torn off, slid or held, × e^(μθ) round her)"
             }
           ]
         },

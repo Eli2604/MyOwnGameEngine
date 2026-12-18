@@ -7,7 +7,7 @@ import { snatchMan, releaseMan, stepSnatched } from './bodyRagdoll.js';
 import { cursor } from './events.js';
 import { simRandom } from './rng.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
-import { compileRigForces, rigTrack, rigContact, sampleRigForces } from './rigForces.js';
+import { compileRigForces, rigTrack, rigContact, sampleRigForces, stepRigForces, answerBody } from './rigForces.js';
 /**
  * What the kraken knows of its prey, a ship (ENG-134: the engine imports no ship): her shape (her
  * half-breadth, rail, stem, stern, keel, decks), what its blows do to her (her hull struck, her rig
@@ -110,10 +110,22 @@ export const PREY = {};
  */
 /** Its body as its rig file has it (public/examples/rigs/kraken.rig.json body, FEAT-200: the file is the source; its look is its 📦 library object's, creatures/fantasy/kraken). */
 const BODY = rigOf('kraken').body;
+/**
+ * Its arms as its rig file has them (FEAT-208, PLAN3 HM): its chains (arm0 … arm7, the points of each) and their
+ * flesh (arm: sink, the weight left over in the sea and in the air; drag; the muscle's stiffness by task and its
+ * most). The built-in file's when a kept copy has none.
+ */
+const ARM_RIG = (() => {
+  let r = rigOf('kraken');
+  if (!r.arm || !r.chains) r = builtinRigFile('kraken').rigs.kraken;
+  const chains = Object.entries(r.chains ?? {}).filter(([id]) => /^arm\d+$/.test(id));
+  return { ...r.arm, chains: chains.length || 8, nodes: chains[0]?.[1]?.nodes ?? BODY.nodes };
+})();
 export const KRAKEN = {
   size: BODY.size, // m: the mantle's length
   arm: BODY.arm, // × size: an arm's length
-  nodes: BODY.nodes, // points of an arm
+  nodes: ARM_RIG.nodes, // points of an arm (its chain's, the file's)
+  arms: ARM_RIG.chains, // its arms (its chains arm0 …)
   armR0: BODY.armR0, // × size: an arm's radius at its root
   armR1: BODY.armR1, // at its tip
   depth: 60, // m under the sea: where it lurks
@@ -158,6 +170,22 @@ const PULL = { grip: pullTrack('grip'), gripMast: pullTrack('gripMast'), drag: p
 /** An arm's cap (N): the pull of a clip (its track's keyed value; it does not change over the clip). */
 const pullCap = (clip) => PULL[clip].kv[0];
 const SQUEEZE = rigTrack(KRAKEN_FORCES, 'crush', { kind: 'strike' });
+/** Each pull clip's hold (its grip track: N a gripping point is pressed on her with; its contact's μ), or null. */
+const GRIP = Object.fromEntries(['grip', 'gripMast', 'drag'].map((c) => {
+  const T = rigTrack(KRAKEN_FORCES, c, { kind: 'grip' });
+  return [c, T ? { kv: T.kv, mu: KRAKEN_FORCES.contacts[T.ci]?.mu ?? 1 } : null];
+}));
+/**
+ * What an arm's suckers hold (its clip's grip track): N (what presses its gripping points on her: the track's N a
+ * point × grips), mu (its contact's μ × e^(μθ), θ how far round her it is laid: a capstan) and the most it can pull
+ * with and stay held (N), c the share of the pull off her surface (cos; 0 laid half round her or more).
+ */
+export function krakenHold(clip, grips, theta = 0, c = 0) {
+  const H = GRIP[clip] ?? GRIP.grip;
+  const N = H.kv[0] * grips, mu = H.mu * Math.exp(H.mu * theta);
+  const sn = Math.sqrt(Math.max(0, 1 - c * c));
+  return { N, mu, most: (mu * N) / (sn + mu * Math.max(0, c) || 1e-9) };
+}
 export const krakenPull = (clip) => ({ cap: pullCap(clip), stiffness: PULL[clip].stiffness, damping: PULL[clip].damping });
 /**
  * Its bulk's push on her rail (N, in the world: its track's way) t s into crushing her (or dragging her under):
@@ -474,7 +502,7 @@ class Arm {
     const n = KRAKEN.nodes;
     this.i = i;
     this.n = n;
-    this.phi = ((i + 0.5) / 8) * Math.PI * 2;
+    this.phi = ((i + 0.5) / KRAKEN.arms) * Math.PI * 2;
     this.len = K.size * KRAKEN.arm;
     this.seg = this.len / (n - 1);
     this.x = new Float32Array(n * 3);
@@ -509,6 +537,44 @@ class Arm {
     this.ph = K.rand() * 6.283;
     this.socket = [0, 0, 0];
     this.ring = [0, 0, 0];
+  }
+
+  /** How far round what it holds it is laid (rad): the turns of its way between its gripping points. */
+  wrapAngle() {
+    const x = this.x;
+    let th = 0, px = 0, py = 0, pz = 0, last = -1, have = false;
+    for (let k = 0; k < this.n; k++) {
+      if (!this.grip[k]) continue;
+      if (last >= 0) {
+        const i = k * 3, j = last * 3;
+        let tx = x[i] - x[j], ty = x[i + 1] - x[j + 1], tz = x[i + 2] - x[j + 2];
+        const l = Math.hypot(tx, ty, tz);
+        if (l > 1e-6) {
+          (tx /= l), (ty /= l), (tz /= l);
+          if (have) th += Math.acos(clamp(tx * px + ty * py + tz * pz, -1, 1));
+          (px = tx), (py = ty), (pz = tz), (have = true);
+        }
+      }
+      last = k;
+    }
+    return th;
+  }
+
+  /** Its first gripping point torn off or slid on her: it lets go there, the next one on holds (the free span longer). */
+  slip(K, how) {
+    const k0 = this.first;
+    this.grip[k0] = 0;
+    this.gt[k0] = 0;
+    this.cn[k0 * 3] = this.cn[k0 * 3 + 1] = this.cn[k0 * 3 + 2] = 0;
+    this.first = -1;
+    for (let k = k0 + 1; k < this.n; k++) if (this.grip[k]) ((this.first = k), (k = this.n));
+    this.grips = Math.max(0, this.grips - 1);
+    this.slips = (this.slips ?? 0) + 1;
+    if (this.first >= 0) {
+      const i = this.first * 3;
+      this.want = Math.hypot(this.x[i] - this.socket[0], this.x[i + 1] - this.socket[1], this.x[i + 2] - this.socket[2]);
+    }
+    K.emit('slipped', { arm: this.i, how, name: how === 'lifted' ? 'an arm torn off her' : 'an arm slides on her' });
   }
 
   /** Its radius s m along it. */
@@ -594,7 +660,7 @@ export class Kraken {
     this.contact = { kind: 'monster', p: this.p, kraken: this, gone: true };
     (world.seaMonsters ??= []).push(this.contact);
     this.arms = [];
-    for (let i = 0; i < 8; i++) this.arms.push(new Arm(this, i));
+    for (let i = 0; i < KRAKEN.arms; i++) this.arms.push(new Arm(this, i));
     this.frame();
     for (const a of this.arms) {
       this.socketOf(a);
@@ -1498,9 +1564,10 @@ export class Kraken {
     const sq = a.sq * 0.35;
     let grips = 0;
     // the stiffness of the muscle (slack when recoiling: quick)
-    const kg = a.recoil > 0 ? 16 : a.task === 'flail' && a.slap > 0 ? 22 : a.task === 'wrap' ? 14 : 9;
+    const M = ARM_RIG.muscle;
+    const kg = a.recoil > 0 ? M.recoil : a.task === 'flail' && a.slap > 0 ? M.flail : a.task === 'wrap' ? M.wrap : M.trail;
     const cg = 2 * 0.95 * Math.sqrt(kg);
-    const amax = a.task === 'flail' && a.slap > 0 ? 60 : 28;
+    const amax = a.task === 'flail' && a.slap > 0 ? M.lash : M.amax;
     const ox = _ox;
     // (onto a ship with way on: the muscle works in her frame, the point carried along with her)
     const wrap = a.task === 'wrap' && T?.ready && !(a.recoil > 0);
@@ -1545,8 +1612,8 @@ export class Kraken {
       const al = Math.hypot(ax, ay, az);
       if (al > amax) (ax *= amax / al), (ay *= amax / al), (az *= amax / al);
       // its weight: in the sea next to none; in the air what the muscle does not carry
-      ay -= sub ? 0.15 : 3.2;
-      const dr = Math.exp(-dt * (sub ? 0.9 : 0.12));
+      ay -= sub ? ARM_RIG.sink.sea : ARM_RIG.sink.air;
+      const dr = Math.exp(-dt * (sub ? ARM_RIG.drag.sea : ARM_RIG.drag.air));
       v[i] = (v[i] + ax * dt) * dr;
       v[i + 1] = (v[i + 1] + ay * dt) * dr;
       v[i + 2] = (v[i + 2] + az * dt) * dr;
@@ -1870,30 +1937,94 @@ export class Kraken {
   }
 
   /** The gripping arm's pull: on the ship at its hold, back on the kraken's body. */
+  /**
+   * An arm's pull on her and its suckers' hold, by its clip's force tracks (sim/rigForces.js stepRigForces; the
+   * file's grip, gripMast or drag): the pull a spring of the track's stiffness on the free span's stretch (to the
+   * socket from its first gripping point) and its damping on the rate, to the arm's cap, landed on her hull's own
+   * integrator at the path's anchor and back on its body; the hold each gripping point pressed on her by its
+   * suction (the grip track), answered by answerBody (the pull off her surface against what presses them on, the
+   * pull along it against μ of that × e^(μθ), θ how far round her the arm is laid: a capstan). Torn off or slid:
+   * its first gripping point lets go (`slips`), the next holds.
+   */
   armPull(a, dt) {
     a.T = 0;
     const T = this.target;
     if (a.first < 0 || !T?.ready || a.task !== 'wrap') return;
-    const i = a.first * 3;
-    const sk = a.socket;
-    const dx = sk[0] - a.x[i], dy = sk[1] - a.x[i + 1], dz = sk[2] - a.x[i + 2];
-    const d = Math.hypot(dx, dy, dz) || 1e-6;
-    // (its stretch's rate: the body's and the hold's velocities along it)
-    const rate = ((this.v[0] - a.v[i]) * dx + (this.v[1] - a.v[i + 1]) * dy + (this.v[2] - a.v[i + 2]) * dz) / d;
-    // (a boat: a pull its little mass can take a step at a time)
-    // (its clip's pull track: a spring of its stiffness on the stretch and its damping on the rate, to the arm's cap)
-    const P = PULL[a.clip ?? 'grip'];
-    const k = T.frigate ? P.stiffness : Math.min(P.stiffness, 6 * T.mass);
-    const Tn = clamp(k * (d - a.want) + P.damping * k * rate, 0, a.cap);
-    if (!(Tn > 0)) return;
-    a.T = Tn;
-    const J = [(dx / d) * Tn * dt, (dy / d) * Tn * dt, (dz / d) * Tn * dt];
-    // where it bears on her: a loop round her hull on her middle there, a coil on her mast
-    const at = T.toWorld(a.path.anchor, _c);
-    T.impulse(at, J, dt);
-    this.F[0] -= (dx / d) * Tn;
-    this.F[1] -= (dy / d) * Tn;
-    this.F[2] -= (dz / d) * Tn;
+    const W = (this._pullW ??= this.pullWorld());
+    W.a = a;
+    W.dt = dt;
+    stepRigForces(KRAKEN_FORCES, a.clip ?? 'grip', this.t - dt, this.t, W);
+  }
+
+  /** The world the arms' force tracks land in (stepRigForces): posed at an arm's first gripping point, on her. */
+  pullWorld() {
+    const K = this;
+    const F = [0, 0, 0], ans = { state: 'held', a: [0, 0, 0], N: 0, grip: 0 }, body = { mass: 1, mu: 1, g: G };
+    return {
+      a: null, dt: 0,
+      pose(S) {
+        return S.kind === 'pull';
+      },
+      touch() {
+        return K.target?.ready ? K.target : null;
+      },
+      apply(S, T) {
+        const a = this.a, dt = this.dt;
+        const i = a.first * 3;
+        const sk = a.socket;
+        const dx = sk[0] - a.x[i], dy = sk[1] - a.x[i + 1], dz = sk[2] - a.x[i + 2];
+        const d = Math.hypot(dx, dy, dz) || 1e-6;
+        if (S.kind === 'pull') {
+          // (its stretch's rate: the body's and the hold's velocities along it)
+          const rate = ((K.v[0] - a.v[i]) * dx + (K.v[1] - a.v[i + 1]) * dy + (K.v[2] - a.v[i + 2]) * dz) / d;
+          // (a boat: a pull its little mass can take a step at a time)
+          const P = S.track;
+          const k = T.frigate ? P.stiffness : Math.min(P.stiffness, 6 * T.mass);
+          let Tn = clamp(k * (d - a.want) + P.damping * k * rate, 0, a.cap);
+          if (!(Tn > 0)) return;
+          // its suckers' hold (the clip's grip track: what presses each gripping point on her, μ × e^(μθ) along
+          // her, θ how far round her it is laid): the arm pulls no harder than they hold (as an octopus does not tear
+          // its own grip), and answerBody gives the answer to that: held; slid (a jerk of hers beyond it: what
+          // reaches her the friction of them sliding); torn off her (it lets go there, the next point holds)
+          const H = GRIP[a.clip ?? 'grip'];
+          if (H && a.grips) {
+            _n[0] = a.cn[i];
+            _n[1] = a.cn[i + 1];
+            _n[2] = a.cn[i + 2];
+            const off = (Tn * (dx * _n[0] + dy * _n[1] + dz * _n[2])) / d;
+            const θ = a.wrapAngle();
+            // (laid half round her or more: the loop takes the pull off her, its suckers only the pull along her)
+            F[1] = θ >= Math.PI ? 0 : Math.max(0, off);
+            F[0] = Math.sqrt(Math.max(0, Tn * Tn - F[1] * F[1]));
+            F[2] = 0;
+            const { N, mu: mt, most } = krakenHold(a.clip ?? 'grip', a.grips, θ, F[1] / Tn);
+            if (Tn > most * (1 - 1e-9)) {
+              const r = (most * (1 - 1e-6)) / Tn;
+              Tn *= r;
+              F[0] *= r;
+              F[1] *= r;
+            }
+            body.mass = N / G;
+            body.mu = mt;
+            answerBody(F, body, ans);
+            a.hold = ans.grip;
+            a.held = ans.state;
+            if (ans.state === 'lifted') return a.slip(K, 'lifted');
+            if (ans.state === 'slid') Tn = Math.min(Tn, Math.hypot(ans.grip, F[1]));
+          }
+          a.T = Tn;
+          const J = [(dx / d) * Tn * dt, (dy / d) * Tn * dt, (dz / d) * Tn * dt];
+          // where it bears on her: a loop round her hull on her middle there, a coil on her mast
+          const at = T.toWorld(a.path.anchor, _c);
+          T.impulse(at, J, dt);
+          K.F[0] -= (dx / d) * Tn;
+          K.F[1] -= (dy / d) * Tn;
+          K.F[2] -= (dz / d) * Tn;
+          return;
+        }
+        // (the grip track: the hold each gripping point has, answered with the pull above)
+      },
+    };
   }
 
   /** The arm through the sea's surface: splashes coming up and slapped down, white water where it stands in it. */

@@ -45,7 +45,8 @@ import { libraryEntries, onRegistered, getEntry, registerEntries } from '../mode
 import * as THREE from 'three';
 import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
 import { flashBang } from '../audio/radio.js';
-import { DragonRig } from './dragon.js';
+import { DragonRig, dragonChains } from './dragon.js';
+import { DRAGON_ACTS } from './dragonStage.js';
 import { PhoenixRig } from './phoenix.js';
 import { HeliRig } from './heli.js';
 import { VehicleRig } from './vehicles.js';
@@ -447,7 +448,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <label class="sl"><span>Radius</span><input type="range" data-id="dzR" min="0.5" max="2" step="0.05"><output data-id="dzRo"></output></label>
     <label class="sl"><span>Length</span><input type="range" data-id="dzL" min="0.5" max="1.6" step="0.02"><output data-id="dzLo"></output></label>
     <label class="sl"><span>Damage ×</span><input type="range" data-id="dzM" min="0.1" max="5" step="0.1"><output data-id="dzMo"></output></label>
-    <div class="row"><button data-id="dRevive" type="button">Revive</button><button data-id="dClean" type="button">Wash the blood away</button></div>
+    <div class="row"><button data-id="dRevive" type="button">Revive</button><button data-id="dClean" type="button">Wash the blood away</button><button data-id="dKeys" type="button" title="Its bones (the spine, the head, the wings), and its moves by keys over the trail's pose: bake one of its acts, change it with IK on its neck, tail and wings, save it (by an act's id or 'walk', 'fly'; 'wingbeat' plays on the wings by their phase)">🦴 Keys…</button></div>
     <p class="hint" data-id="dLastHit">The simulation's own dragon (ai/dragon.js moves and poses it; render/dragon.js draws it). Its hit zones follow the pose; the same zones decide where arrows, bullets and rockets land in the simulation. A wound bleeds: health drains, blood drips where it goes (a trail of drops, in flight too), sprays onto the ground behind the hit and stains its scales. Click it to see a zone; with Damage on click, to hit it there.</p>
   </section>
 
@@ -1900,6 +1901,17 @@ export function mountRig(root, opts = {}) {
     keysEd = openBeastKeys({ S: standIn, scene, camera, renderer, controls, name: standInName, clips, host: D.host, onSaved: () => drawStandIn(standInAgent), onClose: () => ((keysEd = null), D.onClose(), drawStandIn(standInAgent)) });
     D.onOpen();
   }
+  /** 🦴 Keys on the dragon (FEAT-208, PLAN3 HM): its bones and its clips by keys over the trail's pose (rig/dragon.js keysStandIn). */
+  function openDragonKeys() {
+    const S = dragonRig?.keysStandIn();
+    if (!S) return toast('The dragon is still being built');
+    keysEd?.close();
+    const clips = [...Object.entries(DRAGON_ACTS).map(([id, label]) => ({ id, label })), { id: 'wingbeat', label: 'Wingbeat (its wings, by their phase)' }];
+    const D = docked(() => {});
+    keysEd = openBeastKeys({ S, scene, camera, renderer, controls, name: 'dragon', clips, host: D.host, onClose: () => ((keysEd = null), (dragonRig.keys = null), D.onClose()) });
+    D.onOpen();
+  }
+  globalThis.__rigDragonKeys = () => (openDragonKeys(), keysEd);
   function setStandInBones(on) {
     if (standInBones) {
       scene.remove(standInBones);
@@ -2871,8 +2883,11 @@ export function mountRig(root, opts = {}) {
     if (V.mode === 'off') return void (V.group.visible = false);
     let src = null, body = null;
     if (dragonRig?.active) {
+      // (its bones, FEAT-208 PLAN3 HM: the spine from the snout to the tail, the head, each leg and wing from the
+      // spine's bone it hangs from; render/dragon.js f.bones, f.legs, f.wings. Before its figure is built: its zones)
       TR.dragonSk ??= chainSkeleton(() => {
-        const d = dragonRig.stage.dragon;
+        const d = dragonRig.stage.dragon, f = dragonRig.drawer?.figures?.[0];
+        if (f?.bones) return dragonChains(f);
         return d?.spine ? dragonZones(d, dragonRig.stage.world).map((z) => ({ name: z.k, pts: z.pts.map((q) => q.p) })) : [];
       }, dragonRig.group);
       src = TR.dragonSk;
@@ -3990,7 +4005,9 @@ export function mountRig(root, opts = {}) {
     if (kind === 'dragon') {
       dragonRig ??= new DragonRig({ scene, camera, controls, renderer, toast, $, qs, root });
       dragonRig.setActive(true);
-    }
+      const kb = $('dKeys');
+      if (kb && !kb.dataset.wired) (kb.dataset.wired = '1'), kb.addEventListener('click', openDragonKeys);
+    } else if (dragonRig?.keys) keysEd?.close();
     if (kind === 'phoenix') {
       phoenixRig ??= new PhoenixRig({ scene, camera, controls, renderer, toast, $, qs });
       phoenixRig.setActive(true);
