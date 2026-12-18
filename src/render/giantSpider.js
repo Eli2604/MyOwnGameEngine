@@ -6,6 +6,8 @@ import { patchShader } from './shaderPatch.js';
 import { partFigure, partFigureSettled } from './partFigures.js';
 import { cullStatic, cullDynamic, cullSkinned } from './culling.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { flatRig, flatToLocal, localToFlat } from './boneRig.js';
+import { clipOf, playClip } from '../rig/beastClips.js';
 
 /**
  * The giant spider drawn (sim/giantSpider.js: w.giantSpiders), its lair's web and its cocoons.
@@ -481,6 +483,61 @@ function segMatrix(o, a, b, out, k) {
   return o.set(_x.x * k, _y.x * L, _z.x * k, a[0], _x.y * k, _y.y * L, _z.y * k, a[1], _x.z * k, _y.z * L, _z.z * k, a[2], 0, 0, 0, 1);
 }
 
+/**
+ * Its bones for a clip by keys (FEAT-208, PLAN3 HM): 'body' (the carapace's frame) and a segment each (`leg<i>` in
+ * LEG_SLOTS' order: each leg's coxa, femur, tibia, metatarsus; then each palp's two), each leg's first under the body,
+ * each next under the one before. Its act: dead, wrap, rush, stalk by its state; else walk or stand by its speed.
+ */
+export const SPIDER_KEYS = ['body', ...LEG_SLOTS.map((_, i) => `leg${i}`)];
+function spiderKeyParent(n) {
+  if (n === 'body') return null;
+  const i = +n.slice(3), s = i < 32 ? i % 4 : (i - 32) % 2;
+  return s ? `leg${i - 1}` : 'body';
+}
+const _kb = new THREE.Matrix4(), _kd = new THREE.Matrix4(), _ks = [], _kv = new THREE.Vector3();
+export const spiderAct = (S) => (S.state === 'dead' || S.state === 'wrap' || S.state === 'rush' || S.state === 'stalk' ? S.state : Math.hypot(S.v?.[0] ?? 0, S.v?.[2] ?? 0) > 0.15 ? 'walk' : 'stand');
+/**
+ * A clip saved for its act (under species:giantSpider) over its pose: its body's and its segments' frames as proxies
+ * (each under its parent: rig/boneRig.js flatToLocal), the clip on them, its bones' matrices again from them (each
+ * segment its length kept); what is on its body (the abdomen, the chelicerae, the fangs, the eyes) carried with it.
+ * With no clip nothing of this runs.
+ */
+function spiderKeys(it, M, time) {
+  const F = it.F;
+  F.act = it.act ?? spiderAct(it.S);
+  const K = clipOf(F, F.act);
+  if (!K && !it.keying) return;
+  const B = it.bones, fl = it.flat, G = it.group.matrixWorld;
+  M.decompose(fl[0].position, fl[0].quaternion, _kv);
+  const k0 = _kv.x;
+  B.forEach((b, i) => {
+    _ks[i] ??= new THREE.Vector3();
+    if (Math.abs(b.matrix.determinant()) < 1e-12) return void (_ks[i].set(0, 0, 0), fl[i + 1].position.set(0, 0, 0), fl[i + 1].quaternion.identity());
+    b.matrix.decompose(fl[i + 1].position, fl[i + 1].quaternion, _ks[i]);
+  });
+  flatToLocal(it.R, fl);
+  if (!K) return; // (keyed in the Rig: its proxies as posed, its keys applied by the stand-in: spiderStandIn)
+  playClip(F, K, time, null);
+  spiderFromKeys(it, k0, G);
+}
+/** Its bones' matrices (and what rides its body) from its proxies as keyed. */
+function spiderFromKeys(it, k0, G = it.group.matrixWorld) {
+  const B = it.bones, fl = it.flat;
+  localToFlat(it.R, fl);
+  B.forEach((b, i) => {
+    b.matrix.compose(fl[i + 1].position, fl[i + 1].quaternion, _ks[i]);
+    b.matrixWorld.multiplyMatrices(G, b.matrix);
+  });
+  _kb.compose(fl[0].position, fl[0].quaternion, _kv.set(k0, k0, k0));
+  _kd.copy(it.carapace.matrix).invert().premultiply(_kb);
+  it.carapace.matrix.copy(_kb);
+  it.abdomen.matrix.premultiply(_kd);
+  for (const m of [it.cheli, it.fangs, it.eyes]) {
+    for (let i = 0; i < m.count; i++) m.setMatrixAt(i, m.getMatrixAt(i, _m).premultiply(_kd));
+    m.instanceMatrix.needsUpdate = true;
+  }
+}
+
 class SpiderMesh {
   constructor(S, parent, shared) {
     this.S = S;
@@ -526,6 +583,11 @@ class SpiderMesh {
     cullSkinned(this.legs, { pad: 0.7 * (S.k ?? 1) + 0.05 });
     this.group.add(this.carapace, this.abdomen, this.cheli, this.fangs, this.eyes, ...this.bones, this.legs);
     this.stats = { calls: 0, triangles: 0 };
+    // (keyable, FEAT-208: its body and each segment a bone of a hierarchy, a leg's under the one before it, its first
+    // under the body; its bones are matrices set from the sim's joints, so a clip plays on proxies of them: spiderKeys)
+    this.flat = [new THREE.Object3D(), ...this.bones.map(() => new THREE.Object3D())];
+    this.R = flatRig(SPIDER_KEYS, spiderKeyParent);
+    this.F = { root: this.group, b: this.R.b, R: this.R, clipKey: 'species:giantSpider', species: 'giantSpider', phase: 0, gait: null, act: null };
     this.lod = -1;
   }
 
@@ -599,6 +661,7 @@ class SpiderMesh {
       seg(33 + j * 2, P?.base && P.mid, P?.tip, out, k * 1.1);
     }
     // (the matrices are the world's: the group is at the origin)
+    spiderKeys(this, this.carapace.matrix, time);
     for (const m of [this.carapace, this.abdomen]) m.matrixWorldNeedsUpdate = true;
     let tris = 0, calls = 0;
     for (const m of this.group.children) {
@@ -868,4 +931,61 @@ export class GiantSpiderRenderer {
     this.clear();
     this.parent.remove(this.group);
   }
+}
+
+/**
+ * The giant spider alone, for the Rig's stand-in (FEAT-208, PLAN3 HM; rig/creatureStandIns.js): a world of it alone
+ * (the simulation's own spider, its legs stepping by its gait), drawn by this renderer, kept at the stage's origin
+ * (its group moved under it). Its act: 'stand' (its goal where it is), 'walk' and 'rush' (a goal ahead, round it in a
+ * ring), 'stalk', 'wrap', 'dead' (its state so); a clip saved for the act over its pose (spiderKeys). The keys being
+ * edited: its proxies as the pose left them, then keyed (applyPose) and its bones from them (keyed()).
+ * → { F, root, tall, pose(anim, t, dt), keyed() }
+ */
+export async function spiderStandIn() {
+  const { partFiguresReady } = await import('./partFigures.js');
+  await partFiguresReady([SPIDER_FIGURE]);
+  const { createSimulation } = await import('../sim/createSimulation.js');
+  const sim = createSimulation({
+    world: { size: [40, 12, 40], h: 0.25, ground: 'grass' },
+    weather: { windSpeed: 0 },
+    noFire: true,
+    objects: [{ type: 'giantSpider', params: { cocoons: 0, lair: false, state: 'ground', seed: 3 }, x: 10, z: 10, y: 'auto' }],
+  });
+  const root = new THREE.Group();
+  const R = new GiantSpiderRenderer(root);
+  // (its spider spawned on the world's first step)
+  for (let i = 0; i < 3 && !sim.world.giantSpiders?.length; i++) sim.step(sim.dt);
+  const S = sim.world.giantSpiders?.[0];
+  if (!S) throw new Error('The giant spider could not be made');
+  const eye = new THREE.Vector3();
+  const draw = (t, dt) => {
+    R.group.position.set(-S.p[0], -S.groundY + 0.02, -S.p[2]);
+    R.group.updateMatrixWorld(true);
+    eye.set(S.p[0], S.p[1] + 2, S.p[2] + 4);
+    R.update(sim.world, t, dt, eye);
+  };
+  draw(0, 0);
+  const it = R.items.get(S);
+  if (!it) throw new Error('The giant spider could not be built');
+  it.keying = true;
+  const F = it.F;
+  // (its proxies as a hierarchy under its root here, so 🦴 Keys can show and drag them)
+  for (const { o, p } of it.R.list) (p < 0 ? R.group : it.R.list.find((q) => q.i === p).o).add(o);
+  let ring = 0;
+  return {
+    F,
+    root,
+    tall: SPIDER.stance * S.k * 2,
+    pose(anim, t, dt) {
+      it.act = anim;
+      const moving = anim === 'walk' || anim === 'rush';
+      if (moving && (!S.goal || Math.hypot(S.goal[0] - S.p[0], S.goal[2] - S.p[2]) < 1.5)) S.goal = [20 + 7 * Math.cos((ring += 1.3)), S.p[1], 20 + 7 * Math.sin(ring)];
+      if (!moving) S.goal = [S.p[0], S.p[1], S.p[2]];
+      if (anim === 'dead' || anim === 'wrap' || anim === 'rush' || anim === 'stalk') S.state = anim;
+      else if (S.state !== 'home') S.state = 'home';
+      if (dt > 0) sim.step(Math.min(dt, sim.dt));
+      draw(t, dt || 0);
+    },
+    keyed: () => spiderFromKeys(it, S.k),
+  };
 }

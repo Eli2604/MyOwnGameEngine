@@ -1859,7 +1859,7 @@ export function mountRig(root, opts = {}) {
       standInZones.dispose();
       standInZones = null;
     }
-    if (on && !standInZones && standIn?.figure && standIn.kind !== 'vehicle') {
+    if (on && !standInZones && standIn?.figure && standIn.kind !== 'vehicle' && standIn.kind !== 'creature') {
       standInZones = creatureHitZones(standIn.figure, standIn.tall);
       standInZones.F = standIn.figure;
       scene.add(standInZones.group);
@@ -1871,7 +1871,8 @@ export function mountRig(root, opts = {}) {
     const host = $('standInZones');
     if (!host) return;
     host.replaceChildren();
-    if (!standInAgent || standInAgent.kind === 'vehicle') return;
+    // (a creature of a renderer of its own: its hit zones its renderer's, not a four-legged one's)
+    if (!standInAgent || standInAgent.kind === 'vehicle' || standInAgent.kind === 'creature') return;
     host.append(mk('div', 'lab', 'Its hit zones'));
     const list = mk('div', 'list zones');
     for (const z of standInZones?.zones ?? []) {

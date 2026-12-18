@@ -922,3 +922,33 @@ export class CetaceanRenderer {
     this.parent.remove(this.group);
   }
 }
+/**
+ * A dolphin or a whale alone, for the Rig's stand-in (FEAT-208, PLAN3 HM; rig/creatureStandIns.js): its figure as the
+ * sea builds a near one (its file's look, its spine's bones, a whale's pectorals on their pivots), held in place and
+ * swimming on the spot (its wave by its beat's phase, a clip saved under its species over it, as in the sea).
+ * → { F, root, tall, pose(anim, t, dt) }
+ */
+export async function cetStandIn(kind = 'dolphin') {
+  const L = await cetaceanLook(kind);
+  if (!L) return null;
+  const whale = kind === 'whale', lv = L.levels[0];
+  const mat = cetaceanMaterial(kind, false);
+  const F = cetFigure(cetSkinGeometry(lv.body, whale ? [0, 1].map((k) => lv.pecs?.[k]) : []), mat, kind, whale);
+  const len = whale ? 12 : 2.4, beat = whale ? 0.25 : 1.4;
+  F.root.scale.setScalar(len);
+  F.root.position.y = whale ? 1.6 : 0.4;
+  let ph = 0;
+  const pose = (anim, t, dt) => {
+    ph = (ph + TAU * beat * (dt || 0)) % TAU;
+    const F4 = [ph, whale ? (anim === 'air' ? 0.3 : 0.8) : 1, 0, 0];
+    mat.userData.U.uFlex.value.fromArray(F4);
+    for (const P of F.pecs) {
+      const lift = anim === 'pecslap' && P.sd > 0 ? 0.6 + 0.4 * Math.sin(t * 3) : 0;
+      P.piv.rotation.set(0, P.sd * 0.5, P.sd * (-0.55 + 0.06 * Math.sin(ph + (P.sd > 0 ? 0 : 0.5))) + P.sd * lift * 2.1, 'YXZ');
+      P.piv.userData.rest.copy(P.piv.position);
+    }
+    cetWave(F, F4, t, anim);
+  };
+  // (its height for the stage's framing: by its length, it lies along the ground)
+  return { F, root: F.root, tall: (whale ? 0.4 : 0.45) * len, pose };
+}

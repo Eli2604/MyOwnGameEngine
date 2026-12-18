@@ -9,7 +9,7 @@ import { tiersOf } from './quality.js';
 import { cullDynamic, cullFollow, cullSkinned } from './culling.js';
 import { tuft, coralGeometries } from './reefMeshes.js';
 import { tuned } from '../rig/rigTuning.js';
-import { partFigure, partFigureSettled } from './partFigures.js';
+import { partFigure, partFigureSettled, partFiguresReady } from './partFigures.js';
 import { clipOf, playClip } from '../rig/beastClips.js';
 
 /**
@@ -917,3 +917,43 @@ function poseOctopus(F, o, t) {
   if (K) playClip(F, K, t, null);
 }
 
+/**
+ * A shark, an octopus or a ray alone, for the Rig's stand-in (FEAT-208, PLAN3 HM; rig/creatureStandIns.js): its figure
+ * as the sea builds it (its file's geometry, its skeleton), held still in place and posed by its act on the spot (its
+ * wave by its beat's phase, a clip saved under its species over it, as in the sea). kind 'shark' | 'octopus' | 'ray'.
+ * → { F, root, tall, pose(anim, t, dt) } (F: what its clips by keys move, rig/beastClips.js).
+ */
+export async function seaStandIn(kind) {
+  await partFiguresReady([SEA_CREATURES_FIGURE]);
+  const fig = partFigure(SEA_CREATURES_FIGURE) ?? { geometries: {} };
+  const fileGeo = (k) => seaCreatureGeometry(fig, k);
+  if (kind === 'shark') {
+    const mesh = sharkFigure(sharkSkinGeometry(fileGeo('shark')), seaMaterial({ kind: 'fish', vertexColors: true, roughness: 0.55, far: 200 }));
+    mesh.castShadow = true;
+    const F = mesh.userData.F, L = SEA_SPECIES.shark.length;
+    F.root.scale.setScalar(L);
+    F.root.position.y = 0.5;
+    const pose = (anim, t, dt) => {
+      const wag = anim === 'dead' ? 0 : anim === 'dash' ? SEA_TUNING.shark.wagDash : SEA_TUNING.shark.wagCruise;
+      F.root.rotation.set(0, 0, anim === 'dead' ? Math.PI : 0);
+      sharkWave(F, { anim }, wag, t, dt);
+    };
+    return { F, root: F.root, tall: 0.6 * L, pose };
+  }
+  if (kind === 'octopus') {
+    const F = octopusFigure(fileGeo);
+    const o = { p: [0, 0, 0], yaw: 0, size: 1, color: SEA_SPECIES.octopus.base, anim: 'rest' };
+    const pose = (anim, t) => poseOctopus(F, ((o.anim = anim), o), t);
+    return { F, root: F.root, tall: 0.5, pose };
+  }
+  if (kind === 'ray') {
+    const R = raysFigure(fileGeo('ray'), seaMaterial({ color: 0x6a6050, kind: 'ray', side: THREE.DoubleSide, roughness: 0.8, far: 70 }), [{ seed: 0 }]);
+    const F = R.rays[0], k = SEA_SPECIES.ray.length;
+    F.root.scale.setScalar(k);
+    F.root.position.y = 0.3;
+    // (its own root what its clips move: its bones under it, the skinned mesh R.root's)
+    const pose = (anim, t, dt) => rayWave(F, { anim }, t, dt);
+    return { F, root: R.root, tall: 0.4 * k, pose };
+  }
+  return null;
+}
