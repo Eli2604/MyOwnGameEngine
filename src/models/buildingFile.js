@@ -46,15 +46,17 @@
 import { meshParts } from './meshVoxels.js';
 import { readGlbMesh } from '../render/fileModels.js';
 import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
-import { layoutParts, layoutPoints, readParts } from '../rig/rigLayout.js';
+import { layoutParts, layoutPoints, readParts, layoutHolds } from '../rig/rigLayout.js';
 import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
 
 /** The houses the scenes place (written by the house generator: scripts/makeBuildingFiles.mjs, models/houseGenerator.js). */
 /** The harbour village's houses (models/villageHouse.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
 export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings/village/square-thatch', 'buildings/village/square-shingles', 'buildings/village/square-timber', 'buildings/village/harbour-office', 'buildings/village/range-farmhouse', 'buildings/village/spell-hall-house', 'buildings/stone-house', 'buildings/cottage'];
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
+/** The docks' files: the quay's points (models/docks.js DOCKS_FILE) and the pieces the yard draws (DOCK_PIECE_FILES). */
+export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES];
 
 const FILES = new Map(); // id → { entry, mesh }
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
@@ -277,12 +279,18 @@ export function buildingDrawing(id, ctx = {}) {
   const name = (n) => partName(n).replace(/ \d+$/, '');
   const regionOf = new Map((E.parts ?? []).map((p, r) => [name(p.name), r]));
   const next = D.groups.map(() => 0);
-  const pieces = D.pieces.map((q) => {
+  const all = D.pieces.map((q) => {
     const r = regionOf.get(D.groups[q.g]);
     const pos = r == null ? new Float32Array(0) : trianglesOf(F.mesh, r, next[q.g], q.n, o);
     next[q.g] += q.n;
     return { ...q, pos };
   });
+  // (a piece with a `when` drawn only when the ctx holds it: a cart's load; the others' `follow` renumbered)
+  const shown = all.map((q) => layoutHolds(q.when, ctx));
+  const newId = [];
+  let k = 0;
+  for (const s of shown) newId.push(s ? k++ : null);
+  const pieces = all.filter((_q, i) => shown[i]).map((q) => (q.follow == null ? q : { ...q, follow: newId[q.follow] ?? null }));
   const shapes = new Map(), insts = [];
   for (const L of placedPieces(E, ctx)) {
     if (!L.object || !L.inst) continue;

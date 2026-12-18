@@ -19,13 +19,42 @@
  *   └──o─────o─────o─────o────────╲──o─────o─────o─────o─────o── quay face (z 0) ─┘
  *                     the frigate alongside, her entry port at the brow's head
  */
+import { buildingPoints } from './buildingFile.js';
+
 export const DOCKS_SIZE = { length: 51, depth: 15 };
+
+/**
+ * The quay's file (FEAT-200, PLAN3 HI; made by scripts/makeBuildingFiles.mjs, models/docksDesign.js): its bollards
+ * (`bollard` points: their stone is its mesh), the ships' hawsers' shore ends (`mooring`: on which bollard, from which
+ * point of her frame) and the brow's foot (`brow`, in the berth's frame), in its frames `quay` (the quay's top at the
+ * west end of its face: "$level") and `berth` ("$shipX" along it).
+ */
+export const DOCKS_FILE = 'buildings/docks/quay';
+/** The pieces that come and go with a ship drawn from their files (render/shipyardDrawing.js; the cart's load its ctx). */
+export const DOCK_PIECE_FILES = { spar: 'buildings/docks/spar', cart: 'buildings/docks/cart', sheers: 'buildings/docks/sheers' };
+
+const r6 = (v) => Math.round(v * 1e6) / 1e6;
+/** The quay's points from its file, for a level and a berth: { bollards: [[x, z]], moorings: [{ at, ship, bollard }], browFoot }. */
+export function docksPoints(lv = 1.25, shipX = 24) {
+  const pts = buildingPoints(DOCKS_FILE, null, { level: lv, shipX });
+  if (!pts.length) throw new Error(`docks: its file ${DOCKS_FILE} is not read (models/buildingFile.js loadBuildingFiles)`);
+  const of = (t) => pts.filter((P) => P.type === t);
+  const bollards = of('bollard');
+  const names = bollards.map((P) => P.name);
+  const at = (P) => P.position.map(r6);
+  return {
+    bollards: bollards.map((P) => [r6(P.position[0]), r6(P.position[2])]),
+    moorings: of('mooring').map((P) => ({ at: at(P), ship: P.ship, bollard: names.indexOf(P.bollard) })),
+    browFoot: at(of('brow')[0]),
+  };
+}
 
 /** The layout (the model's frame). level: the quay's top over the sea; shipX, shipZ: the berth (a ship's midships). */
 export function docksLayout(p = {}) {
   const L = DOCKS_SIZE.length, D = DOCKS_SIZE.depth;
   const lv = p.level ?? 1.25;
   const shipX = p.shipX ?? 24, shipZ = p.shipZ ?? 8;
+  const Q = docksPoints(lv, shipX);
   const roadZ = -5.5;
   const slip = { x0: 3, x1: 25, z: -10.4, half: 3.0, depth: 3.2, keel0: 0.3, keel1: 1.1 };
   // the hull on the stocks: its frames (stations along the keel), each a rib of half-breadth b and height h
@@ -41,7 +70,7 @@ export function docksLayout(p = {}) {
     node('L0', 4, roadZ), node('L1', 12, roadZ), node('L2', 20, roadZ), node('L3', 26.5, roadZ), node('L4', 36, roadZ), node('L5', 40.5, roadZ), node('L6', 46, roadZ), node('gate', 50.6, -6.2),
     node('Y1', 26.5, -10.6), node('Y2', 33.5, -10.7), node('Y3', 39.2, -9.5),
     node('N0', 26.5, -12.6), node('N1', 14, -14.0), node('N2', 5, -14.0),
-    node('B0', shipX + 3.9, -3.9), node('Q0', 4, -0.7), node('C0', shipX + 6.8, -3.0),
+    node('B0', Q.browFoot[0], Q.browFoot[2]), node('Q0', 4, -0.7), node('C0', shipX + 6.8, -3.0),
   ];
   const links = [['L0', 'L1'], ['L1', 'L2'], ['L2', 'L3'], ['L3', 'L4'], ['L4', 'L5'], ['L5', 'L6'], ['L6', 'gate'], ['L3', 'Y1'], ['Y1', 'Y2'], ['Y2', 'Y3'], ['L5', 'Y3'], ['Y1', 'N0'], ['N0', 'N1'], ['N1', 'N2'], ['L3', 'B0'], ['L0', 'Q0'], ['L3', 'C0'], ['L4', 'C0']];
   const pit = { x0: 28, x1: 33, z0: -13.4, z1: -11.8, depth: 1.0, log: lv + 0.75 };
@@ -49,9 +78,11 @@ export function docksLayout(p = {}) {
     L, D, level: lv, roadZ,
     berth: { x: shipX, z: shipZ, yaw: 0 },
     // the brow: from the quay up onto the ship's rail at her entry port (her frame: x -1.6, her starboard gangway's
-    // bulwark, 7 m over the sea), and `steps` down inboard from it to her gangway's deck (6 m)
-    brow: { foot: [shipX + 3.9, lv, -3.9], top: [shipX - 1.6, 7.0, shipZ - 4.83], width: 0.9, steps: 3, deck: 6.0 },
-    bollards: [2, 8, 14, 20, 31, 37, 43, 49].map((x) => [x, -0.55]),
+    // bulwark, 7 m over the sea), and `steps` down inboard from it to her gangway's deck (6 m); its foot the quay file's
+    brow: { foot: Q.browFoot, top: [shipX - 1.6, 7.0, shipZ - 4.83], width: 0.9, steps: 3, deck: 6.0 },
+    // (the quay file's: its bollards, and her hawsers' ends, each { at: on its bollard, ship: the point of her frame, bollard })
+    bollards: Q.bollards,
+    moorings: Q.moorings,
     lanterns: [[6.5, -4.2], [19, -4.2], [33, -4.2], [43.5, -4.5], [26.2, -9.2], [38.6, -8.6]],
     stairs: { x0: 3, x1: 5.4, w: 0.9 }, // (boat steps down the quay's face, the yard's launch at their foot)
     sheers: { at: [12, -1.1], h: 9, reach: 1.7 },

@@ -11139,6 +11139,39 @@ models/deck.js and church.js build nothing of the building, and their code-baked
   - Tests, each file alone, all pass: village 7 (its houses the files), pbrLook 8, bakedObjects 9, buildingFiles 4,
     objectFiles 6, fileModels 11, fantasy 9, villageTavern 2, shipyard 10, worldSurface 16.
 
+**4. The docks (done).** The quay's points and the pieces the yard draws are files (scripts/makeBuildingFiles.mjs,
+models/docksDesign.js); the brow, a stage, the hull on the stocks and the hawsers stay parametric (render/docks.js
+buildDockPiece: their sizes the yard's).
+- **The storage loop generalised** (models/villageHouseDesign.js `storeParts`): a Parts list (render/villageKit.js)
+  stored part by part, grouped by name, palette key, voxels or not and `when`; the voxel rule the house's (a part is
+  voxels of its key's sim material, `hidden`, unless it is fine detail, follows another or is named drawn-only:
+  `drawn`). `partsDesign` makes a piece's file of it (its `origin` and `drawing` points). The village houses' layouts
+  come out the same (all nine compared).
+- **The pieces** (models/docks.js DOCK_PIECE_FILES; render/shipyardDrawing.js piece: `new VillageDrawing(pr, null,
+  { parts: partsFromDrawing(buildingDrawing(id, ctx)) })`): buildings/docks/spar (len 14: its bark voxels, its hoops and
+  sling drawn), buildings/docks/cart (its body wood voxels; its load, planks, pitch kettle and oakum `when: planks`, the
+  canvas `when: canvas`: buildingDrawing draws a piece only when the ctx holds its `when`, the others' `follow`
+  renumbered), buildings/docks/sheers (h 13: the legs bark voxels, the tackle drawn). The library's
+  ships/boats/dock-launch and machines/harbour/dock-sheers (h 9) stay baked recipes of buildDockPiece: their output is
+  unchanged, so `codeObjects --check` finds them matching and they needed no new bake.
+- **The quay** (buildings/docks/quay, models/docks.js DOCKS_FILE): its eight bollards (stone, its mesh) and R3 points:
+  `bollard` ×8, `mooring` ×4 (a hawser's shore end on its bollard, 0.45 m up, and `ship`: the point of her frame it is
+  made fast to; were render/shipyardDrawing.js MOORINGS), `brow` (the brow's foot), in the frames `quay` (its top at the
+  west end of its face, "$level") and `berth` ("$shipX" along it). docksLayout reads them (`docksPoints`) for the
+  scene's level and berth: `bollards`, `moorings` (new), `brow.foot` and the yard's node B0.
+- **Compared** (scratchpad hi5/cmpLayout.mjs, cmpPieces.mjs): docksLayout the same JSON as before for the defaults,
+  level 2 / shipX 30 and level 0.7 / shipX 15.3. The pieces' drawings against buildDockPiece: spar 3 parts 536
+  triangles, sheers 3 / 336, the loaded cart 6 / 1168, the empty cart 2 / 856; the same parts, names, follows and
+  boxes, positions within 2.4e-7 m, tints within 5e-5, the same draw calls (3, 3, 5, 2).
+- **Voxels and burns**: the docks model's voxels the same (h 0.25: 21 648, every material's count the same: pine 587,
+  wood 1168, oak 1829, brick 80, steel 16, stone 48). Lit at the plank stack (seed 7): 22/22/22/22 burning at
+  10/30/60/120 s, old and new. The pieces as buildings (h 0.1): the spar 2722 bark voxels (2.7 m³: a 14 m pole of
+  30–20 cm), the sheers 1071 bark, the cart 318 wood; the cart lit on its bed: 32 alight at 10 to 120 s.
+- **Sizes**: quay 38 KB (entry 7.8 KB), spar 51 KB, sheers 44 KB, cart 123 KB (its .glb 57 KB with its load).
+- **Tests**, each file alone, all pass: docksFiles 3 (new: the quay's points for two levels and berths, the pieces
+  against buildDockPiece with the cart's load by ctx, their voxels' materials), shipyard 10, buildingFiles 4,
+  objectFiles 6, fileModels 11, village 7.
+
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`
 (rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions

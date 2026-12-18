@@ -501,8 +501,10 @@ export function buildDockPiece(kind, p = {}) {
         for (let k = 0; k < 6; k++) pk.add(box(2.6 + R() * 0.3, 0.045, 0.24, 0.2 + R.jit(0.08), bed + 0.06 + Math.floor(k / 2) * 0.05, -0.14 + (k % 2) * 0.27 + (ld.canvas ? -0.12 : 0)));
         B.part('iron', { follow: body.id, tint: [0.3, 0.29, 0.28] }).add(lathe([[0.001, 0], [0.13, 0], [0.15, 0.26], [0.13, 0.26], [0.12, 0.02]], 10).translate(-0.75, bed + 0.03, 0.3)); // a pitch kettle
         B.part('straw', { follow: body.id, tint: [0.75, 0.62, 0.42] }).add(lump(0.18, [1.3, 0.6, 1], 0.3, R, 1).translate(-0.7, bed + 0.12, -0.25)); // oakum
+        for (const q of B.list.slice(pk.id)) q.when = 'planks';
       }
-      if (ld.canvas) B.part('cloth', { tint: [1.05, 1.0, 0.86], name: 'cartCanvas', follow: body.id }).add(rod([-0.9, bed + 0.3, 0.3], [0.95, bed + 0.3, 0.3], 0.17, 0.17, 10), rod([-0.8, bed + 0.58, 0.18], [0.85, bed + 0.58, 0.18], 0.15, 0.15, 10));
+      if (ld.canvas) B.part('cloth', { tint: [1.05, 1.0, 0.86], name: 'cartCanvas', follow: body.id }).add(rod([-0.9, bed + 0.3, 0.3], [0.95, bed + 0.3, 0.3], 0.17, 0.17, 10), rod([-0.8, bed + 0.58, 0.18], [0.85, bed + 0.58, 0.18], 0.15, 0.15, 10)).when = 'canvas';
+      // (`when`: its file draws the load when the yard's ctx says so: models/docksDesign.js, render/shipyardDrawing.js)
       break;
     }
     case 'launch': {
