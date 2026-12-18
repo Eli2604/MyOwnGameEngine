@@ -336,8 +336,8 @@
   {
    "id": "buildings/houses/range-house",
    "name": "Brick house (the armour range’s)",
-   "rev": 12,
-   "savedAt": "2026-12-18T06:10:09.221Z",
+   "rev": 15,
+   "savedAt": "2026-12-18T08:39:30.744Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -347,8 +347,8 @@
   {
    "id": "buildings/houses/garden-house",
    "name": "Brick house (the dry garden’s)",
-   "rev": 12,
-   "savedAt": "2026-12-18T06:10:09.055Z",
+   "rev": 15,
+   "savedAt": "2026-12-18T08:39:30.601Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -768,8 +768,8 @@
   {
    "id": "buildings/houses/cottage",
    "name": "Cottage (the dragon isle’s)",
-   "rev": 12,
-   "savedAt": "2026-12-18T06:10:09.367Z",
+   "rev": 15,
+   "savedAt": "2026-12-18T08:39:30.978Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1607,8 +1607,8 @@
   {
    "id": "buildings/houses/house",
    "name": "House (the generator’s defaults)",
-   "rev": 18,
-   "savedAt": "2026-12-18T06:10:08.563Z",
+   "rev": 21,
+   "savedAt": "2026-12-18T08:39:30.381Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3154,8 +3154,8 @@
   {
    "id": "buildings/houses/timber-house",
    "name": "Timber house (the lake street’s)",
-   "rev": 12,
-   "savedAt": "2026-12-18T06:10:08.883Z",
+   "rev": 15,
+   "savedAt": "2026-12-18T08:39:30.495Z",
    "files": [
     "object.glb",
     "lod1.glb",

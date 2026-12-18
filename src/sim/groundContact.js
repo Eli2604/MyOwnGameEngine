@@ -583,7 +583,10 @@ export function groundWork(w, c, dt, ctx = {}) {
     const Sm = surfaceAt(w, mid, c.x, c.z);
     const top = Sm.snow ? Sm.y : Sm.y - Sm.rut;
     const pen = top - (c.y + gc.clearance);
-    belly = clamp(pen / 0.06, 0, 1) * 0.9;
+    // (a tank on what is rigid, a slab, a wall's stump: its tracks span a hump under its middle and ride on it,
+    // sim/tankDynamics.js ground's mid; only soft ground, snow, mud, piles up against its belly. On a 1 m grid
+    // a house's 15 cm slab is a voxel a metre high: high-centred on its edge it stalled in the house, PLAN3 HI)
+    belly = c.spec?.tracked && !Sm.snow && !Sm.bek ? 0 : clamp(pen / 0.06, 0, 1) * 0.9;
     bellyMu = Sm.snow ? 0.35 : Sm.kind === 'mud' ? 0.55 : 0.5;
     // the belly ploughs the snow it is on
     if (Sm.snow && pen > 0 && Math.hypot(c.vx, c.vz) > 0.1) plowSnow(w, c, c.y + gc.clearance);

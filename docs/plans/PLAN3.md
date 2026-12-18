@@ -10828,16 +10828,35 @@ concrete 7.2 t), tiles 1.08 m³ ≈ 2.5 t (before 1.3 t: the old shell was a vox
 roof are 2–3 t), floors and roof boards wood 0.66 t + pine joists and rafters 0.55 t (before 1.06 t together);
 34.5 t whole (a real two-storey brick house of this size: 30–50 t). The scenes' houses: timber-house 21.2 t,
 garden-house 48.8 t, range-house 42.5 t, cottage 25.1 t. Fire (scratchpad burn: 14 × 9 × 12 m, the file's fire point,
-seeded, 180 s, voxels alight at 30/60/120/180 s): the default house at h 0.1 167/178/299/284 before, 119/90/71/63
-after (a sofa fire in a closed brick room, the old one's floors of wood a voxel thick carried it upstairs; now boards
-2.2 cm, a share of a voxel); the range house 110/93/83/78 → 118/98/91/94; the timber house (h 0.15) 120/215/157/169 →
-118/234/239/331 (its walls real planks, it burns faster). Cost per step 60.5 → 120 ms (default), 64 → 84 (range),
-19 → 25 (timber): more voxels of their own material (panes, frames, curtains), measured while other agents ran.
-vehicleForcesGolden rewritten (only the two houses): brick house rammed 80 → 129, built 222 → 168 voxels, its crack
-11.8 → 4.6 m; concrete house built 508 → 426 (its walls of real thickness on the 1 m grid, the slab under them not a
-voxel row, the roof not a 2.2 t shell); the tank through the light brick house rides 3.9 m high on its window frames,
-curtains and sofa heaped at the back wall (2.8 before): the test's bound 0.97 + 3 CLIMB + 0.3 (was 2 CLIMB), still
-far under the roof stair (8.75). Sizes: house.js 11.0 KB of code → houseGenerator.js 21.9 KB + buildingDesign.js
+seeded, 180 s, voxels alight at 30/60/120/180 s): the default house at h 0.1 167/178/299/284 before, 198/351/242/224
+after; the range house 110/93/83/78 → 143/126/113/110; the timber house (h 0.15) 120/215/157/169 → 144/226/217/328 (its
+walls real planks, it burns faster). On the way the default house's fire had died (119/90/71/63): not the thin parts
+(a voxel's share sets its fuel, its burning per exposed face is a full voxel's, sim/simulation.js; nothing gates its
+ignition on its share) but the curtains: the back wall's frame is turned 180°, its curtain hung on the window's
+other side, off the sofa (the code's hung over it, the sofa's flames ran up it to the ceiling and across the room to
+the armchair and the bookshelf), and 15 cm clear of the wall none was held: they fell at the first step. Now drawn to
+the lower x or z whatever the wall's frame (as the code's) and `anchored` on their rail. Also the fire point at the
+code's height (the seat + 5 cm: 0.35 m over the slab, was 0.4), and the joists and rafters dried timber
+(buildingFile's tag `moisture:0.12`: the timber piece's pine is a living tree's, 0.45). Cost per step: the same as the
+code's house, measured back to back (alternating, 30 s of fire: 129/122/103 before, 130/154/99 after, the machine
+shared; without a fire 16 → 14 ms); over 180 s it follows the fire's size (88 → 147 ms with the fire twice as big at
+60 s). The 120 ms of the first measure was the dying fire's run while other agents ran, not the parts: the house has
+fewer voxels than the code's (45.7k against 46.8k), as many awake blocks (6161 against 5911 at 60 s) and as much
+churn (2333 against 1720 geometry changes in 40 s).
+vehicleForcesGolden rewritten: brick house rammed 80 → 56, built 222 → 125 voxels, its crack 11.8 → 2.0 m; concrete
+house built 508 → 426 (its walls of real thickness on the 1 m grid, the slab under them not a voxel row, the roof not a
+2.2 t shell); over the car and through the wall: built 94 → 95. The tank through the light brick house rode 3.9 m high
+on its window frames, curtains and sofa heaped at the back wall: now what gives under it is crushed
+(sim/tankCrush.js `crushable`: cloth, foam, paper, glass whatever their size, wood and plastic and rubble of anything
+(a roof's 4 cm tiles heaped as 1 m voxels) by breaksInBending at their share's thickness; not rammed at its bow; cleared in its footprint up to its hull's height each crush tick) and never ridden on
+(tankDynamics ground's `firm`, heap, its hull's collision: `hullGives`, also rubble low enough for its tracks); on
+rigid ground its belly is not high-centred (sim/groundContact.js: on a 1 m grid the 15 cm slab is a 1 m step, and on
+its edge it stalled in the house). It rides 1.3 m high (2.8 before HI): the test's bound back to 0.97 + 2 CLIMB + 0.3,
+far under the roof stair (8.75). On the armour range the driving tank now breaks its way through the range house's
+walls (~3 s at a crawl) where it rode over them 3.6 m high: its lap test runs 44 s (was 40) to the sapling. Open:
+armourRange's "as a driver sees it" (the tank stops for good at (109.6, 40.7) at 64 s on the open meadow, its second
+lap; it fails the same with the tank code before this fix and these houses) and village's "every model builds a valid
+mesh" (villageProp dung: its mesh -0.55..1.04 m against its voxels' 0.25..1.00) fail; neither is the houses'. Sizes: house.js 11.0 KB of code → houseGenerator.js 21.9 KB + buildingDesign.js
 9.7 KB (shared with every building to come); each house file 77–84 KB (object.glb 31 KB, levels 16 + 5 KB), each
 piece 7.7–8.2 KB. Screenshots: ropes-work/shots/hi-hiBefore-carHouse(-burn).png, hi-hiAfter2-carHouse(-burn).png.
 

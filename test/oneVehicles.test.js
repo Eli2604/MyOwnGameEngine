@@ -195,11 +195,10 @@ test('a tank drives through a light brick house: its walls broken out, the roof 
   assert.ok(t.td.rammed > 10, `walls broken out (${t.td.rammed} voxels)`);
   assert.ok(n < n0 * 0.85, `the house came down round it (${n0} → ${n})`);
   assert.ok(minU < 0.75 * u0, `slowed by what it pushed (${u0.toFixed(2)} → ${minU.toFixed(2)} m/s)`);
-  // (over the rubble and what stood inside its back wall, on this 1 m grid: since PLAN3 HI the house's
-  // file has its window frames (uPVC), curtains and sofa, each a whole voxel here, and the tank's back
-  // rides up on what is left of them in a heap (3.9 m; 2.8 m before HI); not up its walls as a stair
-  // to the roof: 8.75 m before PLAN3 DC)
-  assert.ok(maxY < 0.97 + 3 * CLIMB + 0.3, `riding over the rubble, not up its walls (${maxY.toFixed(2)})`);
+  // (over the rubble, not up its walls as a stair to the roof: 8.75 m before PLAN3 DC; the house's
+  // window frames, curtains and sofa, each a whole voxel on this 1 m grid, are crushed under its tracks
+  // and not ridden on (sim/tankCrush.js crushable): heaped at its back wall they lifted it 3.9 m, PLAN3 HI)
+  assert.ok(maxY < 0.97 + 2 * CLIMB + 0.3, `riding over the rubble, not up its walls (${maxY.toFixed(2)})`);
 });
 
 test('a tank is stopped by a heavy concrete house', LONG, async () => {

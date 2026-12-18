@@ -363,8 +363,8 @@
  "design": {
   "from": "example"
  },
- "rev": 12,
- "savedAt": "2026-12-18T06:10:09.221Z",
+ "rev": 15,
+ "savedAt": "2026-12-18T08:39:30.744Z",
  "kind": "building",
  "layout": {
   "frames": {
@@ -427,7 +427,7 @@
     "type": "ignite",
     "at": [
      -2.05,
-     0.55,
+     0.5,
      -1.7
     ],
     "radius": 0.35,
@@ -629,6 +629,9 @@
        0
       ]
      }
+    ],
+    "tags": [
+     "anchored"
     ]
    },
    {
@@ -786,7 +789,7 @@
     "into": "Curtains",
     "frame": "back",
     "at": [
-     -0.4,
+     0.4,
      1.475,
      -0.275
     ],
@@ -809,6 +812,9 @@
        0
       ]
      }
+    ],
+    "tags": [
+     "anchored"
     ]
    },
    {
@@ -961,7 +967,7 @@
     "into": "Curtains",
     "frame": "right",
     "at": [
-     -0.4,
+     0.4,
      1.475,
      -0.275
     ],
@@ -983,6 +989,9 @@
        0
       ]
      }
+    ],
+    "tags": [
+     "anchored"
     ]
    },
    {
@@ -1157,6 +1166,9 @@
        0
       ]
      }
+    ],
+    "tags": [
+     "anchored"
     ]
    },
    {
@@ -1179,6 +1191,9 @@
    },
    {
     "object": "buildings/parts/timber",
+    "tags": [
+     "moisture:0.12"
+    ],
     "into": "Ceiling joists",
     "at": [
      0,
@@ -1215,6 +1230,9 @@
    },
    {
     "object": "buildings/parts/timber",
+    "tags": [
+     "moisture:0.12"
+    ],
     "into": "Rafters",
     "at": [
      -3.775,

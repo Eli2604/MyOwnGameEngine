@@ -11,6 +11,7 @@
  *   finish:<name>   not voxels of its own: the surface of the voxels it lies on is drawn as <name> (a room's plaster
  *                   over its brick: models/voxelizer.js mode 'finish')
  *   vary:<0..1>     its colour's noise (else the world's for its material)
+ *   moisture:<kg/kg> its water (else its material's: pine's 0.45 is a living tree's; a house's dried timber 0.12)
  *
  *   door:<name>     a door of the world (sim's doors: it opens, shuts, burns through) named <name>
  *
@@ -176,6 +177,8 @@ export function buildingPrims(id, h) {
     if (tags.includes('cover')) q.cover = true;
     const vary = parseFloat(tag('vary'));
     if (Number.isFinite(vary)) q.variation = vary;
+    const moist = parseFloat(tag('moisture'));
+    if (Number.isFinite(moist)) q.moisture = moist;
     const door = tag('door');
     if (door) q.door = door;
     const fin = tag('finish');

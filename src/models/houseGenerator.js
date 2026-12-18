@@ -171,9 +171,13 @@ export function houseDesign(p0 = {}, name = null) {
       for (const y of [sill + fw / 2, head - fw / 2]) P({ object: frameId, into: 'Window frames', frame: wall, at: [0, R2(y), 0], scale: [R2(winW - 2 * fw), fw, fth], repeat });
       addVol('frame', nW * (2 * fw * wH + 2 * (winW - 2 * fw) * fw) * fth);
       if (curtains) {
-        // (a curtain half drawn to one side, inside on its rail 15 cm off the wall, hanging over a third of the glass)
+        // (a curtain half drawn to one side, inside on its rail 15 cm off the wall, hanging over a third of the glass;
+        // held by its rail (anchored): clear of the wall it fell to the floor, and a sofa fire did not climb it, PLAN3 HI)
+        // (drawn to the window's side at the lower x or z of the house, whichever way its wall's frame is turned, as
+        // the house's code had it: the back wall's over the sofa)
+        const sg = wall === 'back' || wall === 'right' ? -1 : 1;
         const c0 = -winW / 2 - 0.15, c1 = -winW / 2 + Math.max(0.3, winW * 0.35);
-        P({ object: 'buildings/parts/curtain', into: 'Curtains', frame: wall, at: [R2((c0 + c1) / 2), R2(mid + 0.025), R2(-(wt / 2 + 0.15))], scale: [R2(c1 - c0), R2(wH + 0.45), 0.003], repeat });
+        P({ object: 'buildings/parts/curtain', into: 'Curtains', frame: wall, at: [R2((sg * (c0 + c1)) / 2), R2(mid + 0.025), R2(-(wt / 2 + 0.15))], scale: [R2(c1 - c0), R2(wH + 0.45), 0.003], repeat, tags: ['anchored'] });
         addVol('fabric', nW * (c1 - c0) * (wH + 0.45) * 0.003);
       }
     }
@@ -190,6 +194,8 @@ export function houseDesign(p0 = {}, name = null) {
 
   // ---- the storeys: floors of boards on joists (a stairwell through them, a stair in it); the rooms
   const T = 'buildings/parts/timber';
+  // (the joists and rafters dried timber, 12 %: the pine of the piece is a living tree's, 45 %, and barely burned)
+  const DRY = ['moisture:0.12'];
   const stair = { x0: -ix + 0.1, x1: -ix + 1.1, z0: iz - 2.4, z1: iz - 0.2 };
   const joistX = (x0, x1, sp = 0.4) => {
     const out = [];
@@ -206,9 +212,9 @@ export function houseDesign(p0 = {}, name = null) {
     // the joists (5 × 15 cm a 40 cm) across the house wall to wall; cut short at the stairwell (a trimmer at its edge)
     const xs = joistX(-ix, ix);
     const full = xs.filter((x) => x < stair.x0 - 0.03 || x > stair.x1 + 0.03), cut = xs.filter((x) => !full.includes(x));
-    P({ object: T, into: 'Floor joists', at: [0, R2(yb - 0.075), 0], scale: [0.05, 0.15, R2(2 * iz)], repeat: { axis: 'x', at: full } });
-    if (cut.length) P({ object: T, into: 'Floor joists', at: [0, R2(yb - 0.075), R2((-iz + stair.z0) / 2)], scale: [0.05, 0.15, R2(stair.z0 + iz)], repeat: { axis: 'x', at: cut } });
-    P({ object: T, into: 'Floor joists', at: [R2((stair.x0 + stair.x1) / 2), R2(yb - 0.075), R2(stair.z0 - 0.025)], scale: [R2(stair.x1 - stair.x0 + 0.1), 0.15, 0.05] });
+    P({ object: T, tags: DRY, into: 'Floor joists', at: [0, R2(yb - 0.075), 0], scale: [0.05, 0.15, R2(2 * iz)], repeat: { axis: 'x', at: full } });
+    if (cut.length) P({ object: T, tags: DRY, into: 'Floor joists', at: [0, R2(yb - 0.075), R2((-iz + stair.z0) / 2)], scale: [0.05, 0.15, R2(stair.z0 + iz)], repeat: { axis: 'x', at: cut } });
+    P({ object: T, tags: DRY, into: 'Floor joists', at: [R2((stair.x0 + stair.x1) / 2), R2(yb - 0.075), R2(stair.z0 - 0.025)], scale: [R2(stair.x1 - stair.x0 + 0.1), 0.15, 0.05] });
     addVol('pine', (full.length * 2 * iz + cut.length * (stair.z0 + iz) + (stair.x1 - stair.x0 + 0.1)) * 0.05 * 0.15);
     // the stair: treads up from the storey below, along -z in the well
     const nT = Math.max(2, Math.round(wh / 0.2)), run = (stair.z1 - stair.z0) / nT, rise = wh / nT, y0 = (k - 1) * wh + (k === 1 ? slab : 0.022);
@@ -219,7 +225,7 @@ export function houseDesign(p0 = {}, name = null) {
   }
   // the ceiling joists over the top storey (on the long walls), the attic's boards on them
   const xs = joistX(-ix, ix);
-  P({ object: T, into: 'Ceiling joists', at: [0, R2(H + 0.075), 0], scale: [0.05, 0.15, R2(Dp - 0.04)], repeat: { axis: 'x', at: xs } });
+  P({ object: T, tags: DRY, into: 'Ceiling joists', at: [0, R2(H + 0.075), 0], scale: [0.05, 0.15, R2(Dp - 0.04)], repeat: { axis: 'x', at: xs } });
   addVol('pine', xs.length * (Dp - 0.04) * 0.05 * 0.15);
   b.part('Attic boards', 'wood', [0.62, 0.46, 0.3]);
   box('Attic boards', [-ix, H + 0.15, -iz], [ix, H + 0.172, iz]);
@@ -229,7 +235,7 @@ export function houseDesign(p0 = {}, name = null) {
   const half = hz + oh, rise = half * tan, y0 = Hr + d / cosP - oh * tan; // (the rafters' top line at the eaves)
   const Lr = Math.hypot(half, rise), c = half / Lr, s = rise / Lr, th = Math.atan2(rise, half);
   const nr = Math.max(1, Math.round((2 * hx + 2 * oh - 0.05) / 0.6));
-  P({ object: T, into: 'Rafters', at: [R2(-hx - oh + 0.025), R2(y0 + rise / 2 - (c * d) / 2), R2(half / 2 - (s * d) / 2)], rot: [D(th), 0, 0], scale: [0.05, d, R2(Lr)],
+  P({ object: T, tags: DRY, into: 'Rafters', at: [R2(-hx - oh + 0.025), R2(y0 + rise / 2 - (c * d) / 2), R2(half / 2 - (s * d) / 2)], rot: [D(th), 0, 0], scale: [0.05, d, R2(Lr)],
     repeat: { axis: 'x', count: nr + 1, from: 0, to: R2(2 * hx + 2 * oh - 0.05) }, mirror: ['z'] });
   addVol('pine', 2 * (nr + 1) * 0.05 * d * Lr);
   b.part('Roof boards', 'wood', [0.6, 0.45, 0.3]);
@@ -278,7 +284,7 @@ export function houseDesign(p0 = {}, name = null) {
     else P({ name: k === 1 ? 'bedroom' : `bed${k + 1}`, model: k === 1 ? 'bedroom' : 'bed', room });
   }
   layout.points.fire = p.furnished
-    ? { type: 'ignite', at: [R2(-ix + 1.2), R2(slab + 0.4), R2(-iz + 0.55)], radius: 0.35, materials: ['foam', 'fabric'], power: 8000, note: 'the sofa’s seat' }
+    ? { type: 'ignite', at: [R2(-ix + 1.2), R2(slab + 0.35), R2(-iz + 0.55)], radius: 0.35, materials: ['foam', 'fabric'], power: 8000, note: 'the sofa’s seat' }
     : { type: 'ignite', at: [0, 1, 0], radius: 0.4, power: 8000 };
 
   // ---- its weight: the volumes by material (the frame's by its kind)

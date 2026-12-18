@@ -1,7 +1,7 @@
 import { carSpec, makeCar } from './carPhysics.js';
 import { fireRound, ROUNDS } from './tankGun.js';
 import { hullKick, roundImpulse, ROUND_MASS } from './reaction.js';
-import { rideHeight, CLIMB } from './tankCrush.js';
+import { rideHeight, CLIMB, crushable } from './tankCrush.js';
 import { MATERIALS } from './materials.js';
 import { wheelGround } from './ground.js';
 /** What its tracks climb at any height: the ground, not a structure (sim/tankCrush.js isGround's). */
@@ -44,12 +44,27 @@ function heap(w, x, z, ya, yb) {
   if (!w?.mat) return false;
   const h = w.h, cx = Math.floor(x / h), cz = Math.floor(z / h);
   if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return false;
-  for (let y = Math.max(0, Math.floor(ya / h)); y < Math.min(w.ny, Math.ceil(yb / h)); y++) {
+  // (the voxels whose middle is between: a slab it stands in, 15 cm of a 1 m voxel, is not over ya)
+  for (let y = Math.max(0, Math.ceil(ya / h - 0.5)); y < Math.min(w.ny, Math.ceil(yb / h)); y++) {
     const i = cx + w.nx * (y + w.ny * cz), m = w.mat[i];
-    if (!m || w.flags[i] & 32 || w.carOwners?.has(w.owner[i])) continue;
+    // (rubble, a car's, and what gives under its tracks (sim/tankCrush.js crushable): not what stands)
+    if (!m || w.flags[i] & 32 || w.carOwners?.has(w.owner[i]) || crushable(w, i)) continue;
     if (!GROUNDISH.test(MATERIALS[m].name)) return false;
   }
   return true;
+}
+
+/** The ground under its tracks from `from` down, past what gives under them (cloth, foam, glass, thin wood: sim/tankCrush.js crushable). */
+function firm(env, w, x, z, from) {
+  let g = wheelGround(env, x, z, from);
+  if (!w?.mat) return g;
+  const nx = w.nx, ny = w.ny;
+  for (let n = 0; n < 12 && g && g.i >= 0 && w.mat[g.i] && crushable(w, g.i); n++) {
+    const yv = Math.floor(g.i / nx) % ny;
+    if (yv <= 0) break;
+    g = wheelGround(env, x, z, yv * w.h - 1e-3);
+  }
+  return g;
 }
 
 /** The ground under its tracks: its height at the four ends of the contact, the grip. */
@@ -66,13 +81,14 @@ function ground(c, env) {
   const at = (x, z) => {
     // (looked for from its climb over where it is: what lies higher in its footprint is on its hull)
     // (the one track contact, sim/ground.js wheelGround; nothing under it: level, it stops at the edge below)
-    const g = wheelGround(env, x, z, c.y + CLIMB);
+    // (what gives under them, cloth, glass, a window frame's thin member, not ridden on: PLAN3 HI)
+    const g = firm(env, c.world, x, z, c.y + CLIMB);
     const y = g?.y ?? c.y;
     // (the ground itself and a heap of rubble it climbs as before; only what stands, a wall, not:
     // over its climb only if all of the column between is ground or rubble, F_BROKEN)
     if (y <= c.y + CLIMB) return y;
     if (heap(c.world, x, z, c.y + CLIMB * 0.5, y)) return y;
-    const lo = wheelGround(env, x, z, c.y + CLIMB - 0.05)?.y;
+    const lo = firm(env, c.world, x, z, c.y + CLIMB - 0.05)?.y;
     return lo != null && lo <= c.y + CLIMB ? lo : c.y;
   };
   const all = pts.map(([x, z]) => Math.max(at(x, z), c.td?.over?.length ? rideHeight(c, x, z) : -Infinity));
