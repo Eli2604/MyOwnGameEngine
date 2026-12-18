@@ -299,13 +299,15 @@ test('volcano: a click on the cone is its rock and the volcano: asleep, then eru
 
 // ---------------------------------------------------------------- the camp's wind turbine
 
-test('wind turbine: its rotor (drawn only) and its tower (hidden voxels) are the turbine: state, rpm, power', () => {
+test('wind turbine: its rotor (drawn only) and its tower (hidden voxels) are the turbine: state, rpm, power', async () => {
   const sim = createSimulation({ world: { size: [20, 22, 20], h: 0.5 }, weather: { windSpeed: 7, windDir: 90, ambient: 15 }, objects: [{ type: 'windTurbine', params: {}, x: 10, z: 10 }], noFire: true });
   const w = sim.world;
   for (let k = 0; k < 120; k++) sim.step(0.25);
   const pr = w.props.find((p) => p.type === 'windTurbine');
   const { root } = rootScene();
   const d = campPowerDrawing(pr, w);
+  // (GZ, FEAT-200: its tower, nacelle and rotor from its file, machines/energy/wind-turbine: drawn once read)
+  await d.ready;
   d.group.position.set(...pr.p);
   d.group.rotation.y = pr.heading ?? 0;
   root.add(d.group);
