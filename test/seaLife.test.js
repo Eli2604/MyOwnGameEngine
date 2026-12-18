@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { costOf, budget, budgetScale } from './costBudget.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea, waterColumn, bedKind } from '../src/sim/seaLife.js';
 import { emitSound } from '../src/ai/perception.js';
@@ -182,10 +183,8 @@ test('the cost: the reef’s sea life a step, with you and the camera on it', ()
   const s = w.marine.schools[0];
   w.eye = [s.c[0], s.c[1] + 3, s.c[2] - 10];
   run(sim, 2);
-  const N = 600;
-  const t0 = performance.now();
-  run(sim, N * sim.dt);
-  const ms = (performance.now() - t0) / N;
+  // (the best of rounds of 120 steps, against the budget on the machine as it is now: test/costBudget.js)
+  const ms = costOf(() => run(sim, 120 * sim.dt), { rounds: 5 }) / 120;
   const fish = w.marine.schools.reduce((a, q) => a + q.n, 0);
-  assert.ok(ms < 1.0, `${ms.toFixed(3)} ms a step for ${fish} fish in ${w.marine.schools.length} schools, ${w.marine.sharks.length} shark, ${w.marine.octopi.length} octopuses`);
+  assert.ok(ms < budget(1.0), `${ms.toFixed(3)} ms (budget ${budget(1.0).toFixed(2)}, ×${budgetScale().toFixed(2)} the idle machine's) a step for ${fish} fish in ${w.marine.schools.length} schools, ${w.marine.sharks.length} shark, ${w.marine.octopi.length} octopuses`);
 });

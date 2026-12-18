@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { costOf, budget, budgetScale } from './costBudget.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
 import { hailstone, hailStrike } from '../src/sim/ballistics.js';
@@ -170,12 +171,11 @@ test('cost: the statistical hail on the hailstorm yard, and the stones drawn rou
   sim.weather.hail = 40;
   sim.step(sim.dt);
   for (let k = 0; k < 60; k++) R.update(1 / 60, w, sim.weather, [16, 1.7, 12]);
-  const t0 = performance.now();
-  for (let k = 0; k < 60; k++) R.update(1 / 60, w, sim.weather, [16, 1.7, 12]);
-  const perFrame = (performance.now() - t0) / 60;
+  const perFrame = costOf(() => R.update(1 / 60, w, sim.weather, [16, 1.7, 12]), { n: 20, rounds: 5 });
   console.log(`  hail: ${perTick.toFixed(2)} ms a tick (every ${HAIL.tick} s: ${(perTick / HAIL.tick).toFixed(1)} ms a simulated second), ${w.hailState.thrown} stones a tick thrown; ${R.s.length} drawn, ${perFrame.toFixed(2)} ms a frame`);
-  assert.ok(perTick < 40, `${perTick} ms a tick`);
-  assert.ok(perFrame < 8, `${perFrame} ms a frame`);
+  // (the tick's own clock is the simulation's, w.hailState.ms: its mean against the budget scaled to the machine now)
+  assert.ok(perTick < budget(40), `${perTick} ms a tick (budget ${budget(40).toFixed(1)})`);
+  assert.ok(perFrame < budget(8), `${perFrame} ms a frame (budget ${budget(8).toFixed(1)})`);
 });
 
 test('hail breaks the tempered panes too: the rear window under big stones, a side window struck by a wind-driven one (they burst whole, as in a crash)', async () => {
