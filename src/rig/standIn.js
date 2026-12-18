@@ -165,12 +165,17 @@ export function animalPoser(F, sp, tall, pose, root = F.root) {
         lift = 4 * 0.35 * tall * f * (1 - f);
       } else a.anim = 'stand';
     } else if (anim === 'rear' && (t % 3) / 3 > 0.55) a.anim = 'stand';
+    // (a bird's moves in the air: in the air on the spot, its wings beating by their phase; its 'wingbeat' clip over them)
+    else if (BIRD_AIR[anim] && SPECIES[sp]?.kind === 'bird') (a.anim = BIRD_AIR[anim]), (a.air = true);
     a.dead = a.anim === 'dead';
     pose(F, a, t, dt);
     root.position.y = lift;
     root.rotation.z = a.dead ? Math.PI / 2 : 0;
   };
 }
+
+/** A bird's clips in the air (editor/animations.js ANIMAL_CLIPS.bird) as the simulation's acts (sim/animals.js wingbeat). */
+const BIRD_AIR = { fly: 'flap', wingbeat: 'flap', takeOff: 'takeoff', glide: 'glide', soar: 'soar', land: 'land' };
 
 /** The figure built as the world builds it, standing at the origin. */
 export async function buildStandIn(A) {

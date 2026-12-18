@@ -47,6 +47,7 @@ import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, pla
 import { flashBang } from '../audio/radio.js';
 import { DragonRig, dragonChains } from './dragon.js';
 import { DRAGON_ACTS } from './dragonStage.js';
+import { PHOENIX_ACTS } from './phoenixStage.js';
 import { PhoenixRig } from './phoenix.js';
 import { HeliRig } from './heli.js';
 import { VehicleRig } from './vehicles.js';
@@ -468,7 +469,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <label class="sl"><span>Zone</span><select data-id="pZoneSel" style="grid-column:2/4"></select></label>
     <label class="sl"><span>Radius</span><input type="range" data-id="pzR" min="0.03" max="0.5" step="0.01"><output data-id="pzRo"></output></label>
     <label class="sl"><span>Damage ×</span><input type="range" data-id="pzM" min="0.1" max="5" step="0.1"><output data-id="pzMo"></output></label>
-    <div class="row"><button data-id="pRevive" type="button">Revive</button></div>
+    <div class="row"><button data-id="pRevive" type="button">Revive</button><button data-id="pKeys" type="button" title="Its bones (the body, the head, the tail, each wing's arm, forearm and hand and a bone a feather), and its moves by keys over its pose: bake one of its acts, change it with IK on its wings, save it (by an act's id; 'wingbeat' plays on its wings by the beat's phase)">🦴 Keys…</button></div>
     <p class="hint" data-id="pLastHit">The simulation's own phoenix (ai/phoenix.js flies it; render/phoenix.js draws it), on a stone perch like the one in its cell in the catacombs. It watches you (the camera) from its perch. Its hit zones follow the pose (the wings only when spread); the same zones decide what the guards' bullets do to it. Fire does not hurt it. Killed, it bursts into flame, lies as glowing ash and is born again from it. Click it to see a zone; with Damage on click, to hit it there.</p>
   </section>
 
@@ -1912,6 +1913,17 @@ export function mountRig(root, opts = {}) {
     D.onOpen();
   }
   globalThis.__rigDragonKeys = () => (openDragonKeys(), keysEd);
+  /** 🦴 Keys on the phoenix (FEAT-208, PLAN3 HM): its bones and its clips by keys over its pose (rig/phoenix.js keysStandIn). */
+  function openPhoenixKeys() {
+    const S = phoenixRig?.keysStandIn();
+    if (!S) return toast('The phoenix is still being built');
+    keysEd?.close();
+    const clips = [...Object.entries(PHOENIX_ACTS).map(([id, label]) => ({ id, label })), { id: 'wingbeat', label: 'Wingbeat (its wings, by their phase)' }];
+    const D = docked(() => {});
+    keysEd = openBeastKeys({ S, scene, camera, renderer, controls, name: 'phoenix', clips, host: D.host, onClose: () => ((keysEd = null), (phoenixRig.keys = null), D.onClose()) });
+    D.onOpen();
+  }
+  globalThis.__rigPhoenixKeys = () => (openPhoenixKeys(), keysEd);
   function setStandInBones(on) {
     if (standInBones) {
       scene.remove(standInBones);
@@ -4011,7 +4023,9 @@ export function mountRig(root, opts = {}) {
     if (kind === 'phoenix') {
       phoenixRig ??= new PhoenixRig({ scene, camera, controls, renderer, toast, $, qs });
       phoenixRig.setActive(true);
-    }
+      const kb = $('pKeys');
+      if (kb && !kb.dataset.wired) (kb.dataset.wired = '1'), kb.addEventListener('click', openPhoenixKeys);
+    } else if (phoenixRig?.keys) keysEd?.close();
     if (kind === 'helicopter') {
       heliRig ??= new HeliRig({ scene, camera, controls, renderer, toast, $, qs });
       heliRig.setActive(true);

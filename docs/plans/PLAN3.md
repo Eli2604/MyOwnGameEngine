@@ -11895,6 +11895,44 @@ the web, a trunk, the ground): no clip by keys over them yet. test/spiderSkin.te
   (sea-creatures.rig.json), kraken, dolphin, whale, ape, monkey, giantSpider, each to its rig, so its tuning and file
   open there.
 
+**11. The birds' hands a bone a ray; the phoenix a skeleton, skinned** (render/animals.js `birdBones`, `flexRays`,
+render/feathers.js, render/phoenix.js `phoenixSkin`, rig/phoenix.js `keysStandIn`).
+- **The birds:** each hand's panel was one rigid part on the hand. Now a bone at each span station of it (11 a wing,
+  `rayL0` … `rayL10`), each under the one before from the wrist, the panel's vertices at a station its ray's
+  (mergeCreature: a part's `userData.vertexBones`), so a turn at one carries the feathers beyond it. In the air the
+  primaries bend up under the air on the downstroke and a little down on the upstroke (`tipFlex`, the tip's turn × the
+  beat's sweep, in its rig file: animals.rig.json bird, 0.35; each joint's share growing to the tip); on the ground
+  they are rigid. The feather cards on the hand (render/feathers.js) ride the ray nearest them. Its skeleton for keys
+  (`F.b`): the body, the neck, the head, the tail, each leg's hip and foot, each wing's shoulder, arm, hand and rays;
+  its wings as chains (shoulder to the tip). Flapping, a clip saved under its species as `wingbeat` plays over its
+  wings by the wingbeat's phase (`F.phase`); else one for its act. In the Rig a bird flies on the spot (its stand-in's
+  fly, glide, soar, take off, land and `wingbeat` are the sim's acts in the air: rig/standIn.js), so its wingbeat can
+  be keyed there.
+  Match (scripts/creatureFigures/cmpBirdRays.mjs against the rigid hand, 11 species flapping, taking off, landing,
+  gliding, soaring, standing, walking, pecking; 452,658 vertices as merged and skinned): with the bend off
+  (`tipFlex` 0) 0 mm; with it 4.7 % of the vertices move (the hands' in the air), up to 74 mm (the bat's long hand at
+  the bottom of a beat). `poseAnimal` a bird 12.6 µs before, 10.9 after (node); its matrices and skeleton a frame
+  6.3–8.5 µs before, 12.7–14.6 after (44 bones, were 22). The draws are the same. The aviary (hm-cost.mjs, hk-cost2's
+  means; 50 birds, 24 in the air): draw calls 167.7 and 171.5 after, 167.5 before; GPU 34.2 and 34.5 ms after, 31.7
+  before; the frame's CPU (median) 29.1 and 30.0 ms after, 24.5 before (noise at this size: its 50 birds' extra
+  matrices are ≈ 0.3 ms).
+- **The phoenix:** its parts were a mesh each (87: its 70 feathers, its body, its gold, its eyes), its feathers each
+  a draw. Now every part is a bone where it is in the hierarchy (the body, the head, the beak, the tail's streamers,
+  the legs, each wing's arm, forearm and hand, a bone a feather on them, its spread or fold its turn) and its parts
+  are one skinned mesh a material (render/boneRig.js `skinParts`, now with the feathers' own `aSeed`), each vertex
+  rigidly on its part: 4 draws. Its feathers' and body's shaders skinned (the flame's flutter in the feather's own
+  frame, then its bone's place). Its legs hidden by their bone's scale. A clip by keys saved under
+  `species:phoenix` plays over its pose: flying, its `wingbeat` by the beat's phase (`f.flap`), else one for its
+  act. The Rig's phoenix pane has **🦴 Keys…** (its acts and `wingbeat`, baked by the stage's own phoenix).
+  Match (scripts/creatureFigures/cmpPhoenixSkin.mjs: the stage's phoenix through its 14 acts, 73 moments, 222,691
+  vertices): 0.00 µm. Draws 87 → 4. Its update (node) 1,474 µs a frame before, 402 after. The aviary at the caged
+  phoenix (hm-cost.mjs, means): draw calls 236.4 before, 152.8 and 153.2 after; GPU 32.0 ms before, 39.1 and 31.4
+  after; CPU (median) 26.6 ms before, 34.8 and 26.3 after (noise).
+Tests: test/birdRays.test.js (a bone a ray, bent up on the downstroke, rigid on the ground; a wingbeat clip by the
+phase; a bird flying on its Rig stand-in), test/phoenixSkin.test.js (4 skinned draws, its bones and chains; a
+wingbeat clip by the beat's phase); test/fixtures/poseGolden.json written again (the birds' and the phoenix's trees
+have their new bones; nothing else changed).
+
 Left of (c): the jellyfish, the crabs and the rays are still instanced and moved in the vertex shader (many of
 them, one draw a kind: a skeleton each would be a draw each); the birds' wings are two rigid panels a wing on their
 bones (a bone a feather or a ray, as the dragon's, not done); the dolphins, the whales and the phoenix not looked
