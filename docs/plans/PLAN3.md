@@ -11433,6 +11433,9 @@ not the compile queue's.
   is a flood fill of the air through the wall's own thickness now (and the side wall is checked shut first); its
   column top counted any stone there, and the roof's pieces over the column, falling together, land on each other
   in a stack up to what is left of the roof: it counts the column's own stone (not F_BROKEN, landed rubble).
+- *objectsImport, its uv kept* (code): since GX (2c0a2ece) models/meshTools.js parseModel hands three's loader a
+  .glb without its images in node (no decoder), and GLTF_INFO kept that stripped json, so regionMaps found no
+  base colour texture, no map, and loadDesign dropped the uv. GLTF_INFO keeps the file's own json now.
 
 ## Phase HK — The reef's draw cost after HJ (`drawCost`)
 

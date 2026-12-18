@@ -87,6 +87,8 @@ function unskin(root) {
     sm.parent.remove(sm);
   }
 }
+/** A .glb's json chunk, parsed. */
+const glbJson = (ab) => JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, new DataView(ab).getUint32(12, true))));
 /** A .glb's bytes with its images, textures and samplers left out (and its materials' references to them). */
 function glbWithoutImages(ab) {
   const dv = new DataView(ab);
@@ -125,12 +127,17 @@ export async function parseModel(files) {
     if (e === 'glb' || e === 'gltf') {
       const b = bytes(main.data);
       let ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-      // (node has no image decoder: a .glb's images left out there; its regions' maps are read from its bytes, objects/glb.js)
-      if (e === 'glb' && typeof createImageBitmap === 'undefined' && typeof document === 'undefined') ab = glbWithoutImages(ab);
+      // (node has no image decoder: a .glb's images left out there; its regions' maps are read from its bytes, objects/glb.js,
+      // by the file's own json: GLTF_INFO keeps that one, its images and textures in it, objects/textures.js regionMaps)
+      let json = null;
+      if (e === 'glb' && typeof createImageBitmap === 'undefined' && typeof document === 'undefined') {
+        const lean = glbWithoutImages(ab);
+        if (lean !== ab) (json = glbJson(ab)), (ab = lean);
+      }
       const gltf = await new GLTFLoader(manager).parseAsync(e === 'glb' ? ab : text(main.data), '');
       const root = gltf.scene;
       root.name ||= main.name;
-      GLTF_INFO.set(root, { json: gltf.parser.json, associations: gltf.parser.associations });
+      GLTF_INFO.set(root, { json: json ?? gltf.parser.json, associations: gltf.parser.associations });
       // (a rigged object exported here, objects/riggedGlb.js: its mesh as it stands; the world skins it again from its rig)
       if (gltf.parser.json.scenes?.[0]?.extras?.fireSim) unskin(root);
       // (its textures load after this: the manager waits for them in a browser)
