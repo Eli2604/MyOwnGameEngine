@@ -1756,6 +1756,30 @@ signals, inArea, near(kind, r), value(path), the world's events) → the events 
 are the driver's (`throw`, `act`, `effect`, `objects`). The example: the gun rest (gun-rest.rig.json's `fire`, a
 timer every "$every" after "$firstShot" that throws a round; sim/gunRest.js fires it).
 
+#### Munitions: what it fires, as data (PLAN3 HH, R5)
+
+A rig file's `munitions` (src/rig/munitions.js): rounds, shells, rockets, missiles, torpedoes and bombs, named by
+what fires them (`'gun-rest#gunRest/rifle'`) in place of their own tables. The kind and its reader only: the weapons,
+vehicles and ships move their tables to it (WP-2, WP-3).
+
+```
+munitions: { <id>: {
+  label, kind: round | shell | rocket | missile | torpedo | bomb,
+  calibre (m), mass (kg), v0 (m/s), length?, speed? (a torpedo's run), range?, note?
+  drag:        { cd, area? (m²; the calibre's disc), table?: [[mach, cd], …] }
+  penetration: { mm, at? (m), table?: [[range m, mm], …], angle? (°) }
+  warhead:     { type: ball | ap | apfsds | he | heat | frag | none, filler?, tnt? (kg), radius? (m),
+                 fuse?: impact | proximity | delay | time, delay? (s) }
+  motor:       { thrust (N), burn (s), propellant? (kg) }
+  seeker:      { type: none | wire | laser | ir | radar | acoustic | wake, range?, fov?, turnRate? (°/s), lock? (s) }
+} }
+```
+
+`munition('file#rig/id')` or `munition(rig, id)` (normalized; throws when it is not there), `munitionsOf(rig)`,
+`allMunitions()` (every rig file's, by 'file#rig/id'), `checkMunition(m)`; what the data gives: `dragArea`,
+`dragCd(m, mach)` (its table, linear, held at its ends), `dragDecel(m, v, rho, c)` (m/s²; water: rho 1000, c 1500),
+`penetrationAt(m, range)`. The example: the gun rest's rifle round (gun-rest.rig.json).
+
 ### The editor's layout
 
 One rule for every module (ui/panes.js `dockBoxes`, `MODULE_DOCKS`); the Rig's numbers and its overlay and
