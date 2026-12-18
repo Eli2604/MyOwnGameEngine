@@ -25,6 +25,11 @@ now. Each script names its revision (`REV=` overrides it).
 | `cmpPrimates.mjs [--quick]` | every ape and monkey build sculpted from its figure against the old anatomy at five grids (1, 1.6, 2.2, 4.2, 8.4): every array of the sculpt and the rest to the bit | `0a7d1c00` (+ creatureSculpt.js) |
 | `makeDragon.mjs <outDir>` | the dragon's figure: its head, feet, legs and wings captured from the old renderer at k = 1 and 2 (a part once, at size 1), the body's fixed tables (rings, uv, shade, line, glow, radius, fins, crest) and the wings' membrane | `0a7d1c00` render/dragon.js |
 | `cmpDragon.mjs` | a bronze dragon on the ground and a koi one in the air (k 0.956), 24 poses through the sim, every mesh's world vertices, colours, uv (where a map reads them), glow and triangles against the old renderer; a tooth's corners as sets; poseBody's time | `0a7d1c00` render/dragon.js |
+| `makeFish.mjs <out.glb>` | the fishes' figure: a variant a species at each quality tier's detail, its mesh as drawn (position, normal, aFish, triangles); the shapes' numbers in its data | `0a7d1c00` render/fishLook.js |
+| `cmpFish.mjs` | every species and detail (and one it has not) from the figure against the old loft, to the bit; the skins' shaders | `0a7d1c00` |
+| `makeKraken.mjs <out.glb>` / `cmpKraken.mjs` | the kraken's sucker cup (its lathe, colours by vertex) / against the old one, to the bit | `eb394ad9` render/kraken.js |
+| `makeInsects.mjs <out.glb>` / `cmpInsects.mjs` | the insects: the bee, fly, ant, beetle and wing geometries as drawn / the file's and the renderer's against the old builders, to the bit | `eb394ad9` render/insects.js |
+| `seaGolden.mjs [rev] \| --write` | the sea life's poses (a reef stepped 40 frames: every mesh, instance, aSwim, wag) against the renderer at rev, or written as test/fixtures/seaPoseGolden.json | rev (HEAD) render/seaLife.js |
 | `installFigure.mjs <id> <glb> [notes]` | copy a figure beside its object, list it in entry.json and index.json (as a module: its parts' sim materials too) | – |
 
 The compares put every mesh's every world vertex, then its material's numbers (colour, fur length, part, scale,

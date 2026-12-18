@@ -66,48 +66,9 @@ function hull(M, reg, H, n = 12, k = 6) {
 // (the dog of pieces, "Dog (feelings)": its file the source, FEAT-200 (PLAN3 GY): creatures/animals/dog, its object.glb
 // the pieces rig/pieceAnim.js animates; objects/fileObjects.js readObjectDesign reads it as its mesh)
 
-/** A human face of pieces (with a right arm for waving): brows, eyelids, pupils, jaw, mouth, hair. */
-function humanFace() {
-  const M = new MeshBuild();
-  const R = (name, color, material, phys) => M.region(name, color, material, { phys });
-  const head = R('Head', '#d7a67c', 'skin', { role: 'body' });
-  const hair = R('Hair', '#5a3a22', 'fur', { role: 'hair' });
-  const eyeL = R('Eye L', '#f4f1ea', 'glass', { role: 'glass' });
-  const eyeR = R('Eye R', '#f4f1ea', 'glass', { role: 'glass' });
-  const pupilL = R('Pupil L', '#281a12', 'glass', { role: 'glass' });
-  const pupilR = R('Pupil R', '#281a12', 'glass', { role: 'glass' });
-  const lidL = R('Eyelid L', '#c99a72', 'skin', { role: 'body' });
-  const lidR = R('Eyelid R', '#c99a72', 'skin', { role: 'body' });
-  const browL = R('Brow L', '#4a2f1b', 'fur', { role: 'body' });
-  const browR = R('Brow R', '#4a2f1b', 'fur', { role: 'body' });
-  const jaw = R('Jaw', '#cf9f77', 'skin', { role: 'body' });
-  const mouth = R('Mouth', '#8f4a44', 'skin', { role: 'body' });
-  const armR = R('Arm R', '#4f7a9a', 'cloth', { role: 'body' });
-  ell(M, head, [0.34, 0.42, 0.34], [0, 0.4, 0]);
-  ell(M, hair, [0.36, 0.2, 0.36], [0, 0.58, -0.02]);
-  ell(M, eyeL, [0.075, 0.065, 0.04], [-0.075, 0.45, 0.155]);
-  ell(M, eyeR, [0.075, 0.065, 0.04], [0.075, 0.45, 0.155]);
-  ell(M, pupilL, [0.032, 0.036, 0.03], [-0.075, 0.45, 0.175]);
-  ell(M, pupilR, [0.032, 0.036, 0.03], [0.075, 0.45, 0.175]);
-  M.geometry(block([0.095, 0.03, 0.035], [-0.075, 0.49, 0.16]), lidL);
-  M.geometry(block([0.095, 0.03, 0.035], [0.075, 0.49, 0.16]), lidR);
-  M.geometry(block([0.1, 0.025, 0.03], [-0.075, 0.525, 0.16]), browL);
-  M.geometry(block([0.1, 0.025, 0.03], [0.075, 0.525, 0.16]), browR);
-  M.geometry(block([0.16, 0.1, 0.14], [0, 0.25, 0.06]), jaw);
-  M.geometry(block([0.11, 0.03, 0.03], [0, 0.24, 0.14]), mouth);
-  M.geometry(bar([0.24, 0.3, 0], [0.55, 0.55, 0], 0.055, 0.045, 8), armR);
-  const m = M.mesh(), d = centreOnBase(m);
-  const specs = [
-    ['Head', 'body'], ['Hair', 'hair'], ['Eye L', 'glass'], ['Eye R', 'glass'], ['Pupil L', 'pupil'], ['Pupil R', 'pupil'],
-    ['Eyelid L', 'eyelid'], ['Eyelid R', 'eyelid'], ['Brow L', 'brow'], ['Brow R', 'brow'], ['Jaw', 'jaw'], ['Mouth', 'mouth'], ['Arm R', 'arm'],
-  ];
-  return {
-    mesh: m,
-    pieces: piecesOf(m, specs.map(([n, role]) => [n, [n], n === 'Hair' || n === 'Brow L' || n === 'Brow R' ? 'fur' : n === 'Arm R' ? 'cloth' : n.startsWith('Eye') || n.startsWith('Pupil') ? 'glass' : 'skin', { role: role === 'body' ? 'body' : 'metal part' }, ['creature part', 'human', 'emotion']])),
-    kind: 'creature',
-    physics: { environment: 'land', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
+// (the human face of pieces, "Human face (feelings)": its file the source, FEAT-200 (PLAN3 GY part 5): creatures/humans/human-face,
+// its object.glb the pieces rig/pieceAnim.js animates (brows, eyelids, pupils, jaw, mouth, hair, a right arm to wave);
+// objects/fileObjects.js readObjectDesign reads it as its mesh)
 
 /* ------------------------------------------------------------------ vehicles */
 
@@ -574,7 +535,6 @@ const C = 'From the code: creatures';
 const B = 'From the code: buildings and props';
 
 const recipes = [
-  { id: 'creatures/humans/human-face', name: 'Human face (feelings)', tags: ['human', 'creature', 'emotion'], category: C, kind: 'creature', kg: 5, notes: 'A human face of pieces (with a right arm to wave): brows, eyelids, pupils, jaw, mouth and hair. Its feelings are piece animations: happy, angry, sad, surprised and waving.', build: humanFace },
   // (the hoofed ones and the fox: their files are the source, FEAT-200: scripts/codeObjects.mjs checks them: objects/fileCheck.js)
   { id: 'buildings/house', name: 'House', tags: ['house', 'building', 'timber', 'rigged'], category: B, kind: 'building', kg: 42000, notes: 'A timber-framed house in the manner of models/house.js: plaster walls, tiled gable roof, chimney, framed windows and a front door on a hinge pivot; walls, roof, door, windows, timber and floor as pieces.', build: house },
   { id: 'props/lights/brazier', name: 'Brazier', tags: ['brazier', 'fire', 'iron', 'prop'], category: B, kind: 'thing', kg: 24, notes: 'The iron brazier in code (models/brazier.js) baked as an object: bowl, coals and legs as pieces; the coals catch fire when hit.', build: brazier },

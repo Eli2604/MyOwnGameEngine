@@ -894,6 +894,9 @@ heap, a dead sheep). sim/insects.js, stepped after the animals (sim/simulation.j
   trail: 90 / 64 / 40 / 16 / 0), by the day (`antWeather`: summer 1, spring 0.7, autumn 0.55, winter
   0; none under 7 °C, few in rain, a quarter at night); a felled or burnt tree has none. Drawn whole
   within `antNear` m (9 / 7 / 5 / 3), laid on the bark along their way, never under ~3 px.
+- **Their shapes are a file** (FEAT-200, PLAN3 GY part 5): `public/library/objects/creatures/animals/insects/figure.glb`,
+  a geometry a kind (the honeybee, the house fly, the wood ant, the ground beetle, coloured by vertex) and the wing;
+  render/insects.js instances them once it is read (the scene waits: `filesReady`).
 - **Drawn** (render/insects.js, by the tier: render/quality.js `TIER_SECTIONS.insects`): within `near`
   m whole (a honeybee's banded abdomen and furry thorax, a bumblebee bigger and darker, a fly's grey
   thorax and red eyes), its wings beating (a new place each frame: the blur) or folded over its back

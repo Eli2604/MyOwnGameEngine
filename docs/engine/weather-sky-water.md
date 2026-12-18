@@ -743,6 +743,16 @@ major, a heavy grouper; forked, square or rounded tails; fins; eyes with an iris
 silver flank that mirrors the water's light and flashes as the fish rolls into its turn, the sea's
 light by depth (red goes first).
 
+- **Their shapes are a file** (FEAT-200, PLAN3 GY part 5): `public/library/objects/creatures/sea/fish/figure.glb`
+  (320 KB), a variant a species at a quality tier's detail (`sardine@1.25` … `wrasse@0.5`: 25), each its mesh as drawn
+  (position, normal, aFish, triangles), the numbers the shapes were lofted from in its data; render/fishLook.js
+  `fishGeometry(kind, detail)` reads it (its arrays shared by every mesh of it), the scene waits for it
+  (SeaLifeRenderer `filesReady`). Its library object (object.glb, lod1, lod2) the five species side by side.
+- **How they swim is their rig file's tuning** (`public/examples/rigs/fish.rig.json`, the Rig workbench's Tuning
+  table, live): the beat (beatBase + beatPerLength × body lengths a second, at most beatMax), how hard (swing…), the
+  bend, roll and pitch into a turn, a lone fish's beat, and the body's wave in the vertex shader (wave, sway…, bendSway:
+  uniforms). test/seaPoses.test.js: the poses the same as the code with its numbers inline.
+
 ## The beach and wind-blown sand
 
 **The beach** (models/beach.js): from the sea up, a wet strand at the waterline (dark, washed

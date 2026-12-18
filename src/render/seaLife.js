@@ -3,11 +3,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { SEA_SPECIES } from '../models/seaLife.js';
 import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { WATER_GLSL } from './waterOptics.js';
-import { fishGeometry, fishFragment } from './fishLook.js';
+import { fishGeometry, fishFragment, fishFigure, fishFigureSettled } from './fishLook.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
 import { cullDynamic, cullFollow } from './culling.js';
 import { tuft, coralGeometries } from './reefMeshes.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
@@ -41,10 +42,25 @@ import { tuft, coralGeometries } from './reefMeshes.js';
  */
 /**
  * The fish by the quality tier (render/quality.js): far (m: drawn within this of the camera), frac
- * (how many of a school's fish), detail (their meshes: rings along the body, points round it,
- * render/fishLook.js fishGeometry).
+ * (how many of a school's fish), detail (their meshes: rings along the body, points round it; each
+ * species at each tier's detail a variant of its file, render/fishLook.js fishGeometry).
  */
 export const FISH_TIERS = tiersOf('fish'); // (render/quality.js: the presets' `fish`)
+/**
+ * How the fish swim: their rig file's tuning (public/examples/rigs/fish.rig.json, PLAN3 GY part 5): a school fish's beat
+ * (beatBase + beatPerLength × its body lengths a second, at most beatMax), how hard it swims (swing…), its bend, roll and
+ * pitch into a turn, a lone fish's beat; the body's wave in the vertex shader (wave, sway…, bendSway: uniforms, so the
+ * Rig workbench's edit plays at once). Live: tuned().
+ */
+export const FISH_SWIM = tuned('fish#fish');
+const SWIM_U = { uFishWave: { value: 0 }, uFishSway: { value: new THREE.Vector3() }, uFishBend: { value: 0 } };
+const swimUniforms = () => {
+  const F = FISH_SWIM;
+  SWIM_U.uFishWave.value = F.wave;
+  SWIM_U.uFishSway.value.set(F.swayHead, F.swayTail, F.swayTail2);
+  SWIM_U.uFishBend.value = F.bendSway;
+};
+swimUniforms();
 const CHUNK = 16;
 const T = { value: 0 }; // (seconds: the sway and the wag)
 const WAVE = { value: 0.3 }; // (the sea's height: how much the plants sway)
@@ -76,6 +92,7 @@ function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind =
     uBelly: { value: new THREE.Color(...(fishCols?.belly ?? [1, 1, 1])) },
     uStripe: { value: new THREE.Color(...(fishCols?.stripe ?? [1, 1, 1])) },
     uPat: { value: fishCols?.pat ?? 0 },
+    ...(kind === 'fish' ? SWIM_U : {}),
   };
   m.userData.U = U;
   if (look) m.customProgramCacheKey = () => `fish-${look}-v1`;
@@ -86,7 +103,7 @@ function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind =
         '#include <common>',
         `#include <common>
 uniform float uSeaT, uWave, uAmp, uFar, uWag;
-uniform vec2 uCur;
+${kind === 'fish' ? 'uniform float uFishWave, uFishBend;\nuniform vec3 uFishSway;\n' : ''}uniform vec2 uCur;
 #ifdef USE_INSTANCING
 attribute vec3 aSwim;
 #endif
@@ -111,7 +128,8 @@ ${
 float seaTail = smoothstep(0.35, -0.5, position.z);
 #ifdef USE_INSTANCING
 // (one of many: its own beat, aSwim.x its phase, .y how hard it swims; bent into its turn, .z)
-transformed.x += sin(aSwim.x - position.z * 5.5) * (0.012 + 0.03 * seaTail + 0.12 * seaTail * seaTail) * aSwim.y + aSwim.z * seaTail * seaTail * 0.3;
+// (its numbers the fish's tuning: fish.rig.json wave, swayHead, swayTail, swayTail2, bendSway)
+transformed.x += sin(aSwim.x - position.z * uFishWave) * (uFishSway.x + uFishSway.y * seaTail + uFishSway.z * seaTail * seaTail) * aSwim.y + aSwim.z * seaTail * seaTail * uFishBend;
 #else
 transformed.x += sin(uSeaT * 9.0 * uWag + seaPh - position.z * 5.0) * (0.03 + 0.12 * seaTail) * min(uWag, 2.0);
 #endif`
@@ -320,11 +338,18 @@ export class SeaLifeRenderer {
       if (!remesh) continue;
       // (the fish's meshes at the tier's detail: the same room, its swim attribute kept)
       const g = fishGeometry(m.geometry.userData.kind, t.detail);
+      if (!g) continue;
       g.setAttribute('aSwim', m.geometry.attributes.aSwim);
       m.geometry.dispose();
       m.geometry = g;
       m.userData.tris = g.index.count / 3;
     }
+  }
+
+  /** The fishes' figure read, when the world has fish (main.js sceneReady's files: render/fishLook.js FISH_FIGURE). */
+  filesReady(world) {
+    const M = world?.marine;
+    return !(M?.schools?.length || M?.fish?.length) || fishFigureSettled();
   }
 
   clear() {
@@ -467,6 +492,8 @@ export class SeaLifeRenderer {
   update(world, time, dt, eye, waves = 0.3) {
     const M = world?.marine;
     // (built again when the sea life changed: a painted reef's laid out or taken away near the eye, sim/seaLife.js spawnNear)
+    // (the fishes' meshes are their file's: built once it is read, a frame or more after the scene's start in a page)
+    if (M && (M.schools.length || M.fish.length) && !fishFigure()) return;
     if (world !== this.world || (M && !this.small && M) || (!M && this.small) || (M && (M.laid ?? 0) !== this.laid)) {
       this.world = world;
       this.laid = M?.laid ?? 0;
@@ -486,6 +513,8 @@ export class SeaLifeRenderer {
     st.calls = st.drawn = st.triangles = 0;
     const m4 = this.m4, q = this.q, e = this.e, v = this.v, s = this.s;
     const FISH_DRAW = this.tier.far, frac = this.tier.frac;
+    const SW = FISH_SWIM;
+    swimUniforms();
     const hdt = Math.min(0.1, Math.max(0, dt || 0));
     let total = 0;
     for (const S of M.schools) {
@@ -506,21 +535,21 @@ export class SeaLifeRenderer {
         const sp = Math.hypot(fx, fz);
         const yaw = sp > 0.05 ? Math.atan2(fx, fz) : S.yaw + Math.sin(i * 2.1) * 0.2;
         // (rolled into its turn: its flank tips up to the light and flashes)
-        e.set(Math.max(-0.6, Math.min(0.6, -Math.atan2(fy, Math.max(sp, 0.3)) * 0.8)), yaw, -K.bend[i] * 0.55);
+        e.set(Math.max(-SW.pitchMax, Math.min(SW.pitchMax, -Math.atan2(fy, Math.max(sp, 0.3)) * SW.pitchGain)), yaw, -K.bend[i] * SW.rollPerBend);
         q.setFromEuler(e);
-        const k = len * (0.85 + 0.3 * ((i * 0.618) % 1));
+        const k = len * (1 - SW.sizeVary / 2 + SW.sizeVary * ((i * 0.618) % 1));
         m4.compose(v.set(S.c[0] + S.off[i * 3], S.c[1] + S.off[i * 3 + 1], S.c[2] + S.off[i * 3 + 2]), q, s.set(k, k, k));
         const at = n[S.species]++;
         mesh.setMatrixAt(at, m4);
         // its beat: faster the faster it swims (in body lengths a second), harder as it darts; bent into its turn
         const bl = Math.hypot(sp, fy) / k;
-        K.ph[i] = (K.ph[i] + hdt * 6.2832 * Math.min(11, 1.3 + 0.8 * bl)) % 6.2832;
+        K.ph[i] = (K.ph[i] + hdt * 6.2832 * Math.min(SW.beatMax, SW.beatBase + SW.beatPerLength * bl)) % 6.2832;
         let turn = 0;
         if (hdt > 0 && K.yaw[i] === K.yaw[i]) turn = Math.atan2(Math.sin(yaw - K.yaw[i]), Math.cos(yaw - K.yaw[i])) / hdt;
         K.yaw[i] = yaw;
-        K.bend[i] += (Math.max(-1, Math.min(1, turn * 0.25)) - K.bend[i]) * Math.min(1, hdt * 8);
+        K.bend[i] += (Math.max(-1, Math.min(1, turn * SW.turnBend)) - K.bend[i]) * Math.min(1, hdt * SW.bendRate);
         sw[at * 3] = K.ph[i];
-        sw[at * 3 + 1] = Math.min(1.7, 0.55 + 0.12 * bl);
+        sw[at * 3 + 1] = Math.min(SW.swingMax, SW.swingBase + SW.swingPerLength * bl);
         sw[at * 3 + 2] = K.bend[i];
       }
     }
@@ -529,8 +558,8 @@ export class SeaLifeRenderer {
       const mesh = this.fishMesh[f.species];
       if (!mesh) continue;
       const sw = mesh.geometry.attributes.aSwim.array, at = n[f.species];
-      sw[at * 3] = (time * (f.mode === 'dart' ? 16 : 5) + (f.seed ?? 0) * 6.2832) % 6.2832;
-      sw[at * 3 + 1] = f.dead ? 0 : f.mode === 'dart' ? 1.4 : 0.7;
+      sw[at * 3] = (time * (f.mode === 'dart' ? SW.dartBeat : SW.cruiseBeat) + (f.seed ?? 0) * 6.2832) % 6.2832;
+      sw[at * 3 + 1] = f.dead ? 0 : f.mode === 'dart' ? SW.dartSwing : SW.cruiseSwing;
       sw[at * 3 + 2] = 0;
       e.set(f.dead ? 0 : f.pitch ?? 0, f.yaw ?? 0, f.dead ? Math.PI / 2 : 0);
       q.setFromEuler(e);

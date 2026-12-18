@@ -33,7 +33,8 @@
     "gun-rest",
     "train",
     "frigate",
-    "submarine"
+    "submarine",
+    "fish"
   ],
   "items": {
     "dragon": "dragon#dragon",
@@ -60,6 +61,7 @@
     "stsCrane": "cranes#stsCrane",
     "straddleCarrier": "cranes#straddleCarrier",
     "camera": "film-camera#filmCamera",
-    "human": "human#human"
+    "human": "human#human",
+    "fish": "fish#fish"
   }
 }

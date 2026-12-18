@@ -177,8 +177,6 @@ function furred(geo, mat, shadow = true) {
   cullStatic(m, 1.7 * (mat.userData.fur?.furLen ?? 0.1) + 0.01);
   return m;
 }
-const ell = (rx, ry, rz, w = 16, h = 10) => new THREE.SphereGeometry(1, w, h).scale(rx, ry, rz);
-const limb = (r0, r1, L, n = 8) => new THREE.CylinderGeometry(r0, r1, L, n).translate(0, -L / 2, 0);
 const DARK = new THREE.MeshStandardMaterial({ color: 0x0a0807, roughness: 0.35 });
 const PINK = new THREE.MeshStandardMaterial({ color: 0xb85a62, roughness: 0.55 });
 const eyeMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.15, emissive: c, emissiveIntensity: 0.15 });

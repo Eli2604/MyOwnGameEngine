@@ -325,6 +325,10 @@ async function dockPiece(kind, p = {}, o = {}) {
 // (the apes and monkeys: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/gorilla-silverback, chimpanzee,
 // monkey-macaque, -capuchin, -langur; each figure.glb its builds' sculpt prims (render/apeAnatomy.js, monkeyAnatomy.js), meshed
 // at each tier's grid by render/creatureSculpt.js; their object.glb at rest, its limbs as pieces on pivots, a file now)
+// (the sea's fish: their file the source, FEAT-200 (PLAN3 GY): creatures/sea/fish, its object.glb the five species side by
+// side; its figure.glb each species' mesh at every quality tier's detail, which render/seaLife.js draws)
+// (the insects: their file the source, FEAT-200 (PLAN3 GY): creatures/animals/insects, its object.glb a bee and a fly with
+// their wings, an ant and a beetle; its figure.glb each kind's geometry and the wing's, which render/insects.js instances)
 
 /* ------------------------------------------------------------------ the recipes */
 

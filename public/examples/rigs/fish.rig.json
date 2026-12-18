@@ -1,0 +1,177 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The sea's fish (render/seaLife.js swims them, instanced; their meshes creatures/sea/fish/figure.glb, their skins render/fishLook.js): how they swim, as their tuning (PLAN3 GY part 5, FEAT-200: what were numbers in render/seaLife.js and its vertex shader). A school's fish beat faster the faster they swim, in body lengths a second; a wave runs back from the head, widening to the tail.",
+  "rigs": {
+    "fish": {
+      "id": "fish",
+      "label": "Fish (a school's swim)",
+      "object": "creatures/sea/fish",
+      "driver": "render/seaLife.js",
+      "tuning": {
+        "beatBase": {
+          "value": 1.3,
+          "unit": "Hz",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "A school fish's tail beats a second at rest"
+        },
+        "beatPerLength": {
+          "value": 0.8,
+          "unit": "Hz/(body length/s)",
+          "min": 0,
+          "max": 3,
+          "step": 0.05,
+          "note": "More beats a second for each body length a second it swims"
+        },
+        "beatMax": {
+          "value": 11,
+          "unit": "Hz",
+          "min": 1,
+          "max": 20,
+          "step": 0.5,
+          "note": "The fastest it beats"
+        },
+        "swingBase": {
+          "value": 0.55,
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "How hard it swims at rest (× the wave's sway: aSwim.y)"
+        },
+        "swingPerLength": {
+          "value": 0.12,
+          "unit": "/(body length/s)",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "Harder for each body length a second"
+        },
+        "swingMax": {
+          "value": 1.7,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "note": "The hardest it swims"
+        },
+        "turnBend": {
+          "value": 0.25,
+          "unit": "/(rad/s)",
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "note": "How far it bends for its turning rate (clamped to ±1)"
+        },
+        "bendRate": {
+          "value": 8,
+          "unit": "/s",
+          "min": 0,
+          "max": 40,
+          "step": 0.5,
+          "note": "How fast its bend follows its turn"
+        },
+        "rollPerBend": {
+          "value": 0.55,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Its roll into a turn at full bend (its flank tipped up to the light)"
+        },
+        "pitchGain": {
+          "value": 0.8,
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "note": "Its nose up or down, × the angle of its climb"
+        },
+        "pitchMax": {
+          "value": 0.6,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "note": "The most its nose goes up or down"
+        },
+        "sizeVary": {
+          "value": 0.3,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "A school's fish from (1 − this/2) to (1 + this/2) of the species' length"
+        },
+        "dartBeat": {
+          "value": 16,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 40,
+          "step": 0.5,
+          "note": "A lone fish's beat darting (its phase a second)"
+        },
+        "cruiseBeat": {
+          "value": 5,
+          "unit": "rad/s",
+          "min": 0,
+          "max": 40,
+          "step": 0.5,
+          "note": "A lone fish's beat cruising"
+        },
+        "dartSwing": {
+          "value": 1.4,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "note": "How hard a lone fish swims darting"
+        },
+        "cruiseSwing": {
+          "value": 0.7,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "note": "How hard a lone fish swims cruising"
+        },
+        "wave": {
+          "value": 5.5,
+          "unit": "rad/length",
+          "min": 0,
+          "max": 20,
+          "step": 0.1,
+          "note": "The body's wave: its phase along the fish (the shader's)"
+        },
+        "swayHead": {
+          "value": 0.012,
+          "unit": "lengths",
+          "min": 0,
+          "max": 0.1,
+          "step": 0.001,
+          "note": "The sway at the head (× how hard it swims)"
+        },
+        "swayTail": {
+          "value": 0.03,
+          "unit": "lengths",
+          "min": 0,
+          "max": 0.2,
+          "step": 0.001,
+          "note": "More sway towards the tail (× the tail's weight)"
+        },
+        "swayTail2": {
+          "value": 0.12,
+          "unit": "lengths",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.005,
+          "note": "More again at the tail (× its weight squared)"
+        },
+        "bendSway": {
+          "value": 0.3,
+          "unit": "lengths",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The tail swung out into a turn at full bend"
+        }
+      }
+    }
+  }
+}
