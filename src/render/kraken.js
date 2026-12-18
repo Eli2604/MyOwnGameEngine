@@ -2,7 +2,7 @@ import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { addUnderwater } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
-import { cullDynamic } from './culling.js';
+import { cullDynamic, cullSkinned } from './culling.js';
 import { partFigure, partFiguresReady } from './partFigures.js';
 
 /**
@@ -40,8 +40,11 @@ import { partFigure, partFiguresReady } from './partFigures.js';
  *  - The sea off it (drawWater): white water on the ocean where an arm or the mantle breaks the
  *    surface (krakenFoam, to the ocean's foam through render/waveSpray.js extraFoam), and the water
  *    running off what is out of it in strings and drops (krakenStreams: one instanced draw).
- *  - Its arms' rings squeezed flat on the inside of a curl tighter than the arm is thick (round a
- *    mast) rather than folding through themselves; the skin's texture finer towards the thin tips.
+ *  - Its arms skinned (FEAT-208, PLAN3 HM): a bone at each ring of each arm, set each frame along the
+ *    simulation's chain (its centre, its way on, its sucker side, its radius as the bone's scale), the
+ *    rings' vertices fixed in their bones (no vertex written per frame). The skin's texture finer towards
+ *    the thin tips. (The rings are no longer squeezed flat on the inside of a curl tighter than the arm
+ *    is thick, round a mast: scripts/creatureFigures/cmpKrakenSkin.mjs measures what that leaves.)
  *  - Level of detail by the eye's distance: near (< 160 m: 128 rings of 16 on an arm, the file's
  *    body and eyes, the cups), mid (< 500 m: 72 by 12, its lod1), far (20 by 6, its lod2; the eyes
  *    of the last level that has them). stats: { lod, calls, triangles, ms }.
@@ -207,6 +210,9 @@ function eyesFromFile(r, inv, fit) {
 /** The eight arms' mesh at a level of detail: its rings' places filled every frame (ArmMesh.fill). */
 function armGeometry(nR, nV, len, r0, rad = null) {
   const nv = 8 * (nR + 1) * nV;
+  // (each ring's vertices in its bone's frame: x its side × its radius, y its back, z along it; the sucker
+  // side flatter, the arm a little wider than deep: the bone's matrix places and sizes it, render/kraken.js update)
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), si4 = new Uint16Array(nv * 4), sw4 = new Float32Array(nv * 4);
   const g = new THREE.BufferGeometry();
   const aS = new Float32Array(nv), aUp = new Float32Array(nv), aAng = new Float32Array(nv), skin = new Float32Array(nv * 3);
   const idx = [];
@@ -229,6 +235,14 @@ function armGeometry(nR, nV, len, r0, rad = null) {
         skin[v * 3] = along[j];
         skin[v * 3 + 1] = Math.cos(th) * r0 * 1.4 * rk + arm * 37.3;
         skin[v * 3 + 2] = Math.sin(th) * r0 * 1.4 * rk;
+        const co = Math.cos(th), si = Math.sin(th);
+        const rr = co < 0 ? 1 - 0.2 * co * co : 1;
+        P[v * 3] = si * rr + 0.08 * si;
+        P[v * 3 + 1] = co * rr;
+        N[v * 3] = si;
+        N[v * 3 + 1] = co;
+        si4[v * 4] = arm * (nR + 1) + j;
+        sw4[v * 4] = 1;
       }
     }
     for (let j = 0; j < nR; j++)
@@ -237,8 +251,10 @@ function armGeometry(nR, nV, len, r0, rad = null) {
         idx.push(a, c, b, b, c, d);
       }
   }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si4, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(sw4, 4));
   g.setAttribute('aS', new THREE.BufferAttribute(aS, 1));
   g.setAttribute('aUp', new THREE.BufferAttribute(aUp, 1));
   g.setAttribute('aAng', new THREE.BufferAttribute(aAng, 1));
@@ -476,10 +492,26 @@ class KrakenMesh {
     this.lods = LODS.map((L, i) => ({ ...L, ...model.levels[Math.min(i, model.levels.length - 1)], arms: armGeometry(L.armR, L.armV, A0.len, A0.rad[0], A0.rad) }));
     this.body = new THREE.Mesh(this.lods[0].body, this.skinB);
     this.eyes = new THREE.Mesh(this.lods[0].eyes, eyeMaterial(this.U));
-    this.arms = new THREE.Mesh(this.lods[0].arms, this.skinA);
+    // its arms: a skinned mesh a level, a bone at each ring of each arm (placed in the world each frame: not in the scene's graph)
+    for (const L of this.lods) {
+      const bones = Array.from({ length: 8 * (L.armR + 1) }, () => {
+        const b = new THREE.Bone();
+        b.matrixAutoUpdate = false;
+        return b;
+      });
+      L.skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
+      L.mesh = new THREE.SkinnedMesh(L.arms, this.skinA);
+      L.mesh.bindMode = THREE.DetachedBindMode;
+      L.mesh.bind(L.skel, new THREE.Matrix4());
+      L.mesh.visible = false;
+      L.mesh.castShadow = L.mesh.receiveShadow = true;
+      cullSkinned(L.mesh, { pad: 0.3 });
+      this.group.add(L.mesh);
+    }
+    this.arms = this.lods[0].mesh;
     this.cups = new THREE.InstancedMesh(cupGeometry(model.cup), cupMaterial(), 8 * 2 * CUPS);
     this.cups.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    for (const m of [this.body, this.eyes, this.arms, this.cups]) {
+    for (const m of [this.body, this.eyes, this.cups]) {
       // (the arms and their suckers written every frame; the mantle pulses by 3.5 % of itself; its level changes its geometry: render/culling.js)
       cullDynamic(m, m === this.body ? { grow: 1.06 } : { pad: 0.3 });
       m.castShadow = true;
@@ -577,7 +609,9 @@ class KrakenMesh {
       this.lod = li;
       this.body.geometry = L.body;
       this.eyes.geometry = L.eyes;
-      this.arms.geometry = L.arms;
+      this.arms.visible = false;
+      this.arms = L.mesh;
+      this.arms.visible = true;
       this.cups.visible = L.cups;
     }
     const U = this.U;
@@ -593,54 +627,22 @@ class KrakenMesh {
     this.eyes.matrix.copy(m);
     this.body.matrixWorldNeedsUpdate = true;
     this.eyes.matrixWorldNeedsUpdate = true;
-    // its arms
+    // its arms: each ring's bone along the chain (x its side × its radius, y its back × its radius, z its way on)
     const g = L.arms;
-    const P = g.getAttribute('position').array, N = g.getAttribute('normal').array;
-    const nR = L.armR, nV = L.armV;
+    const nR = L.armR;
     const c = _c, T = _T, D = _D, B = _B;
-    const cs = (_cs[nV] ??= Array.from({ length: nV }, (_, k) => [Math.cos((k / nV) * TAU), Math.sin((k / nV) * TAU)]));
+    const bones = L.skel.bones;
     const cupM = this.cups.instanceMatrix.array;
-    let v = 0, ci = 0;
+    let bi = 0, ci = 0;
     for (const a of K.arms) {
       this.frames(a);
-      // the rings' frames first (centre, way on, sucker side, side, radius), then the bend at each:
-      // where the arm curls tighter than it is thick (round a mast) the inside of the curl is
-      // squeezed flat against the centre of the bend instead of folding through itself
-      const RF = (_rf.length >= (nR + 1) * 13 ? _rf : (_rf = new Float32Array((nR + 1) * 13)));
-      for (let j = 0; j <= nR; j++) {
+      for (let j = 0; j <= nR; j++, bi++) {
         const r = this.at(a, (j / nR) * (a.n - 1), c, T, D, B) * (j === nR ? 0.35 : 1);
-        const o = j * 13;
-        RF[o] = c[0]; RF[o + 1] = c[1]; RF[o + 2] = c[2];
-        RF[o + 3] = T[0]; RF[o + 4] = T[1]; RF[o + 5] = T[2];
-        RF[o + 6] = D[0]; RF[o + 7] = D[1]; RF[o + 8] = D[2];
-        RF[o + 9] = B[0]; RF[o + 10] = B[1]; RF[o + 11] = B[2];
-        RF[o + 12] = r;
-      }
-      for (let j = 0; j <= nR; j++) {
-        const o = j * 13;
-        const p0 = Math.max(0, j - 1) * 13, p1 = Math.min(nR, j + 1) * 13;
-        const ds = Math.hypot(RF[p1] - RF[p0], RF[p1 + 1] - RF[p0 + 1], RF[p1 + 2] - RF[p0 + 2]) || 1e-3;
-        // (the curvature: the change of the way on over the arc)
-        let kx = (RF[p1 + 3] - RF[p0 + 3]) / ds, ky = (RF[p1 + 4] - RF[p0 + 4]) / ds, kz = (RF[p1 + 5] - RF[p0 + 5]) / ds;
-        const kl = Math.hypot(kx, ky, kz);
-        const rho = kl > 1e-5 ? 1 / kl : 1e9;
-        if (kl > 1e-5) (kx /= kl), (ky /= kl), (kz /= kl);
-        const r = RF[o + 12];
-        for (let k = 0; k < nV; k++, v += 3) {
-          // (θ = 0 its back: −D; the sucker side flatter, the arm a little wider than deep)
-          const co = cs[k][0], si = cs[k][1];
-          let rr = r * (co < 0 ? 1 - 0.2 * co * co : 1);
-          const nx = -co * RF[o + 6] + si * RF[o + 9], ny = -co * RF[o + 7] + si * RF[o + 10], nz = -co * RF[o + 8] + si * RF[o + 11];
-          const inward = nx * kx + ny * ky + nz * kz;
-          if (inward > 0.05 && rr * inward > 0.8 * rho) rr = (0.8 * rho) / inward;
-          const w = si * r * 0.08;
-          P[v] = RF[o] + nx * rr + RF[o + 9] * w;
-          P[v + 1] = RF[o + 1] + ny * rr + RF[o + 10] * w;
-          P[v + 2] = RF[o + 2] + nz * rr + RF[o + 11] * w;
-          N[v] = nx;
-          N[v + 1] = ny;
-          N[v + 2] = nz;
-        }
+        const e = bones[bi].matrixWorld.elements;
+        e[0] = B[0] * r; e[1] = B[1] * r; e[2] = B[2] * r; e[3] = 0;
+        e[4] = -D[0] * r; e[5] = -D[1] * r; e[6] = -D[2] * r; e[7] = 0;
+        e[8] = T[0]; e[9] = T[1]; e[10] = T[2]; e[11] = 0;
+        e[12] = c[0]; e[13] = c[1]; e[14] = c[2]; e[15] = 1;
       }
       if (!L.cups) continue;
       const ca = Math.cos(CUP_ANG), sa = Math.sin(CUP_ANG);
@@ -673,8 +675,6 @@ class KrakenMesh {
         }
       }
     }
-    g.getAttribute('position').needsUpdate = true;
-    g.getAttribute('normal').needsUpdate = true;
     if (L.cups) this.cups.instanceMatrix.needsUpdate = true;
     const tri = (q) => (q.index ? q.index.count : q.getAttribute('position').count) / 3;
     this.stats.lod = L.name;
@@ -685,7 +685,7 @@ class KrakenMesh {
 
   dispose() {
     this.group.parent?.remove(this.group);
-    for (const L of this.lods) L.arms.dispose();
+    for (const L of this.lods) (L.arms.dispose(), L.skel.dispose());
     this.cups.geometry.dispose();
     for (const m of [this.skinA, this.skinB, this.eyes.material, this.cups.material]) m.dispose();
     this.cups.dispose();
@@ -693,8 +693,6 @@ class KrakenMesh {
 }
 
 const _c = [0, 0, 0], _T = [0, 0, 0], _D = [0, 0, 0], _B = [0, 0, 0];
-let _rf = new Float32Array(0);
-const _cs = {};
 
 // ------------------------------------------------------------------ its ink
 

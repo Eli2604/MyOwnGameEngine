@@ -11527,3 +11527,33 @@ A snake's `poseAnimal` 10.6–15 µs before, 16–23 µs after (the hierarchy's 
 Tests: test/dragonBones.test.js (a bone a ray, the membrane on them; the legs skinned and chained; an added clip
 swings the tail with the front feet planted; the wingbeat clip locked to the phase), test/snakeSkin.test.js (the
 neck and tail chains, a layered clip curls the tail, the hub stays on the track).
+
+**5. The kraken's arms: chains of its rig file, held by its suckers' forces, skinned** (public/examples/rigs/kraken.rig.json,
+sim/kraken.js, render/kraken.js). Its rig file now has its arms as chains (`arm0` … `arm7`, 32 points each: what
+sim/kraken.js makes its arms from), their flesh (`arm`: `sink`, the weight left over in the sea, 0.15 m/s², its flesh
+barely heavier than the water, and in the air, 3.2 m/s², what its muscle does not carry; `drag`, 0.9 and 0.12 /s;
+the muscle's stiffness by task and its most), and in each pull clip (grip, gripMast, drag) a `grip` track on the
+`sucker` contact: what presses each gripping point on her (its suction, 1 atm, over its cups' 0.5 m²: 50 kN). An
+arm's pull and hold go through sim/rigForces.js: `stepRigForces` each step on the arm's clip (its world posed at the
+first gripping point, on her), the pull track a spring on the free span's stretch to the arm's cap (as before), and
+its suckers' answer by `answerBody`: the pull off her surface against what presses them on (more: torn off, it lets
+go there, `slipped`), the pull along her against μ (1.2) of that × e^(μθ), θ how far round her it is laid (a capstan:
+half round her the loop takes the pull off her). The arm pulls no harder than its suckers hold (`krakenHold`): one
+gripping point 60 kN along her, ten 0.6 MN, ten laid half round her 26 MN (more than its 2 MN cap). So in the first
+second of a seize, while few points grip, its pull is less than the old code's; once its arms are laid round her,
+the same. The arms' points themselves are still moved by sim/kraken.js (muscle to the task's goals, its numbers the
+file's; lengths, her hull, her rig, the bottom), not a rigid-body solver.
+The frigate's attack (test/krakenForces.test.js, seeded): the same states (lurk, stalk, rise, seize, crush, drag,
+submerge, lurk), the same masts broken, sunk and dragged under, its pull reaching the same cap; her timbers stove in
+30 times (29 before), her most roll 0.732 rad (0.728); no arm torn off her (before the limit to the hold, the bare
+pull tore single points off a mast 28 times in the seize). The boat's attack is the same step for step.
+Drawn skinned: each level of detail (near 128 rings of 16, mid 72 of 12, far 20 of 6) is a `SkinnedMesh` with a bone
+at each ring of each arm (1,032 near), set each frame along the chain (its centre, its way on, its sucker side, its
+radius as the bone's scale), the rings' vertices fixed in their bones; no vertex written a frame (before: 16,512
+positions and normals near). Culled by its bones (`cullSkinned`); the cups stay instanced. Match
+(scripts/creatureFigures/cmpKrakenSkin.mjs against 75f490c9, the frigate's attack at 21 moments through stalk, rise,
+crush, drag, submerge and lurk, every world vertex at each level): 99.3 % of the vertices near within 1 mm (p95 0.03
+mm), normals 0.01° mean. The rest is the old squeeze, the inside of a curl tighter than the arm is thick (round a
+mast) pressed flat, which a ring's bone cannot do: 0.72 % of the vertices near, up to 1.5 m (0.43 % mid, 0.05 % far).
+The update a frame (node, near): 1,245–2,708 µs before, 598–1,083 µs after. The kraken scene (hm-b.mjs, hk-cost2's
+means, at its attack): near (45 m, its attack, crushing): draw calls 141.8 before, 143.1 and 141.5 after; GPU 50.0 ms before, 29.9 and 36.9 after; the frame's CPU (median) 68.2 ms before, 54.2 and 50.9 after; its renderer 2.5 ms a frame before, 1.0 and 1.1 after. Mid (260 m): calls 126.5 before, 127.1 and 127.3 after; GPU 31.7 ms before, 29.3 and 28.5 after.
