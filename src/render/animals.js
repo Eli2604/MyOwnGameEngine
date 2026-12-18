@@ -250,10 +250,13 @@ const HIDE_AT = { feline: 110, squirrel: 60, rabbit: 70, mouse: 30, snake: 40, b
 /**
  * The cats' and small ones' gaits (PLAN3 GY part 5): their rig file's tuning (public/examples/rigs/animals.rig.json
  * parted, live): the legs' phase offsets per gait (phases, of the stride 0..1), the strides (stride<Gait>, × the
- * animal's size), each kind's legs' swing (rad) and its hind legs' fold kept on the move.
+ * animal's size; a cat's its own, catStride<Gait>), each kind's legs' swing (rad), a cat's paws' lift on the way
+ * forward (catFold, its lower legs' fold × the swing: FEAT-208, its stride and lift tuned so its feet can be planted)
+ * and its hind legs' fold kept on the move.
  */
 const PT = tuned('animals#parted');
-const strideOf = (g) => PT[`stride${g[0].toUpperCase()}${g.slice(1)}`];
+// (a cat's own stride where it has one: catStride<Gait>, × its shoulder)
+const strideOf = (g, cat = false) => (cat && PT[`catStride${g[0].toUpperCase()}${g.slice(1)}`]) || PT[`stride${g[0].toUpperCase()}${g.slice(1)}`];
 
 function resetPose(F) {
   const { body, neck, head, jaw, tail, legs, rest } = F;
@@ -270,8 +273,8 @@ function resetPose(F) {
   for (const t of tail) t.rotation.set(0, 0, 0);
 }
 
-/** The legs swung by the gait's phase (amp the swing; lift the fold of the lower leg on the way forward). */
-function swingLegs(F, gait, amp, sm = 1) {
+/** The legs swung by the gait's phase (amp the swing; fold the lower leg's fold on the way forward, × the swing). */
+function swingLegs(F, gait, amp, sm = 1, fold = 0.9) {
   const O = PT.phases[gait] ?? PT.phases.walk;
   for (const [id, L] of Object.entries(F.legs)) {
     const ph = TAU * ((F.phase + O[id]) % 1);
@@ -279,7 +282,7 @@ function swingLegs(F, gait, amp, sm = 1) {
     const lowBase = L.front || F.rest.hindLow == null ? 0 : F.rest.hindLow * sm;
     L.top.rotation.x = base + amp * Math.sin(ph) * (L.front ? 1 : 0.9);
     const lift = Math.max(0, -Math.cos(ph)); // (forward: the top turning back, x falling; it was lifted on the way back, FEAT-208)
-    L.low.rotation.x = lowBase + (L.front ? -0.9 : 0.9) * lift * amp;
+    L.low.rotation.x = lowBase + (L.front ? -fold : fold) * lift * amp;
   }
 }
 
@@ -310,7 +313,7 @@ function poseAnimalBy(F, a, t, dt) {
   const v = a.speed ?? 0;
   const gait = gaitOf(a.species, v);
   const anim = a.anim ?? 'stand';
-  if (gait !== 'stand') F.phase = (F.phase + (v * dt) / (strideOf(gait) * (F.strideScale ?? Math.max(0.05, F.kind === 'feline' ? F.s : 0.25 * F.s)))) % 1;
+  if (gait !== 'stand') F.phase = (F.phase + (v * dt) / (strideOf(gait, F.kind === 'feline') * (F.strideScale ?? Math.max(0.05, F.kind === 'feline' ? F.s : 0.25 * F.s)))) % 1;
   resetPose(F);
   if (F.ears) for (const e of F.ears) e.rotation.x = 0;
   if (F.kind === 'feline') poseFeline(F, a, anim, gait, t), poseCatMood(F, a, t, F.moodL ?? MOOD_ALL);
@@ -408,7 +411,7 @@ function poseFeline(F, a, anim, gait, t) {
   }
   if (moving) {
     const amp = gait === 'walk' ? PT.catSwingWalk : gait === 'trot' ? PT.catSwingTrot : PT.catSwingRun;
-    swingLegs(F, gait, amp);
+    swingLegs(F, gait, amp, 1, PT.catFold);
     if (gait === 'run') {
       // the bound: the spine flexing and stretching, the body pitching
       const g = TAU * F.phase;
