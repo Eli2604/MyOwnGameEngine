@@ -20,6 +20,7 @@
    "savedAt": "2026-12-17T07:09:53.399Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -134,6 +135,7 @@
    "savedAt": "2026-12-17T07:09:53.420Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -349,6 +351,7 @@
    "savedAt": "2026-12-17T07:09:53.284Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -379,6 +382,17 @@
    "name": "Canoe",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.243Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/canoe-paddle",
+   "name": "Canoe paddle",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.072Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -479,6 +493,7 @@
    "savedAt": "2026-12-17T07:09:53.362Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -557,6 +572,7 @@
    "savedAt": "2026-12-17T07:09:53.426Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -790,6 +806,7 @@
    "savedAt": "2026-12-17T07:09:53.275Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -844,6 +861,17 @@
    "name": "Desk",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.322Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/dinghy-spars",
+   "name": "Dinghy mast, boom and tiller",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.089Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1156,7 +1184,7 @@
    "id": "ships/ships/frigate",
    "name": "Frigate",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.209Z",
+   "savedAt": "2026-12-18T06:06:35.349Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1236,6 +1264,7 @@
    "savedAt": "2026-12-17T07:09:53.431Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1280,6 +1309,7 @@
    "savedAt": "2026-12-17T07:09:53.286Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1311,6 +1341,7 @@
    "savedAt": "2026-12-17T07:09:53.403Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1345,6 +1376,7 @@
    "savedAt": "2026-12-17T07:09:53.277Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1540,17 +1572,6 @@
    ]
   },
   {
-   "id": "creatures/animals/dog-husky",
-   "name": "Husky",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.445Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "machines/comms/jammer",
    "name": "Jammer",
    "rev": 2,
@@ -1719,17 +1740,6 @@
    ]
   },
   {
-   "id": "creatures/animals/leopard",
-   "name": "Leopard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.375Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "creatures/animals/lion",
    "name": "Lion",
    "rev": 2,
@@ -1812,17 +1822,6 @@
    "name": "Main battle tank",
    "rev": 2,
    "savedAt": "2026-12-17T08:52:08.425Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "creatures/animals/dog-malinois",
-   "name": "Malinois",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.435Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1934,6 +1933,7 @@
    "savedAt": "2026-12-17T07:09:53.394Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -1984,10 +1984,32 @@
    ]
   },
   {
+   "id": "ships/parts/oar",
+   "name": "Oar",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.065Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "buildings/office-block",
    "name": "Office block",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.260Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/outboard-motor",
+   "name": "Outboard motor",
+   "rev": 2,
+   "savedAt": "2026-12-17T17:21:22.038Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2001,6 +2023,7 @@
    "savedAt": "2026-12-17T07:09:53.415Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2043,6 +2066,7 @@
    "savedAt": "2026-12-17T07:09:53.292Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2065,6 +2089,7 @@
    "savedAt": "2026-12-17T07:09:53.281Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2086,17 +2111,6 @@
    "name": "Pirate",
    "rev": 2,
    "savedAt": "2026-12-17T11:19:54.380Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "ships/ships/pirate-frigate",
-   "name": "Pirate frigate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.213Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2199,6 +2213,7 @@
    "savedAt": "2026-12-17T07:09:53.391Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2371,10 +2386,10 @@
    ]
   },
   {
-   "id": "ships/boats/rowboat-detailed",
-   "name": "Rowing boat (detailed)",
+   "id": "ships/parts/rowlock",
+   "name": "Rowlock",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.617Z",
+   "savedAt": "2026-12-17T17:21:22.081Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2519,17 +2534,6 @@
    "name": "Sheer legs",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.628Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "ships/ships/hull",
-   "name": "Ship (generic frigate hull)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.205Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2742,6 +2746,7 @@
    "savedAt": "2026-12-17T07:09:53.407Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2822,6 +2827,7 @@
    "savedAt": "2026-12-17T07:09:53.388Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2844,6 +2850,7 @@
    "savedAt": "2026-12-17T07:09:53.411Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2916,7 +2923,7 @@
    "id": "ships/ships/submarine",
    "name": "Submarine",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.154Z",
+   "savedAt": "2026-12-17T21:01:26.724Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -2974,6 +2981,7 @@
    "savedAt": "2026-12-17T07:09:53.423Z",
    "files": [
     "object.glb",
+    "figure.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -3058,8 +3066,19 @@
   {
    "id": "buildings/tiled-shed",
    "name": "Tiled shed",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.199Z",
+   "rev": 11,
+   "savedAt": "2026-12-17T20:57:53.758Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/timber",
+   "name": "Timber (1 m cube, pine)",
+   "rev": 3,
+   "savedAt": "2026-12-17T20:57:53.712Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3303,7 +3322,7 @@
    "id": "buildings/cottage",
    "name": "Village cottage (thatched)",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.642Z",
+   "savedAt": "2026-12-17T20:56:48.816Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3449,17 +3468,6 @@
    "name": "Window",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:54.038Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "creatures/animals/dog-wolf",
-   "name": "Wolf",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.449Z",
    "files": [
     "object.glb",
     "lod1.glb",

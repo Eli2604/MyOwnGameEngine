@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 41900
+   "size": 7116
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 21056
+   "size": 4364
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 6732
+   "size": 2476
   }
  ],
  "main": "object.glb",
@@ -43,44 +43,8 @@
  },
  "parts": [
   {
-   "name": "object / Wall framing",
-   "color": "#856645",
-   "material": "pine",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
    "name": "object / Cladding",
    "color": "#7a5c3d",
-   "material": "pine",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Rafters",
-   "color": "#856645",
    "material": "pine",
    "tags": [
     "physics:rigid"
@@ -149,7 +113,7 @@
   ],
   "size": [
    5.400000095367432,
-   3.3176579479128123,
+   3.317657923698425,
    3.6196200847625732
   ],
   "cell": 0.17,
@@ -163,50 +127,14 @@
    20,
    22
   ],
-  "cells": "oAMAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQPABAABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA6EBAB4BAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgABAQICAgECAgEBAwIBAQICAgECAgEBAwIBAQICAgECAgEBAgAeAQEAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQOBAQABARwAAQECAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAEBHAABAQEAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQOBAQABARwAAQECAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAEBHAABASEAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQNhAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBIQABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA2EAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQFBAAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDQQABARwAAQECAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAEBHAABAUEAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMgBSEAAQEcAAEBAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABARwAAQFhAAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDIQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAWEAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMgBAEAAQEcAAEBAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABARwAAQGBAQABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwEAAQEcAAEBAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABARwAAQGBAQABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwEAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQFhAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDIAQBAAEBHAABAQIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQEcAAEBYQABAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQCAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAyEAAQEcAAEBAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABARwAAQFBAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDIAUhAAEBHAABAQIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQEcAAEBQQABAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQCAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA0EAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQEhAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDYQABARwAAQECAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAEBHAABASEAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQNhAAEBHAABAQIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQIcAAECAgABAhwAAQICAAECHAABAgIAAQEcAAEBAQABAwIAAQMDAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgACAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA4EBAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAQABAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQCAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBA6AEAAEDAgABAwMAAQMCAAEDAwABAwIAAQMDAAEDAgABAwMAAQMCAAIDAgQBAwMEAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDwAQAAQMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAgMCBAEDAwQBAwIEAQMDBAEDAgQBAwMEAQMCBAEDAwQBAwIEAQOgAQA=",
-  "count": 2168,
+  "cells": "oAMAQALgBAAgAqEBAB4BAgAeAQIAHgECAB4BAgAeAQIAHgECAB4BAgAeAQIAHgECAB4BAgAeAQIAHgECAB4BAgAeAQEAQAKBAQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABASEAIAKBAQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABASEAQAJhAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBQQAgAmEAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQFBAEACQQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAWEAIAIgAyEAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQFhAEACIQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAYEBAEACAQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAaEBACACAQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAaEBACACAQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAYEBAEACAQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAWEAQAIhAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBYQAgAiADIQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAUEAQAJBAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBQQAgAmEAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQEhAEACYQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABASEAIAKBAQABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQIAAQEcAAEBAgABARwAAQECAAEBHAABAQEAQALABAAgAsAEAEACoAEA",
+  "count": 2048,
   "hull": [
    [
     1,
     0,
     0,
     2.7
-   ],
-   [
-    -0.9737,
-    -0.11065,
-    0.19917,
-    2.733
-   ],
-   [
-    -1,
-    0,
-    0,
-    2.7
-   ],
-   [
-    0,
-    0.87416,
-    0.48564,
-    2.90492
-   ],
-   [
-    0,
-    1,
-    0,
-    3.31766
-   ],
-   [
-    0,
-    0.87416,
-    -0.48564,
-    2.90492
-   ],
-   [
-    0.9737,
-    -0.11065,
-    0.19917,
-    2.733
    ],
    [
     0,
@@ -221,10 +149,52 @@
     0
    ],
    [
-    -0.99594,
-    -0.09003,
+    0.99618,
+    -0.08728,
     0,
-    2.48985
+    2.49046
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.7
+   ],
+   [
+    -0.99618,
+    -0.08728,
+    0,
+    2.49046
+   ],
+   [
+    0,
+    0.87416,
+    -0.48564,
+    2.90492
+   ],
+   [
+    0,
+    1,
+    0,
+    3.31766
+   ],
+   [
+    0,
+    0.87416,
+    0.48564,
+    2.90492
+   ],
+   [
+    0.9737,
+    -0.11065,
+    0.19916,
+    2.733
+   ],
+   [
+    -0.9737,
+    -0.11065,
+    0.19916,
+    2.733
    ],
    [
     0,
@@ -233,64 +203,792 @@
     1.48678
    ],
    [
-    0.9737,
-    -0.11065,
-    -0.19917,
-    2.733
-   ],
-   [
     -0.9737,
     -0.11065,
-    -0.19917,
+    -0.19916,
     2.733
    ],
    [
-    0.99594,
-    -0.09003,
-    0,
-    2.48985
+    0.9737,
+    -0.11065,
+    -0.19916,
+    2.733
    ]
   ],
-  "tris": 648
+  "tris": 84
  },
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 8,
- "savedAt": "2026-12-17T19:48:26.930Z",
+ "rev": 11,
+ "savedAt": "2026-12-17T20:57:53.758Z",
  "kind": "building",
+ "layout": [
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.475,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -1.8562,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -1.2375,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -0.6187,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    0,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    0.6188,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    1.2375,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    1.8562,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.475,
+    1.15,
+    -1.43
+   ],
+   "scale": [
+    0.05,
+    2.3,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    0,
+    0.025,
+    -1.43
+   ],
+   "scale": [
+    5,
+    0.05,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    0,
+    2.275,
+    -1.43
+   ],
+   "scale": [
+    5,
+    0.05,
+    0.1
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.43,
+    1.15,
+    -1.455
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.43,
+    1.15,
+    -0.869
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.43,
+    1.15,
+    -0.283
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.43,
+    1.15,
+    0.303
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.43,
+    1.15,
+    0.889
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.43,
+    1.15,
+    1.475
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.43,
+    0.025,
+    0.01
+   ],
+   "scale": [
+    0.1,
+    0.05,
+    2.98
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.43,
+    2.275,
+    0.01
+   ],
+   "scale": [
+    0.1,
+    0.05,
+    2.98
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.43,
+    1.15,
+    -1.455
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.43,
+    1.15,
+    -0.869
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.43,
+    1.15,
+    -0.283
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.43,
+    1.15,
+    0.303
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.43,
+    1.15,
+    0.889
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.43,
+    1.15,
+    1.475
+   ],
+   "scale": [
+    0.1,
+    2.3,
+    0.05
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.43,
+    0.025,
+    0.01
+   ],
+   "scale": [
+    0.1,
+    0.05,
+    2.98
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.43,
+    2.275,
+    0.01
+   ],
+   "scale": [
+    0.1,
+    0.05,
+    2.98
+   ],
+   "part": "Wall framing"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.675,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.675,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.0806,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -2.0806,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -1.4861,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -1.4861,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -0.8917,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -0.8917,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -0.2972,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    -0.2972,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    0.2972,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    0.2972,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    0.8917,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    0.8917,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    1.4861,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    1.4861,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.0806,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.0806,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.675,
+    2.7563,
+    -0.8757
+   ],
+   "rot": [
+    -0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  },
+  {
+   "id": "buildings/parts/timber",
+   "at": [
+    2.675,
+    2.7563,
+    0.8757
+   ],
+   "rot": [
+    0.5071,
+    0,
+    0
+   ],
+   "scale": [
+    0.05,
+    0.1,
+    2.0591
+   ],
+   "part": "Rafters"
+  }
+ ],
  "motion": {
   "model": "rigid",
   "parts": [
    {
-    "name": "Wall framing",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
     "name": "Cladding",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "Rafters",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -357,42 +1055,42 @@
    "linkedPart": "Cladding"
   },
   {
-   "id": "zone-wall-framing",
-   "name": "Wall framing",
+   "id": "zone-roof-tiles",
+   "name": "Roof tiles",
    "shape": "box",
    "center": [
     0,
-    1.15,
-    0.01
-   ],
-   "size": [
-    5,
-    2.3,
-    2.98
-   ],
-   "multiplier": 1.2,
-   "hp": 750,
-   "effect": "break",
-   "linkedPart": "Wall framing"
-  },
-  {
-   "id": "zone-rafters",
-   "name": "Rafters",
-   "shape": "box",
-   "center": [
-    0,
-    2.756,
+    2.811,
     0
    ],
    "size": [
     5.4,
-    1.087,
+    1.013,
+    3.62
+   ],
+   "multiplier": 1.2,
+   "hp": 750,
+   "effect": "break",
+   "linkedPart": "Roof tiles"
+  },
+  {
+   "id": "zone-roof-boards",
+   "name": "Roof boards",
+   "shape": "box",
+   "center": [
+    0,
+    2.791,
+    0
+   ],
+   "size": [
+    5.4,
+    1.017,
     3.6
    ],
    "multiplier": 1.2,
    "hp": 750,
    "effect": "break",
-   "linkedPart": "Rafters"
+   "linkedPart": "Roof boards"
   }
  ],
  "lod": {
@@ -403,8 +1101,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 258,
-    "vertices": 177,
+    "triangles": 34,
+    "vertices": 27,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -416,8 +1114,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 72,
-    "vertices": 42,
+    "triangles": 10,
+    "vertices": 5,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -431,48 +1129,10 @@
  },
  "pieces": [
   {
-   "id": "piece-wall-framing",
-   "name": "Wall framing",
-   "regions": [
-    0
-   ],
-   "material": "pine",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
    "id": "piece-cladding",
    "name": "Cladding",
    "regions": [
-    1
-   ],
-   "material": "pine",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-rafters",
-   "name": "Rafters",
-   "regions": [
-    2
+    0
    ],
    "material": "pine",
    "phys": {
@@ -491,7 +1151,7 @@
    "id": "piece-roof-boards",
    "name": "Roof boards",
    "regions": [
-    3
+    1
    ],
    "material": "pine",
    "phys": {
@@ -510,7 +1170,7 @@
    "id": "piece-roof-tiles",
    "name": "Roof tiles",
    "regions": [
-    4
+    2
    ],
    "material": "tiles",
    "phys": {

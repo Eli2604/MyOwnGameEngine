@@ -199,9 +199,17 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
   const still = new Set(d.still.mats.values());
   const hullMats = new Set(d.hull.meshes.map((m) => m.material));
   assert.ok(!d.hull.parts.list.some((p) => p.name === 'figurehead'), 'her hull built bare: no lion yet');
+  // (drawn empty meanwhile, never culled: their programs compile with the scene's, not after it said it was ready)
+  assert.ok(!d.gunBarrels.frustumCulled && !d.capstanDrum.frustumCulled && d.capstanDrum.userData.waitsFile, 'empty, not culled');
+  const R = new PropsRenderer(new THREE.Group());
+  R.drawings = [d];
+  assert.equal(R.filesReady(), false, 'not ready while she is still to be fitted');
   const P = await frigateParts();
   assert.ok(frigatePartsReady());
+  assert.equal(R.filesReady(), false, 'the files read but her parts not yet fitted: not ready (its readiness would go back)');
   d.update(0);
+  assert.equal(R.filesReady(), true, 'fitted: ready');
+  assert.ok(d.gunBarrels.frustumCulled && d.capstanDrum.frustumCulled && !d.capstanDrum.userData.waitsFile, 'culled by their bounds again');
   const tris = (g) => g.attributes.position.count / 3;
   // the shapes as the old code built them (render/frigate.js buildGuns, buildAnchors, buildCapstan): their triangles, and where
   assert.deepEqual([P.barrel, P.carriage, P.anchorIron, P.anchorStock, P.drum, P.hoops, P.bars, P.rim, P.pawls].map(tris), [648, 480, 800, 28, 1264, 240, 320, 120, 48]);
@@ -236,7 +244,142 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
   assert.ok(d.group.children.includes(d.hull.group) && d.group.children.filter((g) => /^village:/.test(g.name)).length === 1, 'the new hull in place of the bare one');
   for (const m of d.hull.meshes) assert.ok(hullMats.has(m.material), 'the hull built again with the bare one\'s materials (none made late)');
   // the scene waits for them where a frigate is drawn
-  const R = new PropsRenderer(new THREE.Group());
-  R.drawings = [d];
   assert.equal(R.filesReady(), true);
+});
+
+test('the submarine against her file: each of its pivots where the drawing turns that part (one shift: the bake stands her on her keel), each naming a part the file has; the ships’ files likewise', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const { Submarine } = await import('../src/sub/subSim.js');
+  const { SubmarineDrawing } = await import('../src/render/submarine.js');
+  const lib = new URL('../public/library/objects/', import.meta.url);
+  const E = JSON.parse(await readFile(new URL('ships/ships/submarine/entry.json', lib), 'utf8'));
+  const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
+  D.group.updateMatrixWorld(true);
+  const of = { bowPlane: D.bowPlanes, sternPlane: D.sternPlanes, rudder: [D.rudder], screw: D.props, hatch: Object.values(D.hatches) };
+  let shift = null;
+  for (const P of E.rig.pivots) {
+    const [, k, i] = P.name.match(/^(\D+)(\d+)$/);
+    const o = of[k]?.[i - 1];
+    assert.ok(o, `${P.name}: a part the drawing turns`);
+    const w = o.getWorldPosition(new THREE.Vector3()).toArray();
+    const d = P.at.map((v, j) => v - w[j]);
+    shift ??= d;
+    for (let j = 0; j < 3; j++) assert.ok(Math.abs(d[j] - shift[j]) < 1e-3, `${P.name}: at ${P.at} (the drawing's ${w.map((v) => v.toFixed(3))})`);
+  }
+  assert.ok(E.rig.pivots.some((P) => P.name === 'screw1'), 'the screws on their pivots');
+  const ships = [];
+  for (const sub of ['ships', 'boats', 'parts']) for (const d of await readdir(new URL(`ships/${sub}/`, lib))) ships.push(`ships/${sub}/${d}`);
+  for (const id of ships) {
+    const F = JSON.parse(await readFile(new URL(`${id}/entry.json`, lib), 'utf8'));
+    for (const P of F.rig?.pivots ?? []) for (const n of P.parts ?? []) assert.ok(F.parts.some((e) => e.name === `object / ${n}` || e.name === n) || (F.pieces ?? []).some((q) => q.name === n), `${id}: ${P.name}'s part ${n} is in the file (a part or a piece of it, as objects/fileCheck.js has it)`);
+  }
+});
+
+test('the submarine’s moving parts from her file (FEAT-200: no code builds them): empty and drawn unculled till it is in, then each where her file has it, the fins a stern plane’s foil sized', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { Submarine } = await import('../src/sub/subSim.js');
+  const { SubmarineDrawing, subParts } = await import('../src/render/submarine.js');
+  const { SUB } = await import('../src/sub/subLayout.js');
+  const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
+  const screw = D.props[0];
+  if (!screw.geometry.attributes.position) assert.equal(screw.frustumCulled, false, 'waiting: drawn so its program compiles');
+  assert.ok(await subParts(), 'her parts read');
+  D.fitParts();
+  assert.ok(D.partsFitted);
+  assert.equal(screw.frustumCulled, true, 'culled again once fitted');
+  const E = JSON.parse(await readFile(new URL('../public/library/objects/ships/ships/submarine/entry.json', import.meta.url), 'utf8'));
+  const piv = (n) => E.rig.pivots.find((p) => p.name === n).at;
+  // (the file's frame: hers shifted by one offset, the bow plane's pivot to hers)
+  D.group.updateMatrixWorld(true);
+  const shift = piv('bowPlane1').map((v, j) => v - D.bowPlanes[0].getWorldPosition(new THREE.Vector3()).getComponent(j));
+  const tris = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const one = (o) => o.isMesh ? o : o.children.find((c) => c.isMesh);
+  assert.equal(tris(one(D.bowPlanes[0])), 80);
+  assert.equal(tris(one(D.rudder)), 80);
+  assert.equal(tris(screw), 84);
+  assert.equal(tris(one(Object.values(D.hatches)[0])), 72);
+  // each part's box in her frame is where the file's region is (its world box less the shift)
+  const { fileModel, pieceGeometry } = await import('../src/render/fileModels.js');
+  const M = await fileModel('ships/ships/submarine');
+  for (const [m, region] of [[one(D.bowPlanes[1]), 'Bow plane 2'], [one(D.sternPlanes[0]), 'Stern plane 1'], [one(D.rudder), 'Rudder'], [D.props[1], 'Screw 2'], [one(Object.values(D.hatches)[2]), 'Hatch 3']]) {
+    const b = new THREE.Box3().setFromObject(m), f = pieceGeometry(M, null, { only: [region] });
+    f.computeBoundingBox();
+    for (const k of ['min', 'max']) for (let j = 0; j < 3; j++) assert.ok(Math.abs(b[k].getComponent(j) + shift[j] - f.boundingBox[k].getComponent(j)) < 1e-3, `${region} ${k}[${j}]`);
+  }
+  const fin = D.group.children.find((c) => c.name === 'submarine:fin');
+  fin.geometry.computeBoundingBox();
+  const s = fin.geometry.boundingBox.getSize(new THREE.Vector3());
+  assert.ok(Math.abs(s.x - 1.6) < 1e-3 && Math.abs(s.z - SUB.sternPlanes.span * 0.9) < 1e-3 && Math.abs(s.y - 0.14) < 1e-3, `the fin ${s.toArray()}`);
+  const c = fin.geometry.boundingBox.getCenter(new THREE.Vector3());
+  assert.ok(c.length() < 0.05, 'the fin centred');
+  D.dispose();
+  assert.ok(screw.geometry.attributes.position.count > 0, 'her parts kept for the others');
+});
+
+test('the submarines’ bubbles, spray, torpedoes and tracks drawn once, empty, their first frame (their programs compiled with the scene’s), then culled as before', () => {
+  const F = new SubmarineFx(new THREE.Group());
+  const all = [F.torps, F.bubbles.points, F.spray.points, F.track.mesh];
+  for (const o of all) assert.equal(o.frustumCulled, false, `${o.name}: drawn the first frame`);
+  for (const o of all) o.onBeforeRender();
+  for (const o of all) assert.equal(o.frustumCulled, true, `${o.name}: culled again`);
+});
+
+test('the submarine scene not ready before her sim and her drawing are made (her prop’s sim at the first step, her drawing the next frame)', async () => {
+  const F = new SubmarineFx(new THREE.Group());
+  await torpedoLook();
+  const pr = { type: 'submarine' };
+  const w = { props: [pr], subs: null };
+  assert.equal(F.filesReady(w), false, 'her prop, no sim yet');
+  const S = { pr };
+  pr.sub = {};
+  w.subs = [S];
+  assert.equal(F.filesReady(w), false, 'her sim, no drawing yet');
+  F.drawings.set(S, {});
+  const { subParts } = await import('../src/render/submarine.js');
+  await subParts();
+  assert.equal(F.filesReady(w), true);
+  assert.equal(F.filesReady({ props: [] }), true, 'no submarine: nothing to wait for');
+});
+
+test('the frigate’s hull lines from her rig file (FEAT-206 R3: offset tables, frigate.rig.json), as the formulas drew her to the millimetre', async () => {
+  const { rigOf } = await import('../src/rig/rigFiles.js');
+  const { checkLayout, layoutOf } = await import('../src/rig/rigLayout.js');
+  const F = await import('../src/ship/frigateLayout.js');
+  const R = rigOf('frigate', 'frigate');
+  assert.deepEqual(checkLayout(R), []);
+  for (const k of ['stemX', 'sternX', 'railY', 'halfBreadth']) assert.ok(layoutOf(R).tables[k], k);
+  // (values the formulas gave, to the millimetre: her widest, her stem and stern at the waterline, the rail amidships)
+  assert.ok(Math.abs(F.halfBreadth(0, 1) - 5.75) < 0.002, `half beam ${F.halfBreadth(0, 1)}`);
+  assert.ok(Math.abs(F.stemX(0) - 22.431) < 0.002 && Math.abs(F.sternX(0) - 21.981 * -1) < 0.002, 'stem and stern at the waterline');
+  assert.ok(Math.abs(F.railY(0) - 7.05) < 0.002, 'the rail');
+  // (0 outside her: under the keel, before the stem, abaft the stern; the same either side)
+  assert.equal(F.halfBreadth(0, -5.5), 0);
+  assert.equal(F.halfBreadth(F.stemX(2) + 0.01, 2), 0);
+  assert.equal(F.halfBreadth(F.sternX(2) - 0.01, 2), 0);
+  // (fair: no step between neighbouring stations amidships)
+  for (let x = -6; x < 2; x += 0.25) assert.ok(Math.abs(F.halfBreadth(x + 0.25, -2) - F.halfBreadth(x, -2)) < 0.01, `fair at ${x}`);
+});
+
+test('the submarine’s lines from her rig file (FEAT-206 R3: offset tables, submarine.rig.json), as the formulas drew her to the millimetre', async () => {
+  const { rigOf } = await import('../src/rig/rigFiles.js');
+  const { checkLayout, layoutOf } = await import('../src/rig/rigLayout.js');
+  const S = await import('../src/sub/subLayout.js');
+  const R = rigOf('submarine', 'submarine');
+  assert.deepEqual(checkLayout(R), []);
+  for (const k of ['beam', 'top', 'keel', 'section', 'pressureR', 'casingHalf', 'casingY', 'sailHalf']) assert.ok(layoutOf(R).tables[k], k);
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.002, `${what}: ${a} for ${b}`);
+  // (values the formulas gave: amidships, the fore and after bodies, the pressure hull, the casing and the sail)
+  near(S.outerHalf(0, -2), 3.2, 'her beam');
+  near(S.outerTop(0), 1, 'her top');
+  near(S.outerBottom(0), -5, 'her keel');
+  near(S.outerHalf(25, -1), 2.7823, 'the fore body');
+  near(S.outerHalf(-28, -3), 2.3776, 'the after body');
+  near(S.outerHalf(0, 0.5), 2.1408, 'over the waterline');
+  near(S.pressureR(0), 2.9, 'the pressure hull');
+  near(S.pressureR(24.5), 2.3, 'its cone');
+  near(S.casingHalf(0), 1.4, 'the casing');
+  near(S.casingY(31), 2.35, 'its sheer');
+  near(S.sailHalf(3), 0.9266, 'the sail');
+  // (0 outside her: over her top, past her ends, past the pressure hull's domes, the casing's and the sail's ends)
+  for (const v of [S.outerHalf(0, 1.01), S.outerHalf(0, -5.01), S.outerHalf(34.5, -2), S.pressureR(28.5), S.casingHalf(-30.5), S.casingHalf(31.5), S.sailHalf(-5.7), S.sailHalf(3.7)]) assert.equal(v, 0);
 });

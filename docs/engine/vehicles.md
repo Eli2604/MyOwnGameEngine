@@ -1142,6 +1142,16 @@ too (`space: 'object'`: she may move):
   scene waits for them (render/props.js `filesReady`). Their normals are the files' (creased at the
   library's 35°): the muzzle's face and the carriage's edges flat where the old lathes smoothed them.
 
+**The boats' fittings** (render/rowBoatMesh.js): the oars, the rowlocks, the outboard, the canoe's paddle and the
+sailing dinghy's mast, boom and tiller are the library's files (FEAT-200, PLAN3 GW: ships/parts/oar, ships/parts/rowlock,
+ships/parts/outboard-motor, ships/parts/canoe-paddle, ships/parts/dinghy-spars), read once (`boatFittings`), each piece in the
+frame its group moves it in (its pivot's): the oar about its rowlock (laid along the thwarts it is turned flat and
+stretched to half the boat), the outboard in its steering frame with its shaft stretched to the transom's depth and
+the propeller at its foot, the mast and boom stretched to the rig. Their hull, stripe, strake, transom, floorboards
+and thwarts are the shape the boat floats by (sim/buoyancy.js rowBoatHull), drawn from it. A boat drawn before the
+files are in gets them as they come (its meshes and materials made with it); the scene waits for them
+(render/floats.js `filesReady`).
+
 **For the simulation** (render/frigate.js `FrigateDrawing`, its group's `userData.drawing`):
 `setYard(id, { y, brace })`, `setSpar('gaff'|'boom', { swing, peak })`, `setLine(id, points)` (a
 line's segments spread over a new polyline), `linePoints(id)`, `sailGrid(id)`, `setSail(id,
@@ -2333,7 +2343,11 @@ in ~35 s; a motor boat swamps at once.
   rail, the periscope standards; the deck gun; the jumping wires; the bollards; the tubes' muzzles.
   What moves: the bow and stern planes and the rudder as her planesmen and helmsman have them, the
   two bronze screws turning, the hatches' lids, the tubes' outer doors, the periscopes raised at
-  periscope depth, her ensign surfaced.
+  periscope depth, her ensign surfaced. The planes, the rudder, the screws and the hatches' lids are the 📦 library object
+  ships/ships/submarine's, its file their source since FEAT-200 (`subParts`: each part about its pivot as the
+  file has it, the fixed fins ahead of the stern planes a stern plane's foil sized; drawn empty and unculled
+  till the file is in, the scene ready once it is); her hull with its holes, her inside and her crew are still
+  drawn from this code.
 - **Inside** (within 70 m of the camera): the pressure hull's inside painted cream on its frames,
   the decks' tread plates, the bulkheads and their oval doors swung open, the ladders, each
   compartment's fittings (see her decks above), the pipes and cable runs along the deckhead, the

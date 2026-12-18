@@ -77,13 +77,14 @@ export async function creatureMesh(pick) {
   const [t, k] = String(pick ?? '').split(':');
   let F;
   if (t === 'dog' && BREEDS[k]) {
-    const { buildDog, poseDog } = await import('../render/dogs.js');
+    const { buildDog, poseDog, dogFigureReady } = await import('../render/dogs.js');
+    await dogFigureReady(); // (its body read from its file: render/partFigures.js)
     F = buildDog(k, 1);
     poseDog(F, { anim: 'stand', speed: 0 }, 0, 1 / 60);
   } else if (t === 'sp' && SPECIES[k]) {
     const { buildAnimal, poseAnimal } = await import('../render/animals.js');
     // (a hoofed one's body read from its file first: render/beasts.js)
-    await (await import('../render/beasts.js')).beastFiguresReady([k]);
+    await (await import('../render/animals.js')).animalFiguresReady([k]);
     F = buildAnimal(k, SPECIES[k].coats[0], 1);
     poseAnimal(F, { species: k, anim: 'stand', speed: 0, p: [0, 0, 0], yaw: 0 }, 0, 1 / 60);
   } else throw new Error(`Not a creature that can be made an object: ${pick}`);

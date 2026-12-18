@@ -17,6 +17,11 @@
    "size": 67280
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 46016
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 41976
@@ -47,7 +52,7 @@
   {
    "name": "object / Body",
    "color": "#ffffff",
-   "material": "skin",
+   "material": "cotton",
    "tags": [
     "physics:rigid"
    ],
@@ -65,7 +70,7 @@
   {
    "name": "object / Head",
    "color": "#ffffff",
-   "material": "skin",
+   "material": "cotton",
    "tags": [
     "physics:rigid"
    ],
@@ -83,7 +88,7 @@
   {
    "name": "object / Head 2",
    "color": "#c4bca2",
-   "material": "skin",
+   "material": "cotton",
    "tags": [
     "physics:rigid"
    ],
@@ -101,7 +106,7 @@
   {
    "name": "object / Details",
    "color": "#191919",
-   "material": "skin",
+   "material": "bone",
    "tags": [
     "physics:rigid"
    ],
@@ -119,7 +124,7 @@
   {
    "name": "object / Details 2",
    "color": "#0a0807",
-   "material": "skin",
+   "material": "bone",
    "tags": [
     "physics:rigid"
    ],
@@ -137,7 +142,7 @@
   {
    "name": "object / Tail",
    "color": "#ffffff",
-   "material": "skin",
+   "material": "cotton",
    "tags": [
     "physics:rigid"
    ],
@@ -155,7 +160,7 @@
   {
    "name": "object / Body 2",
    "color": "#c4b399",
-   "material": "skin",
+   "material": "cotton",
    "tags": [
     "physics:rigid"
    ],
@@ -173,7 +178,7 @@
   {
    "name": "object / Details 3",
    "color": "#c4b399",
-   "material": "skin",
+   "material": "bone",
    "tags": [
     "physics:rigid"
    ],
@@ -1359,7 +1364,7 @@
     0,
     6
    ],
-   "material": "skin",
+   "material": "cotton",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1379,7 +1384,7 @@
     1,
     2
    ],
-   "material": "skin",
+   "material": "cotton",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1400,7 +1405,7 @@
     4,
     7
    ],
-   "material": "skin",
+   "material": "bone",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1419,7 +1424,7 @@
    "regions": [
     5
    ],
-   "material": "skin",
+   "material": "cotton",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1433,5 +1438,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.415Z"
+ "savedAt": "2026-12-17T07:09:53.415Z",
+ "notes": "The tawny owl the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf)."
 }

@@ -6,7 +6,9 @@
  * camel-mn0xsf) and the id it has now, so a saved scene, a rig file or a browser's 📦 library that still
  * names an old one finds it:
  *
- *   resolveObjectId(id)      → its id now (an old one through the layout; any other as it is)
+ *   resolveObjectId(id)      → its id now (an old one through the layout; any other as it is), its variant cut off
+ *   objectVariant(id)        → the look of a shared figure it names, or null: '<id>#<variant>', or an old id the
+ *                              layout points so ('example-dog-husky' → creatures/animals/dog-shepherd#husky)
  *   libraryId(name)          → the id of a library object named in code by its plain name ('hat', 'plateArms',
  *                              'tree-oak', 'dog-husky': the example-<name> it was), else by its id; one the
  *                              layout does not know yet: example-<name> (the next run of the script places it)
@@ -21,14 +23,29 @@ import { LIBRARY_ALIASES, LIBRARY_FOLDERS } from './libraryAliases.js';
 export { LIBRARY_ALIASES, LIBRARY_FOLDERS };
 
 const ALIAS = new Map(Object.entries(LIBRARY_ALIASES));
+/** '<id>#<variant>': one look of an object whose figure has several (FEAT-200, PLAN3 GY: an old copy of a breed or
+ * a species, deleted for the shape it shared, names the figure it is now and its variant there). */
+const VARIANT = '#';
+const baseOf = (s) => (s.includes(VARIANT) ? s.slice(0, s.indexOf(VARIANT)) : s);
 const BY_NEW = new Map();
-for (const [o, n] of ALIAS) (BY_NEW.get(n) ?? BY_NEW.set(n, []).get(n)).push(o);
+for (const [o, n0] of ALIAS) {
+  const n = baseOf(n0);
+  (BY_NEW.get(n) ?? BY_NEW.set(n, []).get(n)).push(o);
+}
 /** The prefix the flat library's ids had (only here: code names objects by plain name or by path). */
 const OLD = 'example-';
 
 /** An object's id now: an old id through the layout, any other as it is. */
 export function resolveObjectId(id) {
-  return typeof id === 'string' ? ALIAS.get(id) ?? id : id;
+  return typeof id === 'string' ? baseOf(ALIAS.get(id) ?? id) : id;
+}
+
+/** The look (a breed, a species of a shared figure) an id names: '<id>#<variant>', or an old id the layout points so; else null. */
+export function objectVariant(id) {
+  if (typeof id !== 'string') return null;
+  const s = ALIAS.get(id) ?? id;
+  const k = s.indexOf(VARIANT);
+  return k < 0 ? null : s.slice(k + 1) || null;
 }
 
 /** The id of a library object named by its plain name (or its old id, or its id). */
@@ -85,4 +102,4 @@ export function folderLabel(folder) {
 }
 
 /** The URL path of an object's folder or file (each segment encoded, the slashes kept). */
-export const objectPath = (id) => String(id).split('/').map(encodeURIComponent).join('/');
+export const objectPath = (id) => baseOf(String(id)).split('/').map(encodeURIComponent).join('/');

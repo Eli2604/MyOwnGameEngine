@@ -43,10 +43,18 @@ test('the library in folders: each object at its path, its entry’s id that pat
   // of it under either name yet, its place in a folder the layout names; no two the same)
   for (const [old, id] of Object.entries(L.objects)) {
     if (F.includes(id)) continue;
+    // (one look of a shared figure: '<id>#<variant>', FEAT-200 GY: its object there, a figure.glb with that variant)
+    if (id.includes('#')) {
+      const [base, v] = id.split('#');
+      assert.ok(F.includes(base) && existsSync(new URL(`${base}/figure.glb`, OBJ)) && !existsSync(new URL(`${old}/`, OBJ)), `${old} → ${id}`);
+      assert.ok(v, `${old} → ${id}: a variant`);
+      continue;
+    }
     assert.ok(!existsSync(new URL(`${old}/`, OBJ)) && !existsSync(new URL(`${id}/`, OBJ)), `${old} → ${id}`);
     assert.ok(L.folders[id.split('/').slice(0, -1).join('/')], `${old} → ${id}: a folder the layout names`);
   }
-  assert.equal(new Set(Object.values(L.objects)).size, Object.keys(L.objects).length);
+  const plain = Object.values(L.objects).filter((id) => !id.includes('#')); // (a look: named by its flat and its HC id)
+  assert.equal(new Set(plain).size, plain.length);
   assert.ok(!existsSync(new URL('public/examples/objects/', ROOT)), 'the copies of the library in public/examples/objects/ are gone');
 });
 
@@ -58,7 +66,13 @@ test('ids: an old id resolved, a plain name to its id, a scene’s old ids renam
   assert.equal(ids.libraryId('hat'), 'kit/headgear/hat');
   assert.equal(ids.libraryId('plateArms'), 'kit/armour/plate-arms');
   assert.equal(ids.libraryId('tree-oak'), 'nature/trees/oak');
-  assert.equal(ids.libraryId('dog-husky'), 'creatures/animals/dog-husky');
+  assert.equal(ids.libraryId('dog-husky'), 'creatures/animals/dog-shepherd#husky'); // (a breed of the shepherd's figure, FEAT-200)
+  assert.equal(ids.resolveObjectId('example-dog-husky'), 'creatures/animals/dog-shepherd');
+  assert.equal(ids.objectVariant('example-dog-husky'), 'husky');
+  assert.equal(ids.objectVariant('creatures/animals/leopard'), 'leopard');
+  assert.equal(ids.resolveObjectId('creatures/animals/cat#leopard'), 'creatures/animals/cat');
+  assert.equal(ids.objectVariant('creatures/animals/cat'), null);
+  assert.equal(ids.objectPath('creatures/animals/dog-shepherd#wolf'), 'creatures/animals/dog-shepherd');
   assert.equal(ids.libraryId('kit/headgear/hat'), 'kit/headgear/hat');
   assert.ok(ids.oldIdsOf('kit/headgear/hat').includes('example-hat')); // libraryLayout:keep
   const scene = { objects: [{ type: 'imported', params: { id: 'example-crate', name: 'Wooden crate' } }, { type: 'animal', params: { body: 'camel-mn0xsf' } }], note: 'example-gate' }; // libraryLayout:keep
