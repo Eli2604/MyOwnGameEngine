@@ -230,6 +230,12 @@ moves and hunts, render/dragon.js for how it looks). It is about 9 m from nose t
 - **The head** is that of a big monitor lizard: slit-pupilled eyes under bony brows, swept-back
   horns, and a forked tongue that flicks out to taste the air. Before it breathes fire its
   throat glows through the scales.
+- **Its parts are a file** (FEAT-200, PLAN3 GY): `public/library/objects/creatures/fantasy/dragon/figure.glb`
+  holds the head (jaw, teeth, tongue, gills, horns), the four feet, the legs' segments and the wings' bones, rays and
+  membrane, each part once at size 1 (a dragon's size scales it), and the body's fixed tables: the rings' corners, uv,
+  the countershading's shade and the lateral line, the throat's glow, the radius and the fins along the spine. The
+  colours come from the *Scales* palette when it is read. Its posing (the body's rings, the legs, the wings) stays in
+  code, every frame as before; the scene waits for the file (`filesReady`).
 - **It crawls like a lizard.** Its legs sprawl out to the sides, and the diagonal pairs (left
   front with right hind) step together. Its trunk swings side to side in a standing wave and
   a travelling wave runs down its tail. It lies down to rest, chin and belly on the ground.

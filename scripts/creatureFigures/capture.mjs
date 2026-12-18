@@ -45,9 +45,11 @@ export function linOf(v1, v2, where) {
 
 /**
  * Capture F1 (built at x = 1) and F2 (x = 2) as a variant. matDesc(m) → the material's description.
- * skip: F's keys not captured (the renderer adds them).
+ * skip: F's keys not captured (the renderer adds them). node(mesh, N): more of a node to keep (the dragon's
+ * countershade). A geometry ∝ size on some axes only (a limb's unit length along y, scaled when posed) keeps
+ * N.ga ([1, 0, 1]: the axes that grow); a mesh of several materials keeps N.m as their list and N.gr its groups.
  */
-export function capture(Wr, key, F1, F2, matDesc, { skip = [], fixed = false } = {}) {
+export function capture(Wr, key, F1, F2, matDesc, { skip = [], fixed = false, node = null } = {}) {
   // (fixed: a figure of one size, F2 = F1: its places and lengths kept as they are)
   const close2 = (a, b) => fixed || close(a, b);
   const nodes = [];
@@ -76,10 +78,24 @@ export function capture(Wr, key, F1, F2, matDesc, { skip = [], fixed = false } =
     if (a.isMesh) {
       const g1 = a.geometry, g2 = b.geometry;
       const p1 = g1.attributes.position.array, p2 = g2.attributes.position.array;
-      if (!fixed) for (let i = 0; i < p1.length; i++) if (!close(p2[i], 2 * p1[i])) throw new Error(`${key}: a geometry not ∝ size`);
+      if (!fixed) {
+        // (each axis ∝ size, or the same at both: a unit length the pose scales)
+        const ga = [0, 1, 2].map((c) => {
+          let grows = true, same = true;
+          for (let i = c; i < p1.length; i += 3) {
+            if (!close(p2[i], 2 * p1[i])) grows = false;
+            if (!close(p2[i], p1[i])) same = false;
+          }
+          if (!grows && !same) throw new Error(`${key}: a geometry not ∝ size`);
+          return grows ? 1 : 0;
+        });
+        if (ga.some((v) => !v)) N.ga = ga;
+      }
       N.g = Wr.geoKey(g1);
-      if (Array.isArray(a.material)) throw new Error('material array');
-      N.m = matOf(a.material, b.material);
+      if (Array.isArray(a.material)) {
+        N.m = a.material.map((m, i) => matOf(m, b.material[i]));
+        N.gr = g1.groups.map((q) => [q.start, q.count, q.materialIndex]);
+      } else N.m = matOf(a.material, b.material);
       if (a.isInstancedMesh) N.fur = 1;
       N.cs = a.castShadow ? 1 : 0;
       N.rs = a.receiveShadow ? 1 : 0;
@@ -87,6 +103,7 @@ export function capture(Wr, key, F1, F2, matDesc, { skip = [], fixed = false } =
       const sd = a.geometry.getAttribute('aSeed');
       if (sd) N.seed = r6(sd.array[0]);
       if (a.renderOrder) N.ro = a.renderOrder;
+      node?.(a, N);
     }
     const k = nodes.length;
     nodes.push(N);

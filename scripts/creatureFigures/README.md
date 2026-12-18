@@ -23,6 +23,8 @@ now. Each script names its revision (`REV=` overrides it).
 | `cmpSpider.mjs` | the spider from its figure: near, mid, far, fangs, wrapping, dead, legs moved; every instance's every vertex (to the bit) | `af7ba84b` |
 | `makePrimates.mjs <outDir>` | the apes' and monkeys' figures as sculpt prims (a file a species, a variant a build: its numbers, rest, prims, face); the mesher meshes them | `0a7d1c00` render/apeAnatomy.js, monkeyAnatomy.js |
 | `cmpPrimates.mjs [--quick]` | every ape and monkey build sculpted from its figure against the old anatomy at five grids (1, 1.6, 2.2, 4.2, 8.4): every array of the sculpt and the rest to the bit | `0a7d1c00` (+ creatureSculpt.js) |
+| `makeDragon.mjs <outDir>` | the dragon's figure: its head, feet, legs and wings captured from the old renderer at k = 1 and 2 (a part once, at size 1), the body's fixed tables (rings, uv, shade, line, glow, radius, fins, crest) and the wings' membrane | `0a7d1c00` render/dragon.js |
+| `cmpDragon.mjs` | a bronze dragon on the ground and a koi one in the air (k 0.956), 24 poses through the sim, every mesh's world vertices, colours, uv (where a map reads them), glow and triangles against the old renderer; a tooth's corners as sets; poseBody's time | `0a7d1c00` render/dragon.js |
 | `installFigure.mjs <id> <glb> [notes]` | copy a figure beside its object, list it in entry.json and index.json (as a module: its parts' sim materials too) | – |
 
 The compares put every mesh's every world vertex, then its material's numbers (colour, fur length, part, scale,

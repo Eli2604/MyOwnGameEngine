@@ -32,36 +32,58 @@ export { partFigure, partFigureSettled, partFiguresReady };
 /** A value kept as [at 0, per unit] or { l: [at 0, per unit] } (a length that grows with the size), at scale x. */
 export const lin = (v, x) => (Array.isArray(v) ? v[0] + v[1] * x : Array.isArray(v?.l) ? v.l[0] + v.l[1] * x : v);
 
-/** A part's geometry from the file at scale x (its own arrays: the caller may change it). */
-function geometryOf(G, x) {
+/** A part's geometry from the file at scale x (its own arrays: the caller may change it); ga: the axes that grow with x (all by default; some only: its normals turned). */
+function geometryOf(G, x, ga = null) {
   const g = new THREE.BufferGeometry();
   for (const [n, a] of Object.entries(G.attributes)) {
     let arr = a.array;
     if (n === 'position') {
       arr = new Float32Array(arr.length);
-      for (let i = 0; i < arr.length; i++) arr[i] = a.array[i] * x;
+      if (ga) for (let i = 0; i < arr.length; i++) arr[i] = ga[i % 3] ? a.array[i] * x : a.array[i];
+      else for (let i = 0; i < arr.length; i++) arr[i] = a.array[i] * x;
     } else arr = arr.slice();
     g.setAttribute(n, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
   }
   if (G.index) g.setIndex(new THREE.BufferAttribute(G.index.array.slice(), 1));
+  // (grown on some axes only: its normals turned as the shape is, by the scale's inverse, and made unit again)
+  const N = ga && g.attributes.normal;
+  if (N) {
+    const a = N.array;
+    for (let i = 0; i < a.length; i += 3) {
+      const x0 = ga[0] ? a[i] / x : a[i], y0 = ga[1] ? a[i + 1] / x : a[i + 1], z0 = ga[2] ? a[i + 2] / x : a[i + 2];
+      const l = Math.hypot(x0, y0, z0) || 1;
+      a[i] = x0 / l;
+      a[i + 1] = y0 / l;
+      a[i + 2] = z0 / l;
+    }
+  }
   return g;
 }
 
 /**
  * The creature's parts built from its figure: variant key (else the default), at scale x (1: the figure's unit).
  * o.material(desc, k) → its k-th material (the file's desc); o.part(geo, material, node) → the drawn part (a furred
- * one's shells: the renderer's), else a plain mesh. → { root, refs (the handles resolved), nodes, variant }.
+ * one's shells: the renderer's), else a plain mesh. o.share: a geometry the file keeps once made once for the build
+ * (the dragon's teeth). A node's ga: the axes its geometry grows on with x (a limb's unit length along y kept: its pose
+ * scales it); its m a list and gr its groups: a part of several materials. → { root, refs (the handles resolved), nodes, variant }.
  */
 export function buildParts(fig, key, x, o = {}) {
   let V = fig.data.variants[key] ?? fig.data.variants[fig.data.default];
   if (V.as) V = fig.data.variants[V.as]; // (a variant the same as another: written once, { as: its key })
   const mats = (V.materials ?? []).map((d, k) => o.material?.(d, k) ?? new THREE.MeshStandardMaterial());
   const nodes = [];
+  const shared = o.share ? new Map() : null;
   for (const N of V.nodes) {
     let ob;
     if (N.g != null) {
-      const geo = geometryOf(fig.geometries[N.g], x);
-      const m = mats[N.m];
+      const sk = `${N.g}|${N.ga ?? ''}|${N.gr ? JSON.stringify(N.gr) : ''}`;
+      let geo = shared?.get(sk);
+      if (!geo) {
+        geo = geometryOf(fig.geometries[N.g], x, N.ga);
+        for (const [s0, n, mi] of N.gr ?? []) geo.addGroup(s0, n, mi);
+        shared?.set(sk, geo);
+      }
+      const m = Array.isArray(N.m) ? N.m.map((i) => mats[i]) : mats[N.m];
       ob = o.part?.(geo, m, N) ?? new THREE.Mesh(geo, m);
       if (N.cs != null) ob.castShadow = !!N.cs;
       if (N.rs != null) ob.receiveShadow = !!N.rs;

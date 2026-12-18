@@ -116,65 +116,8 @@ function humanFace() {
 
 // (the birds: their files the source, FEAT-200 (PLAN3 GY): the world draws each from its figure.glb, render/animals.js buildBird)
 
-function dragon() {
-  const M = new MeshBuild();
-  const body = M.region('Body', '#6b4a2a', 'skin', { phys: { role: 'body' } });
-  const neck = M.region('Neck', '#7a5834', 'skin', { phys: { role: 'body' } });
-  const head = M.region('Head', '#86633c', 'skin', { phys: { role: 'body' } });
-  const tail0 = M.region('Tail0', '#6b4a2a', 'skin', { phys: { role: 'body' } });
-  const tail1 = M.region('Tail1', '#6b4a2a', 'skin', { phys: { role: 'body' } });
-  const tail2 = M.region('Tail2', '#6b4a2a', 'skin', { phys: { role: 'body' } });
-  const wingL = M.region('WingL', '#7e4b2e', 'cotton', { phys: { role: 'body' } });
-  const wingR = M.region('WingR', '#7e4b2e', 'cotton', { phys: { role: 'body' } });
-  const legs = M.region('Legs', '#4e3620', 'skin', { phys: { role: 'body' } });
-  M.geometry(bar([-2.2, 1.8, 0], [1.3, 1.95, 0], 0.68, 0.56, 10), body);
-  M.geometry(bar([1.1, 1.95, 0], [2.8, 2.68, 0], 0.4, 0.27, 9), neck);
-  ell(M, head, [1.05, 0.62, 0.68], [3.2, 2.72, 0]);
-  M.geometry(bar([3.55, 2.66, 0], [4.0, 2.55, 0], 0.2, 0.08, 7), head);
-  for (const z of [-0.24, 0.24]) {
-    M.geometry(bar([2.9, 2.92, z], [2.55, 3.5, z * 1.5], 0.07, 0.02, 6), head);
-    M.geometry(bar([3.45, 2.6, z * 0.7], [3.55, 2.25, z * 0.6], 0.035, 0.015, 5), head);
-  }
-  M.geometry(bar([-2.15, 1.75, 0], [-4.0, 1.42, 0], 0.44, 0.28, 9), tail0);
-  M.geometry(bar([-4.0, 1.42, 0], [-5.7, 1.2, 0], 0.28, 0.16, 8), tail1);
-  M.geometry(bar([-5.7, 1.2, 0], [-7.25, 0.92, 0], 0.16, 0.04, 7), tail2);
-  for (const [reg, sgn] of [[wingL, 1], [wingR, -1]]) {
-    const shoulder = [0.55, 2.35, sgn * 0.45];
-    const elbow = [0.2, 2.95, sgn * 1.9];
-    const wrist = [0.7, 3.15, sgn * 3.5];
-    const tip = [-0.3, 2.7, sgn * 3.9];
-    M.geometry(bar(shoulder, elbow, 0.11, 0.08, 6), reg);
-    M.geometry(bar(elbow, wrist, 0.08, 0.05, 6), reg);
-    sheet(M, reg, [[shoulder, elbow, [0.2, 2.75, sgn * 1.8]], [elbow, wrist, [0.1, 2.7, sgn * 1.9]], [wrist, tip, [0, 2.5, sgn * 2.2]], [shoulder, [0, 2.5, sgn * 1.9], [0.2, 2.75, sgn * 1.8]], [shoulder, [-0.9, 2.1, sgn * 0.6], [0, 2.5, sgn * 1.9]]]);
-  }
-  for (const x of [0.9, -1.2]) for (const z of [-0.5, 0.5]) {
-    M.geometry(bar([x, 1.65, z], [x + 0.1, 0.5, z * 1.25], 0.18, 0.12, 7), legs);
-    M.geometry(bar([x + 0.1, 0.5, z * 1.25], [x + 0.22, 0.16, z * 1.35], 0.12, 0.09, 7), legs);
-    M.geometry(bar([x + 0.16, 0.14, z * 1.35], [x + 0.45, 0.1, z * 1.35], 0.08, 0.03, 6), legs);
-  }
-  const m = M.mesh(), d = centreOnBase(m);
-  return {
-    mesh: m,
-    rig: shifted({ kind: 'pivots', like: 'dragon', height: 3.5, length: 11.3, width: 8, body: [-0.5, 1.95, 0], pivots: [
-      { name: 'neck', label: 'Neck', role: 'other', at: [1.1, 1.95, 0], axis: [0, 0, 1], min: -0.5, max: 0.6, parts: ['Neck'] },
-      { name: 'head', label: 'Head', role: 'other', parent: 'neck', at: [2.65, 2.6, 0], axis: [0, 1, 0], min: -0.7, max: 0.7, parts: ['Head'] },
-      { name: 'wingL', label: 'Wing (left)', role: 'other', at: [0.55, 2.35, 0.45], axis: [1, 0, 0], min: -0.9, max: 1.0, parts: ['WingL'] },
-      { name: 'wingR', label: 'Wing (right)', role: 'other', at: [0.55, 2.35, -0.45], axis: [1, 0, 0], min: -0.9, max: 1.0, parts: ['WingR'] },
-      { name: 'tail0', label: 'Tail root', role: 'other', at: [-2.15, 1.75, 0], axis: [1, 0, 0], min: -0.6, max: 0.6, parts: ['Tail0'] },
-      { name: 'tail1', label: 'Tail middle', role: 'other', parent: 'tail0', at: [-4.0, 1.42, 0], axis: [1, 0, 0], min: -0.7, max: 0.7, parts: ['Tail1'] },
-      { name: 'tail2', label: 'Tail tip', role: 'other', parent: 'tail1', at: [-5.7, 1.2, 0], axis: [1, 0, 0], min: -0.8, max: 0.8, parts: ['Tail2'] },
-    ] }, d),
-    pieces: piecesOf(m, [['Body', ['Body'], 'skin', { role: 'body' }], ['Neck', ['Neck'], 'skin', { role: 'body' }], ['Head', ['Head'], 'skin', { role: 'body' }], ['Wings', ['WingL', 'WingR'], 'cotton', { role: 'body' }, ['creature part']], ['Tail', ['Tail0', 'Tail1', 'Tail2'], 'skin', { role: 'body' }], ['Legs', ['Legs'], 'skin', { role: 'body' }]]),
-    hitZones: [
-      { id: 'zone-head', name: 'Head', shape: 'sphere', center: [3.2, 2.72, 0], size: [1.5, 1.3, 1.2], multiplier: 1.6, hp: 150, effect: 'blood', linkedPart: 'Head' },
-      { id: 'zone-body', name: 'Body', shape: 'sphere', center: [-0.5, 1.95, 0], size: [3.8, 2.0, 1.8], multiplier: 0.8, hp: 450, effect: 'blood', linkedPart: 'Body' },
-      { id: 'zone-wingL', name: 'Wing (left)', shape: 'sphere', center: [0.4, 2.8, 2.0], size: [2.0, 1.4, 3.2], multiplier: 1.3, hp: 110, effect: 'slow', linkedPart: 'WingL' },
-      { id: 'zone-wingR', name: 'Wing (right)', shape: 'sphere', center: [0.4, 2.8, -2.0], size: [2.0, 1.4, 3.2], multiplier: 1.3, hp: 110, effect: 'slow', linkedPart: 'WingR' },
-      { id: 'zone-tail', name: 'Tail', shape: 'box', center: [-4.6, 1.35, 0], size: [5.4, 1.0, 0.9], multiplier: 1.2, hp: 160, effect: 'break', linkedPart: 'Tail' },
-    ].map((z) => Z(z, d)),
-    physics: { environment: 'air', gravity: 1, buoyancy: 0, wind: 1 },
-  };
-}
+// (the dragon: its file the source, FEAT-200 (PLAN3 GY): the world draws it from its figure.glb, render/dragon.js;
+// the baked object its object.glb)
 
 // (the phoenix: its file the source, FEAT-200 (PLAN3 GY): the world draws it from its figure.glb, render/phoenix.js)
 
@@ -633,7 +576,6 @@ const B = 'From the code: buildings and props';
 const recipes = [
   { id: 'creatures/humans/human-face', name: 'Human face (feelings)', tags: ['human', 'creature', 'emotion'], category: C, kind: 'creature', kg: 5, notes: 'A human face of pieces (with a right arm to wave): brows, eyelids, pupils, jaw, mouth and hair. Its feelings are piece animations: happy, angry, sad, surprised and waving.', build: humanFace },
   // (the hoofed ones and the fox: their files are the source, FEAT-200: scripts/codeObjects.mjs checks them: objects/fileCheck.js)
-  { id: 'creatures/fantasy/dragon', name: 'Dragon', tags: ['dragon', 'creature', 'rigged', 'fantasy'], category: C, kind: 'creature', kg: 900, notes: 'The dragon in code (models/dragon.js, render/dragon.js) baked as an object: body, neck, head, spread wings, three tail segments and legs; neck, head, wings and tail on pivots, part physics and hit zones.', build: dragon },
   { id: 'buildings/house', name: 'House', tags: ['house', 'building', 'timber', 'rigged'], category: B, kind: 'building', kg: 42000, notes: 'A timber-framed house in the manner of models/house.js: plaster walls, tiled gable roof, chimney, framed windows and a front door on a hinge pivot; walls, roof, door, windows, timber and floor as pieces.', build: house },
   { id: 'props/lights/brazier', name: 'Brazier', tags: ['brazier', 'fire', 'iron', 'prop'], category: B, kind: 'thing', kg: 24, notes: 'The iron brazier in code (models/brazier.js) baked as an object: bowl, coals and legs as pieces; the coals catch fire when hit.', build: brazier },
     { id: 'buildings/parts/fence', name: 'Wooden fence', tags: ['fence', 'wood', 'prop'], category: B, kind: 'thing', kg: 38, notes: 'The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.', build: fence },
