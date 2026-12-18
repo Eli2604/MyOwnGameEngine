@@ -81,7 +81,7 @@ export const FILE_OBJECT_RECIPES = [
 ].map((R) => ({ ...R, file: true }));
 
 const BASE = 'library/objects/';
-const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
+const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 
 /** An object's folder read: its entry and the files it lists. */
 /** An object's file read as its design mesh (what its code's MeshBuild made): { entry, mesh }. */

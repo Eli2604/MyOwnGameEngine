@@ -1,7 +1,7 @@
 import { lap, PROF } from './profile.js';
 import { voiceOf, vocalState } from '../audio/voice.js';
 import { stepFragments } from './fragments.js';
-import { stepCollapse } from './collapse.js';
+import { stepCollapse, watchBuilt } from './collapse.js';
 import { rainField } from './weatherZones.js';
 import { stepLaunchers } from './launchers.js';
 import { stepGunRests } from './gunRest.js';
@@ -410,6 +410,8 @@ export class Simulation {
   step(dt) {
     const w = this.world;
     if (w.listDirty) w.rebuildLists();
+    // (from its first step what is built is built: a structure's first voxel lost surveys it as built, sim/collapse.js)
+    if (!w.beforeClear) watchBuilt(w);
     const W = this.weather;
     const D = deriveWeather(W);
     w.ambient = W.ambient;

@@ -11467,6 +11467,57 @@ one program is waited on, then idle's 1.5 s settle. The figures, the surface and
 Holding the first ready until such late-made things are in is the scenes' business (what they make after loading),
 not the compile queue's.
 
+**Second pass (plan-humans-world at f0aabe43).** Each failing on the untouched tree, its cause found:
+- *bodyDesignRig, drone-fpv* (code): render/fileModels.js, objects/fileObjects.js and models/buildingFile.js took
+  node for a browser whenever a `window` existed (test/fakeDom.js makes one), so they fetched a relative URL node
+  cannot parse. Node is known by `process.getBuiltinModule` now, as figureFile.js and rigFiles.js already did.
+- *temple, the grenade's side wall* (code, then the test): failing since the destruction merge (5a1810fe, bisected).
+  sim/collapse.js gives laid stone a span of 0.6 m, so at the first look after any grenade the temple's whole ashlar
+  roof slab (carried on columns 2.2 m apart) "hung over a gap" and came down, ~8500 voxels, its rubble filling the
+  hall. A structure now stands as built in its spans as it did in its rows: the first time a voxel of a structure is
+  cleared once the world runs (world.clearVoxel's `beforeClear`, set at the first step: watchBuilt), its whole box is
+  surveyed before that voxel goes (surveyBuilt, the span pass shared as spanCost); a voxel hanging as built keeps its
+  way down then over its reach (T.built), and comes down only when its way down grows past that (once per
+  structure, 4-21 ms on portCity, officeMovie, dragonSiege). The roof stands; what over the breach carried on the
+  lost stone comes down, into the breach and either side of it. The test was then out of date in two places: its
+  "a way through" was one straight line from 0.6 m outside to 0.6 m inside, which the rubble either side blocked: it
+  is a flood fill of the air through the wall's own thickness now (and the side wall is checked shut first); its
+  column top counted any stone there, and the roof's pieces over the column, falling together, land on each other
+  in a stack up to what is left of the roof: it counts the column's own stone (not F_BROKEN, landed rubble).
+- *objectsImport, its uv kept* (code): since GX (2c0a2ece) models/meshTools.js parseModel hands three's loader a
+  .glb without its images in node (no decoder), and GLTF_INFO kept that stripped json, so regionMaps found no
+  base colour texture, no map, and loadDesign dropped the uv. GLTF_INFO keeps the file's own json now.
+- *scenes, every model builds voxels: light* (the test): models/light.js (2026-12-15) is a light placed in a scene,
+  no voxels by design (world.lights): checked as that, as the zones and the jets are.
+- *introMovie, the costs per beat* (the test): a beat's cost was the mean of its steps against a fixed 40 ms; 9-14
+  ms idle, but on the loaded laptop with little memory free one run had the pirates' beat at 119 ms (a few steps
+  paged out). runFilm (cinema/filmStage.js) keeps each step's time (`each`); the test takes the mean of a beat's
+  steps but its slowest tenth, against 40 ms scaled by the machine's slowness (test/costBudget.js) measured before
+  and after the film, the slower taken. Idle the budget is 40 ms still: a beat dearer all through still fails.
+- *heliTreeFall* (the scene, the test; one part left): it never passed, from the commit that added it (9f60035c).
+  The scene gave the helicopter's start as the world's (10, 30), but a model's from is from its own place (30, 30):
+  it began at the world's edge, z 60, and came down there in its first second; fromX -20, fromZ 0 now (the file
+  exported), and it comes in and hovers over the oak. The test read the helicopter's AI before the first step that
+  makes it (and its crew), and its rotor radius from the AI (HELI.rotorR). Two of three pass now. **Left failing**:
+  the rocket story's "a branch snapped on his way down" (and so "its broken wood lets go"): the man flung from the
+  door falls 1.2 m from the nearest limb at his closest (a sparse procedural oak; a body reaches 0.65 m), so no
+  branch is met; and "its blades are broken off": with the copilot still at the controls he rolls off the throttle
+  under 15 m (ai/helicopter.js stepFailure, its tail branch), the spin dies, it lands 'hard' at 5 m/s, and crash() sheds the blades only
+  in a real crash, a spin or bent skids. Both are the story's choices (where he falls, what a hard landing breaks),
+  for the helicopter's owner to settle.
+- *kitFollow, slide* (**left failing**, as in the first pass): following p90 1.3 cm against rigid's 0.2 (the rule:
+  no more than 1 cm worse), its worst better (1.6 against 2.5). Measured now: the slide's back is bent 0.49 rad
+  all through (not under KIT_STILL), and the pack's fitted samples sit 4.1 cm RMS off their skinned places while
+  the skin under it moves with the chest: the fit is over the whole pack, its outer points skinned by the
+  torso's weights at their height swing on the hips' and spine's lever, so the fit trades 0.7 cm at the contact
+  for them. Fitting the contact side only is what the first pass tried (worse elsewhere).
+- *animals, flaky* (the test): the file never seeded, and the simulation's stream (sim/rng.js) is seeded from
+  Math.random at load, so each run was another run. Over seeds the crow's test failed 1 in 12 runs (60 s in which
+  it only hopped, pecked and preened: its day is a run of chance choices) and the mouse's at another seed (40 s
+  with 3 steps of scurrying, no stop). meadow() seeds each scene (seed 11; TEST_SEED tries others), and those two
+  watch until they have seen what they look for (the crow 3 min at most, the mouse 2): passes at seeds 3, 7, 9,
+  11, 21, 42, 64, 100; the crow alone over seeds 1-30.
+
 ## Phase HK — The reef's draw cost after HJ (`drawCost`)
 
 The coordinator's hg-cost run (reef, medium, 1280×720) showed the views dearer at 0a7d1c00 than at 5f8c6626, the

@@ -28,7 +28,7 @@ import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 export const LIBRARY_PATH = 'library/objects/';
 
 const enc = encodeURIComponent;
-const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
+const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 
 /** A file of an object's folder (its id its path: vehicles/road/suv), its bytes (or its text). Node reads public/ from the disk. */
 async function readBytes(id, name) {

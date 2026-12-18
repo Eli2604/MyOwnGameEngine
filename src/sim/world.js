@@ -305,6 +305,8 @@ export class World {
   }
 
   clearVoxel(i) {
+    // (a structure's first voxel lost: surveyed as built first, sim/collapse.js watchBuilt)
+    if (this.beforeClear && this.owner[i] >= 0) this.beforeClear(i);
     this.clearThin(i);
     this.mat[i] = 0;
     this.flags[i] = 0;

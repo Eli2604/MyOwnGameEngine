@@ -53,6 +53,7 @@ export function makeFilmStage(scene, { place = null } = {}) {
  * Play a film headless, the world stepped alongside at dt (s), Math.random seeded for the run (the same film
  * each run). from: the beat it starts at; until: the beat it stops before (null: to the end); eye: where the
  * camera is for the sails' level of detail (true: the shot's camera; false: far off, no cloth); onStep(I, sim).
+ * → { I, stage, ms: { beat: { steps, ms (in all), max, each (ms a step) } } }
  */
 export function runFilm({ Director, script, seed = 1, stage, from = null, until = null, dt = 0.2, eye = false, onStep = null, maxT = 1200 }) {
   const rnd = Math.random;
@@ -74,11 +75,12 @@ export function runFilm({ Director, script, seed = 1, stage, from = null, until 
         if (f.pos) sim.world.eye = f.pos;
       }
       sim.step(dt);
-      const m = (ms[b] ??= { steps: 0, ms: 0, max: 0 });
+      const m = (ms[b] ??= { steps: 0, ms: 0, max: 0, each: [] });
       const d = performance.now() - t0;
       m.steps++;
       m.ms += d;
       m.max = Math.max(m.max, d);
+      m.each.push(d); // (each step's: a cost read past the machine's spikes, test/introMovie.test.js)
       onStep?.(I, sim);
     }
   } finally {
