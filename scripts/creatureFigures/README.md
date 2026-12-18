@@ -1,0 +1,34 @@
+# Creature figures: made from the code they replaced, and checked against it
+
+FEAT-200 (PLAN3 GY) turned the creatures built by code into figures of parts (`figure.glb` beside each 📦 library
+object, read by src/render/partFigures.js; the format is src/objects/figureFile.js). These scripts made those files
+and checked the new readers against the old builders, so a figure can be made again (a fix in an old builder, a new
+attribute) and a reader change checked.
+
+The old builders are deleted from src/. `lib.mjs oldModule(rev, path)` takes one from git at the revision before its
+deletion and writes it under `old/<rev>/` (git-ignored), its relative imports pointed at the repo's files as they are
+now. Each script names its revision (`REV=` overrides it).
+
+| script | what | old code at |
+|---|---|---|
+| `capture.mjs` | the capture: a build at size 1 and 2 → a variant (its node tree, places ∝ size, materials as descriptions, handles; a length growing with the size kept as `{ l: [at 0, per unit] }`); geometries shared by content; `write` makes the glb | – |
+| `makeBirds.mjs <outDir> [species…]` | a bird's figure a species, a variant a coat and sex | `c380a42c^` render/animals.js |
+| `makeSnakes.mjs <outDir>` | the adder's and grass snake's | `c380a42c^` |
+| `makePhoenix.mjs <out.glb>` | the phoenix (its feathers' seeds from `mulberry32(20261217)`: the file the same each run) | `fe62ce64^` render/phoenix.js |
+| `cmpBirds.mjs <species…>` | birds and snakes: every coat (and a nonsense one), both sexes, three sizes, eleven acts | `c380a42c^` |
+| `cmpAnimals.mjs <species…>` | cats, squirrel, rabbit, mouse: every coat, three sizes, nine acts | `c7ab3e65^` |
+| `cmpDogs.mjs` | every breed, three sizes, five acts | `c7ab3e65^` render/dogs.js (+ animals.js) |
+| `cmpPhoenix.mjs` | four acts, the feathers' seeds, the wing tips | `fe62ce64^` |
+| `installFigure.mjs <id> <glb> [notes]` | copy a figure beside its object, list it in entry.json and index.json (as a module: its parts' sim materials too) | – |
+
+The compares put every mesh's every world vertex, then its material's numbers (colour, fur length, part, scale,
+density, pattern, feathers' description, shadow), side by side and fail past 1e-5; they print the worst difference
+(6e-8 m or less today).
+
+Run from the repo's root, one at a time (each builds hundreds of creatures):
+
+    node scripts/creatureFigures/makeBirds.mjs ../tmp/birds crow
+    node scripts/creatureFigures/cmpBirds.mjs crow gull adder
+    node scripts/creatureFigures/installFigure.mjs creatures/birds/crow ../tmp/birds/crow.glb
+
+then `node scripts/libraryLayout.mjs --check` and `node scripts/codeObjects.mjs --check`.

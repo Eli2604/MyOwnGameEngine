@@ -73,8 +73,8 @@ export function partFiguresReady(ids) {
   return Promise.all([...new Set(ids)].map((id) => (partFigure(id), FIGURES.get(id))));
 }
 
-/** A value kept as [at 0, per unit] (a length that grows with the size), at scale x. */
-export const lin = (v, x) => (Array.isArray(v) ? v[0] + v[1] * x : v);
+/** A value kept as [at 0, per unit] or { l: [at 0, per unit] } (a length that grows with the size), at scale x. */
+export const lin = (v, x) => (Array.isArray(v) ? v[0] + v[1] * x : Array.isArray(v?.l) ? v.l[0] + v.l[1] * x : v);
 
 /** A part's geometry from the file at scale x (its own arrays: the caller may change it). */
 function geometryOf(G, x) {
