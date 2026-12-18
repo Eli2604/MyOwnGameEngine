@@ -16,7 +16,7 @@ import { ollamaTools, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool 
 import { chatLoop, ollamaModels, ollamaPs, deviceShare, classifyFailure, systemPrompt, OLLAMA_BASE } from './assistantOllama.js';
 import { BridgeClient } from './assistantBridge.js';
 import { routeIntent } from './assistantIntent.js';
-import { openaiChatLoop, escalationChain } from './assistantRemote.js';
+import { openaiChatLoop, escalationChain, taskChoice } from './assistantRemote.js';
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 
@@ -170,8 +170,8 @@ export class AssistantPane {
         this.taskModels),
       el('div', { class: 'row' }, el('label', {}, 'Fallbacks'), this.fallbacks),
       el('details', { class: 'remoteFallback' },
-        el('summary', {}, 'Online fallback (paid model, opt-in)'),
-        el('p', { class: 'hint' }, 'If a subtask crashes because context is too full, the assistant tries the local fallback models first, then this OpenAI-compatible endpoint (for example OpenRouter for Claude). When enabled, the prompt leaves this machine.'),
+        el('summary', {}, 'Online / GPU endpoint (paid model or rented GPU, opt-in)'),
+        el('p', { class: 'hint' }, 'An OpenAI-compatible endpoint: a paid model (for example OpenRouter for Claude) or a rented GPU running Qwen with vLLM or Ollama. If a subtask crashes because context is too full, the assistant tries the local fallback models first, then this endpoint. A Task-specific models value online:<model> (or remote:<model>) runs that role here first. When enabled, the prompt leaves this machine.'),
         el('label', { class: 'check' }, remoteAllow, ' Allow the assistant to send prompts to this online model'),
         el('div', { class: 'row' }, el('label', {}, 'URL'), this.remoteBase),
         el('div', { class: 'row' }, el('label', {}, 'Model'), this.remoteModel),
@@ -472,7 +472,15 @@ export class AssistantPane {
           task: sub.task,
           depth: 1,
         });
-        const choices = [{ kind: 'local', model: roleModel }, ...escalationChain({ primary: roleModel, fallbacks: localFallbacks, remote: S.remote })];
+        let first;
+        try {
+          first = taskChoice(roleModel, S.remote);
+        } catch (e) {
+          subcard.failed(e.message);
+          this.say('error', e.message);
+          break;
+        }
+        const choices = [first, ...escalationChain({ primary: first.model, fallbacks: localFallbacks, remote: S.remote })];
         let reason = 'crashed';
         let finished = false;
         for (let c = 0; c < choices.length; c++) {
@@ -480,7 +488,8 @@ export class AssistantPane {
           const ch = choices[c];
           const isRemote = ch.kind === 'remote';
           if (c === 0) {
-            subcard.setPhase('Starting Ollama generation');
+            if (isRemote) subcard.setModel(ch.model, true);
+            subcard.setPhase(isRemote ? 'Starting online/GPU generation' : 'Starting Ollama generation');
           } else {
             subcard.setModel(ch.model, isRemote);
             subcard.setPhase(`Retrying on ${isRemote ? 'online ' : ''}${ch.model} (${reason})`);

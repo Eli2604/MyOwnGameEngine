@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chatLoop, classifyFailure, usageOf, ollamaPs, deviceShare } from '../src/editor/assistantOllama.js';
-import { openaiChatLoop, toOpenAIMessages, escalationChain, remoteBase } from '../src/editor/assistantRemote.js';
+import { openaiChatLoop, toOpenAIMessages, escalationChain, remoteBase, taskChoice } from '../src/editor/assistantRemote.js';
 import { intentFallback, normalizeRole, routeIntent, INTENT_ROLES } from '../src/editor/assistantIntent.js';
 import { ollamaTools } from '../src/editor/assistantTools.js';
 
@@ -55,6 +55,14 @@ test('CPU/GPU share from /api/ps and the escalation chain order', async () => {
   assert.deepEqual(escalationChain({ primary: 'a', fallbacks: ['b'], remote: { ...remote, allow: false } }).map((c) => c.model), ['b']);
   assert.equal(remoteBase('https://openrouter.ai/api/v1/'), 'https://openrouter.ai/api/v1');
   assert.throws(() => remoteBase('http://example.com'), /https/);
+  // (a role set to online:<model> starts on the online/GPU endpoint; it needs the allow box)
+  assert.deepEqual(taskChoice('qwen3-coder-agent', remote), { kind: 'local', model: 'qwen3-coder-agent' });
+  const first = taskChoice('online:qwen3-coder', { allow: true, base: 'https://gpu.example/v1/', model: 'unused', key: 'k' });
+  assert.equal(first.kind, 'remote');
+  assert.equal(first.model, 'qwen3-coder');
+  assert.equal(first.base, 'https://gpu.example/v1/');
+  assert.throws(() => taskChoice('online:qwen3-coder', { ...remote, allow: false }), /Allow the assistant/);
+  assert.throws(() => taskChoice('remote:qwen3-coder', { allow: true, base: '' }), /fill in its URL/);
 });
 
 test('the online fallback loop: OpenAI-compatible tool calls and usage, history converted', async () => {

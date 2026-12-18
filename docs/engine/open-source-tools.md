@@ -513,3 +513,197 @@ Notes:
 - TripoSR is older (2024) but very fast. It is a good fallback when TRELLIS.2 is too slow.
 - Nerfstudio needs an NVIDIA GPU and training time. It produces splats or point clouds,
   not game-ready meshes.
+
+## Blender AI addons (external authoring tools, checked 2026-12-18)
+
+These are Blender add-ons sold on Superhive (formerly Blender Market). They run inside Blender on a
+workstation. They are **not** browser libraries and are **not** part of this engine's runtime. All of
+them are **GPL** add-ons unless noted otherwise; keep them outside the repository. They make source
+assets (meshes, UVs, textures, depth reliefs, animation) that the engine can import as GLB/OBJ and
+textures.
+
+| Add-on | Licence | What it does | Fit for this engine |
+|---|---|---|---|
+| [Nitro Retopo](https://superhivemarket.com/products/nitro-retopo) | GPL | Draw boundaries on a dense mesh, split it into patches, repair holes, rebuild topology; automatic UVs | Clean up AI-generated or scanned meshes before import; external only |
+| [AI Material Factory](https://superhivemarket.com/products/ai-material-factory) | GPL | Stable Diffusion textures and PBR maps up to 8K, local or cloud | Make texture sets outside the editor, then import them |
+| [Auto Unwrap](https://superhivemarket.com/products/auto-unwrap) | GPL | One-click UV unwrap for organic, hard-surface and garment meshes | Prepare UVs for imported meshes; external only |
+| [AutoDepth AI](https://superhivemarket.com/products/autodepth-ai) | GPL | Depth maps from an image, local offline in 2.0, optional online text-to-image | Make depth reliefs or terrain, export as meshes |
+| [TrueDepth](https://superhivemarket.com/products/truedepth) | GPL | Depth Anything V2 depth maps, flat relief, perspective scene, 360 HDRI dome | Make 2.5D scenes and reliefs from one photo |
+| [Video Depth AI](https://superhivemarket.com/products/video-depth-ai) | GPL | Depth maps from video, animated displacement | Make animated 2.5D scenes; cloud option broken, local needs NVIDIA |
+| [Blender AI Library Pro](https://superhivemarket.com/products/blenderailibrary) | GPL (Royalty Free on older page) | Text/image to 3D, PBR materials and HDRIs via online services | Asset generator; needs internet; external only |
+| [Auto Painter AI](https://superhivemarket.com/products/auto-painter-ai) | GPL | Stable Diffusion plus ControlNet textures baked to UVs | Make textures outside the editor; needs a local or cloud WebUI |
+| [Smart Remesh](https://superhivemarket.com/products/smart-remesh) | GPL | Rebuild a heavy mesh as clean quads or n-gons, preserves UVs and materials | Reduce AI-generated or scanned meshes before import |
+| [Image to 3D](https://superhivemarket.com/products/imageto3d) | GPL add-on; engines have their own licences | One photo or text to a textured model with TRELLIS, Pixal3D, Hunyuan or SUPRA | Alternative to the engine's TRELLIS.2 path; local, needs NVIDIA GPU |
+| [Smart Segmentation](https://superhivemarket.com/products/smart-segmention-) | GPL on Superhive; author site says personal and indie use | Split one fused mesh into natural parts, then refine by hand | Prepare AI-generated meshes before rigging or texturing |
+| [MotionGen](https://superhivemarket.com/products/motiongen) | MIT for the add-on code; the motion engine is a paid proprietary licence | Video to rigged animation, local after activation | Make motion clips outside the engine; Windows plus NVIDIA GPU |
+
+### Nitro Retopo
+
+- **Licence:** GPL. Paid add-on by Adrien Rouquie (Adriflex).
+- **Input:** a dense mesh from a sculpt, scan or AI model.
+- **Output:** a separate retopology mesh with UVs; can also split a high-poly mesh into parts.
+- **Fit:** external clean-up step before import. It is semi-manual, so it needs an artist.
+- **Limits:** Blender 5.2 and newer. Handles millions of triangles, but the working mesh is
+  decimated first.
+
+### AI Material Factory
+
+- **Licence:** GPL. Paid add-on by Blender Procedural.
+- **Input:** a text prompt, with optional local Automatic1111 WebUI or cloud generation.
+- **Output:** PBR texture maps (albedo, normal, roughness and others) up to 8K, with AI upscaling.
+- **Fit:** make texture sets outside the editor and import them as materials.
+- **Limits:** needs an active internet connection for cloud use; local mode needs a WebUI server.
+
+### Auto Unwrap
+
+- **Licence:** GPL. Paid add-on by Milad Kambari (3DRedbox Studio).
+- **Input:** a mesh.
+- **Output:** UV islands with seams, UDIM packing and stacked repeats, for organic, hard-surface
+  and garment meshes.
+- **Fit:** prepare UVs for imported meshes before texturing.
+- **Limits:** Blender 4.2 and newer; Windows, macOS and Linux.
+
+### AutoDepth AI
+
+- **Licence:** GPL. Paid add-on by Blender Procedural.
+- **Input:** an image, or a text prompt for the optional online image generator.
+- **Output:** depth/height maps and displaced 3D models or terrain.
+- **Fit:** make 2.5D reliefs and terrain outside the editor.
+- **Limits:** 2.0 runs fully local and offline with Depth Anything V2 on DirectML (NVIDIA, AMD,
+  Intel) with CPU fallback; the text-to-image part is online.
+
+### TrueDepth
+
+- **Licence:** GPL. Paid add-on by Lewis Martin.
+- **Input:** one image or video, or an HDRI.
+- **Output:** depth maps, flat relief meshes, perspective scenes and 360 HDRI domes.
+- **Fit:** make 2.5D scenes and backgrounds from one photo.
+- **Limits:** processing is local on CPU or GPU; best on NVIDIA GPUs.
+
+### Video Depth AI
+
+- **Licence:** GPL. Paid add-on by Blender Procedural.
+- **Input:** a video file.
+- **Output:** frame-by-frame depth maps and animated displacement meshes.
+- **Fit:** make animated 2.5D scenes and backgrounds.
+- **Limits:** cloud option is broken at the time of writing; local mode needs an NVIDIA GPU.
+  Blender 4.2 to 4.5 only.
+
+### Blender AI Library Pro
+
+- **Licence:** GPL on the current Superhive page (older pages say Royalty Free). Paid add-on by
+  Blender Procedural.
+- **Input:** text prompts or images.
+- **Output:** 3D models, images, PBR materials and HDRIs, using InstantMesh, Stable Diffusion and
+  Shap-E through online services.
+- **Fit:** quick asset generation outside the editor.
+- **Limits:** needs an active internet connection and a standard Blender install on Windows.
+
+### Auto Painter AI
+
+- **Licence:** GPL. Paid add-on by Blender Procedural.
+- **Input:** a 3D model plus a text prompt, with depth and normal maps baked for ControlNet.
+- **Output:** textures baked onto the model's UVs, local or cloud.
+- **Fit:** make textures outside the editor.
+- **Limits:** needs Stable Diffusion WebUI with ControlNet, set up through Stability Matrix, or
+  the cloud option.
+
+### Smart Remesh
+
+- **Licence:** GPL. Paid add-on by Milad Kambari.
+- **Input:** a heavy mesh.
+- **Output:** a cleaner quad or n-gon mesh; preserves UVs, UDIMs and materials and can bake
+  PBR channels.
+- **Fit:** reduce AI-generated or scanned meshes before import, like AutoRemesher but inside
+  Blender.
+- **Limits:** Blender 4.2 to 5.2; Windows, macOS and Linux.
+
+### Image to 3D (Milad Kambari)
+
+- **Licence:** GPL for the add-on; each engine has its own licence.
+- **Input:** one photo, or text in the newer versions.
+- **Output:** a textured 3D model using TRELLIS, Pixal3D, Hunyuan or SUPRA, running on the local
+  NVIDIA GPU.
+- **Fit:** an alternative image-to-3D path to the engine's TRELLIS.2 server. It runs inside
+  Blender and needs no cloud.
+- **Limits:** Windows, NVIDIA GPU with 8 GB VRAM, about 25-35 GB of disk space. Hunyuan3D 2.1 is
+  not licensed for use in the EU, UK and South Korea. SUPRA needs the Pixal3D engine and adds
+  about 10.9 GB.
+
+### Smart Segmentation (Milad Kambari)
+
+- **Licence:** GPL on Superhive, but the author's own shop lists personal and indie use. Check
+  the licence before commercial use.
+- **Input:** one fused mesh.
+- **Output:** the mesh split into parts, with manual merge, brush, lasso and box tools.
+- **Fit:** split AI-generated or scanned meshes into parts before rigging or texturing.
+- **Limits:** Blender 3.6 or newer; no external dependencies; tested up to 2 million faces.
+
+### MotionGen
+
+- **Licence:** MIT for the add-on code; the motion engine is a paid perpetual licence.
+- **Input:** an MP4, MOV or AVI video of a person.
+- **Output:** a rigged armature animation, retargeted to Rigify, Unreal or Mixamo rigs, with
+  jitter removal and keyframe reduction.
+- **Fit:** make motion clips outside the engine and import them as animations.
+- **Limits:** Windows, NVIDIA GPU with 8 GB VRAM, Blender 3.6 to 5.2. The body meshes are for
+  simulation only and must not be resold or used directly.
+
+## NEDO (Neural Deformable Optimizer)
+
+- **Repo:** https://github.com/zhojyu/nedo
+- **Licence:** Apache-2.0. Created by Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin and
+  Anka He Chen (Dalian University of Technology and NVIDIA).
+- **What it is:** a small learned solver for cloth and soft-body simulation. A graph network of
+  about 110,000 parameters refines vertex positions step by step. It trains in under 2 hours on
+  one RTX 4090 and runs a two-layer outfit of 45,000 triangles faster than real time with no
+  self-intersections.
+- **Input:** a mesh and motion constraints.
+- **Output:** simulated cloth or soft-body motion.
+- **Fit:** a candidate for cloth simulation in the engine. It is Python plus CUDA and runs on
+  Linux with an NVIDIA GPU. It is being integrated into NVIDIA Newton.
+- **Limits:** research code; not a drop-in for the browser. Needs a GPU. Training code is not
+  fully released yet. Use it as a local tool or reference, not as a runtime dependency.
+
+## Forma (now Sculta)
+
+- **Repo:** https://github.com/wrong-nebula/forma (redirects to wrong-nebula/sculta)
+- **Licence:** GPL-3.0-or-later.
+- **What it is:** a small pure-Rust headless 3D modelling engine for AI agents. It replaces
+  headless Blender for mesh modelling, booleans and preview rendering. It ships as a CLI, an npm
+  WASM package and an MCP server with four tools.
+- **Input:** a short text language (Forma-Pipe / Sculta-Pipe).
+- **Output:** watertight meshes, previews, and exports such as GLB, STL, OBJ, STEP, 3MF, PNG and
+  SVG.
+- **Fit:** a possible lightweight authoring or agent tool beside Blender. It is small (about 1.7 MB
+  native, 0.8 MB WASM) and needs no GPU.
+- **Limits:** GPL-3.0-or-later, so it cannot be vendored into closed software. Benchmarks are
+  self-reported. It is not a full Blender replacement.
+
+## TRELLIS.2
+
+- **Repo:** https://github.com/microsoft/TRELLIS.2
+- **Licence:** MIT for the code and weights. The reference pipeline depends on nvdiffrast and
+  nvdiffrec under the NVIDIA Source Code License, which is non-commercial.
+- **What it is:** a 4-billion-parameter image-to-3D model. It uses a sparse voxel representation
+  called O-Voxel and produces meshes with full PBR materials at up to 1536 cubed resolution.
+- **Input:** one image.
+- **Output:** a textured 3D asset (GLB).
+- **Fit:** this is the model the engine already uses through trellis.cpp. It is the reference
+  image-to-3D backend.
+- **Limits:** needs a strong NVIDIA GPU. Use a clean pipeline without the NVIDIA dependencies for
+  commercial work.
+
+## DiligentEngine
+
+- **Repo:** https://github.com/DiligentGraphics/DiligentEngine
+- **Licence:** Apache-2.0.
+- **What it is:** a cross-platform graphics API abstraction library. It wraps Direct3D11,
+  Direct3D12, Vulkan, Metal, OpenGL, OpenGLES and WebGPU behind one API and uses HLSL as a
+  universal shading language.
+- **Input:** application code and shaders.
+- **Output:** rendered frames across many platforms.
+- **Fit:** a reference for a future native or C++ renderer. It is not a browser library and does
+  not fit the current three.js web app.
+- **Limits:** it is a low-level graphics layer, not a game engine. Metal support is commercial.
+  Each module has its own third-party licences.

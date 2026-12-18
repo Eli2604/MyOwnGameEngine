@@ -4,6 +4,7 @@ import { waterAt } from '../sim/shake.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
+import { addUnderwater } from './waterSurface.js';
 import { cullDynamic } from './culling.js';
 import { SEABED_KINDS } from './seabed/index.js';
 import { SEABED_TIERS, coverLod, lodMatrix } from './coverLod.js';
@@ -53,7 +54,28 @@ export const BLADES = [
 ];
 const B = Object.fromEntries(BLADES.map((b, k) => [b.id, k]));
 const WHIP_COLOURS = [[0.55, 0.25, 0.5], [0.82, 0.62, 0.2], [0.75, 0.22, 0.18]];
-const CORAL_COLOURS = [[0.86, 0.42, 0.48], [0.93, 0.55, 0.25], [0.78, 0.66, 0.34], [0.58, 0.42, 0.7], [0.9, 0.78, 0.62]];
+// (the colours of a living reef: rose, orange, gold, violet, magenta, red, lime, teal, cream, peach, indigo, lavender)
+const CORAL_COLOURS = [[0.95, 0.3, 0.45], [0.98, 0.5, 0.2], [0.99, 0.76, 0.22], [0.62, 0.32, 0.86], [0.85, 0.2, 0.5], [0.92, 0.18, 0.16], [0.55, 0.8, 0.32], [0.24, 0.72, 0.68], [0.96, 0.87, 0.72], [1.0, 0.64, 0.52], [0.38, 0.34, 0.82], [0.78, 0.55, 0.9]];
+// (the corals by shape (render/reefMeshes.js CORAL_SHAPES order): w how common, size [min, max] m at ×1; table coral ×1.6 tall limit)
+const CORAL_KINDS = [
+  { w: 0.17, size: [0.4, 1.05], tall: 0.85 }, // brain
+  { w: 0.17, size: [0.5, 1.15], tall: 0.85 }, // staghorn
+  { w: 0.09, size: [0.65, 1.4], tall: 1.6 }, // table
+  { w: 0.07, size: [0.5, 1.05], tall: 0.85 }, // fan
+  { w: 0.17, size: [0.42, 0.98], tall: 0.85 }, // bush
+  { w: 0.08, size: [0.4, 0.85], tall: 0.85 }, // tubes
+  { w: 0.1, size: [0.5, 1.0], tall: 0.85 }, // leaf
+  { w: 0.15, size: [0.45, 0.95], tall: 0.85 }, // finger
+];
+/** The coral shape at a number 0..1 by CORAL_KINDS' weights. */
+function coralShapeAt(u) {
+  let s = 0;
+  for (let k = 0; k < CORAL_KINDS.length; k++) {
+    s += CORAL_KINDS[k].w;
+    if (u < s) return k;
+  }
+  return CORAL_KINDS.length - 1;
+}
 // (the bed's things a m² at most, before their zone's share: shells, rubble, sponges, stones)
 const BED_DENSITY = { cowrie: 0.12, conch: 0.05, clam: 0.08, scallop: 0.1, urchinTest: 0.06, rubble: 0.5, sponge: 0.07, stone: 0.18 };
 const CELL = 8;
@@ -93,14 +115,20 @@ export function undersea(world, { max = 16000, bedMax = 8000 } = {}) {
       const depth = wa.y - bedY;
       const r = (k) => hash(cx, cz, k);
       if (kind === 'coral') {
-        // (a coral on about half the columns, grown from the rock: a brain coral, a staghorn, a table, a sea fan; not out of the water)
-        if (r(1) < 0.55 * Math.min(1, h * h * 6.25) && heads.length < max) {
-          const u = r(12), shape = u < 0.45 ? 0 : u < 0.78 ? 1 : u < 0.88 ? 2 : 3;
-          const size = [[0.25, 0.7], [0.4, 0.9], [0.5, 1.1], [0.3, 0.7]][shape];
-          const sz = Math.min(depth * (shape === 2 ? 2 : 0.8), size[0] + (size[1] - size[0]) * r(6));
-          const yaw = shape === 3 ? Math.atan2(cur[0], cur[1]) + (r(8) - 0.5) * 0.6 : r(8) * 6.283;
-          const c = CORAL_COLOURS[Math.floor(r(10) * CORAL_COLOURS.length)], f = 0.85 + 0.25 * r(11);
-          heads.push({ x: x0 + h * (0.2 + 0.6 * r(2)), y: bedY - 0.06, z: z0 + h * (0.2 + 0.6 * r(4)), s: sz, yaw, colour: [c[0] * f, c[1] * f, c[2] * f], shape, branchy: shape === 1 });
+        // (corals grown from the rock, in colonies: a patch of a few metres favours one shape and a few colours,
+        // and about its columns a head or two stand, not out of the water; render/reefMeshes.js coralGeometries)
+        const gx = Math.floor(x0 / 3), gz = Math.floor(z0 / 3);
+        const colonyShape = coralShapeAt(hash(gx, gz, 21)), colonyCol = Math.floor(hash(gx, gz, 22) * CORAL_COLOURS.length);
+        if (r(1) < 0.62 * Math.min(1, h * h * 6.25)) {
+          const many = 1 + (r(9) < 0.4 ? 1 : 0) + (r(19) < 0.2 ? 1 : 0);
+          for (let k = 0; k < many && heads.length < max; k++) {
+            const shape = r(12 + k * 7) < 0.62 ? colonyShape : coralShapeAt(r(12 + k * 7));
+            const meta = CORAL_KINDS[shape];
+            const sz = Math.min(depth * meta.tall, meta.size[0] + (meta.size[1] - meta.size[0]) * r(6 + k));
+            const yaw = shape === 3 ? Math.atan2(cur[0], cur[1]) + (r(8 + k) - 0.5) * 0.6 : r(8 + k) * 6.283;
+            const c = CORAL_COLOURS[r(10 + k) < 0.55 ? colonyCol : Math.floor(r(10 + k) * CORAL_COLOURS.length)], f = 0.82 + 0.3 * r(11 + k);
+            heads.push({ x: x0 + h * (0.15 + 0.7 * r(2 + k)), y: bedY - 0.06, z: z0 + h * (0.15 + 0.7 * r(4 + k)), s: sz, yaw, colour: [c[0] * f, c[1] * f, c[2] * f], shape, branchy: shape === 1 });
+          }
         }
         // (now and then a colony of sea whips among them: stiff rods, a metre at most)
         if (r(14) < 0.06 * h * h * 16 && blades.length < max && depth > 0.5)
@@ -176,36 +204,33 @@ export class UnderseaDressing {
     this.bladeMat = matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.6, side: THREE.DoubleSide, rain: 0 });
     patchShader(this.bladeMat, 'underseaDressing:87', (sh) => {
       Object.assign(sh.uniforms, this.uniforms);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SWAY_GLSL);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\n' + SWAY_HEAD + '\nvarying vec3 vBladeW;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SWAY_GLSL)
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+{
+  vec4 bw = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+  bw = instanceMatrix * bw;
+  #endif
+  vBladeW = (modelMatrix * bw).xyz;
+}`,
+        );
       // (thin leaves let the light through: a little of their own colour glows, more at the paler tips)
       sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.22;');
+      // (the water's look: caustics on the leaves in the shallows, the depth's colour and the murk)
+      addUnderwater(sh, 'vBladeW');
     });
-    this.bladeMat.customProgramCacheKey = () => 'undersea-blade-v3';
-    // the corals by shape, each full and simpler (render/reefMeshes.js): brain, staghorn, table, fan
+    this.bladeMat.customProgramCacheKey = () => 'undersea-blade-v4';
+    // the corals by shape, each full and simpler (render/reefMeshes.js): brain, staghorn, table, fan, bush, tubes, leaf, finger
     this.coralGeos = coralGeometries();
-    this.coralMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.8, rain: 0 });
-    this.fanMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.8, side: THREE.DoubleSide, rain: 0 }); // (a fan's and a table's thin plates: seen from both sides)
-    // (a brain coral's meandering ridges: a bump in the shader over its own frame, its grooves darker)
-    this.brainMat = matUnique('organic', { color: 0xffffff, vertexColors: true, rough: 0.75, rain: 0 });
-    patchShader(this.brainMat, 'underseaDressing:brain', (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBrainP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrainP = position;');
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vBrainP;\nfloat brainH(vec3 p) { return abs(sin(p.x * 38.0 + sin(p.z * 21.0) * 2.6 + sin(p.y * 29.0) * 1.4)); }\n// (the meanders faded out where they would be finer than a pixel or two: no shimmer, no grain far off)\nfloat brainAA(vec3 p) { return 1.0 - smoothstep(0.35, 1.0, length(fwidth(p)) * 38.0); }')
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.86, 0.72 + 0.28 * smoothstep(0.15, 0.75, brainH(vBrainP)), brainAA(vBrainP));')
-        .replace(
-          '#include <normal_fragment_maps>',
-          `#include <normal_fragment_maps>
-          {
-            float hb = brainH(vBrainP) * 0.012 * brainAA(vBrainP);
-            vec2 dH = vec2(dFdx(hb), dFdy(hb));
-            vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-            vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-            float det = dot(sx, r1);
-            normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
-          }`,
-        );
-    });
-    this.brainMat.customProgramCacheKey = () => 'undersea-brain-v2';
+    this.coralMat = matUnique('organic', { color: 0xffffff, vertexColors: true, rough: 0.72, rain: 0, side: THREE.DoubleSide });
+    addCoralLook(this.coralMat, false);
+    // (a brain coral: meandering ridges over the polyps, its grooves darker)
+    this.brainMat = matUnique('organic', { color: 0xffffff, vertexColors: true, rough: 0.72, rain: 0, side: THREE.DoubleSide });
+    addCoralLook(this.brainMat, true);
     // the bed's things: one geometry a kind (render/seabed), made once, its colour over it (spots, bands, ribs)
     this.bedGeos = SEABED_KINDS.map((K) => mottle(K.geometry(), K.id));
     this.bedMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.5, rain: 0 });
@@ -281,7 +306,7 @@ export class UnderseaDressing {
       const n = heads.filter((H) => H.shape === j).length;
       if (!n) return null;
       return this.coralGeos[shape].map((g, lvl) => {
-        const M = new THREE.InstancedMesh(g, shape === 'fan' || shape === 'table' ? this.fanMat : shape === 'brain' && !lvl ? this.brainMat : this.coralMat, n);
+        const M = new THREE.InstancedMesh(g, shape === 'brain' ? this.brainMat : this.coralMat, n);
         M.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
         M.count = 0;
         M.name = 'undersea-coral-' + shape + (lvl ? '-low' : '');

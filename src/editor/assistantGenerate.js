@@ -2,8 +2,8 @@
  * The assistant's generation tools (FEAT-3, FEAT-4; editor/assistantTools.js's "generate" group), the same for the
  * editor's own Chat, Continue and any MCP client:
  *
- *   modelFromPhoto       a picture → a full 3D model (cut out here, TRELLIS.2 by the local trellis.cpp server:
- *                        objects/generate.js), into the 📦 Objects library
+ *   modelFromPhoto       a picture → a full 3D model (cut out here, TRELLIS.2 by the local trellis.cpp server,
+ *                        or a rented GPU server when allowed in 📦 Objects: objects/generate.js), into the 📦 Objects library
  *   modelFromPointCloud  a point cloud (PLY, XYZ, PTS…) meshed (objects/scan.js), into the 📦 Objects library
  *   clipFromVideo        a video of a person → an animation clip of our skeleton (MediaPipe: rig/videoMocapRun.js,
  *                        rig/videoMocap.js), into the Rig's clip library
@@ -88,6 +88,7 @@ export const generateMethods = {
     const P = st.panel;
     if (!P.modelFromPhoto) throw new Error('This editor’s 📦 Objects has no photo-to-model.');
     const file = await mediaFile(a.image, { name: nameOf(a, 'photo'), mime: a.mime, what: 'image' });
+    // (a.server: a rented GPU server; the user's "Allow a rented GPU server" box in 📦 Objects is still required)
     const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null });
     const prop = r.entry ? await proposeOnImport(P, r.entry) : null;
     return {

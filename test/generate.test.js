@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasCutout, applyMask, cropToSubject, cutout, generateModel, serverReady } from '../src/objects/generate.js';
+import { hasCutout, applyMask, cropToSubject, cutout, generateModel, serverReady, generatorBase } from '../src/objects/generate.js';
 
 /** A w × h picture: a white background, a red square in it (x0..x1, y0..y1), opaque or with a clear border. */
 function picture(w, h, [x0, y0, x1, y1], clearBg = false) {
@@ -60,6 +60,14 @@ test('generateModel: a job posted, asked after until done, its GLB fetched; an e
   const failing = async (url, init = {}) => (init.method === 'POST' ? { ok: true, json: async () => ({ id: 'j2' }) } : { ok: true, json: async () => ({ status: 'error', error: 'out of memory' }) });
   await assert.rejects(generateModel(new Blob([]), { poll: 1, fetch: failing }), /out of memory/);
   await assert.rejects(generateModel(new Blob([]), { base: 'http://example.com:8080', fetch }), /on this machine/);
+  // (a rented GPU server: https and the allow box; http on localhost through an SSH tunnel needs no box)
+  assert.equal(generatorBase('https://gpu.example:8080/', { allowRemote: true }), 'https://gpu.example:8080');
+  assert.equal(generatorBase('http://127.0.0.1:8080'), 'http://127.0.0.1:8080');
+  assert.throws(() => generatorBase('https://gpu.example:8080'), /on this machine/);
+  assert.throws(() => generatorBase('http://gpu.example:8080', { allowRemote: true }), /https/);
+  const far = async (url, init = {}) => (url.endsWith('/jobs') && init.method === 'POST' ? { ok: true, json: async () => ({ id: 'r1' }) } : url.endsWith('/jobs/r1') ? { ok: true, json: async () => ({ status: 'done' }) } : url.endsWith('/jobs/r1/result') ? { ok: true, arrayBuffer: async () => new TextEncoder().encode('glTF').buffer } : null);
+  assert.equal(new TextDecoder().decode(await generateModel(new Blob([]), { base: 'https://gpu.example:8080', allowRemote: true, poll: 1, fetch: far })), 'glTF');
+  await assert.rejects(generateModel(new Blob([]), { base: 'https://gpu.example:8080', fetch: far }), /on this machine/);
   // (a server without /jobs, trellis.cpp v0.8.1: /generate held open)
   const old = async (url, init = {}) => (url.endsWith('/jobs') ? { ok: false, status: 404 } : url.endsWith('/generate') ? { ok: true, arrayBuffer: async () => new TextEncoder().encode('glTF').buffer } : null);
   assert.equal(new TextDecoder().decode(await generateModel(new Blob([]), { fetch: old, onProgress: () => {} })), 'glTF');
