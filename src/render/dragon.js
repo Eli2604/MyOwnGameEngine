@@ -4,7 +4,7 @@ import { splatTexture } from './blood.js';
 import { lod, updateEvery } from './lod.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
-import { cullDynamic } from './culling.js';
+import { cullDynamic, cullSkinned } from './culling.js';
 import { partFigure, partFigureSettled, buildParts } from './partFigures.js';
 
 /** The dragon's figure (FEAT-200, PLAN3 GY): its parts' shapes and the body's fixed data (scripts/creatureFigures/makeDragon.mjs). */
@@ -274,6 +274,17 @@ export class DragonRenderer {
     return m;
   }
 
+  /** A skin on the spine's bones (its bind pose: every bone at the origin, unturned; the vertices in their bone's frame). */
+  skinned(geo, mat, parent, skeleton) {
+    const m = new THREE.SkinnedMesh(geo, mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.bind(skeleton, new THREE.Matrix4());
+    parent.add(m);
+    cullSkinned(m, { pad: 0.05 }); // (the sphere round its bones: render/culling.js)
+    return m;
+  }
+
   /** Build the meshes of one dragon (body size k) from its figure; null while the figure is coming. */
   figure(d) {
     const fig = partFigure(DRAGON_FIGURE);
@@ -296,8 +307,8 @@ export class DragonRenderer {
     f.RS = RS;
     const nv = rings * (RS + 1);
     const bg = new THREE.BufferGeometry();
-    bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    bg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    bg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
     const col = new Float32Array(nv * 3);
     const uv = new Float32Array(nv * 2);
     const glow = new Float32Array(nv);
@@ -305,11 +316,28 @@ export class DragonRenderer {
     const [la, lb] = BD.line.s;
     const [g0, g1, gw] = BD.glow.s;
     const c = new THREE.Color();
+    // (its skin on the spine's bones, FEAT-208 PLAN3 HM: each ring's outline in its bone's frame, once; the bone's
+    // x the ring's side, y its up, z towards the head; its normals there too: the shader turns both by the bone)
+    const bp = bg.attributes.position.array, bn = bg.attributes.normal.array;
+    const skinI = new Uint16Array(nv * 4), skinW = new Float32Array(nv * 4);
     for (let m = 0; m < rings; m++) {
       const s = m * ds;
       const sn2 = s / k;
+      const [rx0, ry0] = at(BD.radius, m);
       for (let j = 0; j <= RS; j++) {
         const i = m * (RS + 1) + j;
+        const [cj, sj] = BD.ring[j];
+        const fy = sj < 0 ? BD.belly : 1;
+        const rx = rx0 * k, ry = ry0 * k;
+        bp[i * 3] = rx * cj;
+        bp[i * 3 + 1] = ry * fy * sj;
+        bp[i * 3 + 2] = 0;
+        let nx = cj / rx, ny = sj / (ry * fy);
+        const nl = Math.hypot(nx, ny);
+        bn[i * 3] = nx / nl;
+        bn[i * 3 + 1] = ny / nl;
+        skinI[i * 4] = m;
+        skinW[i * 4] = 1;
         recipeColour(pal, BD.shade[j], c);
         // a dark lateral line along the flanks, as on a fish
         if (BD.line.j[j] && s > la * k && s < lb * k) c.multiplyScalar(BD.line.k);
@@ -334,20 +362,39 @@ export class DragonRenderer {
         idx.push(a, b, a + 1, b, b + 1, a + 1);
       }
     bg.setIndex(idx);
-    f.body = this.mesh(bg, M.body, root);
-    cullDynamic(f.body, { pad: 0.05 }); // (its rings written every frame: the sphere round them, render/culling.js)
+    bg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinI, 4));
+    bg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinW, 4));
     f.frames = Array.from({ length: rings }, () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), u: new THREE.Vector3(), s: new THREE.Vector3(), rx: 0, ry: 0 }));
+    // --- its skeleton (FEAT-208, PLAN3 HM): a bone at each ring of the spine, from the tip of its snout's ring to its
+    // tail's; posed from the simulation's trail each frame (poseBody), the skin carried by them on the GPU
+    f.bones = f.frames.map((_, m) => {
+      const b = new THREE.Bone();
+      b.name = 'spine' + m;
+      b.matrixAutoUpdate = false;
+      root.add(b);
+      return b;
+    });
+    f.skeleton = new THREE.Skeleton(f.bones, f.bones.map(() => new THREE.Matrix4()));
+    f.body = this.skinned(bg, M.body, root, f.skeleton);
 
-    // --- the dorsal fin, and the tail fin above and below (rebuilt every frame): two points a ring a side
+    // --- the dorsal fin, and the tail fin above and below: two points a ring a side, on its ring's bone (its root on the
+    // back or the belly, its tip up or down and swept back; the fin's side its normal: −x above, +x below)
     const cg = new THREE.BufferGeometry();
     const nc = rings * 2 * 2;
-    cg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nc * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    const cpos = new Float32Array(nc * 3), cnor = new Float32Array(nc * 3), cI = new Uint16Array(nc * 4), cW = new Float32Array(nc * 4);
     const ccol = new Float32Array(nc * 3);
     const CR = BD.crest.colours;
     for (let m = 0; m < rings; m++)
       for (let side = 0; side < 2; side++)
         for (const o of [0, 1]) {
           const i = (side * rings + m) * 2 + o;
+          const sign = side ? -1 : 1, [h0, q] = at(BD.fins, m), sh = m % 2 ? BD.finShort : 1;
+          const h = o ? (side ? (q > 0 ? BD.tailFin * k * q * sh : 0) : h0 * k * sh) : 0;
+          cpos[i * 3 + 1] = at(BD.radius, m)[1] * k * 0.9 * sign + 0.88 * sign * h;
+          cpos[i * 3 + 2] = -0.47 * h;
+          cnor[i * 3] = -sign;
+          cI[i * 4] = m;
+          cW[i * 4] = 1;
           recipeColour(pal, CR[(side * BD.rings + Math.min(m, BD.rings - 1)) * 2 + o], c);
           ccol[i * 3] = c.r;
           ccol[i * 3 + 1] = c.g;
@@ -366,8 +413,11 @@ export class DragonRenderer {
       cidx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
     }
     cg.setIndex(cidx);
-    f.crest = this.mesh(cg, M.fin, root);
-    cullDynamic(f.crest, { pad: 0.05 });
+    cg.setAttribute('position', new THREE.BufferAttribute(cpos, 3));
+    cg.setAttribute('normal', new THREE.BufferAttribute(cnor, 3));
+    cg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(cI, 4));
+    cg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(cW, 4));
+    f.crest = this.skinned(cg, M.fin, root, f.skeleton);
     f.radius = (m) => at(BD.radius, m);
     f.fins = (m) => at(BD.fins, m);
 
@@ -534,59 +584,15 @@ export class DragonRenderer {
       const breathe = 1 + 0.025 * Math.sin((d.time ?? 0) * (d.state === 'rest' ? 1.4 : 3)) * Math.exp(-(((m / 2) * PLAN.ds - 2.6) ** 2));
       fr.rx = rx * k * breathe;
       fr.ry = ry * k * breathe;
+      // its bone (FEAT-208, PLAN3 HM): at the ring's middle, x its side, y its up, z towards the head; the breath its
+      // ring's swell. The skin and the fins on it follow on the GPU (the tube's rings no longer written here)
+      const b = f.bones[m], e = b.matrix.elements;
+      e[0] = fr.s.x * breathe, e[1] = fr.s.y * breathe, e[2] = fr.s.z * breathe, e[3] = 0;
+      e[4] = fr.u.x * breathe, e[5] = fr.u.y * breathe, e[6] = fr.u.z * breathe, e[7] = 0;
+      e[8] = fr.t.x, e[9] = fr.t.y, e[10] = fr.t.z, e[11] = 0;
+      e[12] = fr.p.x, e[13] = fr.p.y, e[14] = fr.p.z, e[15] = 1;
+      b.matrixWorld.multiplyMatrices(f.root.matrixWorld, b.matrix);
     }
-    const pos = f.body.geometry.attributes.position.array;
-    const nor = f.body.geometry.attributes.normal.array;
-    const RS = f.RS;
-    const { ring, belly, finShort, tailFin } = f.BD;
-    for (let m = 0; m < R; m++) {
-      const fr = F[m];
-      for (let j = 0; j <= RS; j++) {
-        const [c, s] = ring[j];
-        const fy = s < 0 ? belly : 1; // a flatter belly
-        const x = fr.rx * c;
-        const y = fr.ry * fy * s;
-        let nx = c / fr.rx;
-        let ny = s / (fr.ry * fy);
-        const nl = Math.hypot(nx, ny);
-        nx /= nl;
-        ny /= nl;
-        const i = (m * (RS + 1) + j) * 3;
-        pos[i] = fr.p.x + fr.s.x * x + fr.u.x * y;
-        pos[i + 1] = fr.p.y + fr.s.y * x + fr.u.y * y;
-        pos[i + 2] = fr.p.z + fr.s.z * x + fr.u.z * y;
-        nor[i] = fr.s.x * nx + fr.u.x * ny;
-        nor[i + 1] = fr.s.y * nx + fr.u.y * ny;
-        nor[i + 2] = fr.s.z * nx + fr.u.z * ny;
-      }
-    }
-    f.body.geometry.attributes.position.needsUpdate = true;
-    f.body.geometry.attributes.normal.needsUpdate = true;
-    // the fins on the back and under the tail
-    const cp = f.crest.geometry.attributes.position.array;
-    for (let m = 0; m < R; m++) {
-      const fr = F[m];
-      // fin height along the body (the figure's, m at 9 m): low on the neck, a sail over the shoulders, a tail fin at the end
-      const [h0, q] = f.fins(m);
-      const H = h0 * k * (m % 2 ? finShort : 1);
-      const Hv = q > 0 ? tailFin * k * q * (m % 2 ? finShort : 1) : 0;
-      const put = (side, sign, h) => {
-        const i = (side * R + m) * 2 * 3;
-        const bx = fr.p.x + fr.u.x * fr.ry * 0.9 * sign;
-        const by = fr.p.y + fr.u.y * fr.ry * 0.9 * sign;
-        const bz = fr.p.z + fr.u.z * fr.ry * 0.9 * sign;
-        cp[i] = bx;
-        cp[i + 1] = by;
-        cp[i + 2] = bz;
-        cp[i + 3] = bx + (fr.u.x * 0.88 * sign - fr.t.x * 0.47) * h;
-        cp[i + 4] = by + (fr.u.y * 0.88 * sign - fr.t.y * 0.47) * h;
-        cp[i + 5] = bz + (fr.u.z * 0.88 * sign - fr.t.z * 0.47) * h;
-      };
-      put(0, 1, H);
-      put(1, -1, Hv);
-    }
-    f.crest.geometry.attributes.position.needsUpdate = true;
-    f.crest.geometry.computeVertexNormals();
   }
 
   pose(f, d, world, time, dt) {
