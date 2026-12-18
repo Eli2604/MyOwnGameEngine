@@ -94,6 +94,17 @@
    ]
   },
   {
+   "id": "buildings/parts/axle",
+   "name": "Axle (oak, 1 m long, 1 m across)",
+   "rev": 3,
+   "savedAt": "2026-12-18T10:24:24.288Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "nature/trees/bamboo",
    "name": "Bamboo (a clump of culms)",
    "rev": 2,
@@ -2490,6 +2501,17 @@
    ]
   },
   {
+   "id": "buildings/parts/rubble",
+   "name": "Rubble stone (1 m cube)",
+   "rev": 3,
+   "savedAt": "2026-12-18T10:24:24.347Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "ships/parts/rudder",
    "name": "Rudder and tiller",
    "rev": 2,
@@ -2792,8 +2814,8 @@
   {
    "id": "buildings/smithy",
    "name": "Smithy",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.233Z",
+   "rev": 8,
+   "savedAt": "2026-12-18T10:32:21.274Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3126,9 +3148,20 @@
   },
   {
    "id": "buildings/temple",
-   "name": "Temple",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.241Z",
+   "name": "Temple (the fantasy isle’s)",
+   "rev": 11,
+   "savedAt": "2026-12-18T10:41:34.429Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/temple-hall",
+   "name": "Temple hall (small)",
+   "rev": 9,
+   "savedAt": "2026-12-18T10:41:34.523Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -3514,8 +3547,8 @@
   {
    "id": "buildings/mill",
    "name": "Water mill",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.228Z",
+   "rev": 8,
+   "savedAt": "2026-12-18T10:29:25.373Z",
    "files": [
     "object.glb",
     "lod1.glb",

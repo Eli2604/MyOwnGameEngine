@@ -1,0 +1,828 @@
+{
+ "id": "buildings/temple-hall",
+ "name": "Temple hall (small)",
+ "tags": [
+  "temple",
+  "building",
+  "stone"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 93592
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 46864
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 12080
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Podium",
+   "color": "#9e9480",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid",
+    "anchored",
+    "vary:0.05"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Walls",
+   "color": "#d4c9b3",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid",
+    "vary:0.05"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof",
+   "color": "#9e9480",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid",
+    "vary:0.05"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Columns",
+   "color": "#d4c9b3",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid",
+    "vary:0.05"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Altar",
+   "color": "#d4c9b3",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid",
+    "vary:0.05"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Altar cloth",
+   "color": "#9e1f1a",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth",
+    "anchored",
+    "cover"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Great door",
+   "color": "#543821",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "door:great door",
+    "density:0.7"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Studs",
+   "color": "#8c6633",
+   "material": "brass",
+   "tags": [
+    "physics:rigid",
+    "door:great door"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Back door",
+   "color": "#543821",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "door:back door",
+    "density:0.7"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 460800,
+ "shape": {
+  "min": [
+   -8.020000457763672,
+   0,
+   -4.619999885559082
+  ],
+  "max": [
+   8.020000457763672,
+   7.639999866485596,
+   4.619999885559082
+  ],
+  "size": [
+   16.040000915527344,
+   7.639999866038561,
+   9.239999771118164
+  ],
+  "cell": 0.25062501430511475,
+  "origin": [
+   -8.020000457763672,
+   -0.06468778848648071,
+   -4.636562764644623
+  ],
+  "n": [
+   64,
+   31,
+   37
+  ],
+  "cells": "BAA8AQQAPAEEADwBxAcAPAMEADwDBAA8AwQAPAPEBAA8AQQAPAEEADwBEQAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CBQANAy4CAQMEADwDBAA8AwQAPAPEBAA8AQQAPAEEADwBEQAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CBQANAy4CAQMEADwDBAA8AwQAPAPEBAA8AQQAPAEEADwBEQAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CBQANAy4CAQMEADwDBAA8AwQAPAPABABAAQEAPwEDAD0BEQAuAhIALgISAC4CEgAuAhIAGgIDABECEgAaAgMAEQISABoCAwARAhIAGgIDABECEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAgUADQMuAgEDBAA8AwQAPAMEADwDwAQAQAEBAD8BAwA9AREALgISAC4CEgAuAhIALgISABoCAwARAhIAGgIDABECEgAaAgMAEQISABoCAwARAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgIFAA0DLgIBAwQAPAMEADwDBAA8AwQAPAMEADwDwAMAQAEBAD8BAwA9AQUABQQHAC4CBwADBAgALgIHAAMECAAuAgcAAwQIAC4CBwADBAgAGgIDABECBwADBAgAGgIDABECBwADBAgAGgIDABECBwADBAgAGgIDABECBwADBAgALgIHAAMECAAuAgcAAwQIAC4CBwADBAgALgIHAAMECAAuAgcAAwQIAC4CBgAFBAcALgIFAA0DLgIBAwQAPAMEADwDBAA8AwQAPAMEADwDwAMAQAEBAD8BAwA9AQUABQQHAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABQQHAAQCJgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDwAMAQAEBAD8BAwA9AQUABQQHAAQCFwAPBQECAQUCAgYABAQIAAQCFwAPBQECAQUCAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABQQHAAQCJgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAPAAgBAAQEAPwEDAD0BBQAFBAcABAIXAA8FAQICBQECBwADBAgABAIXAA8FAQIBBQICBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBwADBAgABAImAAQCBgAFBAcABAImAAQCBQANAwQCJgMEAgEDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8A8ACAEABAQA/AQMAPQEFAAUEBwAEAhcADwUBAgIFAQIHAAIECQAEAhcADwUBAgEFAgIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIGAAUEBwAEAiYABAIFAA0DBAImAwQCAQMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDwAIAQAEBAD8BAwA9AQUABQQHAAQCBgAEBAcABAQCAAUFCgQBAgIFAQIGAAQECAAEAgYAAwQJAAIEAwAGBQMEBgUBAgEFAgIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAUEBwAEAgYABAQHAAQEBwAEBAYABAIFAA0DBAImAwQCAQMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDgAEAQAEBAD8BAwA9AQUABQQHAAQCBgAEBAcABAQCAAUFBAQBBQUEBAIGAAQECAAEAgYABAQHAAQEAgAFBQIEAQUBBAYFBAIGAAQECAAEAgYABAQHAAQEBgABBQIEAQUBBAEFBQAEAgYABAQIAAQCBgAEBAcABAQGAAEFAgQBBQEEAQUFAAQCBgAEBAgABAIGAAQEBwAEBAYAAQUCBAEFAQQBBQUABAIGAAQECAAEAgYABAQHAAQEBgABBgIEAQYBBAEGBQAEAgYABAQIAAQCBgAEBAcABAQHAAQEBgAEAgYABAQIAAQCBgAEBAcABAQHAAQEBgAEAgYABAQIAAQCBgAEBAcABAQHAAQEBgAEAgYABAQIAAQCBgAEBAcABAQHAAQEBgAEAgYABAQIAAQCBgAEBAcABAQHAAQEBgAEAgYABAQIAAQCBgAEBAcABAQHAAQEBgAEAgYABAQIAAQCBgAEBAcABAQHAAQEBgAEAgYABAQIAAQCBgAEBAcABAQHAAQEBgAEAgYABQQHAAQCBgAEBAcABAQHAAQEBgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAOAAQBAAQEAPwEDAD0BBQAFBAcAAwcHAAQEBwAEBAIABQUEBAEFBQQEAgcAAwQIAAMHBwAEBAcABAQCAAUFBAQGBQQCBwADBAgAAwcHAAQEBwAEBAYAAQUEBAEFBQAEAgcAAwQIAAMHBwAEBAcABAQGAAEFBAQBBQUABAIHAAMECAADBwcABAQHAAQEBgABBQQEAQUFAAQCBwADBAgAAwcHAAQEBwAEBAYAAQYEBAEGBQAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAQCBgAEBAcABAQHAAQEBgAEAgcAAwQIAAQCBgAEBAcABAQHAAQEBgAEAgcAAwQIAAQCBgAEBAcABAQHAAQEBgAEAgYABQQHAAQCBgAEBAcABAQHAAQEBgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAOAAQBAAQEAPwEDAD0BBQAFBAcAAwcHAAQEBwAEBAIABQUEBAEFBQQBAgIFAQIIAAEECQADBwgAAgQJAAIEAwAGBQIEBwUBAgEFAgIIAAEECQADBwgAAgQJAAIEBwACBQIEAgUFAAQCCAABBAkAAwcIAAIECQACBAcAAgUCBAIFBQAEAggAAQQJAAMHCAACBAkAAgQHAAIFAgQCBQUABAIIAAEECQADBwgAAgQJAAIEBwACBgIEAgYFAAQCCAABBAkAAwcIAAIECQACBAkAAgQHAAQCCAABBAkAAwcIAAIECQACBAkAAgQHAAQCCAABBAkAAwcIAAIECQACBAkAAgQHAAQCCAABBAkAAwcIAAIECQACBAkAAgQHAAQCCAABBAkAAwcIAAIECQACBAkAAgQHAAQCCAABBAkABAIHAAIECQACBAkAAgQHAAQCCAABBAkABAIHAAIECQACBAkAAgQHAAQCCAABBAkABAIHAAIECQACBAkAAgQHAAQCBgAFBAcABAIGAAQEBwAEBAcABAQGAAQCBQANAwQCJgMEAgEDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8A4ABAEABAQA/AQMAPQEFAAUEBwADBxgADwUBAgIFAQIGAAQECAADBxgADwUBAgEFAgIGAAQECAADBxwABgUFAAQCBgAEBAgAAwccAAYFBQAEAgYABAQIAAMHHAAGBQUABAIGAAQECAABBwEIAQccAAYGBQAEAgYABAQIAAEHAQgBBycABAIGAAQECAADBycABAIGAAQECAADBycABAIGAAQECAADBycABAIGAAQECAADBycABAIGAAQECAAEAiYABAIGAAQECAAEAiYABAIGAAQECAAEAiYABAIGAAUEBwAEAiYABAIFAA0DBAImAwQCAQMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPANAAQEAPwEDAD0BBQAFBAcAAwcYAA8FAQICBQECBgAEBAgAAwcYAA8FAQIBBQICBgAEBAgAAwccAAYFBQAEAgYABAQIAAMHHAAGBQUABAIGAAQECAADBxwABgUFAAQCBgAEBAgAAQcBCAEHHAAGBgUABAIGAAQECAABBwEIAQcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAFBAcABAImAAQCBQANAwQCJgMEAgEDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDQAEBAD8BAwA9AQUABQQHAAMHGAAPBQQCBgAEBAgAAwcYAA8FBAIGAAQECAADBxwABgUFAAQCBgAEBAgAAwccAAYFBQAEAgYABAQIAAMHHAAGBQUABAIGAAQECAADBxwABgYFAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAFBAcABAImAAQCBQANAwQCJgMEAgEDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDQAEBAD8BAwA9AQUABQQHAAMHGAAPBQECAgUBAhIAAwcYAA8FAQIBBQICEgADBxwABgUFAAQCEgADBxwABgUFAAQCEgADBxwABgUFAAQCEgADBxwABgYFAAQCEgADBz0AAwc9AAMHPQADBz0AAwc9AAQCPAAEAiYABAISAAQCJgAEAgYABQQHAAQCJgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8A0ABAQA/AQMAPQEFAAUEBwADBxgADwUEAgYABAQIAAMHGAAPBQQCBgAEBAgAAwccAAYFBQAEAgYABAQIAAMHHAAGBQUABAIGAAQECAADBxwABgUFAAQCBgAEBAgAAwccAAYGBQAEAgYABAQIAAMHJwAEAgYABAQIAAMHJwAEAgYABAQIAAMHJwAEAgYABAQIAAMHJwAEAgYABAQIAAMHJwAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABQQHAAQCJgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8A0ABAQA/AQMAPQEFAAUEBwADBxgADwUBAgIFAQIGAAQECAADBxgADwUBAgEFAgIGAAQECAADBxwABgUFAAQCBgAEBAgAAwccAAYFBQAEAgYABAQIAAMHHAAGBQUABAIGAAQECAABBwEIAQccAAYGBQAEAgYABAQIAAEHAQgBBycABAIGAAQECAADBycABAIGAAQECAADBycABAIGAAQECAADBycABAIGAAQECAADBycABAIGAAQECAAEAiYABAIGAAQECAAEAiYABAIGAAQECAAEAiYABAIGAAUEBwAEAiYABAIFAA0DBAImAwQCAQMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPANAAQEAPwEDAD0BBQAFBAcAAwcYAA8FAQICBQECBgAEBAgAAwcYAA8FAQIBBQICBgAEBAgAAwccAAYFBQAEAgYABAQIAAMHHAAGBQUABAIGAAQECAADBxwABgUFAAQCBgAEBAgAAQcBCAEHHAAGBgUABAIGAAQECAABBwEIAQcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgAAwcnAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAFBAcABAImAAQCBQANAwQCJgMEAgEDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDQAEBAD8BAwA9AQUABQQHAAMHBwAEBAcABAQCAAUFBAQBBQUEAQICBQECCAABBAkAAwcIAAIECQACBAMABgUCBAcFAQIBBQICCAABBAkAAwcIAAIECQACBAcAAgUCBAIFBQAEAggAAQQJAAMHCAACBAkAAgQHAAIFAgQCBQUABAIIAAEECQADBwgAAgQJAAIEBwACBQIEAgUFAAQCCAABBAkAAwcIAAIECQACBAcAAgYCBAIGBQAEAggAAQQJAAMHCAACBAkAAgQJAAIEBwAEAggAAQQJAAMHCAACBAkAAgQJAAIEBwAEAggAAQQJAAMHCAACBAkAAgQJAAIEBwAEAggAAQQJAAMHCAACBAkAAgQJAAIEBwAEAggAAQQJAAMHCAACBAkAAgQJAAIEBwAEAggAAQQJAAQCBwACBAkAAgQJAAIEBwAEAggAAQQJAAQCBwACBAkAAgQJAAIEBwAEAggAAQQJAAQCBwACBAkAAgQJAAIEBwAEAgYABQQHAAQCBgAEBAcABAQHAAQEBgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAOAAQBAAQEAPwEDAD0BBQAFBAcAAwcHAAQEBwAEBAIABQUEBAEFBQQEAgcAAwQIAAMHBwAEBAcABAQCAAUFBAQGBQQCBwADBAgAAwcHAAQEBwAEBAYAAQUEBAEFBQAEAgcAAwQIAAMHBwAEBAcABAQGAAEFBAQBBQUABAIHAAMECAADBwcABAQHAAQEBgABBQQEAQUFAAQCBwADBAgAAwcHAAQEBwAEBAYAAQYEBAEGBQAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAMHBwAEBAcABAQHAAQEBgAEAgcAAwQIAAQCBgAEBAcABAQHAAQEBgAEAgcAAwQIAAQCBgAEBAcABAQHAAQEBgAEAgcAAwQIAAQCBgAEBAcABAQHAAQEBgAEAgYABQQHAAQCBgAEBAcABAQHAAQEBgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAOAAQBAAQEAPwEDAD0BBQAFBAcABAIGAAQEBwAEBAIABQUEBAEFBgQBBQIJBgAEBAgABAIGAAQEBwAEBAIABQUCBAEFAQQIBQIJBgAEBAgABAIGAAQEBwAEBAYAAQUCBAEFAQQBBQYAAwkGAAQECAAEAgYABAQHAAQEBgABBQIEAQUBBAEFBgADCQYABAQIAAQCBgAEBAcABAQGAAEFAgQBBQEEAQUGAAMJBgAEBAgABAIGAAQEBwAEBAYAAQYCBAEGAQQBBgYAAwkGAAQECAAEAgYABAQHAAQEBwAEBAcAAwkGAAQECAAEAgYABAQHAAQEBwAEBAcAAwkGAAQECAAEAgYABAQHAAQEBwAEBAYABAIGAAQECAAEAgYABAQHAAQEBwAEBAYABAIGAAQECAAEAgYABAQHAAQEBwAEBAYABAIGAAQECAAEAgYABAQHAAQEBwAEBAYABAIGAAQECAAEAgYABAQHAAQEBwAEBAYABAIGAAQECAAEAgYABAQHAAQEBwAEBAYABAIGAAUEBwAEAgYABAQHAAQEBwAEBAYABAIFAA0DBAImAwQCAQMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDgAEAQAEBAD8BAwA9AQUABQQHAAQCBgAEBAcABAQCAAUFCwQBBQIJBgAEBAgABAIGAAMECQACBAMABgUDBAgFAgkGAAQECAAEAgYAAwQJAAIECQADBAcAAwkGAAQECAAEAgYAAwQJAAIECQADBAcAAwkGAAQECAAEAgYAAwQJAAIECQADBAcAAwkGAAQECAAEAgYAAwQJAAIECQADBAcAAwkGAAQECAAEAgYAAwQJAAIECQADBAcAAwkGAAQECAAEAgYAAwQJAAIECQADBAcAAwkGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAQECAAEAgYAAwQJAAIECQADBAYABAIGAAUEBwAEAgYABAQHAAQEBwAEBAYABAIFAA0DBAImAwQCAQMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDgAEAQAEBAD8BAwA9AQUABQQHAAQCFwARBQIJBwACBAkABAIXABEFAgkHAAIECQAEAicAAwkHAAIECQAEAicAAwkHAAIECQAEAicAAwkHAAIECQAEAicAAwkHAAIECQAEAicAAwkHAAIECQAEAicAAwkHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIHAAIECQAEAiYABAIGAAUEBwAEAiYABAIFAA0DBAImAwQCAQMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDwAIAQAEBAD8BAwA9AQUABQQHAAQCFwAPBQQCBwADBAgABAIXAA8FBAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIHAAMECAAEAiYABAIGAAUEBwAEAiYABAIFAA0DBAImAwQCAQMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAMEADwDwAIAQAEBAD8BAwA9AQUABQQHAAQCFwAPBQECAQUCAgYABAQIAAQCFwAPBQECAQUCAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABAQIAAQCJgAEAgYABQQHAAQCJgAEAgUADQMEAiYDBAIBAwQAPAMEADwDBAA8AwQAPAMEADwDBAA8AwQAPAPAAgBAAQEAPwEDAD0BBQAFBAcABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAEBAgABAImAAQCBgAFBAcABAImAAQCBQANAwQCJgMEAgEDBAA8AwQAPAMEADwDBAA8AwQAPAPAAwBAAQEAPwEDAD0BBQAFBAcALgIHAAMECAAuAgcAAwQIAC4CBwADBAgALgIHAAMECAAaAgMAEQIHAAMECAAaAgMAEQIHAAMECAAaAgMAEQIHAAMECAAaAgMAEQIHAAMECAAuAgcAAwQIAC4CBwADBAgALgIHAAMECAAuAgcAAwQIAC4CBwADBAgALgIGAAUEBwAuAgUADQMuAgEDBAA8AwQAPAMEADwDBAA8AwQAPAPAAwBAAQEAPwEDAD0BEQAuAhIALgISAC4CEgAuAhIAGgIDABECEgAaAgMAEQISABoCAwARAhIAGgIDABECEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAgUADQMuAgEDBAA8AwQAPAMEADwDBAA8AwQAPAPAAwBAAQEAPwEDAD0BEQAuAhIALgISAC4CEgAuAhIAGgIDABECEgAaAgMAEQISABoCAwARAhIAGgIDABECEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAgUADQMuAgEDBAA8AwQAPAMEADwDxAQAPAEEADwBBAA8AREALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAgUADQMuAgEDBAA8AwQAPAMEADwDxAQAPAEEADwBBAA8AREALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAgUADQMuAgEDBAA8AwQAPAMEADwDxAQAPAEEADwBBAA8AREALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAhIALgISAC4CEgAuAgUADQMuAgEDBAA8AwQAPAMEADwDxAQAPAEEADwBBAA8AcQHADwDBAA8AwQAPAMEADwDwAQA",
+  "count": 39151,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    7.64
+   ],
+   [
+    0,
+    0.83624,
+    -0.54836,
+    6.86049
+   ],
+   [
+    -0.97187,
+    0.19696,
+    -0.12915,
+    8.24396
+   ],
+   [
+    -0.98776,
+    0.15596,
+    0,
+    7.9281
+   ],
+   [
+    0,
+    0,
+    -1,
+    4.62
+   ],
+   [
+    0,
+    0.02173,
+    -0.99976,
+    4.63282
+   ],
+   [
+    0.9999,
+    0.01428,
+    0,
+    8.02832
+   ],
+   [
+    1,
+    0,
+    0,
+    8.02
+   ],
+   [
+    0,
+    0.83624,
+    0.54836,
+    6.86049
+   ],
+   [
+    0,
+    0,
+    1,
+    4.62
+   ],
+   [
+    0.99965,
+    0.02205,
+    -0.01446,
+    8.09811
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.70711,
+    0,
+    -0.70711,
+    8.0893
+   ],
+   [
+    -0.71084,
+    0.01529,
+    -0.70319,
+    8.10643
+   ],
+   [
+    -0.97187,
+    0.19696,
+    0.12915,
+    8.24396
+   ],
+   [
+    0,
+    0.02173,
+    0.99976,
+    4.63282
+   ],
+   [
+    0.99965,
+    0.02205,
+    0.01446,
+    8.09811
+   ],
+   [
+    -1,
+    0,
+    0,
+    8.02
+   ],
+   [
+    -0.71084,
+    0.01529,
+    0.70319,
+    8.10643
+   ],
+   [
+    -0.70711,
+    0,
+    0.70711,
+    8.0893
+   ]
+  ],
+  "tris": 1776
+ },
+ "category": "Buildings",
+ "design": {
+  "from": "example"
+ },
+ "rev": 9,
+ "savedAt": "2026-12-18T10:41:34.523Z",
+ "kind": "building",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     2,
+     0.02,
+     0
+    ],
+    "note": "the hall’s middle on the ground: the frame its scenes place it in"
+   },
+   "brazierLeft": {
+    "type": "heater",
+    "at": [
+     -1.4,
+     0.62,
+     -2.3
+    ],
+    "kind": "brazier",
+    "note": "an incense brazier inside the great door (models/brazier.js: templeObject puts it here)"
+   },
+   "brazierRight": {
+    "type": "heater",
+    "at": [
+     -1.4,
+     0.62,
+     2.3
+    ],
+    "kind": "brazier",
+    "note": "an incense brazier inside the great door (models/brazier.js: templeObject puts it here)"
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Podium",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Walls",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Columns",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Altar",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Altar cloth",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Great door",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Studs",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Back door",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-roof",
+   "name": "Roof",
+   "shape": "box",
+   "center": [
+    0.55,
+    6.12,
+    0
+   ],
+   "size": [
+    14.74,
+    3.04,
+    9.04
+   ],
+   "multiplier": 1,
+   "hp": 20000,
+   "effect": "break",
+   "linkedPart": "Roof"
+  },
+  {
+   "id": "zone-walls",
+   "name": "Walls",
+   "shape": "box",
+   "center": [
+    2,
+    2.62,
+    0
+   ],
+   "size": [
+    11.24,
+    4.04,
+    8.44
+   ],
+   "multiplier": 1.2,
+   "hp": 10000,
+   "effect": "break",
+   "linkedPart": "Walls"
+  },
+  {
+   "id": "zone-columns",
+   "name": "Columns",
+   "shape": "box",
+   "center": [
+    -0.725,
+    2.62,
+    0
+   ],
+   "size": [
+    11.93,
+    4.04,
+    6.18
+   ],
+   "multiplier": 1.2,
+   "hp": 10000,
+   "effect": "break",
+   "linkedPart": "Columns"
+  },
+  {
+   "id": "zone-podium",
+   "name": "Podium",
+   "shape": "box",
+   "center": [
+    0,
+    0.32,
+    0
+   ],
+   "size": [
+    16.04,
+    0.64,
+    9.24
+   ],
+   "multiplier": 1.2,
+   "hp": 10000,
+   "effect": "break",
+   "linkedPart": "Podium"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 710,
+    "vertices": 391,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 202,
+    "vertices": 64,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-podium",
+   "name": "Podium",
+   "regions": [
+    0
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-walls",
+   "name": "Walls",
+   "regions": [
+    1
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof",
+   "name": "Roof",
+   "regions": [
+    2
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-columns",
+   "name": "Columns",
+   "regions": [
+    3
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-altar",
+   "name": "Altar",
+   "regions": [
+    4
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-altar-cloth",
+   "name": "Altar cloth",
+   "regions": [
+    5
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-great-door",
+   "name": "Great door",
+   "regions": [
+    6
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-studs",
+   "name": "Studs",
+   "regions": [
+    7
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-back-door",
+   "name": "Back door",
+   "regions": [
+    8
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

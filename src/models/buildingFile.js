@@ -12,6 +12,10 @@
  *                   over its brick: models/voxelizer.js mode 'finish')
  *   vary:<0..1>     its colour's noise (else the world's for its material)
  *   moisture:<kg/kg> its water (else its material's: pine's 0.45 is a living tree's; a house's dried timber 0.12)
+ *   density:<0..1>  its share of what its mesh holds (a frame of posts and boards drawn as its box: a mill's hurst)
+ *   fill            only where the world is empty (a footing down into a bank wherever it is lower)
+ *   hidden          voxels not drawn (a mill's axle: drawn turning by its own model)
+ *   drawn           not voxels at all: the world draws it itself (a mill's wheel: render/waterworks.js)
  *
  *   door:<name>     a door of the world (sim's doors: it opens, shuts, burns through) named <name>
  *
@@ -22,7 +26,10 @@
  *           in ({ model: 'livingRoom' | 'bedroom' | 'bed', room: { x0, x1, z0, z1, f } }: the furniture, until
  *           furniture files exist: models/furniture.js)
  *   points  its named points: `ignite` (where its fire starts: { at, radius, power, materials }), door, seat, spawn,
- *           heater, lookout, axle …
+ *           heater, lookout, axle …; `origin`: where its maker's origin is (a building made about its floor, its
+ *           footing below: its prims and points are given back in that frame, as its scenes place it)
+ *   ctx     what a scene says of it (a mill's { high, race }): its layout's `when` read against it; `open`: the names of
+ *           its doors that stand open at the start (a temple's great door)
  *   spaces  its floor plan's rooms ({ type: 'room', min, max, storey })
  *   The older table, an array [{ id, at, rot (radians), scale, part }] (the tiled shed's), is read as parts.
  *
@@ -30,7 +37,8 @@
  *   loadBuildingFiles(ids)             read before a scene is built (the browser; node reads them when asked)
  *   BUILDING_FILES                     the files the world's buildings are (main.js reads them at start)
  *   registerBuildingFile(id, entry, files)  a file kept in memory (the house generator's: models/houseGenerator.js)
- *   buildingRig(id), buildingIgnite(id)     its entry (its layout); where its fire starts (its `ignite` point)
+ *   buildingRig(id), buildingIgnite(id, ctx)  its entry (its layout); where its fire starts (its `ignite` point)
+ *   buildingPoints(id, type, ctx)      its layout's points of a type, in its maker's frame (its `origin` taken off)
  */
 import { meshParts } from './meshVoxels.js';
 import { readGlbMesh } from '../render/fileModels.js';
@@ -41,7 +49,7 @@ import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
 /** The houses the scenes place (written by the house generator: scripts/makeBuildingFiles.mjs, models/houseGenerator.js). */
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', ...HOUSE_FILES];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', ...HOUSE_FILES];
 
 const FILES = new Map(); // id → { entry, mesh }
 const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
@@ -129,10 +137,10 @@ const det3 = (m) => m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] -
  * Its mesh with the pieces of its layout laid in, and its parts (an entry part each, with the mesh's regions that are
  * it): a piece's part joins the building's part of the same name and material, else is one more.
  */
-export function assembled(F) {
+export function assembled(F, ctx = {}) {
   const E = F.entry, base = F.mesh;
   const parts = base.regions.map((R, r) => ({ ...(E.parts?.[r] ?? { material: R.material ?? 'wood', color: R.color }), regions: [r] }));
-  const placed = placedPieces(E).filter((L) => L.object);
+  const placed = placedPieces(E, ctx).filter((L) => L.object);
   if (!placed.length) return { mesh: base, parts };
   const pos = Array.from(base.pos), regions = base.regions.slice();
   for (const L of placed) {
@@ -162,25 +170,47 @@ export function assembled(F) {
   return { mesh: { pos: Float32Array.from(pos), regions }, parts };
 }
 
-/** The prims of a building's parts from its file at voxel size h (null: its file is not read). */
-export function buildingPrims(id, h) {
+/** Where its maker's origin is in its file's frame (its `origin` point), or null. */
+const originOf = (E) => (E && !Array.isArray(E.layout) && E.layout?.points?.origin ? layoutPoints(E, 'origin')[0]?.position ?? null : null);
+
+/** Prims of its file's frame moved into its maker's (o: where that frame's origin is in the file's). */
+function unshift(prims, o) {
+  if (!o || o.every((v) => Math.abs(v) < 1e-9)) return prims;
+  const sh = (f) => (f ? (x, y, z) => f(x + o[0], y + o[1], z + o[2]) : f);
+  return prims.map((p) => {
+    if (p.shape !== 'custom') throw new Error('building: a prim of its own shape in a file with an origin');
+    return { ...p, bounds: p.bounds.map((b) => b.map((v, a) => v - o[a])), test: sh(p.test), ...(p.densityAt ? { densityAt: sh(p.densityAt) } : {}) };
+  });
+}
+
+/** The prims of a building's parts from its file at voxel size h (null: its file is not read); ctx: what its scene says. */
+export function buildingPrims(id, h, ctx = {}) {
   const F = fileOf(id);
   if (!F?.mesh) return null;
-  // (its pieces laid in once: the same at any voxel size)
-  const { mesh, parts: P0 } = (F.asm ??= assembled(F));
+  // (its pieces laid in once for each ctx: the same at any voxel size)
+  F.asm ??= new Map();
+  const key = JSON.stringify(ctx);
+  if (!F.asm.has(key)) F.asm.set(key, assembled(F, ctx));
+  const { mesh, parts: P0 } = F.asm.get(key);
   const parts = [], finishes = [];
   P0.forEach((P) => {
     const tags = P.tags ?? [];
+    if (tags.includes('drawn')) return;
     const tag = (k) => tags.find((t) => t.startsWith(k + ':'))?.slice(k.length + 1);
     const q = { material: P.material ?? 'wood', color: rgb(P.color), regions: P.regions };
     if (tags.includes('anchored')) q.anchored = true;
     if (tags.includes('cover')) q.cover = true;
+    if (tags.includes('fill')) q.mode = 'fill';
+    if (tags.includes('hidden')) q.hidden = true;
+    const share = parseFloat(tag('density'));
+    if (Number.isFinite(share)) q.density = share;
     const vary = parseFloat(tag('vary'));
     if (Number.isFinite(vary)) q.variation = vary;
     const moist = parseFloat(tag('moisture'));
     if (Number.isFinite(moist)) q.moisture = moist;
     const door = tag('door');
     if (door) q.door = door;
+    if (door && ctx.open?.includes(door)) q.doorOpen = true;
     const fin = tag('finish');
     (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);
   });
@@ -194,19 +224,26 @@ export function buildingPrims(id, h) {
     }
   }
   // (its furniture: code models laid in by its layout, in its frame, until furniture files exist)
-  for (const L of placedPieces(F.entry)) {
+  for (const L of placedPieces(F.entry, ctx)) {
     if (!L.model || !L.room) continue;
     if (L.model === 'livingRoom') prims.push(...livingRoomPrims(L.room, { h, bed: L.bed !== false }).prims);
     else if (L.model === 'bedroom') prims.push(...bedroomPrims(L.room, { h }).prims);
     else if (L.model === 'bed') prims.push(...bedPrims(L.room.x1, L.room.z0, L.room.f, h));
   }
-  return prims;
+  return unshift(prims, originOf(F.entry));
+}
+
+/** Its layout's points of a type (all: null), in its maker's frame: [{ name, position, …its data }]. */
+export function buildingPoints(id, type = null, ctx = {}) {
+  const E = fileOf(id)?.entry;
+  if (!E || Array.isArray(E.layout)) return [];
+  const o = originOf(E) ?? [0, 0, 0];
+  return layoutPoints(E, type, ctx).map((P) => ({ ...P, position: P.position.map((v, a) => v - o[a]) }));
 }
 
 /** Where its fire starts (its layout's first `ignite` point), as a model's build gives it, or null. */
-export function buildingIgnite(id) {
-  const E = fileOf(id)?.entry;
-  const P = E && !Array.isArray(E.layout) ? layoutPoints(E, 'ignite')[0] : null;
+export function buildingIgnite(id, ctx = {}) {
+  const P = buildingPoints(id, 'ignite', ctx)[0];
   return P ? { p: P.position, radius: P.radius ?? 0.4, ...(P.materials ? { materials: P.materials } : {}), power: P.power ?? 0 } : null;
 }
 
