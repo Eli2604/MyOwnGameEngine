@@ -31,6 +31,7 @@ now. Each script names its revision (`REV=` overrides it).
 | `makeInsects.mjs <out.glb>` / `cmpInsects.mjs` | the insects: the bee, fly, ant, beetle and wing geometries as drawn / the file's and the renderer's against the old builders, to the bit | `eb394ad9` render/insects.js |
 | `poseGolden.mjs [rev] \| --write \| --dump f \| --spider f` | the creatures posed with their rig files' tuning (animals, dogs, apes, monkeys, phoenix; the spider through its sim) against the code at rev, or written as test/fixtures/poseGolden.json | `eb394ad9` |
 | `seaGolden.mjs [rev] \| --write` | the sea life's poses (a reef stepped 40 frames: every mesh, instance, aSwim, wag) against the renderer at rev, or written as test/fixtures/seaPoseGolden.json | rev (HEAD) render/seaLife.js |
+| `cmpOctopus.mjs [rev]` | the octopuses' arms drawn instanced (HK) against a mesh a segment: each segment's world matrix per arm and frame (float32: ~1e-7) | `eb394ad9` |
 | `installFigure.mjs <id> <glb> [notes]` | copy a figure beside its object, list it in entry.json and index.json (as a module: its parts' sim materials too) | – |
 
 The compares put every mesh's every world vertex, then its material's numbers (colour, fur length, part, scale,

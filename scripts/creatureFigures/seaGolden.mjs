@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import * as THREE from 'three';
 import { ROOT, repo, oldModule, compareDumps } from './lib.mjs';
 
-/** The reef's sea life stepped `frames` frames, each drawn by renderer class R: → [frame → [mesh → numbers]]. */
-export async function seaPoses(R, frames = 40) {
+/** The reef's sea life stepped `frames` frames, each drawn by renderer class R: → [frame → [mesh → numbers]]. probe(r, f), if given, looks at the renderer each frame. */
+export async function seaPoses(R, frames = 40, probe) {
   const { reefTerrain } = await repo('src/models/reef.js');
   const { createSimulation } = await repo('src/sim/createSimulation.js');
   const { stepSea } = await repo('src/sim/seaLife.js');
@@ -46,6 +46,7 @@ export async function seaPoses(R, frames = 40) {
     r.update(sim.world, sim.world.time, sim.dt, { x: 30, y: 5, z: 30 }, 0.4);
     const frame = [];
     r.group.updateMatrixWorld(true);
+    probe?.(r, f);
     r.group.traverse((o) => {
       if (!o.isMesh) return;
       const nums = [o.visible ? 1 : 0, ...o.matrixWorld.elements];

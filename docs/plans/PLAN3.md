@@ -10671,6 +10671,12 @@ The user's rule for every conversion: no geometry stored once per variant or pos
   breeds through 15–17 acts and speeds (every gait), the apes' and monkeys' aims in every act, the phoenix looking about,
   the spider walked by its sim (the old sim/giantSpider.js put in place to record it): the same as eb394ad9 to the bit
   (1 524 frames).
+- **The sea golden after the merge of HK's octopus** (602e1e91: an octopus's arm segments drawn instanced, 52
+  meshes to 10): the fixture recorded again on the merged code. First scripts/creatureFigures/cmpOctopus.mjs: per
+  octopus, arm and segment, each frame it is drawn, the old segment mesh's world matrix against the octopus's × its
+  instance's (eb394ad9 against now): 80 octopus-frames × 48 segments, 61 440 numbers, worst 6.1e-8 (the instance
+  matrix is float32, as the GPU draws it); the rest of the sea life (the octopuses' meshes left out) the same to the
+  bit (40 frames, 50 meshes a frame).
 
 **Left**: the dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
