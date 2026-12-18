@@ -51,6 +51,7 @@ import { squadFolders, guardFolders, remember } from './settingsPanel.js';
 import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
 import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js';
+import { lookedId } from '../objects/objectLooks.js';
 import { modelStore } from './modelStore.js';
 import { SceneFiles } from './fileMenu.js';
 import { LibraryFileMenu, kindOfModule } from './libraryFileMenu.js';
@@ -938,7 +939,7 @@ export class Editor {
         this.showObjectSelection(E);
       },
       onSaved: (E) => E.id === this.objectId && this.showObjectSelection(E),
-      place: (E) => this.placeObject(E),
+      place: (E, look) => this.placeObject(E, look),
       openRig: async (motion) => {
         if (!motion?.entry) return;
         if (motion.kind === 'human') await this.setMode('rig', { kind: 'human' });
@@ -1017,21 +1018,22 @@ export class Editor {
     }
   }
   /** An object into the scene where the view looks (an imported object of its library id), selected in Edit world. */
-  async placeObject(E) {
+  /** An object of the library placed where the view looks; look: one of its looks (objects/objectLooks.js: its id '<id>#<look>', PLAN3 HL). */
+  async placeObject(E, look = null) {
     const C = this.ctx;
     const t = C.view.controls?.target;
     const q = t ? C.view.root.worldToLocal(t.clone()) : null;
     const [sx, , sz] = C.scene.world?.size ?? [40, 0, 40];
     const L = getEntry(E.id) ?? E;
-    // (rigged: an animal with it as its body, objects/rigFit.js; else an imported object)
-    const rig = rigAnimalParams(L);
-    const node = rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
+    // (rigged: an animal with it as its body, objects/rigFit.js; else, or in another look, an imported object: its id '<id>#<look>')
+    const rig = lookedId(L, look) === L.id ? rigAnimalParams(L) : null;
+    const node = rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L), id: lookedId(L, look) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
     this.snapshot();
     C.scene.objects.push(node);
     await this.setMode('edit');
     this.selectNode(node);
     this.rebuild();
-    this.setHint(`Placed: ${E.name} (📦 Objects).`);
+    this.setHint(`Placed: ${E.name}${look ? ` (${look})` : ''} (📦 Objects).`);
   }
 
   worldMode() {

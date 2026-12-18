@@ -1186,11 +1186,15 @@ const compileFns = new Map();
 function compileFn(space, useUv) {
   const key = `${space}|${useUv}`;
   if (!compileFns.has(key)) {
-    const fn = function (shader) {
+    const fn = function (shader, renderer) {
       Object.assign(shader.uniforms, this.userData.pbrUniforms);
       injectPBR(shader, 'mesh', space, useUv);
-      // (drawn by another renderer: its own copies of the textures and tables, pbrContext)
-      if (this.userData.pbrCtx) Object.assign(shader.uniforms, this.userData.pbrCtx.uniforms);
+      // (drawn by another renderer: its own copies of the textures and tables, pbrContext; one given to the
+      // material, else the renderer's own (pbrDrawsWith: the editor stage's, PLAN3 HL), the layer asked for)
+      const R = this.userData.pbrCtx || !renderer ? null : DRAWS_WITH.get(renderer);
+      const C = this.userData.pbrCtx ?? R?.ctx;
+      if (C) Object.assign(shader.uniforms, C.uniforms);
+      if (R) R.ctx.want(this.userData.pbr), R.fill?.();
     };
     compileFns.set(key, fn);
   }
@@ -1345,3 +1349,42 @@ export async function pbrContextFill(C, renderer) {
   }
   return n;
 }
+
+// ---- a renderer that draws every library material with a context's copies (PLAN3 HL: the editor stage) ----
+let STAGE_CTX = null;
+/** The editor stage's copies of the layers (one, shared by its views: the Objects', the Rig's, the pictures'). */
+export const pbrStageContext = () => (STAGE_CTX ??= pbrContext(256));
+const DRAWS_WITH = new WeakMap(); // renderer → { ctx, fill }
+/**
+ * Every material() drawn by this renderer (not the world's: another WebGL context) drawn with ctx's copies of the
+ * baked layers, whatever made it (render/objectFiles.js, a vehicle's mesh, an imported model's looks): its layer
+ * asked for as it compiles, and fill() called to read the ones wanted back from the world's renderer.
+ * → a Promise of the fill running now (null none): what a picture waits for (render/stage.js thumb).
+ */
+export function pbrDrawsWith(renderer, ctx, world) {
+  let running = null;
+  const R = {
+    ctx,
+    get pending() {
+      return running;
+    },
+    fill() {
+      if (running) return running;
+      const w = world?.();
+      if (!w || [...ctx.wanted].every((k) => ctx.filled.has(k))) return null;
+      const size = ctx.wanted.size;
+      running = pbrContextFill(ctx, w)
+        .catch(() => 0)
+        .finally(() => {
+          running = null;
+          // (layers asked for while it ran: once more)
+          if (ctx.wanted.size !== size) R.fill();
+        });
+      return running;
+    },
+  };
+  DRAWS_WITH.set(renderer, R);
+  return R;
+}
+/** What a renderer draws with (pbrDrawsWith), or null. */
+export const pbrDrawnWith = (renderer) => DRAWS_WITH.get(renderer) ?? null;

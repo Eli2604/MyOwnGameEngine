@@ -33,6 +33,7 @@ import { hasLayers } from './materialLayers.js';
 import { pickedLayer } from './layerPanel.js';
 import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
+import { objectLooks, lookedId } from './objectLooks.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -192,6 +193,46 @@ export function mountObjects(root, opts = {}) {
     if (panel?.previewLevel?.() === level) redraw(panel.doc(), 'lod');
   }
 
+  /*
+   * One of its looks shown (PLAN3 HL, objects/objectLooks.js): an entry's look (the frigate's flags) its parts' maps
+   * from the look's files over the regions of those parts; a figure's variant (a breed, an ape's build) drawn from its
+   * figure in the object's place (render/importedModels.js, as the world draws '<id>#<variant>'), the mesh hidden.
+   */
+  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0 };
+  const partOf = (r) => String(r?.name ?? '').replace(/^object \/ /, '');
+  async function setLook(E, key) {
+    const seq = ++look.seq;
+    const LK = key ? objectLooks(E) : null;
+    let maps = new Map(), colors = {}, variant = null;
+    if (LK?.kind === 'look') {
+      const L = E.looks.variants[key] ?? {};
+      const files = await opts.store?.files?.(E.id).catch(() => []) ?? [];
+      for (const [part, file] of Object.entries(L.maps ?? {})) {
+        const f = files.find((q) => q.name === file);
+        if (f?.data) maps.set(part, { name: file, mime: 'image/png', data: f.data });
+      }
+      colors = L.colors ?? {};
+    } else if (LK?.kind === 'variant') {
+      const { loadImportedModel } = await import('../render/importedModels.js');
+      const g = await loadImportedModel(lookedId(E, key)).catch((e) => (console.warn('objects: the variant', key, e), null));
+      if (g) (variant = g.clone()), (variant.name = `variant:${key}`);
+    }
+    if (seq !== look.seq) return look.key;
+    if (look.variant) scene.remove(look.variant);
+    Object.assign(look, { key: LK ? key : null, maps, colors, variant });
+    if (variant) {
+      variant.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+      scene.add(variant);
+      // (framed as the object is: its own size, the mesh's may not be read)
+      const b = new THREE.Box3().setFromObject(variant);
+      if (!b.isEmpty()) fit({ entry: { id: `${E.id}#${key}` } }, { size: b.getSize(new THREE.Vector3()).toArray(), center: b.getCenter(new THREE.Vector3()).toArray() });
+    }
+    if (view) view.visible = !variant;
+    const D = panel?.doc?.();
+    if (D?.mesh) await redraw(D, 'regions');
+    return look.key;
+  }
+
   /**
    * Each region's material: its look (objects/looks.js; its own colour map, an imported model's texture, kept under
    * it; else the photo over all); its pattern drawn with this stage's copies of the patterns' textures (PLAN3 GE:
@@ -228,9 +269,11 @@ export function mountObjects(root, opts = {}) {
             return q;
           }
         }
-        const own = r.map?.data && m.uv ? slotTex(r, r.map, true, 'map') : null;
+        // (its map, or the look's shown for its part: the frigate's flags, PLAN3 HL)
+        const lm = look.maps.get(partOf(r));
+        const own = (lm ?? r.map)?.data && m.uv ? slotTex(r, lm ?? r.map, true, 'map') : null;
         const map = own ?? texture;
-        return lookMaterial(regionLook(r), { color: r.color, tint: own ? r.tex?.tint : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
+        return lookMaterial(regionLook(r), { color: look.colors[partOf(r)] ?? r.color, tint: own ? (lm ? '#ffffff' : r.tex?.tint) : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
       }),
     );
     for (const q of mats) q.dispose?.();
@@ -302,10 +345,11 @@ export function mountObjects(root, opts = {}) {
     return t;
   }
   async function loadRegionMaps(m) {
-    const want = new Set(m.regions.flatMap((r) => [r.map?.data, ...Object.values(r.maps ?? {}).map((T) => T?.data)]).filter(Boolean));
+    const lookMaps = [...look.maps.values()];
+    const want = new Set([...m.regions.flatMap((r) => [r.map?.data, ...Object.values(r.maps ?? {}).map((T) => T?.data)]), ...lookMaps.map((T) => T.data)].filter(Boolean));
     for (const t of made.splice(0)) t.dispose();
     for (const [d, t] of regionTex) if (!want.has(d)) (t.dispose(), regionTex.delete(d));
-    for (const r of m.regions)
+    for (const r of [...m.regions, { maps: lookMaps }])
       for (const T of [r.map, ...Object.values(r.maps ?? {})])
         if (T?.data && !regionTex.has(T.data)) {
           const t = await imageTexture(T, true).catch(() => null);
@@ -467,6 +511,8 @@ export function mountObjects(root, opts = {}) {
       view.castShadow = view.receiveShadow = true;
       holder.add(view);
     }
+    // (a figure's variant shown in its place: PLAN3 HL)
+    view.visible = !look.variant;
     tools.applyView(view, rm);
     tools.mesh(what);
     syncHitZones(D.entry);
@@ -672,6 +718,8 @@ export function mountObjects(root, opts = {}) {
     layerMaps: opts.layerMaps ?? ((mesh) => layerMaps(mesh)),
     onLod: (level) => void previewLod(level),
     onObject: (E) => opts.onObject?.(E),
+    // (one of its looks picked in the panel: shown here, PLAN3 HL)
+    onLook: (E, key) => void (look.pending = setLook(E, key)),
     onHitZoneSelect: (id) => {
       hitZoneSelected = id;
       syncHitZones(panel.doc().entry);
@@ -714,6 +762,10 @@ export function mountObjects(root, opts = {}) {
       panel.flush();
     },
     select: (id) => panel.select(id),
+    /** One of its looks shown and placed (objects/objectLooks.js; null its default): → the look shown, once drawn. */
+    setLook: (key) => (panel.setLook(key), look.pending),
+    /** The look shown: { key, maps (parts), variant (drawn in its place) }. */
+    lookShown: () => ({ key: look.key, maps: [...look.maps.keys()], variant: look.variant?.name ?? null, meshShown: !!view?.visible }),
     section: (k) => panel.section(k),
     selectHitZone: (id) => {
       hitZoneSelected = id;

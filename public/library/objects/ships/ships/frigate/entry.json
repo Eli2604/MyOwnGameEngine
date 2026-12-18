@@ -69,12 +69,12 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 193484
+   "size": 193984
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 51508
+   "size": 51108
   }
  ],
  "main": "object.glb",
@@ -5387,5 +5387,5 @@
    }
   }
  },
- "savedAt": "2026-12-18T07:49:39.117Z"
+ "savedAt": "2026-12-18T11:48:02.533Z"
 }

@@ -344,7 +344,9 @@ export async function loadDesign(store, id) {
     });
     // (glTF's v runs down the image: back to three.js's)
     if (m.uv) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
-    const tex = files.find((f) => /\.(jpe?g|png|webp)$/i.test(f.name));
+    // (not one of its looks' maps, PLAN3 HL: the frigate's flags were her photo, over the whole ship)
+    const lookFiles = new Set(Object.values(E.looks?.variants ?? {}).flatMap((L) => Object.values(L?.maps ?? {})));
+    const tex = files.find((f) => /\.(jpe?g|png|webp)$/i.test(f.name) && !lookFiles.has(f.name));
     if (tex && m.uv) m.texture = { name: tex.name, mime: /png$/i.test(tex.name) ? 'image/png' : /webp$/i.test(tex.name) ? 'image/webp' : 'image/jpeg', data: tex.data };
     if (!m.uv) m.texture = null;
   } else {

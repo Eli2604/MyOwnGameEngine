@@ -11103,3 +11103,50 @@ Means of every frame over 4 s, HEAD (3141d739) against the fix, run back to back
 
 GPU ms swings 20-40 % between runs on the shared machine; the draw counts are steady. When comparing on medium, use
 the means (hk-cost2.mjs), not hg-cost's medians.
+
+## Phase HL — The editor's views draw the textured looks; the Objects' look picker (`editorLooks`)
+
+The editor's views draw through one stage (render/stage.js, its own WebGL context). The textured library's looks
+(render/pbr.js `material()`) read the world renderer's baked layers, which that context cannot read. HH fixed the
+Rig's Layout only, by passing its copies (`objectModel(id, { pbrContext })`). Every other view drew them black or
+in their mean colour. Before this phase, at 7509b11d, the stage's pictures showed the train car black, the tiled
+shed's walls black under a flat red roof, and the frigate's hull black.
+
+**The fix (render/pbr.js `pbrDrawsWith`):** the stage registers its renderer with one context of copies,
+`pbrStageContext()`. objects/layerTextures.js `stagePatterns` now returns that same context. When a library material
+compiles for that renderer (three calls `onBeforeCompile(shader, renderer)` once per renderer), it takes the
+context's textures and tables. Its layer is added to the wanted list, and the copies are read back from the world's
+renderer (`pbrContextFill`, one read at a time, then again for layers asked for meanwhile). A material given a
+context of its own keeps it, and the world's renderer is not affected. A stage picture (`thumb`) whose layer was
+first asked for while it was drawn waits for the read and is drawn again. This covers every view on the stage
+whoever made the material: objectModel, a vehicle's mesh, `mat()` kinds with a layer (steel, wood, brick, tiles),
+and an imported model's looks. No renderer was added: the page has 2 WebGL contexts (the world's, the stage's)
+in Objects mode, in the Rig and with the pictures, before and after.
+
+Views checked with shots: 📦 Objects, the Rig's Layout (the train textured, as HH made it), and the stage's pictures
+(the train, the tiled shed's roof and the frigate textured, where at 7509b11d they were black). The other views draw
+through the same stage, so the same hook covers them; they were not shot: the Rig's figure and vehicles, the model
+library's pictures and its import preview (editor/modelLibraryUi.js), the 👥 Groups preview, the camp, and the VFX
+panel (a stage view since 895ca479). The multi-frame overlay (rig/multiFrame.js) draws flat polygons on a 2D
+canvas, so it has nothing to texture. The Rig workbench has no picker of library objects.
+
+**The Objects' look picker (objects/objectLooks.js):** an object with `entry.looks` (the frigate's flags) or a figure
+with variants (`FIGURE_VARIANTS`: the shepherd's breeds, the cat's species, the gorilla's and chimpanzee's builds;
+render/importedModels.js takes its variant picks from it) gets a **Look** / **Variant** select in the left dock. A
+look puts its parts' maps from the look's files over those regions. A variant is drawn from its figure
+(loadImportedModel `<id>#<variant>`, as the world draws it) in the mesh's place and framed. Place writes
+`lookedId(E, look)`, `<id>#<look>`. A rigged creature in another look is placed as an imported object, so the look
+is kept. The assistant's `placeObject` takes `look` (or `object: '<id>#<look>'`), and an unknown look gives an error
+that lists the object's looks. assistantMcpLoad stays under every ceiling.
+
+**Found on the way:** objects/library.js `loadDesign` took the first PNG among an object's files as its photo,
+drawn over every region. For the frigate that was a flag (`flag-spain-ensign.png`), so the whole ship was red in
+📦 Objects. A look's maps are no longer taken as the photo. And models/meshTools.js `placedModel` cloned every material, and
+three's clone drops a material's shader patches: a variant's dog was drawn plain white (its fur shader gone), and
+a library look's material would lose its pattern. A patched material is now kept as it is.
+After these changes `codeObjects --check` found the frigate's two LOD files changed, so `node scripts/codeObjects.mjs` made
+them again: lod1.glb +500 B and lod2.glb -400 B, with the same 25 parts and materials and the same two flag images.
+
+test/editorLooks.test.js: the looks and ids; `pbrDrawsWith` (a world-made material compiled by the stage's renderer
+takes the stage's copies and asks for its layer; the world's and a material's own context are untouched); the
+Objects' and the assistant's placing in a look. ropes-work/hl-looks.mjs and hl-before.mjs take the shots.
