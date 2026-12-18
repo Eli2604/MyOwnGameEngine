@@ -4,7 +4,8 @@ import { lod } from './lod.js';
 import { F_FALLING, F_HIDDEN, TMAX_STEP } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { AB } from '../sim/activity.js';
-import { buildHouse } from './villageHouse.js';
+import { partsFromDrawing } from './villageKit.js';
+import { buildingDrawing } from '../models/buildingFile.js';
 import { buildProp } from './villageProps.js';
 import { buildDocks } from './docks.js';
 import { patchShader } from './shaderPatch.js';
@@ -36,7 +37,17 @@ import { patchShader } from './shaderPatch.js';
 export const VILLAGE_LOD = [[95, 70], [10, 7]];
 
 /** The models by kind. */
-export const VILLAGE_KINDS = { house: (p) => buildHouse(p, p.seed), ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'landing', 'cobbles', 'hive', 'dung'].map((k) => [k, (p, ctx) => buildProp(k, p, ctx)])), docks: (p, ctx) => buildDocks(p, ctx) };
+export const VILLAGE_KINDS = { house: (p) => houseFromFile(p.file), ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'landing', 'cobbles', 'hive', 'dung'].map((k) => [k, (p, ctx) => buildProp(k, p, ctx)])), docks: (p, ctx) => buildDocks(p, ctx) };
+
+/** A village house's drawing read from its file (models/villageHouseDesign.js wrote it; PLAN3 HI): its parts, or null. */
+function houseFromFile(file) {
+  const D = file ? buildingDrawing(file) : null;
+  if (!D) {
+    console.warn(`village: no drawing for the house ${file}`);
+    return null;
+  }
+  return { parts: partsFromDrawing(D) };
+}
 
 /** The palette: a key of the parts -> the library's material and options. */
 export const PALETTE = {

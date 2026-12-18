@@ -167,13 +167,7 @@
    {
     "type": "villageHouse",
     "params": {
-     "width": 6,
-     "depth": 4.5,
-     "storeys": 1,
-     "ground": "stone",
-     "roof": "tiles",
-     "plasterColor": "white",
-     "seed": 24
+     "file": "buildings/village/spell-hall-house"
     },
     "x": 31,
     "z": 5.5,

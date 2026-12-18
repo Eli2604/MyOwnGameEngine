@@ -86,7 +86,7 @@ function hallObjects() {
     { type: 'wall', params: { length: 4.5, height: 2.6, thickness: 0.25, material: 'wood' }, x: H.walls.wood[0], z: H.walls.wood[1], y: 'auto' },
     { type: 'wall', params: { length: 4.5, height: 2.6, thickness: 0.25, material: 'steel' }, x: H.walls.steel[0], z: H.walls.steel[1], y: 'auto' },
     // the house with its door (facing the court: +z)
-    { type: 'villageHouse', params: { width: 6, depth: 4.5, storeys: 1, ground: 'stone', roof: 'tiles', plasterColor: 'white', seed: 24 }, x: H.house[0], z: H.house[1], y: 'auto' },
+    { type: 'villageHouse', params: { file: 'buildings/village/spell-hall-house' }, x: H.house[0], z: H.house[1], y: 'auto' },
     // the dummies
     ...H.dummies.map(([x, z]) => ({ type: 'trainingDummy', params: {}, x, z, y: 'auto' })),
     // a smoking brazier, a wood pile, two trees

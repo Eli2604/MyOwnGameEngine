@@ -186,12 +186,12 @@ function villagePlace() {
       { type: 'landingStage', params: { length: 9, sea: SEA_Y - P.origin[1] - P.h, boatTo: 'island', boatLabel: 'Boat: round the coast to the dragon island' }, x: local(P, 86, 0)[0], z: local(P, 0, 66)[1], y: 0 },
       // a boat alongside the stage, out across the bay to the frigate at anchor (its bow out along the stage)
       at(P, 87.7, 72.0, { type: 'rowBoat', params: { goesTo: 'frigate', label: 'Boat: out to the frigate at anchor', hullColor: '#2b2b2b', stripeColor: '#d9a040', insideColor: '#b89870', arriveX: 0, arriveY: 0.6, arriveZ: 1.7, arriveYaw: -90, moored: true, mooring: 1.2, seed: 9 }, y: SEA_Y - P.origin[1] - P.h, rotation: -90 }),
-      // houses round the square, either side of the road (models/villageHouse.js: stone or plastered
+      // houses round the square, either side of the road (models/villageHouse.js, their files: stone or plastered
       // ground floors, timber-framed upper storeys, tiles, thatch or shingles; drawn modelled)
-      house(75, 51.5, { width: 5.5, depth: 4.25, storeys: 2, ground: 'stone', roof: 'tiles', plasterColor: 'cream', seed: 3 }),
-      house(91, 51, { width: 6, depth: 4.5, storeys: 1, ground: 'stone', roof: 'thatch', plasterColor: 'white', seed: 8 }),
-      house(77, 62.5, { width: 5.5, depth: 4.25, storeys: 2, ground: 'plaster', roof: 'shingles', plasterColor: 'ochre', seed: 5 }, 90),
-      house(93, 64, { width: 5.5, depth: 4.25, storeys: 2, ground: 'timber', roof: 'tiles', plasterColor: 'white', jetty: 0.35, seed: 11 }, 180),
+      house(75, 51.5, { file: 'buildings/village/square-tiles' }),
+      house(91, 51, { file: 'buildings/village/square-thatch' }),
+      house(77, 62.5, { file: 'buildings/village/square-shingles' }, 90),
+      house(93, 64, { file: 'buildings/village/square-timber' }, 180),
       // the harbour tavern by the landing stage, its door to the sea (models/voyage.js: the bar, its
       // keeper, tables and chairs, two locals): the voyages' crews come ashore and eat and drink here
       at(P, TAVERN_AT[0], TAVERN_AT[1], { type: 'tavern', params: { name: 'The Anchor', width: 5.2, depth: 4.4, tables: 2, locals: 2 } }),
@@ -711,7 +711,7 @@ function frigatePlace() {
       // the docks: the quay she lies at, the shipyard behind it (before her: her voxels over the brow's where they meet)
       { type: 'docks', params: { level: DOCKS.level, shipX: FRIGATE_AT[0] - DOCKS.x0, shipZ: FRIGATE_AT[1] - DOCKS.z1 }, x: local(P, DOCKS.x0, 0)[0], z: local(P, 0, DOCKS.z1)[1], y: seaO },
       // the harbour office on the quay's east end, the yard's forge behind the workshop's end
-      at(P, DOCKS.x0 + 47.2, DOCKS.z1 - 2.8, { type: 'villageHouse', params: { width: 5, depth: 3.5, storeys: 2, ground: 'stone', roof: 'tiles', plasterColor: 'white', jetty: 0, seed: 17 } }),
+      at(P, DOCKS.x0 + 47.2, DOCKS.z1 - 2.8, { type: 'villageHouse', params: { file: 'buildings/village/harbour-office' } }),
       at(P, DOCKS.x0 + 48.2, DOCKS.z1 - 12.6, { type: 'villageProp', params: { kind: 'forge', seed: 5 } }),
       // on the apron: casks and cases landed from her, sacks
       at(P, DOCKS.x0 + 32.4, DOCKS.z1 - 1.7, { type: 'villageProp', params: { kind: 'barrel', count: 4, seed: 21 } }),

@@ -13,6 +13,9 @@
 import { Building, bakeBuilding, standBuilding } from '../src/models/buildingDesign.js';
 import { houseDesign } from '../src/models/houseGenerator.js';
 import { TEMPLE_FILES } from '../src/models/temple.js';
+import { VILLAGE_HOUSES } from '../src/models/villageHouse.js';
+import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../src/models/villageHouseDesign.js';
+import { readGlbMesh } from '../src/render/fileModels.js';
 import { writeObject } from '../scripts/devObjects.mjs';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
@@ -933,11 +936,26 @@ export const SCENE_HOUSES = {
 };
 for (const [id, [params, name]] of Object.entries(SCENE_HOUSES)) B[id] = () => houseDesign(params, name);
 
+// ---- the harbour village's houses (models/villageHouse.js VILLAGE_HOUSES): their drawing part by part, their voxels
+// from the same parts (models/villageHouseDesign.js); the roofs' repeated pieces stored once (PLAN3 HI group 3)
+for (const key of ['tile', 'shingle', 'ridgeTile']) B[VILLAGE_SHAPES[key]] = () => villageShapeDesign(key);
+for (const [id, [params, name]] of Object.entries(VILLAGE_HOUSES)) B[id] = () => villageHouseDesign(params, name);
+
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(B);
 for (const id of want) {
   const R = await B[id]();
   const old = await readFile(`${ROOT}/public/library/objects/${id}/entry.json`, 'utf8').then(JSON.parse).catch(() => null);
   const { entry: E, files } = await bakeBuilding(id, R, old);
+  if (R.check) {
+    // (a drawing's parts are its groups' triangles in order: read back, each group as many as were put in)
+    const M = readGlbMesh(Buffer.from(files.find((f) => f.name === (E.main ?? 'object.glb')).data, 'base64'));
+    const names = E.parts.map((p) => p.name.split(' / ').pop().replace(/ \d+$/, ''));
+    R.check.groups.forEach((g, k) => {
+      const r = names.indexOf(g);
+      const n = r < 0 ? 0 : M.regions[r].index.length / 3;
+      if (n !== R.check.tris[k]) throw new Error(`${id}: ${g} read back with ${n} triangles, ${R.check.tris[k]} made`);
+    });
+  }
   await writeObject(ROOT, { entry: E, files });
   console.log(id, E.parts.map((p) => `${p.name}=${p.material}[${(p.tags ?? []).join(' ')}]`).join(', '), files.map((f) => `${f.name} ${Math.round((f.data.length * 3) / 4 / 1024)} KB`).join(', '), R.volumes ? JSON.stringify(R.volumes) + ' ' + R.kg + ' kg' : '');
 }

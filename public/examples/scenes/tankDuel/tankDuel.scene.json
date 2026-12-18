@@ -269,13 +269,7 @@
    {
     "type": "villageHouse",
     "params": {
-     "width": 7,
-     "depth": 5,
-     "storeys": 1,
-     "ground": "stone",
-     "roof": "tiles",
-     "plasterColor": "white",
-     "seed": 21
+     "file": "buildings/village/range-farmhouse"
     },
     "x": 205,
     "z": 12,
