@@ -11223,7 +11223,7 @@ buildDockPiece: their sizes the yard's).
   against buildDockPiece with the cart's load by ctx, their voxels' materials), shipyard 10, buildingFiles 4,
   objectFiles 6, fileModels 11, village 7.
 
-**5. Group 5 (in part).** The furnished house and the office block are files; the city buildings are not done (below).
+**5. Group 5 (done).** The furnished house and the office block are files; the city buildings are files from a generator (below).
 - **The furnished house** (buildings/furnished-house, models/furnishedHouseDesign.js; models/furnishedHouse.js builds
   nothing of the house): its parts at their real thickness where the code's were voxel layers at a share: a 10 cm
   concrete slab, 30 cm brick walls round their windows and the front door (`hollow`: no carves; their outer faces
@@ -11292,9 +11292,43 @@ buildDockPiece: their sizes the yard's).
 - **Size**: 230 KB (object.glb 156 KB, its levels 42 + 15 KB, its entry 55 KB with its points and furniture table);
   was the code model baked to a 2.0 MB .glb (its voxels meshed: objects/bakedModels.js, its recipe removed).
 - **Tests**, each file alone: officeBlockFile 2 (new), officeLook 7, officeMovie 8.
-- **Not done**: the city buildings (models/cityBuilding.js: made per block from width, depth, floors, kind and seed in
-  three details; their repeated floors and windows stored once wants a generator writing a file per parameter set, as
-  the house generator does).
+
+**The city buildings** (HI, FEAT-200). models/cityBuildingDesign.js writes one file per parameter set (kind, width,
+depth, floors, storey height, mixed; the id `buildings/city/<kind>-<W>x<D>-<F>x<H>[-mixed]-<hash of the plan>`), its
+repeated modules stored once as pieces and placed by the layout: a facade per storey kind (the outer walls round the
+windows and doors, the street door's panel tagged `door:`), the slab (whole, or round the stair core when inside), the
+roof (parapet, felt and plant, or the house's gable, tiles and gable walls, in the frame `roof`), the inside per storey
+kind (party walls, partitions, the core round its doors), the stair and the top rail; the windows as rows of the
+library's pane and frame members (`repeat {axis, at}`), curtains, inner door leaves (`buildings/parts/door-leaf`,
+tagged `doors`: buildingPrims cuts that part into one door per door point carrying a `leaf`, with its name and `open`)
+and the rooms as spaces in the storeys' frames `f<k>`. The storeys, the band (floorFrom/floorTo) and the detail are
+the context: `f<k>`/`t<k>`/`y<k>`, `inside`, `coarse` (shell on a grid of 0.5 m or more: whole slabs, no core),
+`fine` (h 0.3 or less: the canopy), `roofed`; `ctx.colors` gives the walls' and curtains' colours per building.
+models/cityBuilding.js builds the fabric from the file when its set's file is read (`cityFileOf`), else from code as
+before; the furniture, portals, spawn and the city summary stay code (furnish.js). scripts/makeBuildingFiles.mjs
+writes the sets in `CITY_SETS`; loadBuildingFiles reads `buildings/houses/` and `buildings/city/` from the index.
+- **The sets written**: shop 10x8 one storey, house 8x8 two, apartments 14x10 three (the baked examples' and the
+  tests'): 29 objects, 1.1 MB. A three-storey block makes 11 files, about 408 KB, in 0.3-0.6 s. The baked examples
+  rebuilt from them: city-apartments object.glb 1279 to 858 KB, city-house 1333 to 1056, city-shop 699 to 497.
+- **Voxels** (code against file, seed 1; count, then the summed share in brackets for the main materials):
+  apartments shell h 1: 986 vs 844 (concrete 437 both; brick 423 vs 355); shell h 0.25: 23 993 vs 20 639 (concrete
+  11 069 both; brick 11 897 vs 8662); full h 0.2: 61 642 vs 54 534 (concrete 18 434 vs 18 112, brick 24 830 vs 20 559,
+  plaster 6786 vs 5664, wood 1844 vs 1299); house full h 0.2: 25 996 vs 20 826 (wood 2265 vs 935: the code's 25 cm
+  slabs and boxes two voxels where the file's are one, as in the office); house shell h 1: 511 vs 493; shop full:
+  18 670 vs 16 902; offices (20x14, five storeys, mixed) band 2-4 full: 55 032 vs 51 509. Doors (count, open) the
+  same in all: apartments 39/26, house 7/6, shop 3/2, offices 10/2; furniture and seats the same (151/25, 27/4,
+  56/24).
+- **Burn** (house, h 0.2, its sofa lit, 8 kW for 30 s; alight at 10/30/60/120 s): code 32/130/83/34, file
+  12/71/55/36 (the code's sofa stood 0.2 m higher on its two-voxel slab).
+- **Browser**: a scene of the three sets ready in 11 s; portCity drawn (world true) with the city files read.
+- **Tests**, each file alone: cityBuildingFile 4 (new: the pieces shared; doors, furniture and seats code against
+  file; an offices band; a house shell on a 1 m grid), cityBuildings 10, buildingFiles 4, docksFiles 5,
+  furnishedHouseFile 2, officeBlockFile 2, portCity 7.
+- **Open**: only the three sets are written; the Port City (seed 1: 113 buildings, 61 sets, about 300 KB a set) is
+  built from code until its sets are written (by the generator at startup or per city); the `box` detail stays code;
+  curtains one colour per building; the aluminium frames lose their voxels to the panes (shop and offices: no
+  aluminium); the roof felt is absent where it shares the slab's voxel. test/unbundled.test.js fails on
+  getBuiltinModule here as on plan-humans-world (not this work).
 
 **R4, routines (done).** A rig's events gained the triggers `clock` (at an hour), `timer` (every, after), `near`
 (a kind within r) and `threshold` (a value above or below), a condition `if` and actions `do`, `once`

@@ -2,6 +2,9 @@ import { floorPlan, WT, IW, CORE_W } from '../city/plan.js';
 import { furnishRoom } from '../city/furnish.js';
 import { rng as seeded } from '../city/layout.js';
 import { hexToRgb } from './util.js';
+import { buildingPrims, buildingRig } from './buildingFile.js';
+import { layoutPoints } from '../rig/rigLayout.js';
+import { CITY_WALLS, cityBuildingFileId } from './cityBuildingDesign.js';
 
 /**
  * A building of the city (src/city/layout.js puts them on its blocks; src/city/cityPlace.js
@@ -24,20 +27,17 @@ import { hexToRgb } from './util.js';
  *    entrance is a portal into its full interior (`doorTo`).
  *  - 'box': walls and a roof, no openings: far off.
  *
+ * Its fabric from its file when one is read for its parameters (FEAT-200, PLAN3 HI group 5:
+ * models/cityBuildingDesign.js writes one a parameter set, its storeys' facades, slabs, insides and
+ * stairs pieces stored once; scripts/makeBuildingFiles.mjs the library's): its band of floors, its
+ * detail and its colour the file's ctx (fileCtx). Its furniture, its portals and what is in it
+ * stay this code's, from the same plan; a set with no file is built here as before.
+ *
  * Its frame: x along its front (width), z across (depth), the front with the entrance at +z, y
  * up from the ground (models/house.js's). The build returns, besides its prims, `city`: what is
  * in it (items: every bed, desk, bookshelf… with its room and floor; the plan's units and doors).
  */
-const WALLS = {
-  apartments: ['brick', ['#8a4b3a', '#9a6a4f', '#7a5a4a', '#b49a7a', '#a35a40']],
-  house: ['brick', ['#8a4b3a', '#7d3f30', '#a0705a', '#6f5a50']],
-  offices: ['concrete', ['#9aa0a6', '#b5b2aa', '#7f8790', '#c8c4ba']],
-  shop: ['concrete', ['#c9c0b0', '#b0a898', '#d8d0c0']],
-  school: ['brick', ['#a0603a']],
-  hospital: ['concrete', ['#e2e2dc']],
-  police: ['brick', ['#6f6a66']],
-  fire: ['brick', ['#9a3a2a']],
-};
+const WALLS = CITY_WALLS;
 const thinOf = (h) => (m) => Math.min(1, Math.max(0.004, m / h));
 
 /**
@@ -48,6 +48,26 @@ export function floorBand(p, F) {
   const lo = Math.min(F - 1, Math.max(0, Math.round(p.floorFrom ?? 0)));
   const hi = p.floorTo > lo ? Math.min(F, Math.round(p.floorTo)) : F;
   return [lo, hi];
+}
+
+/**
+ * Its file's id when one is read (node: on the disk; the page: read or made in memory, cityBuildingFileFor) for its
+ * parameters, else null. A bare box is always the code's.
+ */
+export function cityFileOf(p) {
+  if (p.detail === 'box') return null;
+  const id = cityBuildingFileId(p);
+  return buildingRig(id) ? id : null;
+}
+
+/** The ctx its file is built by: its band's storeys (f<k>, t<k> its top, y<k> where each stands), its detail, its colours. */
+export function fileCtx(id, p, h, [lo, hi], wallCol, curtainCol) {
+  // (its storeys' frames are in the file's frame: its origin, the ground floor's top, over the slab's underside)
+  const y0 = layoutPoints(buildingRig(id), 'origin')[0]?.position[1] ?? 0;
+  const H = p.floorH, full = p.detail === 'full';
+  const ctx = { inside: full, coarse: !full && h >= 0.5, fine: h <= 0.3, roofed: hi === p.floors, yTop: y0 + (hi - lo) * H, colors: { 'Outer walls': wallCol, Parapet: wallCol, 'Gable walls': wallCol, Curtains: curtainCol } };
+  for (let k = lo; k < hi; k++) Object.assign(ctx, { [`f${k}`]: true, [`y${k}`]: y0 + (k - lo) * H, ...(k === hi - 1 ? { [`t${k}`]: true } : {}) });
+  return ctx;
 }
 
 export default {
@@ -88,10 +108,17 @@ export default {
     const top = NF * H;
     const hx = W / 2, hz = D / 2;
     const prims = [];
-    const B = (x0, y0, z0, x1, y1, z1, o) => prims.push({ shape: 'box', min: [Math.min(x0, x1), y0, Math.min(z0, z1)], max: [Math.max(x0, x1), y1, Math.max(z0, z1)], ...o });
+    // (its fabric: these prims, or none when its file is its fabric)
+    const B = (x0, y0, z0, x1, y1, z1, o) => fabric.push({ shape: 'box', min: [Math.min(x0, x1), y0, Math.min(z0, z1)], max: [Math.max(x0, x1), y1, Math.max(z0, z1)], ...o });
     const wall = { material: wallMat, color: wallCol, variation: 0.05, anchored: true };
     const slab = { material: 'concrete', color: [0.62, 0.62, 0.6], anchored: true };
     const flat = p.kind !== 'house';
+    const fileId = cityFileOf({ ...p, floors: F, floorH: H });
+    const fabric = fileId ? [] : prims;
+    if (fileId) {
+      const curtainCol = [[0.8, 0.75, 0.55], [0.6, 0.2, 0.2], [0.3, 0.4, 0.6], [0.85, 0.85, 0.82]][(p.seed ?? 1) % 4];
+      prims.push(...buildingPrims(fileId, h, fileCtx(fileId, { ...p, floors: F, floorH: H }, h, [lo, hi], wallCol, curtainCol)));
+    }
 
     // ---- the ground slab, the outer walls, the floors, the roof
     B(-hx, -h, -hz, hx, 0, hz, slab);
@@ -123,7 +150,7 @@ export default {
       // a terraced house's gable roof, its ridge along the street (its gable ends on its neighbours')
       const pitch = (38 * Math.PI) / 180, oh = 0.3, half = hz + oh, rise = half * Math.tan(pitch);
       const y0 = top - oh * Math.tan(pitch);
-      prims.push(
+      fabric.push(
         { shape: 'gable', x0: -hx, x1: hx, y0, half, rise, shell: h * 2.2, material: 'wood', density: thin(0.03) },
         { shape: 'gable', x0: -hx, x1: hx, y0, half, rise, shell: h * 1.05, material: 'tiles', mode: 'replace', density: thin(0.024), color: [0.55, 0.25, 0.18] },
         { shape: 'gable', x0: -hx, x1: -hx + WT, y0: top, half: hz, rise: hz * Math.tan(pitch), material: 'brick', color: wallCol, mode: 'fill' },
@@ -155,8 +182,8 @@ export default {
             const c = a0 + (len * (k + 0.5)) / n;
             // (not where a door goes out)
             if (side === 'z1' && L.floor === 0 && outDoors.some((d) => Math.abs(d.p[0] - c) < (d.w + ww) / 2 + 0.25)) continue;
-            windowIn(prims, { side, c, w: ww, y0: f + sill, y1: f + head, hx, hz, h, thin, frame: frameMat });
-            if (full && (r.kind === 'living' || r.kind === 'bedroom')) curtains.push(curtainAt(side, c, ww, f + sill, f + head, hx, hz, h, R));
+            windowIn(fabric, { side, c, w: ww, y0: f + sill, y1: f + head, hx, hz, h, thin, frame: frameMat });
+            if (full && !fileId && (r.kind === 'living' || r.kind === 'bedroom')) curtains.push(curtainAt(side, c, ww, f + sill, f + head, hx, hz, h, R));
           }
         }
       }
@@ -244,8 +271,8 @@ export default {
         B(c0, f, e0, c1, f + 2.1, e1, { material: 'wood', color: front ? [0.4, 0.25, 0.15] : [0.9, 0.88, 0.82], density: thin(front ? 0.045 : 0.035), door: `door ${d.id}`, doorOpen: !front });
       }
       // the stairs up to the next floor; a rail round the well on the top floor
-      if (L.floor < hi - 1) prims.push(...stairPrims(P.core, f, H, h));
-      prims.push(...corePrims(P.core, f, H, st, L.floor === hi - 1));
+      if (L.floor < hi - 1) fabric.push(...stairPrims(P.core, f, H, h));
+      fabric.push(...corePrims(P.core, f, H, st, L.floor === hi - 1));
       // the furniture, room by room (one style a unit)
       for (const r of L.rooms) {
         const rr = seeded(p.seed * 131 + hashStr(r.unit ?? r.id));
