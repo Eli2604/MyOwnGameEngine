@@ -10194,7 +10194,7 @@ checks the files. Started with the kraken.
   normal) for the running and the racked torpedoes (instanced, the same grey steel, no new material; drawn empty
   till it is in, the scene waiting on it). Checked against the deleted code: its 472 triangles the same, each one's
   normal the same.
-  Measured in the submarine scene (before from the main checkout, after from this branch): frame median 33.3 → 33.3 ms, draw calls 173 → 172, triangles 716k → 640k (the drop is not the torpedo, whose 472 triangles are unchanged; the two checkouts differ in other domains' work), load 17.3 → 17.6 s, no page errors. Measured again on one tree (this branch with only render/submarine.js put back as it was before the torpedo's file, then as it is, each run checked to be served from this tree): frame median 33.4 → 33.4 ms, P90 50 → 50 ms, draw calls 172 → 172, triangles 722k → 658k, load 22.9 → 24.2 s (noise), the shots the same. The triangles' drop came again with only that file changed, so it is not the other domains'; the torpedo's own 472 a piece cannot make 64k of it (12 racked, at most 32 running): not yet explained, likely what the scene has running at the moment it is sampled (to look into with the submarine's own conversion).
+  Measured in the submarine scene (before from the main checkout, after from this branch): frame median 33.3 → 33.3 ms, draw calls 173 → 172, triangles 716k → 640k (the drop is not the torpedo, whose 472 triangles are unchanged; the two checkouts differ in other domains' work), load 17.3 → 17.6 s, no page errors. Measured again on one tree (this branch with only render/submarine.js put back as it was before the torpedo's file, then as it is, each run checked to be served from this tree): frame median 33.4 → 33.4 ms, P90 50 → 50 ms, draw calls 172 → 172, triangles 722k → 658k, load 22.9 → 24.2 s (noise), the shots the same. The triangles' drop came again with only that file changed, so it is not the other domains'; the torpedo's own 472 a piece cannot make 64k of it (12 racked, at most 32 running): explained since: the sun's shadow map (below, the submarine).
 - **The frigate's golden, before she moves.** test/frigateDrawingGolden.mjs recorded from the old code (two runs, the
   same bytes): GN's sea battle on the seeded stream, every 100 steps each frigate's place, roll and damage (her holes
   and where, marks, water, each sail's tear, each mast's hits), and her drawing's state (shot holes and stove-in
@@ -10306,6 +10306,71 @@ checks the files. Started with the kraken.
   frigate when the library has looks for an object (with the train's parts): the other nations' flags (a pattern
   over the ensign's triangles, not a colour per region). The motor boat, dinghy and canoe are the same hull function
   at other sizes and with other fittings (a transomless canoe): kept, ~55-61 KB each.
+- **The submarine against her file; the torpedo's triangles explained; the spray's program with the scene's.**
+  The 722k → 658k triangles of the torpedo's A/B were not the torpedo: counted per object at the moment the bench
+  samples (ropes-work/sub-tris.mjs, every draw of a frame by its object and pass), the code-built torpedo and the
+  file's give the same frame, 769 004 triangles both, the torpedoes 944 (two running) and the racked 4 248 (nine).
+  What moves the number is the sun's shadow map: on medium it is drawn again at most every second frame
+  (quality.js `shadowEvery: 2`, view.js `shadowUpdate`, and not when nothing moved), and a frame that draws it
+  draws ~110 000 triangles more (664 257 without it, five seconds on); the bench's mean over 120 frames is
+  as much the share of frames that drew the shadow as the scene. The submarine's file (ships/ships/submarine): its
+  pivots are where the drawing turns its planes, rudder, screws and hatches, all by one shift (0.075, 5, 0: the bake
+  stands her on her keel); its screws were not in it (the bake left out what was named like /crew/, and s-crew is),
+  their pivots naming no part: the skip now whole names, the file baked again (object.glb 889 744 → 898 460 B), a test
+  that every pivot of the ships' files names a part the file has. (Six props of another domain's, the alarm bell and siren, the two flood lights and the two cameras, have
+  pivots naming a piece, not a part: as the format has it, objects/fileCheck.js; the test takes a piece too.) The hull spray's points
+  (render/waveSpray.js) are drawn empty, not culled, the first frame they are in the scene: their program compiled
+  with the scene's, not at the first spray ~10 s after the scene said ready (test/frigateFx.test.js).
+- **The submarine's moving parts from her file.** ships/ships/submarine is now a file of its own (objects/fileObjects.js;
+  its bake from the drawing, objects/bakedModels.js `submarine`, deleted: the drawing now reads it). render/submarine.js
+  `subParts` takes from it the bow and stern planes, the rudder, the two screws and the three hatches' lids, each
+  about its pivot (`pieceGeometry` at the pivot's `at`), and the fixed fins ahead of the stern planes from a stern
+  plane's foil (centred, 1.6 m by 0.9 of its span: what foilGeometry made them); `foilGeometry`, `propGeometry` and
+  the lids' cylinders deleted. The same pattern as the frigate's fittings: the meshes made empty with their materials
+  (none made later), the file asked for as the module loads, the parts fitted when it is in, drawn unculled till then
+  (fileWait.js), the scene ready once it is (`SubmarineFx.filesReady`), the shared shapes not disposed with a
+  drawing. The same triangles (80 a plane or the rudder, 84 a screw, 72 a lid) and each part's box where the file has
+  it to 1 mm (test/shipLooks.test.js). In the browser (submarine scene, medium): ready, no page errors; 660 607
+  triangles in a frame without the shadow pass, 780 944 with it (769 004 before, the scene at another moment); the bow
+  plane, the hatches, periscopes and ensign as they were. Her bubbles, spray, torpedoes and tracks (first drawn 4 to
+  22 s after the scene said ready) are drawn once, empty, their first frame, as the hull spray is (fileWait.js
+  `drawnFirstFrame`, which render/waveSpray.js now uses too). Her scene said ready ~3 s in with nothing of hers drawn
+  (ropes-work/ready-probe.mjs, what the world had at that moment: no submarines yet): her sim is made from her prop at the
+  first step (sub/subWorld.js stepSubs), her drawing the frame after, and before any frame was drawn the programs' idle
+  is true; the latch kept that early ready. Now `SubmarineFx.filesReady` waits while a submarine prop has no sim or a
+  sim no drawing, and main.js `sceneReady` is not ready before the view has drawn the world twice (`drawn`). Left of her: the hull (170 stations, the holes torpedoes and
+  shells make, the water's colour over what is under the sea), the casing, sail and fittings, the tubes' doors, the
+  periscopes, her inside and crew, all still this code's; their format with the frigate hull's.
+- **WP-2: the frigate's hull lines as offset tables (FEAT-206 R3).** public/examples/rigs/frigate.rig.json (its rig
+  `frigate`, the library's ships/ships/frigate) holds her lines as `layout.tables`: stemX and sternX by waterline (0.1 m),
+  railY by station (0.1 m), halfBreadth by the share of the way from the stern to the stem (96 stations, closer at the
+  ends) and the waterline (0.2 m; closer under 3 m to the keel), to the millimetre; 80 KB, a number row a line.
+  ship/frigateLayout.js reads them (rig/rigLayout.js offsetTable) where its formulas were (stemX, sternX, railY,
+  halfBreadth; transomShare and sectionShare gone), its ~130 callers as they were. The tables against the formulas:
+  the stem and stern to 0.9 mm, the rail to 1.5 mm, the half-breadth at the same share of her length 0.6 mm at the median,
+  4.4 mm at p99, 2 cm at most (one corner low on the transom). On a 0.5 m grid 12 of her 21 979 cells change inside or
+  out (62 on 0.25 m): enough that the two step-for-step goldens of a sea fight (test/frigateDrawingGolden, GN's battle;
+  test/krakenForces, the frigate taken) go another way; they are recorded again from the tables (a commit of their own),
+  the drawing's outcome test passing as it was. A copy of a rig file kept in the browser under her name (📦 Objects saves
+  a rig for the Frigate object as frigate) is read only if it has her lines, else the shipped file's. In the browser
+  (frigate scene, medium): her hull, ports and wales as they were, ready, no page errors.
+  The tables changed her library object by millimetres; it is made again (codeObjects) in a commit of its own.
+- **WP-2: the submarine's lines as offset tables (FEAT-206 R3).** public/examples/rigs/submarine.rig.json (its rig
+  `submarine`, the library's ships/ships/submarine): the outer hull as its beam, top and keel by station (503 stations,
+  closer at the ends) and one section shape scaled to them (`section`, by the share of the way from the axis to the top
+  or keel; its stations where the drawing's angles fall); the pressure hull's radius, the casing's half-width and
+  sheer, the sail's half-width; 34 KB. sub/subLayout.js reads them where its formulas were (outerHalf, outerTop,
+  outerBottom, hullFull, pressureR, casingHalf, casingY, sailHalf; new: sectionShare, hullYAt), so her cells and
+  tanks, decks and walk boxes go through them; render/submarine.js draws her hull from them. Against the formulas:
+  the half-breadth 0.06 mm at the median, 0.5 mm at p99, 6 mm at p999 (a few cm only at the very top and keel edge,
+  where the section turns vertical); the drawn hull 0.2 mm at p99, 0.9 mm at most; no cell of hers changes (0 of
+  7 888). The same rule as the frigate's for a copy kept in the browser under her name. Her insides stay this code's.
+- **The intro's wreck beat (from the kraken's, or after it in the film): fixed.** Not the sails (ENG-133 only
+  changed what came before it): sim/hullSpray.js takes each side segment's speed from its last place, so placeShip's
+  105 m jump read as a hull going hundreds of m/s, and its slams gave her a 20 m/s blow to leeward in one step. She
+  ended 46 m off and never struck. Now a segment moved more than 40 m/s since the last step begins again (any jump:
+  a film's, a scene's, a boat put somewhere), and placeShip drops her spray state. She runs onto the strike and
+  grounds, and the beat ends wrecked.
 
 **Cost** (headless GPU Chrome, medium, the same machine under the other agents' load, before and after one after the
 other): the kraken's own drawing the same, 4 calls and 127 344 → 127 264 triangles near (the file's eyes have no
@@ -10328,7 +10393,8 @@ planking and fitting parts lofted on the layout over voxels that char, each boun
 and instanced lines, blocks and deadeyes; the sails' cloth; the flags; the hull's format (per-part ranges bound to
 voxels) to be decided with WP-2's `layout`; the library's ships/ships/frigate is a separate 9 000-triangle bake of shipObject.js, not what the world draws (375 000)); the row boat, canoe, motor boat, sailing
 dinghy and launch (render/rowBoatMesh.js: per-scene sizes and colours, to become a file and its tints), the
-submarine (its file's rig pivots name parts it lacks: objects/fileCheck.js), the shipyard and docks.
+submarine's hull with its holes, casing, sail, tubes' doors, periscopes, inside and crew (her moving parts are from her file),
+the shipyard and docks.
 
 
 ## Phase GY — The creatures from their files (`filesCreatures`)
@@ -10402,15 +10468,61 @@ progress: the hoofed beasts and the fox done, the rest of the creatures left (be
   figure, lod1, lod2; its levels 5 485 and 1 637) and creatures/animals/elephant (13 816, 8 regions); the Rig's stand-in horse
   built from its figure (13 716 triangles), no page errors.
 
-**Left** (the creatures still built in code, each needing its own file form): the dogs and wolves (render/dogs.js) and
-the cats, rabbit, squirrel, mouse (render/animals.js) — bodies of parts whose primitives are built at each animal's
-size, the fur's shells sized with them: their file wants the parts' tree with its transforms and fur parameters, at a
-unit size scaled on the root without changing the fur's look; the birds (their wings and feathers, render/feathers.js);
-the snakes (a tube rebuilt each frame along where it lies: a file holds its rings' profile, not a mesh); the apes and
+### GY, part 2 (`filesCreatures2`): the creatures of parts, one mesh a shape
+
+The user's rule for every conversion: no geometry stored once per variant or position. A breed or a coat is a look
+(its materials, its colours), not a copy of the mesh; a separate file only where the shape really differs.
+
+- **A body of parts as a file** (render/partFigures.js): the dogs, the cats, the squirrel, the rabbit and the mouse
+  were trees of primitives (ellipsoids, tapered cylinders, cones) built at each animal's size. Their figure.glb (the
+  GY figure format, objects/figureFile.js) keeps each part's geometry once at the unit size (a dog's withers of 0.62 m,
+  a cat's shoulder, a small one's size 1) and, per variant, its tree in the scene's extras: each node's parent, place
+  (× the size), turn, scale, its geometry and material; the materials as what they are (a fur's part, length,
+  density, pattern axis and offset; a plain colour; a library material); the figure's handles (body, neck, head, the
+  legs' upper and lower parts, the tail's pieces, ears, eyes: the nodes its poses turn) and the numbers the poses read
+  (a leg's length × the size). A length that grows with the size is kept as [at 0, per unit] (the fur as long on a
+  big dog as on a small one, a squirrel's tail fur growing with it). Geometries the same in two variants are written
+  once. Read as the beasts' are (node at once; a page asks for every creature's figure in its world, draws one when
+  its figure has come; the scene waits: DogRenderer and AnimalRenderer `filesReady`).
+- **The dogs** (render/dogs.js `buildDog`): one figure (creatures/animals/dog-shepherd/figure.glb, 95.5 KB), a variant a breed: the
+  shepherd, the Malinois, the husky (its tail curled: the carriage, not the shape) and the grey wolf are one shape, the
+  Labrador's drop ear its one part of its own (21 geometries for all five). Drawn at its withers × its size; its coat
+  and fur its breed's look (models/dog.js BREEDS). The husky's, Malinois's and wolf's objects deleted from the library (each
+  the shepherd's mesh at another scale, 3 969 vertices each); creatures/animals/dog-shepherd and -labrador kept (their shapes).
+- **The cats and the small furred ones** (render/animals.js `buildParted`, `PARTS_FIGURES`): creatures/animals/cat/figure.glb
+  every cat's (the house cat; the tiger and the leopard one shape, their coats and sizes their own; the lion his mane:
+  31 geometries, 134.5 KB), creatures/animals/squirrel (a red one's ear tufts its variant), -rabbit, -mouse; a variant a species
+  and coat where the coat changes the shape or its plain parts' colours (a house cat's eyes), and one for a coat it has
+  not. The leopard's object deleted (the tiger's shape at 0.65 of its size). Their old ids (the husky's, the Malinois's, the wolf's and
+  the leopard's, flat and HC) name the figure and its variant now (layout.json: `creatures/animals/dog-shepherd#husky`,
+  `creatures/animals/cat#leopard`; objects/libraryIds.js `objectVariant`): an old save's placed husky opens as a husky
+  (render/importedModels.js: the object of a variant built from its figure, objects/creatures.js creatureMesh).
+- **Checked against the code it replaces**, before it was deleted: every breed at three sizes in five acts, every cat,
+  squirrel, rabbit and mouse in each coat (and a coat it has not) at three sizes in nine acts: every part's every
+  vertex where the old code put it within 6e-8 m, its material's colour, fur length, part, scale, density and pattern
+  the same, its shadow and its shells.
+- **Sizes** (the library's folders, every file): the dogs 1 974 KB (five objects) → 918 KB (two and the figure); the cats
+  and small ones 2 014 KB → 1 905 KB (the leopard gone, four figures added: 134.5, 41, 49, 42 KB).
+- **The birds and the snakes** (render/animals.js `buildBird`, `buildSnake`, `partsFigureOf`): a figure a species (each
+  species' parts their own shape: none of their 142 geometries the same as another's), a variant a coat and sex (a
+  cock's comb and sickles, a swallow's streamers); the feathers' look (render/feathers.js plumageOf) by its sex and the
+  season, a feather part a description (its part, length [a, b], span, fold). A snake's figure its rings (their topology
+  and uv; where they lie written each frame), its eyes and tongue. codeObjects.js `bird` (the crow, gull, pigeon,
+  buzzard and eagle's stand-ins) and bakedObjects.js `creature` deleted: those objects are files now. Checked as the
+  others: every bird in each coat, male and female, at three sizes in eleven acts, every vertex within 6e-8 m.
+  Sizes: the thirteen folders 1 338 KB → 1 914 KB (thirteen figures, 22 to 65 KB, added; no copy to delete).
+- **The phoenix** (render/phoenix.js `build`, `PHOENIX_FIGURE`): creatures/fantasy/phoenix/figure.glb (67.8 KB, 27
+  geometries): its body, beak, eyes and legs, its 70 feathers of fire (a feather's shape once a length and width,
+  each feather its place, turn and seed: the flicker's phase, made by a seeded generator in place of Math.random, the
+  file the same each time it is made), the heap of ash a variant. Its light, glow and flames the renderer's.
+  codeObjects.js `phoenix` deleted (its object a file). The same as the old build within 5e-10 m in four acts.
+- **The parts' sim materials**: a creature's eyes glass (not skin), teeth bone; fur and hide skin (the sim has no fur);
+  a bird's feathered parts cotton (they burn as down does), its bare legs skin, its beak, eyes and toes bone.
+
+**Left** (the creatures still built in code, each needing its own file form): the apes and
 monkeys (sculpted at the quality tier's grid in a worker: files a tier and a level each, MBs); the giant spider (its
-parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame) and the
-phoenix (models/phoenixPerch.js). Their library objects are still made from their code (bakedObjects.js `creature`,
-`giantSpider`, `primate`; codeObjects.js `bird`, `dragon`, `phoenix`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
+parts instanced and posed by its IK); the dragon (its tube round the spine rebuilt on the CPU each frame). Their library objects are still made from their code (bakedObjects.js
+`giantSpider`, `primate`; codeObjects.js `dragon`, `dogFace`). The dragon's walls are FEAT-201's (GV). A user's edit of a beast's object.glb in the Objects module does not reach
 its figure (the figure is the source; the object's mesh made from it).
 
 **Left**: the helicopter (render/heliMesh.js: its paint is a procedural texture with a bump map, the bake keeps no
@@ -10647,6 +10759,19 @@ copy it is (`i`, `mirror`, `flip`). The proof: the train (render/railTrain.js) i
 public/examples/rigs/train.rig.json's table (the body with its pieces shown by what the car is, a cab at either end,
 turned at the back, the pantograph, the door leaves: two doorways, mirrored across the car, flipped for the other
 leaf); golden: all 290 meshes, lights and leaves (shut and open) where the code put them (test/rigLayout.test.js).
+
+**R3, the layout edited (done).** By hand: the Rig workbench's **Layout** section (its parts, points by type, frames,
+boxes and spaces; repeat, mirror, flip and conditions; the context its conditions read), drawn over the model on the
+stage while it is open (rig/layoutGizmos.js: frames as axes, points as icons, boxes and spaces as wire boxes, parts
+as their placed copies), picked with a click and moved or turned with the Rig's gizmo, Delete removes; one undo step
+a change, live, saved into the rig file. By the assistant: a **layout** group of two tools, `getRigLayout` and
+`editRigLayout` (addPart, movePart, removePart, setRepeat, placeAlong, addPoint, movePoint, removePoint, setItem),
+on a rig or a building's library object, with words for places (a room's name, bow, port, south …): "put a window
+every 2 m along the south wall on both storeys" is one `placeAlong`, "a seat at the bow" an `addPoint` near the bow,
+"an ignite point in the kitchen" one near the kitchen (629 tokens for the group). A layout's optional `bounds` gives
+its sides (the train's: its body's). Tests: test/rigLayoutEdit.test.js (the operations; the words; each tool on the
+train and on a building; the workbench round trip: shown, a part added and moved, repeat, a point, undone, redone,
+saved, read again by a new workbench; the gizmos: drawn, picked, a drag written back in its frame, deleted).
 
 ## Phase HI — The buildings from their files, part by part (`filesBuildings`)
 

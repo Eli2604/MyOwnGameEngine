@@ -438,6 +438,18 @@ creature of its own (sim/dogs.js), drawn in fur (render/dogs.js: shells over a b
 coat's pattern by breed) with its gaits by its speed (walk, trot, gallop) and its acts (sit, lie,
 sniff with its nose to the ground, bark, bite and hold, pant after a run).
 
+- **Its body is a file** (FEAT-200, PLAN3 GY): `public/library/objects/creatures/animals/dog-shepherd/figure.glb`, a body of
+  parts (render/partFigures.js: each part's geometry once at the unit size, a withers of 0.62 m; its tree, the parts'
+  places, turns and materials, in the scene's extras, a variant a breed). One shape for the shepherd, the Malinois,
+  the husky (its tail curled: the carriage, not the shape) and the grey wolf; the Labrador's drop ears its one part of
+  its own. Drawn at its breed's withers × its size, its fur as long; its coat its breed's look (models/dog.js
+  BREEDS). The library keeps one object per shape (creatures/animals/dog-shepherd, creatures/animals/dog-labrador), not a copy a breed.
+  The cats, the squirrel, the rabbit and the mouse are drawn so too (render/animals.js `PARTS_FIGURES`:
+  creatures/animals/cat/figure.glb every cat's, the house cat, the tiger and the leopard (one shape, their coats and sizes their
+  own) and the lion (his mane); creatures/animals/squirrel, -rabbit, -mouse theirs, a variant a coat where the coat changes
+  the shape or its plain parts' colours: a red squirrel's ear tufts). A page asks for the figures of the creatures in
+  its world at once and draws one when its figure has come; the scene waits for them (`filesReady`).
+
 - **Its senses**: smell above all. Everyone leaves scent (a trace every ~0.6 m, fading over half
   an hour) and gives it off into the air, which the wind carries: downwind of you a dog has you
   from tens of metres, upwind only close. Better hearing than a man's; poorer sight.
@@ -491,6 +503,11 @@ two cats on a crate and a wall, and a tiger at the far end that hunts you.
 
 More species of the animal (models/animal.js), with their own bodies, gaits and fears
 (sim/animals.js, render/animals.js):
+
+- **Their bodies are files** (FEAT-200, PLAN3 GY): each bird's and snake's `figure.glb` beside its library object
+  (creatures/birds/<species>, creatures/animals/adder, -grass-snake, -bat; render/animals.js `partsFigureOf`): a body of
+  parts as the dogs' (render/partFigures.js), a variant a coat and sex, drawn × its size; the feathers' and scales'
+  looks the shaders'. A snake's figure holds its rings (where they lie is written each frame). The scene waits for them.
 
 - **Mice** (a house mouse, a wood mouse; in fur): they keep to the walls and under cover, scurry
   in darts and freeze between them, sniff, sit up to wash their faces; frightened, they run for

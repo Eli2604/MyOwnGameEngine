@@ -31,7 +31,9 @@
     "human",
     "tea",
     "gun-rest",
-    "train"
+    "train",
+    "frigate",
+    "submarine"
   ],
   "items": {
     "dragon": "dragon#dragon",

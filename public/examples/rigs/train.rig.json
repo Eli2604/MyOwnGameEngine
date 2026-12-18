@@ -9,6 +9,11 @@
       "object": "vehicles/rail/train-car",
       "driver": "render/railTrain.js",
       "layout": {
+        "bounds": {
+          "min": [-10,0,-1.42],
+          "max": [10,3.92,1.42],
+          "note": "The car body's extent (rail/trainData.js TRAIN: length, width, roof): its sides' words (bow, port …) read it"
+        },
         "parts": [
           {
             "id": "body",

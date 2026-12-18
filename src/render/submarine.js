@@ -7,12 +7,13 @@ import { waterAt } from '../sim/shake.js';
 import { CrowdFigures, figureLook } from './crowdFigures.js';
 import { people, LEVEL } from './people.js';
 import { NATIONS } from '../ship/nations.js';
-import { SUB, hullFull, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
+import { SUB, hullFull, outerTop, outerBottom, sectionShare, hullYAt, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
 import { TORPEDO } from '../sub/torpedo.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { waitingForFile, unwaiting, drawnFirstFrame } from './fileWait.js';
 
 /**
  * Submarines drawn (src/sub/subSim.js, on w.subs; their torpedoes w.torpedoes, the effects w.subFx),
@@ -182,15 +183,17 @@ export function buildHullGeometry(nx = 170, nt = 56) {
     const u = 0.5 - 0.5 * Math.cos(Math.PI * t);
     xs.push(SUB.x0 + (SUB.x1 - SUB.x0) * (0.55 * u + 0.45 * t));
   }
-  const n = 2.5;
+  // (her lines' tables: the beam, top and keel at x, and her section's shape; each point at the share e of the way
+  // from the axis to the top or keel, as the super-ellipse's angle puts it, so they fall on the section's stations)
   for (const x of xs) {
     const f = Math.max(0.002, hullFull(x));
-    const b = SUB.Bo * f, cu = SUB.Cup * f, cd = SUB.Cdown * Math.max(f, 0.25 + 0.75 * f) * (f < 0.01 ? f * 100 : 1);
+    const b = SUB.Bo * f, cu = Math.max(0.006, outerTop(x) - SUB.AXIS), cd = (SUB.AXIS - outerBottom(x)) * (f < 0.01 ? f * 100 : 1);
     for (let j = 0; j < nt; j++) {
       const th = (j / nt) * Math.PI * 2;
       const c = Math.cos(th), s = Math.sin(th);
-      const z = b * Math.sign(c) * Math.abs(c) ** (2 / n);
-      const y = SUB.AXIS + (s >= 0 ? cu : cd) * Math.sign(s) * Math.abs(s) ** (2 / n);
+      const e = Math.sign(s) * Math.abs(s) ** 0.8;
+      const z = c === 0 ? 0 : b * Math.sign(c) * sectionShare(e);
+      const y = SUB.AXIS + (s >= 0 ? cu : cd) * e;
       pos.push(x, y, z);
     }
   }
@@ -211,14 +214,7 @@ export function buildHullGeometry(nx = 170, nt = 56) {
   return g;
 }
 
-/** Where the casing's side meets the hull at x (half-width w): the y on the hull's upper surface. */
-function hullYAt(x, w) {
-  const f = hullFull(x);
-  const b = SUB.Bo * f;
-  if (w >= b) return SUB.AXIS;
-  const e = (1 - (w / b) ** 2.5) ** 0.4;
-  return SUB.AXIS + SUB.Cup * f * e;
-}
+// (where the casing's side meets the hull at x, half-width w: sub/subLayout.js hullYAt, from her lines)
 
 /** The casing: its deck (planked), its sides down to the hull, its bow's front. */
 function buildCasing(C) {
@@ -355,37 +351,60 @@ async function loadTorpedo() {
   return g;
 }
 
-/** A screw: its hub and three blades (twisted), its axis along x. */
-function propGeometry(r) {
-  const parts = [];
-  const hub = new THREE.CylinderGeometry(0.16, 0.2, 0.5, 12);
-  hub.rotateZ(Math.PI / 2);
-  parts.push(hub);
-  for (let k = 0; k < 3; k++) {
-    const b = new THREE.BoxGeometry(0.05, r - 0.15, 0.34);
-    b.translate(0, (r - 0.15) / 2 + 0.15, 0);
-    b.rotateY(0.5);
-    b.rotateX((k / 3) * Math.PI * 2);
-    parts.push(b);
-  }
-  return mergeGeometries(parts.map((p) => {
-    const q = p.index ? p.toNonIndexed() : p;
-    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k);
-    return q;
-  }), false);
+/**
+ * Her moving parts' shapes from her file (FEAT-200): the 📦 library object ships/ships/submarine, each part about its
+ * pivot (the bow and stern planes, the rudder, the screws, the hatches' lids), as the drawing turns them; the fixed fins
+ * ahead of the stern planes a stern plane's foil drawn longer and narrower (a fin is that foil, 1.6 m by 0.9 of its
+ * span). Loaded once for every submarine; until then her parts are drawn empty and the scene waits on it
+ * (SubmarineFx.filesReady). Shared: a drawing let go does not dispose them.
+ */
+let PARTS = null, PARTS_P = null, PARTS_FAILED = false;
+export function subParts() {
+  return (PARTS_P ??= loadSubParts().then(
+    (P) => (PARTS = P),
+    (e) => {
+      console.warn("submarine: her file's parts", e);
+      PARTS_FAILED = true;
+      return null;
+    },
+  ));
 }
-
-/** A foil (a plane, the rudder): its span along `span` axis, chord along x (its leading edge at +x), thickness. */
-function foilGeometry(chord, span, thick) {
-  const g = new THREE.BoxGeometry(chord, thick, span, 6, 1, 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) / chord + 0.5; // 0 trailing .. 1 leading
-    const t = 0.25 + 0.75 * Math.sin(Math.min(1, x * 1.1) * Math.PI * 0.95);
-    p.setY(i, p.getY(i) * t);
-  }
-  g.computeVertexNormals();
-  return g;
+/** Her parts' shapes if they are in (else null, and asked for). */
+export function subPartsNow() {
+  if (!PARTS) subParts();
+  return PARTS;
+}
+// (in a page, asked for as this module loads: in long before a submarine is built)
+if (typeof window !== 'undefined') subParts();
+async function loadSubParts() {
+  const { fileModel, pieceGeometry } = await import('./fileModels.js');
+  const M = await fileModel('ships/ships/submarine');
+  const piece = (only, pivot) => {
+    const at = M.entry.rig?.pivots?.find((q) => q.name === pivot)?.at;
+    if (!at) throw new Error(`ships/ships/submarine: no pivot ${pivot}`);
+    const g = pieceGeometry(M, null, { only: [only], at });
+    if (!g.index) throw new Error(`ships/ships/submarine: no ${only}`);
+    g.deleteAttribute('color');
+    g.computeBoundingSphere();
+    g.userData.shared = true;
+    return g;
+  };
+  const P = SUB.sternPlanes;
+  // (the fin: the stern plane's foil centred (it hangs off its pivot by its hinge and half its span), then sized)
+  const fin = piece('Stern plane 1', 'sternPlane1').clone();
+  fin.translate(P.chord / 2 - 0.2, 0, -P.span / 2);
+  fin.scale(1.6 / P.chord, 1, 0.9);
+  fin.computeBoundingSphere();
+  fin.userData.shared = true;
+  const hatches = M.entry.rig.pivots.filter((q) => /^hatch\d+$/.test(q.name)).map((q, k) => piece(`Hatch ${k + 1}`, q.name));
+  return {
+    bow: [piece('Bow plane 1', 'bowPlane1'), piece('Bow plane 2', 'bowPlane2')],
+    stern: [piece('Stern plane 1', 'sternPlane1'), piece('Stern plane 2', 'sternPlane2')],
+    fin,
+    rudder: piece('Rudder', 'rudder1'),
+    screws: [piece('Screw 1', 'screw1'), piece('Screw 2', 'screw2')],
+    hatches,
+  };
 }
 
 /** Her ensign: a small texture from the nation's colours. */
@@ -426,6 +445,9 @@ export class SubmarineDrawing {
     this.buildFittings(C);
     for (const m of C.meshes(M, 'submarine:outside')) this.group.add(m);
     this.buildMoving(M);
+    // (her parts' meshes drawn, empty, with the scene's first frames: their programs compiled with the scene's: unwaiting)
+    waitingForFile(this.group);
+    this.fitParts();
     // the inside (built when first near)
     this.inside = null;
     this.lampMat = M.lamp.clone();
@@ -490,60 +512,56 @@ export class SubmarineDrawing {
       m.castShadow = true;
       return m;
     };
+    // (the parts from her file, fitted when it is in: subParts; each about its pivot as the file has it)
+    const fits = (this._fits = []);
+    const part = (mat, name, from) => {
+      const m = mk(new THREE.BufferGeometry(), mat, name);
+      fits.push([m, from]);
+      return m;
+    };
     // bow planes: pivot at the hull's side, the blade outboard
     this.bowPlanes = [];
-    for (const s of [1, -1]) {
+    for (const [k, s] of [1, -1].entries()) {
       const P = SUB.bowPlanes;
       const piv = new THREE.Group();
-      const zr = 2.65;
-      piv.position.set(P.x, P.y, s * zr);
-      const f = mk(foilGeometry(P.chord, P.span, 0.16), M.dark, 'submarine:bowPlane');
-      f.position.set(0, 0, (s * P.span) / 2);
-      piv.add(f);
+      piv.position.set(P.x, P.y, s * 2.65);
+      piv.add(part(M.dark, 'submarine:bowPlane', (F) => F.bow[k]));
       G.add(piv);
       this.bowPlanes.push(piv);
     }
     this.sternPlanes = [];
-    for (const s of [1, -1]) {
+    for (const [k, s] of [1, -1].entries()) {
       const P = SUB.sternPlanes;
       const piv = new THREE.Group();
       piv.position.set(P.x + 0.2, P.y, s * 0.55);
-      const f = mk(foilGeometry(P.chord, P.span, 0.14), M.dark, 'submarine:sternPlane');
-      f.position.set(-P.chord / 2 + 0.2, 0, (s * P.span) / 2);
-      piv.add(f);
+      piv.add(part(M.dark, 'submarine:sternPlane', (F) => F.stern[k]));
       G.add(piv);
       this.sternPlanes.push(piv);
       // the fixed stabiliser ahead of it
-      const st = mk(foilGeometry(1.6, P.span * 0.9, 0.14), M.dark, 'submarine:fin');
+      const st = part(M.dark, 'submarine:fin', (F) => F.fin);
       st.position.set(P.x + 1.2, P.y, s * (0.55 + (P.span * 0.9) / 2));
       G.add(st);
     }
     {
-      const R = SUB.rudder;
       const piv = new THREE.Group();
-      piv.position.set(R.x + 0.3, 0, 0);
-      const f = mk(foilGeometry(R.chord, R.y1 - R.y0, 0.14), M.dark, 'submarine:rudder');
-      f.rotation.x = Math.PI / 2;
-      f.position.set(-R.chord / 2 + 0.25, (R.y0 + R.y1) / 2, 0);
-      piv.add(f);
+      piv.position.set(SUB.rudder.x + 0.3, 0, 0);
+      piv.add(part(M.dark, 'submarine:rudder', (F) => F.rudder));
       G.add(piv);
       this.rudder = piv;
     }
     this.props = [];
-    for (const P of SUB.props) {
-      const m = mk(propGeometry(P.r), M.bronze, 'submarine:screw');
+    for (const [k, P] of SUB.props.entries()) {
+      const m = part(M.bronze, 'submarine:screw', (F) => F.screws[k]);
       m.position.set(P.x, P.y, P.z);
       G.add(m);
       this.props.push(m);
     }
     // the hatches' lids (hinged aft of the opening)
     this.hatches = {};
-    for (const H of this.L.hatches) {
+    for (const [k, H] of this.L.hatches.entries()) {
       const piv = new THREE.Group();
       piv.position.set(H.at[0] - H.r, H.at[1] + 0.05, H.at[2]);
-      const lid = mk(new THREE.CylinderGeometry(H.r + 0.08, H.r + 0.08, 0.1, 18), M.dark, 'submarine:hatch');
-      lid.position.set(H.r, 0.05, 0);
-      piv.add(lid);
+      piv.add(part(M.dark, 'submarine:hatch', (F) => F.hatches[k]));
       const rim = mk(new THREE.CylinderGeometry(H.r + 0.1, H.r + 0.12, 0.22, 18, 1, true), M.dark, 'submarine:hatchRim');
       rim.position.set(H.at[0], H.at[1] - 0.06, H.at[2]);
       G.add(rim);
@@ -813,6 +831,7 @@ export class SubmarineDrawing {
 
   /** Each frame: her pose, what moves, her inside near the camera, her crew. */
   update(dt, cam, time) {
+    if (!this.partsFitted) this.fitParts();
     const S = this.S;
     const sub = S.sub;
     const pose = sub.pose();
@@ -909,10 +928,23 @@ export class SubmarineDrawing {
     people.count('submarine', LEVEL.CROWD, F.n); // (counted with everyone's people: render/people.js)
   }
 
+  /** Her parts from her file, once it is in (subParts): true when fitted now. */
+  fitParts() {
+    const F = subPartsNow();
+    if (this.partsFitted || !F) return false;
+    this.partsFitted = true;
+    for (const [m, from] of this._fits) {
+      m.geometry.dispose();
+      m.geometry = from(F);
+    }
+    unwaiting(this.group);
+    return true;
+  }
+
   dispose() {
     this.group.traverse((o) => {
-      // (the torpedoes' geometry is their file's, shared: kept)
-      if (o.geometry && o.geometry !== TORP) o.geometry.dispose();
+      // (the torpedoes' geometry and her parts' are their files', shared: kept)
+      if (o.geometry && o.geometry !== TORP && !o.geometry.userData.shared) o.geometry.dispose();
     });
     this.group.removeFromParent();
   }
@@ -1171,6 +1203,8 @@ export class SubmarineFx {
     this.group.add(this.spray.points);
     this.track = new Track();
     this.group.add(this.track.mesh);
+    // (what is drawn now and then compiled with the scene: drawn once, empty, the first frame: fileWait.js)
+    for (const o of [this.torps, this.bubbles.points, this.spray.points, this.track.mesh]) drawnFirstFrame(o);
     // (the lights: only once a scene has a submarine; a light more in a scene recompiles every material)
     this.flash = null;
     this.domes = [];
@@ -1183,8 +1217,13 @@ export class SubmarineFx {
 
   /** The torpedo's file in (the scene's readiness waits on it, main.js figuresStatus): true when none are about. */
   filesReady(world) {
+    // (her sim is made from her prop at the first step, sub/subWorld.js stepSubs, and her drawing at the next frame: the
+    // scene not ready before, or it said ready with nothing of hers drawn and all she is made of compiled after)
+    if ((world?.props ?? []).some((pr) => pr.type === 'submarine' && !pr.sub)) return false;
+    if ((world?.subs ?? []).some((S) => !this.drawings.has(S))) return false;
     if (!world?.subs?.length && !world?.torpedoes?.length) return true;
-    return !!torpedoLookNow() || TORP_FAILED;
+    if (!(torpedoLookNow() || TORP_FAILED)) return false;
+    return !world?.subs?.length || !!subPartsNow() || PARTS_FAILED;
   }
 
   update(world, time, dt, camera, o = {}) {

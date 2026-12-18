@@ -2515,7 +2515,7 @@ function figuresStatus() {
   // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
   // (and the world's surface meshed, every program in: render/sceneReady.js)
   // (and the library files its things are drawn from: the kraken's, the dolphins' and the whale's, FEAT-200)
-  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.floats?.filesReady?.() ?? true) };
+  const files = { ready: (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.floats?.filesReady?.() ?? true) && (view.dogs?.filesReady?.(sim?.world) ?? true) && (view.animals?.filesReady?.(sim?.world) ?? true) && (view.phoenixes?.filesReady?.(sim?.world) ?? true) };
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface, files });
   return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files };
 }
@@ -2542,12 +2542,20 @@ function loadWatch() {
  * again) compile their programs then, and the scene said ready, then not, then ready again: a capture or the films'
  * hold taking that for a scene still loading (PLAN3 GW).
  */
+// (and not before the view has drawn this world: nothing drawn, no program is new, and the programs' idle said
+// ready before her first frame; latched so, the submarine scene stayed ready while all she is made of compiled after)
 const READY_SEEN = new WeakSet();
+const FRAME_AT = new WeakMap(); // world -> the renderer's frame when first asked about it
 const sceneReady = () => {
   const s = figuresStatus();
   const w = sim?.world;
-  if (s.ready && w) READY_SEEN.add(w);
-  return { ...s, readyNow: s.ready, ready: s.ready || (!!w && READY_SEEN.has(w)) };
+  const f = view.renderer?.info?.render?.frame ?? 0;
+  if (w && !FRAME_AT.has(w)) FRAME_AT.set(w, f);
+  // (the world held still: a stage mode (objects, rig, camp: editor.js STAGE_MODES) or the showcase over it; nothing draws it, the stage is what is seen)
+  const drawn = !w || view.paused || f - FRAME_AT.get(w) >= 2;
+  const now = s.ready && drawn;
+  if (now && w) READY_SEEN.add(w);
+  return { ...s, drawn, readyNow: now, ready: now || (!!w && READY_SEEN.has(w)) };
 };
 /**
  * The loading screen held till the scene is in: the world's surface meshed and every shader program

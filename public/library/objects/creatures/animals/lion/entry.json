@@ -136,7 +136,7 @@
   {
    "name": "object / Eyes",
    "color": "#d89a28",
-   "material": "skin",
+   "material": "glass",
    "tags": [
     "physics:rigid"
    ],
@@ -154,7 +154,7 @@
   {
    "name": "object / Pupils",
    "color": "#0a0807",
-   "material": "skin",
+   "material": "glass",
    "tags": [
     "physics:rigid"
    ],
@@ -2829,7 +2829,7 @@
    "regions": [
     5
    ],
-   "material": "skin",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2848,7 +2848,7 @@
    "regions": [
     6
    ],
-   "material": "skin",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2900,5 +2900,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.382Z"
+ "savedAt": "2026-12-17T07:09:53.382Z",
+ "notes": "The lion at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal; the big cats’ shape and his mane. The world draws him from the cats’ figure (creatures/animals/cat/figure.glb, its lion variant: render/animals.js)."
 }

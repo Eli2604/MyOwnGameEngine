@@ -16,6 +16,11 @@
    "size": 43896
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 22764
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 20776
@@ -64,7 +69,7 @@
   {
    "name": "object / Eyes",
    "color": "#1a1208",
-   "material": "skin",
+   "material": "glass",
    "tags": [
     "physics:rigid"
    ],
@@ -2028,7 +2033,7 @@
    "regions": [
     1
    ],
-   "material": "skin",
+   "material": "glass",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -2042,5 +2047,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.403Z"
+ "savedAt": "2026-12-17T07:09:53.403Z",
+ "notes": "The grass snake the world draws (render/animals.js), its file its source (FEAT-200): lying out straight at rest, its body and eyes as pieces, hit zones. Its figure.glb (render/partFigures.js) its rings (their topology; where they lie written each frame as it moves), their spacing and its radius along it, its eyes and forked tongue, × its size; its scales' pattern its coat's look."
 }

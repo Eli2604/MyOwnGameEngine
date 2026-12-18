@@ -379,7 +379,8 @@ export async function openCreatureGroom(env) {
   const sp = A.animal?.species;
   const coatOf = () => (A.animal.coat && A.animal.coat !== 'auto' ? A.animal.coat : SPECIES[sp].coats[0]);
   // (a hoofed one's body read from its file before it is built: render/beasts.js)
-  if (!isDog) await (await import('../render/beasts.js')).beastFiguresReady([sp]);
+  if (!isDog) await animals.animalFiguresReady([sp]);
+  else await dogs.dogFigureReady();
   const ctx = () => (isDog ? { breed: A.dog.breed, size: A.dog.size } : { species: sp, coat: coatOf(), size: A.animal.size });
   const models = isDog ? { BREEDS } : { SPECIES };
   let F = null;

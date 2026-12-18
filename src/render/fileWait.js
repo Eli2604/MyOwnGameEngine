@@ -25,3 +25,20 @@ export function unwaiting(root) {
     o.geometry.computeBoundingSphere();
   });
 }
+
+/**
+ * Something drawn now and then (spray, bubbles, a torpedo's track: empty or culled most of the time) drawn once,
+ * empty or not, the first frame it is in the scene: not culled till then, so its program compiles with the scene's,
+ * not at its first use after the scene said it was ready. Then culled as before (its culling.js sphere kept).
+ */
+export function drawnFirstFrame(o) {
+  if (!o.frustumCulled) return o;
+  const was = o.onBeforeRender;
+  o.frustumCulled = false;
+  o.onBeforeRender = function (...a) {
+    o.frustumCulled = true;
+    o.onBeforeRender = was;
+    return was.apply(this, a);
+  };
+  return o;
+}

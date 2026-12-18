@@ -17,6 +17,11 @@
    "size": 18792
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 47052
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 13532
@@ -137,7 +142,7 @@
   {
    "name": "object / Legs",
    "color": "#e6c23d",
-   "material": "steel",
+   "material": "skin",
    "tags": [
     "physics:rigid"
    ],
@@ -1158,7 +1163,7 @@
    "regions": [
     5
    ],
-   "material": "steel",
+   "material": "skin",
    "phys": {
     "role": "metal part",
     "body": "rigid",
@@ -1172,5 +1177,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.277Z"
+ "savedAt": "2026-12-17T07:09:53.277Z",
+ "notes": "The gull, its file its source (FEAT-200): a simple stand-in of the gull at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the gull from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js)."
 }

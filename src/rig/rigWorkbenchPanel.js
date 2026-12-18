@@ -37,7 +37,9 @@ import {
   addRigEvent, removeRigEvent, updateRigEvent, dueRigEvents,
 } from './rigEvents.js';
 import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
-import { tuningTable, tuningRows, setTuningValue, retune } from './rigTuning.js';
+import { tuningTable, tuningRows, setTuningValue, retune, tuningOf } from './rigTuning.js';
+import { readParts, layoutParts, checkLayout } from './rigLayout.js';
+import { addPart, updatePart, removePart, setRepeat, setItem, moveItem, POINT_TYPES, LAYOUT_KINDS } from './rigLayoutEdit.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
 import {
   FORCE_TESTS, FORCE_TEST_KEYS, startForcePreview, stepForcePreview, parseKeys, keysText, addContact as addForceContact, updateContact as updateForceContact,
@@ -152,6 +154,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       panel.hidden = !this.open;
       button.classList.toggle('on', this.open);
       if (this.open) this.render();
+      this.showLayout();
     },
     show(section = null, id = null) {
       if (section) this.section = section;
@@ -160,6 +163,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       panel.hidden = false;
       button.classList.add('on');
       this.render();
+      this.showLayout();
     },
     setId(id) {
       const k = String(id ?? '').trim();
@@ -170,10 +174,13 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.saveRig();
       this.saveItem();
       this.render();
+      this.showLayout();
     },
     openSection(s) {
       if (!RIG_SECTIONS.some((x) => x.id === s)) return;
+      const was = this.section;
       this.section = s;
+      if (s === 'layout' || was === 'layout') this.showLayout();
       this.render();
     },
     /* ---------- the item's rig file (rig/rigFiles.js) ---------- */
@@ -280,6 +287,170 @@ export function mountRigWorkbenchPanel(o = {}) {
           el('span', { class: 'wbSmall' }, r.unit ?? ''),
           el('span', { class: 'wbSmall' }, r.min != null || r.max != null ? `${r.min ?? '−∞'} … ${r.max ?? '∞'}` : ''),
           el('span', { class: 'wbSmall' }, r.note ?? '')));
+      }
+      return B;
+    },
+    /* ---------- layout (PLAN3 HH, FEAT-206 R3): frames, points, boxes, spaces and parts placed by a table ---------- */
+    layoutUndo: [],
+    layoutRedo: [],
+    layoutPicked: null,
+    layoutContext: {},
+    /** The key its rig file's rig is kept under in the store (the assistant's edits: rig/rigLayoutEdit.js). */
+    layoutKey() {
+      const F = this.fileOf();
+      return F ? `${F.file}#${F.id}` : null;
+    },
+    /** Its layout: as edited here, else as the assistant left it, else its rig file's ({} when none). */
+    layout() {
+      const k = this.layoutKey();
+      return this.curRig().layout ?? (k ? this.rigs[k]?.layout : null) ?? JSON.parse(JSON.stringify(this.fileOf()?.rig?.layout ?? {}));
+    },
+    /** The context its conditions and "$name"s read: its tuning's values, then what is set here (the flags). */
+    layoutCtx() {
+      return { ...tuningOf({ tuning: this.tuningTable() }), ...this.layoutContext };
+    },
+    /** The layout set: one undo step, saved with the rig (its file on 💾), on the stage at once. */
+    setLayout(L, what = 'Layout changed') {
+      this.layoutUndo.push(this.layout());
+      if (this.layoutUndo.length > 100) this.layoutUndo.shift();
+      this.layoutRedo = [];
+      return this.putLayout(L, what);
+    },
+    putLayout(L, what) {
+      this.rigs[this.id] = { ...this.curRig(), layout: L };
+      const k = this.layoutKey();
+      if (k && this.rigs[k]) this.rigs[k] = { ...this.rigs[k], layout: L };
+      this.saveRig();
+      const bad = checkLayout(L);
+      this.status = `${what}${bad.length ? ` (${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      this.showLayout();
+      this.render();
+      return L;
+    },
+    /** It drawn on the stage (its gizmos), or taken off (another section). */
+    showLayout(on = this.section === 'layout' && this.open) {
+      o.onLayout?.(on ? this.layout() : null, this.layoutCtx(), this);
+    },
+    undoLayout() {
+      if (!this.layoutUndo.length) return this.fail('Nothing to undo in the layout.');
+      this.layoutRedo.push(this.layout());
+      return this.putLayout(this.layoutUndo.pop(), 'Layout: undone');
+    },
+    redoLayout() {
+      if (!this.layoutRedo.length) return this.fail('Nothing to redo in the layout.');
+      this.layoutUndo.push(this.layout());
+      return this.putLayout(this.layoutRedo.pop(), 'Layout: redone');
+    },
+    /** An edit of rig/rigLayoutEdit.js on its layout (its reason shown when it cannot). */
+    layoutEdit(fn, what) {
+      try {
+        return this.setLayout(fn(this.layout()), what);
+      } catch (e) {
+        return this.fail(e.message);
+      }
+    },
+    addLayoutPart(part) {
+      return this.layoutEdit((L) => addPart(L, part), `Part added: ${part?.object ?? '?'}`);
+    },
+    updateLayoutPart(id, patch) {
+      return this.layoutEdit((L) => updatePart(L, id, patch), `Part “${id}” changed`);
+    },
+    removeLayoutPart(id) {
+      return this.layoutEdit((L) => removePart(L, id), `Part “${id}” removed`);
+    },
+    setLayoutRepeat(id, repeat) {
+      return this.layoutEdit((L) => setRepeat(L, id, repeat), `Part “${id}”: its repeat`);
+    },
+    /** A frame, point, box or space set (null: removed). */
+    setLayoutItem(kind, name, value) {
+      return this.layoutEdit((L) => setItem(L, kind, name, value), `${kind} “${name}” ${value == null ? 'removed' : 'set'}`);
+    },
+    /** One moved (the gizmo's, or typed): ref 'part:<id>', 'point:<name>' …; { at, rot } or { by }. */
+    moveLayout(ref, move) {
+      return this.layoutEdit((L) => moveItem(L, ref, move), `${ref} moved`);
+    },
+    /** The picked one removed (the gizmo's Delete). */
+    removeLayoutRef(ref) {
+      const [kind, name] = String(ref).split(':');
+      return kind === 'part' ? this.removeLayoutPart(name) : this.setLayoutItem(kind, name, null);
+    },
+    /** One picked (the gizmo's click, or its row's ◎): its row marked and in view. */
+    pickLayout(ref) {
+      this.layoutPicked = ref;
+      this.render();
+      const row = ref && panel.querySelector?.(`[data-ref="${CSS?.escape ? CSS.escape(ref) : ref}"]`);
+      row?.scrollIntoView?.({ block: 'nearest' });
+      return ref;
+    },
+    layoutBlock() {
+      const L = this.layout();
+      const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbLayout' });
+      const ctxIn = el('input', { type: 'text', value: JSON.stringify(this.layoutContext), title: 'The context its conditions and "$name"s read (its tuning’s values under these): {"cabFront":true,"storeys":2}', style: 'width:180px', 'data-id': 'wbLayoutCtx', onchange: (e) => { try { this.layoutContext = JSON.parse(e.target.value || '{}'); this.showLayout(); this.render(); } catch (er) { this.fail(er.message); } } });
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Layout'),
+        el('button', { title: 'Undo the last layout change', 'data-id': 'wbLayoutUndo', onclick: () => this.undoLayout() }, '↶'),
+        el('button', { title: 'Redo', onclick: () => this.redoLayout() }, '↷'),
+        el('button', { title: 'Save the rig file', onclick: () => this.saveToFile() }, '💾'),
+        el('span', { class: 'wbSmall' }, 'context'), ctxIn,
+        el('button', { title: 'Move the picked one (the gizmo)', onclick: () => o.onLayoutMode?.('translate') }, '✥'),
+        el('button', { title: 'Turn the picked one', onclick: () => o.onLayoutMode?.('rotate') }, '⟳'),
+        el('span', { class: 'wbSmall' }, `${layoutParts(L, this.layoutCtx()).length} placed`)));
+      const v3 = (v, on, title) => el('input', { type: 'text', value: (v ?? [0, 0, 0]).join(', '), title, style: 'width:86px', onchange: (e) => on(e.target.value.split(/[,\s]+/).filter(Boolean).map((x) => (x.startsWith('$') ? x : +x))) });
+      const pick = (ref) => el('button', { class: this.layoutPicked === ref ? 'on' : '', title: 'Pick it (the gizmo on it)', onclick: () => (o.onLayoutPick?.(ref), this.pickLayout(ref)) }, '◎');
+      // (the picked one's row marked: the gizmo's pick and the row's ◎ the same)
+      const rowOf = (ref, attrs, ...kids) => el('div', { class: 'wbRow', 'data-ref': ref, ...(this.layoutPicked === ref ? { 'data-picked': '1', style: 'outline:1px solid #f93;background:rgba(255,153,51,0.12)' } : {}), ...attrs }, ...kids);
+      const frameNames = Object.keys(L.frames ?? {});
+      // parts
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Parts')));
+      for (const P of readParts(L.parts)) {
+        const ref = `part:${P.id}`;
+        const R = Array.isArray(P.repeat) ? P.repeat[0] : P.repeat;
+        const rep = (patch) => this.setLayoutRepeat(P.id, { axis: 'x', count: 1, ...(R ?? {}), ...patch });
+        const numOrRef = (x) => (x === '' ? undefined : String(x).startsWith('$') ? x : +x);
+        const axisSel = el('select', { title: 'Repeat along', onchange: (e) => (e.target.value ? rep({ axis: e.target.value }) : this.setLayoutRepeat(P.id, null)) }, el('option', { value: '' }, '—'), ...['x', 'y', 'z'].map((a) => el('option', { value: a, selected: R?.axis === a }, a)));
+        const repIn = (k, t) => el('input', { type: 'text', value: R?.[k] ?? '', placeholder: k, title: t, style: 'width:42px', onchange: (e) => rep({ [k]: numOrRef(e.target.value) }) });
+        const axes = (key) => ['x', 'y', 'z'].map((a) => el('label', { class: 'wbSmall', title: `${key} ${a}` }, el('input', { type: 'checkbox', checked: (P[key] ?? []).includes(a), onchange: (e) => this.updateLayoutPart(P.id, { [key]: e.target.checked ? [...(P[key] ?? []), a] : (P[key] ?? []).filter((x) => x !== a) }) }), a));
+        B.append(rowOf(ref, { 'data-part': P.id }, pick(ref), el('span', { style: 'width:70px' }, P.id),
+          el('input', { type: 'text', value: P.object, title: 'Its library object', style: 'width:150px', onchange: (e) => this.updateLayoutPart(P.id, { object: e.target.value }) }),
+          el('input', { type: 'text', value: P.into ?? '', placeholder: 'into', title: 'The host’s part it goes into', style: 'width:60px', onchange: (e) => this.updateLayoutPart(P.id, { into: e.target.value || null }) }),
+          el('input', { type: 'text', value: P.frame ?? '', placeholder: 'frame', title: 'Its frame', style: 'width:60px', onchange: (e) => this.updateLayoutPart(P.id, { frame: e.target.value || null }) }),
+          el('span', { class: 'wbSmall' }, 'at'), v3(P.at, (at) => this.updateLayoutPart(P.id, { at }), 'At (m)'),
+          el('span', { class: 'wbSmall' }, 'rot'), v3(P.rot, (rot) => this.updateLayoutPart(P.id, { rot }), 'Turn (°)'),
+          el('span', { class: 'wbSmall' }, 'repeat'), axisSel, repIn('count', 'How many (or $name)'), repIn('spacing', 'm apart'), repIn('from', 'The first’s offset'), repIn('to', 'The last’s (count spread from..to)'),
+          el('span', { class: 'wbSmall' }, 'mirror'), ...axes('mirror'), el('span', { class: 'wbSmall' }, 'flip'), ...axes('flip'),
+          el('input', { type: 'text', value: P.when == null ? '' : typeof P.when === 'string' ? P.when : JSON.stringify(P.when), placeholder: 'when', title: 'Its condition: flag, !flag, or { all | any | not }', style: 'width:70px', onchange: (e) => { const v = e.target.value.trim(); let w = v || null; if (v.startsWith('{')) { try { w = JSON.parse(v); } catch (er) { return this.fail(er.message); } } this.updateLayoutPart(P.id, { when: w }); } }),
+          el('button', { title: 'Remove it', onclick: () => this.removeLayoutPart(P.id) }, '✕')));
+      }
+      const newObj = el('input', { type: 'text', placeholder: 'library object', style: 'width:150px', 'data-id': 'wbNewPartObject' });
+      const newInto = el('input', { type: 'text', placeholder: 'into', style: 'width:60px' });
+      const newFrame = el('input', { type: 'text', placeholder: 'frame', style: 'width:60px' });
+      B.append(el('div', { class: 'wbRow' }, newObj, newInto, newFrame, el('button', { 'data-id': 'wbAddPart', title: 'A part: a library object put into a part of it, in a frame', onclick: () => newObj.value && this.addLayoutPart({ object: newObj.value, ...(newInto.value ? { into: newInto.value } : {}), ...(newFrame.value ? { frame: newFrame.value } : {}) }) }, '＋ Part')));
+      // points, by type
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Points')));
+      for (const [name, P] of Object.entries(L.points ?? {})) {
+        const { type, at, rot, frame, ...data } = P;
+        const setP = (patch) => this.setLayoutItem('point', name, Object.fromEntries(Object.entries({ ...P, ...patch }).filter(([, v]) => v != null && v !== '')));
+        const types = [...new Set([...Object.keys(POINT_TYPES), type].filter(Boolean))];
+        B.append(rowOf(`point:${name}`, { 'data-point': name }, pick(`point:${name}`), el('span', { style: 'width:80px' }, `${POINT_TYPES[type]?.icon ?? '•'} ${name}`),
+          el('select', { title: 'Its type', 'data-id': 'wbPointType', onchange: (e) => setP({ type: e.target.value }) }, ...types.map((t) => el('option', { value: t, selected: t === type }, `${POINT_TYPES[t]?.icon ?? '•'} ${t}`))),
+          el('span', { class: 'wbSmall' }, 'at'), v3(at, (v) => setP({ at: v }), 'At (m)'),
+          el('span', { class: 'wbSmall' }, 'rot'), v3(rot, (v) => setP({ rot: v.some((x) => x) ? v : null }), 'Turn (°)'),
+          el('select', { title: 'Its frame', onchange: (e) => setP({ frame: e.target.value || null }) }, el('option', { value: '' }, '— frame'), ...[...new Set([...frameNames, frame].filter(Boolean))].map((f) => el('option', { value: f, selected: f === frame }, f))),
+          el('input', { type: 'text', value: JSON.stringify(data), title: `Its own fields (${(POINT_TYPES[type]?.fields ?? []).join(', ') || 'any'})`, style: 'width:120px', onchange: (e) => { try { this.setLayoutItem('point', name, { type, at, ...(rot ? { rot } : {}), ...(frame ? { frame } : {}), ...JSON.parse(e.target.value || '{}') }); } catch (er) { this.fail(er.message); } } }),
+          el('button', { title: 'Remove it', onclick: () => this.setLayoutItem('point', name, null) }, '✕')));
+      }
+      const typeSel = el('select', { 'data-id': 'wbNewPointType' }, ...Object.entries(POINT_TYPES).map(([k, t]) => el('option', { value: k }, `${t.icon} ${k}`)));
+      const newName = el('input', { type: 'text', placeholder: 'name', style: 'width:80px' });
+      B.append(el('div', { class: 'wbRow' }, typeSel, newName, el('button', { 'data-id': 'wbAddPoint', onclick: () => { const t = typeSel.value; const n = newName.value || `${t}${Object.keys(L.points ?? {}).length + 1}`; this.setLayoutItem('point', n, { type: t, at: [0, 0, 0] }); } }, '＋ Point')));
+      // frames, boxes, spaces: each as its JSON
+      for (const kind of ['frame', 'box', 'space']) {
+        const key = LAYOUT_KINDS[kind];
+        B.append(el('div', { class: 'wbRow' }, el('strong', {}, key[0].toUpperCase() + key.slice(1))));
+        for (const [name, V] of Object.entries(L[key] ?? {}))
+          B.append(rowOf(`${kind}:${name}`, { [`data-${kind}`]: name }, pick(`${kind}:${name}`), el('span', { style: 'width:80px' }, name),
+            el('input', { type: 'text', value: JSON.stringify(V), style: 'width:260px', onchange: (e) => { try { this.setLayoutItem(kind, name, JSON.parse(e.target.value)); } catch (er) { this.fail(er.message); } } }),
+            el('button', { title: 'Remove it', onclick: () => this.setLayoutItem(kind, name, null) }, '✕')));
+        const nn = el('input', { type: 'text', placeholder: `new ${kind}`, style: 'width:80px' });
+        B.append(el('div', { class: 'wbRow' }, nn, el('button', { onclick: () => nn.value && this.setLayoutItem(kind, nn.value, kind === 'frame' ? { at: [0, 0, 0] } : { type: kind === 'box' ? 'walk' : 'room', min: [0, 0, 0], max: [1, 1, 1] }) }, `＋ ${kind}`)));
       }
       return B;
     },
@@ -877,6 +1048,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       // (FEAT-170: the kind's own controls of this section, kept, under the shared ones)
       const own = o.ownPane?.(sec, it);
       if (sec === 'tuning') B.append(this.tuningBlock());
+      if (sec === 'layout') B.append(this.layoutBlock());
       if (sec === 'animations') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Animations'), el('button', { onclick: () => this.addAnimation({}) }, '＋ Animation')));
         if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No animations yet.'));

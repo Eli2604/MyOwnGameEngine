@@ -16,6 +16,11 @@
    "size": 58736
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 41944
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 33116
@@ -970,5 +975,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.394Z"
+ "savedAt": "2026-12-17T07:09:53.394Z",
+ "notes": "The mouse the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; a house mouse’s and a wood mouse’s coats its looks (models/animal.js COATS)."
 }
