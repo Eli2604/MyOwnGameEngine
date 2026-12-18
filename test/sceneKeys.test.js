@@ -66,7 +66,8 @@ test('the files are read once each; the index lists the scenes of their own and 
 test('the example files check as files, and a wrong one is said', async () => {
   const { errors, n, items } = await validateExamples();
   assert.deepEqual(errors, []);
-  assert.ok(n >= 100 && items > 100);
+  // (the library examples: agents, groups, stories; the objects' are the 📦 library itself since PLAN3 HC)
+  assert.ok(n >= 100 && items >= 40, `${n} scenes, ${items} library examples`);
 });
 
 test('what is wrong in an example tree is said (an unknown object, a variant of a place not there, a stray folder)', async () => {

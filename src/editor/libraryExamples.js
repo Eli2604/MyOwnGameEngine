@@ -4,7 +4,7 @@
  * and the kind's index.json) and what `check` compares (editor/libraryFiles.js the format).
  *
  *   agents    the presets (ai/agents.js AGENT_PRESETS: the foot soldier, the sniper, the civilian…)
- *             and the rescue team's people (scenes/rescueTeam.js: Lena, Tom, Ines, Ravi, Kaya, Jonas)
+ *             and the rescue team's people (its scene file, rescueTeam: Lena, Tom, Ines, Ravi, Kaya, Jonas)
  *   groups    the presets (ai/groups.js GROUP_PRESETS), the rescue team and the ships' crews
  *             (src/ship/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
  *   (objects: none here since PLAN3 HC. Their files were the 📦 library's entries copied, each pointing at the
@@ -34,7 +34,8 @@ const slug = (s) =>
 
 /** The rescue team as the scene has it (its group placed: its definition, its people's own). */
 async function rescueTeam() {
-  const { RESCUE_TEAM } = await import('../scenes/rescueTeam.js');
+  const { diskScene } = await import('./sceneKeys.js');
+  const RESCUE_TEAM = diskScene('rescueTeam');
   const defs = [];
   const find = (list) => {
     for (const o of list ?? []) {

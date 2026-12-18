@@ -6,7 +6,7 @@ import { F_BURNING } from '../src/sim/world.js';
 import { MAT } from '../src/sim/materials.js';
 import { makeArchipelago } from '../src/models/archipelago.js';
 import { dragonIsleHeight, SEA_Y, FOREST, CASTLE, VILLAGE, CORE } from '../src/models/fantasyIsland.js';
-import { smithyScene } from '../src/smithyPlace.js';
+import { diskScene } from '../src/editor/sceneKeys.js';
 import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 
@@ -161,7 +161,7 @@ test('the places of the isle are joined: every road has its way back, the boats 
 
 test('the smithy in the village is the smithy scene: the same workshop, air and time', () => {
   const zd = fw.zones.smithy;
-  const sc = smithyScene();
+  const sc = diskScene('smithyplace');
   const types = (list) => list.filter((o) => o.type !== 'fantasyLand' && o.type !== 'signpost' && o.type !== 'animal').map((o) => [o.type, o.x, o.z]);
   assert.deepEqual(types(zd.objects), types(sc.objects));
   assert.equal(zd.exposure, 'indoor');

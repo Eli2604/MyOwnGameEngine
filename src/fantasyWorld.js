@@ -2,7 +2,7 @@ import { defaultWeather } from './sim/weather.js';
 import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, CASTLE_APPROACH, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, GREAT_LAND, COLOSSUS, COLOSSUS_SITE, FRIGATE, FRIGATE_AT, DOCKS, riverZ, dragonIsleHeight } from './models/fantasyIsland.js';
 import { scatter } from './models/vegetation.js';
 import { templeObject } from './models/temple.js';
-import { smithyScene } from './smithyPlace.js';
+import { diskScene } from './editor/sceneKeys.js';
 
 /**
  * The Fantasy world (scenarios.js `fantasy`): the dragon isle in a sea of its own, a world of
@@ -248,10 +248,10 @@ function villagePlace() {
   };
 }
 
-/** The smithy off the village square (the smithy scene: src/smithyPlace.js). */
+/** The smithy off the village square (the smithy scene's file, smithyplace: its builder deleted, PLAN3 HE (d)). */
 function smithyPlace() {
   const P = SMITHY;
-  const sc = smithyScene();
+  const sc = diskScene('smithyplace');
   return {
     name: 'Smithy: forging a sword',
     label: 'Smithy',

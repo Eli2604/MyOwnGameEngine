@@ -1086,7 +1086,7 @@ file is read by Import… too (as agents, the clips with them).
 banded by its parts' colours, a story's graph) and the kind's `index.json` (`fireSim.itemExamples`: kind, categories,
 items: id, title, category, thumbnail, file, summary, size). Made from the code (editor/libraryExamples.js) by
 `node scripts/scenes.mjs export`, compared by `check`: the agents' presets (Foot soldier … Jeep) and the rescue team's
-people (Lena, Tom, Ines, Ravi, Kaya the dog, Jonas: scenes/rescueTeam.js), the groups' presets and the rescue team's
+people (Lena, Tom, Ines, Ravi, Kaya the dog, Jonas: its scene file), the groups' presets and the rescue team's
 two groups (Rescue team, Casualty), five designed objects (objects/examples.js: a pine crate, a steel drum, a traffic
 cone, a rubber ball, a clay pot cut by a boolean) and, under *From the intro movie (rigged)*, the kraken, the frigate
 and the pirate frigate (objects/shipObject.js: below, in 📦 Objects; the kraken is in the project library as its file, FEAT-200), the two stories of story/examples.js (their generated ids made

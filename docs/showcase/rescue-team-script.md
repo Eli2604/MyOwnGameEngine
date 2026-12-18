@@ -13,7 +13,7 @@ with
 The library's edits (the agents, the groups) stay in the browser's library, so a stage can be run on its own; the
 scene is kept between sessions by `exportScene` (the `save` stage) and opened again by `loadScene` (`load`).
 
-The scene it made is the example `rescueTeam` (src/scenes/rescueTeam.js; File › Open › Examples; the showcase's
+The scene it made is the example `rescueTeam` (File › Open › Examples; the showcase's
 card). The first teaser (58.7 s, PLAN3 FR) was taken out of the repo on 2026-12-11; the new one is planned below
 ("The teaser, to be made") and is made later.
 

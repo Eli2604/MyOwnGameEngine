@@ -16,7 +16,7 @@ const offGround = (sc) => ({
   objects: sc.objects.map((o) => (o.type === 'tree' ? { ...o, x: 10, z: 10 } : o)),
 });
 
-// The helicopter over the tree (FEAT-165's test scene, scenes/heliTreeFall.js): the helicopter
+// The helicopter over the tree (FEAT-165's test scene, its scene file, public/examples/scenes/heliTreeFall/): the helicopter
 // hovers and holds station over the oak; its rotor wash moves the leaves and branches (measured here as
 // the air at the crown, and the bend the renderer is given). Then a rocket takes the tail rotor:
 // the airframe spins up, a trooper in the open door trips out over the edge and falls through the

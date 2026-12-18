@@ -236,6 +236,22 @@ export function sceneFiles(read = fetchText) {
   return S;
 }
 
+// (node, a fake DOM installed or not: the page has no process)
+const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
+
+/**
+ * A scene of its own read from its file on disk, at once (node only: the tests, the scripts, src/scenarios.js's
+ * table, which holds the scenes whose place builders are deleted as their files: PLAN3 HE (d)). A copy, its places
+ * as the file has them (not lifted). Throws in a browser, or for a variant (open it with sceneFiles().open).
+ */
+export function diskScene(key) {
+  if (!isNode) throw new Error(`diskScene("${key}"): node only (the page opens scenes with openScene)`);
+  const fs = process.getBuiltinModule('node:fs');
+  const read = readSceneFile(fs.readFileSync(new URL(`../../public/${SCENES_DIR}${key}/${key}.scene.json`, import.meta.url), 'utf8'));
+  if (read.base) throw new Error(`diskScene("${key}"): a variant of "${read.base}" (open it with sceneFiles().open)`);
+  return JSON.parse(JSON.stringify(read.scene));
+}
+
 /** The page's scene files (fetched from examples/scenes/). */
 let pageFiles = null;
 export const pageScenes = () => (pageFiles ??= sceneFiles());

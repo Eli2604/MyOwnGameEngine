@@ -17,7 +17,7 @@ import { MATERIALS } from '../src/sim/materials.js';
 import { finishLayers } from '../src/render/worldSurface.js';
 import { PBR } from '../src/render/pbr.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { surveilScene } from '../src/surveilScene.js';
+import { diskScene } from '../src/editor/sceneKeys.js';
 import { simSource } from '../src/sim/rng.js';
 
 /** A stand-in car for the crash watch: its place and speed set by hand each step. */
@@ -150,7 +150,7 @@ test('the cameras’ cables run square to the walls under the ceiling (as drawn)
 });
 
 test('surveilPost: its walls a painted finish over their concrete; its office’s cables all there', () => {
-  const sim = createSimulation(surveilScene());
+  const sim = createSimulation(diskScene('surveilPost'));
   const w = sim.world;
   assert.ok(w.finish && w.finishNames.includes('plaster'), 'a finish on the office’s walls');
   const L = finishLayers(w);
