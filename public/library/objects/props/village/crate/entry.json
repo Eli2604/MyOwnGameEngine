@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 94240
+   "size": 54812
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 41432
+   "size": 31028
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 9988
+   "size": 7336
   }
  ],
  "main": "object.glb",
@@ -43,11 +43,13 @@
  },
  "parts": [
   {
-   "name": "object / Slat",
-   "color": "#82603c",
+   "name": "object / Wood (voxels)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "density:0.25"
    ],
    "phys": {
     "role": "body",
@@ -61,11 +63,109 @@
    }
   },
   {
-   "name": "object / Battens",
-   "color": "#7d5b38",
+   "name": "object / Wood (voxels) 2",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "density:0.25"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "count",
+    "min": 2
+   }
+  },
+  {
+   "name": "object / Wood (voxels) 3",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.25"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "count",
+    "min": 3
+   }
+  },
+  {
+   "name": "object / Wood (voxels) 4",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.25"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "count",
+    "min": 4
+   }
+  },
+  {
+   "name": "object / Wood (voxels) 5",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.25"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "count",
+    "min": 5
+   }
+  },
+  {
+   "name": "object / Battens (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
    ],
    "phys": {
     "role": "body",
@@ -79,11 +179,173 @@
    }
   },
   {
-   "name": "object / Nails",
-   "color": "#3a3836",
+   "name": "object / Nails (iron, drawn)",
+   "color": "#85878c",
    "material": "steel",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:iron"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Battens (board, drawn, when count ≥ 2)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Nails (iron, drawn, when count ≥ 2)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:iron"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Battens (board, drawn, when count ≥ 3)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Nails (iron, drawn, when count ≥ 3)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:iron"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Battens (board, drawn, when count ≥ 4)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Nails (iron, drawn, when count ≥ 4)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:iron"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Battens (board, drawn, when count ≥ 5)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Nails (iron, drawn, when count ≥ 5)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:iron"
    ],
    "phys": {
     "role": "metal part",
@@ -97,7 +359,7 @@
    }
   }
  ],
- "kg": 40,
+ "kg": 60,
  "shape": {
   "min": [
    -0.701556921005249,
@@ -106,45 +368,63 @@
   ],
   "max": [
    0.701556921005249,
-   1.1341272592544556,
+   1.2944015264511108,
    0.674730122089386
   ],
   "size": [
    1.4031139016151428,
-   1.1341272642649711,
+   1.2944015314616264,
    1.349460244178772
   ],
   "cell": 0.04,
   "origin": [
    -0.72,
-   -0.012936370372772177,
+   -0.012799236774444611,
    -0.68
   ],
   "n": [
    36,
-   29,
+   33,
    34
   ],
-  "cells": "DQADAQIAAQICARwAAwECAAECAgEcAAMBAgABAgIBHAADAQIAAQICARwAAwECAAECAgEcAAMBAgABAgIBHAADAQIAAQICARwAAwECAAECAgEcAAMBAgABAgIBHAADAQIAAQICARwAAwECAAECAgEcAAMBAgABAgIBHAADAQIAAQICARwAAwECAAECAgEbAAQBAgABAgIBGwAEAQIAAQICARsABAECAAECAgEbAAQBIAAEASAABAEgAAQBIAAEASAABAEgAAQBIAAEASAABAEgAAQBIAAEASAABAEUAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEGAAICAQANAQIADAEHAAECAgAMAQIADAEHAAECAgAMAQIADAEHAAECAgAMARUAAQICAAwBFQABAgIADAEVAAECAgAMARUAAQICAAwBFQABAgIADAEVAAECAgAMARUAAQICAAwBFQABAgIADAEVAAECAgAMARUAAQICAAwBFQABAgIADAEUAAECCAEFAAIBAgACAQUACwEBAggBBQACAQIAAgEFAAsBAQIIAQUAAgECAAIBBQALAQECCAEFAAIBAgACAQUACwEBAggBBQACAQIAAgEFAAsBAQIIAQUAAgECAAIBBQALAQECCAEFAAIBAgACAQUACwEBAggBBQACAQIAAgEFAAsBAQIIAQUAAgECAAIBBQALAQECCAEFAAIBAgACAQUACwEBAggBBQACAQIAAgEFAAsBAQIIAQUAAgECAAIBBQALAQECCAEFAAIBAgACAQUACwEBAggBBQACAQIAAgEFABsBAgACAQUAFAEFAAIBAgACAQUAFAEFAAIBAgAbAQUAAgEUAAkBBQACARQACQEFAAIBFAAJAQUAAgEUAAkBBQACARQACQEFAAIBFAAJAQUAAgEUAAkBBQACARQACQEFAAIBFAAJAQUAAgEUAAkBBQACARQAEAEUAAECAQENAAEBAgACAQ0AAgECAgEBDQABAQIAAgENAAIBAgIBAQ0AAQECAAIBDQACAQICAQENAAEBAgACAQ0AAgECAgEBDQABAQIAAgENAAIBAgIBAQ0AAQECAAIBDQACAQICAQENAAEBAgACAQ0AAgECAgEBDQABAQIAAgENAAIBAgIBAQ0AAQECAAIBDQACAQICAQENAAEBAgACAQ0AAgECAgEBDQABAQIAAgENAAIBAgIBAQ0AAQECAAIBDQACAQICAQENAAEBAgACAQ0AAgECAgEBDQABAQIAAgENAAIBAgIPAQIAAgENAAIBAgIBAQwAAgECAAIBDQACAQICAQEMAAIBAgARAQICAQEMAAIBFAABAgEBDAACARQAAQIBAQwAAgEUAAECAQEMAAIBFAABAgEBDAACARQAAQIBAQwAAgEUAAECAQEMAAIBFAABAgEBDAACARQAAQIBAQwAAgEUAAECAQEMAAIBFAABAgEBDAACARQAAQIPARUAAQENAAEBAgACAQ4AAQECAAEBDQABAQIAAQEPAAEBAgABAQ0AAQECAAEBDwABAQIAAQENAAEBAgABAQ8AAQECAAEBDQABAQIAAgEOAAEBAgABAQ0AAQECAAEBDwABAQIAAQENAAEBAgABAQ8AAQECAAEBDQABAQIAAQEPAAEBAgABAQ0AAQECAAIBDgABAQIAAQENAAEBAgABAQ8AAQECAAEBDQABAQIAAQEPAAEBAgABAQ0AAQECAAEBDwABAQIAAQENAAEBAgACAQ4AAQECAAEBDQABAQIAAQEPAAEBAgAPAQIAAQEPAAEBAgABAQwAAgECAAEBDwABAQIAAQEMAAIBAgARAQIAAQEMAAIBFQABAQwAAgEVAAEBDAACARUAAQEMAAIBFQABAQwAAgEVAAEBDAACARUAAQEMAAIBFQABAQwAAgEVAAEBDAACARUAAQEMAAIBFQABAQwAAgEVAA8BFQACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAA8BAgABAQ8AAQECAAEBDQABAQIAAQEPAAEBAgABAQ0AAQECABEBAgABAQ0AAQEVAAEBDQABARUAAQENAAEBFQABAQ0AAQEVAAEBDQABARUAAQENAAEBFQABAQ0AAQEVAAEBDQABARUAAQENAAEBFQABAQ0AAQEVAAEBDQABARUADwEVAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAAQEPAAEBAgACAQwAAQECAAEBDwABAQIADwECAAEBDwABAQIAAgEMAAEBAgABAQ8AAQECAAIBDAABAQIAEQECAAIBDAABARUAAgEMAAEBFQACAQwAAQEVAAIBDAABARUAAgEMAAEBFQACAQwAAQEVAAIBDAABARUAAgEMAAEBFQACAQwAAQEVAAIBDAABARUAAgEMAAEBFQAPARUAAgEMAAIBAQABAQ4AAgECAAIBDAACAQEAAQEOAAIBAgACAQwAAgEBAAEBDgACAQIAAgEMAAIBAQABAQ4AAgECAAIBDAACAQEAAQEOAAIBAgACAQwAAgEBAAEBDgACAQIAAgEMAAIBAQABAQ4AAgECAAIBDAACAQEAAQEOAAIBAgACAQwAAgEBAAEBDgACAQIAAgEMAAIBAQABAQ4AAgECAAIBDAACAQEAAQEOAAIBAgACAQwAAgEBAAEBDgACAQIAAgEMAAIBAQABAQ4AAgECAAIBDAACAQEAAQEOAAIBAgAQAQEAAQEOAAIBAgACAQwAAQECAAEBDgACAQIAAgEMAAEBAgARAQIAAgEMAAEBFQACAQwAAQEVAAIBDAABARUAAgEMAAEBFQACAQwAAQEVAAIBDAABARUAAgEMAAEBFQACAQwAAQEVAAIBDAABARUAAgEMAAEBFQACAQwAAQEVAA8BFQACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgASAQ4AAgECAAIBDAAEAQ4AAgECAAIBDAAUAQIAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUABABFAACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgACAQwABAEOAAIBAgASAQ4AAgECAAIBDAAEAQ4AAgECAAIBDAAUAQIAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUABABFQABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAgASAQ4AAgECAAIBDAAEAQ4AAgECAAIBDAAUAQIAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUAAIBDAACARQAAgEMAAIBFAACAQwAAgEUABABFQABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwABAQwABAEOAAIBAwARAQ4AAgEDAAEBDAAEAQ4AAgEDAAEBDAAUAQMAAQEMAAIBFQABAQwAAgEVAAEBDAACARUAAQEMAAIBFQABAQwAAgEVAAEBDAACARUAAQEMAAIBFQABAQwAAgEVAAEBDAACARUAAQEMAAIBFQABAQwAAgEVAA8BFQABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAABAQ0AAwEOAAEBBAARAQ4AAQEEAAEBDQADAQ4AAQEEAAEBDQASAQQAAQENAAEBFQABAQ0AAQEVAAEBDQABARUAAQENAAEBFQABAQ0AAQEVAAEBDQABARUAAQENAAEBFQABAQ0AAQEVAAEBDQABARUAAQENAAEBFQABAQ0AAQEVAA8BFQABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAABAQ0AAgEPAAEBBAAQAQ8AAQEEAAEBDQACAQ8AAQEEAAEBDQASAQQAAQENAAEBAQIUAAEBDQABAQECFAABAQ0AAQEBAhQAAQENAAEBAQIUAAEBDQABAQECFAABAQ0AAQEBAhQAAQENAAEBAQIUAAEBDQABAQECFAABAQ0AAQEBAhQAAQENAAEBAQIUAAEBDQABAQECFAAPAQECFAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAACAQYACAEPAAEBBAAQAQ8AAQEEAAIBBgAIAQ8AAQEEAAIBBgAYAQQAAgEGAAcBAQIUAAIBBgAHAQECFAACAQYABwEBAhQAAgEGAAcBAQIUAAIBBgAHAQECFAACAQYABwEBAhQAAgEGAAcBAQIUAAIBBgAHAQECFAACAQYABwEBAhQAAgEGAAcBAQIUAAIBBgAHAQECFAAPAQECFAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAAOAQECAQEPAAEBBAANAQEAAQIBAQ8AAQEEAA0BAQABAhEBBAANAQEAAgIUAA0BAQACAhQADQEBAAICFAANAQEAAgIUAA0BAQACAhQADQEBAAICFAANAQEAAgIUAA0BAQACAhQADQEBAAICFAANAQEAAgIUAA0BAQACAhQADQEBAAICFAAEAQoAAQIFAQoAAgEEAAQBCgABAgUBCgACAQQABAEKAAECBQEKAAIBBAAEAQoAAQIFAQoAAgEEAAQBCgABAgUBCgACAQQABAEKAAECBQEKAAIBBAAEAQoAAQIFAQoAAgEEAAQBCgABAgUBCgACAQQABAEKAAECBQEKAAIBBAAEAQoAAQIFAQoAAgEEAAQBCgABAgUBCgACAQQABAEKAAECBQEKAAIBBAAEAQoAAQIFAQoAAgEEAAQBCgABAgUBCgACAQQABQEJAAECBQEKAAIBBAAFAQkAAQIFAQoAAgEEAAUBCQABAhEBBAAFAR8ABQEfAAUBHwAFAR8ABQEfAAUBHwAFAR8ABQEfAAUBHwAFAR8ABQEfAAUBLQABAg4BAQACARIAAQIOAQEAAgESAAECDgEBAAIBEgABAg4BAQACARIAAQIOAQEAAgESAAECDgEBAAIBEgABAg4BAQACARIAAQIOAQEAAgESAAECDgEBAAIBEgABAg4BAQACARIAAQIOAQEAAgESAAECDgEBAAIBEgABAg4BAQACARIAAQIOAQEAAgEEAAECDQABAg4BAQACAQQAAQINAAECDgEBAAIBBAABAg0AAQIRAQQAAQIjAAECIwABAiMAAQIjAAECIwABAiMAAQIjAAECIwABAiMAAQIjAAECIwABAjEAAwEBAgYACAESAAMBAQIGAAgBEgADAQECBgAIARIAAwEBAgYACAESAAMBAQIGAAgBEgADAQECBgAIARIAAwEBAgYACAESAAMBAQIGAAgBEgADAQECBgAIARIAAwEBAgYACAESAAMBAQIGAAgBEgADAQECBgAIARIAAwEBAgYACAESAAMBAQIGAAgBHAAIARwACAEcAAgBtgMAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAgYAAQIOAQECDAACAiIAAgIiAAICIgACArcDAAYBBwACARUABgEHAAIBFQAGAQcAAgEVAAYBBwACARUABgEHAAIBFQAGAQcAAgEVAAYBBwACARUABgEHAAIBFQAGAQcAAgEVAAYBBwACARUABgEHAAIBFQAGAQcAAgEVAAYBBwACARUADwGxBAACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAA8BsQQAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQAPAbEEAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUADwGxBAACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAA8BsQQAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQACAQsAAgEVAAIBCwACARUAAgELAAIBFQAPAbIEAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYADgGyBAABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAA4BsgQAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgAOAbIEAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYADgGyBAABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAAEBDAABARYAAQEMAAEBFgABAQwAAQEWAA4BsgQAAgEIAAUBFQACAQgABQEVAAIBCAAFARUAAgEIAAUBFQACAQgABQEVAAIBCAAFARUAAgEIAAUBFQACAQgABQEVAAIBCAAFARUAAgEIAAUBFQACAQgABQEVAAIBCAAFARUAAgEIAAUBFQAPAbEEAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQIVAA4BAQKxBAAFAR8ABQEfAAUBHwAFAR8ABQEfAAUBHwAFAR8ABQEfAAUBHwAFAR8ABQEfAAUBHwAFAR8ABQG1BAA=",
-  "count": 6218,
+  "cells": "DgACBgIAAggeAAIGAgACCB4AAgYCAAIIHgACBgIAAggeAAIGAgACCB4AAgYCAAIIHgACBgIAAggeAAIGAgACCB4AAgYCAAIIHgACBgIAAggeAAIGAgACCB4AAgYCAAIIHgACBgIAAggeAAIGAgACCB4AAgYCAAIIHgACDAIAAggeAAIMAgACCB4AAgwiAAIMIgACDCIAAgwiAAIMIgACDCIAAgwiAAIMIgACDCIAAgwiAAIMIgACDKQBAAEGEAESAgEAAQYQARICAQABBhABEgIBAAEGEAESAgEAAQYQARICAQABBhABEgIBAAEGEAESAgEAAQYQARICAQABBhABEgIBAAEGEAESAgEAAQYQARICAQABBhABEgIBAAEGEAESAgEAAQYQARICAQABBhABEgICABAEEgICABAEEgICABAEDwACDgMAEAQPAAIOAwAQBA8AAg4DABAEDwACDgMAEAQPAAIOAwAQBA8AAg4DABAEDwACDgMAEAQPAAIOAwAQBA8AAg4DABAEDwACDgMAEAQPAAIOAwAQBA8AAg4iAAIOIgACDiIAAg4iAAIOAgABBhABEgIBCAEGEAESAgEIAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQYQARICAQgBDBAEEgIBCAEMEAQSAgEIAQwQBBEFAgABDBAEEQUCAAEMEAQRBQIAAQwQBBEFAgABDBAEEQUCAAEMEAQRBQIAAQwQBBEFAgABDBAEEQUCAAEMEAQRBQIAAQwQBBEFAgABDBAEEQUCAAEMEAQRBRIAAQ4RBRIAAQ4RBRIAAQ4RBRIAAQ4RBQIAAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQYQARICAQgBBhABEgIBCAEGEAESAgEIAQwQBBICAQgBDBAEEgIBCAEMEAQRBQIAAQwQBBEFAgABDBAEEQUCAAEMEAQRBQIAAQwQBBEFAgABDBAEEQUCAAEMEAQRBQIAAQwQBBEFAgABDBAEEQUCAAEMEAQRBQIAAQwQBBEFAgABDBAEEQUSAAEOEQUSAAEOEQUSAAEOEQUSAAEOEQUDABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABAEEgICABAEEgICABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUTABEFEwARBRMAEQUTABEFAwAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQBBICAgAQBBICAgAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFEwARBRMAEQUTABEFEwARBQMAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAQSAgIAEAQSAgIAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBRMAEQUTABEFEwARBRMAEQUDABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABAEEgICABAEEgICABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUTABEFEwARBRMAEQUTABEFAwAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQBBICAgAQBBICAgAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFEwARBRMAEQUTABEFEwARBQMAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAQSAgIAEAQSAgIAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBRMAEQUTABEFEwARBRMAEQUDABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABAEEgICABAEEgICABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUTABEFEwARBRMAEQUTABEFAwAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQBBICAgAQBBICAgAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFEwARBRMAEQUTABEFEwARBQMAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAESAgIAEAQSAgIAEAQSAgIAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBQMAEAQRBRMAEQUTABEFEwARBRMAEQUDABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABABEgICABAEEgICABAEEgICABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUTABEFEwARBRMAEQUTABEFAwAQARICAgAOAQEHAQESAgIADgEBBwEBEgICABABEgICABABEgICAA4BAQcBARICAgAQARICAgAQARICAgAQARICAgAOAQEHAQESAgIAEAESAgIAEAESAgIADgEBBwEBEgICABABEgICABABEgICABAEEgICABAEEgICABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUDABAEEQUTABEFEwARBRMAEQUTABEFAwAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQARICAgAQBBICAgAQBBICAgAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFAwAQBBEFEwARBRMAEQUTABEFEwARBQQAAgYMAAEIEgIDAAIGDAABCBICAwACBgwAAQgSAgMAAgYMAAEIEgIDAAIGDAABCBICAwACBgwAAQgSAgMAAgYMAAEIEgIDAAIGDAABCBICAwACBgwAAQgSAgMAAgYMAAEIEgIDAAIGDAABCBICAwACBgwAAQgSAgMAAgYMAAEIEgIDAAIGDAABCBICAwACBgwAAQgSAgMAAgwMAAEIEgIDAAIMDAABCBICAwACDA0AEQUBDgMAAgwNABEFAQ4DAAIMDQARBQEOAwACDA0AEQUBDgMAAgwNABEFAQ4DAAIMDQARBQEOAwACDA0AEQUBDgMAAgwNABEFAQ4DAAIMDQARBQEOAwACDA0AEQUBDgMAAgwNABEFAQ4DAAIMDQARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICEQABCBICAwABDA0AAQgSAgMAAQwNAAEIEgIDAAEMDQABCBICAwABDA4AEQUBDgMAAQwOABEFAQ4DAAEMDgARBQEOAwABDA4AEQUBDgMAAQwOABEFAQ4DAAEMDgARBQEOAwABDA4AEQUBDgMAAQwOABEFAQ4DAAEMDgARBQEOAwABDA4AEQUBDgMAAQwOABEFAQ4DAAEMDgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEwACCgwAAggUAAIKDAACCBQAAgoMAAIIFAACCgwAAggUAAIKDAACCBQAAgoMAAIIFAACCgwAAggUAAIKDAACCBQAAgoMAAIIFAACCgwAAggUAAIKDAACCBQAAgoMAAIIFAACCgwAAggUAAIKDAACCCIAAggiAAIIEwARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOEgARBQEOBQACCg4DDAACCAYAAgoOAwwAAggGAAIKDgMMAAIIBgACCg4DDAACCAYAAgoOAwwAAggGAAIKDgMMAAIIBgACCg4DDAACCAYAAgoOAwwAAggGAAIKDgMMAAIIBgACCg4DDAACCAYAAgoOAwwAAggGAAIKDgMMAAIIBgACCg4DDAACCAYAAgoOAwwAAggiAAIIIgACCBMAAg4NAAIIEwACDiIAAg4iAAIOIgACDiIAAg4iAAIOIgACDiIAAg4iAAIOIgACDiIAAg4iAAIOIgACDiIAAg4iAAIOIgACDhYAAQoOAxUAAQoBAwwKAQMVAAEKAQMMCgEDFQABCgEDDAoBAxUAAQoBAwwKAQMVAAEKAQMMCgEDFQABCgEDDAoBAxUAAQoBAwwKAQMVAAEKAQMMCgEDFQABCgEDDAoBAxUAAQoBAwwKAQMVAAEKAQMMCgEDFQABCgEDDAoBAxUAAQoOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOAxYADgMWAA4DFgAOA8IFAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQoVAA4DAQrBBQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKFQAOAwEKwQUAAgoiAAIKIgACCiIAAgoiAAIKIgACCiIAAgoiAAIKIgACCiIAAgoiAAIKIgACCiIAAgoiAAIKyAUA",
+  "count": 20168,
   "hull": [
    [
-    -0.99184,
     0,
-    0.12747,
-    0.62005
+    1,
+    0,
+    1.2944
    ],
    [
-    -0.97406,
-    0,
-    0.22629,
-    0.60835
+    0.97611,
+    0.11549,
+    -0.18402,
+    0.86816
    ],
    [
-    -0.67699,
+    0.99094,
+    0.11816,
+    -0.06385,
+    0.80964
+   ],
+   [
+    0.91083,
+    -0.0302,
+    0.41168,
+    0.60423
+   ],
+   [
+    0.99837,
     0,
-    -0.73599,
-    0.9125
+    0.05708,
+    0.66685
+   ],
+   [
+    0.74938,
+    0,
+    0.66214,
+    0.52725
    ],
    [
     0,
@@ -153,52 +433,10 @@
     0
    ],
    [
-    0.11702,
-    0,
-    -0.99313,
-    0.66602
-   ],
-   [
-    -0.11925,
-    0,
-    -0.99286,
-    0.68242
-   ],
-   [
-    -0.99395,
-    -0.02061,
-    0.10789,
-    0.62149
-   ],
-   [
-    0.05189,
-    0,
-    -0.99865,
-    0.66838
-   ],
-   [
-    -0.1079,
-    -0.01189,
-    -0.99409,
-    0.67532
-   ],
-   [
-    0.00969,
-    -0.00934,
-    -0.99991,
-    0.66836
-   ],
-   [
-    0,
-    1,
-    0,
-    1.13413
-   ],
-   [
-    0.09345,
-    0,
-    0.99562,
-    0.62806
+    -0.26918,
+    0.95508,
+    0.12396,
+    1.2507
    ],
    [
     0.71376,
@@ -207,92 +445,3274 @@
     0.50868
    ],
    [
-    0.99313,
+    0.71317,
+    0.0055,
+    0.70097,
+    0.51194
+   ],
+   [
+    -0.05647,
+    0.47835,
+    -0.87635,
+    1.13974
+   ],
+   [
+    -0.25133,
+    0.96757,
+    0.02548,
+    1.25852
+   ],
+   [
+    -0.25461,
+    0.96585,
+    0.048,
+    1.25751
+   ],
+   [
+    0.2381,
     0,
-    0.11702,
-    0.62793
+    0.97124,
+    0.62784
    ],
    [
-    0.117,
-    0.01696,
-    -0.99299,
-    0.67697
+    0.05192,
+    0.58999,
+    0.80574,
+    0.83707
    ],
    [
-    0.06137,
-    0.75411,
-    0.65387,
-    0.81855
+    -0.27904,
+    0.68637,
+    0.67159,
+    0.95328
    ],
    [
-    0.08564,
-    0.76609,
-    0.637,
-    0.81703
+    -0.8836,
+    0.23168,
+    0.40691,
+    0.81266
    ],
    [
-    -0.97401,
-    0.00465,
-    0.22648,
-    0.61095
+    -0.97109,
+    0,
+    0.23872,
+    0.61534
    ],
    [
-    0.40196,
-    0.73198,
-    0.55011,
-    0.77733
+    0.08126,
+    0,
+    0.99669,
+    0.63449
    ],
    [
-    -0.13323,
-    0.01467,
-    -0.99098,
-    0.69926
+    -0.9949,
+    0,
+    0.10087,
+    0.63801
    ],
    [
-    0.51835,
-    0.85232,
-    -0.06969,
-    0.95931
+    -0.24259,
+    0.97,
+    0.01563,
+    1.261
    ],
    [
-    -0.99106,
-    0.0061,
-    0.13324,
-    0.62299
+    0.47514,
+    0,
+    -0.87991,
+    0.85069
    ],
    [
-    -0.99107,
-    0.00609,
-    0.13324,
-    0.62299
+    0.99567,
+    -0.03008,
+    0.08794,
+    0.64682
    ],
    [
-    0.06138,
-    0.75411,
-    0.65387,
-    0.81855
+    0.41185,
+    -0.01045,
+    -0.91119,
+    0.82469
    ],
    [
-    0.58589,
-    0.80744,
-    0.06904,
-    0.89592
+    0.08794,
+    -0.02783,
+    -0.99574,
+    0.66717
+   ],
+   [
+    0.05771,
+    0,
+    -0.99833,
+    0.66829
+   ],
+   [
+    -0.0879,
+    0.49041,
+    -0.86705,
+    1.15043
+   ],
+   [
+    -0.20953,
+    0.86549,
+    -0.45499,
+    1.39908
+   ],
+   [
+    -0.13831,
+    0.66529,
+    -0.73366,
+    1.29869
+   ],
+   [
+    0.05189,
+    0,
+    -0.99865,
+    0.66838
+   ],
+   [
+    0.05644,
+    0.00118,
+    -0.99841,
+    0.66908
+   ],
+   [
+    0.06641,
+    0.5763,
+    0.81453,
+    0.82885
+   ],
+   [
+    0.20725,
+    0.49228,
+    0.8454,
+    0.81158
+   ],
+   [
+    0.15768,
+    0.52496,
+    0.83639,
+    0.8205
+   ],
+   [
+    -0.97124,
+    -0.00084,
+    0.2381,
+    0.615
+   ],
+   [
+    -0.97245,
+    -0.00737,
+    0.23299,
+    0.61235
+   ],
+   [
+    -0.99487,
+    -0.00723,
+    0.10086,
+    0.6339
+   ],
+   [
+    -0.67699,
+    0,
+    -0.73599,
+    0.9125
+   ],
+   [
+    -0.99598,
+    -0.02029,
+    0.08728,
+    0.63534
+   ],
+   [
+    -0.41828,
+    0.00787,
+    -0.90828,
+    0.84235
+   ],
+   [
+    -0.32993,
+    0,
+    -0.94401,
+    0.79844
+   ],
+   [
+    -0.30571,
+    0,
+    -0.95213,
+    0.78781
+   ],
+   [
+    -0.32795,
+    -0.00017,
+    -0.9447,
+    0.79749
+   ],
+   [
+    -0.09926,
+    0,
+    -0.99506,
+    0.68181
+   ],
+   [
+    -0.10087,
+    0.00154,
+    -0.9949,
+    0.68361
+   ],
+   [
+    0.00969,
+    -0.00934,
+    -0.99991,
+    0.66836
+   ],
+   [
+    -0.08729,
+    -0.01145,
+    -0.99612,
+    0.67477
    ]
   ],
-  "tris": 1536
+  "tris": 780
  },
- "thumb": null,
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-19T08:11:16.214Z",
  "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -0.3591,
+     0,
+     -0.3376
+    ],
+    "note": "the middle of its footprint on the ground: the frame its scene places it in, its drawing’s and its voxels’"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     -0.3591,
+     0,
+     -0.3376
+    ],
+    "kind": "crate",
+    "groups": [
+     "Battens (board, drawn)",
+     "Nails (iron, drawn)",
+     "Battens (board, drawn, when count ≥ 2)",
+     "Nails (iron, drawn, when count ≥ 2)",
+     "Battens (board, drawn, when count ≥ 3)",
+     "Nails (iron, drawn, when count ≥ 3)",
+     "Battens (board, drawn, when count ≥ 4)",
+     "Nails (iron, drawn, when count ≥ 4)",
+     "Battens (board, drawn, when count ≥ 5)",
+     "Nails (iron, drawn, when count ≥ 5)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 48,
+      "name": "battens",
+      "key": "board",
+      "tint": [
+       0.8093643,
+       0.7301253,
+       0.6179836
+      ]
+     },
+     {
+      "g": 1,
+      "n": 96,
+      "name": "nails",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 0
+     },
+     {
+      "g": 2,
+      "n": 48,
+      "name": "battens",
+      "key": "board",
+      "tint": [
+       0.7975202,
+       0.7117358,
+       0.5959273
+      ],
+      "when": {
+       "param": "count",
+       "min": 2
+      }
+     },
+     {
+      "g": 3,
+      "n": 96,
+      "name": "nails",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 2,
+      "when": {
+       "param": "count",
+       "min": 2
+      }
+     },
+     {
+      "g": 4,
+      "n": 48,
+      "name": "battens",
+      "key": "board",
+      "tint": [
+       0.9479756,
+       0.833428,
+       0.6871058
+      ],
+      "when": {
+       "param": "count",
+       "min": 3
+      }
+     },
+     {
+      "g": 5,
+      "n": 96,
+      "name": "nails",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 4,
+      "when": {
+       "param": "count",
+       "min": 3
+      }
+     },
+     {
+      "g": 6,
+      "n": 48,
+      "name": "battens",
+      "key": "board",
+      "tint": [
+       0.8719869,
+       0.7912243,
+       0.6735799
+      ],
+      "when": {
+       "param": "count",
+       "min": 4
+      }
+     },
+     {
+      "g": 7,
+      "n": 96,
+      "name": "nails",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 6,
+      "when": {
+       "param": "count",
+       "min": 4
+      }
+     },
+     {
+      "g": 8,
+      "n": 48,
+      "name": "battens",
+      "key": "board",
+      "tint": [
+       0.8875603,
+       0.7629277,
+       0.6139542
+      ],
+      "when": {
+       "param": "count",
+       "min": 5
+      }
+     },
+     {
+      "g": 9,
+      "n": 96,
+      "name": "nails",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 8,
+      "when": {
+       "param": "count",
+       "min": 5
+      }
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint (tintWhen: by a parameter), what it follows and when it is shown"
+   }
+  },
+  "parts": [
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3295837,
+     0.0711609,
+     -0.0656654
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0.5614932
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.8766752,
+     0.8030189,
+     0.6899842
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3886163,
+     0.0711609,
+     -0.6095346
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0.3701875
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9415862,
+     0.8728578,
+     0.7586464
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0871654,
+     0.0711609,
+     -0.3671163
+    ],
+    "rot": [
+     -180,
+     83.8052626,
+     -179.6845061
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.0143741,
+     0.9156479,
+     0.7755056
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.6310346,
+     0.0711609,
+     -0.3080837
+    ],
+    "rot": [
+     -180,
+     83.8052626,
+     179.4393865
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.8798227,
+     0.8162851,
+     0.7100383
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.5705072,
+     0.5570636,
+     -0.3146535
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0
+    ],
+    "scale": [
+     0.1297659,
+     0.02,
+     0.5470636
+    ],
+    "tint": [
+     0.9519292,
+     0.8455602,
+     0.7045393
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3295837,
+     0.2127822,
+     -0.0656654
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0.2372551
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9636908,
+     0.8723867,
+     0.7409711
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3886163,
+     0.2127822,
+     -0.6095346
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     -0.1498771
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.0254613,
+     0.8988284,
+     0.7385677
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0871654,
+     0.2127822,
+     -0.3671163
+    ],
+    "rot": [
+     -180,
+     83.8052626,
+     -179.8555438
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.909907,
+     0.8151261,
+     0.6851057
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.6310346,
+     0.2127822,
+     -0.3080837
+    ],
+    "rot": [
+     180,
+     83.8052626,
+     179.987259
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9631377,
+     0.8629582,
+     0.7254327
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.4295691,
+     0.5570636,
+     -0.3299512
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0
+    ],
+    "scale": [
+     0.1297659,
+     0.02,
+     0.5470636
+    ],
+    "tint": [
+     1.025164,
+     0.9087626,
+     0.7556115
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3295837,
+     0.3580002,
+     -0.0656654
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0.0725419
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.8818196,
+     0.8177844,
+     0.7110516
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3886163,
+     0.3580002,
+     -0.6095346
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0.5470946
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.0045261,
+     0.8963582,
+     0.7503709
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0871654,
+     0.3580002,
+     -0.3671163
+    ],
+    "rot": [
+     180,
+     83.8052626,
+     179.6513007
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.0293531,
+     0.906986,
+     0.7494054
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.6310346,
+     0.3580002,
+     -0.3080837
+    ],
+    "rot": [
+     -180,
+     83.8052626,
+     -179.7789879
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.0050922,
+     0.8994912,
+     0.7552424
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.2886309,
+     0.5570636,
+     -0.3452488
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0
+    ],
+    "scale": [
+     0.1297659,
+     0.02,
+     0.5470636
+    ],
+    "tint": [
+     0.9044382,
+     0.8206936,
+     0.698706
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3295837,
+     0.4965321,
+     -0.0656654
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     -0.4065417
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.8898946,
+     0.8226042,
+     0.7130451
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3886163,
+     0.4965321,
+     -0.6095346
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     -0.2682669
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9635511,
+     0.8554805,
+     0.7124587
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0871654,
+     0.4965321,
+     -0.3671163
+    ],
+    "rot": [
+     -180,
+     83.8052626,
+     179.4414643
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9755993,
+     0.8936658,
+     0.7679001
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.6310346,
+     0.4965321,
+     -0.3080837
+    ],
+    "rot": [
+     -180,
+     83.8052626,
+     179.8099386
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9955604,
+     0.8803888,
+     0.7301834
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.1476928,
+     0.5570636,
+     -0.3605465
+    ],
+    "rot": [
+     0,
+     6.1947374,
+     0
+    ],
+    "scale": [
+     0.1297659,
+     0.02,
+     0.5470636
+    ],
+    "tint": [
+     0.9446036,
+     0.8396178,
+     0.7000734
+    ],
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2839926,
+     0.0835811,
+     0.0256276
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     0.3685071
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9041326,
+     0.8229858,
+     0.7025603
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3578074,
+     0.0835811,
+     -0.6008276
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     0.4211196
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9302319,
+     0.808403,
+     0.6586382
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.6341276,
+     0.0835811,
+     -0.2506926
+    ],
+    "rot": [
+     0,
+     83.2798559,
+     0.0316469
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9850588,
+     0.8622376,
+     0.7078202
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0076724,
+     0.0835811,
+     -0.3245074
+    ],
+    "rot": [
+     0,
+     83.2798559,
+     0.3380287
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9958788,
+     0.8898762,
+     0.7460182
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0785308,
+     0.640789,
+     -0.3161582
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     0
+    ],
+    "scale": [
+     0.1506973,
+     0.02,
+     0.630789
+    ],
+    "tint": [
+     0.8968495,
+     0.8083779,
+     0.6835403
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2839926,
+     0.2434409,
+     0.0256276
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     0.4728304
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.8767638,
+     0.7965806,
+     0.6787934
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3578074,
+     0.2434409,
+     -0.6008276
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     -0.364169
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.8826445,
+     0.7943591,
+     0.6706791
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.6341276,
+     0.2434409,
+     -0.2506926
+    ],
+    "rot": [
+     0,
+     83.2798559,
+     0.2735347
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.896658,
+     0.7959681,
+     0.6629023
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0076724,
+     0.2434409,
+     -0.3245074
+    ],
+    "rot": [
+     0,
+     83.2798559,
+     0.3054987
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9139095,
+     0.808312,
+     0.6706823
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2401103,
+     0.640789,
+     -0.2971194
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     0
+    ],
+    "scale": [
+     0.1506973,
+     0.02,
+     0.630789
+    ],
+    "tint": [
+     0.9600049,
+     0.8701092,
+     0.7397227
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2839926,
+     0.4074485,
+     0.0256276
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     -0.4263066
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9336819,
+     0.8326026,
+     0.6965843
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3578074,
+     0.4074485,
+     -0.6008276
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     -0.4483243
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9748879,
+     0.8927338,
+     0.7664884
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.6341276,
+     0.4074485,
+     -0.2506926
+    ],
+    "rot": [
+     0,
+     83.2798559,
+     0.264774
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.8574406,
+     0.7799298,
+     0.6653493
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0076724,
+     0.4074485,
+     -0.3245074
+    ],
+    "rot": [
+     0,
+     83.2798559,
+     0.0584701
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9312743,
+     0.8132662,
+     0.6660031
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.4016897,
+     0.640789,
+     -0.2780806
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     0
+    ],
+    "scale": [
+     0.1506973,
+     0.02,
+     0.630789
+    ],
+    "tint": [
+     0.9260928,
+     0.8441111,
+     0.721527
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2839926,
+     0.5694899,
+     0.0256276
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     0.2137406
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9542397,
+     0.8288412,
+     0.6749243
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3578074,
+     0.5694899,
+     -0.6008276
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     -0.3544952
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.9145456,
+     0.7983163,
+     0.6534685
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.6341276,
+     0.5694899,
+     -0.2506926
+    ],
+    "rot": [
+     0,
+     83.2798559,
+     -0.3157901
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.96477,
+     0.84374,
+     0.6920048
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0076724,
+     0.5694899,
+     -0.3245074
+    ],
+    "rot": [
+     0,
+     83.2798559,
+     -0.2008695
+    ],
+    "scale": [
+     0.630789,
+     0.1506973,
+     0.02
+    ],
+    "tint": [
+     0.8929985,
+     0.7822755,
+     0.6427075
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.5632692,
+     0.640789,
+     -0.2590418
+    ],
+    "rot": [
+     0,
+     -6.7201441,
+     0
+    ],
+    "scale": [
+     0.1506973,
+     0.02,
+     0.630789
+    ],
+    "tint": [
+     0.9102543,
+     0.8014517,
+     0.6619256
+    ],
+    "when": {
+     "param": "count",
+     "min": 2
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.184873,
+     0.0633402,
+     0.6205072
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     -0.0443705
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.1223279,
+     1.0070729,
+     0.8470501
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.233327,
+     0.0633402,
+     0.1042928
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     0.2543087
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.0712708,
+     0.9655823,
+     0.8156445
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0490072,
+     0.0633402,
+     0.338173
+    ],
+    "rot": [
+     -180,
+     84.6376923,
+     179.7616967
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.0686176,
+     0.9291018,
+     0.7574161
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.4672072,
+     0.0633402,
+     0.386627
+    ],
+    "rot": [
+     -180,
+     84.6376923,
+     -179.8921011
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.1955034,
+     1.0463095,
+     0.8587075
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.4101476,
+     0.5284835,
+     0.3812712
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     0
+    ],
+    "scale": [
+     0.1226209,
+     0.02,
+     0.5184835
+    ],
+    "tint": [
+     1.160583,
+     1.0338203,
+     0.8634253
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.184873,
+     0.2054496,
+     0.6205072
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     -0.3752989
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.1140407,
+     0.9858007,
+     0.8179819
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.233327,
+     0.2054496,
+     0.1042928
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     -0.0196813
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.0923947,
+     0.9362576,
+     0.7519811
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0490072,
+     0.2054496,
+     0.338173
+    ],
+    "rot": [
+     -180,
+     84.6376923,
+     179.4416528
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.0684394,
+     0.9478463,
+     0.7884525
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.4672072,
+     0.2054496,
+     0.386627
+    ],
+    "rot": [
+     180,
+     84.6376923,
+     -179.4739223
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.0340145,
+     0.9139116,
+     0.7574503
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.2761159,
+     0.5284835,
+     0.3686904
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     0
+    ],
+    "scale": [
+     0.1226209,
+     0.02,
+     0.5184835
+    ],
+    "tint": [
+     1.1086485,
+     0.962818,
+     0.7839948
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.184873,
+     0.3332282,
+     0.6205072
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     0.4794137
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.0924012,
+     0.9589293,
+     0.789359
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.233327,
+     0.3332282,
+     0.1042928
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     -0.266281
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.1111264,
+     0.9919938,
+     0.8303058
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0490072,
+     0.3332282,
+     0.338173
+    ],
+    "rot": [
+     -180,
+     84.6376923,
+     179.9538039
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.083339,
+     0.9447802,
+     0.7725975
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.4672072,
+     0.3332282,
+     0.386627
+    ],
+    "rot": [
+     -180,
+     84.6376923,
+     -179.7027235
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.1546122,
+     1.0261354,
+     0.8550815
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.1420841,
+     0.5284835,
+     0.3561096
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     0
+    ],
+    "scale": [
+     0.1226209,
+     0.02,
+     0.5184835
+    ],
+    "tint": [
+     1.1056962,
+     0.9984669,
+     0.8449149
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.184873,
+     0.4701614,
+     0.6205072
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     0.0101246
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.0383666,
+     0.9261025,
+     0.7743971
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.233327,
+     0.4701614,
+     0.1042928
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     0.3502754
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.0911448,
+     0.942338,
+     0.7629129
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0490072,
+     0.4701614,
+     0.338173
+    ],
+    "rot": [
+     180,
+     84.6376923,
+     179.4557079
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.1651084,
+     1.0001593,
+     0.8046427
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.4672072,
+     0.4701614,
+     0.386627
+    ],
+    "rot": [
+     -180,
+     84.6376923,
+     -179.9573895
+    ],
+    "scale": [
+     0.5184835,
+     0.1226209,
+     0.02
+    ],
+    "tint": [
+     1.1122909,
+     0.9837614,
+     0.8158876
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0080524,
+     0.5284835,
+     0.3435288
+    ],
+    "rot": [
+     0,
+     5.3623077,
+     0
+    ],
+    "scale": [
+     0.1226209,
+     0.02,
+     0.5184835
+    ],
+    "tint": [
+     1.0406056,
+     0.9426233,
+     0.8000149
+    ],
+    "when": {
+     "param": "count",
+     "min": 3
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3266454,
+     0.6356458,
+     -0.0652255
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0.0022343
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.082328,
+     0.9846214,
+     0.8403817
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3995379,
+     0.6356458,
+     -0.6074112
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     -0.1480887
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9938411,
+     0.8906525,
+     0.7487408
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0919988,
+     0.6356458,
+     -0.3727646
+    ],
+    "rot": [
+     -180,
+     82.3429532,
+     179.805573
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.0834602,
+     0.9554877,
+     0.7899033
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.6341845,
+     0.6356458,
+     -0.2998721
+    ],
+    "rot": [
+     -180,
+     82.3429532,
+     -179.5135834
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9762207,
+     0.895067,
+     0.7698683
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.5738444,
+     1.1241272,
+     -0.3079844
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0
+    ],
+    "scale": [
+     0.1297659,
+     0.02,
+     0.5470636
+    ],
+    "tint": [
+     1.0181504,
+     0.9067713,
+     0.7574071
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3266454,
+     0.7804297,
+     -0.0652255
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0.5547219
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9751874,
+     0.8988204,
+     0.777057
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3995379,
+     0.7804297,
+     -0.6074112
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     -0.2511274
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9672622,
+     0.8687249,
+     0.7319376
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0919988,
+     0.7804297,
+     -0.3727646
+    ],
+    "rot": [
+     -180,
+     82.3429532,
+     179.6359953
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.062877,
+     0.992276,
+     0.8684399
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.6341845,
+     0.7804297,
+     -0.2998721
+    ],
+    "rot": [
+     -180,
+     82.3429532,
+     179.7102882
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9974362,
+     0.8942772,
+     0.7521352
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.4333426,
+     1.1241272,
+     -0.3268737
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0
+    ],
+    "scale": [
+     0.1297659,
+     0.02,
+     0.5470636
+    ],
+    "tint": [
+     0.9563375,
+     0.8882836,
+     0.7736776
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3266454,
+     0.9208667,
+     -0.0652255
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0.4805164
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.0031291,
+     0.9197057,
+     0.791033
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3995379,
+     0.9208667,
+     -0.6074112
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0.0015122
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.1029269,
+     0.9726346,
+     0.8040608
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0919988,
+     0.9208667,
+     -0.3727646
+    ],
+    "rot": [
+     -180,
+     82.3429532,
+     -179.956683
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.080811,
+     0.9536959,
+     0.7888989
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.6341845,
+     0.9208667,
+     -0.2998721
+    ],
+    "rot": [
+     -180,
+     82.3429532,
+     -179.6542783
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.9370694,
+     0.8711008,
+     0.7593058
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.2928407,
+     1.1241272,
+     -0.345763
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0
+    ],
+    "scale": [
+     0.1297659,
+     0.02,
+     0.5470636
+    ],
+    "tint": [
+     1.0347921,
+     0.9333105,
+     0.7897382
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3266454,
+     1.0615964,
+     -0.0652255
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     -0.2817368
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.065641,
+     0.9943665,
+     0.8698641
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.3995379,
+     1.0615964,
+     -0.6074112
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0.346312
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.066225,
+     0.9426711,
+     0.781395
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0919988,
+     1.0615964,
+     -0.3727646
+    ],
+    "rot": [
+     -180,
+     82.3429532,
+     179.7689036
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     1.0869956,
+     0.9873556,
+     0.8414314
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.6341845,
+     1.0615964,
+     -0.2998721
+    ],
+    "rot": [
+     -180,
+     82.3429532,
+     -179.6890091
+    ],
+    "scale": [
+     0.5470636,
+     0.1297659,
+     0.02
+    ],
+    "tint": [
+     0.928027,
+     0.865962,
+     0.7575413
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.1523389,
+     1.1241272,
+     -0.3646524
+    ],
+    "rot": [
+     0,
+     7.6570468,
+     0
+    ],
+    "scale": [
+     0.1297659,
+     0.02,
+     0.5470636
+    ],
+    "tint": [
+     1.0668427,
+     0.950025,
+     0.7934388
+    ],
+    "when": {
+     "param": "count",
+     "min": 4
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3250812,
+     0.7332035,
+     0.0399918
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     0.5716888
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0881047,
+     0.9443444,
+     0.7672158
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2803282,
+     0.7332035,
+     -0.5820128
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     -0.1813416
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0203698,
+     0.8623944,
+     0.6821742
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.613707,
+     0.7332035,
+     -0.293387
+    ],
+    "rot": [
+     -180,
+     85.8846801,
+     -179.9066455
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     0.9604269,
+     0.8384511,
+     0.6851027
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0082976,
+     0.7332035,
+     -0.248634
+    ],
+    "rot": [
+     -180,
+     85.8846801,
+     -179.7673145
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     0.9845035,
+     0.8359538,
+     0.6644288
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.0619724,
+     1.2844015,
+     -0.2536899
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     0
+    ],
+    "scale": [
+     0.1489031,
+     0.02,
+     0.6236125
+    ],
+    "tint": [
+     0.9938002,
+     0.8690786,
+     0.7113112
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3250812,
+     0.8934234,
+     0.0399918
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     -0.277253
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.080913,
+     0.9213388,
+     0.7351637
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2803282,
+     0.8934234,
+     -0.5820128
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     -0.1673373
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.1332356,
+     0.9578592,
+     0.757749
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.613707,
+     0.8934234,
+     -0.293387
+    ],
+    "rot": [
+     -180,
+     85.8846801,
+     -179.971867
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0228359,
+     0.905763,
+     0.7502687
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0082976,
+     0.8934234,
+     -0.248634
+    ],
+    "rot": [
+     -180,
+     85.8846801,
+     179.5947872
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0108738,
+     0.8685494,
+     0.6986492
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2224606,
+     1.2844015,
+     -0.265237
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     0
+    ],
+    "scale": [
+     0.1489031,
+     0.02,
+     0.6236125
+    ],
+    "tint": [
+     1.0124944,
+     0.8811306,
+     0.7177772
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3250812,
+     1.0549948,
+     0.0399918
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     -0.0808826
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0449223,
+     0.8884948,
+     0.7071982
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2803282,
+     1.0549948,
+     -0.5820128
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     -0.5586976
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     0.9928223,
+     0.8500019,
+     0.6812845
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.613707,
+     1.0549948,
+     -0.293387
+    ],
+    "rot": [
+     -180,
+     85.8846801,
+     -179.4627595
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0987068,
+     0.9352973,
+     0.745321
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0082976,
+     1.0549948,
+     -0.248634
+    ],
+    "rot": [
+     -180,
+     85.8846801,
+     -179.908664
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0017546,
+     0.87498,
+     0.715307
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3829489,
+     1.2844015,
+     -0.2767841
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     0
+    ],
+    "scale": [
+     0.1489031,
+     0.02,
+     0.6236125
+    ],
+    "tint": [
+     1.0844977,
+     0.9391063,
+     0.7612803
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.3250812,
+     1.2163625,
+     0.0399918
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     -0.5681964
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0814256,
+     0.9521493,
+     0.7843976
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.2803282,
+     1.2163625,
+     -0.5820128
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     0.1462972
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0652276,
+     0.9045342,
+     0.7189672
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.613707,
+     1.2163625,
+     -0.293387
+    ],
+    "rot": [
+     -180,
+     85.8846801,
+     -179.7441997
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0392983,
+     0.9127099,
+     0.750062
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     -0.0082976,
+     1.2163625,
+     -0.248634
+    ],
+    "rot": [
+     180,
+     85.8846801,
+     179.6302306
+    ],
+    "scale": [
+     0.6236125,
+     0.1489031,
+     0.02
+    ],
+    "tint": [
+     1.0618832,
+     0.8948592,
+     0.7057092
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   },
+   {
+    "object": "props/village/parts/crate-slat",
+    "inst": "slat",
+    "at": [
+     0.5434371,
+     1.2844015,
+     -0.2883311
+    ],
+    "rot": [
+     0,
+     4.1153199,
+     0
+    ],
+    "scale": [
+     0.1489031,
+     0.02,
+     0.6236125
+    ],
+    "tint": [
+     1.054362,
+     0.9246479,
+     0.7588558
+    ],
+    "when": {
+     "param": "count",
+     "min": 5
+    },
+    "name": "slat"
+   }
+  ]
+ },
+ "params": {
+  "count": {
+   "value": 3,
+   "min": 1,
+   "max": 5,
+   "step": 1,
+   "label": "How many crates"
+  },
+  "tint": {
+   "value": "#ffffff",
+   "color": true,
+   "label": "Tint (its colours times this)"
+  }
+ },
  "motion": {
   "model": "rigid",
   "parts": [
    {
-    "name": "Slat",
+    "name": "Wood (voxels)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -305,7 +3725,7 @@
     }
    },
    {
-    "name": "Battens",
+    "name": "Wood (voxels) 2",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -318,7 +3738,163 @@
     }
    },
    {
-    "name": "Nails",
+    "name": "Wood (voxels) 3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood (voxels) 4",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood (voxels) 5",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Battens (board, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Nails (iron, drawn)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Battens (board, drawn, when count ≥ 2)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Nails (iron, drawn, when count ≥ 2)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Battens (board, drawn, when count ≥ 3)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Nails (iron, drawn, when count ≥ 3)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Battens (board, drawn, when count ≥ 4)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Nails (iron, drawn, when count ≥ 4)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Battens (board, drawn, when count ≥ 5)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Nails (iron, drawn, when count ≥ 5)",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -340,61 +3916,23 @@
  },
  "hitZones": [
   {
-   "id": "zone-battens",
-   "name": "Battens",
+   "id": "zone-battens-board-drawn-when-count-2-",
+   "name": "Battens (board, drawn, when count ≥ 2)",
    "shape": "box",
    "center": [
-    0,
-    0.567,
-    0
+    0.321,
+    0.325,
+    -0.288
    ],
    "size": [
-    1.403,
-    1.134,
-    1.349
+    0.761,
+    0.651,
+    0.761
    ],
    "multiplier": 1,
    "hp": 80,
-   "effect": "none",
-   "linkedPart": "Battens"
-  },
-  {
-   "id": "zone-slat",
-   "name": "Slat",
-   "shape": "box",
-   "center": [
-    0,
-    0.568,
-    0
-   ],
-   "size": [
-    1.362,
-    1.133,
-    1.309
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Slat"
-  },
-  {
-   "id": "zone-nails",
-   "name": "Nails",
-   "shape": "box",
-   "center": [
-    -0.002,
-    0.565,
-    0.285
-   ],
-   "size": [
-    1.169,
-    1.008,
-    0.749
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Nails"
+   "effect": "break",
+   "linkedPart": "Battens (board, drawn, when count ≥ 2)"
   }
  ],
  "lod": {
@@ -405,8 +3943,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 614,
-    "vertices": 563,
+    "triangles": 312,
+    "vertices": 286,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -418,8 +3956,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 182,
-    "vertices": 57,
+    "triangles": 94,
+    "vertices": 45,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -433,8 +3971,8 @@
  },
  "pieces": [
   {
-   "id": "piece-slat",
-   "name": "Slat",
+   "id": "piece-wood-voxels-",
+   "name": "Wood (voxels)",
    "regions": [
     0
    ],
@@ -452,8 +3990,8 @@
    "tags": []
   },
   {
-   "id": "piece-battens",
-   "name": "Battens",
+   "id": "piece-wood-voxels-2",
+   "name": "Wood (voxels) 2",
    "regions": [
     1
    ],
@@ -471,10 +4009,238 @@
    "tags": []
   },
   {
-   "id": "piece-nails",
-   "name": "Nails",
+   "id": "piece-wood-voxels-3",
+   "name": "Wood (voxels) 3",
    "regions": [
     2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-voxels-4",
+   "name": "Wood (voxels) 4",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-voxels-5",
+   "name": "Wood (voxels) 5",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-battens-board-drawn-",
+   "name": "Battens (board, drawn)",
+   "regions": [
+    5
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-nails-iron-drawn-",
+   "name": "Nails (iron, drawn)",
+   "regions": [
+    6
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-battens-board-drawn-when-count-2-",
+   "name": "Battens (board, drawn, when count ≥ 2)",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-nails-iron-drawn-when-count-2-",
+   "name": "Nails (iron, drawn, when count ≥ 2)",
+   "regions": [
+    8
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-battens-board-drawn-when-count-3-",
+   "name": "Battens (board, drawn, when count ≥ 3)",
+   "regions": [
+    9
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-nails-iron-drawn-when-count-3-",
+   "name": "Nails (iron, drawn, when count ≥ 3)",
+   "regions": [
+    10
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-battens-board-drawn-when-count-4-",
+   "name": "Battens (board, drawn, when count ≥ 4)",
+   "regions": [
+    11
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-nails-iron-drawn-when-count-4-",
+   "name": "Nails (iron, drawn, when count ≥ 4)",
+   "regions": [
+    12
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-battens-board-drawn-when-count-5-",
+   "name": "Battens (board, drawn, when count ≥ 5)",
+   "regions": [
+    13
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-nails-iron-drawn-when-count-5-",
+   "name": "Nails (iron, drawn, when count ≥ 5)",
+   "regions": [
+    14
    ],
    "material": "steel",
    "phys": {
@@ -489,6 +4255,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.650Z"
+ ]
 }

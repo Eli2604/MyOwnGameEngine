@@ -14,165 +14,46 @@
  *                glass door and an automatic inert-gas system that floods the room
  *                when its ceiling gets hot, if the room is closed)
  */
+import { buildingPrims, buildingPoints } from './buildingFile.js';
+import { layoutHolds as holds } from '../rig/rigLayout.js';
+
+/** The flight deck's file (scripts/makeCarrierFile.mjs). */
+export const CARRIER_DECK_FILE = 'ships/ships/carrier-deck';
 const thinOf = (h) => (m) => Math.min(1, Math.max(0.003, m / h));
 
 export const carrierDeck = {
   label: 'Carrier flight deck',
+  about: 'The flight deck of a Nimitz-class carrier (210 × 48 m, its deck 11 m over the keel): its file, public/library/objects/ships/ships/carrier-deck (scripts/makeCarrierFile.mjs); its helicopter spots and where its hatch and boat ladder go its parameters',
   params: {
-    length: { value: 210, min: 20, max: 330, step: 1, label: 'Deck length (m)' },
-    beam: { value: 48, min: 10, max: 80, step: 0.5, label: 'Deck width (m)' },
-    deckHeight: { value: 11, min: 4, max: 25, step: 0.5, label: 'Deck above the keel (m)' },
-    draft: { value: 4, min: 1, max: 12, step: 0.1, label: 'Waterline above the keel (m)' },
     helipads: { value: 3, min: 0, max: 6, step: 1, label: 'Helicopter spots' },
     boatTo: { value: '', label: 'Zone the boat at the stern goes to (empty: none)' },
     boatLabel: { value: 'Boat ladder: to the islet', label: 'What the boat at the stern is (its hint)' },
     hatchTo: { value: 'below', label: 'Place the hatch by the island leads down to (empty: none)' },
   },
   build(p, { h }) {
-    const thin = thinOf(h);
-    const L = p.length;
-    const B = p.beam;
-    const D = p.deckHeight;
-    const hx = L / 2;
-    const hz = B / 2;
-    const steel = { material: 'steel', anchored: true, variation: 0.02, finish: 'paintedSteel' }; // (haze grey paint over it: render/pbr.js)
-    const deck = { material: 'deckSteel', anchored: true, variation: 0.015 };
-    const prims = [
-      // hull sides and the flight deck (the space below it is another zone)
-      // (the hull's voxels are hidden: render/hull.js draws the whole ship round this slice)
-      { shape: 'box', min: [-hx, 0, -hz], max: [hx, D, hz], ...steel, density: thin(0.02), color: [0.42, 0.44, 0.46], hull: true, hidden: true },
-      { shape: 'box', min: [-hx + h, h, -hz + h], max: [hx - h, D - h, hz - h], mode: 'carve' },
-      { shape: 'box', min: [-hx - 0.01, -0.01, -hz - 0.01], max: [hx + 0.01, p.draft, hz + 0.01], material: 'steel', mode: 'replace', density: thin(0.02), anchored: true, color: [0.5, 0.15, 0.12], hull: true, hidden: true },
-      // deck surface: non-skid grey; the markings painted on it
-      { shape: 'box', min: [-hx, D - h, -hz], max: [hx, D, hz], ...deck, density: thin(0.03), color: [0.36, 0.37, 0.38] },
-      // edge lines (white), a dashed centre line, yellow taxi lines
-      { shape: 'box', min: [-hx, D - h, -hz + 0.4], max: [hx, D, -hz + 0.6], ...deck, density: thin(0.03), color: [0.88, 0.88, 0.84], mode: 'replace' },
-      { shape: 'box', min: [-hx, D - h, hz - 0.6], max: [hx, D, hz - 0.4], ...deck, density: thin(0.03), color: [0.88, 0.88, 0.84], mode: 'replace' },
-      ...Array.from({ length: Math.floor(L / 6) }, (_, k) => ({ shape: 'box', min: [-hx + k * 6, D - h, -0.15], max: [-hx + k * 6 + 3.5, D, 0.15], ...deck, density: thin(0.03), color: [0.9, 0.9, 0.86], mode: 'replace' })),
-      { shape: 'box', min: [-hx, D - h, hz - 4.4], max: [hx * 0.55, D, hz - 4.2], ...deck, density: thin(0.03), color: [0.95, 0.78, 0.1], mode: 'replace' },
-    ];
-    // the island on the starboard side (+z), as on a Nimitz: a tall stepped steel tower
-    // with the navigation bridge (windows all round) on top of the main block, the
-    // flight-control tier above it, a lattice mast and the radars (drawn as props)
-    // (its size goes with the deck's: ~22 × 7 m and 9 m tall on a 48 m wide deck)
-    const IL = Math.max(11, B * 0.45);
-    const IW = Math.max(4.5, B * 0.15);
-    const ix = hx * (L > 80 ? 0.15 : 0.25);
-    const iz = hz - IW / 2 - 0.75;
-    const top = D + Math.max(6, B * 0.19);
-    const grey = [0.55, 0.57, 0.6];
-    prims.push(
-      { shape: 'box', min: [ix - IL / 2, D, iz - IW / 2], max: [ix + IL / 2, top, iz + IW / 2], ...steel, density: thin(0.01), color: grey },
-      { shape: 'box', min: [ix - IL / 2 + h, D, iz - IW / 2 + h], max: [ix + IL / 2 - h, top - h, iz + IW / 2 - h], mode: 'carve' },
-      // the upper tiers: flag bridge / flight control, smaller, set back
-      { shape: 'box', min: [ix - IL / 2 + 1.2, top, iz - IW / 2 + 0.4], max: [ix + IL / 2 - 2.5, top + 2.2, iz + IW / 2 - 0.3], ...steel, density: thin(0.01), color: grey },
-      { shape: 'box', min: [ix - IL / 2 + 1.2, top + 1.0, iz - IW / 2 + 0.39], max: [ix + IL / 2 - 2.5, top + 1.8, iz + IW / 2 - 0.29], material: 'glass', mode: 'replace', density: thin(0.012), variation: 0.02 },
-      { shape: 'box', min: [ix - 1.5, top + 2.2, iz - 1.2], max: [ix + 1.2, top + 3.4, iz + 1.4], ...steel, density: thin(0.01), color: grey },
-      { shape: 'box', min: [ix - IL / 2 + h, D + 3, iz - IW / 2 + h], max: [ix + IL / 2 - h, D + 3 + h, iz + IW / 2 - h], ...steel, density: thin(0.008), color: [0.5, 0.5, 0.5] },
-      // bridge windows all round
-      { shape: 'box', min: [ix - IL / 2 - 0.01, top - 2, iz - IW / 2 - 0.01], max: [ix + IL / 2 + 0.01, top - 0.8, iz + IW / 2 + 0.01], material: 'glass', mode: 'replace', density: thin(0.012), variation: 0.02 },
-      // consoles and chairs on the bridge, papers
-      { shape: 'box', min: [ix - IL / 2 + 0.6, D + 3 + h, iz + IW / 2 - 1.2], max: [ix + IL / 2 - 0.6, D + 4.2, iz + IW / 2 - 0.6], material: 'plastic', density: 0.2, color: [0.2, 0.22, 0.25] },
-      { shape: 'box', min: [ix - 1, D + 3 + h, iz - 0.5], max: [ix + 1, D + 3.6, iz + 0.5], material: 'paper', density: 0.4, color: [0.85, 0.85, 0.8] },
-      // a door into the island and a mast
-      { shape: 'box', min: [ix + IL / 2 - 0.01, D + h, iz - 0.5], max: [ix + IL / 2 + 0.01, D + 2.1, iz + 0.5], mode: 'carve' },
-      { shape: 'box', min: [ix + IL / 2 - h / 2, D + h, iz - 0.5], max: [ix + IL / 2 + h / 2, D + 2.1, iz + 0.5], material: 'steel', density: thin(0.01), color: [0.7, 0.7, 0.68], door: 'island door' },
-    );
-    // drawn detail: mast, radars, antennas; catapults, arresting wires, deck-edge nets, the hull number
-    const props = [
-      { type: 'mast', p: [ix - 0.2, top + 3.4, iz + 0.1], h: 6.5 },
-      { type: 'radarArray', p: [ix + 1.6, top + 2.2, iz - 0.6], w: 3.6, h: 1.4, rate: 1.4 },
-      { type: 'radarDish', p: [ix - 1.0, top + 7.0, iz + 0.1], r: 2.0, rate: -0.9 },
-      { type: 'radarArray', p: [ix - 3.2, top + 2.2, iz + 0.4], w: 1.6, h: 0.9, rate: 2.4 },
-      { type: 'whip', p: [ix + IL / 2 - 0.4, top, iz - IW / 2 + 0.3], h: 5 },
-      { type: 'whip', p: [ix - IL / 2 + 0.4, top, iz + IW / 2 - 0.3], h: 4 },
-      ...(L > 80
-        ? [
-            // two bow catapults, two in the waist (on the angled deck, to port)
-            { type: 'catapult', p: [hx * 0.3, D, -6], len: hx * 0.68 },
-            { type: 'catapult', p: [hx * 0.3, D, 4], len: hx * 0.68 },
-            { type: 'catapult', p: [-hx * 0.25, D, -hz * 0.65], len: hx * 0.5 },
-            { type: 'catapult', p: [-hx * 0.25, D, -hz * 0.2], len: hx * 0.5 },
-            // four arresting wires across the landing area aft, ~12 m apart
-            { type: 'wires', p: [-hx + 18, D, -hz * 0.35], n: 4, step: 12, w: B * 0.45 },
-          ]
-        : [
-            { type: 'catapult', p: [-hx * 0.15, D, -3.0], len: hx * 1.12 },
-            { type: 'catapult', p: [-hx * 0.15, D, 3.2], len: hx * 1.1 },
-            { type: 'wires', p: [-hx + 2.5, D, 0], n: 3, step: 2.6, w: B * 0.75 },
-          ]),
-      { type: 'net', p: [-hx + L, D, -hz], len: L, heading: Math.PI }, // (from the bow aft: turned, it runs back along the port edge)
-      { type: 'net', p: [-hx, D, hz], len: L },
-      { type: 'number', p: [hx - 5, D, 0], text: '68', w: 5, h: 3.5, turn: -Math.PI / 2 },
-      { type: 'carrierHull', p: [0, 0, 0], hx, hz, D, draft: p.draft, number: '68' },
-    ];
-    // the angled landing deck: its edge lines and dashed centre line, 9° off the ship's axis to port
-    if (L > 80) {
-      const ang = (9 * Math.PI) / 180;
-      const along = (x0, z0, len, off, dash) => {
-        for (let s = 0; s < len; s += dash ? 6 : 1.5) {
-          const x = x0 + Math.cos(ang) * s;
-          const z = z0 - Math.sin(ang) * s + off;
-          if (x > hx - 1 || z < -hz + 0.5 || z > hz - 0.5) continue;
-          prims.push({ shape: 'box', min: [x, D - h, z - 0.18], max: [x + (dash ? 3.5 : 1.5), D, z + 0.18], ...deck, density: thin(0.03), color: [0.9, 0.9, 0.86], mode: 'replace' });
-        }
-      };
-      const z0 = -hz * 0.15;
-      along(-hx, z0, L * 0.6, 0, true);
-      along(-hx, z0, L * 0.6, -11, false);
-      along(-hx, z0, L * 0.6, 11, false);
-      // the foul line: the landing area's edge, red-and-white, where nothing may be parked
-      for (let s = 0; s < L * 0.55; s += 3) {
-        const x = -hx + Math.cos(ang) * s;
-        const z = z0 - Math.sin(ang) * s + 13;
-        if (z > hz - 0.5) continue;
-        prims.push({ shape: 'box', min: [x, D - h, z - 0.2], max: [x + 1.5, D, z + 0.2], ...deck, density: thin(0.03), color: (s / 3) % 2 ? [0.9, 0.9, 0.86] : [0.75, 0.12, 0.1], mode: 'replace' });
-      }
+    // (its shape, its drawn detail, the deck's marks, its sea, spawn and fire: its file's; a spot shown from its count)
+    const ctx = { helipads: Math.max(0, Math.min(6, Math.round(Number(p.helipads ?? 3)))) };
+    const prims = buildingPrims(CARRIER_DECK_FILE, h, ctx);
+    const P = buildingPoints(CARRIER_DECK_FILE, 'drawing', ctx).find((q) => q.kind === 'carrierDeck');
+    if (!prims || !P) {
+      console.warn(`carrierDeck: ${CARRIER_DECK_FILE} is not read (models/buildingFile.js loadBuildingFiles)`);
+      return { prims: [] };
     }
-    // helicopter spots along the starboard side aft: a painted ring and its number
-    for (let k = 0; k < (L > 80 ? p.helipads : 0); k++) {
-      const c = [-hx + 14 + k * 17, hz - 7.5];
-      prims.push(
-        { shape: 'cylinder', a: [c[0], D - h, c[1]], b: [c[0], D, c[1]], r: 4, ...deck, density: thin(0.03), color: [0.95, 0.85, 0.15], mode: 'replace' },
-        { shape: 'cylinder', a: [c[0], D - h, c[1]], b: [c[0], D, c[1]], r: 3.3, ...deck, density: thin(0.03), color: [0.36, 0.37, 0.38], mode: 'replace' },
-      );
-      props.push({ type: 'helipad', p: [c[0], D, c[1]], r: 3.3, text: String(k + 1) });
-    }
-    // the markings painted on the deck drawn as one decal (render/props.js deckMarks: crisp at any
-    // distance, its texels mipmapped and filtered at a grazing view), not as the deck's voxels'
-    // colours, which the far mesh (a metre a cell) spread into blurs: the deck under them its grey
-    const GREY = [0.36, 0.37, 0.38];
-    const marks = [];
-    for (const q of prims) {
-      if (q.material !== deck.material || q.mode !== 'replace' || !q.color) continue;
-      const c = q.color;
-      if (q.shape === 'box') marks.push({ box: [q.min[0], q.min[2], q.max[0], q.max[2]], color: c.slice() });
-      else if (q.shape === 'cylinder') marks.push({ disc: [q.a[0], q.a[2], q.r], color: c.slice(), clear: c.every((v, i) => v === GREY[i]) });
-      q.color = GREY;
-    }
-    if (marks.length) props.push({ type: 'deckMarks', p: [-hx, D, -hz], o: [-hx, -hz], L, B, marks }); // (o: its corner in the model's frame, the marks' own; p is put in the world's)
-    // the hatch down below deck, next to the island
-    const hatch = [ix - IL / 2 - 2.5, D, iz - 1];
-    prims.push(
-      // (the hatch itself is a painted cover with a coaming: E takes you below)
-      { shape: 'box', min: [hatch[0] - 0.6, D - h, hatch[2] - 0.6], max: [hatch[0] + 0.6, D, hatch[2] + 0.6], ...steel, density: thin(0.03), color: [0.85, 0.75, 0.1], mode: 'replace' },
-      { shape: 'box', min: [hatch[0] - 0.7, D, hatch[2] - 0.7], max: [hatch[0] + 0.7, D + 0.3, hatch[2] - 0.6], ...steel, density: thin(0.01), color: [0.8, 0.75, 0.2] },
-      // stacked crates and a fuel drum cart on deck
-      { shape: 'box', min: [-hx + 4, D, hz - 5], max: [-hx + 6, D + 1.2, hz - 3.6], material: 'wood', density: 0.3, color: [0.55, 0.42, 0.25] },
-      { shape: 'box', min: [-hx + 4.2, D + 1.2, hz - 4.8], max: [-hx + 5.8, D + 2.2, hz - 3.8], material: 'paper', density: 0.3, color: [0.6, 0.5, 0.35] },
-    );
+    const shown = (q) => !q.when || holds(q.when, ctx);
+    const props = P.props.filter(shown).map(({ when, ...q }) => (q.type === 'deckMarks' ? { ...q, marks: q.marks.filter(shown).map(({ when: _w, ...m }) => m) } : q));
+    const { hatch, boat } = P;
     return {
       prims,
       props,
       // a Nimitz-class carrier displaces ~100 000 t on a ~20 000 m² waterplane: a flooded
       // compartment hardly moves it (the deck we see is a section of the whole ship)
-      sea: { level: p.draft, box: [-hx, -hz, hx, hz], ship: { keel: 0, deck: D, displacement: 1.0e8, waterplane: 20000, beam: 77, length: 333, kg: 15 } },
-      spawn: { p: [hatch[0] + 2, D, hatch[2] + 2], yaw: 0 },
+      sea: P.sea,
+      spawn: P.spawn,
       portals: [
-        ...(p.hatchTo ? [{ p: [hatch[0], D, hatch[2]], r: 1.0, to: p.hatchTo, label: 'Hatch: below deck', arrive: { p: [hatch[0] + 2, D, hatch[2] + 2], yaw: 0 } }] : []),
-        ...(p.boatTo ? [{ p: [-hx + 1.5, D, hz - 1.5], r: 1.4, to: p.boatTo, label: p.boatLabel ?? 'Boat ladder', arrive: { p: [-hx + 3.5, D, hz - 1.5], yaw: 0 } }] : []),
+        ...(p.hatchTo ? [{ p: hatch.p, r: hatch.r, to: p.hatchTo, label: hatch.label, arrive: hatch.arrive }] : []),
+        ...(p.boatTo ? [{ p: boat.p, r: boat.r, to: p.boatTo, label: p.boatLabel ?? 'Boat ladder', arrive: boat.arrive }] : []),
       ],
-      ignite: { p: [-hx + 5, D + 0.5, hz - 4.3], radius: 0.4, power: 5000 },
+      ignite: P.ignite,
     };
   },
 };

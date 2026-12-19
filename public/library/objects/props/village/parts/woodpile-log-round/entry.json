@@ -1,0 +1,224 @@
+{
+ "id": "props/village/parts/woodpile-log-round",
+ "name": "Log round (the village’s woodpile)",
+ "tags": [
+  "village",
+  "prop",
+  "part",
+  "bark"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 2768
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / LogRound (bark, drawn)",
+   "color": "#543d29",
+   "material": "bark",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:bark"
+   ],
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1,
+ "shape": {
+  "min": [
+   -0.05999999865889549,
+   0,
+   -0.5
+  ],
+  "max": [
+   0.05999999865889549,
+   0.11999999731779099,
+   0.5
+  ],
+  "size": [
+   0.11999999731779099,
+   0.11999999597668642,
+   1
+  ],
+  "cell": 0.03,
+  "origin": [
+   -0.06,
+   -1.341104505225843e-9,
+   -0.51
+  ],
+  "n": [
+   4,
+   4,
+   34
+  ],
+  "cells": "oAQB",
+  "count": 544,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.5
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.5
+   ],
+   [
+    -0.38268,
+    -0.92388,
+    0,
+    0
+   ],
+   [
+    0.38268,
+    -0.92388,
+    0,
+    0
+   ],
+   [
+    -0.38268,
+    0.92388,
+    0,
+    0.11087
+   ],
+   [
+    -0.92388,
+    0.38268,
+    0,
+    0.07839
+   ],
+   [
+    -0.92388,
+    -0.38268,
+    0,
+    0.03247
+   ],
+   [
+    0.92388,
+    -0.38268,
+    0,
+    0.03247
+   ],
+   [
+    0.38268,
+    0.92388,
+    0,
+    0.11087
+   ],
+   [
+    0.92388,
+    0.38268,
+    0,
+    0.07839
+   ]
+  ],
+  "tris": 32
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-19T08:11:15.649Z",
+ "kind": "thing",
+ "motion": {
+  "model": "plant",
+  "parts": [
+   {
+    "name": "LogRound (bark, drawn)",
+    "phys": {
+     "role": "trunk",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-loground-bark-drawn-",
+   "name": "LogRound (bark, drawn)",
+   "shape": "box",
+   "center": [
+    0,
+    0.06,
+    0
+   ],
+   "size": [
+    0.12,
+    0.12,
+    1
+   ],
+   "multiplier": 1,
+   "hp": 10,
+   "effect": "break",
+   "linkedPart": "LogRound (bark, drawn)"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-loground-bark-drawn-",
+   "name": "LogRound (bark, drawn)",
+   "regions": [
+    0
+   ],
+   "material": "bark",
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

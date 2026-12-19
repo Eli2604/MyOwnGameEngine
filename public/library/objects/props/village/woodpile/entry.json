@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 134960
+   "size": 40500
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 73212
+   "size": 24272
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 23964
+   "size": 5416
   }
  ],
  "main": "object.glb",
@@ -43,47 +43,194 @@
  },
  "parts": [
   {
-   "name": "object / Log",
-   "color": "#584331",
-   "material": "bark",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "trunk",
-    "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Post",
-   "color": "#543e2b",
-   "material": "bark",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "trunk",
-    "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Cover",
-   "color": "#825f3c",
+   "name": "object / Woodpile row 1 (voxels)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden",
+    "density:0.7",
+    "moisture:0.12",
+    "fill:0.85"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "logs",
+    "min": 1
+   }
+  },
+  {
+   "name": "object / Woodpile row 2 (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.7",
+    "moisture:0.12",
+    "fill:0.85"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "logs",
+    "min": 13
+   }
+  },
+  {
+   "name": "object / Woodpile row 3 (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.7",
+    "moisture:0.12",
+    "fill:0.85"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "logs",
+    "min": 25
+   }
+  },
+  {
+   "name": "object / Woodpile row 4 (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.7",
+    "moisture:0.12",
+    "fill:0.85"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "logs",
+    "min": 37
+   }
+  },
+  {
+   "name": "object / Woodpile row 5 (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.7",
+    "moisture:0.12",
+    "fill:0.85"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "logs",
+    "min": 49
+   }
+  },
+  {
+   "name": "object / Woodpile row 6 (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.7",
+    "moisture:0.12",
+    "fill:0.85"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "logs",
+    "min": 61
+   }
+  },
+  {
+   "name": "object / Woodpile row 7 (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.7",
+    "moisture:0.12",
+    "fill:0.85"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "when": {
+    "param": "logs",
+    "min": 73
+   }
+  },
+  {
+   "name": "object / Wood (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden"
    ],
    "phys": {
     "role": "body",
@@ -97,11 +244,32 @@
    }
   },
   {
-   "name": "object / Block",
-   "color": "#543e2b",
+   "name": "object / Oak (voxels)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "hidden"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Post (bark, drawn)",
+   "color": "#543d29",
    "material": "bark",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:bark"
    ],
    "phys": {
     "role": "trunk",
@@ -115,11 +283,13 @@
    }
   },
   {
-   "name": "object / Endgrain",
-   "color": "#c39c65",
+   "name": "object / Cover (board, drawn)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:board"
    ],
    "phys": {
     "role": "body",
@@ -133,11 +303,33 @@
    }
   },
   {
-   "name": "object / Oak",
-   "color": "#67472b",
+   "name": "object / Block (bark, drawn)",
+   "color": "#543d29",
+   "material": "bark",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:bark"
+   ],
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Endgrain (endgrain, drawn)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:endgrain"
    ],
    "phys": {
     "role": "body",
@@ -151,11 +343,33 @@
    }
   },
   {
-   "name": "object / Iron",
-   "color": "#3a3836",
+   "name": "object / Oak (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Iron (iron, drawn)",
+   "color": "#85878c",
    "material": "steel",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:iron"
    ],
    "phys": {
     "role": "metal part",
@@ -169,11 +383,13 @@
    }
   },
   {
-   "name": "object / Wood",
-   "color": "#9a754c",
+   "name": "object / Wood (wood, drawn)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:wood"
    ],
    "phys": {
     "role": "body",
@@ -215,50 +431,50 @@
    14,
    11
   ],
-  "cells": "mAMAGQMtAAQBAQACAQUACAEOAAQBAQACAQEADAEPAAgBAgAKAQ0ACgEBAAoBDQACAQEABwEBAAIBAQADAQEAAgEPAAwBAQABAQIABAENAA0BAQAHAQ0AAgEBABEBDwACAQEAAQEBAA8BDQAEAQEACAEBAAcBDQAEAQEABwEDAAMBFwACARcAGQMtAAkBAQABAQEACAEOABQBDwAUAQ0AFQENABQBDwAUAQ0AFQENABQBDwAUAQ0AFQENABQBFQACAQgAAQEBAAEBDAAZAy0ACQEBAAEBAQAIAQ4AFAEPABQBDQAVAQ0AFAEPABQBDQAVAQ0AFAEPABQBDQAVAQ0AFAEVAAIBBwACAQEAAQEMABkDLAABAgkBAQABAQEACAECAgQIAQQGAAECFAECAgQAAQQGAAICFAEBAgQAAQQGAAECFQEBAgQAAQQGAAECFAECAgQAAQQGAAICFAEBAgQAAQQGAAECFQEBAgsAAQIUAQICCwACAhQBAQIKAAICFQEBAgoAAgIUAQICCgACAgQAAQECAAIBBwACAQEAAQECAgoAAgIUAwICAQMJAAICFAMCAgEDCgABAgkBAQABAQEACAECAgIIBQQBCAMAAQIUAQICAgAFBAQAAQIBABQBAQICAAUEBAABAhUBAQICAAUEBAABAhQBAgICAAUEBAABAgEAFAEBAgIABQQEAAECFQEBAgsAAQIUAQECDAABAgEAFAEMAAECFQEMAAECFAEBAgwAAQIEAAEBAgABAQgAAgEBAAEBAQILAAEDAQIUAwECAgMJAAEDAQIUAwECAgMLAAkBAQABAQEACAEEAAUEAQgEABQBBAAFBAYAFAEDAAUEBQAVAQMABQQFABQBBAAFBAYAFAEDAAUEBQAVAQUAAwYFABQBCAACBgUAFAEIAAMGAgAVAQoAAQYCABQBEgABAQsAAgEBAAEBDAAZAwkAGQMLAAUBAgACAQEACgECAAIIBQQBCAQABQECAAIBAQAKAQQABQQGAAUBAQAMAQUABQQFAA4BAQAFAQQABQQFAAkBAQAFAQEABAEEAAIEAQcCBAYACgEBAAUBAQABAQUABQQFABEBCQACBgcABAEDAAkBEgAPAQEAAgEPABABAQACAQ8ACQEBAAYBAgACARIAAQEOAAEBLgAZAyMABQQCCBsABQQdAAUEHQAFBB0ABQQdAAUE8QEAGQMjAAUEAwgaAAUEHQAFBB0ABAQeAAQEHgAEBK4CAAIIAQACCAEAAgi6AwA=",
-  "count": 2059,
+  "cells": "mAMAGQstABUBDQAVAQ0AFQENABUCDQAVAw0AFQMNABUEDQAVBQ0AFQUNABUGDQAVBw0AFQcLABkLLQAVAQ0AFQENABUBDQAVAg0AFQMNABUDDQAVBA0AFQUNABUFDQAVBg0AFQcNABUHCwAZCywAAQgVAQEICwABCBUBAQgLAAEIFQEBCAsAAQgVAgEICwABCBUDAQgLAAEIFQMBCAsAAQgVBAEICwABCBUFAQgLAAEIFQUBCAsAAQgVBgEICwABCBUHAQgLAAEIFQcBCAoAAQsCCBMLAggBCwoAAggTAAIICwABCBUBAQgDEAMJBQABCBUBAQgDAAMJBQABCBUBAQgDAAMJBQABCBUCAQgDAAMJBQABCBUDAQgDAAMJBQABCBUDAQgDAAMJBQABCBUEAQgLAAEIFQUBCAsAAQgVBQEICgABCgEIFQYBCAoAAQoBCBUHAQgKAAEKAQgVBwEICgABCgIIEwsCCAELCQABCgIIEwsCCAELCgABCBUBAQgCEAUJARADAAEIFQEBCAIAAgkBDAIJBAABCBUBAQgCAAIJAQwCCQQAAQgVAgEIAgACCQEMAgkEAAEIFQMBCAIAAgkBDAIJBAABCBUDAQgCAAUJBAABCBUEAQgLAAEIFQUBCAsAAQgVBQEICwABCBUGAQgLAAEIFQcBCAsAAQgVBwEICgABCwIIEwsCCAELCQABCwIIEwsCCAELCwAVAQMABQkBEAQAFQEDAAEJAwABCQUAFQEDAAEJAwABCQUAFQIDAAEJAwABCQUAFQMDAAEJAwABCQUAFQMDAAUJBQAVBAUAAw4FABUFBwACDgQAFQUIAAMOAgAVBgoAAQ4CABUHDQAVBwsAGQsJABkLCwAVAQEAAhAFCQEQBAAVAQMAAQkDAAEJBQAVAQMAAQkDAAEJBQAVAgMAAQkDAAEJBQAVAwMAAQkBAAEPAQABCQUAFQMDAAUJBQAVBAUAAg4GABUFDQAVBQ0AFQYNABUHDQAVBy0AGQsjAAUJAhAbAAEJAwABCR0AAQkDAAEJHQABCQMAAQkdAAEJAwABCR0ABQnxAQAZCyMABQkDEBoABQkdAAUJHQAFCR0ABQkdAAUJrQIAAhABAAIQAQACELoDAA==",
+  "count": 2308,
   "hull": [
    [
-    -0.00059,
-    -0.99999,
-    0.00534,
-    0.00001
+    0,
+    -0.11312,
+    -0.99358,
+    0.33372
    ],
    [
-    -0.01656,
-    -0.99662,
-    0.08047,
-    0.0185
+    0,
+    -0.99998,
+    -0.00597,
+    0.00058
    ],
    [
-    -0.00338,
-    -0.99978,
-    0.0209,
-    0.0031
+    0,
+    0.9975,
+    -0.07065,
+    1.15816
    ],
    [
-    0.00109,
-    -0.99961,
-    0.02796,
-    0.01043
+    0,
+    0.98329,
+    -0.18204,
+    1.15695
    ],
    [
-    -0.77517,
-    -0.30262,
-    0.55456,
-    1.06682
+    0.30437,
+    0.9457,
+    -0.11403,
+    1.28503
    ],
    [
-    -0.37228,
-    -0.8493,
-    0.3743,
-    0.50605
+    -0.13053,
+    -0.12598,
+    0.98341,
+    0.33292
    ],
    [
-    0.16244,
-    0.97962,
-    -0.11812,
-    1.23049
+    -1,
+    0,
+    0,
+    1.49162
    ],
    [
     0.03887,
@@ -273,70 +489,10 @@
     0.4573
    ],
    [
-    -0.31674,
-    0.94169,
-    -0.11355,
-    1.55249
-   ],
-   [
-    0.09783,
-    0.99005,
-    -0.1011,
-    1.20511
-   ],
-   [
-    0.13135,
-    0.98308,
-    -0.12766,
-    1.21818
-   ],
-   [
-    0,
-    0.98391,
-    -0.17867,
-    1.15608
-   ],
-   [
-    -0.00006,
-    0.98398,
-    -0.17829,
-    1.15608
-   ],
-   [
-    -0.00007,
-    0.99746,
-    -0.07121,
-    1.15805
-   ],
-   [
-    0,
-    0.99748,
-    -0.07089,
-    1.15807
-   ],
-   [
-    -1,
-    0,
-    0,
-    1.49162
-   ],
-   [
-    -0.96656,
-    -0.12968,
-    0.22123,
-    1.35615
-   ],
-   [
-    -0.81143,
-    -0.21541,
-    0.54331,
-    1.11881
-   ],
-   [
-    -0.51423,
-    -0.19903,
-    0.83424,
-    0.77817
+    -0.01449,
+    0.1197,
+    0.9927,
+    0.4454
    ],
    [
     -0.07138,
@@ -345,106 +501,10 @@
     0.3938
    ],
    [
-    -0.01449,
-    0.1197,
-    0.9927,
-    0.4454
-   ],
-   [
-    -0.16603,
-    -0.37603,
-    0.91161,
-    0.33821
-   ],
-   [
-    -0.08048,
-    -0.84353,
-    0.53102,
-    0.16799
-   ],
-   [
     0.40176,
     0.90916,
     -0.10963,
     1.30724
-   ],
-   [
-    0.51082,
-    -0.04938,
-    -0.85827,
-    0.67734
-   ],
-   [
-    -0.99818,
-    -0.05988,
-    0.00722,
-    1.42204
-   ],
-   [
-    0.03839,
-    0.15709,
-    0.98684,
-    0.49155
-   ],
-   [
-    0.84647,
-    0,
-    0.53244,
-    1.45442
-   ],
-   [
-    -0.02249,
-    0.98498,
-    -0.1712,
-    1.18735
-   ],
-   [
-    -0.19042,
-    0.9725,
-    -0.13411,
-    1.40716
-   ],
-   [
-    -0.14369,
-    0.98489,
-    -0.09663,
-    1.35021
-   ],
-   [
-    -0.02275,
-    0.99676,
-    -0.07714,
-    1.18938
-   ],
-   [
-    -0.13567,
-    -0.26854,
-    0.95367,
-    0.31405
-   ],
-   [
-    -0.13588,
-    -0.13754,
-    0.98113,
-    0.32694
-   ],
-   [
-    -0.00016,
-    -1,
-    0.00315,
-    -0.00039
-   ],
-   [
-    0.99982,
-    0,
-    0.01879,
-    1.49273
-   ],
-   [
-    0.67955,
-    -0.08598,
-    -0.72857,
-    0.90516
    ],
    [
     0.99705,
@@ -459,62 +519,224 @@
     1.22897
    ],
    [
-    0.83031,
-    0.54066,
-    -0.13517,
-    1.64551
+    0.49009,
+    -0.06711,
+    -0.86909,
+    0.64932
    ],
    [
-    0.56905,
-    0.61737,
-    -0.54316,
-    1.2984
+    0.01484,
+    -0.99954,
+    -0.02632,
+    0.01624
    ],
    [
-    0.4241,
-    0.89254,
-    -0.15335,
-    1.32392
+    -0.26372,
+    0.95846,
+    -0.10865,
+    1.49461
    ],
    [
-    -0.80631,
-    -0.23426,
-    -0.54313,
-    1.20197
+    -0.28419,
+    0.95134,
+    -0.11912,
+    1.51703
    ],
    [
-    -0.55563,
-    -0.22132,
-    -0.80143,
-    0.95972
+    -0.31674,
+    0.94169,
+    -0.11355,
+    1.55249
    ],
    [
-    -0.77641,
-    -0.30717,
-    -0.55031,
-    1.16003
+    -0.8593,
+    -0.19556,
+    -0.47261,
+    1.28991
    ],
    [
+    -0.04156,
+    -0.11961,
+    -0.99195,
+    0.38789
+   ],
+   [
+    -0.86154,
+    -0.18224,
+    0.47385,
+    1.21176
+   ],
+   [
+    -0.99827,
+    -0.05841,
+    0.00704,
+    1.42381
+   ],
+   [
+    -0.99813,
+    -0.06119,
     0,
-    -0.06076,
-    -0.99815,
-    0.39297
+    1.42386
+   ],
+   [
+    -0.66006,
+    -0.75122,
+    0,
+    0.94058
+   ],
+   [
+    -0.04905,
+    -0.99843,
+    -0.02698,
+    0.07222
+   ],
+   [
+    -0.00016,
+    -0.99999,
+    -0.00473,
+    0.00038
+   ],
+   [
+    0.84647,
+    0,
+    0.53244,
+    1.45442
+   ],
+   [
+    0.99982,
+    0,
+    0.01879,
+    1.49273
+   ],
+   [
+    -0.00042,
+    -0.99999,
+    0.00443,
+    -0.00015
+   ],
+   [
+    -0.00016,
+    -1,
+    0.00315,
+    -0.00039
+   ],
+   [
+    0.0011,
+    -0.9996,
+    0.02824,
+    0.01057
+   ],
+   [
+    -0.00216,
+    -0.99973,
+    0.02304,
+    0.0052
+   ],
+   [
+    0.01497,
+    -0.99987,
+    -0.00596,
+    0.01663
+   ],
+   [
+    0.01628,
+    -0.99926,
+    -0.03489,
+    0.01817
+   ],
+   [
+    0.00285,
+    -0.99998,
+    -0.00611,
+    0.002
+   ],
+   [
+    0.03839,
+    0.15709,
+    0.98684,
+    0.49155
+   ],
+   [
+    0.67955,
+    -0.08598,
+    -0.72857,
+    0.90516
+   ],
+   [
+    0.51082,
+    -0.04938,
+    -0.85827,
+    0.67734
+   ],
+   [
+    0.43945,
+    -0.10753,
+    -0.89181,
+    0.58232
+   ],
+   [
+    0.36535,
+    -0.16445,
+    -0.91623,
+    0.48426
+   ],
+   [
+    0.04156,
+    -0.11961,
+    -0.99195,
+    0.35326
+   ],
+   [
+    -0.05212,
+    -0.99849,
+    0.01709,
+    0.07231
+   ],
+   [
+    -0.00504,
+    -0.99997,
+    0.00636,
+    0.00625
+   ],
+   [
+    -0.04189,
+    -0.99886,
+    0.02304,
+    0.05751
+   ],
+   [
+    0.00623,
+    -0.99997,
+    0.00392,
+    0.00728
+   ],
+   [
+    0.00274,
+    -0.99998,
+    -0.00492,
+    0.00183
+   ],
+   [
+    0.00278,
+    -0.99998,
+    -0.0053,
+    0.00189
+   ],
+   [
+    0.01519,
+    -0.99946,
+    -0.02899,
+    0.01671
+   ],
+   [
+    0.01489,
+    -0.99953,
+    -0.0268,
+    0.01631
    ],
    [
     0.83031,
     0.54066,
-    -0.13516,
-    1.64551
-   ],
-   [
-    0.83031,
-    0.54067,
-    -0.13516,
-    1.64551
-   ],
-   [
-    0.8303,
-    0.54067,
     -0.13516,
     1.64551
    ],
@@ -543,412 +765,2823 @@
     1.43774
    ],
    [
-    -0.15369,
-    -0.1455,
-    0.97735,
-    0.34324
+    0.8303,
+    0.54067,
+    -0.13516,
+    1.64551
    ],
    [
-    -0.18862,
-    -0.1543,
-    0.96985,
-    0.38306
+    0.83031,
+    0.54067,
+    -0.13516,
+    1.64551
    ],
    [
-    -0.00016,
-    -0.99996,
-    -0.00924,
-    0.00082
+    0.83031,
+    0.54066,
+    -0.13517,
+    1.64551
    ],
    [
-    -0.06713,
-    -0.11944,
-    -0.99057,
-    0.42556
+    0.56905,
+    0.61737,
+    -0.54316,
+    1.2984
    ],
    [
-    -0.02583,
-    -0.09535,
-    -0.99511,
-    0.39235
+    0.4241,
+    0.89254,
+    -0.15335,
+    1.32392
    ],
    [
-    0.00172,
+    0.01316,
+    -0.99986,
+    -0.0108,
+    0.01414
+   ],
+   [
+    0.00235,
     -1,
-    0.00046,
-    0.00081
+    -0.00192,
+    0.00135
    ],
    [
-    0.00695,
-    -0.99997,
-    0.00186,
-    0.00759
+    0.00252,
+    -0.99999,
+    -0.00307,
+    0.00154
    ],
    [
-    0.00621,
-    -0.99997,
-    0.00391,
-    0.00725
+    0.01323,
+    -0.99978,
+    -0.01612,
+    0.01418
    ],
    [
-    0.14211,
-    -0.70531,
-    -0.69451,
-    0.27642
-   ],
-   [
-    0.06796,
-    -0.12539,
-    -0.98978,
-    0.38315
-   ],
-   [
-    0.05588,
-    -0.09866,
-    -0.99355,
-    0.38628
-   ],
-   [
-    -0.15974,
-    -0.15502,
-    0.97491,
-    0.34818
-   ],
-   [
-    -0.16875,
-    -0.15976,
-    0.97263,
-    0.35785
-   ],
-   [
-    -0.1614,
-    -0.23164,
-    0.95932,
-    0.34412
-   ],
-   [
-    -0.15278,
-    -0.21891,
-    0.96371,
-    0.3356
-   ],
-   [
-    -0.03772,
-    -0.99489,
-    -0.09368,
-    0.06409
-   ],
-   [
-    -0.00714,
-    -0.99969,
-    -0.02389,
-    0.01218
-   ],
-   [
-    -0.56552,
-    -0.68231,
-    -0.46329,
-    0.85087
-   ],
-   [
-    -0.37222,
-    -0.85189,
-    -0.36842,
-    0.56798
-   ],
-   [
-    -0.13817,
-    -0.31177,
-    -0.94006,
-    0.46637
-   ],
-   [
-    -0.13817,
-    -0.32631,
-    -0.93511,
-    0.4645
-   ],
-   [
-    -0.13858,
-    -0.32011,
-    -0.93719,
-    0.46574
-   ],
-   [
-    0.12572,
-    -0.75637,
-    -0.64194,
-    0.25279
-   ],
-   [
-    0.0082,
-    -0.99243,
-    -0.12258,
-    0.03598
-   ],
-   [
-    0.00303,
-    -0.66964,
-    -0.74268,
-    0.27227
-   ],
-   [
-    0.0519,
-    -0.32384,
-    -0.94469,
-    0.36003
-   ],
-   [
-    -0.13225,
-    -0.15814,
-    -0.97852,
-    0.47612
-   ],
-   [
-    -0.13389,
-    -0.17441,
-    -0.97553,
-    0.47634
-   ],
-   [
-    -0.13512,
-    -0.15907,
-    -0.97798,
-    0.47917
-   ],
-   [
-    0.0013,
+    0.0022,
     -1,
-    0.0013,
-    0.00052
+    -0.00115,
+    0.0012
    ],
    [
-    0.00522,
-    -0.99997,
-    0.00522,
-    0.00639
-   ],
-   [
-    0.00325,
-    -0.99992,
-    0.01212,
-    0.00658
-   ],
-   [
-    0.00061,
+    0.00221,
     -1,
-    0.00228,
-    0.00008
+    -0.00123,
+    0.00121
+   ],
+   [
+    0.01392,
+    -0.99987,
+    -0.00773,
+    0.01519
+   ],
+   [
+    0.01405,
+    -0.99987,
+    -0.00736,
+    0.01537
+   ],
+   [
+    0.00571,
+    -0.99997,
+    0.00468,
+    0.00686
+   ],
+   [
+    0.00138,
+    -1,
+    0.00113,
+    0.00057
+   ],
+   [
+    0.00207,
+    -0.99978,
+    0.02102,
+    0.0088
+   ],
+   [
+    0.00026,
+    -1,
+    0.00267,
+    -0.00013
+   ],
+   [
+    0.00944,
+    -0.99995,
+    -0.00093,
+    0.01026
+   ],
+   [
+    0.00195,
+    -1,
+    -0.00019,
+    0.00098
    ],
    [
     0.00207,
     -1,
-    -0.00056,
-    0.00108
+    -0.00063,
+    0.00109
    ],
    [
-    0.01462,
-    -0.99988,
-    -0.00582,
-    0.01615
+    0.01243,
+    -0.99992,
+    -0.00377,
+    0.01365
    ],
    [
-    0.01125,
-    -0.99993,
-    -0.00302,
-    0.01218
+    0.00182,
+    -1,
+    0.00018,
+    0.00088
    ],
    [
-    0.006,
-    -0.99909,
-    -0.04216,
-    0.00787
+    0.00793,
+    -0.99997,
+    0.00078,
+    0.00865
    ],
    [
-    0.00754,
-    -0.99902,
-    -0.04361,
-    0.00886
+    0.00098,
+    -1,
+    0.00176,
+    0.00031
    ],
    [
-    0.00752,
-    -0.99905,
-    -0.04281,
-    0.00874
+    0.00119,
+    -1,
+    0.00145,
+    0.00045
    ],
    [
-    0.00418,
-    -0.99979,
-    -0.02001,
-    0.00401
+    0.00503,
+    -0.99997,
+    0.00612,
+    0.00651
    ],
    [
-    0.00235,
-    -0.99977,
-    -0.02147,
-    0.00325
+    0.00443,
+    -0.99996,
+    0.00797,
+    0.00646
    ],
    [
-    0.27367,
-    -0.17836,
-    -0.94514,
-    0.42232
+    0.00434,
+    -0.99996,
+    0.00828,
+    0.00647
    ],
    [
-    0.07018,
-    -0.11197,
-    -0.99123,
-    0.38432
+    0.00357,
+    -0.99992,
+    0.01177,
+    0.00689
    ],
    [
-    0.07048,
-    -0.10815,
-    -0.99163,
-    0.38466
+    0.00066,
+    -1,
+    0.00218,
+    0.00012
    ],
    [
-    0.09694,
-    -0.11915,
-    -0.98813,
-    0.38846
+    0.00094,
+    -1,
+    0.0018,
+    0.00029
    ],
    [
-    0.19573,
-    -0.16085,
-    -0.96738,
-    0.39975
+    0.00168,
+    -1,
+    0.00051,
+    0.00078
    ],
    [
-    0.19781,
-    -0.18954,
-    -0.96174,
-    0.39713
+    0.00701,
+    -0.99997,
+    0.00213,
+    0.00777
    ],
    [
-    0.18681,
-    -0.26913,
-    -0.94481,
-    0.38589
+    0.00153,
+    -1,
+    0.00085,
+    0.00067
    ],
    [
-    0.01436,
-    -0.99846,
-    -0.05359,
-    0.01642
+    0.00155,
+    -1,
+    0.00081,
+    0.00069
    ],
    [
-    0.01225,
-    -0.99985,
-    -0.01225,
-    0.01291
+    0.00641,
+    -0.99997,
+    0.00336,
+    0.00734
    ],
    [
-    0.00247,
-    -0.99999,
-    -0.00247,
-    0.00146
-   ],
-   [
-    0.0037,
-    -0.9999,
-    -0.01382,
-    0.00318
-   ],
-   [
-    0.01482,
-    -0.99954,
-    -0.02628,
-    0.01622
-   ],
-   [
-    0.02039,
-    -0.99753,
-    -0.06715,
-    0.02367
-   ],
-   [
-    0.0425,
-    -0.98924,
-    -0.13998,
-    0.05308
-   ],
-   [
-    0.17095,
-    -0.83899,
-    -0.5166,
-    0.22418
-   ],
-   [
-    0.31716,
-    -0.28491,
-    -0.90456,
-    0.42014
-   ],
-   [
-    0.32791,
-    -0.20541,
-    -0.92211,
-    0.43465
-   ],
-   [
-    0.33172,
-    -0.18897,
-    -0.92426,
-    0.43975
-   ],
-   [
-    0.43945,
-    -0.10753,
-    -0.89181,
-    0.58232
-   ],
-   [
-    0.49009,
-    -0.06711,
-    -0.86909,
-    0.64932
+    0.00635,
+    -0.99997,
+    0.00353,
+    0.00731
    ]
   ],
-  "tris": 2688
+  "tris": 628
  },
- "thumb": null,
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-19T08:11:16.930Z",
  "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -0.4166,
+     0.0014,
+     -0.086
+    ],
+    "note": "the middle of its footprint on the ground: the frame its scene places it in, its drawing’s and its voxels’"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     -0.4166,
+     0.0014,
+     -0.086
+    ],
+    "kind": "woodpile",
+    "groups": [
+     "Post (bark, drawn)",
+     "Cover (board, drawn)",
+     "Block (bark, drawn)",
+     "Endgrain (endgrain, drawn)",
+     "Oak (oak, drawn)",
+     "Iron (iron, drawn)",
+     "Wood (wood, drawn)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 28,
+      "name": "post",
+      "key": "bark",
+      "tint": [
+       0.8724309,
+       0.7912097,
+       0.7066694
+      ]
+     },
+     {
+      "g": 0,
+      "n": 28,
+      "name": "post",
+      "key": "bark",
+      "tint": [
+       0.8724309,
+       0.7912097,
+       0.7066694
+      ]
+     },
+     {
+      "g": 1,
+      "n": 12,
+      "name": "cover",
+      "key": "board",
+      "tint": [
+       0.8724309,
+       0.7912097,
+       0.7066694
+      ]
+     },
+     {
+      "g": 2,
+      "n": 48,
+      "name": "block",
+      "key": "bark",
+      "tint": [
+       0.8724309,
+       0.7912097,
+       0.7066694
+      ]
+     },
+     {
+      "g": 3,
+      "n": 24,
+      "name": "",
+      "key": "endgrain",
+      "tint": [
+       0.95,
+       0.85,
+       0.7
+      ],
+      "follow": 3
+     },
+     {
+      "g": 4,
+      "n": 24,
+      "name": "",
+      "key": "oak",
+      "tint": [
+       0.92,
+       0.82,
+       0.72
+      ],
+      "detail": 1,
+      "follow": 3
+     },
+     {
+      "g": 5,
+      "n": 12,
+      "name": "",
+      "key": "iron",
+      "tint": [
+       1,
+       1,
+       1
+      ],
+      "detail": 1,
+      "follow": 3
+     },
+     {
+      "g": 6,
+      "n": 216,
+      "name": "",
+      "key": "wood",
+      "tint": [
+       1,
+       0.92,
+       0.78
+      ],
+      "detail": 1
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint (tintWhen: by a parameter), what it follows and when it is shown"
+   }
+  },
+  "parts": [
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -1.2404907,
+     0.0756317,
+     -0.0836054
+    ],
+    "rot": [
+     -0.2106775,
+     0,
+     -89.472501
+    ],
+    "scale": [
+     1.0380484,
+     0.9583798,
+     0.4689326
+    ],
+    "tint": [
+     0.9500664,
+     0.9173746,
+     0.8823193
+    ],
+    "when": {
+     "param": "logs",
+     "min": 1
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -1.0937575,
+     0.0747926,
+     -0.0810316
+    ],
+    "rot": [
+     -0.3668156,
+     0,
+     -100.0111815
+    ],
+    "scale": [
+     0.9934778,
+     0.9174926,
+     0.515875
+    ],
+    "tint": [
+     0.899654,
+     0.845925,
+     0.7926369
+    ],
+    "when": {
+     "param": "logs",
+     "min": 2
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.957551,
+     0.0925593,
+     -0.0541632
+    ],
+    "rot": [
+     -2.0921016,
+     0,
+     -118.046132
+    ],
+    "scale": [
+     0.9079829,
+     0.9121452,
+     0.5144876
+    ],
+    "tint": [
+     0.8403856,
+     0.7799169,
+     0.7210695
+    ],
+    "when": {
+     "param": "logs",
+     "min": 3
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.816246,
+     0.060792,
+     -0.119692
+    ],
+    "rot": [
+     -0.4851459,
+     0,
+     -66.4843281
+    ],
+    "scale": [
+     0.8846203,
+     1.1381154,
+     0.5066226
+    ],
+    "tint": [
+     0.8691343,
+     0.7947973,
+     0.6728114
+    ],
+    "when": {
+     "param": "logs",
+     "min": 4
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.653755,
+     0.0841607,
+     -0.0496976
+    ],
+    "rot": [
+     -1.1253029,
+     0,
+     -164.4570494
+    ],
+    "scale": [
+     0.9181021,
+     0.8802401,
+     0.462391
+    ],
+    "tint": [
+     0.8012214,
+     0.7663849,
+     0.73041
+    ],
+    "when": {
+     "param": "logs",
+     "min": 5
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.5093601,
+     0.0843382,
+     -0.1221438
+    ],
+    "rot": [
+     0.3568682,
+     0,
+     65.055079
+    ],
+    "scale": [
+     0.9247836,
+     1.1042592,
+     0.4996631
+    ],
+    "tint": [
+     1.0334964,
+     0.9457763,
+     0.8011716
+    ],
+    "when": {
+     "param": "logs",
+     "min": 6
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.3745755,
+     0.0728063,
+     -0.0946848
+    ],
+    "rot": [
+     0.3574496,
+     0,
+     45.6607597
+    ],
+    "scale": [
+     1.1265357,
+     0.865901,
+     0.524969
+    ],
+    "tint": [
+     0.8991725,
+     0.8296752,
+     0.7084126
+    ],
+    "when": {
+     "param": "logs",
+     "min": 7
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.2323978,
+     0.0886859,
+     -0.0681674
+    ],
+    "rot": [
+     0.5281571,
+     0,
+     -78.4688894
+    ],
+    "scale": [
+     0.9548834,
+     0.9134848,
+     0.515577
+    ],
+    "tint": [
+     0.8933264,
+     0.8494627,
+     0.8049207
+    ],
+    "when": {
+     "param": "logs",
+     "min": 8
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.0791914,
+     0.0828023,
+     -0.1257551
+    ],
+    "rot": [
+     1.415436,
+     0,
+     -128.0729186
+    ],
+    "scale": [
+     0.868282,
+     1.0923595,
+     0.5370071
+    ],
+    "tint": [
+     0.9545579,
+     0.9076075,
+     0.8599417
+    ],
+    "when": {
+     "param": "logs",
+     "min": 9
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     0.0392833,
+     0.0679,
+     -0.0929768
+    ],
+    "rot": [
+     -0.0099031,
+     0,
+     -89.4353746
+    ],
+    "scale": [
+     0.8947143,
+     1.1309384,
+     0.5081995
+    ],
+    "tint": [
+     0.9563253,
+     0.8388979,
+     0.6809192
+    ],
+    "when": {
+     "param": "logs",
+     "min": 10
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     0.189875,
+     0.0712012,
+     -0.1189419
+    ],
+    "rot": [
+     -0.9784786,
+     0,
+     -80.2218788
+    ],
+    "scale": [
+     1.1126385,
+     0.9137917,
+     0.5167287
+    ],
+    "tint": [
+     0.8643958,
+     0.8045442,
+     0.6926102
+    ],
+    "when": {
+     "param": "logs",
+     "min": 11
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.3427706,
+     0.0700008,
+     -0.0904701
+    ],
+    "rot": [
+     -1.7068689,
+     0,
+     -148.6892039
+    ],
+    "scale": [
+     1.0181584,
+     0.8742714,
+     0.5025145
+    ],
+    "tint": [
+     0.9289291,
+     0.8503349,
+     0.7749157
+    ],
+    "when": {
+     "param": "logs",
+     "min": 12
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.1720208,
+     0.2167598,
+     -0.0634094
+    ],
+    "rot": [
+     2.0749513,
+     0,
+     38.6950435
+    ],
+    "scale": [
+     0.9674865,
+     1.0755254,
+     0.5053258
+    ],
+    "tint": [
+     1.0614402,
+     0.9499414,
+     0.7871555
+    ],
+    "when": {
+     "param": "logs",
+     "min": 13
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -1.0355755,
+     0.2135949,
+     -0.0788672
+    ],
+    "rot": [
+     -1.1296448,
+     0,
+     37.1912707
+    ],
+    "scale": [
+     1.1391105,
+     1.0559591,
+     0.5093765
+    ],
+    "tint": [
+     0.9103395,
+     0.9019825,
+     0.8886588
+    ],
+    "when": {
+     "param": "logs",
+     "min": 14
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.8797079,
+     0.2237134,
+     -0.0696132
+    ],
+    "rot": [
+     1.1336583,
+     0,
+     -17.6215525
+    ],
+    "scale": [
+     1.1262844,
+     1.0365994,
+     0.4946896
+    ],
+    "tint": [
+     0.9716434,
+     0.8859649,
+     0.8040155
+    ],
+    "when": {
+     "param": "logs",
+     "min": 15
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.7516646,
+     0.2170785,
+     -0.1234743
+    ],
+    "rot": [
+     2.2732256,
+     0,
+     144.9114758
+    ],
+    "scale": [
+     1.0989799,
+     0.9924897,
+     0.49873
+    ],
+    "tint": [
+     1.0091564,
+     0.8668193,
+     0.6878315
+    ],
+    "when": {
+     "param": "logs",
+     "min": 16
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.5982295,
+     0.2104313,
+     -0.1096867
+    ],
+    "rot": [
+     0.8102204,
+     0,
+     70.9628629
+    ],
+    "scale": [
+     0.9895773,
+     1.0010599,
+     0.5225928
+    ],
+    "tint": [
+     0.9590884,
+     0.9130966,
+     0.8662469
+    ],
+    "when": {
+     "param": "logs",
+     "min": 17
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.4572596,
+     0.2060669,
+     -0.0497326
+    ],
+    "rot": [
+     1.2178001,
+     0,
+     93.6780036
+    ],
+    "scale": [
+     0.8975259,
+     0.9465155,
+     0.5215578
+    ],
+    "tint": [
+     0.8388922,
+     0.769716,
+     0.7031952
+    ],
+    "when": {
+     "param": "logs",
+     "min": 18
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.3084586,
+     0.2339247,
+     -0.0791545
+    ],
+    "rot": [
+     2.1508481,
+     0,
+     155.0736152
+    ],
+    "scale": [
+     0.994733,
+     1.0897263,
+     0.4746203
+    ],
+    "tint": [
+     0.8757779,
+     0.8070433,
+     0.6882386
+    ],
+    "when": {
+     "param": "logs",
+     "min": 19
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.1896917,
+     0.2156254,
+     -0.0799248
+    ],
+    "rot": [
+     1.4330923,
+     0,
+     -111.7134274
+    ],
+    "scale": [
+     1.0197024,
+     0.8840552,
+     0.5137602
+    ],
+    "tint": [
+     1.1210464,
+     1.001993,
+     0.8292036
+    ],
+    "when": {
+     "param": "logs",
+     "min": 20
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.0215895,
+     0.2022091,
+     -0.101422
+    ],
+    "rot": [
+     2.0842514,
+     0,
+     12.049215
+    ],
+    "scale": [
+     1.1250823,
+     0.8781681,
+     0.4893048
+    ],
+    "tint": [
+     1.0742081,
+     0.979202,
+     0.8263472
+    ],
+    "when": {
+     "param": "logs",
+     "min": 21
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.1206136,
+     0.2138823,
+     -0.1225755
+    ],
+    "rot": [
+     1.1940351,
+     0,
+     -98.6596147
+    ],
+    "scale": [
+     0.8948102,
+     1.1032072,
+     0.5310168
+    ],
+    "tint": [
+     0.8830707,
+     0.839114,
+     0.7945569
+    ],
+    "when": {
+     "param": "logs",
+     "min": 22
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     0.2662934,
+     0.2132313,
+     -0.1029354
+    ],
+    "rot": [
+     1.2203679,
+     0,
+     -39.4131904
+    ],
+    "scale": [
+     0.8718698,
+     0.9895027,
+     0.4924771
+    ],
+    "tint": [
+     0.8963203,
+     0.7947906,
+     0.6524108
+    ],
+    "when": {
+     "param": "logs",
+     "min": 23
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.4149308,
+     0.2138635,
+     -0.1126573
+    ],
+    "rot": [
+     0.1610261,
+     0,
+     -54.7970104
+    ],
+    "scale": [
+     1.1213649,
+     0.964565,
+     0.4654517
+    ],
+    "tint": [
+     0.8956849,
+     0.8428012,
+     0.7902848
+    ],
+    "when": {
+     "param": "logs",
+     "min": 24
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -1.2406949,
+     0.3497648,
+     -0.0647708
+    ],
+    "rot": [
+     0.2643877,
+     0,
+     -26.4265389
+    ],
+    "scale": [
+     0.9307136,
+     1.0062957,
+     0.5019963
+    ],
+    "tint": [
+     0.9464768,
+     0.8999338,
+     0.8526804
+    ],
+    "when": {
+     "param": "logs",
+     "min": 25
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.1019695,
+     0.3485343,
+     -0.0552123
+    ],
+    "rot": [
+     1.9058085,
+     0,
+     -164.6874967
+    ],
+    "scale": [
+     0.9732905,
+     1.1152021,
+     0.5054969
+    ],
+    "tint": [
+     1.0153052,
+     0.9561917,
+     0.832174
+    ],
+    "when": {
+     "param": "logs",
+     "min": 26
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.9424323,
+     0.3559863,
+     -0.1155756
+    ],
+    "rot": [
+     -1.5295455,
+     0,
+     36.9243546
+    ],
+    "scale": [
+     0.9811797,
+     0.9738774,
+     0.5011209
+    ],
+    "tint": [
+     1.0011141,
+     0.9360773,
+     0.8092932
+    ],
+    "when": {
+     "param": "logs",
+     "min": 27
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.8117442,
+     0.3584201,
+     -0.0799354
+    ],
+    "rot": [
+     2.2175238,
+     0,
+     -13.669181
+    ],
+    "scale": [
+     0.954095,
+     1.0777779,
+     0.5291168
+    ],
+    "tint": [
+     0.9563504,
+     0.9209162,
+     0.8834001
+    ],
+    "when": {
+     "param": "logs",
+     "min": 28
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.6597102,
+     0.3480172,
+     -0.0896031
+    ],
+    "rot": [
+     -0.6019652,
+     0,
+     -175.7824652
+    ],
+    "scale": [
+     0.9736791,
+     0.9664543,
+     0.4663692
+    ],
+    "tint": [
+     0.8403837,
+     0.8050087,
+     0.7683027
+    ],
+    "when": {
+     "param": "logs",
+     "min": 29
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.532,
+     0.351215,
+     -0.1190754
+    ],
+    "rot": [
+     -0.5477074,
+     0,
+     -82.4984915
+    ],
+    "scale": [
+     0.9523342,
+     1.038871,
+     0.4637584
+    ],
+    "tint": [
+     0.856714,
+     0.8197068,
+     0.7814538
+    ],
+    "when": {
+     "param": "logs",
+     "min": 30
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.3971384,
+     0.3479915,
+     -0.0527381
+    ],
+    "rot": [
+     2.2467145,
+     0,
+     -79.4987075
+    ],
+    "scale": [
+     0.9859976,
+     1.0734939,
+     0.4648176
+    ],
+    "tint": [
+     0.927224,
+     0.8682444,
+     0.7516559
+    ],
+    "when": {
+     "param": "logs",
+     "min": 31
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.2426113,
+     0.3448802,
+     -0.0748421
+    ],
+    "rot": [
+     0.9704813,
+     0,
+     -138.2484291
+    ],
+    "scale": [
+     0.9111802,
+     0.9385955,
+     0.5345809
+    ],
+    "tint": [
+     0.9743671,
+     0.8867481,
+     0.7471382
+    ],
+    "when": {
+     "param": "logs",
+     "min": 32
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.0930797,
+     0.3671825,
+     -0.0482931
+    ],
+    "rot": [
+     0.4834505,
+     0,
+     123.983352
+    ],
+    "scale": [
+     0.853949,
+     1.1082297,
+     0.5145547
+    ],
+    "tint": [
+     0.9379837,
+     0.8343475,
+     0.6870914
+    ],
+    "when": {
+     "param": "logs",
+     "min": 33
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.0336425,
+     0.3407361,
+     -0.1099193
+    ],
+    "rot": [
+     -2.1680731,
+     0,
+     24.6234011
+    ],
+    "scale": [
+     1.0141408,
+     1.0323023,
+     0.4632614
+    ],
+    "tint": [
+     0.8575973,
+     0.7743161,
+     0.6952275
+    ],
+    "when": {
+     "param": "logs",
+     "min": 34
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.1830699,
+     0.3466102,
+     -0.0478115
+    ],
+    "rot": [
+     -2.0974235,
+     0,
+     16.0000287
+    ],
+    "scale": [
+     0.872778,
+     0.9951901,
+     0.4861679
+    ],
+    "tint": [
+     0.9149669,
+     0.8614897,
+     0.8083237
+    ],
+    "when": {
+     "param": "logs",
+     "min": 35
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.3297579,
+     0.3502634,
+     -0.0777097
+    ],
+    "rot": [
+     -1.2176916,
+     0,
+     49.4547323
+    ],
+    "scale": [
+     0.9585412,
+     0.9923791,
+     0.476379
+    ],
+    "tint": [
+     0.9688893,
+     0.9386516,
+     0.9056386
+    ],
+    "when": {
+     "param": "logs",
+     "min": 36
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.173271,
+     0.4846164,
+     -0.1067144
+    ],
+    "rot": [
+     0.6482901,
+     0,
+     13.8044555
+    ],
+    "scale": [
+     1.1498663,
+     0.9718826,
+     0.5018166
+    ],
+    "tint": [
+     0.913913,
+     0.8542311,
+     0.7382837
+    ],
+    "when": {
+     "param": "logs",
+     "min": 37
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.0584741,
+     0.4908553,
+     -0.0914174
+    ],
+    "rot": [
+     -1.5708476,
+     0,
+     -156.0913796
+    ],
+    "scale": [
+     1.0014803,
+     1.06742,
+     0.5155581
+    ],
+    "tint": [
+     0.931231,
+     0.815871,
+     0.6613617
+    ],
+    "when": {
+     "param": "logs",
+     "min": 38
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.8872288,
+     0.4961185,
+     -0.0910519
+    ],
+    "rot": [
+     0.5796775,
+     0,
+     48.4420398
+    ],
+    "scale": [
+     0.9184895,
+     1.0058301,
+     0.5344114
+    ],
+    "tint": [
+     1.1425119,
+     0.9897331,
+     0.7926712
+    ],
+    "when": {
+     "param": "logs",
+     "min": 39
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.7501553,
+     0.4835684,
+     -0.1068201
+    ],
+    "rot": [
+     -1.58388,
+     0,
+     84.4529553
+    ],
+    "scale": [
+     1.1177984,
+     1.0982384,
+     0.5216025
+    ],
+    "tint": [
+     1.0457078,
+     0.9170275,
+     0.7440982
+    ],
+    "when": {
+     "param": "logs",
+     "min": 40
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.6139998,
+     0.4913864,
+     -0.0740485
+    ],
+    "rot": [
+     -1.4460176,
+     0,
+     -162.7191091
+    ],
+    "scale": [
+     1.1201882,
+     1.0246035,
+     0.4954504
+    ],
+    "tint": [
+     0.8291661,
+     0.7841578,
+     0.7390251
+    ],
+    "when": {
+     "param": "logs",
+     "min": 41
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.4640421,
+     0.48763,
+     -0.1076308
+    ],
+    "rot": [
+     0.3058351,
+     0,
+     -8.75285
+    ],
+    "scale": [
+     1.1378074,
+     0.8918418,
+     0.4957028
+    ],
+    "tint": [
+     0.8031585,
+     0.7795068,
+     0.7533883
+    ],
+    "when": {
+     "param": "logs",
+     "min": 42
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.3192742,
+     0.4864114,
+     -0.1170547
+    ],
+    "rot": [
+     1.2558643,
+     0,
+     139.9674315
+    ],
+    "scale": [
+     1.1389331,
+     1.0986072,
+     0.4910811
+    ],
+    "tint": [
+     0.9792628,
+     0.935875,
+     0.8911912
+    ],
+    "when": {
+     "param": "logs",
+     "min": 43
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.1928079,
+     0.466485,
+     -0.0539803
+    ],
+    "rot": [
+     0.241441,
+     0,
+     -48.5813811
+    ],
+    "scale": [
+     0.9072258,
+     1.0183613,
+     0.5094935
+    ],
+    "tint": [
+     0.9964191,
+     0.9315641,
+     0.8052926
+    ],
+    "when": {
+     "param": "logs",
+     "min": 44
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.0369403,
+     0.492915,
+     -0.1086538
+    ],
+    "rot": [
+     -0.0176749,
+     0,
+     171.691156
+    ],
+    "scale": [
+     0.8869947,
+     0.9047495,
+     0.5141542
+    ],
+    "tint": [
+     1.0743171,
+     0.9483163,
+     0.7747893
+    ],
+    "when": {
+     "param": "logs",
+     "min": 45
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.0944996,
+     0.4820054,
+     -0.0681036
+    ],
+    "rot": [
+     -0.1580599,
+     0,
+     13.5136582
+    ],
+    "scale": [
+     0.8574056,
+     1.0365039,
+     0.4663211
+    ],
+    "tint": [
+     0.9005182,
+     0.8940769,
+     0.8825076
+    ],
+    "when": {
+     "param": "logs",
+     "min": 46
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.2503239,
+     0.4960361,
+     -0.1165138
+    ],
+    "rot": [
+     -0.949343,
+     0,
+     -42.4704602
+    ],
+    "scale": [
+     0.9873482,
+     1.0725687,
+     0.4607884
+    ],
+    "tint": [
+     0.9187741,
+     0.8278322,
+     0.7415842
+    ],
+    "when": {
+     "param": "logs",
+     "min": 47
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.4023617,
+     0.4884929,
+     -0.1195079
+    ],
+    "rot": [
+     2.1053376,
+     0,
+     -105.312306
+    ],
+    "scale": [
+     0.9400001,
+     1.1128442,
+     0.4852877
+    ],
+    "tint": [
+     0.8174618,
+     0.8019491,
+     0.7829185
+    ],
+    "when": {
+     "param": "logs",
+     "min": 48
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -1.2382282,
+     0.6152244,
+     -0.1047952
+    ],
+    "rot": [
+     -1.7624387,
+     0,
+     74.6106352
+    ],
+    "scale": [
+     0.9841004,
+     1.1265609,
+     0.4777063
+    ],
+    "tint": [
+     0.9766017,
+     0.9499759,
+     0.9200995
+    ],
+    "when": {
+     "param": "logs",
+     "min": 49
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.1216618,
+     0.6327433,
+     -0.0509307
+    ],
+    "rot": [
+     0.7181446,
+     0,
+     -167.8425455
+    ],
+    "scale": [
+     1.0319413,
+     0.9576326,
+     0.4822745
+    ],
+    "tint": [
+     1.0248747,
+     0.9293371,
+     0.7802391
+    ],
+    "when": {
+     "param": "logs",
+     "min": 50
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.9536637,
+     0.6252752,
+     -0.0801268
+    ],
+    "rot": [
+     0.9682185,
+     0,
+     128.8880904
+    ],
+    "scale": [
+     1.121411,
+     1.1260656,
+     0.4977954
+    ],
+    "tint": [
+     1.1099288,
+     0.9829284,
+     0.8057674
+    ],
+    "when": {
+     "param": "logs",
+     "min": 51
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.8249847,
+     0.6305894,
+     -0.1027811
+    ],
+    "rot": [
+     -0.7155522,
+     0,
+     -162.4144139
+    ],
+    "scale": [
+     0.9867569,
+     0.8688094,
+     0.4679794
+    ],
+    "tint": [
+     1.1370924,
+     0.9955177,
+     0.8063769
+    ],
+    "when": {
+     "param": "logs",
+     "min": 52
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.6673898,
+     0.6278162,
+     -0.1142557
+    ],
+    "rot": [
+     1.8505383,
+     0,
+     111.0760695
+    ],
+    "scale": [
+     1.0873099,
+     1.0980189,
+     0.4650703
+    ],
+    "tint": [
+     0.9238732,
+     0.8511689,
+     0.72571
+    ],
+    "when": {
+     "param": "logs",
+     "min": 53
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.5350609,
+     0.6157235,
+     -0.1190106
+    ],
+    "rot": [
+     -1.7977402,
+     0,
+     -18.2847994
+    ],
+    "scale": [
+     1.099001,
+     0.91045,
+     0.5325364
+    ],
+    "tint": [
+     0.8357252,
+     0.8093064,
+     0.7805334
+    ],
+    "when": {
+     "param": "logs",
+     "min": 54
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.3906567,
+     0.6166953,
+     -0.0996869
+    ],
+    "rot": [
+     -0.061389,
+     0,
+     176.7073634
+    ],
+    "scale": [
+     0.8886808,
+     0.8631201,
+     0.5032479
+    ],
+    "tint": [
+     0.7702029,
+     0.7524775,
+     0.7318034
+    ],
+    "when": {
+     "param": "logs",
+     "min": 55
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.2280699,
+     0.6316263,
+     -0.0707319
+    ],
+    "rot": [
+     -1.3188362,
+     0,
+     83.5779462
+    ],
+    "scale": [
+     0.9591572,
+     1.0247772,
+     0.5274197
+    ],
+    "tint": [
+     1.0794148,
+     0.960118,
+     0.7906355
+    ],
+    "when": {
+     "param": "logs",
+     "min": 56
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.0867688,
+     0.6143962,
+     -0.0714103
+    ],
+    "rot": [
+     1.3457539,
+     0,
+     -6.2972571
+    ],
+    "scale": [
+     1.056133,
+     0.9293228,
+     0.4842196
+    ],
+    "tint": [
+     1.0148983,
+     0.8975485,
+     0.7347404
+    ],
+    "when": {
+     "param": "logs",
+     "min": 57
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.0598583,
+     0.6328229,
+     -0.12591
+    ],
+    "rot": [
+     1.1312879,
+     0,
+     -55.7873939
+    ],
+    "scale": [
+     1.0258844,
+     1.0477812,
+     0.5349417
+    ],
+    "tint": [
+     0.8674356,
+     0.8107466,
+     0.7550574
+    ],
+    "when": {
+     "param": "logs",
+     "min": 58
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     0.2059636,
+     0.6205274,
+     -0.1214206
+    ],
+    "rot": [
+     1.0552974,
+     0,
+     -19.5545634
+    ],
+    "scale": [
+     0.8618776,
+     1.1399174,
+     0.4768726
+    ],
+    "tint": [
+     1.0544164,
+     0.9480781,
+     0.7893178
+    ],
+    "when": {
+     "param": "logs",
+     "min": 59
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.356572,
+     0.6305205,
+     -0.1142552
+    ],
+    "rot": [
+     1.3444584,
+     0,
+     118.7340872
+    ],
+    "scale": [
+     1.1102834,
+     0.9679479,
+     0.4652302
+    ],
+    "tint": [
+     0.9193845,
+     0.8460625,
+     0.7753575
+    ],
+    "when": {
+     "param": "logs",
+     "min": 60
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.1753179,
+     0.7419957,
+     -0.0960311
+    ],
+    "rot": [
+     1.8051407,
+     0,
+     -19.5199841
+    ],
+    "scale": [
+     0.8723545,
+     0.992085,
+     0.4845115
+    ],
+    "tint": [
+     1.1464193,
+     1.0011809,
+     0.8088203
+    ],
+    "when": {
+     "param": "logs",
+     "min": 61
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.045331,
+     0.7775515,
+     -0.0524511
+    ],
+    "rot": [
+     1.1171631,
+     0,
+     155.4980845
+    ],
+    "scale": [
+     0.936995,
+     1.076401,
+     0.4949435
+    ],
+    "tint": [
+     0.9815509,
+     0.9200388,
+     0.7972348
+    ],
+    "when": {
+     "param": "logs",
+     "min": 62
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.8975366,
+     0.770162,
+     -0.0784618
+    ],
+    "rot": [
+     0.2813305,
+     0,
+     127.0260347
+    ],
+    "scale": [
+     0.9839269,
+     0.8920373,
+     0.4636186
+    ],
+    "tint": [
+     1.0982151,
+     1.0055659,
+     0.8522819
+    ],
+    "when": {
+     "param": "logs",
+     "min": 63
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.772006,
+     0.7418787,
+     -0.065357
+    ],
+    "rot": [
+     1.4037941,
+     0,
+     -0.9764172
+    ],
+    "scale": [
+     1.0814441,
+     0.9484286,
+     0.5309619
+    ],
+    "tint": [
+     0.9731874,
+     0.9117139,
+     0.7896326
+    ],
+    "when": {
+     "param": "logs",
+     "min": 64
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.6337431,
+     0.7790577,
+     -0.0882256
+    ],
+    "rot": [
+     -1.9594171,
+     0,
+     150.9161859
+    ],
+    "scale": [
+     0.9908834,
+     1.0576907,
+     0.5147081
+    ],
+    "tint": [
+     1.1261244,
+     0.978552,
+     0.7863268
+    ],
+    "when": {
+     "param": "logs",
+     "min": 65
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.4864898,
+     0.7620214,
+     -0.1097804
+    ],
+    "rot": [
+     1.8659964,
+     0,
+     170.2620633
+    ],
+    "scale": [
+     0.8817907,
+     1.0480713,
+     0.5364887
+    ],
+    "tint": [
+     0.9395954,
+     0.8852439,
+     0.7707099
+    ],
+    "when": {
+     "param": "logs",
+     "min": 66
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.3371188,
+     0.7657662,
+     -0.1117776
+    ],
+    "rot": [
+     -0.9412787,
+     0,
+     160.7046754
+    ],
+    "scale": [
+     0.9199116,
+     1.0743099,
+     0.506357
+    ],
+    "tint": [
+     1.0101203,
+     0.9454547,
+     0.8181676
+    ],
+    "when": {
+     "param": "logs",
+     "min": 67
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.2013841,
+     0.7496611,
+     -0.1064414
+    ],
+    "rot": [
+     1.000391,
+     0,
+     -129.9603263
+    ],
+    "scale": [
+     0.853976,
+     1.064661,
+     0.5182009
+    ],
+    "tint": [
+     1.0269103,
+     0.9136343,
+     0.7525412
+    ],
+    "when": {
+     "param": "logs",
+     "min": 68
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.0404615,
+     0.7580907,
+     -0.0733774
+    ],
+    "rot": [
+     -0.3756099,
+     0,
+     165.3947056
+    ],
+    "scale": [
+     0.9509543,
+     1.0867412,
+     0.4909338
+    ],
+    "tint": [
+     0.9142632,
+     0.7976154,
+     0.6436615
+    ],
+    "when": {
+     "param": "logs",
+     "min": 69
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.1216711,
+     0.7663662,
+     -0.10758
+    ],
+    "rot": [
+     -0.4785185,
+     0,
+     -166.0007356
+    ],
+    "scale": [
+     0.9634617,
+     1.0145116,
+     0.4624533
+    ],
+    "tint": [
+     0.9397496,
+     0.869212,
+     0.8008307
+    ],
+    "when": {
+     "param": "logs",
+     "min": 70
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     0.2606273,
+     0.7455581,
+     -0.0698694
+    ],
+    "rot": [
+     -1.942223,
+     0,
+     -33.9430558
+    ],
+    "scale": [
+     0.8615087,
+     0.9984499,
+     0.4917591
+    ],
+    "tint": [
+     1.0355392,
+     0.9184181,
+     0.7540424
+    ],
+    "when": {
+     "param": "logs",
+     "min": 71
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     0.4286107,
+     0.7692303,
+     -0.1253716
+    ],
+    "rot": [
+     0.4572825,
+     0,
+     97.2848723
+    ],
+    "scale": [
+     1.0899653,
+     0.9863793,
+     0.5018777
+    ],
+    "tint": [
+     1.0621033,
+     0.9521434,
+     0.7903282
+    ],
+    "when": {
+     "param": "logs",
+     "min": 72
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.2511711,
+     0.8787008,
+     -0.106569
+    ],
+    "rot": [
+     2.250054,
+     0,
+     -79.2671401
+    ],
+    "scale": [
+     1.0864418,
+     1.1485024,
+     0.5004863
+    ],
+    "tint": [
+     0.9299699,
+     0.8731714,
+     0.7578083
+    ],
+    "when": {
+     "param": "logs",
+     "min": 73
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -1.108771,
+     0.8822874,
+     -0.0524194
+    ],
+    "rot": [
+     2.0114356,
+     0,
+     -12.5882234
+    ],
+    "scale": [
+     1.1216053,
+     1.004405,
+     0.5278964
+    ],
+    "tint": [
+     0.975935,
+     0.8419607,
+     0.6713166
+    ],
+    "when": {
+     "param": "logs",
+     "min": 74
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.9604158,
+     0.8831439,
+     -0.0496194
+    ],
+    "rot": [
+     -0.9005551,
+     0,
+     -29.4200962
+    ],
+    "scale": [
+     1.0939571,
+     1.1498577,
+     0.4827586
+    ],
+    "tint": [
+     1.0545823,
+     0.9954306,
+     0.8681143
+    ],
+    "when": {
+     "param": "logs",
+     "min": 75
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.8313155,
+     0.880053,
+     -0.0630078
+    ],
+    "rot": [
+     2.0949749,
+     0,
+     -130.6071334
+    ],
+    "scale": [
+     0.930953,
+     0.9005655,
+     0.5192203
+    ],
+    "tint": [
+     0.9021023,
+     0.8592147,
+     0.8154766
+    ],
+    "when": {
+     "param": "logs",
+     "min": 76
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.6650858,
+     0.9061175,
+     -0.0920925
+    ],
+    "rot": [
+     1.8972259,
+     0,
+     89.4878448
+    ],
+    "scale": [
+     1.0762301,
+     0.8620898,
+     0.5093211
+    ],
+    "tint": [
+     0.8441685,
+     0.793013,
+     0.6885619
+    ],
+    "when": {
+     "param": "logs",
+     "min": 77
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.5293196,
+     0.8813803,
+     -0.1174631
+    ],
+    "rot": [
+     0.5393504,
+     0,
+     -26.0597978
+    ],
+    "scale": [
+     0.9957183,
+     1.000532,
+     0.5024328
+    ],
+    "tint": [
+     1.0310507,
+     0.9050939,
+     0.7352018
+    ],
+    "when": {
+     "param": "logs",
+     "min": 78
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.3957317,
+     0.8902955,
+     -0.0985628
+    ],
+    "rot": [
+     0.810522,
+     0,
+     -23.6750504
+    ],
+    "scale": [
+     1.0205293,
+     0.9144996,
+     0.5376063
+    ],
+    "tint": [
+     0.9355311,
+     0.834441,
+     0.6890867
+    ],
+    "when": {
+     "param": "logs",
+     "min": 79
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     -0.2491914,
+     0.8858857,
+     -0.0587654
+    ],
+    "rot": [
+     -1.2239105,
+     0,
+     -144.1171335
+    ],
+    "scale": [
+     0.8871918,
+     0.8630233,
+     0.4844409
+    ],
+    "tint": [
+     0.93327,
+     0.8736538,
+     0.8149514
+    ],
+    "when": {
+     "param": "logs",
+     "min": 80
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     -0.1007407,
+     0.8908011,
+     -0.0568796
+    ],
+    "rot": [
+     -1.6630474,
+     0,
+     -140.3410036
+    ],
+    "scale": [
+     1.1421684,
+     1.1462686,
+     0.4869814
+    ],
+    "tint": [
+     1.1155024,
+     1.0004523,
+     0.8307937
+    ],
+    "when": {
+     "param": "logs",
+     "min": 81
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     0.0397559,
+     0.8925044,
+     -0.0855244
+    ],
+    "rot": [
+     -1.662474,
+     0,
+     -96.7508284
+    ],
+    "scale": [
+     1.0896069,
+     0.8710898,
+     0.4769291
+    ],
+    "tint": [
+     1.0207596,
+     0.9164726,
+     0.7618847
+    ],
+    "when": {
+     "param": "logs",
+     "min": 82
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-round",
+    "inst": "logRound",
+    "at": [
+     0.180846,
+     0.891344,
+     -0.1032493
+    ],
+    "rot": [
+     -2.2599798,
+     0,
+     175.2935226
+    ],
+    "scale": [
+     1.1152511,
+     1.1085222,
+     0.4690382
+    ],
+    "tint": [
+     0.7736263,
+     0.7589503,
+     0.7409445
+    ],
+    "when": {
+     "param": "logs",
+     "min": 83
+    },
+    "name": "log"
+   },
+   {
+    "object": "props/village/parts/woodpile-log-split",
+    "inst": "logSplit",
+    "at": [
+     0.3507552,
+     0.9005983,
+     -0.0730207
+    ],
+    "rot": [
+     -0.1185584,
+     0,
+     114.7807895
+    ],
+    "scale": [
+     0.9282762,
+     0.9796359,
+     0.4633212
+    ],
+    "tint": [
+     1.1464867,
+     0.9927124,
+     0.7946557
+    ],
+    "when": {
+     "param": "logs",
+     "min": 84
+    },
+    "name": "log"
+   }
+  ]
+ },
+ "params": {
+  "logs": {
+   "value": 84,
+   "min": 0,
+   "max": 84,
+   "step": 1,
+   "label": "Logs on the pile"
+  },
+  "tint": {
+   "value": "#ffffff",
+   "color": true,
+   "label": "Tint (its colours times this)"
+  }
+ },
  "motion": {
   "model": "plant",
   "parts": [
    {
-    "name": "Log",
-    "phys": {
-     "role": "trunk",
-     "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.6,
-     "hit": "vital",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "Post",
-    "phys": {
-     "role": "trunk",
-     "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.6,
-     "hit": "vital",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "Cover",
+    "name": "Woodpile row 1 (voxels)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -961,7 +3594,111 @@
     }
    },
    {
-    "name": "Block",
+    "name": "Woodpile row 2 (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Woodpile row 3 (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Woodpile row 4 (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Woodpile row 5 (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Woodpile row 6 (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Woodpile row 7 (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Oak (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Post (bark, drawn)",
     "phys": {
      "role": "trunk",
      "body": "rigid",
@@ -974,7 +3711,7 @@
     }
    },
    {
-    "name": "Endgrain",
+    "name": "Cover (board, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -987,7 +3724,20 @@
     }
    },
    {
-    "name": "Oak",
+    "name": "Block (bark, drawn)",
+    "phys": {
+     "role": "trunk",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Endgrain (endgrain, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1000,7 +3750,20 @@
     }
    },
    {
-    "name": "Iron",
+    "name": "Oak (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Iron (iron, drawn)",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -1013,7 +3776,7 @@
     }
    },
    {
-    "name": "Wood",
+    "name": "Wood (wood, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -1035,99 +3798,23 @@
  },
  "hitZones": [
   {
-   "id": "zone-log",
-   "name": "Log",
-   "shape": "box",
-   "center": [
-    -0.414,
-    0.485,
-    -0.091
-   ],
-   "size": [
-    1.779,
-    0.964,
-    0.609
-   ],
-   "multiplier": 1,
-   "hp": 80,
-   "effect": "none",
-   "linkedPart": "Log"
-  },
-  {
-   "id": "zone-post",
-   "name": "Post",
-   "shape": "box",
-   "center": [
-    -0.427,
-    0.576,
-    -0.084
-   ],
-   "size": [
-    2.039,
-    1.153,
-    0.095
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Post"
-  },
-  {
-   "id": "zone-cover",
-   "name": "Cover",
+   "id": "zone-wood-voxels-",
+   "name": "Wood (voxels)",
    "shape": "box",
    "center": [
     -0.417,
-    1.121,
+    0.576,
     -0.086
    ],
    "size": [
-    2.15,
-    0.12,
-    0.748
+    2.02,
+    1.15,
+    0.1
    ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Cover"
-  },
-  {
-   "id": "zone-block",
-   "name": "Block",
-   "shape": "box",
-   "center": [
-    1.033,
-    0.226,
-    0.164
-   ],
-   "size": [
-    0.44,
-    0.45,
-    0.44
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Block"
-  },
-  {
-   "id": "zone-wood",
-   "name": "Wood",
-   "shape": "box",
-   "center": [
-    1.036,
-    0.009,
-    0.167
-   ],
-   "size": [
-    0.9,
-    0.05,
-    0.587
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Wood"
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "break",
+   "linkedPart": "Wood (voxels)"
   }
  ],
  "lod": {
@@ -1138,8 +3825,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 1075,
-    "vertices": 761,
+    "triangles": 251,
+    "vertices": 175,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1151,8 +3838,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 289,
-    "vertices": 334,
+    "triangles": 69,
+    "vertices": 22,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1166,18 +3853,18 @@
  },
  "pieces": [
   {
-   "id": "piece-log",
-   "name": "Log",
+   "id": "piece-woodpile-row-1-voxels-",
+   "name": "Woodpile row 1 (voxels)",
    "regions": [
     0
    ],
-   "material": "bark",
+   "material": "wood",
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -1185,18 +3872,18 @@
    "tags": []
   },
   {
-   "id": "piece-post",
-   "name": "Post",
+   "id": "piece-woodpile-row-2-voxels-",
+   "name": "Woodpile row 2 (voxels)",
    "regions": [
     1
    ],
-   "material": "bark",
+   "material": "wood",
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -1204,8 +3891,8 @@
    "tags": []
   },
   {
-   "id": "piece-cover",
-   "name": "Cover",
+   "id": "piece-woodpile-row-3-voxels-",
+   "name": "Woodpile row 3 (voxels)",
    "regions": [
     2
    ],
@@ -1223,18 +3910,18 @@
    "tags": []
   },
   {
-   "id": "piece-block",
-   "name": "Block",
+   "id": "piece-woodpile-row-4-voxels-",
+   "name": "Woodpile row 4 (voxels)",
    "regions": [
     3
    ],
-   "material": "bark",
+   "material": "wood",
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -1242,8 +3929,8 @@
    "tags": []
   },
   {
-   "id": "piece-endgrain",
-   "name": "Endgrain",
+   "id": "piece-woodpile-row-5-voxels-",
+   "name": "Woodpile row 5 (voxels)",
    "regions": [
     4
    ],
@@ -1261,8 +3948,8 @@
    "tags": []
   },
   {
-   "id": "piece-oak",
-   "name": "Oak",
+   "id": "piece-woodpile-row-6-voxels-",
+   "name": "Woodpile row 6 (voxels)",
    "regions": [
     5
    ],
@@ -1280,18 +3967,18 @@
    "tags": []
   },
   {
-   "id": "piece-iron",
-   "name": "Iron",
+   "id": "piece-woodpile-row-7-voxels-",
+   "name": "Woodpile row 7 (voxels)",
    "regions": [
     6
    ],
-   "material": "steel",
+   "material": "wood",
    "phys": {
-    "role": "metal part",
+    "role": "body",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour",
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -1299,8 +3986,8 @@
    "tags": []
   },
   {
-   "id": "piece-wood",
-   "name": "Wood",
+   "id": "piece-wood-voxels-",
+   "name": "Wood (voxels)",
    "regions": [
     7
    ],
@@ -1316,7 +4003,158 @@
     "damping": 0
    },
    "tags": []
+  },
+  {
+   "id": "piece-oak-voxels-",
+   "name": "Oak (voxels)",
+   "regions": [
+    8
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-post-bark-drawn-",
+   "name": "Post (bark, drawn)",
+   "regions": [
+    9
+   ],
+   "material": "bark",
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cover-board-drawn-",
+   "name": "Cover (board, drawn)",
+   "regions": [
+    10
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-block-bark-drawn-",
+   "name": "Block (bark, drawn)",
+   "regions": [
+    11
+   ],
+   "material": "bark",
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-endgrain-endgrain-drawn-",
+   "name": "Endgrain (endgrain, drawn)",
+   "regions": [
+    12
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-oak-drawn-",
+   "name": "Oak (oak, drawn)",
+   "regions": [
+    13
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-iron-iron-drawn-",
+   "name": "Iron (iron, drawn)",
+   "regions": [
+    14
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-wood-drawn-",
+   "name": "Wood (wood, drawn)",
+   "regions": [
+    15
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
   }
- ],
- "savedAt": "2026-12-17T19:11:40.002Z"
+ ]
 }

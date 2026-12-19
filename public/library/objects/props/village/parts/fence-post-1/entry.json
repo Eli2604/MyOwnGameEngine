@@ -1,0 +1,535 @@
+{
+ "id": "props/village/parts/fence-post-1",
+ "name": "Fence post 1 (the village’s)",
+ "tags": [
+  "village",
+  "prop",
+  "part",
+  "fence"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5612
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.04
+ },
+ "parts": [
+  {
+   "name": "object / Post 1 (bark, drawn)",
+   "color": "#543d29",
+   "material": "bark",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:bark"
+   ],
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.7405906,
+    0.6979395,
+    0.6161513
+   ]
+  },
+  {
+   "name": "object / Wood 2 (wood, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:wood"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.7964583,
+    0.7392119,
+    0.6428427
+   ]
+  },
+  {
+   "name": "object / Fence posts (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 4,
+ "shape": {
+  "min": [
+   -0.0792117714881897,
+   0,
+   -0.06335550546646118
+  ],
+  "max": [
+   0.0792117714881897,
+   1.281175971031189,
+   0.06335550546646118
+  ],
+  "size": [
+   0.1584235429763794,
+   1.2811759667520164,
+   0.12671100348234177
+  ],
+  "cell": 0.04,
+  "origin": [
+   -0.08,
+   -0.01941201448440555,
+   -0.08
+  ],
+  "n": [
+   4,
+   33,
+   4
+  ],
+  "cells": "AQADAQEAAwEBAAMBAQMDAQEDAwEBAwMBAQMDAQEDAwEBAxoBAQMDAQEDAwEBAwMBAQMDAQEDAwEBAwMBAQMDAQEDAwEBAwMBAQMDAQEDAwEBAwMBAQMDAQEDAwEBAwMBAQMBAgIBAQMCAgYADgEBAwMBAQADAQEAAwEBAAMBAQADAQEAAgECAAIBAgACAQIAAgECAAIBAgACAQEAAwEBAAMBAQADAQEAAwEBAAMBAQADAQEAAwEBAAMBAQADAQEAAwEBAAEBAQMBAQEAAQEBAwEBAQABAQEDAQEBAAEBAQMBAQEAAQEBAwEBAQABAQEDAQICAQEDAwICAAECAgAOAQEDAwEBAAMBAQADAQEAAwEBAAMBAQA0AQEDAwEBAwMBAQMDAQEDAwEBAwMBAQMDAQEDAwEBAwMBAQMDAQEDAwIGAAMBAQADAQEAAwEBAwMBAQMDAQEDAwEBAwMBAQMDAQEDAwEBAwIBAgMCAQIDAgECAwIBAgMCAQIDAgECAwIBAgMCAQIDAgECAwIBAgMCAQIDAgECAwIBAgMCAQIDAQEDAwEBAwMBAQMDAQEDAwEBAwMBAQMDAQEDAwEBAgMIAA==",
+  "count": 463,
+  "hull": [
+   [
+    0.99733,
+    0,
+    -0.07307,
+    0.08018
+   ],
+   [
+    -0.83157,
+    0,
+    0.55542,
+    0.06911
+   ],
+   [
+    -0.08301,
+    0,
+    0.99655,
+    0.06182
+   ],
+   [
+    0.76134,
+    -0.25175,
+    -0.59748,
+    0.06884
+   ],
+   [
+    1,
+    0.00283,
+    0,
+    0.07922
+   ],
+   [
+    0,
+    0.00424,
+    0.99999,
+    0.06337
+   ],
+   [
+    0.08298,
+    0,
+    0.99655,
+    0.06445
+   ],
+   [
+    0.999,
+    0,
+    0.04474,
+    0.07841
+   ],
+   [
+    -0.79227,
+    0.30379,
+    0.52917,
+    0.42467
+   ],
+   [
+    0.42919,
+    -0.21506,
+    0.87724,
+    0.06176
+   ],
+   [
+    0.03433,
+    -0.99937,
+    0.00955,
+    -0.00178
+   ],
+   [
+    0.96596,
+    -0.13492,
+    0.22073,
+    0.07237
+   ],
+   [
+    -0.41793,
+    -0.20781,
+    0.88439,
+    0.04879
+   ],
+   [
+    -0.96616,
+    -0.13047,
+    0.22252,
+    0.04227
+   ],
+   [
+    0.00033,
+    -0.01451,
+    -0.99989,
+    0.06018
+   ],
+   [
+    0,
+    0.53012,
+    0.84792,
+    0.67565
+   ],
+   [
+    0.06062,
+    0.6139,
+    0.78705,
+    0.77566
+   ],
+   [
+    -0.29859,
+    0.58698,
+    0.75253,
+    0.75041
+   ],
+   [
+    0.2964,
+    0.73029,
+    0.61548,
+    0.92101
+   ],
+   [
+    0,
+    1,
+    0,
+    1.28118
+   ],
+   [
+    -0.37606,
+    0.58054,
+    0.72218,
+    0.74446
+   ],
+   [
+    -0.3525,
+    0.58305,
+    0.73198,
+    0.74696
+   ],
+   [
+    0.02249,
+    0,
+    -0.99975,
+    0.06333
+   ],
+   [
+    -0.99641,
+    -0.02616,
+    0.08052,
+    0.04599
+   ],
+   [
+    -0.97483,
+    -0.01444,
+    0.2225,
+    0.05452
+   ],
+   [
+    0.64632,
+    0.74867,
+    0.14754,
+    0.94196
+   ],
+   [
+    0.70882,
+    0.70539,
+    0,
+    0.88698
+   ],
+   [
+    -0.79766,
+    0.57497,
+    0.18206,
+    0.75467
+   ],
+   [
+    -0.63967,
+    0.57497,
+    -0.51012,
+    0.75971
+   ],
+   [
+    -0.93677,
+    0.27703,
+    0.21381,
+    0.396
+   ],
+   [
+    0.53102,
+    0.73393,
+    -0.42351,
+    0.9333
+   ],
+   [
+    0,
+    0.57497,
+    -0.81817,
+    0.74794
+   ],
+   [
+    -0.75123,
+    0.27703,
+    -0.59909,
+    0.40192
+   ],
+   [
+    0,
+    0.27703,
+    -0.96086,
+    0.38809
+   ],
+   [
+    0,
+    -0.00159,
+    -1,
+    0.06148
+   ],
+   [
+    -0.63968,
+    0.57498,
+    -0.51011,
+    0.75971
+   ],
+   [
+    -0.79766,
+    0.57498,
+    0.18203,
+    0.75468
+   ],
+   [
+    0.25376,
+    0.61217,
+    -0.7489,
+    0.7885
+   ],
+   [
+    0.02159,
+    0.27973,
+    -0.95984,
+    0.39121
+   ],
+   [
+    -0.99051,
+    -0.02769,
+    -0.13463,
+    0.04917
+   ],
+   [
+    -0.78182,
+    -0.00446,
+    -0.62348,
+    0.07247
+   ],
+   [
+    0,
+    -0.01422,
+    -0.9999,
+    0.06018
+   ],
+   [
+    -0.75589,
+    -0.24557,
+    -0.6069,
+    0.04564
+   ]
+  ],
+  "tris": 68
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-19T08:11:15.257Z",
+ "kind": "thing",
+ "motion": {
+  "model": "plant",
+  "parts": [
+   {
+    "name": "Post 1 (bark, drawn)",
+    "phys": {
+     "role": "trunk",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.6,
+     "hit": "vital",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wood 2 (wood, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fence posts (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-post-1-bark-drawn-",
+   "name": "Post 1 (bark, drawn)",
+   "shape": "box",
+   "center": [
+    0.001,
+    0.591,
+    0
+   ],
+   "size": [
+    0.157,
+    1.183,
+    0.126
+   ],
+   "multiplier": 1,
+   "hp": 10,
+   "effect": "break",
+   "linkedPart": "Post 1 (bark, drawn)"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-post-1-bark-drawn-",
+   "name": "Post 1 (bark, drawn)",
+   "regions": [
+    0
+   ],
+   "material": "bark",
+   "phys": {
+    "role": "trunk",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.6,
+    "hit": "vital",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-2-wood-drawn-",
+   "name": "Wood 2 (wood, drawn)",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fence-posts-voxels-",
+   "name": "Fence posts (voxels)",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildScene } from '../src/models/voxelizer.js';
 import { MODELS } from '../src/models/index.js';
-import { PROP_KINDS } from '../src/models/villageProp.js';
+import { PROP_KINDS, VILLAGE_PROP_FILES, propCtx } from '../src/models/villageProp.js';
+import { buildingDrawing } from '../src/models/buildingFile.js';
 import { VillageDrawing, VILLAGE_LOD } from '../src/render/villageDrawing.js';
 import { buildHouse } from '../src/render/villageHouse.js';
-import { buildProp } from '../src/render/villageProps.js';
 import { lod, REF_PROJECTION } from '../src/render/lod.js';
 import { F_HIDDEN, F_FALLING } from '../src/sim/world.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
@@ -75,7 +75,9 @@ test('village: every model builds a valid mesh over its voxels, its bounds those
     const m = meshBounds(d);
     // (the mesh may stand out past its voxels by a little: eaves, gutters, open shutters, a crank;
     // never by much, and it covers them)
-    const tol = type === 'villageHouse' ? 0.6 : 0.45;
+    // (a prop's voxels its file's meshes', PLAN3 HN: a face on a voxel's middle takes only the voxel inside it, the stall's
+    // awning one voxel shorter at 0.25 m than its old prims' inclusive edges)
+    const tol = 0.6;
     for (let k = 0; k < 3; k++) {
       assert.ok(m.mn[k] > v.mn[k] - tol && m.mx[k] < v.mx[k] + tol, `${name}: axis ${k} mesh ${m.mn[k].toFixed(2)}..${m.mx[k].toFixed(2)} vs voxels ${v.mn[k].toFixed(2)}..${v.mx[k].toFixed(2)}`);
       const span = v.mx[k] - v.mn[k];
@@ -105,9 +107,14 @@ test('village: the same seed makes the same model, another seed another', () => 
   const c = pos(buildHouse(HOUSE_P, 8));
   assert.deepEqual(a, b, 'deterministic');
   assert.notDeepEqual(a, c, 'varied by seed');
-  for (const kind of ['barrel', 'crate', 'well', 'woodpile', 'stall', 'forge']) {
-    const x = pos(buildProp(kind, { kind, count: 3, seed: 4 }));
-    assert.deepEqual(x, pos(buildProp(kind, { kind, count: 3, seed: 4 })), `${kind}: deterministic`);
+  // a prop is its file (PLAN3 HN): its parameters, not a seed, make it what it is
+  for (const kind of ['barrel', 'crate', 'sacks']) {
+    const dr = (p) => {
+      const D = buildingDrawing(VILLAGE_PROP_FILES[kind], propCtx(kind, p));
+      return [...D.pieces.flatMap((q) => [...q.pos]), ...D.insts.flatMap((L) => L.matrix)];
+    };
+    assert.deepEqual(dr({ count: 3 }), dr({ count: 3, seed: 9 }), `${kind}: the seed no longer varies it`);
+    assert.notDeepEqual(dr({ count: 3 }), dr({ count: 2 }), `${kind}: its count does`);
   }
   // the model (its voxels) too: read from its file, the same
   const p1 = MODELS.villageHouse.build(HOUSE, { h: 0.25 }).prims.length;

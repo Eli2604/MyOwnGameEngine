@@ -1,0 +1,200 @@
+{
+ "id": "props/village/parts/well-well-shingle",
+ "name": "Well shingle (the village’s well)",
+ "tags": [
+  "village",
+  "prop",
+  "part",
+  "shingle"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 1836
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / WellShingle (shingle, drawn)",
+   "color": "#73543d",
+   "material": "shingles",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:shingle"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1,
+ "shape": {
+  "min": [
+   -0.5,
+   0,
+   -0.5
+  ],
+  "max": [
+   0.5,
+   1,
+   0.5
+  ],
+  "size": [
+   1,
+   1,
+   1
+  ],
+  "cell": 0.03,
+  "origin": [
+   -0.51,
+   -0.010000000000000009,
+   -0.51
+  ],
+  "n": [
+   34,
+   34,
+   34
+  ],
+  "cells": "iLMCAQ==",
+  "count": 39304,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.5
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.5
+   ],
+   [
+    0,
+    1,
+    0,
+    1
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.5
+   ]
+  ],
+  "tris": 12
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-19T08:11:15.876Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "WellShingle (shingle, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-wellshingle-shingle-drawn-",
+   "name": "WellShingle (shingle, drawn)",
+   "shape": "box",
+   "center": [
+    0,
+    0.5,
+    0
+   ],
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "multiplier": 1,
+   "hp": 10,
+   "effect": "break",
+   "linkedPart": "WellShingle (shingle, drawn)"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-wellshingle-shingle-drawn-",
+   "name": "WellShingle (shingle, drawn)",
+   "regions": [
+    0
+   ],
+   "material": "shingles",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -68,15 +68,17 @@ export const drawSeed = (p) => (p.seed ?? 1) * 7;
  */
 export function storeParts(B, b, o = {}) {
   const drawnOnly = o.drawnOnly ?? new Set();
+  // (a `when` that is an object (a prop's { param: 'count', min: 2 }): its words in the part's name, its JSON in its key)
+  const whenKey = (w) => (w == null ? '' : typeof w === 'string' ? w : JSON.stringify(w));
   const list = B.list;
   const solo = list.filter((q) => !q.inst), insts = list.filter((q) => q.inst);
   const newId = new Map([...solo, ...insts].map((q, k) => [q.id, k]));
   const groups = [], groupOf = new Map(), tris = [];
   const pieces = solo.map((q) => {
-    const vox = !q.detail && q.follow == null && !drawnOnly.has(q.name);
-    const key = `${q.name}|${q.mat}|${vox}|${q.when ?? ''}`;
+    const vox = !o.allDrawn && !q.detail && q.follow == null && !drawnOnly.has(q.name);
+    const key = `${q.name}|${q.mat}|${vox}|${whenKey(q.when)}`;
     if (!groupOf.has(key)) {
-      const nm = `${title(q.name || q.mat)} (${q.mat}${vox ? '' : ', drawn'}${q.when ? `, when ${q.when}` : ''})`;
+      const nm = `${title(q.name || q.mat)} (${q.mat}${vox ? '' : ', drawn'}${q.when ? `, when ${o.whenName?.(q.when) ?? whenKey(q.when)}` : ''})`;
       const tags = [vox ? 'hidden' : 'drawn', `look:${q.mat}`, ...(q.mat === 'straw' ? ['moisture:0.06'] : [])];
       b.part(nm, LOOK_MATERIAL[q.mat] ?? 'wood', undefined, tags);
       groupOf.set(key, groups.length);
@@ -98,6 +100,7 @@ export function storeParts(B, b, o = {}) {
     if (q.bind) out.bind = q.bind;
     if (q.lit) out.lit = q.lit;
     if (q.when) out.when = q.when;
+    if (q.tintWhen) out.tintWhen = q.tintWhen;
     return out;
   });
   return { groups, tris, pieces, insts };

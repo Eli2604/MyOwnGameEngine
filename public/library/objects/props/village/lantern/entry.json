@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 19204
+   "size": 21636
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 12136
+   "size": 13968
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 4820
+   "size": 5096
   }
  ],
  "main": "object.glb",
@@ -43,11 +43,12 @@
  },
  "parts": [
   {
-   "name": "object / Post",
-   "color": "#68482c",
-   "material": "wood",
+   "name": "object / Oak (voxels)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden"
    ],
    "phys": {
     "role": "body",
@@ -61,11 +62,12 @@
    }
   },
   {
-   "name": "object / Arm",
-   "color": "#302e2b",
+   "name": "object / Steel (voxels)",
+   "color": "#85878c",
    "material": "steel",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden"
    ],
    "phys": {
     "role": "metal part",
@@ -79,11 +81,33 @@
    }
   },
   {
-   "name": "object / Lantern",
-   "color": "#2a2624",
+   "name": "object / Post (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Arm (iron, drawn)",
+   "color": "#85878c",
    "material": "steel",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:iron"
    ],
    "phys": {
     "role": "metal part",
@@ -97,11 +121,33 @@
    }
   },
   {
-   "name": "object / Lantern Glass",
-   "color": "#9fa48c",
+   "name": "object / Lantern (iron, drawn)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:iron"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Lantern Glass (glass, drawn)",
+   "color": "#9ec7d9",
    "material": "glass",
    "tags": [
-    "physics:glass"
+    "physics:glass",
+    "drawn",
+    "look:glass"
    ],
    "phys": {
     "role": "glass",
@@ -144,15 +190,9 @@
    32,
    7
   ],
-  "cells": "wAEBTwABAgIAAQIFAAECWQABAgIAAQICAAECSQAEAwEEAgMBBAIDAQQFAwECAQMBAAECAgABAkkAAwMJBAEDAQQCAwECAQMBAAECAgABAkkABAMBBAIDAQQCAwEEBwMEAAECBwA=",
+  "cells": "AwNdAQMDXQFPAAEEAgABBAUAAQRZAAEEAgABBAIAAQRJAAEFAQICBQECAgUBAgIFAQICBQECAgUBBAEFAQABBAIAAQRJAAEFAQIBBQEGAQICBgECAgYBAgEGAQUBAgIFAQQBBQEAAQQCAAEESQABBQECAgUBAgIFAQICBQECAgUBAgQFBAABBAcA",
   "count": 257,
   "hull": [
-   [
-    0,
-    -0.21019,
-    0.97766,
-    -0.13198
-   ],
    [
     0,
     -1,
@@ -167,21 +207,87 @@
    ],
    [
     0,
-    -0.01762,
-    0.99984,
-    0.21382
+    1,
+    0,
+    2.5
    ],
    [
+    0,
+    0,
     -1,
+    0.255
+   ],
+   [
+    0.151,
+    -0.21186,
+    0.96556,
+    -0.12431
+   ],
+   [
+    0.69687,
+    -0.16954,
+    0.69687,
+    -0.0662
+   ],
+   [
+    0.99986,
+    -0.01697,
+    0,
+    0.05999
+   ],
+   [
+    0.99857,
+    0.05349,
+    0,
+    0.19365
+   ],
+   [
+    -0.99857,
+    0.05349,
+    0,
+    0.19365
+   ],
+   [
+    0,
+    0.94499,
+    0.32711,
+    2.31831
+   ],
+   [
+    0.99563,
+    0,
+    -0.09334,
+    0.08354
+   ],
+   [
+    1,
     0,
     0,
     0.09
    ],
    [
-    -0.99504,
+    -0.99891,
+    -0.00917,
+    -0.04586,
+    0.07071
+   ],
+   [
+    -0.99563,
     0,
-    -0.0995,
-    0.08309
+    -0.09334,
+    0.08354
+   ],
+   [
+    0.70014,
+    -0.14003,
+    -0.70014,
+    0.20654
+   ],
+   [
+    0.99891,
+    -0.00917,
+    -0.04586,
+    0.07071
    ],
    [
     -0.69687,
@@ -191,27 +297,9 @@
    ],
    [
     0,
-    1,
-    0,
-    2.5
-   ],
-   [
-    -0.70711,
-    0,
-    -0.70711,
-    0.2086
-   ],
-   [
-    -0.67231,
-    0.67228,
-    0.30991,
-    1.673
-   ],
-   [
-    -0.95251,
-    0.23359,
-    0.19535,
-    0.61084
+    -0.21752,
+    0.97606,
+    -0.13177
    ],
    [
     0,
@@ -220,22 +308,10 @@
     0.255
    ],
    [
-    -0.99966,
-    0.02608,
-    0,
-    0.13671
-   ],
-   [
-    -0.99857,
-    0.05349,
-    0,
-    0.19365
-   ],
-   [
-    0.99857,
-    0.05349,
-    0,
-    0.19365
+    0.95078,
+    0.23256,
+    0.20478,
+    0.61079
    ],
    [
     0.99966,
@@ -244,82 +320,28 @@
     0.13671
    ],
    [
-    1,
-    0,
-    0,
-    0.09
+    0.99906,
+    0.02695,
+    -0.03407,
+    0.13601
    ],
    [
-    0.99504,
-    0,
-    -0.0995,
-    0.08309
+    -0.70014,
+    -0.14003,
+    -0.70014,
+    0.20654
    ],
    [
-    0.99898,
-    0.027,
-    -0.03621,
-    0.13596
+    -0.151,
+    -0.21186,
+    0.96556,
+    -0.12431
    ],
    [
-    0.99986,
-    -0.01697,
-    0,
-    0.05999
-   ],
-   [
-    -0.99898,
-    0.027,
-    -0.03621,
-    0.13596
-   ],
-   [
-    0,
-    0.94499,
-    0.32711,
-    2.31831
-   ],
-   [
-    -0.33419,
-    0.88127,
-    0.33419,
-    2.17142
-   ],
-   [
-    0.70711,
-    0,
-    -0.70711,
-    0.2086
-   ],
-   [
-    0,
-    0,
-    -1,
-    0.255
-   ],
-   [
-    -0.12403,
-    0,
-    0.99228,
-    0.25427
-   ],
-   [
-    -0.35584,
-    0.03365,
-    0.93394,
-    0.32115
-   ],
-   [
-    0.69687,
-    -0.16954,
-    0.69687,
-    -0.0662
-   ],
-   [
-    0.95251,
-    0.23359,
-    0.19535,
-    0.61084
+    -0.1126,
+    -0.00162,
+    0.99364,
+    0.2507
    ],
    [
     0.12403,
@@ -328,50 +350,179 @@
     0.25427
    ],
    [
+    0.1126,
+    -0.00162,
+    0.99364,
+    0.2507
+   ],
+   [
     0.35584,
     0.03365,
     0.93394,
     0.32115
    ],
    [
-    -0.01535,
-    -0.01535,
-    0.99976,
-    0.2192
+    0.66894,
+    0.66891,
+    0.32417,
+    1.66864
    ],
    [
-    0.01535,
-    -0.01535,
-    0.99976,
-    0.2192
+    -0.12403,
+    0,
+    0.99228,
+    0.25427
    ],
    [
-    0.67231,
-    0.67228,
-    0.30991,
-    1.673
+    -0.66894,
+    0.66891,
+    0.32417,
+    1.66864
    ],
    [
-    0.33419,
-    0.88127,
-    0.33419,
-    2.17142
+    -0.95078,
+    0.23256,
+    0.20478,
+    0.61079
+   ],
+   [
+    -0.99966,
+    0.02608,
+    0,
+    0.13671
+   ],
+   [
+    -0.99906,
+    0.02695,
+    -0.03407,
+    0.13601
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.09
+   ],
+   [
+    -0.35584,
+    0.03365,
+    0.93394,
+    0.32115
    ]
   ],
-  "tris": 364
+  "tris": 388
  },
- "thumb": null,
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-19T08:11:17.224Z",
  "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0.1,
+     -0.195
+    ],
+    "note": "the middle of its footprint on the ground: the frame its scene places it in, its drawing’s and its voxels’"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     0,
+     0.1,
+     -0.195
+    ],
+    "kind": "lantern",
+    "groups": [
+     "Post (oak, drawn)",
+     "Arm (iron, drawn)",
+     "Lantern (iron, drawn)",
+     "Lantern Glass (glass, drawn)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 28,
+      "name": "post",
+      "key": "oak",
+      "tint": [
+       0.9497979,
+       0.8624599,
+       0.7712436
+      ]
+     },
+     {
+      "g": 1,
+      "n": 152,
+      "name": "arm",
+      "key": "iron",
+      "tint": [
+       0.7,
+       0.68,
+       0.66
+      ],
+      "follow": 0
+     },
+     {
+      "g": 2,
+      "n": 172,
+      "name": "lantern",
+      "key": "iron",
+      "tint": [
+       0.55,
+       0.5,
+       0.48
+      ],
+      "bind": [
+       [
+        -0.12,
+        1.6,
+        0.22
+       ],
+       [
+        0.12,
+        2.05,
+        0.48
+       ]
+      ]
+     },
+     {
+      "g": 3,
+      "n": 12,
+      "name": "lanternGlass",
+      "key": "glass",
+      "tint": [
+       1,
+       0.85,
+       0.6
+      ],
+      "follow": 2,
+      "lit": 0.6
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint (tintWhen: by a parameter), what it follows and when it is shown"
+   }
+  },
+  "parts": []
+ },
+ "params": {
+  "tint": {
+   "value": "#ffffff",
+   "color": true,
+   "label": "Tint (its colours times this)"
+  }
+ },
  "motion": {
   "model": "rigid",
   "parts": [
    {
-    "name": "Post",
+    "name": "Oak (voxels)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -384,7 +535,7 @@
     }
    },
    {
-    "name": "Arm",
+    "name": "Steel (voxels)",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -397,7 +548,20 @@
     }
    },
    {
-    "name": "Lantern",
+    "name": "Post (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Arm (iron, drawn)",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -410,7 +574,20 @@
     }
    },
    {
-    "name": "Lantern Glass",
+    "name": "Lantern (iron, drawn)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Lantern Glass (glass, drawn)",
     "phys": {
      "role": "glass",
      "body": "glass",
@@ -433,8 +610,8 @@
  },
  "hitZones": [
   {
-   "id": "zone-post",
-   "name": "Post",
+   "id": "zone-post-oak-drawn-",
+   "name": "Post (oak, drawn)",
    "shape": "box",
    "center": [
     0,
@@ -448,65 +625,8 @@
    ],
    "multiplier": 1,
    "hp": 80,
-   "effect": "none",
-   "linkedPart": "Post"
-  },
-  {
-   "id": "zone-lantern",
-   "name": "Lantern",
-   "shape": "box",
-   "center": [
-    0,
-    2.026,
-    0.155
-   ],
-   "size": [
-    0.18,
-    0.517,
-    0.18
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Lantern"
-  },
-  {
-   "id": "zone-arm",
-   "name": "Arm",
-   "shape": "box",
-   "center": [
-    0,
-    2.204,
-    0.05
-   ],
-   "size": [
-    0.05,
-    0.322,
-    0.41
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Arm"
-  },
-  {
-   "id": "zone-lantern-glass",
-   "name": "Lantern Glass",
-   "shape": "box",
-   "center": [
-    0,
-    1.93,
-    0.155
-   ],
-   "size": [
-    0.14,
-    0.27,
-    0.14
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
    "effect": "break",
-   "linkedPart": "Lantern Glass"
+   "linkedPart": "Post (oak, drawn)"
   }
  ],
  "lod": {
@@ -517,8 +637,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 145,
-    "vertices": 94,
+    "triangles": 155,
+    "vertices": 103,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -530,8 +650,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 42,
-    "vertices": 22,
+    "triangles": 46,
+    "vertices": 23,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -545,12 +665,12 @@
  },
  "pieces": [
   {
-   "id": "piece-post",
-   "name": "Post",
+   "id": "piece-oak-voxels-",
+   "name": "Oak (voxels)",
    "regions": [
     0
    ],
-   "material": "wood",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -564,8 +684,8 @@
    "tags": []
   },
   {
-   "id": "piece-arm",
-   "name": "Arm",
+   "id": "piece-steel-voxels-",
+   "name": "Steel (voxels)",
    "regions": [
     1
    ],
@@ -583,10 +703,29 @@
    "tags": []
   },
   {
-   "id": "piece-lantern",
-   "name": "Lantern",
+   "id": "piece-post-oak-drawn-",
+   "name": "Post (oak, drawn)",
    "regions": [
     2
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-arm-iron-drawn-",
+   "name": "Arm (iron, drawn)",
+   "regions": [
+    3
    ],
    "material": "steel",
    "phys": {
@@ -602,10 +741,29 @@
    "tags": []
   },
   {
-   "id": "piece-lantern-glass",
-   "name": "Lantern Glass",
+   "id": "piece-lantern-iron-drawn-",
+   "name": "Lantern (iron, drawn)",
    "regions": [
-    3
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-lantern-glass-glass-drawn-",
+   "name": "Lantern Glass (glass, drawn)",
+   "regions": [
+    5
    ],
    "material": "glass",
    "phys": {
@@ -621,6 +779,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.690Z"
+ ]
 }

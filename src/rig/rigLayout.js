@@ -34,6 +34,9 @@
  *               'flag', '!flag', or the film script's conditions (cinema/filmScript.js holdsCond: { flag, is },
  *               { all }, { any }, { not })
  *   "$name"     a number written "$name" is the context's value (a repeat's count "$storeys", an offset "$bay")
+ *   "=…"        a number written "=…" is a sum of the context's (layoutExpr: "=-$length/2 + 2*$bay", floor, max …):
+ *               a village fence's posts and rails along its length (PLAN3 HN)
+ *   { param, min?, max?, is? }  a condition on a parameter of the context (a prop's second barrel: { param: 'count', min: 2 })
  *
  * The building files' own table (models/buildingFile.js: layout [{ id, at, rot, scale, part }], a stored piece put into
  * a building part) is read as parts: { object: id, into: part, at, rot, scale } (readParts).
@@ -83,23 +86,79 @@ export function decomposeMatrix(m) {
 export const applyMatrix = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
 
 /* ---------------------------------------------------------------- values from the context */
-/** A number, or "$name": the context's. */
+/** A number, "$name" (the context's) or "=…" (a sum of the context's: layoutExpr). */
 function num(v, ctx, d = 0) {
   if (typeof v === 'string' && v.startsWith('$')) {
     const x = ctx?.[v.slice(1)];
     return Number.isFinite(+x) ? +x : d;
   }
+  if (typeof v === 'string' && v.startsWith('=')) {
+    const x = layoutExpr(v.slice(1), ctx);
+    return Number.isFinite(x) ? x : d;
+  }
   return Number.isFinite(+v) && v !== null && v !== '' ? +v : d;
+}
+
+/**
+ * A layout's arithmetic on its context (PLAN3 HN: a part laid by a length, a count): numbers, $name (the context's),
+ * + - * / and brackets, and floor, ceil, round, min, max, abs, clamp(x, lo, hi). "=-$length/2 + 2*$bay". NaN when wrong.
+ */
+const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)) };
+export function layoutExpr(src, ctx = {}) {
+  const T = String(src).match(/\$?[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?|[-+*/(),]/g) ?? [];
+  let i = 0;
+  const peek = () => T[i], take = () => T[i++];
+  const atom = () => {
+    const t = take();
+    if (t === '(') {
+      const v = sum();
+      take();
+      return v;
+    }
+    if (t === '-') return -atom();
+    if (t === '+') return atom();
+    if (t?.startsWith('$')) return +(ctx?.[t.slice(1)] ?? NaN);
+    if (t && FN[t]) {
+      take(); // (
+      const args = [];
+      while (peek() !== ')' && i < T.length) {
+        args.push(sum());
+        if (peek() === ',') take();
+      }
+      take();
+      return FN[t](...args);
+    }
+    return t != null && /^[\d.]/.test(t) ? +t : NaN;
+  };
+  const prod = () => {
+    let v = atom();
+    while (peek() === '*' || peek() === '/') v = take() === '*' ? v * atom() : v / atom();
+    return v;
+  };
+  const sum = () => {
+    let v = prod();
+    while (peek() === '+' || peek() === '-') v = take() === '+' ? v + prod() : v - prod();
+    return v;
+  };
+  const v = sum();
+  return i === T.length ? v : NaN;
 }
 const vec = (v, ctx, d = 0) => (Array.isArray(v) ? [0, 1, 2].map((k) => num(v[k], ctx, d)) : [d, d, d]);
 const scaleOf = (s, ctx) => (s == null ? [1, 1, 1] : Array.isArray(s) ? vec(s, ctx, 1) : [num(s, ctx, 1), num(s, ctx, 1), num(s, ctx, 1)]);
 
-/** A condition on the context: 'flag', '!flag', or a film script condition (holdsCond's { flag, is }, all, any, not). */
+/**
+ * A condition on the context: 'flag', '!flag', a film script condition (holdsCond's { flag, is }, all, any, not), or
+ * one on a parameter: { param, min?, max?, is? } (a barrel shown from a count of 2: { param: 'count', min: 2 }).
+ */
 export function layoutHolds(when, ctx = {}) {
   if (when == null || when === true) return true;
   if (when === false) return false;
   if (typeof when === 'string') return when.startsWith('!') ? !ctx[when.slice(1)] : !!ctx[when];
-  const conv = (c) => (typeof c === 'string' ? (c.startsWith('!') ? { not: { flag: c.slice(1) } } : { flag: c }) : isPlain(c) ? Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === 'all' || k === 'any' ? v.map(conv) : k === 'not' ? conv(v) : v])) : c);
+  const param = (c) => () => {
+    const v = ctx[c.param];
+    return (c.is === undefined || v === c.is) && (c.min == null || +v >= c.min) && (c.max == null || +v <= c.max);
+  };
+  const conv = (c) => (typeof c === 'string' ? (c.startsWith('!') ? { not: { flag: c.slice(1) } } : { flag: c }) : isPlain(c) && c.param != null ? param(c) : isPlain(c) ? Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === 'all' || k === 'any' ? v.map(conv) : k === 'not' ? conv(v) : v])) : c);
   // (the film's player is the context: its flags; the context's truthy values, as 'flag' reads them)
   const flags = Object.fromEntries(Object.entries(ctx).map(([k, v]) => [k, typeof v === 'boolean' ? v : !!v]));
   return holdsCond({ flags, bt: 0, saw: () => false, since: () => 0 }, conv(when));

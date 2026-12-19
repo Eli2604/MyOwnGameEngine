@@ -26,6 +26,17 @@
    ]
   },
   {
+   "id": "ships/ships/carrier-deck",
+   "name": "Aircraft carrier flight deck",
+   "rev": 3,
+   "savedAt": "2026-12-19T08:27:12.652Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "props/city/alarm-bell",
    "name": "Alarm (bell)",
    "rev": 4,
@@ -401,8 +412,8 @@
   {
    "id": "props/village/barrel",
    "name": "Barrels",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.646Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:16.099Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -458,8 +469,8 @@
   {
    "id": "props/village/hive",
    "name": "Beehive",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.707Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:16.606Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -4236,8 +4247,8 @@
   {
    "id": "props/village/crate",
    "name": "Crates",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.650Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:16.214Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -4446,6 +4457,17 @@
    ]
   },
   {
+   "id": "props/village/dung",
+   "name": "Dung heap",
+   "rev": 3,
+   "savedAt": "2026-12-19T08:11:17.021Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "nature/trees/dwarf-pine",
    "name": "Dwarf pine",
    "rev": 2,
@@ -4499,6 +4521,60 @@
    "files": [
     "object.glb",
     "lod1.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/fence-post-1",
+   "name": "Fence post 1 (the village’s)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.257Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/fence-post-2",
+   "name": "Fence post 2 (the village’s)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.317Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/fence-post-3",
+   "name": "Fence post 3 (the village’s)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.381Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/fence-rails-1",
+   "name": "Fence rails of bay 1 (the village’s)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.435Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/fence-rails-2",
+   "name": "Fence rails of bay 2 (the village’s)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.516Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/fence-rails-3",
+   "name": "Fence rails of bay 3 (the village’s)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.591Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -4650,8 +4726,8 @@
   {
    "id": "props/village/forge",
    "name": "Forge",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.700Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:17.645Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -4974,8 +5050,8 @@
   {
    "id": "props/village/cart",
    "name": "Hand cart",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.660Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:16.758Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -5323,8 +5399,8 @@
   {
    "id": "props/village/lantern",
    "name": "Lantern post",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.690Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:17.224Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -5352,6 +5428,24 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/woodpile-log-round",
+   "name": "Log round (the village’s woodpile)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.649Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/woodpile-log-split",
+   "name": "Log split (the village’s woodpile)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.718Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5459,8 +5553,8 @@
   {
    "id": "props/village/stall",
    "name": "Market stall",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.695Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:17.482Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -6177,8 +6271,8 @@
   {
    "id": "props/village/sacks",
    "name": "Sacks",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.682Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:16.411Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -6328,6 +6422,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/forge-shingle",
+   "name": "Shingle (the village’s forge)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.934Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6508,6 +6611,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/crate-slat",
+   "name": "Slat (the village’s crates)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.166Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6702,6 +6814,42 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/barrel-stave27x91",
+   "name": "Stave27x91 (the village’s barrels)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.074Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/barrel-stave29x91",
+   "name": "Stave29x91 (the village’s barrels)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:14.937Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/barrel-stave30x79",
+   "name": "Stave30x79 (the village’s barrels)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.007Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/barrel-stave31x78",
+   "name": "Stave31x78 (the village’s barrels)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:14.845Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -7277,8 +7425,8 @@
   {
    "id": "props/village/fence",
    "name": "Village fence",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.668Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:16.833Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -7465,12 +7613,30 @@
   {
    "id": "props/village/well",
    "name": "Well",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.664Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:17.122Z",
    "files": [
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/well-well-shingle",
+   "name": "Well shingle (the village’s well)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.876Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/village/parts/well-well-stone",
+   "name": "Well stone (the village’s well)",
+   "rev": 2,
+   "savedAt": "2026-12-19T08:11:15.804Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -7605,8 +7771,8 @@
   {
    "id": "props/village/woodpile",
    "name": "Woodpile",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.679Z",
+   "rev": 5,
+   "savedAt": "2026-12-19T08:11:16.930Z",
    "files": [
     "object.glb",
     "lod1.glb",

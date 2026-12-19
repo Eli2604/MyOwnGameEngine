@@ -13,6 +13,10 @@
  *   ctx.colors      { <part name>: colour }: its colour the scene's (a city building's walls by its seed)
  *   vary:<0..1>     its colour's noise (else the world's for its material)
  *   moisture:<kg/kg> its water (else its material's: pine's 0.45 is a living tree's; a house's dried timber 0.12)
+ *   fill:<0..1>     its voxels a share of those it covers, at random (a woodpile's logs)
+ *   surface:<look>  its own voxels' surface drawn as <look> (a carrier's painted steel: models/voxelizer.js `finish`)
+ *   hull            a ship's shell (models/voxelizer.js `hull`: the sea keeps out of it)
+ *   (a part's `when`: shown under that condition on the ctx, src/rig/rigLayout.js layoutHolds; a village prop's count)
  *   density:<0..1>  its share of what its mesh holds (a frame of posts and boards drawn as its box: a mill's hurst)
  *   fill            only where the world is empty (a footing down into a bank wherever it is lower)
  *   hidden          voxels not drawn (a mill's axle: drawn turning by its own model)
@@ -65,8 +69,10 @@ export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
 /** The docks' files: the quay's points (models/docks.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
+/** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
+export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, 'buildings/furnished-house', 'buildings/office-block'];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck'];
 
 /** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
@@ -223,7 +229,7 @@ export function assembled(F, ctx = {}) {
 }
 
 /** Where its maker's origin is in its file's frame (its `origin` point), or null. */
-const originOf = (E) => (E && !Array.isArray(E.layout) && E.layout?.points?.origin ? layoutPoints(E, 'origin')[0]?.position ?? null : null);
+const originOf = (E, ctx = {}) => (E && !Array.isArray(E.layout) && E.layout?.points?.origin ? layoutPoints(E, 'origin', ctx)[0]?.position ?? null : null);
 
 /** Prims of its file's frame moved into its maker's (o: where that frame's origin is in the file's). */
 function unshift(prims, o) {
@@ -236,7 +242,7 @@ function unshift(prims, o) {
 }
 
 /** The library's looks a finish may be (render/pbr.js PBR_NAMES), by their lower-case names: a part's tags are lower case. */
-const FINISH_NAMES = new Map('stoneAshlar stoneRubble brick plaster timberPlanks timberBeam floorTiles roofTiles concrete paving clay'.split(' ').map((n) => [n.toLowerCase(), n]));
+const FINISH_NAMES = new Map('stoneAshlar stoneRubble brick plaster timberPlanks timberBeam floorTiles roofTiles concrete paving clay paintedSteel nonSkid'.split(' ').map((n) => [n.toLowerCase(), n]));
 const finishName = (t) => (t ? FINISH_NAMES.get(t.toLowerCase()) ?? t : t);
 
 /** The prims of a building's parts from its file at voxel size h (null: its file is not read); ctx: what its scene says. */
@@ -253,6 +259,8 @@ export function buildingPrims(id, h, ctx = {}) {
   P0.forEach((P) => {
     const tags = P.tags ?? [];
     if (tags.includes('drawn')) return;
+    // (a part shown under its condition on the ctx: a prop's second barrel from a count of 2, PLAN3 HN)
+    if (P.when != null && !layoutHolds(P.when, ctx)) return;
     const tag = (k) => tags.find((t) => t.startsWith(k + ':'))?.slice(k.length + 1);
     const q = { material: P.material ?? 'wood', color: rgb(P.color), regions: P.regions };
     // (its colour the scene's where it says: a city building's walls by its seed)
@@ -263,12 +271,20 @@ export function buildingPrims(id, h, ctx = {}) {
     if (tags.includes('fill')) q.mode = 'fill';
     if (tags.includes('hidden')) q.hidden = true;
     if (tags.includes('doors')) q.doors = true;
+    // (a ship's shell: what the sea and the hull's drawing read, models/voxelizer.js `hull`; PLAN3 HN, the carrier)
+    if (tags.includes('hull')) q.hull = true;
+    // (its own voxels' surface drawn as a look of the library: painted steel, non-skid; not a finish over another part's)
+    const surf = tag('surface');
+    if (surf) q.finish = finishName(surf);
     const share = parseFloat(tag('density'));
     if (Number.isFinite(share)) q.density = share;
     const vary = parseFloat(tag('vary'));
     if (Number.isFinite(vary)) q.variation = vary;
     const moist = parseFloat(tag('moisture'));
     if (Number.isFinite(moist)) q.moisture = moist;
+    // (its voxels a share of those it covers, at random: a woodpile's logs and the gaps between them)
+    const fill = parseFloat(tag('fill'));
+    if (Number.isFinite(fill)) q.fill = fill;
     // (its name as the world knows it, its lock and look: its `door` point of that name, the tags being lower case)
     const door = tag('door'), D = door && doors.get(door.toLowerCase());
     if (door) q.door = D?.door ?? door;
@@ -313,14 +329,14 @@ export function buildingPrims(id, h, ctx = {}) {
     else if (L.model === 'bedroom') prims.push(...bedroomPrims(L.room, { h }).prims);
     else if (L.model === 'bed') prims.push(...bedPrims(L.room.x1, L.room.z0, L.room.f, h));
   }
-  return unshift(prims, originOf(F.entry));
+  return unshift(prims, originOf(F.entry, ctx));
 }
 
 /** Its layout's points of a type (all: null), in its maker's frame: [{ name, position, …its data }]. */
 export function buildingPoints(id, type = null, ctx = {}) {
   const E = fileOf(id)?.entry;
   if (!E || Array.isArray(E.layout)) return [];
-  const o = originOf(E) ?? [0, 0, 0];
+  const o = originOf(E, ctx) ?? [0, 0, 0];
   return layoutPoints(E, type, ctx).map((P) => ({ ...P, position: P.position.map((v, a) => v - o[a]) }));
 }
 
@@ -340,7 +356,7 @@ const optOf = (v, ctx) => {
 export function buildingFurniture(id, ctx = {}) {
   const F = fileOf(id);
   if (!F?.entry || Array.isArray(F.entry.layout)) return [];
-  const o = originOf(F.entry) ?? [0, 0, 0];
+  const o = originOf(F.entry, ctx) ?? [0, 0, 0];
   const out = [];
   for (const L of placedPieces(F.entry, ctx)) {
     if (L.model !== 'piece' || !L.kind) continue;
@@ -374,7 +390,7 @@ export function buildingDrawing(id, ctx = {}) {
   if (!F?.mesh || !E || Array.isArray(E.layout)) return null;
   const D = layoutPoints(E, 'drawing', ctx)[0];
   if (!D?.pieces) return null;
-  const o = originOf(E) ?? [0, 0, 0];
+  const o = originOf(E, ctx) ?? [0, 0, 0];
   const name = (n) => partName(n).replace(/ \d+$/, '');
   const regionOf = new Map((E.parts ?? []).map((p, r) => [name(p.name), r]));
   const next = D.groups.map(() => 0);
@@ -389,7 +405,9 @@ export function buildingDrawing(id, ctx = {}) {
   const newId = [];
   let k = 0;
   for (const s of shown) newId.push(s ? k++ : null);
-  const pieces = all.filter((_q, i) => shown[i]).map((q) => (q.follow == null ? q : { ...q, follow: newId[q.follow] ?? null }));
+  // (a piece's tint by the ctx: its tintWhen [[when, tint] …], the first that holds: a stall's awning red or blue)
+  const tintOf = (q) => q.tintWhen?.find(([w]) => layoutHolds(w, ctx))?.[1] ?? q.tint;
+  const pieces = all.filter((_q, i) => shown[i]).map((q) => ({ ...q, tint: tintOf(q), follow: q.follow == null ? q.follow : newId[q.follow] ?? null }));
   const shapes = new Map(), insts = [];
   for (const L of placedPieces(E, ctx)) {
     if (!L.object || !L.inst) continue;
@@ -399,23 +417,27 @@ export function buildingDrawing(id, ctx = {}) {
         console.warn(`building: its piece ${L.object} is not read`);
         continue;
       }
+      // (a piece of one part: one shape; of more (a fence's post and its cap): a shape a part, each drawn as an instance,
+      // its tint the part's (`tint`) times the copy's; its parts tagged `hidden` are voxels only, not drawn: PLAN3 HN)
       const c = (P.mid ??= middleOf(P.mesh.pos));
-      const n = P.mesh.regions.reduce((s, R) => s + R.index.length / 3, 0);
-      const pos = new Float32Array(n * 9);
-      let k = 0;
+      const list = [];
       for (let r = 0; r < P.mesh.regions.length; r++) {
-        const t = trianglesOf(P.mesh, r, 0, P.mesh.regions[r].index.length / 3, c);
-        pos.set(t, k);
-        k += t.length;
+        const pp = P.entry.parts?.[r] ?? {};
+        if ((pp.tags ?? []).includes('hidden')) continue;
+        const look = (pp.tags ?? []).find((t) => t.startsWith('look:'))?.slice(5);
+        list.push({ pos: trianglesOf(P.mesh, r, 0, P.mesh.regions[r].index.length / 3, c), key: look ?? 'wood', tint: pp.tint ?? null });
       }
-      const look = (P.entry.parts?.[0]?.tags ?? []).find((t) => t.startsWith('look:'))?.slice(5);
-      shapes.set(L.object, { pos, key: look ?? 'wood' });
+      if (list.length > 1 || list[0]?.tint) list.forEach((S, k) => shapes.set(`${L.object}#${k}`, S));
+      else if (list.length) shapes.set(L.object, { pos: list[0].pos, key: list[0].key });
+      shapes.set(`${L.object}#n`, list.length > 1 || list[0]?.tint ? list.length : 0);
     }
     const m = L.matrix.slice();
     m[12] -= o[0];
     m[13] -= o[1];
     m[14] -= o[2];
-    insts.push({ object: L.object, inst: L.inst, matrix: m, tint: L.tint ?? [1, 1, 1], name: L.name ?? L.inst });
+    const nS = shapes.get(`${L.object}#n`), t0 = L.tint ?? [1, 1, 1];
+    if (!nS) insts.push({ object: L.object, inst: L.inst, matrix: m, tint: t0, name: L.name ?? L.inst });
+    else for (let k = 0; k < nS; k++) { const S = shapes.get(`${L.object}#${k}`); insts.push({ object: `${L.object}#${k}`, inst: `${L.inst}#${k}`, matrix: m, tint: S.tint ? S.tint.map((v, a) => v * t0[a]) : t0, name: L.name ?? L.inst }); }
   }
   return { pieces, insts, shapes, marks: D.marks ?? [] };
 }

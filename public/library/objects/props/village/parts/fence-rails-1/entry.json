@@ -1,0 +1,488 @@
+{
+ "id": "props/village/parts/fence-rails-1",
+ "name": "Fence rails of bay 1 (the village’s)",
+ "tags": [
+  "village",
+  "prop",
+  "part",
+  "fence"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5720
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / Rail 1 (wood, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:wood"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.7781808,
+    0.7271134,
+    0.6365523
+   ]
+  },
+  {
+   "name": "object / Rail 2 (wood, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:wood"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.797423,
+    0.7256763,
+    0.6185219
+   ]
+  },
+  {
+   "name": "object / Fence rails (voxels)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "density:0.6"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 4,
+ "shape": {
+  "min": [
+   -0.7398030161857605,
+   0,
+   -0.0847565084695816
+  ],
+  "max": [
+   0.7398030161857605,
+   0.5787076950073242,
+   0.0847565084695816
+  ],
+  "size": [
+   1.479606032371521,
+   0.5787076706874359,
+   0.1695130243897438
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.75,
+   -0.010646152496337935,
+   -0.1
+  ],
+  "n": [
+   30,
+   12,
+   4
+  ],
+  "cells": "HwAdAwEAHQMBAB0DlwEAHQMBAB0DAQAdAwUAIQERAwUBAQAdAwEAHQOXAQADAxYCBAMOAgIDDgIBAB0DBQBFAQMDDQEBAB0DlwEAAQMXAgUDKwIDAw4CCAARAQUAJQHNAQAXAgUAIAIcAA==",
+  "count": 687,
+  "hull": [
+   [
+    0.00202,
+    0.01978,
+    0.9998,
+    0.08474
+   ],
+   [
+    0.00208,
+    0.01966,
+    0.9998,
+    0.08469
+   ],
+   [
+    0.96576,
+    0.02618,
+    -0.25813,
+    0.71656
+   ],
+   [
+    0.98052,
+    0.1352,
+    -0.14248,
+    0.7799
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.08476
+   ],
+   [
+    0.91189,
+    0,
+    -0.41044,
+    0.6765
+   ],
+   [
+    0.0463,
+    -0.98724,
+    -0.15235,
+    0.00054
+   ],
+   [
+    0,
+    -0.87459,
+    -0.48486,
+    0.00127
+   ],
+   [
+    -0.00226,
+    1,
+    0,
+    0.57708
+   ],
+   [
+    0,
+    0.99958,
+    -0.02913,
+    0.57776
+   ],
+   [
+    -0.78124,
+    0,
+    -0.62423,
+    0.58627
+   ],
+   [
+    -0.06625,
+    -0.9978,
+    0,
+    -0.00021
+   ],
+   [
+    -0.0676,
+    -0.93488,
+    0.34847,
+    0.00889
+   ],
+   [
+    -0.05808,
+    -0.96901,
+    0.24009,
+    -0.00081
+   ],
+   [
+    0.04648,
+    -0.96869,
+    0.24389,
+    -0.00049
+   ],
+   [
+    0.04979,
+    -0.96067,
+    0.2732,
+    0.0021
+   ],
+   [
+    -0.00347,
+    0.98029,
+    0.19752,
+    0.56957
+   ],
+   [
+    -0.08402,
+    0.99646,
+    0,
+    0.63086
+   ],
+   [
+    -0.8758,
+    0.30638,
+    -0.37296,
+    0.80586
+   ],
+   [
+    -0.99875,
+    0.04978,
+    0.00542,
+    0.76366
+   ],
+   [
+    0.00432,
+    0.54478,
+    0.83857,
+    0.3386
+   ],
+   [
+    -0.00087,
+    0.45665,
+    0.88964,
+    0.29396
+   ],
+   [
+    0.00294,
+    0.04108,
+    0.99915,
+    0.09452
+   ],
+   [
+    0.00402,
+    0.02326,
+    0.99972,
+    0.08633
+   ],
+   [
+    0.99943,
+    0.03386,
+    0.00116,
+    0.74055
+   ],
+   [
+    0.99938,
+    0.03478,
+    -0.00454,
+    0.74058
+   ],
+   [
+    0.99817,
+    0.06016,
+    -0.00542,
+    0.75247
+   ],
+   [
+    -0.19126,
+    -0.98154,
+    0,
+    0.08588
+   ],
+   [
+    -0.25318,
+    -0.9447,
+    0.20843,
+    0.13301
+   ],
+   [
+    -0.99978,
+    -0.00648,
+    0.01986,
+    0.73778
+   ],
+   [
+    -0.99999,
+    -0.0032,
+    0.00188,
+    0.73817
+   ],
+   [
+    -0.82684,
+    -0.0155,
+    -0.56223,
+    0.61144
+   ],
+   [
+    -0.0213,
+    -0.32485,
+    0.94553,
+    0.07135
+   ],
+   [
+    0.01903,
+    -0.34966,
+    0.93668,
+    0.07009
+   ],
+   [
+    0.00202,
+    0.01355,
+    0.99991,
+    0.08429
+   ]
+  ],
+  "tris": 56
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-19T08:11:15.435Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Rail 1 (wood, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rail 2 (wood, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fence rails (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-fence-rails-voxels-",
+   "name": "Fence rails (voxels)",
+   "shape": "box",
+   "center": [
+    0.011,
+    0.31,
+    -0.035
+   ],
+   "size": [
+    1.386,
+    0.53,
+    0.1
+   ],
+   "multiplier": 1,
+   "hp": 10,
+   "effect": "break",
+   "linkedPart": "Fence rails (voxels)"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-rail-1-wood-drawn-",
+   "name": "Rail 1 (wood, drawn)",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rail-2-wood-drawn-",
+   "name": "Rail 2 (wood, drawn)",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fence-rails-voxels-",
+   "name": "Fence rails (voxels)",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
