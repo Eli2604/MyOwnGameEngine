@@ -12242,3 +12242,67 @@ variation as the layout's, the voxels from the pieces' meshes (models/meshVoxels
 change, as HI's did, and are compared by mass and fire, not to the bit). The kit leftovers (part 3: shields, armour
 layers, footwear, helmets and masks, scabbard, belt and harness; agentKit's data in the entries with a synchronous
 reader) are not started either.
+
+**The user's decisions (2026-12-19).** (1) The trees, the plants and the climbing rock stay procedural: models/tree.js,
+models/climbRock.js, their 25 tree bakes and the climbing rock's are left as they are. (2) The carrier, the port and the
+other fixed-shape kinds become files of their own: a kind's parameters the layout parameters of ONE file (its pieces
+stored once, laid by its layout's rules: repeat, mirror, conditions, scale), its voxels from the pieces' meshes, compared
+old against new (voxels by material, count and mass; the drawn mesh; fire), the shape code then deleted (at most a small
+behaviour hook kept). (3) The village props one file each: a placement's seeded variety shrinks to cheap parameters kept
+in the scene, laid by the file's layout; the world draws them from their files; compared at seed 1; builders and recipes
+deleted. (4) Those parameters declared with defaults and ranges in the prop's file and type, so that the editor's + Add
+and parameter panel show them, the assistant's `describe` lists them and `placeObject` / `setParams` set them, saved in
+the placement's entry in the scene file and read back when it opens.
+
+**6. The village props one file each (1c32e5f1).** public/library/objects/props/village/: barrel, crate, cart, well,
+fence, woodpile, sacks, lantern, stall, forge, hive and dung (new), their 16 shared pieces in props/village/parts
+(scripts/makePropFiles.mjs makes them from the old builders at 73239398 and `--check [--voxels] [--burn]` compares).
+Their parameters (models/villageProp.js VILLAGE_PROP_PARAMS, the same in each file's entry `params`): every kind a
+`tint` (colour, '#ffffff'); barrel `count` 1–4 and `lids` (as made / on / off); crate `count` 1–5; sacks 1–6; hive 1–3;
+cart `load` (sacks / hay); fence `length` 1–60 m; woodpile `logs` 0–84; stall `stripes` (red / blue). The layout reads
+them: rigLayout's new `"=expr"` numbers (layoutExpr: + − × ÷, brackets, floor, ceil, round, min, max, abs, clamp) and
+`{ param, min, max, is }` conditions; a part's `when` (models/buildingFile.js buildingPrims), a piece's `tintWhen`, a
+multi-part piece one shape a region (buildingDrawing). render/villageDrawing.js draws them with buildingDrawing and
+partsFromDrawing (as HI's village houses); the landing and the cobbles stay code (no fixed shape: the landing's planks
+from its length, the cobbles a field). Deleted: the 12 builders in render/villageProps.js (689 → 283 lines) and the 11
+bake recipes in objects/bakedObjects.js. Compared at seed 1: 23 cases (each kind, each count, the lids, the hay, the
+stall's blue) drawn within 2.4e-7 m, tints within 5e-8. Voxels at 0.1 m, old → new: barrel oak 924 → 924 (242.5 → 234.3
+kg), crate 935 → 935 (116.9 → 114.6 kg), sacks 356 → 356, hive twigs 355 → 352 and wood 77 → 70, cart wood 495 → 473
+(96.9 → 142.6 kg) and fabric 243 → 245, fence 120 → 120, woodpile wood 848 → 803 and oak 80 → 64, dung soil 1174 → 1170,
+well stone 752 → 857, its shingles 494 → 285 (the roof its real 2 cm: 222 → 31 kg), lantern steel 24 → 8, stall fabric
+476 → 373 and wood 990 → 698, forge stone 6436 → 6031, brick 828 → 897, shingles 1956 → 1501 (a box's faces half-open now,
+a mesh's thin parts their real thickness). Fire (the crate, the fire at its middle): 189 voxels alight at 10 s, 195 at
+30 s, none gone, old and new the same. The other placements: their seeded variety is gone (each looks like seed 1);
+their counts, the fences' lengths (4, 5, 8, 12, 30, 36 m) and the cart's load are kept; a fence repeats three bays
+stretched to its length (a rail may meet a post a few cm off); a hive's count hides skeps without centring the rest; the
+dung heap is 2.2 m and the woodpile 1.8 m long (no length of their own any more); barrels 12 and 9 had all lids on, the
+stalls 6 and 1 are both red. The scenes' placements still carry a `seed` (unused now). Tests: test/villagePropFiles.test.js
+(the files declare the type's params; a barrel placed with count 3, lids off and a tint by the assistant's tools,
+described, saved and reopened draws the same; a fence's length set by setParams: 9 posts, kept in the scene file; a
+crate's count clamped), test/village, insects, bakedObjects, pbrLook updated. Browser: fantasy ready in 49 s, beeMeadow
+17 s, aviary 10 s, no warnings.
+
+**7. The carrier's flight deck a file (7e5791da).** ships/ships/carrier-deck (scripts/makeCarrierFile.mjs; `--check`
+compares): the hull's 2 cm plates (red below the 4 m waterline; tags `hidden`, `hull`: render/hull.js draws the ship),
+the 3 cm non-skid deck with its hatch cut out, the island's 1 cm walls, its bridge windows (1.2 cm glass), tiers, door
+(`door:island door`), consoles, papers and the crates aft, each at its real thickness; new part tags `hull`,
+`surface:<look>` (paintedSteel, nonSkid) and `fill:`. Its drawn detail (mast, radars, catapults, wires, nets, number,
+hull, the spots), the deck's 226 painted marks, the sea, spawn, portals and fire in its `deck` point; its helicopter
+spots its parameter (0–6, each spot's pad and rings a `when`). models/carrier.js carrierDeck reads it (its shape code
+deleted: 488 → 369 lines); its params helipads, hatchTo, boatTo, boatLabel (the length, beam, deck height and draft gone:
+one carrier, 210 × 48 m, the one every scene places). Compared at the scene's 0.5 m: props, sea, spawn, portals and
+ignite the same; voxels steel 65 638 → 65 459 (2493 → 2523 t), deckSteel 40 831 → 40 314, glass 1272 → 536 (the upper
+tier was a solid block of thin steel and its band of glass, now hollow), wood 30 → 24, paper 20 → 20, plastic 40 → 80
+(the consoles from the island's deck, not a voxel above it); hull cells 62 509 → 61 940. Tests carrierObject, carrierHull,
+carrierGasLine, places, sceneKeys, aaaScenes' carrier tests (the deck's grey now 8 bits a channel). Browser: carrier
+ready in 40 s, heliBattle 25 s.
+
+**Numbers.** `codeObjects --check`: 68 match the code, 691 files (73239398) → 57 and 720. src/models files that read a
+file: 22 → 24 (villageProp.js, carrier.js; by `grep -l "buildingFile.js|fileModels.js|readGlbMesh|objectFiles.js|rigFiles.js|coverFigures"`).
+
+**Left (2026-12-19).** The jet and below deck (models/carrier.js: the jet's params drive its airframe and rockets, below
+deck is seeded), the port (models/port.js: 11 kinds, the containers' block seeded), the rowing boat (the hull it floats
+by: GW's hull format), the catacombs (seeded, laid by the voxel size), furniturePieces, the 18 voxel models, the
+containers, candle, spike strip, window, clothesline, drone desk and jammer: each wants the same treatment (a maker that
+writes the file from the old builder, `--check`, the builder deleted). Not done for want of time in HN; the parametric
+file form (parameters, `=expr`, `when`, `tintWhen`, multi-part pieces) is there for them.
