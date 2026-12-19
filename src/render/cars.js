@@ -434,9 +434,20 @@ export class CarRenderer {
       }
       // its char (every half second: a shaped body's per vertex, voxelLook)
       const k = Math.floor((c.t ?? 0) * 2);
-      // (its lamps lit while its engine runs and their piece schedule is on: models/pieceLightWorld.js)
-      const lampsLit = !!c.running && !c.wreck && carLampOn(c, 'head', lampCtx);
-      if (m.lamps) m.lamps.visible = lampsLit;
+      // (its lamps lit while its engine runs and their own piece schedule is on: models/pieceLightWorld.js)
+      const engineOn = !!c.running && !c.wreck;
+      const headLit = engineOn && carLampOn(c, 'head', lampCtx);
+      const tailLit = engineOn && carLampOn(c, 'tail', lampCtx);
+      const lampsLit = headLit || tailLit;
+      if (m.lamps) {
+        const H = m.headLamps ?? m.lamps.userData?.head;
+        const T = m.tailLamps ?? m.lamps.userData?.tail;
+        if (H && T) {
+          H.visible = headLit;
+          T.visible = tailLit;
+          m.lamps.visible = headLit || tailLit;
+        } else m.lamps.visible = lampsLit;
+      }
       if (m.shaped) m.group.visible = true;
       else if (k !== m.tick) {
         m.tick = k;

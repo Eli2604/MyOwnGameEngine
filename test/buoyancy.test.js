@@ -210,12 +210,24 @@ test('the islet\'s red and blue boats are rowing boats afloat at the pier, and t
   for (const f of w.floats) {
     assert.ok(f.voxels.length > 50 && f.voxels.every((i) => w.mat[i] === MAT.wood), 'planked in wood');
   }
-  for (let k = 0; k < 90; k++) sim.step(1 / 30);
+  // (they ride the zone's wind waves: sample every step; their mean draft is their own, and
+  // they never ground on the sea bed or dry out at the top of a wave)
+  const sampled = w.floats.map(() => []);
+  for (let k = 0; k < 90; k++) {
+    sim.step(1 / 30);
+    w.floats.forEach((f, i) => {
+      const pose = framePose(f.body);
+      sampled[i].push(f.water.level - pose.p[1]);
+      assert.ok(!f.body.aground, `${f.label}: not aground on the bed at ${w.time.toFixed(1)} s`);
+      assert.ok(pose.p[1] > f.bottom + 0.02, `${f.label}: its keel (${pose.p[1].toFixed(3)}) is clear of the sea bed (${f.bottom.toFixed(2)} m)`);
+    });
+  }
   for (const f of w.floats) {
     assert.equal(f.rho, RHO_SEA, 'on the sea');
-    const pose = framePose(f.body);
-    const draft = f.water.level - pose.p[1];
-    assert.ok(draft > 0.03 && draft < 0.25, `${f.label}: keel ${draft.toFixed(3)} m under the sea`);
+    const i = w.floats.indexOf(f);
+    const draft = sampled[i].reduce((a, b) => a + b, 0) / sampled[i].length;
+    assert.ok(draft > 0.03 && draft < 0.25, `${f.label}: keel ${draft.toFixed(3)} m under the sea on average, least ${Math.min(...sampled[i]).toFixed(3)}`);
+    assert.ok(sampled[i].every((d) => d > 0), `${f.label}: never lifted clear of the water (least ${Math.min(...sampled[i]).toFixed(3)} m)`);
     assert.ok(!f.body.sunk && f.body.water < 0.01, 'afloat and dry');
   }
   // burn a hole in the red one's bottom: the sea comes in

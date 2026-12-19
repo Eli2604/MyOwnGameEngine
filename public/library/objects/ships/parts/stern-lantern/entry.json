@@ -944,6 +944,12 @@
   {
    "id": "piece-glass",
    "name": "Glass",
+   "tags": [
+    "light"
+   ],
+   "light": {
+    "when": "night"
+   },
    "regions": [
     1
    ],
@@ -958,8 +964,7 @@
     "friction": 0.3,
     "damping": 0,
     "breakForce": 120
-   },
-   "tags": []
+   }
   },
   {
    "id": "piece-bracket",

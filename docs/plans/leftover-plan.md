@@ -69,7 +69,15 @@ Checked 2026-12-19: 5 fail in one run; seaLife's scatter passed.
       spike strip, the two range targets, gun rest, training dummy, film camera, side table, clothesline, curtain,
       garden fountain, window, the two wall segments, wood pile, city shop/house/apartments, operator desk, jammer, the
       two containers). Left: the world still draws those trees/props with its old builders (models/*.js, render/*), so
-      their source code is not deleted yet; `objects/creatures.js` is not a recipe (its cards build a user object from
+      their source code is not deleted yet. Survey 2026-12-19: the old builders are not only drawing; the simulation
+      uses their prims and functions (voxels and burn/break data from models/crate.js, woodPile.js; cloth from
+      clothesline.js garmentShape; tyre hazards and holds from spikeStrip.js, climbRock.js; SDF faces from climbRock;
+      tree shape, bark, fire and wind from tree.js; ship layout and rig from frigate.js). The file has one fixed shape,
+      the world's placements have parameters and seeds. So a domain moves in steps: (1) the sim/build reads the object
+      file (params from the file, per-placement scale/seed through the file's params or rig layout), (2) the renderer
+      draws the file with render/objectFiles.js objectModel/pieceGeometry, (3) the old builder is deleted. Order by
+      size: frigate, trees (with tree detail and fire), hedges, climbing boulder (AI holds stay from the file's mesh or a
+      hold list), then the small props; `objects/creatures.js` is not a recipe (its cards build a user object from
       a creature's figure); the 45 creature folders are files. Left for creatures: posing and rigs (FEAT-208).
 - [ ] Carrier: the jet, and the area below its deck (stay in code).
 - [ ] Village: the landing and cobbles (stay in code).
@@ -111,7 +119,7 @@ Checked 2026-12-19: 5 fail in one run; seaLife's scatter passed.
 
 - [ ] Insects and fish schools as painted terrain regions (part d).
 - [ ] The kraken's shadow does not follow the curl squeeze.
-- [ ] A creature's stand-in in the Rig still shows "Soldier 1" in the side panel.
+- [x] A creature's stand-in in the Rig still shows "Soldier 1" in the side panel. (2026-12-19: rig/stage.js syncStandIn sets the row: the stand-in's name from its agent or CREATURE_STAND_INS label, state 'stand-in'; back to the soldier when the stand-in is cleared. Not viewed in a browser.)
 - [ ] Readiness: the reef and the harbour report ready before all their files are in.
 
 ## 7. Features plan status to check

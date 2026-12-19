@@ -273,17 +273,29 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   det.name = 'car:detail';
   det.userData.shared = true;
   body.add(paint, glass, det);
-  // (the lamps lit: render/cars.js shows them while its engine runs)
+  // (the lamps lit: render/cars.js shows head and tail separately, by their own piece schedules)
   const lamps = new THREE.Group();
   lamps.name = 'car:lamps';
-  for (const [g, L] of [[G.heads, R.lamps.head], [G.tails, R.lamps.tail]]) {
+  const headLamps = new THREE.Group();
+  headLamps.name = 'car:headlamps';
+  const tailLamps = new THREE.Group();
+  tailLamps.name = 'car:taillamps';
+  lamps.add(headLamps, tailLamps);
+  for (const [grp, kind, g, L] of [[headLamps, 'car:headlamp', G.heads, R.lamps.head], [tailLamps, 'car:taillamp', G.tails, R.lamps.tail]]) {
     if (!g) continue;
     const m = new THREE.Mesh(g, lampMat(L));
+    m.name = kind;
     m.userData.shared = true;
     m.userData.noDent = true;
-    lamps.add(m);
+    grp.add(m);
   }
   lamps.visible = false;
+  headLamps.visible = false;
+  tailLamps.visible = false;
+  lamps.userData.head = headLamps;
+  lamps.userData.tail = tailLamps;
+  lamps.head = headLamps;
+  lamps.tail = tailLamps;
   body.add(lamps);
   // (the file's own pieces of the body: drawn fitted above)
   for (const name of [R.paint.pieces[0], R.glass.pieces[0], R.trim.pieces[0], R.lamps.head.pieces[0], R.lamps.tail.pieces[0]]) model.pieces.get(name)?.removeFromParent();
@@ -300,7 +312,7 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
     wheels.push({ steer, spin, front, side, r: S.wr, x });
   }
   return {
-    group, body, wheels, glass: [glass], paint, paintMat, lamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
+    group, body, wheels, glass: [glass], paint, paintMat, lamps, headLamps, tailLamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
     dispose() {
       // (what is its own: the paint's and the glass's geometry, the paint; a crash's clones of the rest)
       body.traverse((o) => {

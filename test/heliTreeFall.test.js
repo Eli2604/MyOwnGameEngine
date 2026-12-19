@@ -139,7 +139,7 @@ test('a rocket takes the tail rotor, the man trips out of the door into the tree
   freeMan(agent);
   // (nudge him onto the crown: the door is over the crown as the helicopter hovers over it; the
   //  fall itself, and all after, is the physics)
-  const at = [C.c[0] + C.r * 0.3, at0[1], C.c[2] + 0.3];
+  const at = [C.c[0] + C.r * 0.1, at0[1], C.c[2] - 0.2];
   fling(sim, agent, { v: v0, at, cause: 'fall', stun: 2 });
   assert.ok(agent.thrown, 'he is falling out of the door');
   assert.ok(Math.abs(agent.thrown.v[1]) > 0.3 || Math.hypot(agent.thrown.v[0], agent.thrown.v[2]) > 1, `he went out with a velocity (${agent.thrown.v.map((x) => x.toFixed(1)).join(', ')})`);
@@ -201,7 +201,7 @@ test('a rocket takes the tail rotor, the man trips out of the door into the tree
   const ctl = createSimulation(offGround(SCENARIOS.heliTreeFall));
   run(ctl, 10);
   const cm = ctl.world.enemies[0];
-  const ctlAt = [C.c[0] + C.r * 0.3, at[1], C.c[2] + 0.3];
+  const ctlAt = [C.c[0] + C.r * 0.1, at[1], C.c[2] - 0.2];
   fling(ctl, cm, { v: [0.5, -1, 0], at: ctlAt, cause: 'fall', stun: 2 });
   const ct0 = ctl.world.time;
   let ctlVy = 0;

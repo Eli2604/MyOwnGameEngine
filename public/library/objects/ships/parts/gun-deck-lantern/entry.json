@@ -568,6 +568,12 @@
   {
    "id": "piece-glass",
    "name": "Glass",
+   "tags": [
+    "light"
+   ],
+   "light": {
+    "when": "night"
+   },
    "regions": [
     1
    ],
@@ -582,8 +588,7 @@
     "friction": 0.3,
     "damping": 0,
     "breakForce": 120
-   },
-   "tags": []
+   }
   }
  ],
  "savedAt": "2026-12-17T14:08:22.772Z"

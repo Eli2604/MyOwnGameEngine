@@ -18,6 +18,7 @@ import { openOverlay } from '../ui/overlay.js';
 import { ollamaModels, OLLAMA_BASE } from './assistantOllama.js';
 import { FLOORPLAN_SOURCES, MAP_SOURCES, FLOORPLAN_SOURCE_KEYS, MAP_SOURCE_KEYS, loadWorldConfig, saveWorldConfig, helperInfo, loopbackBase } from './assistantWorld.js';
 import { loadHelperConfig, saveHelperConfig, TRELLIS_DEFAULTS } from './helperConfig.js';
+import { LIPSYNC_SOURCES, LIPSYNC_SOURCE_KEYS, loadLipSyncConfig, saveLipSyncConfig } from './lipSyncSources.js';
 
 const STATUS_TIMEOUT = 2500;
 async function checkTrellis(server, allowRemote) {
@@ -223,6 +224,52 @@ export function mountConfigPage(body, { ed, pane }) {
     makeWorldBox('map', '🗺 World map area to terrain', 'Used by terrainFromMap: lat, lon and radius (or a place name) → real terrain, buildings and roads as a GLB in the 📦 Objects library. OSM data is ODbL: credit "© OpenStreetMap contributors".', 'npm run map', MAP_SOURCES, MAP_SOURCE_KEYS),
   );
 
+  // ------------------------------------------------------------------ lip sync / face capture
+  const secL = section('👄 Lip sync / face capture', 'Capture a movie’s lip, eye and head motion onto a head model. The default runs in the browser (MediaPipe Face Landmarker, no install); the others are external tools started as their own helper servers.');
+  const lcfg = loadLipSyncConfig();
+  const lSource = selectInput(LIPSYNC_SOURCE_KEYS.map((k) => [k, `${k} — ${LIPSYNC_SOURCES.find((s) => s.key === k)?.label ?? k}`]), lcfg.source);
+  const lModel = selectInput([['lite', 'lite (fast)'], ['full', 'full (default)'], ['heavy', 'heavy (best)']], lcfg.model);
+  const lFps = textInput(String(lcfg.fps), '30', 'number');
+  const lMax = textInput(String(lcfg.maxSeconds), '30', 'number');
+  const lSmooth = textInput(String(lcfg.smoothing), '0.3', 'number');
+  const lServer = textInput(lcfg.server, 'http://127.0.0.1:8092');
+  const lInfo = el('p', { class: 'hint configToolInfo' });
+  const paintLipInfo = () => {
+    const s = LIPSYNC_SOURCES.find((q) => q.key === lSource.value);
+    lInfo.textContent = s ? `${s.label} · ${s.licence}. Input: ${s.input}. Gives: ${s.gives}. How it runs: ${s.runs} (env ${s.env}).` : '';
+  };
+  const saveLip = () => {
+    try {
+      const cfg = saveLipSyncConfig(undefined, {
+        source: lSource.value,
+        model: lModel.value,
+        fps: Number(lFps.value) || lcfg.fps,
+        maxSeconds: Number(lMax.value) || lcfg.maxSeconds,
+        smoothing: Number(lSmooth.value),
+        server: lServer.value.trim(),
+      });
+      lFps.value = String(cfg.fps);
+      lMax.value = String(cfg.maxSeconds);
+      lSmooth.value = String(cfg.smoothing);
+      lServer.value = cfg.server;
+      flash();
+      paintLipInfo();
+    } catch (e) {
+      flash(e.message);
+    }
+  };
+  for (const i of [lSource, lModel, lFps, lMax, lSmooth, lServer]) i.addEventListener('change', saveLip);
+  paintLipInfo();
+  secL.append(
+    row('External tool', lSource),
+    lInfo,
+    row('Model', lModel, 'MediaPipe model size (ignored by external tools).'),
+    row('Frames/s', lFps, 'Capture rate.'),
+    row('Max seconds', lMax, 'Longest clip tracked.'),
+    row('Smoothing', lSmooth, '0..1; reduces jitter.'),
+    row('Helper URL', lServer, 'For external tools only; the browser tool needs none.'),
+  );
+
   const checkBtn = el('button', { type: 'button', class: 'configCheck' }, '⟳ Check all helpers');
   const checkAll = async () => {
     const c = loadWorldConfig();
@@ -233,7 +280,8 @@ export function mountConfigPage(body, { ed, pane }) {
     helperInfo(c.map.server, { kind: 'map' }).then((i) => (helperStatus.map.textContent = i.ready ? `Running at ${c.map.server}.` : i.detail));
   };
   checkBtn.addEventListener('click', checkAll);
-  refresh.push(checkAll, fillModels);
+  const refreshAll = async () => { try { await fillModels(); } catch (e) { /* ignore */ } await checkAll(); };
+  refresh.push(refreshAll);
   secH.append(el('div', { class: 'configRow' }, checkBtn, status));
 
   // show the pane's current bridge status live
@@ -243,7 +291,7 @@ export function mountConfigPage(body, { ed, pane }) {
     bridgeBtn.textContent = pane.bridge?.status !== 'off' ? 'Disconnect' : 'Connect';
   }, 800);
 
-  return { refresh: checkAll, dispose: () => clearInterval(bridgeT) };
+  return { refresh: refreshAll, dispose: () => clearInterval(bridgeT) };
 }
 
 /** Open the one configuration page (over the editor). */

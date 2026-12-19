@@ -14,8 +14,8 @@ import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { RigPointLight } from './lightRig.js';
-import { whenIsOn } from '../models/lightWhen.js';
-import { worldLampCtx } from '../models/pieceLightWorld.js';
+
+import { worldLampCtx, entryLightOn } from '../models/pieceLightWorld.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
@@ -69,6 +69,7 @@ export const SHIP_PALETTE = {
   shipIron: ['wroughtIron', { scale: 0.4, color: [0.55, 0.55, 0.57], space: 'object', moss: 0 }],
   shipGilt: ['steel', { scale: 0.3, color: [1.0, 0.72, 0.3], roughness: 0.45, metalness: 1, space: 'object' }],
   shipGlass: ['glass', { transparent: true, opacity: 0.42, color: [0.5, 0.58, 0.58], roughness: 0.05, space: 'object' }],
+  shipCabinGlass: ['glass', { transparent: true, opacity: 0.42, color: [0.5, 0.58, 0.58], roughness: 0.05, space: 'object', emissive: 0xffb668, emissiveIntensity: 0.15 }],
   shipBrick: ['brick', { scale: 0.3, space: 'object' }],
   shipPitch: ['char', { scale: 0.3, side: THREE.DoubleSide, space: 'object' }],
   shipRope: ['rope', { scale: 0.7, space: 'object' }],
@@ -1385,9 +1386,9 @@ export class FrigateDrawing {
   }
 
   /** The lanterns lit (their glass glowing: 0.35 by day, ~2.5 at night; the stern lantern's light with it). */
-  setLanterns(glow) {
+  setLanterns(glow, lit = glow > 1) {
     this.lanternGlass.material.emissiveIntensity = glow;
-    if (this.lanternLight) this.lanternLight.intensity = Math.max(0, glow - 0.35) * 2.6 * (0.94 + 0.06 * Math.sin(this.time * 7.3) * Math.sin(this.time * 3.1));
+    if (this.lanternLight) this.lanternLight.intensity = lit ? Math.max(0, glow - 0.35) * 2.6 * (0.94 + 0.06 * Math.sin(this.time * 7.3) * Math.sin(this.time * 3.1)) : 0;
   }
 
   buildFlags() {
@@ -1535,8 +1536,15 @@ export class FrigateDrawing {
       this.setLevel(lod.level(this.lodState, S.x, S.y, S.z, S.r, FRIGATE_LOD));
     }
     if (this.level < 2 && dt > 0) this.waveFlags(this.time);
-    // (lit by night, dark by day: the world's light state, models/lightWhen.js)
-    this.setLanterns(whenIsOn('night', worldLampCtx(this.world)) ? 2.55 : 0.35);
+    // (lit by their piece schedules and the world's light state: models/lightWhen.js)
+    const ctx = worldLampCtx(this.world);
+    const gunLit = entryLightOn('ships/parts/gun-deck-lantern', /glass/i, ctx, 'night');
+    const sternLit = entryLightOn('ships/parts/stern-lantern', /glass/i, ctx, 'night');
+    this.setLanterns(gunLit || sternLit ? 2.55 : 0.35, sternLit);
+    // (the great cabin's windows: their own schedule, from their piece light data)
+    const cabinLit = entryLightOn('ships/parts/frigate-cabin-light', /glass/i, ctx, 'night');
+    const cabin = this.hull.mats?.get('shipCabinGlass|true');
+    if (cabin) cabin.emissiveIntensity = cabinLit ? 2.1 : 0.15;
     // (her simulation, when the world has one: her pose, sails, rigging, guns, anchors: render/frigateSail.js)
     if (this.world?.frigates) driveFrigate(this, dt);
     // (her crew, in her frame: render/frigateCrew.js)

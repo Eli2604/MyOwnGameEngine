@@ -36,6 +36,7 @@ import { speechMethods, speechPlans, SPEECH_LIBRARY } from './assistantSpeech.js
 import { sceneMethods, scenePlans, SCENE_TOOL_LIBRARY } from './assistantSceneTools.js';
 import { generateMethods } from './assistantGenerate.js';
 import { worldMethods } from './assistantWorld.js';
+import { lipSyncMethods } from './assistantLipsync.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
 import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
@@ -1143,6 +1144,8 @@ Object.assign(AssistantApi.prototype, objectMethods);
 Object.assign(AssistantApi.prototype, generateMethods);
 // the floor plan and world map tools (editor/assistantWorld.js): done when called; list/setWorldTools configure
 Object.assign(AssistantApi.prototype, worldMethods);
+// the lip sync / face capture tools (rig/faceMocapRun.js): done when called
+Object.assign(AssistantApi.prototype, lipSyncMethods);
 /** A 📦 Objects library object (its name or id) placed as + Add's "From 📦 Objects" does (placeObject { object }). */
 AssistantApi.prototype.placeLibraryObject = function (a, T) {
   // (one of its looks: look, or '<id>#<look>', PLAN3 HL: objects/objectLooks.js)

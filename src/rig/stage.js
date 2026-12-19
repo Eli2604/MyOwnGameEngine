@@ -52,6 +52,7 @@ import { PhoenixRig } from './phoenix.js';
 import { HeliRig } from './heli.js';
 import { VehicleRig } from './vehicles.js';
 import { rigTargetForEntry, rigListLabel, rigCreatures, rigTargetForCreature, RIG_OBJECTS, VEHICLE_STAGE, rigKind, PARKOUR_ACTS, parkourHeight, EVADE_ACTS, CASUALTY_ACTS, MELEE_ACTS, PEEK_ACTS } from './objects.js';
+import { CREATURE_STAND_INS } from './creatureStandIns.js';
 import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
@@ -1938,7 +1939,19 @@ export function mountRig(root, opts = {}) {
     if (!key && (kind === 'human' || kind === 'squad')) needHumans();
     drawStandIn(key ? Ag : null);
     standInAgent = key ? Ag : null;
-    standInName = key ? Ag.name || (Ag.kind === 'animal' ? Ag.animal?.species ?? 'animal' : Ag.kind === 'vehicle' ? Ag.vehicle?.type ?? 'vehicle' : 'dog') : null;
+    standInName = key
+      ? Ag.name ||
+        (Ag.kind === 'creature'
+          ? CREATURE_STAND_INS[Ag.creature?.type]?.label ?? Ag.creature?.type ?? 'creature'
+          : Ag.kind === 'animal'
+            ? Ag.animal?.species ?? 'animal'
+            : Ag.kind === 'vehicle'
+              ? Ag.vehicle?.type ?? 'vehicle'
+              : 'dog')
+      : null;
+    // (its name in the side panel: a stand-in is not the selected soldier)
+    $('selName').textContent = standInName ?? selected?.name ?? 'Soldier 1';
+    $('selState').textContent = standInName ? 'stand-in' : selected ? (selected.d.dead ? 'down' : LABELS[selected.fig.shown] || selected.fig.shown) + (selected.fig.armed ? '' : ' · unarmed') + ' · ' + selected.hp + ' HP' : 'idle · 100 HP';
     if (key === standInFor) return void edRefresh();
     // (its clips' panel was the one before's: closed; a human's opens on him)
     if (standInFor) animsOv?.overlay?.close();

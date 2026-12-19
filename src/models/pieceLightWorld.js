@@ -162,6 +162,36 @@ export function carLampOn(c, kind, ctx = {}, objId = null) {
   return whenIsOn(carLampWhen(c, kind, objId), ctx);
 }
 
+const ENTRY_WHEN_CACHE = new WeakMap();
+/**
+ * A schedule from an entry's light piece: `match` picks the piece (RegExp, string, or null: the
+ * first light piece). Returns fallback if the entry or a matching light piece is not found.
+ */
+export function entryLightWhen(id, match = null, fallback = 'always') {
+  const E = lightEntry(id);
+  if (!E) return fallback;
+  const key = match == null ? '*' : match instanceof RegExp ? `${match.source}/${match.flags}` : String(match).toLowerCase();
+  let cache = ENTRY_WHEN_CACHE.get(E);
+  if (!cache) ENTRY_WHEN_CACHE.set(E, (cache = new Map()));
+  if (cache.has(key)) return cache.get(key);
+  let when = fallback;
+  for (const piece of entryPieces(E)) {
+    if (!isLightPiece(piece)) continue;
+    const n = piece.name ?? '';
+    const ok = match == null ? true : match instanceof RegExp ? match.test(n) : String(n).toLowerCase() === String(match).toLowerCase();
+    if (!ok) continue;
+    when = normalizeWhen(baseLightOf(piece).when);
+    break;
+  }
+  cache.set(key, when);
+  return when;
+}
+
+/** Is an entry's light piece (`match`: RegExp, name, or null) on in ctx? */
+export function entryLightOn(id, match, ctx = {}, fallback = 'always') {
+  return whenIsOn(entryLightWhen(id, match, fallback), ctx);
+}
+
 /** The world's light state now: the simulation's last state, else night by skyLight. */
 export function worldLampCtx(world) {
   if (world?.lightCtx) return world.lightCtx;

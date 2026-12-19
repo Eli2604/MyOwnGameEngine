@@ -362,7 +362,7 @@ function stern(B, L) {
     const u1 = 0.5 + (((k + 0.92) / nW) * 2 - 1) * (bW / halfBreadth(sternX(5) + 1e-4, 5)) * 0.5;
     const rows = [];
     for (const y of [win.y0 + 0.05, (win.y0 + win.y1) / 2, win.y1 - 0.05]) rows.push([at(y, u0), at(y, (u0 + u1) / 2), at(y, u1)].map((p) => [p[0] + 0.04, p[1], p[2]]));
-    B.piece('shipGlass', gridGeo(rows, true), { name: 'stern light' });
+    B.piece('shipCabinGlass', gridGeo(rows, true), { name: 'stern light' });
     // (the glazing bars)
     const m = at((win.y0 + win.y1) / 2, u0);
     const n = at((win.y0 + win.y1) / 2, u1);
@@ -434,7 +434,7 @@ function stern(B, L) {
     for (let k = 1; k <= 3; k++) {
       const x = x0 + ((x1 - x0) * (k + 0.5)) / 5;
       const z = s * (bz(x, 5) + out * 0.98);
-      B.piece('shipGlass', box(0.4, 0.75, 0.02, x, 4.95, z), { name: 'gallery light' });
+      B.piece('shipCabinGlass', box(0.4, 0.75, 0.02, x, 4.95, z), { name: 'gallery light' });
       B.piece('shipGilt', box(0.06, 0.85, 0.04, x - 0.23, 4.95, z), { detail: true });
     }
     B.piece('shipGilt', lump(0.28, [1, 1.6, 1], 0.2, R, 1).translate((x0 + x1) / 2, ya - 0.35, s * (bz((x0 + x1) / 2, ya) + 0.2)), { name: 'finial' });
@@ -659,7 +659,7 @@ function fittings(B, L) {
     if (H.skylight) {
       for (const s of SIDES) {
         const rows = [[[cx - sx / 2, y + ch, cz + s * sz / 2], [cx - sx / 2, y + ch + 0.4, cz + s * 0.05]], [[cx + sx / 2, y + ch, cz + s * sz / 2], [cx + sx / 2, y + ch + 0.4, cz + s * 0.05]]];
-        B.piece('shipGlass', gridGeo(rows, s < 0), { name: 'skylight' });
+        B.piece('shipCabinGlass', gridGeo(rows, s < 0), { name: 'skylight' });
       }
       B.piece('shipOak', merge([beam([cx - sx / 2, y + ch + 0.42, cz], [cx + sx / 2, y + ch + 0.42, cz], 0.08, 0.06), box(0.06, 0.42, sz, cx - sx / 2, y + ch + 0.21, cz), box(0.06, 0.42, sz, cx + sx / 2, y + ch + 0.21, cz)]), { name: 'skylight frame' });
     }
@@ -681,7 +681,7 @@ function fittings(B, L) {
     trim.push(box(0.1, 0.1, 2 * bh, bx - 0.02, u + 0.95, 0), box(0.1, 0.12, 2 * bh, bx - 0.02, q - DECK_THICK - 0.06, 0));
     B.piece('shipGilt', merge(trim), { detail: true, name: 'bulkhead trim' });
     B.piece('shipOak', merge([box(0.06, 1.9, 0.5, bx - 0.12, u + 0.95, 0.27), box(0.06, 1.9, 0.5, bx - 0.12, u + 0.95, -0.27)]).rotateY(0), { name: 'cabin door' });
-    for (const s of SIDES) B.piece('shipGlass', box(0.02, 0.5, 0.42, bx - 0.09, u + 1.45, s * 1.65), { name: 'bulkhead light' });
+    for (const s of SIDES) B.piece('shipCabinGlass', box(0.02, 0.5, 0.42, bx - 0.09, u + 1.45, s * 1.65), { name: 'bulkhead light' });
   }
   for (const [x, dir] of [[BREAKS.quarterdeck, 1], [BREAKS.forecastle, -1]]) {
     const hz = innerHalf(x, q + 0.5) - 1.25;

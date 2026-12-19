@@ -220,7 +220,13 @@ function finishIsland(p, h, T, prims) {
   };
   if (p.boatTo) moor({ goesTo: p.boatTo, label: p.boatLabel, hullColor: '#b3332a', seed: p.seed }, 2.2);
   // a second boat on the other side of the pier (to another island): a little smaller, blue
-  if (p.ferryTo) moor({ goesTo: p.ferryTo, label: p.ferryLabel, length: 3.7, beam: 1.3, depth: 0.56, hullColor: '#33598f', stripeColor: '#e8c547', seed: p.seed + 1 }, -2.2);
+  // (the blue one on the sea ring north of the pier, clear of the shore: at the pier alone its mooring was only 0.10 m deep over the island's sandy shelf, so it grounded and did not float)
+  if (p.ferryTo) {
+    // (the hull's corner nearest the island: its whole length and beam clear of the shore)
+    const fx = Math.abs(px + 1.5 + 1.85) / W;
+    const bz = -(D * Math.sqrt(Math.max(0.01, 0.8 * 0.8 - fx * fx)) + 0.65);
+    moor({ goesTo: p.ferryTo, label: p.ferryLabel, length: 3.7, beam: 1.3, depth: 0.56, hullColor: '#33598f', stripeColor: '#e8c547', seed: p.seed + 1 }, bz - pz);
+  }
   return {
     prims,
     ...(fall ? { rivers: [fall.river], loose: fall.loose } : {}),
