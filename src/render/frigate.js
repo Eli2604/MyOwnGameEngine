@@ -14,6 +14,8 @@ import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { RigPointLight } from './lightRig.js';
+import { whenIsOn } from '../models/lightWhen.js';
+import { worldLampCtx } from '../models/pieceLightWorld.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
@@ -1533,9 +1535,8 @@ export class FrigateDrawing {
       this.setLevel(lod.level(this.lodState, S.x, S.y, S.z, S.r, FRIGATE_LOD));
     }
     if (this.level < 2 && dt > 0) this.waveFlags(this.time);
-    // (lit at dusk and by night: the sky's light as the simulation has it, sim/lights.js)
-    const sky = this.world?.skyLight ?? 1;
-    this.setLanterns(0.35 + 2.2 * Math.max(0, Math.min(1, (0.35 - sky) / 0.3)));
+    // (lit by night, dark by day: the world's light state, models/lightWhen.js)
+    this.setLanterns(whenIsOn('night', worldLampCtx(this.world)) ? 2.55 : 0.35);
     // (her simulation, when the world has one: her pose, sails, rigging, guns, anchors: render/frigateSail.js)
     if (this.world?.frigates) driveFrigate(this, dt);
     // (her crew, in her frame: render/frigateCrew.js)

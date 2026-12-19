@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
 import { MAT } from '../sim/materials.js';
 import { mat } from './materials.js';
+import { whenIsOn } from '../models/lightWhen.js';
+import { worldLampCtx } from '../models/pieceLightWorld.js';
 
 /**
  * A city's street furniture as modelled props (phase AV): on the city's metre grid a lamp post
@@ -66,7 +68,10 @@ export class CityProps {
 
   update(world) {
     const city = world?.city;
-    if (!city?.S || this.built === city) return;
+    if (!city?.S) return;
+    // (the lamp lenses: lit by night, dark by day: models/lightWhen.js)
+    this.parts.lens.mat.emissiveIntensity = whenIsOn('night', worldLampCtx(world)) ? 0.9 : 0.05;
+    if (this.built === city) return;
     this.build(world, city);
   }
 

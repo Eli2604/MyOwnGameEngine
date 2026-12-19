@@ -126,8 +126,7 @@
     "type": "villageProp",
     "params": {
      "kind": "hive",
-     "count": 3,
-     "seed": 4
+     "count": 3
     },
     "x": 31,
     "z": 19,
@@ -137,8 +136,7 @@
     "type": "villageProp",
     "params": {
      "kind": "fence",
-     "length": 30,
-     "seed": 3
+     "length": 30
     },
     "x": 37,
     "z": 23,
@@ -170,8 +168,7 @@
     "type": "villageProp",
     "params": {
      "kind": "dung",
-     "length": 2.2,
-     "seed": 2
+     "length": 2.2
     },
     "x": 40,
     "z": 34

@@ -179,6 +179,13 @@ export function mountObjectsPanel(root, o = {}) {
   const librarySelection = new Set();
   const forceTest = { direction: [1, 0, 0], strength: 100 };
   const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', allowRemote: false, busy: null };
+  // (the model server's address and the rented-GPU switch are shared with the ⚙ Config page: editor/helperConfig.js)
+  import('../editor/helperConfig.js').then(({ loadHelperConfig }) => {
+    const h = loadHelperConfig().trellis;
+    photo.server = h.server;
+    photo.allowRemote = h.allowRemote;
+  });
+  const saveTrellis = () => import('../editor/helperConfig.js').then(({ loadHelperConfig, saveHelperConfig }) => saveHelperConfig(undefined, { trellis: { ...loadHelperConfig().trellis, server: photo.server, allowRemote: photo.allowRemote } }));
   const cloudO = { res: 96 };
   // the remesh (Model › Shape): its method and settings; preview: the result shown before Apply
   const remeshT = { method: 'quad', faces: 2000, target: 1000, voxel: 0.02, symmetry: false, sharp: 40, pure: false, normalMap: true, voxelNormal: false, preview: null, busy: false, of: null };
@@ -2025,9 +2032,9 @@ export function mountObjectsPanel(root, o = {}) {
       srv.type = 'text';
       srv.value = photo.server;
       srv.dataset.id = 'objGenServer';
-      srv.addEventListener('change', () => (photo.server = srv.value.trim() || 'http://127.0.0.1:8080'));
+      srv.addEventListener('change', () => ((photo.server = srv.value.trim() || 'http://127.0.0.1:8080'), saveTrellis()));
       to.append(field('Model server', srv));
-      to.append(check('Allow a rented GPU server (https; the photo leaves this machine)', photo.allowRemote, (v) => ((photo.allowRemote = v), draw()), 'objGenRemote'));
+      to.append(check('Allow a rented GPU server (https; the photo leaves this machine)', photo.allowRemote, (v) => ((photo.allowRemote = v), saveTrellis(), draw()), 'objGenRemote'));
       to.append(mk('p', 'hint', 'TRELLIS.2 (MIT) by trellis.cpp on this machine’s GPU: start it with npm run trellis. A rented GPU server (e.g. Thunder Compute) runs the same trellis-server over https, or over http through an SSH tunnel on 127.0.0.1; tick the box to allow it (docs/engine/gpu-offload.md). One photo of one object; a textured mesh comes back and is imported here. Its image encoder (DINOv3) has Meta’s own licence: check it before a model ships.'));
     } else {
       to.append(slider('Background tolerance', photo.tol, 0.02, 0.6, 0.01, (v) => (photo.tol = v), 'objPhotoTol'));

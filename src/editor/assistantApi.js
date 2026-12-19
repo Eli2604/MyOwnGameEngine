@@ -35,6 +35,7 @@ import { rigLayoutMethods, rigLayoutPlans, RIG_LAYOUT_LIBRARY } from '../rig/rig
 import { speechMethods, speechPlans, SPEECH_LIBRARY } from './assistantSpeech.js';
 import { sceneMethods, scenePlans, SCENE_TOOL_LIBRARY } from './assistantSceneTools.js';
 import { generateMethods } from './assistantGenerate.js';
+import { worldMethods } from './assistantWorld.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
 import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
@@ -866,7 +867,7 @@ AssistantApi.prototype.plans = {
   async paintTerrain(a, T) {
     const { node, k } = this.terrainIn(T.scene, a.id);
     const r = a.radius ?? 3;
-    const done = await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? 0.6, falloff: 0.6, surface: a.surface ?? 'grass' });
+    const done = await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? 0.6, falloff: 0.6, surface: a.tool === 'dune' ? a.surface : a.surface ?? 'grass' });
     if (done?.refused === 'land') throw new Error('A reef goes only under water: there is land there (paint it where the sea or a lake is; placeReef finds the water off the beach).');
     return { summary: `${a.tool} with a ${r} m brush over ${a.points.length} point${a.points.length > 1 ? 's' : ''} of terrain ${k}${a.tool === 'paint' ? ` (${a.surface ?? 'grass'})` : ''}`, ghost: { rings: a.points.map(([x, z]) => [x, z, r]) }, select: node };
   },
@@ -896,6 +897,36 @@ AssistantApi.prototype.plans = {
     const R = rotationMatrix(node.rotation ?? 0, 0, 0);
     const world = pts.map(([x, z]) => [r2((node.x ?? 0) + R[0] * x + R[2] * z), r2((node.z ?? 0) + R[6] * x + R[8] * z)]);
     return { summary: `A reef ${r} m across${pts.length > 1 ? `, ${r2(len)} m along the shore` : ''} on terrain ${k} at ${world[0].join(', ')}: ${done.size} cells under water${done.land ? ` (${done.land} on land left)` : ''}, its sea life with it`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0xff7a8a }, select: node };
+  },
+  /** Dunes (models/dunePaint.js): the Dunes brush at a point, or on dry land near the middle; rows, height, wind, blow-out, paths, marram, material. */
+  async placeDunes(a, T) {
+    const { node, k } = this.terrainIn(T.scene, a.id);
+    const [{ terrainField }, { duneSpot, DUNE_SURFACE_KEYS, DUNE_DEFAULTS }, { groundSampler, waterSampler }] = await Promise.all([import('../models/terrain.js'), import('../models/dunePaint.js'), import('./terrainMode.js')]);
+    const p = resolveParams(MODELS.terrain, node.params);
+    const h = this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2;
+    const r = Math.max(2, Math.min(60, a.radius ?? 10));
+    const len = a.length ?? 2 * r;
+    const dir = ((a.dir ?? DUNE_DEFAULTS.dir) % 360 + 360) % 360;
+    let pts;
+    if (a.x != null && a.z != null) {
+      const [cx, cz] = this.toTerrain(node, a.x, a.z);
+      pts = [[cx, cz]];
+    } else {
+      // (on dry land near the middle: the rows run across the wind, along the stroke)
+      const F = terrainField(p, Math.max(h, 0.5));
+      const spot = duneSpot(F, groundSampler(F), waterSampler(F, p));
+      if (!spot) throw new Error('No dry land on this terrain to put dunes on: give it ground above its water first.');
+      const ac = Math.cos(((dir + 90) * Math.PI) / 180), as = Math.sin(((dir + 90) * Math.PI) / 180);
+      const half = Math.max(0, len / 2 - r);
+      pts = half > 0 ? [[spot.x - ac * half, spot.z - as * half], [spot.x + ac * half, spot.z + as * half]] : [[spot.x, spot.z]];
+    }
+    const surface = DUNE_SURFACE_KEYS.includes(a.surface) ? a.surface : DUNE_DEFAULTS.surface;
+    const rows = Math.max(1, Math.min(6, Math.round(a.rows ?? DUNE_DEFAULTS.rows)));
+    const done = await this.strokeOn(node, { tool: 'dune', points: pts.map(([x, z]) => [r2(x), r2(z)]), radius: r, falloff: 0.6, rows, height: a.height ?? DUNE_DEFAULTS.height, dir, blowout: a.blowout ?? DUNE_DEFAULTS.blowout, paths: a.paths ?? DUNE_DEFAULTS.paths, marram: a.marram ?? DUNE_DEFAULTS.marram, surface, seed: (Math.round(pts[0][0] * 7 + pts[0][1] * 13) % 997) + 1 });
+    // (the points back in the world, for the ghost)
+    const R = rotationMatrix(node.rotation ?? 0, 0, 0);
+    const world = pts.map(([x, z]) => [r2((node.x ?? 0) + R[0] * x + R[2] * z), r2((node.z ?? 0) + R[6] * x + R[8] * z)]);
+    return { summary: `Dunes ${r} m across${pts.length > 1 ? `, ${r2(len)} m along the rows` : ''} on terrain ${k} at ${world[0].join(', ')}: ${done?.size ?? 0} cells, ${rows} rows, ${surface}${a.marram === 0 ? ', no marram' : ', marram grass'}`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0xe0b060 }, select: node };
   },
   async placeForest(a, T) {
     const kind = FORESTS.includes(a.forest) ? a.forest : 'broadleaf';
@@ -1110,6 +1141,8 @@ Object.assign(AssistantApi.prototype.plans, rigEventPlans, rigDetailPlans, rigLa
 Object.assign(AssistantApi.prototype, objectMethods);
 // the generation tools (FEAT-3, FEAT-4: editor/assistantGenerate.js): done when called
 Object.assign(AssistantApi.prototype, generateMethods);
+// the floor plan and world map tools (editor/assistantWorld.js): done when called; list/setWorldTools configure
+Object.assign(AssistantApi.prototype, worldMethods);
 /** A 📦 Objects library object (its name or id) placed as + Add's "From 📦 Objects" does (placeObject { object }). */
 AssistantApi.prototype.placeLibraryObject = function (a, T) {
   // (one of its looks: look, or '<id>#<look>', PLAN3 HL: objects/objectLooks.js)

@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 52780
+   "size": 52488
   },
   {
    "name": "lod1.glb",
@@ -521,8 +521,8 @@
  "design": {
   "from": "example"
  },
- "rev": 4,
- "savedAt": "2026-12-17T10:04:15.129Z",
+ "rev": 14,
+ "savedAt": "2026-12-19T11:26:39.255Z",
  "rig": {
   "kind": "pivots",
   "like": "other",
@@ -941,6 +941,5 @@
    },
    "tags": []
   }
- ],
- "notes": "The terminal’s ship-to-shore gantry crane (models/port.js stsCrane, as render/terminal.js draws it): portal, its boom raised on a pivot at the seaward legs, the trolley and spreader as pieces."
+ ]
 }

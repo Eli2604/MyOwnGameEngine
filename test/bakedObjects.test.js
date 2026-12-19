@@ -1,18 +1,14 @@
 // FEAT-177: objects the world draws with its own builders, baked as example files (objects/bakedObjects.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BAKED_RECIPES } from '../src/objects/bakedObjects.js';
 import { CODE_OBJECT_EXAMPLES } from '../src/objects/codeObjects.js';
 
-const recipe = (id) => BAKED_RECIPES.find((r) => r.id === id);
+const recipe = (id) => CODE_OBJECT_EXAMPLES.find((r) => r.id === id);
 
-test('the baked recipes are code object examples, with ids of their own', () => {
+test('no object is made by code any more: every example is a file’s (FEAT-200)', () => {
   const ids = CODE_OBJECT_EXAMPLES.map((r) => r.id);
   assert.equal(new Set(ids).size, ids.length, 'no id twice');
-  for (const R of BAKED_RECIPES) {
-    assert.ok(ids.includes(R.id), R.id);
-    assert.ok(R.name && R.category && R.kind && typeof R.build === 'function', R.id);
-  }
+  for (const R of CODE_OBJECT_EXAMPLES) assert.equal(R.file, true, R.id);
 });
 
 test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps and four wheels as pieces, each wheel a spin in a steer, on the ground', async () => {
@@ -29,39 +25,29 @@ test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps
 
 test('a village prop its file (FEAT-200, PLAN3 HN) and a creature from its figure', async () => {
   // (the village's props: their files the source, drawn and voxelized from them: models/villageProp.js)
-  assert.equal(recipe('props/village/well'), undefined, 'no code makes it');
+  assert.ok(recipe('props/village/well'), 'its file is a recipe');
   const W = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/props/village/well/entry.json', import.meta.url), 'utf8'));
   assert.ok(W.layout.points.drawing.pieces.some((p) => p.name === 'bucket'), 'its bucket drawn');
   assert.ok(W.parts.some((p) => p.tags.includes('hidden') && p.material === 'stone'), 'its voxels of stone');
   assert.ok(W.layout.parts.length > 100, 'its stones and shingles stored once, placed by its layout');
   // (the dogs, the cats and the small furred ones: their files the source, FEAT-200; one shape for the shepherd,
   // Malinois, husky and wolf, one for the tiger and the leopard)
-  for (const id of ['creatures/animals/dog-shepherd', 'creatures/animals/dog-wolf', 'creatures/animals/cat', 'creatures/animals/leopard', 'creatures/animals/mouse']) assert.equal(recipe(id), undefined, `no code makes ${id}`); // libraryLayout:keep
+  for (const id of ['creatures/animals/dog-shepherd', 'creatures/animals/dog-wolf', 'creatures/animals/cat', 'creatures/animals/leopard', 'creatures/animals/mouse']) assert.equal(recipe(id), undefined, `not an example recipe: ${id}`); // libraryLayout:keep
   // (the whale: its file the source now, FEAT-200: as the file has it)
   const H = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/creatures/sea/whale/entry.json', import.meta.url), 'utf8'));
-  assert.equal(recipe('creatures/sea/whale'), undefined, 'no code makes it');
+  assert.equal(recipe('creatures/sea/whale'), undefined, 'not an example recipe');
   assert.equal(H.physics.environment, 'sea');
   assert.equal(H.rig.pivots.length, 2, 'its pectorals on pivots');
 });
 
-// the second pass (objects/bakedModels.js): every tree kind, props from their renderers, pivots on models' prims
-import { BAKED_MODEL_RECIPES, TREE_RECIPES } from '../src/objects/bakedModels.js';
-import { TREE_KINDS } from '../src/models/treeKinds.js';
-
-const model = (id) => [...TREE_RECIPES, ...BAKED_MODEL_RECIPES].find((r) => r.id === id);
-
-test('every tree kind is an object, and the second pass is listed with the code objects', () => {
-  assert.equal(TREE_RECIPES.length, Object.keys(TREE_KINDS).length);
-  const ids = new Set(CODE_OBJECT_EXAMPLES.map((r) => r.id));
-  for (const R of [...TREE_RECIPES, ...BAKED_MODEL_RECIPES]) assert.ok(ids.has(R.id), R.id);
-});
-
+// the second pass: every tree kind, the boulders, the props, the buildings and the frigate are files now (FEAT-200, 2026-12-19)
 test('a tree: trunk, branches and leaves as pieces, standing on its base', async () => {
-  const T = await model('nature/trees/oak').build();
-  const names = T.pieces.map((p) => p.name);
+  const { fileModel } = await import('../src/render/fileModels.js');
+  const F = await fileModel('nature/trees/oak');
+  const names = F.entry.pieces.map((p) => p.name);
   for (const n of ['Trunk', 'Branches', 'Leaves']) assert.ok(names.includes(n), n);
   let lo = Infinity, hi = -Infinity;
-  for (let i = 1; i < T.mesh.pos.length; i += 3) (lo = Math.min(lo, T.mesh.pos[i])), (hi = Math.max(hi, T.mesh.pos[i]));
+  for (let i = 1; i < F.levels[0].pos.length; i += 3) (lo = Math.min(lo, F.levels[0].pos[i])), (hi = Math.max(hi, F.levels[0].pos[i]));
   assert.ok(Math.abs(lo) < 1e-4 && hi > 5, `0 to its crown: ${lo}..${hi}`);
 });
 
@@ -84,7 +70,7 @@ test('a garage door, a mill wheel and a turbine on their pivots; a drawn prop (t
 
 // the third pass: the giant spider at rest, the apes and monkeys from their sculpts, the CC0 scans as files
 test('the giant spider at rest (its file the source): its feet planted, each leg’s four segments pieces on pivots in a chain, its palps', async () => {
-  assert.ok(!recipe('creatures/fantasy/giant-spider'), 'no code makes it');
+  assert.equal(recipe('creatures/fantasy/giant-spider'), undefined, 'not an example recipe');
   const E = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/creatures/fantasy/giant-spider/entry.json', import.meta.url), 'utf8'));
   const names = E.pieces.map((p) => p.name);
   for (const n of ['Carapace', 'Abdomen', 'Fang L', 'Eyes', 'Leg L1 coxa', 'Leg R4 metatarsus', 'Palp L base']) assert.ok(names.includes(n), n);
@@ -104,7 +90,7 @@ test('the apes and monkeys (their files the source): limbs as pieces on pivots, 
   const { readFile } = await import('node:fs/promises');
   const { fileModel } = await import('../src/render/fileModels.js');
   for (const [id, tall, tail] of [['creatures/animals/gorilla-silverback', 1.5, false], ['creatures/animals/monkey-langur', 0.6, true]]) {
-    assert.ok(!recipe(id), `${id}: no code makes it`);
+    assert.equal(recipe(id), undefined, `${id}: not an example recipe`);
     const E = JSON.parse(await readFile(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
     const names = E.pieces.map((p) => p.name);
     for (const n of ['Body', 'Head', 'Upper arm L', 'Forearm R', 'Hand L', 'Thigh R', 'Shin L', 'Foot R']) assert.ok(names.includes(n), `${id}: ${n}`);

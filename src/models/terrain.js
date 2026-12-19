@@ -1,7 +1,9 @@
 import { VEG_PARAMS } from './vegetation.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
-import { applyLayer, decodeLayer } from './terrainLayer.js';
+import { applyLayer, decodeLayer, cellCentre, strokeCells } from './terrainLayer.js';
 import { reefLife } from './reef.js';
+import { duneField, marramCover } from './dunes.js';
+import { duneFieldOptions } from './dunePaint.js';
 import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
 import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heatBand, cellHash } from './terrainCharacter.js';
 
@@ -301,7 +303,7 @@ export function terrainField(p, h) {
   if (p.layer) applyLayer({ nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow, spec, heat, keep, painted }, p, { SURFACES, SURFACE_KEYS });
   // the areas' characters over it all (models/terrainCharacter.js: volcanic, eternal snow)
   const AR = (p.areas ?? []).filter((a) => a && a.enabled !== false && a.character && a.character !== 'none').map(resolveArea);
-  if (AR.length) applyCharacters({ nx, nz, hx, hz, h, ground, surf, fluid, snow, heat, keep, painted, vents, spec, reefs, sea: p.sea ? (p.base ?? 1) + (p.level ?? -0.2) : -Infinity }, p, AR, { SURFACES, SURFACE_KEYS, areaInside, areaWeight, areaRadius });
+  if (AR.length) applyCharacters({ nx, nz, hx, hz, h, ground, surf, fluid, snow, heat, keep, painted, vents, spec, reefs, sea: p.sea ? (p.base ?? 1) + (p.level ?? -0.2) : -Infinity }, p, AR, { SURFACES, SURFACE_KEYS, areaInside, areaWeight, areaRadius, toArea });
   for (let c = 0; c < N; c++) if (ground[c] < 0) ground[c] = 0;
   // a pond's bank above its water is the ground it was dug in (the grass, the soil), its mud only at
   // the water and a hand or two over it, where the water wets it (PLAN3 DU: a mud ring in the voxels'
@@ -443,6 +445,66 @@ export function terrainReefs(p, F = null) {
   return out;
 }
 
+/**
+ * A terrain's marram tufts (models/dunePaint.js): on its `dune` areas and its Dunes brush strokes
+ * (models/terrainLayer.js D.dunes), where the tufts stand on the crests and sides (models/dunes.js
+ * marramCover), none in the blow-out nor on the paths. → [[x, y, z, size, turn], …] in the
+ * terrain's frame (world.shore.marram: render/shore.js draws the tufts).
+ */
+export function terrainMarram(p, F) {
+  const out = [];
+  const { h, nx, nz, hx, hz } = F;
+  const groundAt = (x, z) => {
+    const i = Math.max(0, Math.min(nx - 1, Math.round(x / h) + hx));
+    const k = Math.max(0, Math.min(nz - 1, Math.round(z / h) + hz));
+    return F.ground[i + nx * k];
+  };
+  const add = (x, z, s1, d, seed, marram, gi, gk) => {
+    const cov = marramCover(d);
+    if (!(cov > 0) || !(marram > 0)) return;
+    // (in clumps: thick here, thin there, as on the Dunes scene's beach: models/beach.js)
+    const clump = 0.55 + 0.45 * Math.sin(x * 0.9 + seed) * Math.sin(s1 * 1.1 + seed * 0.3);
+    if (hash2(gi, gk, seed + 11) >= marram * 1.6 * cov * clump) return;
+    out.push([x, groundAt(x, z) - 0.04, z, 0.5 + 0.45 * hash2(gi, gk, seed + 13) + 0.2 * d.rel, hash2(gi, gk, seed + 41) * 6.2832]);
+  };
+  (p.areas ?? []).forEach((a0, n) => {
+    if (!a0 || a0.enabled === false || a0.character !== 'dune') return;
+    const a = resolveArea(a0);
+    if (!(a.duneMarram > 0)) return;
+    const seed = (p.seed ?? 1) * 131 + n * 17 + 5;
+    const o = duneFieldOptions({ depth: a.depth, rows: a.duneRows, height: a.duneHeight, blowout: a.duneBlowout, paths: a.dunePaths, seed, half: a.width / 2 });
+    const R = Math.max(a.width, a.depth) / 2 + 0.5;
+    const g = 0.42;
+    for (let k = 0, z0 = a.z - R; z0 < a.z + R; z0 += g, k++)
+      for (let i = 0, x0 = a.x - R; x0 < a.x + R; x0 += g, i++) {
+        const gi = Math.floor(x0 / g), gk = Math.floor(z0 / g);
+        const x = x0 + hash2(gi, gk, seed + 31) * g, z = z0 + hash2(gi, gk, seed + 37) * g;
+        const inside = areaInside(a, x, z);
+        if (!(inside > 0) || areaWeight(a, inside) < 0.35) continue;
+        const [lx, lz] = toArea(a, x, z);
+        const s1 = lz + a.depth / 2;
+        add(x, z, s1, duneField(s1, lx, o), seed, a.duneMarram, gi, gk);
+      }
+  });
+  const D = decodeLayer(p.layer);
+  for (const r of D?.dunes ?? []) {
+    if (!(r.area > 0) || !(r.marram > 0)) continue;
+    const sid = D.surfaces.indexOf(r.surface) + 1;
+    if (!(sid > 0)) continue;
+    const cells = strokeCells(D, r.points, r.radius, r.falloff ?? 0.6);
+    const rad = ((r.dir ?? 0) * Math.PI) / 180, co = Math.cos(rad), si = Math.sin(rad);
+    const o = duneFieldOptions({ depth: r.depth, rows: r.rows, height: r.height, blowout: r.blowout, paths: r.paths, seed: r.seed, half: r.half });
+    for (const [c, w] of cells) {
+      if (w < 0.25 || D.surf[c] !== sid) continue;
+      const [x, z] = cellCentre(D, c);
+      const s1 = x * co + z * si - r.u0;
+      const along = -x * si + z * co - r.v0;
+      add(x, z, s1, duneField(s1, along, o), r.seed, r.marram, Math.floor(x / 0.42), Math.floor(z / 0.42));
+    }
+  }
+  return out;
+}
+
 /** The surface height (m, terrain frame) at a point, as voxelised (on whole voxels), and its surface. */
 export function terrainAt(p, h, x, z, F = terrainField(p, h)) {
   const i = Math.max(0, Math.min(F.nx - 1, Math.round(x / h) + F.hx));
@@ -520,6 +582,8 @@ export default {
     const sea = p.sea ? { sea: { level: (p.base ?? 1) + (p.level ?? -0.2), box: [0, 0, 0, 0], tideRange: p.tideRange ?? 0, fetch: p.fetch ?? 0 } } : {};
     // the reefs' life (PLAN3 HG, models/reef.js): the Reef brush's (in its layer) and its areas' (the reef character)
     const seaLife = terrainReefs(p, F).filter((r) => (r.life ?? 1) > 0).map((r) => reefLife(r));
-    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea, ...(seaLife.length ? { seaLife } : {}) };
+    // the dunes' marram tufts (models/dunePaint.js): its areas' and its Dunes brush's, drawn by render/shore.js
+    const marram = terrainMarram(p, F);
+    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea, ...(seaLife.length ? { seaLife } : {}), ...(marram.length ? { shore: { marram } } : {}) };
   },
 };

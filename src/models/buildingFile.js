@@ -62,6 +62,7 @@ import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 import { layoutParts, layoutPoints, readParts, layoutHolds } from '../rig/rigLayout.js';
 import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
 import { placed as placedPiece } from './furniturePieces.js';
+import { pieceLightsFromEntry } from './pieceLightWorld.js';
 
 /** The houses the scenes place (written by the house generator: scripts/makeBuildingFiles.mjs, models/houseGenerator.js). */
 /** The harbour village's houses (models/villageHouse.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
@@ -332,6 +333,33 @@ export function buildingPrims(id, h, ctx = {}) {
   return unshift(prims, originOf(F.entry, ctx));
 }
 
+/**
+ * Its light pieces and its layout pieces' light pieces as world lights in its maker's frame
+ * (models/pieceLightWorld.js): their schedules, colours, beams at the pieces' centres.
+ */
+export function buildingLights(id, ctx = {}) {
+  const F = fileOf(id);
+  if (!F) return [];
+  const E = F.entry;
+  const o = originOf(E, ctx) ?? [0, 0, 0];
+  const out = pieceLightsFromEntry(E, F.mesh, { shift: o });
+  const placed = placedPieces(E, ctx).filter((L) => L.object && L.matrix);
+  for (const L of placed) {
+    const P = fileOf(L.object);
+    if (!P) continue;
+    const m = L.matrix;
+    const to = placing(m);
+    const lin = (d) => [m[0] * d[0] + m[4] * d[1] + m[8] * d[2], m[1] * d[0] + m[5] * d[1] + m[9] * d[2], m[2] * d[0] + m[6] * d[1] + m[10] * d[2]];
+    for (const q of pieceLightsFromEntry(P.entry, P.mesh)) {
+      const p = to(q.p[0], q.p[1], q.p[2]);
+      const d = lin(q.dir);
+      const l = Math.hypot(d[0], d[1], d[2]) || 1;
+      out.push({ ...q, p: [p[0] - o[0], p[1] - o[1], p[2] - o[2]], dir: [d[0] / l, d[1] / l, d[2] / l] });
+    }
+  }
+  return out;
+}
+
 /** Its layout's points of a type (all: null), in its maker's frame: [{ name, position, …its data }]. */
 export function buildingPoints(id, type = null, ctx = {}) {
   const E = fileOf(id)?.entry;
@@ -461,7 +489,8 @@ export default {
       return { prims: [] };
     }
     const ignite = buildingIgnite(p.id);
-    return ignite ? { prims, ignite } : { prims };
+    const lights = buildingLights(p.id);
+    return { prims, ...(ignite ? { ignite } : {}), ...(lights.length ? { lights } : {}) };
   },
 };
 
@@ -479,7 +508,8 @@ export function fileBuilding(id, label, about = '') {
       const prims = buildingPrims(id, h);
       if (!prims) console.warn(`building: ${id} is not read (models/buildingFile.js loadBuildingFiles)`);
       const ignite = prims && buildingIgnite(id);
-      return ignite ? { prims, ignite } : { prims: prims ?? [] };
+      const lights = prims ? buildingLights(id) : [];
+      return { prims: prims ?? [], ...(ignite ? { ignite } : {}), ...(lights.length ? { lights } : {}) };
     },
   };
 }

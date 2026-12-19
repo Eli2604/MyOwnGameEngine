@@ -338,7 +338,10 @@
    },
    "tags": [
     "light"
-   ]
+   ],
+   "light": {
+    "when": "night"
+   }
   }
  ],
  "notes": "A street lamp with a lamp piece that is a light: Post, Hood and Light. Its rig (rig/pieceLights.js lightRigDef): the Light can switch on/off, pulse, flicker, change colour and warm glow, and piece clip lampSway swings it. Light pieces: Light."

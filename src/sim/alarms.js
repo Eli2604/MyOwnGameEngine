@@ -3,6 +3,7 @@ import { voiceOf, vocalState } from '../audio/voice.js';
 import { emitSound } from '../ai/perception.js';
 import { sightLine } from '../ai/perception.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
+import { whenIsOn, lightCtxOf } from '../models/lightWhen.js';
 
 /**
  * Flood lights and alarms (PLAN2 F: models/floodLight.js, models/alarm.js).
@@ -212,10 +213,12 @@ export function stepAlarms(sim, dt) {
     }
   });
   // --- the lamps
-  const night = sim.sky ? sim.sky.night > 0.3 || sim.sky.elevation < 2 : !!w.dark;
+  const ctx = lightCtxOf({ sky: sim.sky, weather: sim.weather, dark: w.dark });
   const beams = [];
   for (const L of w.lamps ?? []) {
-    let on = L.when === 'always' || (L.when === 'night' && night) || L.alarmed;
+    // (its own schedule: always, night, evening, day, an hour window and/or seasons; an alarm turns it on too)
+    const own = L.when === 'off' || L.when === 'alarm' ? false : whenIsOn(L.when, ctx);
+    let on = own || !!L.alarmed;
     if (L.when === 'off') on = !!L.alarmed;
     if (L.switched != null) on = L.switched;
     L.on = !!on;

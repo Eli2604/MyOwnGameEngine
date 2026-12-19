@@ -1,5 +1,7 @@
 import { scatter, hasVegetation, VEG_KEYS, VEG_PARAMS } from './vegetation.js';
 import { reefCell, REEF_DEFAULTS, REEF_SURFACES } from './reef.js';
+import { duneField } from './dunes.js';
+import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } from './dunePaint.js';
 
 /**
  * The brush layer of a terrain (models/terrain.js): what the Terrain mode's brushes did to it
@@ -24,10 +26,11 @@ import { reefCell, REEF_DEFAULTS, REEF_SURFACES } from './reef.js';
  * surface, flattened along its smoothed line, its shoulders blending into the ground), and reefs
  * (PLAN3 HG: only under water, the bed shaped and its zones painted, models/reef.js; each kept in
  * `reefs`: { id, name, points, radius, depth, crest, level, life, seed, box, area }, its sea life
- * made from it when the terrain builds).
+ * made from it when the terrain builds), and dunes (the Dunes brush: rows shaped by the wind, a
+ * blow-out, paths, marram grass, of a material, models/dunePaint.js; each kept in `dunes`).
  */
 
-export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef'];
+export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef', 'dune'];
 /** A river's limits: width (m), depth of its bed under the painted water (m), flow (m³/s). */
 export const RIVER_LIMITS = { width: [0.5, 60], depth: [0.2, 6], flow: [0.05, 1000] };
 const clamp = (v, [lo, hi], d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
@@ -150,7 +153,7 @@ export function emptyLayer(p, cell = layerCell(p)) {
   const hx = Math.ceil((p.width ?? 30) / 2 / cell);
   const hz = Math.ceil((p.depth ?? 30) / 2 / cell);
   const nx = 2 * hx, nz = 2 * hz, N = nx * nz;
-  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [] };
+  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [], dunes: [] };
 }
 
 let cache = null; // (the last decoded: a terrain is built, then sampled, many times over)
@@ -163,23 +166,23 @@ export function decodeLayer(L) {
   const cm = decodeRle(L.h, N, Int32Array);
   const dh = new Float32Array(N);
   for (let c = 0; c < N; c++) dh[c] = cm[c] / 100;
-  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef) };
+  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef), dunes: (L.dunes ?? []).map(copyDune) };
   cache = { L, h: L.h, s: L.s, v: L.v, meta: meta(L), D };
   return D;
 }
-const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}`;
+const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}|${JSON.stringify(L.dunes ?? [])}`;
 
 /** A working layer as it is saved (the terrain's params.layer). */
 export function encodeLayer(D) {
   const N = D.nx * D.nz;
   const cm = new Int32Array(N);
   for (let c = 0; c < N; c++) cm[c] = Math.round(D.dh[c] * 100);
-  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}) };
+  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}), ...(D.dunes?.length ? { dunes: D.dunes.map(copyDune) } : {}) };
 }
 
 /** Nothing on it? */
 export function layerEmpty(D) {
-  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length);
+  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length && !D.dunes?.length);
 }
 
 /**
@@ -189,14 +192,14 @@ export function layerEmpty(D) {
 export function layerFor(p) {
   const old = decodeLayer(p.layer);
   if (!old) return emptyLayer(p);
-  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef) };
+  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef), dunes: (old.dunes ?? []).map(copyDune) };
   const want = emptyLayer(p, D.cell);
   if (want.x0 >= D.x0 && want.z0 >= D.z0 && want.nx <= D.nx && want.nz <= D.nz) return D;
   // (larger: a grid round both, the old cells copied in at their place)
   const x0 = Math.min(want.x0, D.x0), z0 = Math.min(want.z0, D.z0);
   const nx = Math.round((Math.max(want.x0 + want.nx * D.cell, D.x0 + D.nx * D.cell) - x0) / D.cell);
   const nz = Math.round((Math.max(want.z0 + want.nz * D.cell, D.z0 + D.nz * D.cell) - z0) / D.cell);
-  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs };
+  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs, dunes: D.dunes };
   const oi = Math.round((D.x0 - x0) / D.cell), ok = Math.round((D.z0 - z0) / D.cell);
   for (let k = 0; k < D.nz; k++)
     for (let i = 0; i < D.nx; i++) {
@@ -391,6 +394,7 @@ export function applyStroke(D, stroke, ground, water = null) {
   if (s.tool === 'river') return applyRiver(D, s, ground);
   if (s.tool === 'route') return applyRoute(D, s, ground);
   if (s.tool === 'reef') return applyReef(D, s, ground, water);
+  if (s.tool === 'dune') return applyDunes(D, s, ground);
   const pts = s.points ?? [];
   if (!pts.length) return new Map();
   const cells = strokeCells(D, pts, s.radius ?? 2, s.falloff ?? 0.5);
@@ -449,8 +453,11 @@ export function applyStroke(D, stroke, ground, water = null) {
         break;
     }
   }
-  // (a reef erased: its area counted again, gone when none of it is left)
-  if (s.tool === 'erase' && D.reefs?.length) recountReefs(D);
+  // (a reef or dunes erased: its area counted again, gone when none of it is left)
+  if (s.tool === 'erase') {
+    if (D.reefs?.length) recountReefs(D);
+    if (D.dunes?.length) recountDunes(D);
+  }
   return cells;
 }
 
@@ -741,5 +748,87 @@ export function applyReef(D, s, ground, water) {
     D.reefs.push(R);
   }
   recountReefs(D);
+  return out;
+}
+
+/* ---------------- dunes (models/dunePaint.js) ---------------- */
+const copyDune = (r) => ({ ...r, points: (r.points ?? []).map((P) => P.slice()), box: (r.box ?? [0, 0, 0, 0]).slice() });
+/** Each dune stroke's area again (the cells in its box painted a dune material); those with none left dropped. */
+export function recountDunes(D) {
+  const ids = new Set(DUNE_SURFACE_KEYS.map((n) => D.surfaces.indexOf(n) + 1).filter((j) => j > 0));
+  D.dunes = (D.dunes ?? []).filter((r) => {
+    const [x0, z0, x1, z1] = r.box;
+    let n = 0;
+    const i0 = Math.max(0, Math.floor((x0 - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 - D.x0) / D.cell));
+    const k0 = Math.max(0, Math.floor((z0 - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 - D.z0) / D.cell));
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (ids.has(D.surf[i + D.nx * k])) n++;
+    r.area = Math.round(n * D.cell * D.cell);
+    return n > 0;
+  });
+}
+
+/**
+ * Dunes (the Terrain mode's Dunes brush): along the stroke's points, a field of dunes shaped by the
+ * wind (models/dunePaint.js, the Dunes scene's own dunes: models/dunes.js duneField): rows of
+ * ridges across the wind towards `dir` (degrees), a gentle windward slope and a steep slip face, a
+ * blow-out through the first row, paths through the ridges, marram grass on the crests and sides,
+ * over a surface of the chosen material (sand, white sand, black sand, pebbles, desert sand). The
+ * ground rises by the dunes (the brush's falloff blends the edges) and the material is painted
+ * where the brush's weight is enough. Kept in D.dunes (its tufts made when the terrain builds,
+ * models/terrain.js terrainMarram). stroke: { points, radius, falloff, rows, height, dir, blowout,
+ * paths, marram, surface, seed }. → the cells it changed (Map cell → weight).
+ */
+export function applyDunes(D, s, ground) {
+  const pts = s.points ?? [];
+  const out = new Map();
+  if (!pts.length) return out;
+  const radius = Math.max(0.5, +(s.radius ?? 6) || 6);
+  const falloff = Math.max(0, Math.min(1, +(s.falloff ?? 0.6)));
+  const cells = strokeCells(D, pts, radius, falloff);
+  const rows = Math.max(1, Math.min(6, Math.round(+(s.rows ?? DUNE_DEFAULTS.rows) || DUNE_DEFAULTS.rows)));
+  const height = Math.max(0.05, Math.min(8, +(s.height ?? DUNE_DEFAULTS.height) || DUNE_DEFAULTS.height));
+  const dir = Number.isFinite(+s.dir) ? +s.dir : DUNE_DEFAULTS.dir;
+  const blowout = s.blowout === undefined ? DUNE_DEFAULTS.blowout : !(s.blowout === false || s.blowout === 'false' || s.blowout === 0);
+  const paths = Math.max(0, Math.min(4, Math.round(+(s.paths ?? DUNE_DEFAULTS.paths) || 0)));
+  const marram = Math.max(0, Math.min(1, Number.isFinite(+s.marram) ? +s.marram : DUNE_DEFAULTS.marram));
+  const surface = DUNE_SURFACE_KEYS.includes(s.surface) ? s.surface : DUNE_DEFAULTS.surface;
+  const seed = ((s.seed ?? 1) | 0) || 1;
+  const r = (dir * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r);
+  // (the field's frame: u along the wind, v across it; its extends from the stroke's points by the radius)
+  let uMin = Infinity, uMax = -Infinity, vMin = Infinity, vMax = -Infinity;
+  for (const [x, z] of pts) {
+    const u = x * co + z * si, v = -x * si + z * co;
+    (uMin = Math.min(uMin, u)), (uMax = Math.max(uMax, u)), (vMin = Math.min(vMin, v)), (vMax = Math.max(vMax, v));
+  }
+  const u0 = uMin - radius;
+  const depth = uMax + radius - u0;
+  const v0 = (vMin + vMax) / 2;
+  const half = (vMax + radius - (vMin - radius)) / 2;
+  const o = duneFieldOptions({ depth, rows, height, blowout, paths, seed, half });
+  const sid = surfaceId(D, surface);
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [c, w] of cells) {
+    const [x, z] = cellCentre(D, c);
+    const u = x * co + z * si, v = -x * si + z * co;
+    const d = duneField(u - u0, v - v0, o);
+    if (d.y > 0) D.dh[c] += d.y * w;
+    if (w >= 0.25) {
+      D.surf[c] = sid;
+      (box[0] = Math.min(box[0], x - D.cell / 2)), (box[1] = Math.min(box[1], z - D.cell / 2)), (box[2] = Math.max(box[2], x + D.cell / 2)), (box[3] = Math.max(box[3], z + D.cell / 2));
+    }
+    out.set(c, w);
+  }
+  if (!Number.isFinite(box[0])) return out;
+  D.dunes ??= [];
+  const n = D.dunes.length + 1;
+  D.dunes.push({
+    id: String(s.id ?? '').trim() || `dunes-${n}`,
+    name: String(s.name ?? `Dunes ${n}`).slice(0, 60),
+    points: pts.map((q) => [r2v(q[0]), r2v(q[1])]),
+    radius: r2v(radius), falloff, dir, rows, height, blowout, paths, marram, surface, seed,
+    u0: r2v(u0), v0: r2v(v0), depth: r2v(depth), half: r2v(half),
+    box: box.map(r2v), area: 0,
+  });
+  recountDunes(D);
   return out;
 }

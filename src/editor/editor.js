@@ -124,7 +124,7 @@ export const GROUPS = [
   // film cameras for an in-game movie (models/camera.js; the 🎬 Movie panel: editor/cinemaPanel.js)
   ['Cinema', ['camera']],
   // the Port city world's terminal and highway (models/port.js, models/portCoast.js: the Port city's file)
-  ['Port & highway', ['stsCrane', 'containerBlock', 'containerShip', 'straddleCarrier', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
+  ['Port & highway', ['containerBlock', 'containerShip', 'straddleCarrier', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
   // the railway between the Port city and Eastgate (models/rail.js: src/rail/line.js)
   ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],
 ];
@@ -1320,7 +1320,7 @@ export class Editor {
     ob.ignite ??= false;
     if (!CHARACTERS[ob.type] && !M?.inert) gui.add(ob, 'ignite').name('Burning at start').onFinishChange(change);
     // (a film camera: its parameters in folders, its keyframes: editor/cinemaPanel.js)
-    if (M?.paramGroups) return void this.cinema.folder(gui, ob);
+    if (M?.paramGroups && ob.type === 'camera') return void this.cinema.folder(gui, ob);
     const fp = gui.addFolder('Parameters');
     ob.params ??= {};
     // (a param's `group`: a folder of its own in Parameters, the first open, the others closed)

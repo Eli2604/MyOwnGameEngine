@@ -79,8 +79,7 @@
     "type": "villageProp",
     "params": {
      "kind": "fence",
-     "length": 36,
-     "seed": 3
+     "length": 36
     },
     "x": 22,
     "z": 27

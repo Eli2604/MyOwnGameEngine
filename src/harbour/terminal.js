@@ -1,6 +1,7 @@
 import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../models/port.js';
 import { mulberry32 } from '../sim/rng.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
+import { tuningOf } from '../rig/rigTuning.js';
 import { compileRigForces, rigTrack, answerMotor, G } from '../sim/rigForces.js';
 
 /**
@@ -40,7 +41,8 @@ import { compileRigForces, rigTrack, answerMotor, G } from '../sim/rigForces.js'
 /**
  * The machines are their rig files' (public/examples/rigs/cranes.rig.json: the 📦 objects machines/harbour/sts-crane and
  * machines/harbour/straddle-carrier): a crane's joints (the gantry x, the trolley tz, the hoist ys, each with its motion) and
- * its machine values; the carrier's. The scheduler moves a crane by its joints (doOp: an op names the joint's drive),
+ * its machine values (its `tuning`, the same numbers the crane's shape and the editor's parameters read: models/port.js
+ * stsCrane); the carrier's. The scheduler moves a crane by its joints (doOp: an op names the joint's drive),
  * render/terminal.js poses each by the same joints.
  */
 const CRANE_RIG = rigOf('cranes', 'stsCrane');
@@ -60,7 +62,7 @@ export const boxKg = (id) => 4000 + ((((id + 1) * 2654435761) >>> 0) % 1000) * 2
 /** A crane's joints by the value of its state they drive (x, tz, ys): their motion. */
 export const CRANE_JOINTS = Object.fromEntries(Object.entries(CRANE_RIG.joints).filter(([, J]) => J.motion).map(([id, J]) => [J.drive, { id, ...J }]));
 export const TERMINAL = {
-  crane: { ...CRANE_RIG.machine, gantry: CRANE_RIG.joints.gantry.motion, trolley: CRANE_RIG.joints.trolley.motion, hoist: CRANE_RIG.joints.hoist.motion },
+  crane: { ...tuningOf(CRANE_RIG), gantry: CRANE_RIG.joints.gantry.motion, trolley: CRANE_RIG.joints.trolley.motion, hoist: CRANE_RIG.joints.hoist.motion },
   carrier: { ...CARRIER_RIG.machine },
   call: { pause: 90, perBay: 3 },
 };

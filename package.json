@@ -17,7 +17,9 @@
     "build:rig": "node scripts/build-rig-artifact.mjs",
     "serve": "node scripts/serve.mjs",
     "trellis": "node scripts/trellis.mjs",
-    "matte": "node scripts/matte.mjs"
+    "matte": "node scripts/matte.mjs",
+    "floorplan": "node scripts/floorplan.mjs",
+    "map": "node scripts/mapArea.mjs"
   },
   "dependencies": {
     "lil-gui": "0.19.2",

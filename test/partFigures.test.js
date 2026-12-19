@@ -12,7 +12,6 @@ import { partFigure, buildParts, lin } from '../src/render/partFigures.js';
 import { buildDog, poseDog, DOG_FIGURE, DogRenderer } from '../src/render/dogs.js';
 import { buildAnimal, poseAnimal, mergeCreature, PARTS_FIGURES, partsFigureOf, AnimalRenderer } from '../src/render/animals.js';
 import { CODE_OBJECT_EXAMPLES as RECIPES } from '../src/objects/codeObjects.js';
-import { BAKED_RECIPES } from '../src/objects/bakedObjects.js';
 
 const BIRDS = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'bird');
 const SNAKES = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'snake');
@@ -138,7 +137,7 @@ test('the birds and the snakes from their files: a file a species, its coats and
     }
     const a = box(buildAnimal(sp, undefined, 1, {})), b = box(buildAnimal(sp, undefined, 2, {}));
     assert.ok(Math.abs(b.x / a.x - 2) < 0.05, `${sp}: drawn × its size`);
-    assert.ok(!RECIPES.some((r) => r.id === id) && !BAKED_RECIPES.some((r) => r.id === id), `no code makes ${id}`);
+    assert.ok(!RECIPES.some((r) => r.id === id), `no code makes ${id}`);
   }
   for (const sp of SNAKES) {
     const id = partsFigureOf(sp);
@@ -147,7 +146,6 @@ test('the birds and the snakes from their files: a file a species, its coats and
     for (let t = 0; t < 4; t++) poseAnimal(S, { species: sp, anim: 'slither', speed: 0.3, p: [t * 0.1, 0, 0], yaw: 0 }, t * 0.3, 0.05);
     for (const v of S.mesh.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
     assert.ok(buildAnimal(sp, 'nonsense', 1), 'a coat it has not');
-    assert.ok(!BAKED_RECIPES.some((r) => r.id === id), `no code makes ${id}`);
   }
   // (the renderer asks for them and the scene waits for them)
   const A = new AnimalRenderer(new THREE.Group());

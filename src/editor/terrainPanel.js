@@ -59,6 +59,8 @@ const PRESETS = {
   Beach: { name: 'Beach', shape: 'rectangle', width: 16, depth: 10, height: 0, slope: 0, surface: 'beach', beachDrop: 1.6, level: -0.4 },
   // (a reef, PLAN3 HG: under water only, its bed, crest, zones and sea life: models/reef.js)
   Reef: { name: 'Reef', shape: 'ellipse', width: 24, depth: 16, height: 0, slope: 5, surface: 'keep', character: 'reef', reefDepth: 2.5, reefCrest: 1.2, reefLife: 1 },
+  // (the Dunes scene's dunes: models/dunePaint.js; rows across its width, the wind blowing across its depth)
+  Dunes: { name: 'Dunes', shape: 'rectangle', width: 26, depth: 26, height: 0, slope: 2, surface: 'keep', character: 'dune', duneSurface: 'sand', duneRows: 3, duneHeight: 1.4, duneBlowout: true, dunePaths: 1, duneMarram: 0.5 },
 };
 
 /** A polygon's corners as text ("x z; x z; …") and back. */
@@ -391,6 +393,7 @@ export class TerrainEditing {
     if (r.character === 'eternalSnow') ['snowLine', 'glacier', ...(S?.snow ? [] : ['snow'])].forEach(add);
     if (r.character === 'boulders') ['boulders', 'boulderSize', 'boulderSpread'].forEach(add);
     if (r.character === 'reef') ['reefDepth', 'reefCrest', 'reefLife'].forEach(add);
+    if (r.character === 'dune') ['duneSurface', 'duneRows', 'duneHeight', 'duneBlowout', 'dunePaths', 'duneMarram'].forEach(add);
     // what grows on it: trees (a kind or a mix) by their age, shrubs, flowers, stones (models/vegetation.js)
     const fv = fe.addFolder('Vegetation: trees, shrubs, flowers, stones');
     for (const k of VEG_KEYS) add(k, fv);

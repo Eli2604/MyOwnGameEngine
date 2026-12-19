@@ -529,7 +529,10 @@
    },
    "tags": [
     "light"
-   ]
+   ],
+   "light": {
+    "when": "night"
+   }
   }
  ],
  "savedAt": "2026-12-17T07:09:53.332Z"

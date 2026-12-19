@@ -261,22 +261,6 @@ const roleOf = (m) => ROLE[m] ?? 'body';
 // creatures/sea/sea-creatures, its object.glb the five side by side; its figure.glb each one's geometry, which
 // render/seaLife.js draws)
 
-/* ------------------------------------------------------------------ the recipes */
-
-const V = 'From the code: vehicles';
-const C = 'From the code: creatures';
-const B = 'From the code: buildings and props';
-
-export const BAKED_RECIPES = [
-  // (the cats, the small furred ones, the birds and the snakes: their files the source, FEAT-200 (PLAN3 GY): each drawn from
-  // its figure.glb, render/partFigures.js; creatures/animals/cat every cat's body, the leopard the tiger's shape in its coat)
-  // (the dogs: their files the source, FEAT-200 (PLAN3 GY): creatures/animals/dog-shepherd (its figure.glb every breed's body) and
-  // creatures/animals/dog-labrador (its drop ears); the Malinois, the husky and the wolf are the shepherd's shape in their coats)
-  // (the yard's launch: its file the source, FEAT-200 (PLAN3 GW): ships/boats/dock-launch, written by scripts/makeBuildingFiles.mjs
-  // (models/docksDesign.js) and drawn by the yard from it; the 9 m sheer legs, the 13 m ones at another height, removed as a
-  // duplicate: its old id is an alias of buildings/docks/sheers, public/library/layout.json)
-  // (the village's houses: their files the source, FEAT-200 (PLAN3 HI): buildings/stone-house, buildings/cottage and the
-  // scenes' (buildings/village/*), models/villageHouseDesign.js; their tiles stored once, buildings/parts/village)
-  // (the village's props: their files the source, FEAT-200 (PLAN3 HN; the user's decision of 2026-12-19, one file a prop):
-  // props/village/*, objects/fileObjects.js, scripts/makePropFiles.mjs; drawn and voxelized from them, models/villageProp.js)
-];
+/* the recipes: every object that was baked here is now its file (FEAT-200, objects/fileObjects.js FILE_OBJECT_RECIPES):
+ * the tree kinds and the boulders, the props, the buildings and the frigate (objects/bakedModels.js deleted), and the creatures,
+ * vehicles and village pieces whose files were already the source. bakeObject stays for models/buildingDesign.js. */

@@ -82,6 +82,21 @@ export class AssistantPane {
   keep() {
     save(this.set);
   }
+  /** The ⚙ Config overlay (editor/configPage.js): the assistant's settings and every helper tool's. */
+  async openConfig() {
+    const { openConfigPage } = await import('./configPage.js');
+    return openConfigPage({ ed: this.ed, pane: this });
+  }
+  /** The settings changed elsewhere (the config page): show them in the pane's own controls. */
+  syncFromConfig() {
+    const S = this.set;
+    if (this.base) this.base.value = S.base;
+    if (this.routerModel) this.routerModel.value = S.routerModel ?? '';
+    if (this.fallbacks) this.fallbacks.value = (S.fallbacks ?? []).join(', ');
+    if (this.attachInput) this.attachInput.accept = 'image/*,video/*,.ply,.xyz,.pts,.csv,.txt,.pdf,.dxf,.dwg,.svg';
+    if (this.model && [...this.model.options].some((o) => o.value === S.model)) this.model.value = S.model;
+    this.api.confirmRemote = !!S.confirm;
+  }
 
   build() {
     const S = this.set;
@@ -160,7 +175,7 @@ export class AssistantPane {
     });
     this.bridgeLine = el('div', { class: 'status' }, 'Not connected.');
     this.root.append(
-      el('div', { class: 'head' }, el('b', {}, '🤖 Assistant'), el('span', { class: 'grow' }), btn('🗑', 'Clear the conversation', () => this.clear()), btn('✕', 'Close the assistant', () => this.ed.openAssistant(false))),
+      el('div', { class: 'head' }, el('b', {}, '🤖 Assistant'), el('span', { class: 'grow' }), btn('⚙ Config', 'All AI assistant and helper tools configuration (models, MCP bridge, photo to 3D, floor plan, world map)', () => this.openConfig()), btn('🗑', 'Clear the conversation', () => this.clear()), btn('✕', 'Close the assistant', () => this.ed.openAssistant(false))),
       el('div', { class: 'row' }, el('label', {}, 'Ollama'), this.base, btn('⟳', 'Look for Ollama and its models again', () => this.loadModels())),
       el('div', { class: 'row' }, el('label', {}, 'Model'), this.model),
       el('div', { class: 'row' }, el('label', {}, 'Router'), this.routerModel),
@@ -403,7 +418,7 @@ export class AssistantPane {
     this.groups = new Set(pickToolGroups(text));
     if (this.attachments.some((a) => /^image\/|^video\//.test(a.type)) ||
       this.attachments.some((a) => /\.(ply|xyz|pts|csv|txt)$/i.test(a.name))) this.groups.add('generate');
-    const attachedText = attachmentNames.length ? `The user attached these files: ${attachmentNames.join(', ')}. Use modelFromPhoto for an image, modelFromPointCloud for a PLY/point cloud, or clipFromVideo for a video; the attachment is supplied automatically to the matching tool.` : '';
+    const attachedText = attachmentNames.length ? `The user attached these files: ${attachmentNames.join(', ')}. Use modelFromPhoto for an image, modelFromPointCloud for a PLY/point cloud, clipFromVideo for a video, or houseFromFloorplan for a floor plan (PDF, DXF, DWG, image); the attachment is supplied automatically to the matching tool.` : '';
     const sel = await this.api.call('getSelection', {}, { source: 'ollama' });
     const navigation = { module: globalThis.document?.body?.dataset?.module ?? null };
     if (navigation.module === 'objects') {
@@ -569,6 +584,9 @@ export class AssistantPane {
     } else if (name === 'clipFromVideo' && !out.video) {
       const a = this.attachments.find((v) => /^video\//i.test(v.type));
       if (a) Object.assign(out, { video: a.data, mime: a.type, name: out.name ?? a.name.replace(/\.[^.]+$/, '') });
+    } else if (name === 'houseFromFloorplan' && !out.plan) {
+      const a = this.attachments.find((v) => /\.(pdf|dxf|dwg|svg)$/i.test(v.name) || /^(image\/(png|jpeg|webp|gif)|image\/vnd\.d(xf|wg))$/i.test(v.type));
+      if (a) Object.assign(out, { plan: a.data, mime: a.type, fileName: a.name });
     }
     return out;
   }

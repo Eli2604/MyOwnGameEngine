@@ -2691,7 +2691,13 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-tail-lights",
@@ -2710,7 +2716,13 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-headlight-r",
@@ -2729,7 +2741,13 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-door-l",

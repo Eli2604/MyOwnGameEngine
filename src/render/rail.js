@@ -7,6 +7,8 @@ import { STATION, TRACK, CROSSING, RIVER, RAILWAY_LEN } from '../rail/plan.js';
 import { portSurface, SEA_Y } from '../models/portCoast.js';
 import { TRAIN } from '../rail/trainData.js';
 import { RigPointLight } from './lightRig.js';
+import { whenIsOn } from '../models/lightWhen.js';
+import { worldLampCtx } from '../models/pieceLightWorld.js';
 import { sagAt } from '../sim/lines.js';
 import { mat } from './materials.js';
 
@@ -532,10 +534,11 @@ function drawStation(d, city) {
       boardRev = rev;
       for (const b of boards) b.draw(t, d.world);
     }
-    // the lamps: on from dusk to dawn
+    // the lamps: on by night (the world's light state; else the clock's hour)
     const hour = t / 3600;
-    const night = hour < 7.5 || hour > 18 ? 1 : 0;
-    for (const L of d.lights ?? []) L.intensity = night * 9;
+    const wctx = worldLampCtx(d.world);
+    const lit = wctx.hour === undefined ? whenIsOn('night', { hour }) : whenIsOn('night', wctx);
+    for (const L of d.lights ?? []) L.intensity = (lit ? 1 : 0) * 9;
   };
 }
 

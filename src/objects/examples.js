@@ -28,16 +28,8 @@ export const OBJECT_EXAMPLES = [
   ...KIT_EXAMPLES,
   // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204), its file its source
   ...FIGURE_EXAMPLES,
-  // the intro movie's (public/examples/scenes/intro/): baked from the code that builds them, rigged (build → { mesh, rig }); one frigate:
-  // the pirate and the British ship were the same hull and rig under other flags, stored twice more (ship/nations.js
-  // has their flags; the world's frigates take theirs from it)
-  {
-    id: 'ships/ships/frigate', name: 'Frigate', tags: ['frigate', 'ship', 'sailing ship', 'rigged', 'movie'], category: MOVIE, kind: 'vehicle', kg: 1150000,
-    notes: 'The intro movie’s Spanish frigate (models/frigate.js, src/ship/frigateLayout.js): 36 guns, three masts. Her moving parts named and on pivots: the rudder, the wheel, the capstan, each mast’s yards and sails, the gaff, each gun’s barrel.',
-    // (her flags her looks: 'ships/ships/frigate#britain' …, each look's flags PNG files of hers: shipObject.js frigateObject)
-    build: async () => (await import('./shipObject.js')).frigateObject(),
-  },
-  // code-built models as objects with pieces, rigs and physics (objects/codeObjects.js, FEAT-177)
+  // the frigate (ships/ships/frigate: her flags her looks, 'ships/ships/frigate#britain' …, her files the source, FEAT-200)
+  // and every other object: files the source (objects/fileObjects.js FILE_OBJECT_RECIPES)
   ...CODE_OBJECT_EXAMPLES,
   // the CC0 Poly Haven scans the world draws, their files in the repo their source (objects/scanObjects.js)
   ...SCAN_OBJECT_EXAMPLES,

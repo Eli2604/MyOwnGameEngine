@@ -2218,7 +2218,14 @@ export class View {
     // (the stars behind the haze and the fog round the eye: render/sky.js)
     this.skyR.starFog(this.scene.fog?.density ?? 0, this.weatherNow?.fog ?? 0);
     this.lampsR.update(this.time ?? 0, this.camera);
-    this.sceneLights.update(this.time ?? 0, !!(sim?.sky ? sim.sky.night > 0.3 || sim.sky.elevation < 2 : this.dark));
+    {
+      // (the lights' schedule: night, hour of the day, season and whether the sun is up)
+      const sky = sim?.sky, W = sim?.weather;
+      const night = !!(sky ? sky.night > 0.3 || sky.elevation < 2 : this.dark);
+      const hour = Number.isFinite(W?.time) ? W.time : Number.isFinite(this.weatherNow?.time) ? this.weatherNow.time : undefined;
+      const season = W?.season ?? this.weatherNow?.season ?? this.season;
+      this.sceneLights.update(this.time ?? 0, { night, hour, season, sunUp: sky ? sky.elevation > -0.833 : undefined });
+    }
     this.surveilR.update(this.time ?? 0, sim);
     this.commandWallR.update(this.time ?? 0);
     this.laserR.update(dt, this.time ?? 0);

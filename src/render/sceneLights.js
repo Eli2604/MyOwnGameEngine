@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { RigPointLight, RigSpotLight } from './lightRig.js';
 import { sampleLight } from '../models/lightAnim.js';
+import { whenIsOn } from '../models/lightWhen.js';
 
 /**
  * The scene's lights (models/light.js): world.lights built by the voxelizer, each an omni light
  * (RigPointLight: all round) or a directional one (RigSpotLight: a beam along its direction).
  * Stand-ins of the view's light rig (render/lightRig.js), so the shader's light count never
- * changes. On when its `when` says so: always, at night, or off.
+ * changes. On when its `when` says so (models/lightWhen.js): always, off, by time of day
+ * (night, evening, day, an hour window) and season.
  *
  *   const R = new SceneLightRenderer(parent);
- *   R.setWorld(world); R.update(time, night); R.updatePositions(world);
+ *   R.setWorld(world); R.update(time, night); R.update(time, { night, hour, season }); R.updatePositions(world);
  */
 export class SceneLightRenderer {
   constructor(parent) {
@@ -50,10 +52,13 @@ export class SceneLightRenderer {
     if (world !== this.world) this.setWorld(world);
   }
 
-  update(time = 0, night = false) {
+  update(time = 0, night = false, ctx = null) {
     const tt = this.previewTime ?? time;
+    // (night: a flag, or the whole state { night, sunUp, hour, time, season })
+    const state = night && typeof night === 'object' ? { ...night } : { ...(ctx ?? {}), night: !!night };
+    if (state.hour === undefined && Number.isFinite(+state.time)) state.hour = +state.time;
     for (const { L, l, dir } of this.items) {
-      const on = L.when === 'always' || (L.when === 'night' && night);
+      const on = whenIsOn(L.when, state);
       const K = L.keys?.length ? sampleLight({ keys: L.keys }, tt) : {};
       l.intensity = on ? (K.intensity ?? L.intensity) ?? 0 : 0;
       l.color.set(K.colour ?? L.colour ?? '#ffffff');

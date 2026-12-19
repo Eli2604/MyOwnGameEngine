@@ -155,7 +155,9 @@ export function initCars(w) {
   (w.objectTree ?? []).forEach((e, k) => {
     if (!VEHICLE_TYPES.includes(e?.rec?.type)) return;
     const o = w.origins?.[k] ?? [e.rec.x ?? 0, w.h, e.rec.z ?? 0];
-    w.cars.push(newCar(e.rec.params ?? {}, { x: o[0], y: o[1], z: o[2], yaw: ((e.rec.rotation ?? 0) * Math.PI) / 180, owner: k, suv: e.rec.type === 'suv', kind: e.rec.type }));
+    const c = newCar(e.rec.params ?? {}, { x: o[0], y: o[1], z: o[2], yaw: ((e.rec.rotation ?? 0) * Math.PI) / 180, owner: k, suv: e.rec.type === 'suv', kind: e.rec.type });
+    c.obj = e.rec; // (its scene object: its object file's lamp schedules, models/pieceLightWorld.js)
+    w.cars.push(c);
   });
   w.carOwners = new Set(w.cars.map((c) => c.owner));
   for (const c of w.cars) c.world = w;

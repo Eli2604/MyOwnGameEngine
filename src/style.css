@@ -2676,3 +2676,103 @@ body.assistantOn :is(#props, .ed-props) {
 /* the item shown's Duplicate, Rename, Delete at the head of its module's second row (editor.js libActs) */
 .toolrow > .libActs { display: inline-flex; gap: 4px; margin-right: 10px; padding-right: 10px; border-right: 1px solid rgba(255, 255, 255, 0.15); }
 .toolrow > .libActs:empty { display: none; }
+
+/* ⚙ The one configuration page for the AI assistant and helper tools (src/editor/configPage.js) */
+.configPage {
+  max-width: 860px;
+  margin: 0 auto;
+  font: 12px system-ui, sans-serif;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.configPage .configSec {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.configPage h2 {
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+.configPage h3 {
+  margin: 4px 0 2px;
+  font-size: 12px;
+}
+.configPage .hint {
+  color: var(--muted);
+  margin: 0;
+}
+.configPage .configRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0;
+}
+.configPage .configLabel {
+  color: var(--muted);
+  min-width: 120px;
+}
+.configPage .configHint {
+  flex-basis: 100%;
+  padding-left: 126px;
+  box-sizing: border-box;
+}
+.configPage input[type='text'],
+.configPage input[type='password'],
+.configPage input[type='number'],
+.configPage select {
+  flex: 1;
+  min-width: 160px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font: inherit;
+}
+.configPage input[type='checkbox'] {
+  accent-color: var(--accent);
+  vertical-align: middle;
+}
+.configPage .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+.configPage button {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.configPage button:hover {
+  border-color: var(--accent);
+}
+.configPage .configBox {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.configPage .configStatus {
+  color: var(--muted);
+  padding-left: 2px;
+}
+.configPage .configSaved {
+  color: var(--muted);
+}
+.configPage details.configSub summary {
+  cursor: pointer;
+  color: var(--muted);
+}

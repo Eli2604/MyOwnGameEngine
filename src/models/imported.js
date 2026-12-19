@@ -18,6 +18,7 @@ import { getEntry, shapeCells, dominantMaterial, solidMass } from './modelLibrar
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { normalizeWind } from '../objects/wind.js';
 import { normalizeMotion, motionWindOf, motionPartWind } from '../objects/motionMap.js';
+import { pieceLightsFromEntry } from './pieceLightWorld.js';
 
 export const MISSING_SIZE = 0.6;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
@@ -45,13 +46,13 @@ export function rigAnimalParams(E, size = 1) {
 export function embedDef(E) {
   if (!E?.shape?.cells || E.shape.cells.length > EMBED_MAX) return null;
   const { _cells, ...shape } = E.shape;
-  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), collision: E.collision, kg: E.kg ?? null };
+  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null };
 }
 /** What builds it: the library's entry, else the scene's copy (marked: not the library's), else null. */
 export function entryFor(p) {
   const E = getEntry(p?.id);
   if (E) return E;
-  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, embedded: true };
+  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, embedded: true };
   return null;
 }
 
@@ -173,9 +174,12 @@ export default {
       ignite = { p: at, radius: Math.max(h * 2, 0.15), materials: burns, power: 3000 };
     }
     const radius = Math.hypot(Math.max(Math.abs(mn[0]), Math.abs(mx[0])), Math.max(Math.abs(mn[2]), Math.abs(mx[2]))) + 0.6;
+    // its light pieces (lights of the deck, cabin, lamp, headlights: their schedules)
+    const lights = pieceLightsFromEntry(E, null, { scale: k });
     return {
       prims,
       ...(ignite ? { ignite } : {}),
+      ...(lights.length ? { lights } : {}),
       // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)
       props: [{ type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h, ...windOf(E) }],
     };

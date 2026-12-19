@@ -45,6 +45,7 @@ import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
 import { WindOverlay, windSamples, arrowShapes, streamlines, streamShapes, windLegend } from './windMap.js';
 import { FORESTS } from '../models/vegetation.js';
+import { DUNE_DEFAULTS, DUNE_SURFACES } from '../models/dunePaint.js';
 import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
 import { el } from '../ui/dom.js';
@@ -74,8 +75,9 @@ export const TOOLS = [
     ['river', '〰 River', 'Click the points of a river, Enter lays it: a water channel with flow arrows (Esc: drop it)'],
   ['route', '⛙ Route', 'Click the points of a route (a highway, a rail line, a path, a canal), Enter lays it (Esc: drop it)'],
   ['reef', '🪸 Reef', 'Paint a reef where there is water (the sea, a lake): the bed lowered to a few metres, outcrops, a crest along the seaward edge, the slope to deep water; coral, sea grass, reef sand and kelp by its zones, and its sea life (on land: nothing, a warning)'],
+  ['dune', '🏜 Dunes', 'Paint the Dunes scene’s dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand)'],
 ];
-const PREVIEW = { reef: 0xff7a8a, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d };
+const PREVIEW = { reef: 0xff7a8a, dune: 0xe0b060, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d };
 
 /**
  * Where the camera goes to see a box of the world (cx, cz its centre, sx, sz its size, y its
@@ -207,6 +209,7 @@ export class TerrainMode {
     this.tool = 'raise';
     this.brush = { radius: 3, strength: 0.6, falloff: 0.6, surface: 'sand', fixed: false, height: 1 };
     this.reef = { depth: 2.5, crest: 1.2, life: 1 }; // (the Reef brush's own, PLAN3 HG: its radius and falloff the brush's)
+    this.dune = { ...DUNE_DEFAULTS }; // (the Dunes brush's own: its radius and falloff the brush's)
     this.veg = { ...Object.fromEntries(VEG_KEYS.filter((k) => k !== 'vegSeed').map((k) => [k, VEG_PARAMS[k].value])), trees: 'mix: temperate', treeDensity: 4 };
     this.road = { width: 3, shoulder: 1.5, surface: 'gravel' };
     this.river = { width: 4, depth: 0.8, flow: 8, bank: 'mud', name: '', pick: 0 };
@@ -597,8 +600,10 @@ export class TerrainMode {
     const stroke = { tool: this.tool, points: S.points, radius: b.radius, strength: b.strength, falloff: b.falloff, surface: b.surface, veg: { ...this.veg }, seed: (S.D.vegs.length + S.points.length) % 997 + 1 };
     if (this.tool === 'flatten' && b.fixed) stroke.target = (T.p.base ?? 1) + b.height;
     if (this.tool === 'reef') Object.assign(stroke, this.reef);
+    if (this.tool === 'dune') Object.assign(stroke, this.dune);
     const D = layerFor(T.p);
     const done = applyStroke(D, stroke, ground, waterSampler(F, T.p));
+    if (this.tool === 'dune') this.hint(`Dunes painted over ${done?.size ?? 0} cells (${this.dune.rows} rows, ${DUNE_SURFACES[this.dune.surface] ?? this.dune.surface}).`);
     // (a reef on land: nothing done, and said: PLAN3 HG)
     if (this.tool === 'reef') {
       const msg = reefMessage(done);
@@ -1114,7 +1119,7 @@ export class TerrainMode {
       this.hint('Click the points of the route · Enter or double click lays it · Backspace: its last point · Esc: drop it · a highway is a wide paved strip, a rail line a ballast strip, a canal a dug water channel');
     } else {
       gui.add(b, 'radius', 0.3, 40, 0.1).name('Radius (m)  [ ]').onChange(redraw);
-      if (this.tool !== 'paint' && this.tool !== 'vegetation' && this.tool !== 'reef') gui.add(b, 'strength', 0.02, this.tool === 'smooth' || this.tool === 'flatten' ? 1 : 10, 0.01).name(this.tool === 'smooth' || this.tool === 'flatten' ? 'Strength (1: fully)' : this.tool === 'erase' ? 'Strength' : 'Strength (m)');
+      if (this.tool !== 'paint' && this.tool !== 'vegetation' && this.tool !== 'reef' && this.tool !== 'dune') gui.add(b, 'strength', 0.02, this.tool === 'smooth' || this.tool === 'flatten' ? 1 : 10, 0.01).name(this.tool === 'smooth' || this.tool === 'flatten' ? 'Strength (1: fully)' : this.tool === 'erase' ? 'Strength' : 'Strength (m)');
       gui.add(b, 'falloff', 0, 1, 0.05).name('Falloff (0: a hard edge)');
       if (this.tool === 'flatten') {
         gui.add(b, 'fixed').name('At a height (else: where it begins)');
@@ -1126,6 +1131,16 @@ export class TerrainMode {
         gui.add(this.reef, 'depth', 0.6, 10, 0.1).name('Its flat under the water (m)');
         gui.add(this.reef, 'crest', 0, 4, 0.05).name('Its crest, seaward (m)');
         gui.add(this.reef, 'life', 0, 3, 0.1).name('Sea life (× a reef’s; 0: none)');
+      }
+      if (this.tool === 'dune') {
+        // (models/dunePaint.js: the Dunes scene's dunes, of a material)
+        gui.add(this.dune, 'surface', DUNE_SURFACES).name('Dune material');
+        gui.add(this.dune, 'rows', 1, 6, 1).name('Rows across the wind');
+        gui.add(this.dune, 'height', 0.2, 6, 0.1).name('Dune height (m)');
+        gui.add(this.dune, 'dir', 0, 360, 5).name('Wind towards (°)');
+        gui.add(this.dune, 'blowout').name('A blow-out through the first row');
+        gui.add(this.dune, 'paths', 0, 4, 1).name('Paths through them');
+        gui.add(this.dune, 'marram', 0, 1, 0.05).name('Marram grass (share)');
       }
       if (this.tool === 'vegetation') {
         // the forests (PLAN3 CW): their trees, undergrowth and forest floor in one click

@@ -186,6 +186,7 @@ test('pickToolGroups: object work calls for objects, other questions do not', ()
 test('pickToolGroups: every group, by phrasings that must pick it and near misses that must not (GH)', () => {
   const cases = {
     generate: { yes: ['make a 3D model from this photo', 'build a two-storey brick house with 3 windows a side', 'turn these pictures into 3D models', 'mesh this point cloud', 'import the scan.ply as an object', 'an animation from this video of me dancing', 'motion capture from a video', 'generate a 3D model of the camel', 'rig the camel like a horse', 'make the palm sway in the wind'], no: ['take a picture of the scene', 'record a video of the battle', 'paint the photo frame red', 'scan the area for enemies', 'open the rig clip', 'set the wind to 8 m/s'] },
+    worldbuild: { yes: ['make a 3D house from this floor plan', 'build the terrain from a map area', 'import this world map from OpenStreetMap', 'use the floor plan tool with ilu'], no: ['paint the photo frame red', 'put the crate on the ground', 'take a picture of the scene'] },
     scene: { yes: ['put a crate next to the house', 'make the wall taller', 'delete the selected car'], no: [] },
     lights: { yes: ['add a light by the door', 'dim the lamp at night', 'make the spotlight brighter'], no: ['light rain at dusk', 'make the wall taller'] },
     vfx: { yes: ['make a fire particle shader effect', 'more sparks on the explosion', 'key the portal vfx at 2 s'], no: ['set fire to the barn', 'make it rain at dusk'] },
@@ -224,7 +225,7 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (HJ: the lights out of scene, the clothes out of body and agents, the pieces, textures and physics
   // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
   // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
-  const ceiling = { look: 1100, scene: 1400, lights: 1300, world: 2400, terrain: 1600 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world */, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1100, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, movie: 2650, scripts: 6500 };
+  const ceiling = { look: 1100, scene: 1400, lights: 1300, world: 2400, terrain: 2000 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes (the Dunes brush) */, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1100, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2650, scripts: 6500 };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
@@ -233,5 +234,7 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (27000 in GH; 27300 with objectMotion: a rig and the wind for the library's objects, one tool;
   // 39200 with HI's buildHouse; 38800 with HG's placeReef and the terrain group; 38500 in HJ: + the lights and camera keys, VFX, speech lines, rivers, garments and kit, the
   // rig's events and detail, the objects' pieces, physics and remesh: 141 tools; a model gets groups)
-  assert.ok(mcpToolTokens(TOOLS) < 39200, `all ${mcpToolTokens(TOOLS)}`);
+  // (39600: + placeDunes, the Dunes brush, after HJ's 38500; the ceiling kept a little over it)
+  // (40400: + the worldbuild group: floor plan and world map tools)
+  assert.ok(mcpToolTokens(TOOLS) < 41000, `all ${mcpToolTokens(TOOLS)}`);
 });

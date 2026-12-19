@@ -658,3 +658,20 @@ test('the assistant puts a reef off the beach (PLAN3 HG): under water only, its 
   assert.match((await api.call('placeReef', { x: 20, z: 2, radius: 3, apply: true })).error, /only under water/);
   assert.ok(pickToolGroups('put a reef off the beach').includes('terrain'));
 });
+
+test('the assistant draws dunes on the terrain: rows, a material and marram; on dry land', async () => {
+  const { ed, api } = await makeApi();
+  ed.ctx.scene.objects.unshift({ type: 'terrain', params: { width: 40, depth: 40, base: 2, surface: 'grass', areas: [] }, x: 20, z: 20 });
+  const r = await api.call('placeDunes', { radius: 8, rows: 3, height: 1.4, surface: 'pebbles', marram: 0.6, apply: true });
+  assert.ok(r.applied, r.error);
+  assert.match(r.summary, /dunes/i);
+  const L = ed.ctx.scene.objects[0].params.layer;
+  assert.equal(L.dunes.length, 1);
+  assert.equal(L.dunes[0].surface, 'pebbles');
+  assert.ok(L.dunes[0].area > 20, `${L.dunes[0].area} m²`);
+  // (a point given, in the Terrain mode's brush too)
+  const p = await api.call('paintTerrain', { tool: 'dune', points: [[24, 24]], radius: 4, surface: 'blackSand', apply: true });
+  assert.ok(p.applied, p.error);
+  assert.equal(ed.ctx.scene.objects[0].params.layer.dunes.length, 2);
+  assert.ok(pickToolGroups('draw some dunes on the terrain').includes('terrain'));
+});

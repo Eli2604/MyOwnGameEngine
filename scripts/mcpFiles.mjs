@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** The generation tools (FEAT-3, FEAT-4): a model made by TRELLIS.2 takes 8–15 min on an integrated GPU: up to 30. */
-export const GENERATE = new Set(['modelFromPhoto', 'modelFromPointCloud', 'clipFromVideo']);
+export const GENERATE = new Set(['modelFromPhoto', 'modelFromPointCloud', 'clipFromVideo', 'houseFromFloorplan', 'terrainFromMap']);
 /** Their media argument, which file (a path on this machine) fills: read here, sent to the page as a data URL. */
-const FILE_ARG = { modelFromPhoto: 'image', modelFromPointCloud: 'cloud', clipFromVideo: 'video' };
-const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.ply': 'application/octet-stream', '.xyz': 'text/plain', '.pts': 'text/plain', '.txt': 'text/plain', '.csv': 'text/csv' };
+const FILE_ARG = { modelFromPhoto: 'image', modelFromPointCloud: 'cloud', clipFromVideo: 'video', houseFromFloorplan: 'plan' };
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.ply': 'application/octet-stream', '.xyz': 'text/plain', '.pts': 'text/plain', '.txt': 'text/plain', '.csv': 'text/csv', '.pdf': 'application/pdf', '.dxf': 'image/vnd.dxf', '.dwg': 'image/vnd.dwg', '.svg': 'image/svg+xml' };
 const FILE_MAX = 200 * 1024 * 1024;
 /** args.file (a generation tool's): the file read into its media argument, its name kept. */
 export function inlineFile(name, args) {

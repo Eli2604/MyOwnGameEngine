@@ -4085,7 +4085,13 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-bumper-f",
@@ -4126,7 +4132,13 @@
     "damping": 0,
     "breakForce": 120
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-headlight-r",
@@ -4147,7 +4159,13 @@
     "damping": 0,
     "breakForce": 120
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-bumper-r",
@@ -4186,7 +4204,13 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-wheel-fl",

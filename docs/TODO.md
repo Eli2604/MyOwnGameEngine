@@ -17,6 +17,8 @@ P2 soon, P3 later — first guesses, for the user to adjust) and a size (S a day
 more). When an item is done, mark it done with its phase in its plan and record the work in [PLAN3](plans/PLAN3.md);
 drop it from the plan at the next tidy-up.
 
+The leftovers after the work just finished (2026-12-19): [the leftover work plan](plans/leftover-plan.md).
+
 **What is done** is recorded under its phase in [PLAN3](plans/PLAN3.md) (and the older [PLAN1](plans/PLAN1.md),
 [PLAN2](plans/PLAN2.md)); what the engine does, and each part's *Known limits*, in [docs/engine](engine/README.md).
 

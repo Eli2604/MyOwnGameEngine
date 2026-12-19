@@ -22,12 +22,21 @@
  */
 
 import { reefCell, REEF_DEFAULTS } from './reef.js';
+import { duneField } from './dunes.js';
+import { DUNE_DEFAULTS, DUNE_SURFACES, duneFieldOptions } from './dunePaint.js';
 
-export const CHARACTERS =['none', 'volcanic', 'eternalSnow', 'boulders', 'reef'];
+export const CHARACTERS =['none', 'volcanic', 'eternalSnow', 'boulders', 'reef', 'dune'];
 
 /** The character fields of an area: defaults and how the editor shows them. */
 export const CHARACTER_PARAMS = {
-  character: { value: 'none', options: { 'None': 'none', 'Volcanic (hot ground, steam, lava where hot enough)': 'volcanic', 'Eternal snow (a snow line, glaciers)': 'eternalSnow', 'Boulder field': 'boulders', 'Reef (under water only: its bed, crest, slope, coral, sea grass, kelp and its sea life)': 'reef' }, label: 'Character' },
+  character: { value: 'none', options: { 'None': 'none', 'Volcanic (hot ground, steam, lava where hot enough)': 'volcanic', 'Eternal snow (a snow line, glaciers)': 'eternalSnow', 'Boulder field': 'boulders', 'Reef (under water only: its bed, crest, slope, coral, sea grass, kelp and its sea life)': 'reef', 'Dunes (rows shaped by the wind: a blow-out, paths, marram grass, of sand or another material)': 'dune' }, label: 'Character' },
+  // dunes (models/dunePaint.js, the Dunes scene's dunes): rows across the wind (along the area's width; the wind blows across its depth), their height, a blow-out, paths, marram, the material
+  duneRows: { value: DUNE_DEFAULTS.rows, min: 1, max: 6, step: 1, label: 'Dunes: rows across the wind' },
+  duneHeight: { value: DUNE_DEFAULTS.height, min: 0.2, max: 6, step: 0.1, label: 'Dunes: height (m)' },
+  duneBlowout: { value: DUNE_DEFAULTS.blowout, label: 'Dunes: a blow-out through the first row' },
+  dunePaths: { value: DUNE_DEFAULTS.paths, min: 0, max: 4, step: 1, label: 'Dunes: paths through them' },
+  duneMarram: { value: DUNE_DEFAULTS.marram, min: 0, max: 1, step: 0.05, label: 'Dunes: marram grass (share)' },
+  duneSurface: { value: DUNE_DEFAULTS.surface, options: DUNE_SURFACES, label: 'Dunes: their material' },
   // a reef (PLAN3 HG, models/reef.js): only where there is water over the ground
   reefDepth: { value: REEF_DEFAULTS.depth, min: 0.6, max: 10, step: 0.1, label: 'Reef: its flat under the water (m)' },
   reefCrest: { value: REEF_DEFAULTS.crest, min: 0, max: 4, step: 0.05, label: 'Reef: its crest along the seaward edge (m)' },
@@ -122,6 +131,19 @@ export function applyCharacters(F, p, areas, S) {
         const c = i + nx * k;
         if (F.painted?.[c]) continue;
         const w = S.areaWeight(a, d);
+        if (a.character === 'dune') {
+          // (the Dunes scene's dunes: rows across the wind, along the area's width; the wind blows across its depth)
+          const [lx, lz] = S.toArea(a, x, z);
+          const o = duneFieldOptions({ depth: a.depth, rows: a.duneRows, height: a.duneHeight, blowout: a.duneBlowout, paths: a.dunePaths, seed, half: a.width / 2 });
+          const dune = duneField(lz + a.depth / 2, lx, o);
+          if (dune.y > 0) ground[c] += dune.y * w;
+          const di = a.duneSurface ? SK.indexOf(a.duneSurface) : -1;
+          if (di >= 0) {
+            surf[c] = di;
+            if (F.spec) F.spec[c] = 0;
+          }
+          continue;
+        }
         if (reef) {
           // under water only (its own water, or the terrain's sea): models/reef.js
           const lv = Number.isFinite(fluid[c]) ? fluid[c] : F.sea ?? -Infinity;

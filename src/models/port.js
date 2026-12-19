@@ -29,77 +29,6 @@ function containerPrim(x0, y0, z0, len, color) {
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 
 /**
- * A ship-to-shore gantry crane, its boom along +z (out over the water): four legs on the quay's
- * two rails (gauge apart, span apart along the quay), the portal's girders, the boom and its
- * backreach, the A-frame with its stays, the machinery house, the trolley with the spreader
- * (and a container on it) hanging at `lift` (0 down on the ship's deck … 1 up at the boom).
- */
-export const stsCrane = {
-  label: 'Ship-to-shore gantry crane',
-  params: {
-    gauge: { value: 26, min: 10, max: 40, step: 0.5, label: 'Rail gauge (m, across the quay)' },
-    span: { value: 16, min: 8, max: 30, step: 0.5, label: 'Legs apart along the quay (m)' },
-    height: { value: 30, min: 12, max: 50, step: 0.5, label: 'Boom height (m)' },
-    outreach: { value: 36, min: 10, max: 70, step: 0.5, label: 'Outreach past the waterside rail (m)' },
-    backreach: { value: 12, min: 4, max: 30, step: 0.5, label: 'Backreach behind the landside rail (m)' },
-    trolley: { value: 22, min: -20, max: 70, step: 0.5, label: 'Trolley position (m past the waterside rail)' },
-    lift: { value: 0.55, min: 0, max: 1, step: 0.01, label: 'Spreader height (0 low … 1 at the boom)' },
-    load: { value: true, label: 'A container on the spreader' },
-    liftFloor: { value: 6, min: -10, max: 30, step: 0.5, label: 'Lowest the spreader goes (m above the quay)' },
-    color: { value: '#3d78c2', color: true, label: 'Colour' },
-    seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed' },
-  },
-  build(p, { rng }) {
-    const H = p.height;
-    const g = p.gauge / 2;
-    const s = p.span / 2;
-    const zw = g; // waterside rail
-    const zl = -g; // landside rail
-    const zTip = zw + p.outreach;
-    const zBack = zl - p.backreach;
-    const c = p.color;
-    const white = '#e6e7e8';
-    const prims = [];
-    // legs and their bogies on the rails
-    for (const x of [-s, s])
-      for (const z of [zw, zl]) {
-        prims.push(box([x - 0.7, 1, z - 0.7], [x + 0.7, H, z + 0.7], c));
-        prims.push(box([x - 2.5, 0, z - 0.6], [x + 2.5, 1.2, z + 0.6], '#3a3a3a'));
-      }
-    // the portal: girders along the quay at the top and the sill beams across at 12 m
-    for (const z of [zw, zl]) prims.push(box([-s - 0.7, H - 2, z - 0.8], [s + 0.7, H, z + 0.8], c));
-    for (const x of [-s, s]) prims.push(box([x - 0.6, 12, zl], [x + 0.6, 13.4, zw], c));
-    // the boom: two box girders from the backreach to the tip, cross ties
-    for (const x of [-3.2, 3.2]) prims.push(box([x - 0.7, H, zBack], [x + 0.7, H + 2.4, zTip], c));
-    for (let z = zBack; z <= zTip; z += 8) prims.push(box([-3.2, H + 1.6, z - 0.4], [3.2, H + 2.4, z + 0.4], c));
-    // the A-frame over the landside legs, its stays to the tip and the backreach
-    const apex = [0, H + 13, zl + 4];
-    for (const x of [-s, s]) {
-      prims.push({ shape: 'cylinder', a: [x, H, zl], b: [x * 0.25, apex[1], apex[2]], r: 0.6, ...steel(c) });
-      prims.push({ shape: 'cylinder', a: [x, H, zw], b: [x * 0.25, apex[1], apex[2]], r: 0.5, ...steel(c) });
-    }
-    prims.push(box([-s * 0.25 - 0.6, apex[1] - 1, apex[2] - 0.6], [s * 0.25 + 0.6, apex[1] + 0.4, apex[2] + 0.6], c));
-    for (const x of [-3.2, 3.2]) {
-      prims.push({ shape: 'cylinder', a: [x * 0.3, apex[1], apex[2]], b: [x, H + 2.4, zTip - 1], r: 0.15, ...steel('#555a60') });
-      prims.push({ shape: 'cylinder', a: [x * 0.3, apex[1], apex[2]], b: [x, H + 2.4, zBack + 1], r: 0.15, ...steel('#555a60') });
-    }
-    // the machinery house on the backreach
-    prims.push(box([-4, H + 2.4, zBack + 1], [4, H + 6.4, zl - 2], white));
-    // the trolley on the boom, the operator's cab under it, the spreader on its ropes
-    const zt = zw + p.trolley;
-    prims.push(box([-3.6, H - 1, zt - 3], [3.6, H + 0.2, zt + 3], white));
-    prims.push(box([1, H - 3.4, zt - 1.2], [3.2, H - 1, zt + 1.2], '#20303c'));
-    const yLow = p.liftFloor;
-    const ys = yLow + (H - 4 - yLow) * p.lift;
-    for (const x of [-1.6, 1.6]) prims.push({ shape: 'cylinder', a: [x, ys + 0.6, zt], b: [x, H - 1, zt], r: 0.08, ...steel('#404040') });
-    prims.push(box([-FT40 / 2, ys, zt - CW / 2], [FT40 / 2, ys + 0.6, zt + CW / 2], '#e0b52a'));
-    if (p.load) prims.push(containerPrim(-FT40 / 2, ys - CH, zt - CW / 2, FT40, pick(rng, LINE_COLOURS)));
-    // (along x: the spreader turned with the boxes on the ship, fore and aft: x is along the quay)
-    return { prims };
-  },
-};
-
-/**
  * A block of container stacks: `bays` bays of 40 ft along x (a share of them two 20 ft boxes
  * instead), `rows` rows along z with lanes between them for the straddle carriers' legs, stacked
  * up to `tiers` high (fill: how full the block is). Reefers: white boxes in a steel rack (posts
@@ -475,4 +404,4 @@ export const terminalBuilding = {
   },
 };
 
-export const PORT_MODELS = { stsCrane, containerBlock, containerShip, straddleCarrier, railWagons, terminalGate, lightMast, crashBarrier, roadBridge, signGantry, terminalBuilding };
+export const PORT_MODELS = { containerBlock, containerShip, straddleCarrier, railWagons, terminalGate, lightMast, crashBarrier, roadBridge, signGantry, terminalBuilding };

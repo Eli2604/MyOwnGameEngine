@@ -28,6 +28,7 @@ import { wearDents, paintDents } from './hailDents.js';
 import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.js';
 import { people, dressFigure, LEVEL } from './people.js';
 import { buildMirrors, poseMirrors, disposeMirrors } from './carMirrors.js';
+import { carLampOn, worldLampCtx } from '../models/pieceLightWorld.js';
 
 /**
  * The cars of the world (sim/cars.js world.cars) drawn while they move: a car's voxels are hidden
@@ -304,6 +305,7 @@ export class CarRenderer {
         this.group.remove(pm);
         this.partMeshes.delete(q);
       }
+    const lampCtx = worldLampCtx(this.world);
     for (const c of w?.cars ?? []) {
       // a plain car: its shaped body drawn over its voxels, moving or not (unless it burns, or most of it is gone)
       const shaped = this.shapes && isShaped(c);
@@ -432,8 +434,9 @@ export class CarRenderer {
       }
       // its char (every half second: a shaped body's per vertex, voxelLook)
       const k = Math.floor((c.t ?? 0) * 2);
-      // (its lamps lit while its engine runs)
-      if (m.lamps) m.lamps.visible = !!c.running && !c.wreck;
+      // (its lamps lit while its engine runs and their piece schedule is on: models/pieceLightWorld.js)
+      const lampsLit = !!c.running && !c.wreck && carLampOn(c, 'head', lampCtx);
+      if (m.lamps) m.lamps.visible = lampsLit;
       if (m.shaped) m.group.visible = true;
       else if (k !== m.tick) {
         m.tick = k;
@@ -461,7 +464,7 @@ export class CarRenderer {
           o.material.userData.base ??= o.material.color.clone();
           o.material.color.copy(o.material.userData.base).multiplyScalar(dark);
           if (o.material.emissive && o.material.userData.em === undefined) o.material.userData.em = o.material.emissiveIntensity;
-          if (o.material.userData.em !== undefined) o.material.emissiveIntensity = c.running ? 1.6 : o.material.userData.em * 0.3;
+          if (o.material.userData.em !== undefined) o.material.emissiveIntensity = lampsLit ? 1.6 : o.material.userData.em * 0.3;
         });
       }
     }

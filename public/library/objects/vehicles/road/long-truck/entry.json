@@ -3194,7 +3194,13 @@
     "damping": 0,
     "breakForce": 120
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-tail-lamps",
@@ -3213,7 +3219,13 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": []
+   "tags": [],
+   "light": {
+    "when": "evening",
+    "seasons": [
+     "winter"
+    ]
+   }
   },
   {
    "id": "piece-wheel-fl",

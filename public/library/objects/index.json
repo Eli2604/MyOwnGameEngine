@@ -6436,8 +6436,8 @@
   {
    "id": "machines/harbour/sts-crane",
    "name": "Ship-to-shore gantry crane",
-   "rev": 4,
-   "savedAt": "2026-12-17T10:04:15.129Z",
+   "rev": 14,
+   "savedAt": "2026-12-19T11:26:39.255Z",
    "files": [
     "object.glb",
     "lod1.glb",

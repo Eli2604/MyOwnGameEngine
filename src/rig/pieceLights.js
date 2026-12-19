@@ -7,7 +7,10 @@
  *   - changed in colour (colour), reach (range), beam cone (cone) and aim (pan, tilt)
  *
  *   isLightPiece(piece), lightPiecesOf(pieces), baseLightOf(piece)   which pieces are lights and their rest state
- *   normalizeLight(light)         { kind, colour, intensity, range, cone, pan, tilt, on, castShadow }
+ *   normalizeLight(light)         { kind, colour, intensity, range, cone, pan, tilt, on, when, castShadow }
+ *                                 (when: models/lightWhen.js: always, off, night, day, evening,
+ *                                 an hour window and/or seasons)
+ *   lightIsOn(light, ctx)         is the light on now? ctx: { night, sunUp, hour, time, season }
  *   LIGHT_CLIPS                   switchOn, switchOff, pulse, flicker, redAlert, bluePower, greenReady,
  *                                 warmGlow, colourCycle, beacon, headlightOn, indicator, dim
  *   resolveLightClip(name, pieces)   the clip's tracks pointed at the object's light pieces
@@ -17,6 +20,8 @@
  *
  * Pure: no three.js, no DOM, no imports.
  */
+import { normalizeWhen, whenIsOn, whenText, composeWhen, SEASONS, WHEN_MODES } from '../models/lightWhen.js';
+export { normalizeWhen, whenIsOn, whenText, composeWhen, SEASONS, WHEN_MODES };
 export const LIGHT_CHANNELS = ['on', 'colour', 'power', 'intensity', 'range', 'cone', 'pan', 'tilt'];
 export const LIGHT_KINDS = ['omni', 'directional'];
 export const LIGHT_ALIASES = {
@@ -43,7 +48,16 @@ export function normalizeColour(c, d = '#ffffff') {
 /** A light's state made clean, with models/light.js defaults. */
 export function normalizeLight(l = {}) {
   const src = l && typeof l === 'object' ? l : {};
-  const when = src.when === 'off' ? 'off' : src.when === 'night' ? 'night' : 'always';
+  // (the schedule: `when` may be a string or object; season/from/to may also sit beside it)
+  const w = src.when;
+  const wObj = w && typeof w === 'object' ? w : w !== undefined && w !== null ? { mode: w } : {};
+  const extra = {
+    ...(src.season !== undefined ? { season: src.season } : {}),
+    ...(src.seasons !== undefined ? { seasons: src.seasons } : {}),
+    ...(src.from !== undefined ? { from: src.from } : {}),
+    ...(src.to !== undefined ? { to: src.to } : {}),
+  };
+  const when = normalizeWhen({ ...wObj, ...extra });
   return {
     kind: src.kind === 'directional' ? 'directional' : 'omni',
     colour: normalizeColour(src.colour ?? src.color, '#ffffff'),
@@ -249,6 +263,11 @@ export function sampleLightClip(clip, t = 0, bases = {}, pieces = null) {
   return out;
 }
 
+/** Is a light piece (or its state) on now? ctx: { night, sunUp, hour, time, season }. */
+export function lightIsOn(light, ctx = {}) {
+  return whenIsOn(light?.when ?? light ?? 'always', ctx);
+}
+
 /** One light piece's state as models/light.js build() makes it (p light params: colour, intensity, when, cone radians, p, dir). */
 export function lightFromState(piece, state = {}, at = [0, 0, 0]) {
   const base = baseLightOf(piece);
@@ -262,7 +281,7 @@ export function lightFromState(piece, state = {}, at = [0, 0, 0]) {
     intensity: Math.max(0, Math.min(500, +S.intensity || 0)),
     range: Math.max(0.1, Math.min(200, +S.range || base.range)),
     cone: (Math.max(2, Math.min(160, +S.cone || 50)) / 2) * Math.PI / 180,
-    when: S.on === false ? 'off' : 'always',
+    when: S.on === false ? 'off' : base.when === 'off' && S.on === true && state?.when === undefined ? 'always' : normalizeWhen(S.when ?? 'always'),
     castShadow: !!S.castShadow,
     p: [at[0] ?? 0, at[1] ?? 0, at[2] ?? 0],
     dir,

@@ -11,6 +11,8 @@
  */
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
 import { addLightKey, removeLightKey, lightKeys, keyLine } from '../models/lightAnim.js';
+import { LIGHT_WHEN, LIGHT_SEASONS } from '../models/light.js';
+import { normalizeWhen } from '../models/lightWhen.js';
 import { setKey, sortKeys } from '../cinema/keyframes.js';
 import { normalizeRiver, riverSpeed, riverArrows } from '../models/terrainLayer.js';
 import {
@@ -30,7 +32,7 @@ function lightParams(a) {
   if (!M) throw new Error('The scene has no light model.');
   const P = { ...defaultParams('light') };
   const bad = [];
-  const allowed = ['name', 'kind', 'colour', 'intensity', 'range', 'when', 'castShadow', 'cone', 'pan', 'tilt', 'height'];
+  const allowed = ['name', 'kind', 'colour', 'intensity', 'range', 'when', 'from', 'to', 'season', 'castShadow', 'cone', 'pan', 'tilt', 'height'];
   for (const k of allowed) {
     if (a[k] === undefined) continue;
     if (!(k in M.params)) { bad.push(k); continue; }
@@ -40,6 +42,8 @@ function lightParams(a) {
   const warn = [];
   if (a.kind !== undefined && !['omni', 'directional'].includes(a.kind)) warn.push('kind must be omni or directional');
   if (a.colour !== undefined && !HEX.test(String(a.colour))) warn.push('colour must be #rrggbb');
+  if (a.when !== undefined && typeof a.when !== 'object' && !LIGHT_WHEN.includes(a.when)) warn.push(`when must be one of ${LIGHT_WHEN.join(', ')} or a schedule object`);
+  if (a.season !== undefined && !LIGHT_SEASONS.includes(a.season)) warn.push(`season must be one of ${LIGHT_SEASONS.join(', ')}`);
   return { P: R, bad: [...bad, ...warn] };
 }
 
@@ -138,7 +142,7 @@ export const scenePlans = {
     const { node, id } = findOfType(T, a, 'light');
     const P = node.params ?? (node.params = {});
     const changed = [];
-    const fields = ['name', 'kind', 'colour', 'intensity', 'range', 'when', 'castShadow', 'cone', 'pan', 'tilt', 'height'];
+    const fields = ['name', 'kind', 'colour', 'intensity', 'range', 'when', 'from', 'to', 'season', 'castShadow', 'cone', 'pan', 'tilt', 'height'];
     for (const k of fields) {
       if (k === 'name' && a.rename !== undefined) {
         changed.push(`name ${JSON.stringify(P.name)} → ${JSON.stringify(a.rename)}`);
@@ -147,13 +151,15 @@ export const scenePlans = {
       }
       if (a[k] === undefined) continue;
       if (k === 'kind' && !['omni', 'directional'].includes(a[k])) throw new Error('kind must be omni or directional.');
-      if (k === 'when' && !['always', 'night', 'off'].includes(a[k])) throw new Error('when must be always, night or off.');
+      if (k === 'when' && typeof a[k] !== 'object' && !LIGHT_WHEN.includes(a[k])) throw new Error(`when must be one of ${LIGHT_WHEN.join(', ')} or a schedule object.`);
+      if (k === 'when' && typeof a[k] === 'object') P[k] = normalizeWhen(a[k]);
+      if (k === 'season' && !LIGHT_SEASONS.includes(a[k])) throw new Error(`season must be one of ${LIGHT_SEASONS.join(', ')}.`);
       if (k === 'colour' && !HEX.test(String(a[k]))) throw new Error('colour must be #rrggbb.');
       const was = P[k];
       P[k] = a[k];
       changed.push(`${k} ${JSON.stringify(was)} → ${JSON.stringify(a[k])}`);
     }
-    if (!changed.length) throw new Error('Nothing to change: give name, kind, colour, intensity, range, when, castShadow, cone, pan, tilt or height.');
+    if (!changed.length) throw new Error('Nothing to change: give name, kind, colour, intensity, range, when, from, to, season, castShadow, cone, pan, tilt or height.');
     return { summary: `Light ${id}${P.name ? ` “${P.name}”` : ''}: ${changed.join(', ')}`, select: node, result: { id } };
   },
   keyLight(a, T) {
