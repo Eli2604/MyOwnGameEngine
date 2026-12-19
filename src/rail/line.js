@@ -1,5 +1,5 @@
 import { SEA_Y, LAND, CITY, CITY2, RAILWAY } from '../models/portCoast.js';
-import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE } from './plan.js';
+import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE, RAIL } from './plan.js';
 
 /**
  * The railway of the Port city world as tracks (the contract the trains run by; no three.js):
@@ -55,7 +55,9 @@ import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE } f
  */
 
 /** The cars of a train (src/rail/trainData.js TRAIN) and the floor over the rails, for the platforms. */
-export const LINE_CARS = 3;
+export const LINE_CARS = RAIL.line.cars;
+/** The line's speeds (m/s), its stops' and signals' offsets (m): the railway's file's. */
+const LN = RAIL.line;
 const LAND_Y = SEA_Y + LAND; // (the polder's top, the cities' ground; the cities' level is a metre over it)
 const R2 = (v) => Math.round(v * 1000) / 1000;
 
@@ -65,8 +67,8 @@ export const TRACK_Z = { A: zOf(CITY, STATION.zA), B: zOf(CITY, STATION.zB) };
 
 /** The station plans (each city's frame) and the cities. */
 export const STATIONS = {
-  city: { place: 'city', P: CITY, plan: stationPlan(CITY.size[0], 'e'), name: 'Port City Central', id: 'central' },
-  city2: { place: 'city2', P: CITY2, plan: stationPlan(CITY2.size[0], 'w'), name: 'Eastgate', id: 'eastgate' },
+  city: { place: 'city', P: CITY, plan: stationPlan(CITY.size[0], LN.stations.city.from), name: LN.stations.city.name, id: LN.stations.city.id },
+  city2: { place: 'city2', P: CITY2, plan: stationPlan(CITY2.size[0], LN.stations.city2.from), name: LN.stations.city2.name, id: LN.stations.city2.id },
 };
 
 /** The rails' top (world y) along the railway place at u (m from its west end); in the cities, on the ground. */
@@ -150,17 +152,18 @@ export function railLine(world) {
     const [p0, p1] = [Math.min(a, b), Math.max(a, b)];
     const xa = sAt(id, xw(C.plan.xover[0])), xb = sAt(id, xw(C.plan.xover[1]));
     const [q0, q1] = [Math.min(xa, xb), Math.max(xa, xb)];
-    return [{ from: 0, to: t.length, max: 11.1 }, { from: p0 - 10, to: p1 + 10, max: 8.3 }, { from: q0, to: q1, max: 8.3 }].map((r) => ({ from: R2(Math.max(0, r.from)), to: R2(Math.min(t.length, r.to)), max: r.max }));
+    return [{ from: 0, to: t.length, max: LN.speed.city }, { from: p0 - LN.speed.platformMargin, to: p1 + LN.speed.platformMargin, max: LN.speed.platform }, { from: q0, to: q1, max: LN.speed.crossover }].map((r) => ({ from: R2(Math.max(0, r.from)), to: R2(Math.min(t.length, r.to)), max: r.max }));
   };
   for (const id of ['A@city', 'A@city2', 'B@city2', 'B@city']) byId[id].speed = city(id);
   for (const id of ['A@railway', 'B@railway']) {
     const L = byId[id].length;
-    byId[id].speed = [{ from: 0, to: L, max: 27.8 }, { from: 0, to: 60, max: 16.7 }, { from: L - 60, to: L, max: 16.7 }];
+    const E = LN.speed.endLength;
+    byId[id].speed = [{ from: 0, to: L, max: LN.speed.line }, { from: 0, to: E, max: LN.speed.ends }, { from: L - E, to: L, max: LN.speed.ends }];
   }
-  for (const X of [X1, X2, Y1, Y2]) X.speed = [{ from: 0, to: X.length, max: 8.3 }];
+  for (const X of [X1, X2, Y1, Y2]) X.speed = [{ from: 0, to: X.length, max: LN.speed.crossover }];
 
   // the stations: one per platform (platform 1 the south, by the building: track B; 2 the north: track A)
-  const train = LINE_CARS * 20.5;
+  const train = LINE_CARS * RAIL.train.pitch;
   const stations = [];
   for (const [key, C] of Object.entries(STATIONS)) {
     const xw = key === 'city' ? x1 : x2;
@@ -181,7 +184,7 @@ export function railLine(world) {
         platformSide: 'left',
         platformLength: STATION.platformLength,
         // (the head 2 m short of the platform's far end: the train's tail well inside its near end)
-        stop: R2(p1 - 2),
+        stop: R2(p1 - LN.stopShort),
         trainLength: train,
       });
     }
@@ -192,14 +195,14 @@ export function railLine(world) {
   // (the starters at the platforms' line ends: past it where the buffers are at the track's start; before it, facing the other way, where they are at its end)
   for (const st of stations) {
     const out = byId[st.track].buffer === 'start';
-    signals.push({ id: `S-${st.id}`, track: st.track, at: R2(out ? st.to + 3 : st.from - 3), kind: 'starter', ...(out ? {} : { dir: -1 }) });
+    signals.push({ id: `S-${st.id}`, track: st.track, at: R2(out ? st.to + LN.starter : st.from - LN.starter), kind: 'starter', ...(out ? {} : { dir: -1 }) });
   }
-  for (const [id, x] of [['B@city', x1(xo1[1] + 20)], ['A@city2', x2(xo2[0] - 20)]]) signals.push({ id: `H-${id}`, track: id, at: sAt(id, x), kind: 'home' });
-  signals.push({ id: 'B-A', track: 'A@railway', at: 300, kind: 'block' });
-  signals.push({ id: 'B-B', track: 'B@railway', at: 300, kind: 'block' });
+  for (const [id, x] of [['B@city', x1(xo1[1] + LN.home)], ['A@city2', x2(xo2[0] - LN.home)]]) signals.push({ id: `H-${id}`, track: id, at: sAt(id, x), kind: 'home' });
+  signals.push({ id: 'B-A', track: 'A@railway', at: LN.block, kind: 'block' });
+  signals.push({ id: 'B-B', track: 'B@railway', at: LN.block, kind: 'block' });
   // the signals approaching the level crossing (protecting it)
-  signals.push({ id: 'C-A', track: 'A@railway', at: R2(CROSSING.u - 25), kind: 'crossing' });
-  signals.push({ id: 'C-B', track: 'B@railway', at: R2(RAILWAY_LEN - CROSSING.u - 25), kind: 'crossing' });
+  signals.push({ id: 'C-A', track: 'A@railway', at: R2(CROSSING.u - LN.crossingSignal), kind: 'crossing' });
+  signals.push({ id: 'C-B', track: 'B@railway', at: R2(RAILWAY_LEN - CROSSING.u - LN.crossingSignal), kind: 'crossing' });
   const crossings = [
     { id: 'lane-A', place: 'railway', track: 'A@railway', at: CROSSING.u, road: 'lane', half: CROSSING.width / 2 },
     { id: 'lane-B', place: 'railway', track: 'B@railway', at: R2(RAILWAY_LEN - CROSSING.u), road: 'lane', half: CROSSING.width / 2 },

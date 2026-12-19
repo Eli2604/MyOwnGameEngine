@@ -1,5 +1,6 @@
 import { LANDS } from './fantasyIsland.js';
-import { RAILWAY_LEN, RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../rail/plan.js';
+import { RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../rail/plan.js';
+import COAST from '../../public/examples/scenes/portCity/coast.json' with { type: 'json' };
 
 /**
  * The coast of the Port city world (the Port city's file): a flat polder coast, the sea to the south.
@@ -29,39 +30,36 @@ import { RAILWAY_LEN, RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from
  * One surface function for all of it (portSurface: the ground's height above the sea and what it
  * is), which the places' voxels are made of (portLand) and the land drawn round them is
  * (LANDS.portCoast, models/archipelago.js), so the ground runs on past a place's edge.
+ *
+ * Its numbers are the Port city's coast file's (public/examples/scenes/portCity/coast.json: the levels, the places'
+ * frames, the quay, the yard, the spur, the highway, the ramp, the kinds of ground and their materials).
  */
 
 /** The sea's level in the world; the land's height above it (flat: a polder). */
-export const SEA_Y = 6;
-export const LAND = 4;
+export const SEA_Y = COAST.seaY;
+export const LAND = COAST.land;
 /** The places (world frame): origin, size, voxel. Their ground's top is at the land's level. */
-export const HARBOUR = { origin: [0, 2, 0], size: [240, 46, 140], h: 1 };
-export const HIGHWAY = { origin: [240, SEA_Y + LAND - 2, 0], size: [400, 16, 80], h: 1 };
-export const CITY = { origin: [640, SEA_Y + LAND - 1, -110], size: [300, 32, 300], h: 1 };
+export const HARBOUR = COAST.places.harbour;
+export const HIGHWAY = COAST.places.highway;
+export const CITY = COAST.places.city;
 /**
  * The railway east of the city (src/rail/plan.js, line.js): a place of its own, long and narrow
  * round the line (from the city's east edge to Eastgate's west edge), and Eastgate, the second
  * city, further along the coast. The line runs along the cities' north edges (their stations).
  * The railway's floor is low enough for the river's bed under its bridge.
  */
-export const RAILWAY = { origin: [940, 4, -125], size: [RAILWAY_LEN, 16, 60], h: 1 };
-export const CITY2 = { origin: [940 + RAILWAY_LEN, SEA_Y + LAND - 1, -110], size: [300, 32, 300], h: 1 };
+export const RAILWAY = COAST.places.railway;
+export const CITY2 = COAST.places.city2;
 /** The quay's edge (z) along the harbour: deep water south of it. */
-export const QUAY_Z = 100;
+export const QUAY_Z = COAST.quayZ;
 /** The city's waterfront (its frame z: its south edge): the water beyond it. */
 export const CITY_SHORE = CITY.size[2];
 /** Where the highway enters the city (its frame: its west edge, halfway down), and the road's axis (world z). */
 export const CITY_ENTRY = [0, CITY.size[2] / 2];
 export const ROAD_Z = CITY.origin[2] + CITY_ENTRY[1]; // 40
 /** The highway's cross-section (world z): carriageways either side of the median, slip roads outside them. */
-export const HW = {
-  median: 1, // half its width (its barrier on it)
-  edge: 1.75, // the inner edge line (from the axis)
-  lane: 3.75, // two lanes each way; outside them the hard shoulder
-  half: 12.5, // the carriageways' outer edges
-  slip: 5.5, // the slip roads' width
-  bridge: 7, // the crossroad's deck over the land
-};
+/** (median: half its width, its barrier on it; edge: the inner edge line from the axis; lane: two each way, outside them the hard shoulder; half: the carriageways' outer edges; slip: the slip roads' width; bridge: the crossroad's deck over the land) */
+export const HW = COAST.hw;
 export const HW_HALF = HW.half;
 /**
  * The interchange (highway frame u: m from its harbour end): the crossroad across it (u0..u1),
@@ -69,8 +67,8 @@ export const HW_HALF = HW.half;
  * carriageways; the slip roads (their axis |v| off the highway's): alongside the carriageway from
  * u0, out to the crossroad at the land's level (at |v| out), back in to rejoin it by u1.
  */
-export const CROSS = { u0: 198, u1: 212, ramp0: 14, ramp1: 32 };
-export const SLIP = { u0: 110, out0: 140, out1: 192, in0: 218, in1: 270, u1: 300, near: HW.half + HW.slip / 2, out: 35 };
+export const CROSS = COAST.cross;
+export const SLIP = COAST.slip;
 
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
@@ -91,21 +89,18 @@ export function crossRise(a) {
 }
 
 /** Kinds of ground (portLand's materials). */
-export const K = { water: 0, quay: 1, yard: 2, asphalt: 3, white: 4, yellow: 5, grass: 6, ballast: 7, rail: 8, wall: 9, soil: 10 };
+export const K = COAST.kinds;
 
 /** The container yard's blocks (harbour frame = world: x0, z0, x1, z1) and what each is. */
-export const YARD = { z0: 14, z1: 64, laneZ: [36, 42] };
-export const BLOCKS = [
-  ...[8, 52, 96, 140].map((x, k) => ({ x0: x, z0: 16, x1: x + 37, z1: 35, kind: k === 0 ? 'warehouse' : 'stack' })),
-  ...[8, 52, 96, 140].map((x, k) => ({ x0: x, z0: 43, x1: x + 37, z1: 62, kind: k === 3 ? 'reefer' : 'stack' })),
-];
+export const YARD = COAST.yard;
+export const BLOCKS = COAST.blocks;
 /** The crane rails on the apron (z), the gate (x), the access road's band (z). */
-export const CRANE_RAILS = [71, 97];
-export const GATE_X = 210;
+export const CRANE_RAILS = COAST.craneRails;
+export const GATE_X = COAST.gateX;
 export const ROAD_BAND = [ROAD_Z - 12.5, ROAD_Z + 12.5];
 /** The rail spur: its tracks' axes (z), running from the west edge to its buffer stops. */
-export const TRACKS = [5, 10];
-export const TRACK_END = 190;
+export const TRACKS = COAST.tracks;
+export const TRACK_END = COAST.trackEnd;
 
 /** The coast (world): land north of it. */
 export function coastZ(x) {
@@ -144,7 +139,7 @@ function harbourSurface(x, z) {
  * higher, level with the city's edge, driven up as the slope it is (sim/cars.js smoothGround); walked up a ramp
  * of shallow steps before them (u0 to u1: walk boxes, sim/walkBodies.js; the voxels' metre is no step).
  */
-export const CITY_RAMP = { u0: HIGHWAY.size[0] - 22, u1: HIGHWAY.size[0] - 10, rise: 1, steps: 12 };
+export const CITY_RAMP = COAST.cityRamp;
 
 function highwaySurface(x, z) {
   const s = highwayGround(x, z);
@@ -251,18 +246,7 @@ export function drawnHeight(x, z) {
 // (a land of the archipelago's: models/archipelago.js draws it round the place you are in)
 LANDS.portCoast = { height: drawnHeight, road: () => false, drawn: (x, z) => portSurface(x, z).y };
 
-const MAT = {
-  [K.quay]: { material: 'concrete', color: [0.62, 0.61, 0.58] },
-  [K.yard]: { material: 'concrete', color: [0.42, 0.42, 0.41] },
-  [K.asphalt]: { material: 'concrete', color: [0.2, 0.2, 0.21] },
-  [K.white]: { material: 'concrete', color: [0.88, 0.88, 0.84] },
-  [K.yellow]: { material: 'concrete', color: [0.86, 0.7, 0.16] },
-  [K.grass]: { material: 'grass', moisture: 0.25, color: [0.33, 0.45, 0.2] },
-  [K.ballast]: { material: 'quarrySand', color: [0.4, 0.37, 0.33] },
-  [K.rail]: { material: 'steel', color: [0.45, 0.42, 0.4] },
-  [K.wall]: { material: 'concrete', color: [0.66, 0.65, 0.62] },
-  [K.soil]: { material: 'soil', color: [0.36, 0.4, 0.24] },
-};
+const MAT = Object.fromEntries(Object.entries(COAST.materials).map(([k, m]) => [K[k], m]));
 
 /**
  * A window of the port's coast, as ground: a place's share of it in voxels (columns from the
