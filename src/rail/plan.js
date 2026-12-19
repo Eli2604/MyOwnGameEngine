@@ -1,5 +1,7 @@
+import RAIL from '../../public/examples/scenes/portCity/railway.json' with { type: 'json' };
+
 /**
- * The railway's plan (no three.js, no imports: the coast, the cities' layouts, the line and the
+ * The railway's plan (no three.js: its numbers the Port city's railway file, public/examples/scenes/portCity/railway.json; the coast, the cities' layouts, the line and the
  * models share it): where the two tracks lie, how the line rises and falls between the cities,
  * and a station's parts in its city's frame.
  *
@@ -28,23 +30,13 @@
  */
 
 /** The tracks: their spacing, the rail's top over the bed (the ballast's top), the gauge. */
-export const TRACK = { spacing: 5, railTop: 0.2, gauge: 1.435, sleeper: 0.6 };
+export const TRACK = RAIL.track;
 
-/** A station in its city's frame (z: from the north edge; the platforms' top at the city's level). */
-export const STATION = {
-  zA: 12.5,
-  zB: 17.5,
-  platN: [5, 11],
-  platS: [19, 26],
-  trough: [11, 19],
-  hall: [26, 40],
-  forecourt: [40, 45],
-  street: 52,
-  fence: 4.5,
-  platformLength: 75,
-  edge: 1.5, // the platform's edge from its track's centre
-  footbridge: { deck: 8.5, width: 2.6, stair: 2.0 }, // deck top over the city's ground (its level + 6.5)
-};
+/**
+ * A station in its city's frame (z: from the north edge; the platforms' top at the city's level): edge, the
+ * platform's edge from its track's centre; footbridge.deck, its top over the city's ground (its level + 6.5).
+ */
+export const STATION = RAIL.station;
 
 /**
  * A station's plan along x (the city's frame) for a city W wide whose line comes in from its east
@@ -52,46 +44,50 @@ export const STATION = {
  */
 export function stationPlan(W, from) {
   const e = from === 'e';
+  const S = RAIL.stationPlan;
   // (from the edge the line comes in at: the throat (the crossover), the platforms, the buffers)
   const at = (d) => (e ? W - d : d);
   const span = (a, b) => [Math.min(at(a), at(b)), Math.max(at(a), at(b))];
-  const plat = span(85, 160);
+  const plat = span(S.plat[0], S.plat[1]);
   const mid = (plat[0] + plat[1]) / 2;
   return {
     from,
     W,
     edge: at(0),
-    buffer: at(165),
+    buffer: at(S.buffer),
     plat,
     mid,
-    xover: span(25, 75),
-    trough: span(0, 172),
-    hall: [mid - 16, mid + 16],
+    xover: span(S.xover[0], S.xover[1]),
+    trough: span(S.trough[0], S.trough[1]),
+    hall: [mid - S.hallHalf, mid + S.hallHalf],
     // the canopy over the platforms' buffer end, the footbridge beyond it at their throat end
     // (its stairs running down from it towards the buffers, clear of the canopy)
-    canopy: span(110, 160),
-    footbridge: at(92),
+    canopy: span(S.canopy[0], S.canopy[1]),
+    footbridge: at(S.footbridge),
     stairDir: e ? -1 : 1,
     entrance: [mid, STATION.forecourt[1] + 0.5],
   };
 }
 
 /** The railway place's length (m, west to east) and the line's profile in it. */
-export const RAILWAY_LEN = 600;
+export const RAILWAY_LEN = RAIL.length;
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** The river the line crosses (u: m along the railway place from its west end), its bridge. */
-export const RIVER = { u0: 220, u1: 240, bed: -3.5 };
-export const BRIDGE = { u0: 211, u1: 249, rise: 2.0 };
+export const RIVER = RAIL.river;
+export const BRIDGE = RAIL.bridge;
 /** The low ridge it cuts through (u of its crest, half its width, its height over the polder). */
-export const RIDGE = { u: 450, half: 62, height: 5 };
+export const RIDGE = RAIL.ridge;
 /** The level crossing: a lane north-south across the line. */
-export const CROSSING = { u: 45, width: 5.5 };
+export const CROSSING = RAIL.crossing;
+/** The railway's file (its line's stations, speeds and signals, the train: src/rail/line.js, trainData.js). */
+export { RAIL };
 /** The bed's rise over the land along the railway place: up on its embankment to the bridge, down again. */
 export function bedRise(u) {
-  if (u <= 70 || u >= 360) return 0;
-  if (u < 200) return BRIDGE.rise * smooth((u - 70) / 130);
-  if (u <= 260) return BRIDGE.rise;
-  return BRIDGE.rise * (1 - smooth((u - 260) / 100));
+  const F = RAIL.profile;
+  if (u <= F.u0 || u >= F.u3) return 0;
+  if (u < F.u1) return BRIDGE.rise * smooth((u - F.u0) / (F.u1 - F.u0));
+  if (u <= F.u2) return BRIDGE.rise;
+  return BRIDGE.rise * (1 - smooth((u - F.u2) / (F.u3 - F.u2)));
 }
 /** The ridge's height over the polder at u. */
 export function ridgeRise(u) {

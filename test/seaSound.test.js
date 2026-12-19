@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { IntroSound, INTRO_AMBIENCE, introEventSound } from '../src/audio/introSound.js';
 import { CHANTY, CHANTY_BEATS, chantyAt, midiHz, BEDS } from '../src/audio/seaVoices.js';
 import { SoundScape } from '../src/audio/sound.js';
-import { INTRO_SCRIPT } from '../src/intro/introScript.js';
+import { INTRO_SCRIPT } from './introFrame.mjs';
 
 /** A Web Audio stand-in that counts the nodes made (as in gunSound.test.js). */
 function fakeAudio() {

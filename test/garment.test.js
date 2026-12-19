@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { garmentOf, faceOf, DRAWN, GARMENT_UNIFORMS, GARMENT_FRAG_FN, GARMENT_FRAG, GARMENT_VERT } from '../src/operator/garment.js';
 import { coatSkirtGeometry, BI } from '../src/operator/rig.js';
-import { papersCam } from '../src/intro/introScript.js';
+import { papersCam } from './introFrame.mjs';
 
 const off = (v) => v.every((x) => x === 0);
 

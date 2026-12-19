@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runIntro, makeNodeStage } from '../src/intro/introStage.js';
-import { INTRO_SCRIPT, NIGHT_PASSENGERS, BROW_SHOT, CAST } from '../src/intro/introScript.js';
-import { DOCK_PLACE } from '../src/intro/introScript.js';
+import { runIntro, makeIntroStage } from '../src/cinema/filmRuns.js';
+import { INTRO_SCRIPT, NIGHT_PASSENGERS, BROW_SHOT, CAST } from './introFrame.mjs';
+import { DOCK_PLACE } from './introFrame.mjs';
 import { innerHalf, railY, DECK_Y } from '../src/ship/frigateLayout.js';
 
-/** Jump as the browser's console does (src/intro/introPlayer.js jump): its setup, then `at` s of it played. */
+/** Jump as the browser's console does (cinema/filmPlayer.js jump): its setup, then `at` s of it played. */
 function jumpTo(I, stage, id, at) {
   I.jump(id);
   for (let t = 0; t < at && !I.done; t += 0.2) {
@@ -15,7 +15,7 @@ function jumpTo(I, stage, id, at) {
 }
 
 test('jumping back to the docks after she sailed: her berth, the talk again, the papers shot (not the departure)', () => {
-  const stage = makeNodeStage();
+  const stage = makeIntroStage();
   // the film played into the night (the docks and her departure behind it)
   const { I } = runIntro({ until: 'night', stage });
   const F = I.ours();
@@ -36,7 +36,7 @@ test('jumping back to the docks after she sailed: her berth, the talk again, the
 });
 
 test("the brow's camera stands in air aboard with a clear view down the brow, its fill light by it", () => {
-  const stage = makeNodeStage();
+  const stage = makeIntroStage();
   const { I } = runIntro({ until: 'departure', stage, maxT: 47.5 });
   assert.equal(I.beat.id, 'dock');
   const w = stage.sim(DOCK_PLACE).world;

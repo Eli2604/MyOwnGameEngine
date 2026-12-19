@@ -2,7 +2,7 @@
  * Films scripted as data (PLAN3 DO): the script track of a scene file, without three.js
  * (test/filmScript.test.js). The same data drives a place's 🎬 Movie (a sequence's `script`, beside
  * its camera clips: cinema/scriptPlayer.js plays it) and a whole film of places (the scene's `film`:
- * the intro, the office raid: their directors play it, src/intro/introMovie.js, src/office/officeMovie.js).
+ * the intro, the office raid: the director plays it, cinema/filmDirector.js).
  *
  *  script: { look?, beats: [Beat], marks?: [EventMark], setup?: Ref, handOver?: Ref, hooks?: 'office' }
  *  Beat:   { id, title, place?, dur (s), fadeIn?, fadeOut?, blackIn?, black?: [[from, to, fade]],
@@ -20,10 +20,12 @@
  *          { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *          { hook: '<name>', …args }    a named piece of a film's own code (its hooks)
  *  Action: { act, … } (ACTIONS below: say, caption, walk, run, put, pose, board, leave, fire, kill, strike,
- *          play, spawn, remove, effect, weather, time, sound, music, wait, later, flag, mark, vessel, damage,
+ *          play, spawn, remove, effect, weather, time, sound, music, wait, later, flag, mark, if, vessel, damage,
  *          creature, rig, hook). The vessels' and creatures' (vessel, damage, creature, effect 'lightning',
- *          the { vessel, is } condition) are cinema/vesselActions.js's, registered here by
- *          registerFilmActions (PLAN3 HE: what were the intro's hooks).
+ *          the { vessel, is } condition) are cinema/vesselActions.js's, the place's people, cars, helicopter and
+ *          building's (drive, adopt, stations, heli, ropeEntry, laser, power, charge, gas, flare, …: the office
+ *          raid's) cinema/worldActions.js's, registered here by registerFilmActions (PLAN3 HE: what were the
+ *          films' hooks). { act: 'if', cond, do, else }: one branch by a condition now.
  *  Spot:   a point a film names as data where it needs one (a shot's pos, look, from, to, light; an
  *          action's at, to): { spot: 'aboard', vessel, at: [x, y, z] (her frame) } | { spot: 'near', of:
  *          '<subject>' | [x, y, z] | Spot } | { spot: 'car', of: '<car>' } | { spot: 'between', of: [a, b] },
@@ -31,8 +33,8 @@
  *          found point's axes set) and add ([dx, dy, dz]).
  *  Shot:   a film's camera ({ at, cam: 'static' | 'move' | 'ship' | 'car' | 'follow' | …, pos, look,
  *          lens }: the directors' frame()); any value may be a Ref.
- *  Ref:    { hook: '<name>', …args }: hooks[name] (a film's code: src/office/officeScript.js
- *          OFFICE_HOOKS, src/intro/introScript.js INTRO_HOOKS), called (I, args) where it takes args.
+ *  Ref:    { hook: '<name>', …args }: hooks[name] (a film's code, where a film still has some;
+ *          the intro's and the office raid's are data, PLAN3 HE), called (I, args) where it takes args.
  *  EventMark: { event, match?, mark: 'kind' or 'kraken:{kind}', again?, with?: ['pos'] } the world's
  *          events the film keeps as its marks (the first rule that matches).
  *
@@ -71,6 +73,7 @@ export const ACTIONS = {
   damage: { label: '🪓 Damages a vessel', fields: ['vessel', 'batter', 'dismast', 'refit', 'lean'] },
   creature: { label: '🐙 Raises a creature', fields: ['kind', 'prey', 'from', 'dist', 'flag'] },
   rig: { label: '🎛 Sets a rig control or event', fields: ['object', 'control', 'value', 'signal'] },
+  if: { label: '❓ If…', fields: ['cond', 'do', 'else'] },
   hook: { label: '⚙ The film’s code', fields: ['name'] },
 };
 /**
@@ -79,9 +82,14 @@ export const ACTIONS = {
  */
 export const FILM_ACTIONS = {};
 export const FILM_CONDS = {};
-export function registerFilmActions(actions = {}, conds = {}) {
+export const FILM_SPOTS = {};
+/** Shot kinds by a key of the shot (cinema/worldActions.js { cctv: 'Car park' }: a security camera's picture): (shot) → the shot played. */
+export const FILM_SHOTS = {};
+export function registerFilmActions(actions = {}, conds = {}, spots = {}, shots = {}) {
   Object.assign(FILM_ACTIONS, actions);
   Object.assign(FILM_CONDS, conds);
+  Object.assign(FILM_SPOTS, spots);
+  Object.assign(FILM_SHOTS, shots);
 }
 export const ACTION_KINDS = Object.keys(ACTIONS);
 /** What the effect action makes (energy J of a blast; the radius of a fire). */
@@ -271,6 +279,8 @@ export function holdsCond(I, c, hooks = {}) {
   if (c.flag) return (I.flags?.[c.flag] ?? false) === (c.is ?? true);
   if (c.arrived) return !!I.arrived?.(c.arrived);
   if (c.vessel) return !!FILM_CONDS.vessel?.(I, c);
+  // (the conditions other modules give: cinema/worldActions.js { place }, { jumped }, { alive }, { car }, …)
+  for (const k of Object.keys(c)) if (FILM_CONDS[k]) return !!FILM_CONDS[k](I, c);
   return false;
 }
 /** The world's events since the beat began (the player keeps them: I.beatEvents). */
@@ -311,7 +321,14 @@ export function spotPoint(I, s) {
   switch (s.spot) {
     case 'aboard': {
       const F = FILM_ACTIONS.vesselOf?.(I, s.vessel);
-      p = F?.ship ? F.ship.toWorld(s.at ?? [0, 0, 0]) : null;
+      let q = s.at ?? [0, 0, 0];
+      // (side: z to the side of her another vessel is on: her engaged side)
+      if (F?.ship && s.side) {
+        const G = FILM_ACTIONS.vesselOf?.(I, s.side);
+        const sd = G && F.ship.toShip(G.ship.toWorld([0, 0, 0]))[2] < 0 ? -1 : 1;
+        q = [q[0], q[1], q[2] * sd];
+      }
+      p = F?.ship ? F.ship.toWorld(q) : null;
       break;
     }
     case 'near':
@@ -327,6 +344,9 @@ export function spotPoint(I, s) {
       p = a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] : null;
       break;
     }
+    default:
+      // (the spots other modules give: cinema/worldActions.js 'agent', 'flare'; cinema/vesselActions.js 'yard')
+      p = FILM_SPOTS[s.spot]?.(I, s) ?? null;
   }
   if (p) {
     p = p.slice();
@@ -344,6 +364,11 @@ const vehicleNamed = (w, v) => {
   const low = String(v).toLowerCase();
   return (w.cars ?? []).find((c, i) => c.params?.film === v || c.name === v || String(c.name ?? '').toLowerCase() === low || String(i) === String(v) || `car ${i + 1}` === low) ?? null;
 };
+
+/** Where an action puts or walks one of the cast: a Spot's point, a point of a ship's frame ({ f: 's', q }: the director keeps him on her deck), [x, y, z]. */
+const placeOf = (I, p) => (isSpot(p) ? spotPoint(I, p) : p.f ? { f: p.f, q: p.q.slice() } : p.slice());
+/** What he faces: a Spot where it is now (then it stands), else as given (a subject's name, a point, a ship-frame point). */
+const faceOf = (I, f) => (f == null ? null : isSpot(f) ? spotPoint(I, f) : f);
 
 /** Do the actions (in order) for player I; beat: `this` for the film's code. */
 export function runActions(I, list, hooks = {}, beat = null) {
@@ -367,9 +392,12 @@ export function runAction(I, a, hooks = {}, beat = null) {
     }
     case 'walk':
     case 'run':
-      return I.walk(a.who, (a.to ?? []).map((p) => (isSpot(p) ? spotPoint(I, p) : p.slice())), { speed: a.speed ?? (a.act === 'run' ? 3.6 : 1.4), anim: a.anim ?? 'idle', face: a.face ?? null, delay: a.delay ?? 0, ...(a.gait ? { gait: a.gait } : {}) });
+      return I.walk(a.who, (a.to ?? []).map((p) => placeOf(I, p)), { speed: a.speed ?? (a.act === 'run' ? 3.6 : 1.4), anim: a.anim ?? 'idle', face: faceOf(I, a.face), delay: a.delay ?? 0, ...(a.gait ? { gait: a.gait } : {}) });
     case 'put':
-      return I.put(a.who, isSpot(a.at) ? spotPoint(I, a.at) : a.at.slice(), { anim: a.anim ?? 'idle', face: a.face ?? null });
+      return I.put(a.who, placeOf(I, a.at), { anim: a.anim ?? 'idle', face: faceOf(I, a.face) });
+    case 'if':
+      // (the actions of one branch: its condition now)
+      return runActions(I, holdsCond(I, a.cond, hooks) ? a.do : a.else, hooks, beat);
     case 'pose': {
       // (the stance of one of the cast where he is: sat on the deck, asleep, downed)
       const c = I.cast?.get?.(a.who);
@@ -497,7 +525,7 @@ export function markEvent(I, rules, ev) {
 }
 
 /**
- * A data script as the directors play it (the shape src/intro/introScript.js had in code): beats
+ * A data script as the directors play it (the shape the intro's script had in code): beats
  * whose cues have `at` (a number or a function) and `do(I)`, enter(I), step, until, shots whose Refs
  * are functions; the film's own hooks for what is its code. opts.shot(S): a film's own shot kinds
  * (the office's security cameras).
@@ -518,8 +546,9 @@ export function hydrateFilm(data, hooks = {}, opts = {}) {
   };
   const { beats = [], marks = null, setup, handOver, onEvent, ...rest } = structuredClone(data);
   const script = { ...rest, data };
-  if (setup) script.setup = fn(setup);
-  if (handOver) script.handOver = fn(handOver);
+  // (a film's setup of each beat, its hand-over: a Ref of its code, or actions)
+  if (setup) script.setup = Array.isArray(setup) ? (I, B) => runActions(I, setup, hooks, B) : fn(setup);
+  if (handOver) script.handOver = Array.isArray(handOver) ? (I) => runActions(I, handOver, hooks) : fn(handOver);
   if (onEvent) script.onEvent = fn(onEvent);
   else if (marks?.length) script.onEvent = (I, ev) => markEvent(I, marks, ev);
   script.beats = beats.map((B) => {
@@ -529,7 +558,18 @@ export function hydrateFilm(data, hooks = {}, opts = {}) {
       if (isRef(enter)) out.enter = fn(enter);
       else out.enter = function (I) { runActions(I, enter, hooks, this); };
     }
-    if (step) out.step = fn(step);
+    // (its step: a Ref, or actions done each step, I.stepDt the step's dt meanwhile: cinema/worldActions.js)
+    if (Array.isArray(step))
+      out.step = function (I, dt, u) {
+        I.stepDt = dt;
+        I.stepU = u;
+        try {
+          runActions(I, step, hooks, out);
+        } finally {
+          I.stepDt = null;
+        }
+      };
+    else if (step) out.step = fn(step);
     if (until != null) out.until = compileCond(until, hooks);
     out.cues = cues.map((c) => {
       const list = Array.isArray(c.do) ? c.do : [c.do];
@@ -537,7 +577,15 @@ export function hydrateFilm(data, hooks = {}, opts = {}) {
       if (list.length === 1 && list[0]?.act === 'hook' && !hooks[list[0].name]) throw new Error(`film script: no hook ${list[0].name}`);
       return { ...(c.id ? { id: c.id } : {}), ...(c.label ? { label: c.label } : {}), at: compileCond(c.at ?? 0, hooks), do: one ?? ((I) => runActions(I, list, hooks, out)) };
     });
-    if (shots) out.shots = shots.map((S) => (opts.shot ? opts.shot(fn(S), S) : fn(S)));
+    if (shots)
+      out.shots = shots.map((S) => {
+        const H = fn(S);
+        // (a shot on while a condition holds: { saw: 'powerCut' } …)
+        if (H.when && typeof H.when === 'object') H.when = compileCond(H.when, hooks);
+        const kind = Object.keys(FILM_SHOTS).find((k) => S[k] != null);
+        const K = kind ? FILM_SHOTS[kind](H) : H;
+        return opts.shot ? opts.shot(K, S) : K;
+      });
     return out;
   });
   return script;

@@ -1,0 +1,102 @@
+{
+ "format": "fireSim.data",
+ "kind": "portCoast",
+ "about": "The coast of the Port city world as data (PLAN3 HE, FEAT-205 (e)(5)): the sea's level and the land's, its places' frames, the harbour's quay, yard and spur, the highway's cross-section and interchange, the way up to the city, the ground's kinds and what they are made of. Read by src/models/portCoast.js (its surface functions stay code).",
+ "seaY": 6,
+ "land": 4,
+ "places": {
+  "harbour": {
+   "origin": [0, 2, 0],
+   "size": [240, 46, 140],
+   "h": 1
+  },
+  "highway": {
+   "origin": [240, 8, 0],
+   "size": [400, 16, 80],
+   "h": 1
+  },
+  "city": {
+   "origin": [640, 9, -110],
+   "size": [300, 32, 300],
+   "h": 1
+  },
+  "railway": {
+   "origin": [940, 4, -125],
+   "size": [600, 16, 60],
+   "h": 1
+  },
+  "city2": {
+   "origin": [1540, 9, -110],
+   "size": [300, 32, 300],
+   "h": 1
+  }
+ },
+ "quayZ": 100,
+ "hw": { "median": 1, "edge": 1.75, "lane": 3.75, "half": 12.5, "slip": 5.5, "bridge": 7 },
+ "cross": { "u0": 198, "u1": 212, "ramp0": 14, "ramp1": 32 },
+ "slip": { "u0": 110, "out0": 140, "out1": 192, "in0": 218, "in1": 270, "u1": 300, "near": 15.25, "out": 35 },
+ "kinds": { "water": 0, "quay": 1, "yard": 2, "asphalt": 3, "white": 4, "yellow": 5, "grass": 6, "ballast": 7, "rail": 8, "wall": 9, "soil": 10 },
+ "yard": {
+  "z0": 14,
+  "z1": 64,
+  "laneZ": [36, 42]
+ },
+ "blocks": [
+  { "x0": 8, "z0": 16, "x1": 45, "z1": 35, "kind": "warehouse" },
+  { "x0": 52, "z0": 16, "x1": 89, "z1": 35, "kind": "stack" },
+  { "x0": 96, "z0": 16, "x1": 133, "z1": 35, "kind": "stack" },
+  { "x0": 140, "z0": 16, "x1": 177, "z1": 35, "kind": "stack" },
+  { "x0": 8, "z0": 43, "x1": 45, "z1": 62, "kind": "stack" },
+  { "x0": 52, "z0": 43, "x1": 89, "z1": 62, "kind": "stack" },
+  { "x0": 96, "z0": 43, "x1": 133, "z1": 62, "kind": "stack" },
+  { "x0": 140, "z0": 43, "x1": 177, "z1": 62, "kind": "reefer" }
+ ],
+ "craneRails": [71, 97],
+ "gateX": 210,
+ "tracks": [5, 10],
+ "trackEnd": 190,
+ "cityRamp": { "u0": 378, "u1": 390, "rise": 1, "steps": 12 },
+ "materials": {
+  "quay": {
+   "material": "concrete",
+   "color": [0.62, 0.61, 0.58]
+  },
+  "yard": {
+   "material": "concrete",
+   "color": [0.42, 0.42, 0.41]
+  },
+  "asphalt": {
+   "material": "concrete",
+   "color": [0.2, 0.2, 0.21]
+  },
+  "white": {
+   "material": "concrete",
+   "color": [0.88, 0.88, 0.84]
+  },
+  "yellow": {
+   "material": "concrete",
+   "color": [0.86, 0.7, 0.16]
+  },
+  "grass": {
+   "material": "grass",
+   "moisture": 0.25,
+   "color": [0.33, 0.45, 0.2]
+  },
+  "ballast": {
+   "material": "quarrySand",
+   "color": [0.4, 0.37, 0.33]
+  },
+  "rail": {
+   "material": "steel",
+   "color": [0.45, 0.42, 0.4]
+  },
+  "wall": {
+   "material": "concrete",
+   "color": [0.66, 0.65, 0.62]
+  },
+  "soil": {
+   "material": "soil",
+   "color": [0.36, 0.4, 0.24]
+  }
+ }
+}

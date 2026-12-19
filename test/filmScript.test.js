@@ -174,15 +174,15 @@ test('a film of places as data: its hooks named, its marks from the world’s ev
   assert.ok(holdsCond(I, { flag: 'f' }) && !holdsCond(I, { not: { flag: 'f' } }));
 });
 
-test('the office raid and the intro are data: their scene files hold their films, every hook their code names', async () => {
+test('the office raid and the intro are data: their scene files hold their films, no hook named', async () => {
   const office = read('../public/examples/scenes/officeMovie/officeMovie.scene.json');
   const intro = read('../public/examples/scenes/intro/intro.scene.json');
-  const { OFFICE_HOOKS, OFFICE_SCRIPT, officeScript } = await import('../src/office/officeScript.js');
-  const { INTRO_HOOKS, INTRO_SCRIPT, introScript } = await import('../src/intro/introScript.js');
-  for (const [file, hooks, S, make] of [[office, OFFICE_HOOKS, OFFICE_SCRIPT, officeScript], [intro, INTRO_HOOKS, INTRO_SCRIPT, introScript]]) {
+  const { OFFICE_SCRIPT, officeScript } = await import('./officeFrame.mjs');
+  const { INTRO_SCRIPT, introScript } = await import('./introFrame.mjs');
+  for (const [file, S, make] of [[office, OFFICE_SCRIPT, officeScript], [intro, INTRO_SCRIPT, introScript]]) {
     const F = file.scene.film;
     assert.ok(F?.beats?.length === 7, `${file.id}: seven beats in the file`);
-    assert.deepEqual(missingHooks(F, hooks), [], `${file.id}: every hook there`);
+    assert.deepEqual(missingHooks(F, {}), [], `${file.id}: no hook named`);
     assert.deepEqual(S.beats.map((B) => B.id), F.beats.map((B) => B.id), 'the code plays the file’s beats');
     assert.deepEqual(S.beats.map((B) => B.dur), F.beats.map((B) => B.dur));
     // what is plain in it: its lines and captions are data, not code
@@ -217,7 +217,7 @@ for (const [name, until] of [['office', 'heliCall'], ['intro', 'night']]) {
   test(`the ${name} film from its file plays as the code played it (to ${until}: its marks at their times, the cast and the camera every 5 s)`, async () => {
     const R0 = REF[name];
     const S = sampler();
-    const R = name === 'office' ? (await import('../src/office/officeStage.js')).runOffice({ until, onStep: S.onStep }) : (await import('../src/intro/introStage.js')).runIntro({ until, onStep: S.onStep });
+    const R = name === 'office' ? (await import('../src/cinema/filmRuns.js')).runOffice({ until, onStep: S.onStep }) : (await import('../src/cinema/filmRuns.js')).runIntro({ until, onStep: S.onStep });
     const log = R.I.log.map((e) => ({ t: e.t, beat: e.beat, kind: e.kind, who: e.who, text: e.text }));
     const want = R0.log.filter((e) => e.t < R.I.t - 0.01);
     assert.ok(want.length > 10, `${want.length} marks to compare`);

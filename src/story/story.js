@@ -66,7 +66,7 @@ export { AGENT_STATES, statusOf, countStatuses } from './agentStatus.js';
 import { countStatuses } from './agentStatus.js';
 /**
  * The films a movie node can play (their scenario keys: a scene that is a film, played by the intro's
- * player, src/intro/introPlayer.js), with what to call them. A movie node names one (`film`) or a
+ * player, cinema/filmPlayer.js), with what to call them. A movie node names one (`film`) or a
  * sequence of the 🎬 Movie of the place he is in (`sequence`: its name, cinema/timeline.js).
  */
 export const MOVIES = {

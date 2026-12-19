@@ -2,9 +2,9 @@
  * One headless stage for a film of places (PLAN3 HE, FEAT-205; node: the films' tests and costs): the
  * places it plays in built from its scene (createSimulation of each zone, the first time, one step so its
  * frigates and yard are made), the one that plays stepped, what would be on the screen kept (captions,
- * lines, the hand-over, the weather's changes). The intro's (intro/introStage.js), the office raid's
- * (office/officeStage.js) and the spell hall's (spellHall/spellStage.js: a scene of one place, no zones) are
- * this, with their scene file, director and seed.
+ * lines, the hand-over, the weather's changes). The intro's, the office raid's and the
+ * spell hall's (a scene of one place, no zones: cinema/filmRuns.js) are this, with their scene file and
+ * the director's options from it (film.director: its seed).
  *
  *   const stage = makeFilmStage(scene, { place })
  *   runFilm({ Director, script, seed, stage, from, until, only, dt, substep, build, eye, onStep, maxT })

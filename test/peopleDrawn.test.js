@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { People, people, peopleTier, animEvery, LEVEL, PEOPLE_FAR, castOf, dressOf, dressFigure, farDressOf } from '../src/render/people.js';
 import { LIVE, QUALITY_PRESETS, QUALITY_LEVELS } from '../src/render/quality.js';
 import { figureLook, FIG_FLAG } from '../src/render/crowdFigures.js';
-import { FilmHold } from '../src/intro/filmHold.js';
+import { FilmHold } from '../src/cinema/filmHold.js';
 
 // One way of drawing people (PLAN3 ED, render/people.js): one level of detail for every owner's people
 // (full sculpt, full figure on its low meshes, the crowd), one cap of full figures across the owners, one

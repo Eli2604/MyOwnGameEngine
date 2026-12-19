@@ -2,10 +2,10 @@
 // with the world's own systems (as test/introMovie.test.js plays the frigate intro).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runOffice, makeOfficeStage } from '../src/office/officeStage.js';
-import { OfficeDirector, seeded } from '../src/office/officeMovie.js';
-import { OFFICE_SCRIPT } from '../src/office/officeScript.js';
-import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE, GUARDS } from '../src/office/officeScript.js';
+import { runOffice, makeOfficeStage } from '../src/cinema/filmRuns.js';
+import { FilmDirector as OfficeDirector, seeded } from '../src/cinema/filmDirector.js';
+import { OFFICE_SCRIPT } from './officeFrame.mjs';
+import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE, GUARDS } from './officeFrame.mjs';
 import { OFFICE_BLOCK } from '../src/models/officeBlock.js';
 import { OFFICE_FILM } from '../src/cinema/films.js';
 import { SCENARIOS } from './scenes.js';
@@ -37,10 +37,10 @@ function film() {
       if (f.pos && !(finite(f.pos) && finite(f.target) && Object.values(f.params).every((x) => typeof x !== 'number' || Number.isFinite(x)))) frames.bad++;
       if (!f.pos || f.black >= 1) frames.black++, b.black++;
       // the gas in the lab, as it spreads from the vents
-      if (I.beat?.id === 'lab' && I.lab?.gasT != null && Math.round(I.bt * 5) % 10 === 0) {
+      if (I.beat?.id === 'lab' && I.gas?.t != null && Math.round(I.bt * 5) % 10 === 0) {
         const [vx, vz] = OFFICE_BLOCK.vents[0];
         const v0 = OFFICE.at(vx, OFFICE_BLOCK.ceilings[0] - 0.45, vz);
-        gas.push({ s: +(I.t - I.lab.gasT).toFixed(1), vent: gasAt(sim, v0), far: gasAt(sim, [30.5, OFFICE.floors[0] + 1.5, 11.5]), floor: gasAt(sim, [34, OFFICE.floors[0] + 1.0, 14]) });
+        gas.push({ s: +(I.t - I.gas.t).toFixed(1), vent: gasAt(sim, v0), far: gasAt(sim, [30.5, OFFICE.floors[0] + 1.5, 11.5]), floor: gasAt(sim, [34, OFFICE.floors[0] + 1.0, 14]) });
       }
     },
   });

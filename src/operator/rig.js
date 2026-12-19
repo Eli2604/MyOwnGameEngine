@@ -8151,7 +8151,7 @@ export class OperatorFigure {
         put(roundBrimGeometry(0.17), felt, [0, 0.056, -0.012], 'headFrame'); // its brim
       }
     } else if (id === 'gentleman') {
-      // a townsman of the 1780s (the intro movie's passengers, src/intro/): his long coat (the cloth), its
+      // a townsman of the 1780s (the intro movie's passengers, public/examples/scenes/intro/): his long coat (the cloth), its
       // waistcoat of brocade, the white stock at his neck, knee breeches, white stockings, buckled shoes
       // drawn on the body (garment.js); the coat's skirts to the knee (skinned: coatSkirts); a tricorne or
       // a round hat (or none)

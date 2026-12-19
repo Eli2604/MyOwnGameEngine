@@ -1,7 +1,7 @@
 /**
  * The film script's generic actions (PLAN3 HE, FEAT-205): points named as data (spots), the cast's orders
  * (pose, kill, strike), the vessels' and creatures' actions (cinema/vesselActions.js), a rig's control and
- * signal; the films by kind (cinema/films.js: one path in main.js); what is left of the films' hooks.
+ * signal; the films by kind (cinema/films.js: one path in main.js); no film's code left (hooks).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,8 +9,6 @@ import { readFileSync } from 'node:fs';
 import { spotPoint, runActions, holdsCond, hydrateFilm, missingHooks, ACTIONS, FILM_ACTIONS } from '../src/cinema/filmScript.js';
 import { vesselOf } from '../src/cinema/vesselActions.js';
 import { filmKindOf, isFilm, filmOf, filmEndTitle } from '../src/cinema/films.js';
-import { INTRO_HOOKS } from '../src/intro/introScript.js';
-import { OFFICE_HOOKS } from '../src/office/officeScript.js';
 
 /** A ship in the place frame: her frame turned by yaw about y, at (X, Z). */
 const ship = (X, Z, yaw = 0, nation = 'spain') => {
@@ -104,10 +102,11 @@ test('the films by kind: one path for the intro, the office raid and the spell h
   assert.equal(filmEndTitle(office), 'The lab');
 });
 
-test("what is left of the films' code: the intro's and the office raid's hooks fewer, none named that is not there", () => {
+test("no film's code left: the intro's and the office raid's films name no hook, all of them data", () => {
   const read = (p) => JSON.parse(readFileSync(new URL(`../public/examples/scenes/${p}`, import.meta.url), 'utf8')).scene.film;
-  assert.deepEqual(missingHooks(read('intro/intro.scene.json'), INTRO_HOOKS), []);
-  assert.deepEqual(missingHooks(read('officeMovie/officeMovie.scene.json'), OFFICE_HOOKS), []);
-  assert.ok(Object.keys(INTRO_HOOKS).length <= 70, `${Object.keys(INTRO_HOOKS).length} intro hooks`);
-  assert.ok(Object.keys(OFFICE_HOOKS).length <= 60, `${Object.keys(OFFICE_HOOKS).length} office hooks`);
+  for (const f of ['intro/intro.scene.json', 'officeMovie/officeMovie.scene.json']) {
+    const F = read(f);
+    assert.deepEqual(missingHooks(F, {}), [], `${f}: no hook named`);
+    assert.ok(!/"act":"hook"/.test(JSON.stringify(F)), `${f}: no hook action`);
+  }
 });

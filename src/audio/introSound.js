@@ -2,7 +2,7 @@ import { sceneSound } from './sceneSound.js';
 import { bed, gull, creak, thunder, broadside, krakenRoar, timberCrack, babble, pawl, noise } from './seaVoices.js';
 
 /**
- * The intro movie's sound (PLAN3 phase BN; src/intro/introPlayer.js): its own Web Audio context
+ * The intro movie's sound (PLAN3 phase BN; cinema/filmPlayer.js): its own Web Audio context
  * (the walk-through's soundscape is not running in the film), the ambience of each beat (beds
  * crossfaded at the cuts, one-shots at random intervals: INTRO_AMBIENCE), what happens in the
  * world it is filming (the running place's events: the guns, the kraken, the lightning, round
@@ -27,7 +27,7 @@ export const INTRO_AMBIENCE = {
 };
 
 /**
- * The office movie's (src/office/officeScript.js): rain on the motorway and the car park, the hum of
+ * The office movie's (its scene file's film, public/examples/scenes/officeMovie/): rain on the motorway and the car park, the hum of
  * the building inside; its events: rounds fired (a short crack), the charge and the blasts, glass.
  */
 export const OFFICE_AMBIENCE = {

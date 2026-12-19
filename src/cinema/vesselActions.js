@@ -1,6 +1,6 @@
 /**
  * A film's vessels and creatures (PLAN3 HE, FEAT-205): what the intro's code did by name (its hooks,
- * src/intro/introScript.js) as the film script's generic actions (cinema/filmScript.js registers them):
+ * once the intro's code) as the film script's generic actions (cinema/filmScript.js registers them):
  *
  *   { act: 'vessel', vessel, order?, target?, crew?, place?, sail?, speed? }   order a vessel:
  *       order 'engage' | 'board' | 'flee' | 'wreck' (its captain, at the target: a vessel, or a point [x, z])
@@ -15,9 +15,26 @@
  *       near a target (on its far side from `from`), after it; flag: set when it has surfaced
  *   { act: 'effect', kind: 'lightning', near, off: [dx, dz] }   a bolt from the clouds near a vessel or a subject
  *
+ *   The vessel action's more (what were the intro's beats' setups, PLAN3 HE):
+ *       berth: 'atOnce'   in her berth again at once (a jump back), her sails furled, no voyage
+ *       underWay          off her berth (her crew's work done behind the cut)
+ *       place { anchorage: [dx, dz], course, speed }   by her anchorage (her berth's 70 m off if none)
+ *       sail with from: 'anchorage' (the marks [dx, dz] off it)
+ *       atSea { at: [x, z], course, speed, force }   at sea there under plain sail, unless she is at sea near it already
+ *       offStage [x, z]   held far off, sails furled, no voyage, no fight (until her beat brings her in)
+ *       approach { from, off: [dx, dz], speed, sail: [dx, dz] }   put off another (dx, dz from her), heading for her
+ *       clothOff          her sails drawn as flat panels (one ship's cloth near the camera at a time)
+ *       unforce           her fight's forced target let go;  stop: no voyage;  helm: null (let go)
+ *       target 'kraken'   the film's kraken (its contact: to flee from)
+ *   { act: 'yard', captain: 'reset' | speaking: bool | board: { access, to, from } }   the shipyard's captain of the film's ship
+ *   { act: 'creature', clear: true } | { act: 'creature', submerge: true }   the film's krakens gone, or down
+ * Spots: { spot: 'yard', of: '<a yard spot>', facing?: d, local?: [ahead, up, left] } (the shipyard's: captain, gate,
+ *   browFoot, browTop, camera, cameraTarget; a stand-in round the film's ship without a yard); { spot: 'farSide', of,
+ *   from, d, h, turn } (beyond a vessel, away from another); { spot: 'aboard', vessel, at, side: '<vessel>' } (z
+ *   to that vessel's side). Conditions: { vessel, is: 'wreckedHull' } (on the rocks, sunk or held: her masts aside).
+ *
  * A vessel by name: the director's own (I.ours(), I.pirates()), else a frigate of the running world by
- * its nation, its name or its film tag. The helpers (placeShip, sailOn, batter, dismast, refit, …) are the
- * ones the intro's director used (src/intro/introMovie.js re-exports them).
+ * its nation, its name or its film tag.
  */
 import { makeHullBody } from '../ship/hullDynamics.js';
 import { Pilot } from '../ship/frigatePilot.js';
@@ -26,7 +43,9 @@ import { damageOf, rigStruck, repair } from '../ship/shipDamage.js';
 import { spawnKraken } from '../sim/kraken.js';
 import { elevate } from '../ship/guns.js';
 import { layFor, sideOf } from '../ship/battle.js';
-import { registerFilmActions } from './filmScript.js';
+import { registerFilmActions, spotPoint } from './filmScript.js';
+import { berthAtOnce, getUnderWay } from '../ship/frigateWorld.js';
+import { SHIP_SPOTS } from '../ship/shipyard.js';
 
 const DEG = Math.PI / 180;
 
@@ -172,13 +191,53 @@ export function vesselOf(I, name) {
 const simOf = (I, F) => (I.whereShip && I.stage?.sim ? I.stage.sim(I.whereShip(F) ?? I.stage.current()) : I.sim());
 const speedOf = (F) => Math.hypot(F.ship.body.vx, F.ship.body.vz);
 
+/** At sea at a point under plain sail on a course (unless she is at sea near it already, or force). */
+function atSea(F, { at, course, speed = 4.5, force = false }) {
+  if (force || !F.voyage || F.mode !== 'underWay' || Math.hypot(F.ship.body.X - at[0], F.ship.body.Z - at[1]) > 3000) {
+    placeShip(F, at[0], at[1], headingOfCourse(course), speed);
+    const h = headingOfCourse(course);
+    sailOn(F, [[at[0] + Math.cos(h) * 20000, at[1] - Math.sin(h) * 20000]]);
+  }
+}
+/** Out of the way (far off, her sails furled, held there) until her beat brings her in. */
+function offStage(F, [x, z]) {
+  if (F.wreck) return;
+  placeShip(F, x, z, 0, 0);
+  F.ship.setAll(0);
+  F.ship.hold = { x, z, yaw: 0, period: 25 };
+  F.voyage = null;
+  F.battle = null;
+}
+
 /** { act: 'vessel', … }: a vessel ordered, put somewhere, set sailing (see the head of this file). */
 export function vesselAction(I, a) {
   const F = vesselOf(I, a.vessel);
   if (!F) return;
+  if (a.berth === 'atOnce') {
+    F.voyage = null;
+    if (berthAtOnce(simOf(I, F), F)) F.ship.setAll(0);
+  }
+  if (a.underWay && F.mode === 'berth') getUnderWay(simOf(I, F), F);
+  if (a.stop) F.voyage = null;
+  if (a.offStage) offStage(F, a.offStage);
+  if (a.atSea) atSea(F, a.atSea);
+  if (a.clothOff) F.clothOff = true;
+  if (a.unforce) F.battle && (F.battle.forced = null);
+  if (a.approach) {
+    const A = a.approach;
+    const G = vesselOf(I, A.from);
+    const o = G.ship.toWorld([0, 0, 0]);
+    const at = [o[0] + A.off[0], o[2] + A.off[1]];
+    const h = Math.atan2(-(o[2] - at[1]), o[0] - at[0]);
+    placeShip(F, at[0], at[1], h, A.speed ?? 0);
+    if (A.sail) sailOn(F, [[o[0] + A.sail[0], o[2] + A.sail[1]]]);
+  }
   if (a.place) {
     const p = a.place;
-    if (p.aboard) {
+    if (p.anchorage) {
+      const q = F.anchorage ?? { x: F.berth.x, z: F.berth.z + 70 };
+      placeShip(F, q.x + p.anchorage[0], q.z + p.anchorage[1], headingOfCourse(p.course ?? 0), p.speed ?? 0);
+    } else if (p.aboard) {
       const G = vesselOf(I, p.aboard);
       if (G) {
         const q = G.ship.toWorld(p.at ?? [0, 0, 0]);
@@ -187,10 +246,14 @@ export function vesselAction(I, a) {
       }
     } else if (p.at) placeShip(F, p.at[0], p.at[1], headingOfCourse(p.course ?? 0), p.speed ?? 0);
   }
-  if (a.sail) sailOn(F, a.sail, { set: a.set !== false });
+  if (a.sail) {
+    const q = a.from === 'anchorage' ? F.anchorage ?? { x: F.berth.x, z: F.berth.z + 70 } : null;
+    sailOn(F, q ? a.sail.map(([dx, dz]) => [q.x + dx, q.z + dz]) : a.sail, { set: a.set !== false });
+  }
+  if (a.helm !== undefined) F.ship.steer(a.helm);
   if (a.crew) a.concurrent ? F.crew?.order(a.crew, null, { concurrent: a.concurrent }) : F.crew?.order(a.crew);
   if (!a.order) return;
-  const target = Array.isArray(a.target) ? a.target.slice() : vesselOf(I, a.target);
+  const target = Array.isArray(a.target) ? a.target.slice() : a.target === 'kraken' ? I.kraken?.contact : vesselOf(I, a.target);
   switch (a.order) {
     case 'broadside':
       return target && broadside(I, F, target, a.gap != null ? { gap: a.gap } : {});
@@ -212,8 +275,10 @@ export function damageAction(I, a) {
   if (a.lean) F.lean = { ...a.lean };
 }
 
-/** { act: 'creature', kind: 'kraken', … }: a creature raised near its prey, after it. */
+/** { act: 'creature', kind: 'kraken', … }: a creature raised near its prey, after it; { clear } the film's gone, { submerge } down. */
 export function creatureAction(I, a) {
+  if (a.clear) return clearKrakens(I);
+  if (a.submerge) return void I.kraken?.submerge?.();
   if ((a.kind ?? 'kraken') !== 'kraken') return console.warn('film script: no creature', a.kind);
   const prey = vesselOf(I, a.prey), from = vesselOf(I, a.from) ?? prey;
   if (!prey) return;
@@ -240,11 +305,92 @@ export function vesselIs(I, c) {
   switch (c.is) {
     case 'aground': return !!F.aground;
     case 'wrecked': return wrecked(F);
+    case 'wreckedHull': return wrecked(F, false);
     case 'sunk': return !!F.damage?.sunk;
     case 'boarded': return !!F.lashedTo;
     default: return false;
   }
 }
 
+/* ------------------------------------------------------------------ the shipyard */
+
+/** The shipyard of the film's docks (its first place), or null. */
+const yardOf = (I) => (I.whereShipyard ? I.stage.sim(I.whereShipyard(), false)?.world.shipyard ?? null : I.sim?.()?.world.shipyard ?? null);
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+/** The docks' spots (the shipyard's), or a stand-in round the film's ship for a dock place without a yard. */
+export function yardSpots(I) {
+  const Y = I.whereShipyard ? I.stage.sim(I.whereShipyard()).world.shipyard : yardOf(I);
+  if (Y) return Y.spots;
+  const F = I.ours();
+  const o = F.ship.toWorld([0, 0, -12]);
+  return { captain: add(o, [4, 1.2, -1]), captainFacing: [1, 0, 0], browFoot: add(o, [2, 1.2, 0]), browTop: F.ship.toWorld([-1.6, 7, -4.8]), gate: add(o, [22, 1.2, -3]), camera: add(o, [18, 3, -2]), cameraTarget: F.ship.toWorld([-2, 9, 0]) };
+}
+/**
+ * A yard spot as a spot names it: the spot itself; facing d: d m ahead along the captain's facing (as given, level);
+ * local [ahead, up, left]: in his frame (his facing made level and unit: in front of him, up, to his left).
+ */
+export function yardPoint(Sp, s) {
+  const c = Sp[s.of];
+  if (!c) return null;
+  if (s.facing != null) {
+    const F = Sp.captainFacing;
+    return add(c, [(F?.[0] ?? 1) * s.facing, 0, (F?.[2] ?? 0) * s.facing]);
+  }
+  if (s.local) {
+    const f0 = Sp.captainFacing ?? [1, 0, 0];
+    const l = Math.hypot(f0[0], f0[2]) || 1;
+    const f = [f0[0] / l, 0, f0[2] / l];
+    const left = [f[2], 0, -f[0]]; // (facing +z, his left is +x)
+    const [a, u, b] = s.local;
+    return [c[0] + f[0] * a + left[0] * b, c[1] + u, c[2] + f[2] * a + left[2] * b];
+  }
+  return c.slice();
+}
+/** { act: 'yard', … }: the yard's captain of the film's ship (src/ship/shipyard.js). */
+export function yardAction(I, a) {
+  const Y = yardOf(I), F = I.ours?.();
+  if (a.captain === 'reset') {
+    // (at the brow's foot, papers in hand; back ashore when jumped back to)
+    const cap = Y?.captainOf?.(F, 'quay');
+    if (cap && Y.Lo?.captain && (cap.on || cap.plan?.length)) {
+      cap.on = null;
+      cap.plan = [];
+      cap.cur = null;
+      cap.q = Y.Lo.captain.at.slice();
+      cap.f = Y.Lo.captain.face.slice();
+      Y.place(cap);
+    }
+  }
+  if (a.speaking != null) {
+    const cap = Y?.captains.get(F);
+    if (cap) cap.speaking = !!a.speaking;
+  }
+  if (a.board) {
+    // (up the brow to his quarterdeck)
+    const cap = Y?.captains.get(F);
+    if (cap && cap.on !== F) cap.plan = [...Y.board(cap, F, a.board.access ?? 'brow'), ...Y.aboard(cap, F, SHIP_SPOTS[a.board.to], SHIP_SPOTS[a.board.from])];
+  }
+}
+
 // (the film script's own from here: any film, a place's 🎬 Movie or a film of places, can name them)
-registerFilmActions({ vessel: vesselAction, damage: damageAction, creature: creatureAction, lightning: lightningAction, vesselOf }, { vessel: vesselIs });
+registerFilmActions(
+  { vessel: vesselAction, damage: damageAction, creature: creatureAction, lightning: lightningAction, yard: yardAction, vesselOf },
+  {
+    vessel: vesselIs,
+    // ({ apart: [a, b], over: m }: two vessels more than m apart, on the sea's plane)
+    apart: (I, c) => {
+      const F = vesselOf(I, c.apart[0]), G = vesselOf(I, c.apart[1]);
+      return !!F && !!G && Math.hypot(F.ship.body.X - G.ship.body.X, F.ship.body.Z - G.ship.body.Z) > (c.over ?? 0);
+    },
+  },
+  {
+    yard: (I, s) => yardPoint(yardSpots(I), s),
+    farSide: (I, s) => {
+      const P = vesselOf(I, s.of), F = vesselOf(I, s.from);
+      if (!P || !F) return null;
+      const p = P.ship.toWorld([0, 0, 0]), q = F.ship.toWorld([0, 0, 0]);
+      const a = Math.atan2(p[2] - q[2], p[0] - q[0]) + (s.turn ?? 0.5);
+      return [p[0] + Math.cos(a) * s.d, (I.w.sea?.level ?? p[1]) + s.h, p[2] + Math.sin(a) * s.d];
+    },
+  },
+);

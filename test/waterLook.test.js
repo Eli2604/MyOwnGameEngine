@@ -220,7 +220,7 @@ test('the intro keeps its docks built while it is at sea, whatever the tier (a j
   assert.equal(keptPlaces(undefined, 0), 0);
   // (GF: the trees and the cars' bodies kept with them, by the same count)
   assert.match(view, /this\.surface\.keep = this\.props\.keep = this\.trees\.keep = this\.cars\.keep = keptPlaces\(P\.keepPlaces, this\.keepFloor\)/);
-  const player = readFileSync(new URL('../src/intro/introPlayer.js', import.meta.url), 'utf8');
+  const player = readFileSync(new URL('../src/cinema/filmPlayer.js', import.meta.url), 'utf8');
   assert.match(player, /setKeepFloor\?\.\(INTRO_KEEP\)/);
   assert.match(player, /setKeepFloor\?\.\(0\)/, 'and lets them go when the game begins');
   assert.equal(QUALITY_PRESETS.lowest.keepPlaces, 0);

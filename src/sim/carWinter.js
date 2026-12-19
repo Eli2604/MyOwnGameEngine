@@ -523,7 +523,7 @@ export function setRearHeat(c, on) {
 /**
  * Rain on its glass (mm/h): a wet film on the windscreen and the rear window (more on the windscreen at
  * speed: it drives into the drops), running off; then the wipers (each heat step it is in
- * stepCarWinter; a director holding a place's heat steps it itself: src/office/officeScript.js).
+ * stepCarWinter; a director holding a place's heat steps it itself: cinema/filmDirector.js).
  */
 export function glassInRain(c, dt, rain = 0) {
   const W = carWinter(c);

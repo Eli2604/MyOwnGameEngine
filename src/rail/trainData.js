@@ -27,27 +27,16 @@
  * trainSeats gives the seats (where one sits, the way one faces) for sim/acts.js.
  */
 
-export const TRAIN = {
-  cars: 3,
-  length: 20.0, // a car's body
-  pitch: 20.5, // coupler to coupler (the gangway between bodies 0.5)
-  width: 2.84,
-  floor: 0.8, // over the rails' top
-  ceiling: 3.0, // the saloon's ceiling, over the rails
-  roof: 3.92, // the roof's top
-  wall: 0.08, // the body side's thickness
-  doors: [-5.2, 5.2], // the doorways' middles along a car, either side
-  door: { width: 1.3, height: 2.0 },
-  bogies: [-7.0, 7.0],
-  wheelBase: 2.5,
-  wheel: 0.84,
-  cab: 2.4, // the cab's length behind the front
-  gangway: { width: 1.1, height: 1.95, plate: 0.25 },
-  aisle: 0.76,
-  seat: { h: 0.46, depth: 0.5, back: 1.18, width: 0.47, bay: 1.8 },
-  gap: 0.14, // the gap filler's reach out of the door's sill
-  pantograph: 1, // the car that carries it (the middle of three)
-};
+import { RAIL } from './plan.js';
+
+/**
+ * The train's numbers: the railway's file's (public/examples/scenes/portCity/railway.json train): cars, a unit's;
+ * length, a car's body; pitch, coupler to coupler (the gangway between bodies 0.5); floor, ceiling (the saloon's)
+ * and roof (its top) over the rails' top; wall, the body side's thickness; doors, the doorways' middles along a car,
+ * either side; cab, its length behind the front; gap, the gap filler's reach out of the door's sill; pantograph,
+ * the car that carries it (the middle of three).
+ */
+export const TRAIN = RAIL.train;
 
 const HW = TRAIN.width / 2;
 const r3 = (v) => Math.round(v * 1000) / 1000;

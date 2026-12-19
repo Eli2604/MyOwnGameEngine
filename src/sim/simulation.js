@@ -431,7 +431,7 @@ export class Simulation {
     // waits for it, up to MAX_GPU_WAIT s: sim/solverBackend.js)
     let stalled = false;
     // (thermoHold: a director holds the place's heat, air and weather on its voxels while what it films is
-    // far off its grid, out at sea: src/intro/; what moves still moves. The time held is not made up.)
+    // far off its grid, out at sea: public/examples/scenes/intro/; what moves still moves. The time held is not made up.)
     if (this.thermoHold) {
       this.thermoAcc = 0;
       // (the cars' exhaust as it looks, its puffs off the pipe: nothing put into the held air, sim/exhaust.js)

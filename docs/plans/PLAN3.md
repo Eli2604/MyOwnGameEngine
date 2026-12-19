@@ -10876,14 +10876,39 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
   end 313.2), the same hashes. (A first try with `{ time: 9 }` for the code's `bt > 9` cued a line 0.2 s early: hence
   `past`.)
 
-**Left**: the intro's remaining hooks (the docks' and the yard's setups and shots on the yard's spots, `enter`s, the
-far-side shots, the kraken's first cue) and the office raid's other 21 (its beats' enters and steps, the fights, the
-rope work, the van's arrival, the charge, the flare); the directors not merged into one in cinema/ (the spell hall's
-is the office raid's, the intro's its own); the flag checks in assistantScripts.js and sceneFile.js; the library's
-agents, groups and stories examples still generated from code (validated as files; `export`/`drift` kept for them);
-the world's land as data (`LANDS`, models/fantasyIsland.js: FEAT-205 (c), E), the railway as scene objects
-(rail/line.js, rail/plan.js, rail/trainData.js, models/portCoast.js: F, WP-7, FEAT-205 (e)(5): not started) and page
-scenes (camp.html, camp/stage.js: G).
+**The rest of (e), second run (2026-12-19)**:
+- **(e)(4) the films all data, one director**: the intro's and the office raid's films name no hook. Their enters,
+  steps, cues, conditions and shot points are generic actions, conditions and spots: cinema/vesselActions.js (a
+  vessel's `berth: 'atOnce'`, `underWay`, `atSea`, `offStage`, `approach`, `place` at her anchorage, aboard another or
+  at a point, `sail` from the anchorage, `helm`, `stop`, `clothOff`, `unforce`, `target: 'kraken'`; `creature` clear
+  and submerge; `yard` (the shipyard's captain reset, speaking, up the brow) and the `yard` spot (`facing`, `local`);
+  `farSide`; the `apart` condition, `wreckedHull`), cinema/worldActions.js (the office raid's: drive, car, adopt,
+  stations, embark/disembark, heli, heliTeam, ropeEntry, floorboard, blocked, shatter, laser, strafe, power, charge,
+  push, knock, smash, gas, flare, down, watch; and `clock` (a named time, its condition `{ clock, beat, at | over }`),
+  `weatherRamp`, `black`, `drop`, `handOver`; spots agent, flare, ground, cast (`live`); the `cctv` shot), filmScript
+  (`if`, a Spot where a put or walk goes or faces). One director, cinema/filmDirector.js (the three merged), set by each
+  film's `director` (its places, its ships, its clock, the spell hall's `magic`, its seed); cinema/filmRuns.js plays
+  them headless (makeIntroStage/runIntro, makeOfficeStage/runOffice, makeSpellStage/runSpellHall); the player
+  (cinema/filmPlayer.js), the hold, the spell hall's film, rules, actions and reset in cinema/. src/intro, src/office
+  and src/spellHall deleted; test/introFrame.mjs and test/officeFrame.mjs give the tests the films' places and marks
+  from the files. Hashed before and after (each run headless to its end: its log, its cast's places, its captions):
+  office 72d7a278f94f (end 284.4), spell hall bdd0fc2031bc (394.6), intro 1b504382264b (313.2): the same.
+- **(e)(5) the railway's numbers in files**: public/examples/scenes/portCity/railway.json (the plan: TRACK, STATION,
+  a station's plan along x, RAILWAY_LEN, RIVER, BRIDGE, RIDGE, CROSSING, the bed's profile; the line: its stations'
+  names and ids, speeds, stop and signal offsets, its cars; the train: TRAIN) read by rail/plan.js, line.js and
+  trainData.js; public/examples/scenes/portCity/coast.json (the levels, the places' frames, the quay, the yard's
+  blocks, the spur, the highway's section and interchange, the ramp to the city, the kinds of ground and their
+  materials) read by models/portCoast.js. The simulation, the track geometry and the surface functions stay code.
+  Compared before and after: the line, the train for 1-4 cars (colliders, seats, doors, bays) and the city, railway,
+  city2, harbour and highway places as built (voxels per material, objects, walk bodies, seats, doors, the world's
+  arrays): the same.
+- **(e)(1) the groom presets**: public/library/grooms/species.groom.json (out of the examples; scenes.mjs's kinds
+  without grooms/), read by sim/groomPresets.js.
+
+**Left**: the flag checks in assistantScripts.js and sceneFile.js; the library's agents, groups and stories examples
+still generated from code; the world's land as data (`LANDS`, models/fantasyIsland.js: FEAT-205 (c), E); the sub's
+and the frigate's layouts ((e)(3)); the Port city places' frames both in coast.json and in the scene's zones (the
+city's height 29 there, 32 in coast.json); page scenes (camp.html, camp/stage.js: G).
 
 ## Phase HD — A piece of one figure worn by another (`garmentTransfer`)
 

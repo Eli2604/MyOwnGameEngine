@@ -110,7 +110,7 @@ export function stepFrigates(sim, dt) {
       // (the kraken's swell under her: she rides it, sim/swells.js)
       swell: w.krakens?.length ? swellFn(w) : null,
       eye: w.eye,
-      // (F.clothOff: her sails no cloth however near the camera: a film keeps one ship's cloth at a time, src/intro/)
+      // (F.clothOff: her sails no cloth however near the camera: a film keeps one ship's cloth at a time, public/examples/scenes/intro/)
       near: F.clothOff ? false : undefined,
       tier: w.lineTier,
       clothBudget,
@@ -119,7 +119,7 @@ export function stepFrigates(sim, dt) {
       hooks: F.hooks,
     });
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
-    // (F.lean { side: 1 port | -1 starboard, N }: a steady weight on her rail, a wreck lying over on the rocks: src/intro/)
+    // (F.lean { side: 1 port | -1 starboard, N }: a steady weight on her rail, a wreck lying over on the rocks: public/examples/scenes/intro/)
     if (F.lean) {
       const z = F.lean.side * 5.4;
       ship.impulse(ship.toWorld([0, 6.2, z]), [0, -F.lean.N * dt, 0]);
@@ -620,7 +620,7 @@ function quayWarp(F, dt) {
 }
 
 /**
- * Back in her berth at once (a film cut back to the docks: src/intro/introScript.js): carried home
+ * Back in her berth at once (a film cut back to the docks: the intro's, cinema/vesselActions.js berth): carried home
  * if she is in another place, put over her berth upright and still, her voxels put back. sim: the
  * place she is in now. False: she was in her berth already.
  */
