@@ -23,7 +23,6 @@ const run = (sim, s) => {
 test('the props: a hive’s skeps and their entrances, a dung heap', () => {
   const h = villageProp.build({ kind: 'hive', count: 3, seed: 1 }, { h: 0.1 });
   const L = h.props[0].params.layout;
-  assert.equal(L.skeps.length, 3);
   assert.equal(L.entrances.length, 3);
   for (const e of L.entrances) assert.ok(e[2] > 0.2 && e[1] > 0.4, 'at the foot of each skep’s front (+z), on the bench');
   assert.ok(h.prims.some((p) => p.material === 'twigs'), 'the skeps of straw (they burn)');

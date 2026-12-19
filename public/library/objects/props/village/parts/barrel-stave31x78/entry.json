@@ -1,0 +1,338 @@
+{
+ "id": "props/village/parts/barrel-stave31x78",
+ "name": "Stave31x78 (the village’s barrels)",
+ "tags": [
+  "village",
+  "prop",
+  "part",
+  "board"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 4072
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Stave (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1,
+ "shape": {
+  "min": [
+   -0.062043413519859314,
+   0,
+   -0.028485924005508423
+  ],
+  "max": [
+   0.062043413519859314,
+   0.7843183875083923,
+   0.028485924005508423
+  ],
+  "size": [
+   0.12408682703971863,
+   0.7843183875083923,
+   0.056971848011016846
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.07,
+   -0.007840806245803855,
+   -0.03
+  ],
+  "n": [
+   7,
+   40,
+   3
+  ],
+  "cells": "NAEBAAQBBQABAZoBAAEBBQAEAQEAzAIBJQADAQMABQEBALYBAQEABQEDAAMBJQA=",
+  "count": 592,
+  "hull": [
+   [
+    0.98306,
+    0,
+    -0.18331,
+    0.0567
+   ],
+   [
+    0,
+    1,
+    0,
+    0.78432
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.02849
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.98306,
+    0,
+    -0.18331,
+    0.0567
+   ],
+   [
+    0.12256,
+    0.02384,
+    0.99218,
+    0.04016
+   ],
+   [
+    -0.12196,
+    0.10111,
+    0.98737,
+    0.08119
+   ],
+   [
+    -0.12172,
+    0.11903,
+    0.9854,
+    0.09346
+   ],
+   [
+    0,
+    0.11903,
+    0.99289,
+    0.09114
+   ],
+   [
+    0,
+    0.06775,
+    0.9977,
+    0.0593
+   ],
+   [
+    -0.12231,
+    0.06775,
+    0.99018,
+    0.06163
+   ],
+   [
+    -0.12256,
+    0.02384,
+    0.99218,
+    0.04016
+   ],
+   [
+    0,
+    0.02384,
+    0.99972,
+    0.03783
+   ],
+   [
+    0.12231,
+    0.06775,
+    0.99018,
+    0.06163
+   ],
+   [
+    0,
+    0.10111,
+    0.99488,
+    0.07887
+   ],
+   [
+    0.12172,
+    -0.11903,
+    0.9854,
+    0.00011
+   ],
+   [
+    0,
+    -0.11903,
+    0.99289,
+    -0.00221
+   ],
+   [
+    -0.12172,
+    -0.11903,
+    0.9854,
+    0.00011
+   ],
+   [
+    -0.12196,
+    -0.10111,
+    0.98737,
+    0.00189
+   ],
+   [
+    0,
+    -0.10111,
+    0.99488,
+    -0.00043
+   ],
+   [
+    0.12196,
+    -0.10111,
+    0.98737,
+    0.00189
+   ],
+   [
+    0.12172,
+    0.11903,
+    0.9854,
+    0.09346
+   ],
+   [
+    0.12196,
+    0.10111,
+    0.98737,
+    0.08119
+   ],
+   [
+    -0.12231,
+    -0.06775,
+    0.99018,
+    0.00849
+   ],
+   [
+    0,
+    -0.06775,
+    0.9977,
+    0.00616
+   ],
+   [
+    0,
+    -0.02384,
+    0.99972,
+    0.01913
+   ],
+   [
+    -0.12256,
+    -0.02384,
+    0.99218,
+    0.02146
+   ],
+   [
+    0.12231,
+    -0.06775,
+    0.99018,
+    0.00849
+   ],
+   [
+    0.12256,
+    -0.02384,
+    0.99218,
+    0.02146
+   ]
+  ],
+  "tris": 96
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-19T08:11:14.845Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Stave (board, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-stave-board-drawn-",
+   "name": "Stave (board, drawn)",
+   "shape": "box",
+   "center": [
+    0,
+    0.392,
+    0
+   ],
+   "size": [
+    0.124,
+    0.784,
+    0.057
+   ],
+   "multiplier": 1,
+   "hp": 10,
+   "effect": "break",
+   "linkedPart": "Stave (board, drawn)"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stave-board-drawn-",
+   "name": "Stave (board, drawn)",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

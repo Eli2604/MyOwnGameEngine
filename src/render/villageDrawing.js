@@ -37,7 +37,33 @@ import { patchShader } from './shaderPatch.js';
 export const VILLAGE_LOD = [[95, 70], [10, 7]];
 
 /** The models by kind. */
-export const VILLAGE_KINDS = { house: (p) => houseFromFile(p.file), ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'landing', 'cobbles', 'hive', 'dung'].map((k) => [k, (p, ctx) => buildProp(k, p, ctx)])), docks: (p, ctx) => buildDocks(p, ctx) };
+export const VILLAGE_KINDS = {
+  house: (p) => houseFromFile(p.file),
+  // (the props: their files, PLAN3 HN; the landing stage and the cobbles still made in code)
+  ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => [k, (p) => propFromFile(p)])),
+  landing: (p, ctx) => buildProp('landing', p, ctx),
+  cobbles: (p, ctx) => buildProp('cobbles', p, ctx),
+  docks: (p, ctx) => buildDocks(p, ctx),
+};
+
+/**
+ * A village prop's drawing read from its file (models/villageProp.js: { file, ctx (its parameters as its layout reads
+ * them), tint }): its parts, every tint times the placement's; or null.
+ */
+function propFromFile(p) {
+  const D = p.file ? buildingDrawing(p.file, p.ctx ?? {}) : null;
+  if (!D) {
+    console.warn(`village: no drawing for the prop ${p.file}`);
+    return null;
+  }
+  const t = p.tint ?? [1, 1, 1];
+  if (t.some((v) => v !== 1)) {
+    const mul = (c) => c.map((v, a) => v * t[a]);
+    D.pieces = D.pieces.map((q) => ({ ...q, tint: mul(q.tint ?? [1, 1, 1]) }));
+    D.insts = D.insts.map((L) => ({ ...L, tint: mul(L.tint ?? [1, 1, 1]) }));
+  }
+  return { parts: partsFromDrawing(D) };
+}
 
 /** A village house's drawing read from its file (models/villageHouseDesign.js wrote it; PLAN3 HI): its parts, or null. */
 function houseFromFile(file) {

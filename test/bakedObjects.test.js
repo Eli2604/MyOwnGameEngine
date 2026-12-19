@@ -27,11 +27,13 @@ test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps
   assert.ok(E.hitZones.length > 0 && E.hitZones.every((z) => E.pieces.some((p) => p.name === z.linkedPart)));
 });
 
-test('a village prop from its Parts and a creature from its figure', async () => {
-  const W = await recipe('props/village/well').build();
-  assert.ok(W.pieces.length > 5 && W.mesh.regions.length < 256);
-  assert.ok(W.pieces.some((p) => p.name === 'Bucket'));
-  for (let i = 0; i < W.mesh.pos.length; i++) assert.ok(Number.isFinite(W.mesh.pos[i]));
+test('a village prop its file (FEAT-200, PLAN3 HN) and a creature from its figure', async () => {
+  // (the village's props: their files the source, drawn and voxelized from them: models/villageProp.js)
+  assert.equal(recipe('props/village/well'), undefined, 'no code makes it');
+  const W = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/props/village/well/entry.json', import.meta.url), 'utf8'));
+  assert.ok(W.layout.points.drawing.pieces.some((p) => p.name === 'bucket'), 'its bucket drawn');
+  assert.ok(W.parts.some((p) => p.tags.includes('hidden') && p.material === 'stone'), 'its voxels of stone');
+  assert.ok(W.layout.parts.length > 100, 'its stones and shingles stored once, placed by its layout');
   // (the dogs, the cats and the small furred ones: their files the source, FEAT-200; one shape for the shepherd,
   // Malinois, husky and wolf, one for the tiger and the leopard)
   for (const id of ['creatures/animals/dog-shepherd', 'creatures/animals/dog-wolf', 'creatures/animals/cat', 'creatures/animals/leopard', 'creatures/animals/mouse']) assert.equal(recipe(id), undefined, `no code makes ${id}`); // libraryLayout:keep

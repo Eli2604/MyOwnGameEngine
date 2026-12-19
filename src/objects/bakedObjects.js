@@ -245,74 +245,6 @@ function finish(mesh, root, o) {
 const ROLE = { glass: 'glass', steel: 'metal part', aluminium: 'metal part', brass: 'metal part', copper: 'metal part', rubber: 'wheel', leaves: 'leaves', needles: 'leaves', grass: 'leaves', twigs: 'branch', bark: 'trunk' };
 const roleOf = (m) => ROLE[m] ?? 'body';
 
-/* ------------------------------------------------------------------ the village's Parts (render/villageKit.js) */
-
-/** A palette key's colour and sim material (render/villageDrawing.js PALETTE: its library material, as a plain colour). */
-const PALETTE = {
-  stone: ['#8a8580', 'stone'], ashlar: ['#b8b2a6', 'ashlar'], plaster: ['#d8cfbf', 'plaster'], oak: ['#6b4e33', 'wood'], board: ['#8a6a48', 'wood'],
-  tile: ['#a4553a', 'tiles'], shingle: ['#6e5a48', 'shingles'], thatch: ['#b59a5c', 'grass'], straw: ['#d8c07a', 'grass'], iron: ['#3a3836', 'steel'],
-  steel: ['#8a8d90', 'steel'], glass: ['#9fb0b0', 'glass'], soil: ['#5a4632', 'stone'], leaf: ['#5d8a3c', 'leaves'], petal: ['#e8e0e0', 'leaves'],
-  bark: ['#5a4634', 'bark'], wood: ['#9a7a56', 'wood'], endgrain: ['#c8a878', 'wood'], cloth: ['#c8bca8', 'fabric'], rope: ['#a8946a', 'fabric'],
-  net: ['#8a7a5a', 'fabric'], sack: ['#b8a888', 'fabric'], leather: ['#6a4a30', 'skin'], coal: ['#202020', 'stone'], cobble: ['#7a7570', 'stone'],
-  weed: ['#4a5a30', 'seaweed'], barnacle: ['#c8c4b8', 'stone'], water: ['#33473f', 'glass'], brick: ['#9a4a38', 'brick'],
-};
-
-/** villageKit Parts as an Object3D: a mesh per part (its name, else its palette key), coloured by its key and tint. */
-function partsObject(B) {
-  const root = new THREE.Group();
-  const mats = new Map();
-  const matOf = (key, tint) => {
-    const [hex] = PALETTE[key] ?? PALETTE.plaster;
-    const c = new THREE.Color(hex);
-    c.r *= tint[0] ?? 1, c.g *= tint[1] ?? 1, c.b *= tint[2] ?? 1;
-    const k = `${key}|${c.getHexString()}`;
-    if (!mats.has(k)) mats.set(k, bakeMaterial({ roughness: 1, color: c, transparent: PALETTE[key]?.[1] === 'glass', opacity: PALETTE[key]?.[1] === 'glass' ? 0.5 : 1 }));
-    return mats.get(k);
-  };
-  const groups = new Map();
-  for (const p of B.list) {
-    // (one colour per part name: the first one's tint, so the regions stay few)
-    const name = title(p.name || p.mat);
-    if (!groups.has(name)) {
-      const g = new THREE.Group();
-      g.name = name;
-      g.userData.mat = matOf(p.mat, p.tint ?? [1, 1, 1]);
-      g.userData.key = p.mat;
-      groups.set(name, g);
-      root.add(g);
-    }
-    const g = groups.get(name);
-    const geos = p.inst ? [B.shapes.get(p.inst).geo] : p.geos;
-    for (const geo of geos) {
-      if (!geo?.getAttribute?.('position')) continue;
-      const m = new THREE.Mesh(geo, g.userData.mat);
-      if (p.inst) {
-        m.matrixAutoUpdate = false;
-        m.matrix.copy(p.matrix);
-      }
-      g.add(m);
-    }
-  }
-  return { root, parts: [...groups].map(([n, g]) => [n, g]), material: Object.fromEntries([...groups].map(([n, g]) => [n, (PALETTE[g.userData.key] ?? PALETTE.plaster)[1]])) };
-}
-
-const bakeParts = (B, o = {}) => {
-  const P = partsObject(B);
-  return bakeObject(P.root, P.parts, { ...o, material: { ...P.material, ...(o.material ?? {}) } });
-};
-
-/* ------------------------------------------------------------------ the builders */
-
-async function village(kind, p, o = {}) {
-  if (kind === 'house') {
-    const { buildHouse } = await import('../render/villageHouse.js');
-    const out = buildHouse(p, p.seed ?? 1);
-    return bakeParts(out.parts ?? out, { hp: 1200, zones: 6, ...o });
-  }
-  const { buildProp } = await import('../render/villageProps.js');
-  return bakeParts(buildProp(kind, p).parts, { hp: 80, ...o });
-}
-
 // (the dolphin and the humpback: no code makes them any more, their files are the source (public/library/objects/
 // creatures/sea/dolphin, creatures/sea/whale; render/cetaceans.js draws them with public/examples/rigs/cetaceans.rig.json), FEAT-200)
 // (the giant spider: its file the source, FEAT-200 (PLAN3 GY): creatures/fantasy/giant-spider, its object.glb at rest from
@@ -345,9 +277,6 @@ export const BAKED_RECIPES = [
   // duplicate: its old id is an alias of buildings/docks/sheers, public/library/layout.json)
   // (the village's houses: their files the source, FEAT-200 (PLAN3 HI): buildings/stone-house, buildings/cottage and the
   // scenes' (buildings/village/*), models/villageHouseDesign.js; their tiles stored once, buildings/parts/village)
-  ...[['barrel', 'Barrels', 60, { count: 3 }], ['crate', 'Crates', 40, { count: 4 }], ['cart', 'Hand cart', 150, {}], ['well', 'Well', 3000, {}], ['fence', 'Village fence', 40, { length: 4 }], ['woodpile', 'Woodpile', 300, {}], ['sacks', 'Sacks', 100, {}], ['lantern', 'Lantern post', 20, {}], ['stall', 'Market stall', 120, {}], ['forge', 'Forge', 2000, {}], ['hive', 'Beehive', 25, {}]].map(([k, name, kg, p]) => ({
-    id: libraryId(`village-${k}`), name, tags: [k, 'village', 'prop'], category: B, kind: 'thing', kg,
-    notes: `The village’s ${name.toLowerCase()} as the world builds it (render/villageProps.js buildProp ${k}) baked as an object: its parts as pieces, hit zones.`,
-    build: () => village(k, { seed: 1, ...p }),
-  })),
+  // (the village's props: their files the source, FEAT-200 (PLAN3 HN; the user's decision of 2026-12-19, one file a prop):
+  // props/village/*, objects/fileObjects.js, scripts/makePropFiles.mjs; drawn and voxelized from them, models/villageProp.js)
 ];

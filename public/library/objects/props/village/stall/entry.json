@@ -12,17 +12,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 250884
+   "size": 258220
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 121236
+   "size": 124612
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 32488
+   "size": 33492
   }
  ],
  "main": "object.glb",
@@ -43,11 +43,12 @@
  },
  "parts": [
   {
-   "name": "object / Post",
-   "color": "#65462a",
+   "name": "object / Wood (voxels)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden"
    ],
    "phys": {
     "role": "body",
@@ -61,47 +62,12 @@
    }
   },
   {
-   "name": "object / Counter",
-   "color": "#835f3c",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Front",
-   "color": "#7d5b39",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Awning",
-   "color": "#ba6049",
+   "name": "object / Fabric (voxels)",
+   "color": "#d94d40",
    "material": "fabric",
    "tags": [
-    "physics:cloth"
+    "physics:rigid",
+    "hidden"
    ],
    "phys": {
     "role": "body",
@@ -115,11 +81,12 @@
    }
   },
   {
-   "name": "object / Oak",
-   "color": "#65462a",
+   "name": "object / Wood (voxels) 2",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "hidden"
    ],
    "phys": {
     "role": "body",
@@ -133,47 +100,33 @@
    }
   },
   {
-   "name": "object / Basket",
-   "color": "#c9a458",
-   "material": "grass",
+   "name": "object / Post (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:oak"
    ],
    "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   },
   {
-   "name": "object / Petal",
-   "color": "#d85e4d",
-   "material": "leaves",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
-   }
-  },
-  {
-   "name": "object / Board",
-   "color": "#794c22",
+   "name": "object / Counter (board, drawn)",
+   "color": "#8c6138",
    "material": "wood",
    "tags": [
-    "physics:rigid"
+    "physics:rigid",
+    "drawn",
+    "look:board"
    ],
    "phys": {
     "role": "body",
@@ -187,11 +140,134 @@
    }
   },
   {
-   "name": "object / Coil",
-   "color": "#a79267",
+   "name": "object / Front (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Awning (cloth, drawn)",
+   "color": "#994040",
    "material": "fabric",
    "tags": [
-    "physics:fluid"
+    "physics:cloth",
+    "drawn",
+    "look:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Oak (oak, drawn)",
+   "color": "#5c4530",
+   "material": "oak",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:oak"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Basket (straw, drawn)",
+   "color": "#9e7a4d",
+   "material": "twigs",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:straw",
+    "moisture:0.06"
+   ],
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Petal (petal, drawn)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:petal"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Board (board, drawn)",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:board"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Coil (rope, drawn)",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:spring",
+    "drawn",
+    "look:rope"
    ],
    "phys": {
     "role": "body",
@@ -219,7 +295,7 @@
   ],
   "size": [
    2.9570000171661377,
-   2.2049999237060547,
+   2.204999947547913,
    1.6349999904632568
   ],
   "cell": 0.09,
@@ -233,8 +309,8 @@
    25,
    19
   ],
-  "cells": "mAYAHAQGAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgICAQcAAgEWAgIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEGAAEEAgEWBAIBAQQGAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgICAQcAAgEWAgIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBgABBAIBFgQCAQEEBgACARYAAgEjAAMJHgADCekBABoCBwAaApIDABwEQgAFCRwABQnoAQAaAgcAGgLxAgAcBAUAHARCAAUJHAACCQIAAQnoAQAaAgcAGgIKAAQGBAAEBgQABAbTAgAcBGMABQkcAAEJAwABCegBABoCBwAaAgkAAwYBBwIGAgACBgIAAgYCAAIGAQgDBgwAAwcMAAUIsgIAHARjAAUJiQIAGgIHABoCCQACBgMHAQYCAAEGAQACBwEAAQYCAAEGAwgCBgwABAcFAAIHBAAFCJECABwEBQAcBPECABoCBwAaAgkAAgYDBwEGAgACBgIHAgYCAAEGAwgCBg0AAwcEAAQHAwAECJICABwEkgMAGgIHABoCCQAGBgIABgYCAAYGDQADBwQABAcEAAIIkwIAHASSAwAaAgcAGgIKAAQGBAAEBgQABAayAgAcBJIDABoCBwAaAq8CABwEswMAGgIHABoCrwIAHASKAQACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYCAgEHAAIBFgICAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQYAAQQCARYEAgEBBAYAAgEWAAIBagACARYAAgEHAAIBFgMCAQcAAgEWAwIBBwACARYDAgEHAAIBFgMCAQcAAgEWAwIBBwACARYDAgEHAAIBFgMCAQcAAgEWAwIBBwACARYDAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQYAAQQCARYEAgEBBAYAAgEWAAIB3AUAHAQFABwE/AUAHASdBgAcBPwFABwEBQAcBKoBAA==",
-  "count": 2021,
+  "cells": "mAYAHAcGAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHABoBBwAaAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBgABAgIBFgICAQECBgACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwAaAQcAGgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEGAAEHAgEWBwIBAQcFAAECAgEWAgIBAQIiAAMMHgADDOkBABoBBwAaAZIDABwCBQAcAiEABQwcAAUM6AEAGgEHABoBCQAWAwsAFgOxAgAcBwUAHAJCAAUMHAACDAIAAQzoAQAaAQcAGgEJAAEDFAkBAwsAFgOxAgAcBwUAHAJCAAUMHAABDAMAAQzoAQAaAQcAGgEJAAEDAgkBCg4JAQsCCQEDCwAWA7ECABwCBQAcAkIABQyJAgAaAQcAGgEJAAEDAQkDCgUJAwoECQMLAQkBAwsAFgOQAgAcBwUAHALxAgAaAQcAGgEJAAEDAQkDCgUJAgoFCQMLAQkBAwsAFgOQAgAcBwUAHALxAgAaAQcAGgEJAAEDFAkBAwsAFgOQAgAcBwUAHALxAgAaAQcAGgEJAAEDBAkEAwQJBAMECQEDCwAWA5ACABwCkgMAGgEHABoBCQAWAwsAFgPvAQAcBwUAHAKSAwAaAQcAGgGvAgAcBwUAHAJpAAIBFgACAQcAGgEHABoBBwAaAQcAGgEHABoBBwAaAQcAGgEHABoBBwAaAQcAGgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEGAAECAgEWAgIBAQIFAAECAgEWAgIBAQJpAAIBFgACAQcAGgEHABoBBwAaAQcAGgEHABoBBwAaAQcAGgEHABoBBwAaAQcAGgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEHAAIBFgACAQcAAgEWAAIBBwACARYAAgEGAAECAgEWAgIBAQIGAAIBFgACAdwFABwHBQAcAvwFABwCBQAcAvwFABwC/AUAHAcFABwCqgEA",
+  "count": 2712,
   "hull": [
    [
     0,
@@ -249,208 +325,34 @@
     1.4785
    ],
    [
-    -0.99806,
-    -0.06219,
     0,
-    1.37084
+    -0.21886,
+    0.97576,
+    0.44641
    ],
    [
     0,
-    -0.03696,
-    -0.99932,
-    0.737
+    0.85328,
+    0.52145,
+    1.90246
    ],
    [
     0,
     0.97513,
     0.22162,
-    2.00179
+    2.0029
    ],
    [
-    0,
-    0.85646,
-    0.51622,
-    1.90368
+    -0.73301,
+    0.65176,
+    0.19468,
+    2.37046
    ],
    [
-    -0.38348,
-    0.84017,
-    0.38348,
-    2.33397
-   ],
-   [
-    0,
-    0,
-    1,
-    0.8175
-   ],
-   [
-    0,
-    -0.22175,
-    0.9751,
-    0.44123
-   ],
-   [
-    -0.99867,
-    -0.04925,
-    -0.01507,
-    1.38261
-   ],
-   [
-    -0.99867,
-    -0.04958,
-    -0.0142,
-    1.38198
-   ],
-   [
-    -0.99379,
-    -0.07869,
-    0.07869,
-    1.39963
-   ],
-   [
-    0.43317,
-    -0.0567,
-    -0.89953,
-    1.0552
-   ],
-   [
-    0.54036,
-    -0.03205,
-    -0.84082,
-    1.17003
-   ],
-   [
-    0.38756,
-    0.83641,
-    0.38756,
-    2.15693
-   ],
-   [
-    0.01848,
-    0.85269,
-    0.52209,
-    1.91571
-   ],
-   [
-    0.01908,
-    0.84784,
-    0.5299,
-    1.91415
-   ],
-   [
-    0.97548,
-    0.18662,
-    0.11664,
-    1.4135
-   ],
-   [
-    0.21831,
-    0.95115,
-    0.21831,
-    2.15098
-   ],
-   [
-    0.70154,
-    0.68287,
-    0.20378,
-    2.06433
-   ],
-   [
-    0.97314,
-    0.22062,
-    0.06584,
-    1.42947
-   ],
-   [
-    0,
-    0.99924,
-    0.03903,
-    2.17305
-   ],
-   [
-    -0.70062,
-    0.68378,
-    0.20389,
-    2.38549
-   ],
-   [
-    -0.21831,
-    0.95115,
-    0.21831,
-    2.25075
-   ],
-   [
-    -0.19686,
-    0.95605,
-    0.21728,
-    2.23064
-   ],
-   [
-    0.69376,
-    -0.19342,
-    0.69375,
-    0.94143
-   ],
-   [
-    0.66019,
-    -0.19757,
-    0.72465,
-    0.92505
-   ],
-   [
-    0.47338,
-    0,
-    0.88086,
-    1.19485
-   ],
-   [
-    0.03558,
-    0.14755,
-    0.98841,
-    1.08976
-   ],
-   [
-    -0.69376,
-    -0.19342,
-    0.69375,
-    1.25847
-   ],
-   [
-    0,
-    0,
-    -1,
-    0.8175
-   ],
-   [
-    -0.70565,
-    -0.06427,
-    -0.70564,
-    1.48115
-   ],
-   [
-    -0.99744,
-    -0.05057,
-    -0.05057,
-    1.40667
-   ],
-   [
-    0.75428,
-    0.03603,
-    -0.65556,
-    1.38558
-   ],
-   [
-    0.74714,
-    -0.05206,
-    -0.66262,
-    1.37175
-   ],
-   [
-    0.62137,
-    -0.00903,
-    -0.78346,
-    1.25568
+    0.23888,
+    0.9469,
+    0.21521,
+    2.16504
    ],
    [
     0.64953,
@@ -459,28 +361,106 @@
     1.28507
    ],
    [
-    0.97436,
-    0.15313,
-    0.16483,
-    1.39333
-   ],
-   [
-    0.92546,
     0,
-    0.37884,
-    1.25127
+    -0.03465,
+    -0.9994,
+    0.74205
    ],
    [
-    0.90912,
-    -0.02902,
-    0.41551,
-    1.21507
+    0,
+    0,
+    -1,
+    0.8175
    ],
    [
-    0.43893,
-    -0.58385,
-    -0.68298,
-    0.94147
+    -0.99824,
+    -0.05924,
+    0,
+    1.37608
+   ],
+   [
+    0.00146,
+    -1,
+    0,
+    0.00134
+   ],
+   [
+    0,
+    0,
+    1,
+    0.8175
+   ],
+   [
+    0.01549,
+    0.84976,
+    0.52695,
+    1.91238
+   ],
+   [
+    0,
+    0.70711,
+    -0.7071,
+    2.13158
+   ],
+   [
+    0.97502,
+    0.19963,
+    0.09737,
+    1.4202
+   ],
+   [
+    0.39745,
+    0.82475,
+    0.40227,
+    2.15855
+   ],
+   [
+    -0.7203,
+    -0.18098,
+    0.66963,
+    1.29929
+   ],
+   [
+    0.79476,
+    -0.1659,
+    0.58382,
+    1.00241
+   ],
+   [
+    0.79247,
+    -0.16802,
+    0.58631,
+    0.9985
+   ],
+   [
+    0.65394,
+    -0.19002,
+    0.73229,
+    0.93763
+   ],
+   [
+    0.48042,
+    -0.00664,
+    0.87701,
+    1.1877
+   ],
+   [
+    0.03411,
+    0.14143,
+    0.98936,
+    1.07884
+   ],
+   [
+    -0.05241,
+    -0.21735,
+    0.97469,
+    0.51817
+   ],
+   [
+    0,
+    0.99929,
+    0.03757,
+    2.17431
    ],
    [
     0,
@@ -495,94 +475,232 @@
     1.45855
    ],
    [
-    0.78136,
-    -0.17812,
-    0.59812,
-    0.97959
+    0.69613,
+    0.68976,
+    0.19911,
+    2.0776
    ],
    [
-    0.64796,
-    -0.58679,
-    0.48561,
-    0.80777
+    0.73386,
+    0.65084,
+    0.19457,
+    2.0344
    ],
    [
-    0.79476,
-    -0.1659,
-    0.58382,
-    1.00241
+    0.97314,
+    0.22055,
+    0.06594,
+    1.42944
    ],
    [
-    0.00145,
-    -1,
-    0,
-    0.00133
+    0.97338,
+    0.22021,
+    0.06357,
+    1.43058
    ],
    [
-    0.00333,
+    -0.9988,
+    -0.04712,
+    -0.0135,
+    1.38686
+   ],
+   [
+    -0.9945,
+    -0.07405,
+    0.07405,
+    1.4048
+   ],
+   [
+    0.65562,
+    -0.58719,
+    0.47472,
+    0.82134
+   ],
+   [
+    0.88248,
+    -0.24252,
+    0.40301,
+    1.16991
+   ],
+   [
+    0.7385,
+    -0.58385,
+    0.33726,
+    0.97294
+   ],
+   [
+    0.19446,
+    -0.21606,
+    0.95682,
+    0.61694
+   ],
+   [
+    0.05241,
+    -0.21735,
+    0.97469,
+    0.49422
+   ],
+   [
+    0.45505,
+    -0.05186,
+    -0.88895,
+    1.07938
+   ],
+   [
+    -0.19446,
+    -0.21606,
+    0.95682,
+    0.7058
+   ],
+   [
+    -0.6431,
+    -0.19147,
+    0.74146,
+    1.22573
+   ],
+   [
+    -0.69613,
+    0.68976,
+    0.19911,
+    2.39573
+   ],
+   [
+    -0.23888,
+    0.9469,
+    0.21521,
+    2.27421
+   ],
+   [
+    -0.9988,
+    -0.04679,
+    -0.01432,
+    1.38748
+   ],
+   [
+    -0.99771,
+    -0.04778,
+    -0.04778,
+    1.41083
+   ],
+   [
+    0.89978,
+    -0.20657,
+    0.38436,
+    1.20111
+   ],
+   [
+    0.97438,
+    0.15303,
+    0.16481,
+    1.39336
+   ],
+   [
+    0.92394,
+    -0.0029,
+    0.38254,
+    1.2478
+   ],
+   [
+    0.90912,
+    -0.02902,
+    0.41551,
+    1.21507
+   ],
+   [
+    0.8036,
+    -0.58385,
+    0.11554,
+    1.13166
+   ],
+   [
+    0.73849,
+    -0.58385,
+    0.33726,
+    0.97294
+   ],
+   [
+    0.00417,
     -0.99999,
-    -0.00333,
-    0.00547
+    0.00191,
+    0.00472
    ],
    [
-    0.19866,
-    -0.22074,
-    0.95489,
-    0.61178
-   ],
-   [
-    0.05323,
-    -0.22075,
-    0.97388,
-    0.48883
-   ],
-   [
-    -0.05323,
-    -0.22075,
-    0.97388,
-    0.51316
-   ],
-   [
-    0,
-    0.70711,
-    -0.7071,
-    2.13158
-   ],
-   [
-    0.00391,
-    -0.99999,
-    0.00178,
-    0.00437
-   ],
-   [
-    0.00183,
+    0.00186,
     -1,
-    0.00026,
-    0.00179
+    0.00027,
+    0.00183
    ],
    [
-    0.97075,
-    -0.17229,
-    -0.1672,
-    1.48219
+    0.75428,
+    0.03603,
+    -0.65556,
+    1.38558
    ],
    [
-    0.90848,
-    0.11178,
-    -0.40271,
-    1.5028
+    0.38484,
+    -0.58692,
+    -0.71234,
+    0.88354
    ],
    [
-    0.97036,
-    0.17089,
-    -0.17088,
-    1.50635
+    0.43893,
+    -0.58385,
+    -0.68298,
+    0.94147
    ],
    [
-    0.97642,
-    0.18314,
-    -0.1143,
-    1.49377
+    0.01133,
+    -0.99978,
+    -0.01762,
+    0.02352
+   ],
+   [
+    0.74714,
+    -0.05206,
+    -0.66262,
+    1.37175
+   ],
+   [
+    0.75413,
+    -0.06538,
+    -0.65346,
+    1.37682
+   ],
+   [
+    0.61356,
+    -0.58385,
+    -0.53166,
+    1.1117
+   ],
+   [
+    0.54036,
+    -0.03205,
+    -0.84082,
+    1.17003
+   ],
+   [
+    0.62137,
+    -0.00903,
+    -0.78346,
+    1.25568
+   ],
+   [
+    0.61356,
+    -0.58385,
+    -0.53166,
+    1.11169
+   ],
+   [
+    0.7385,
+    -0.58385,
+    -0.33726,
+    1.20396
+   ],
+   [
+    0.00316,
+    -0.99999,
+    -0.00274,
+    0.00495
    ],
    [
     0.8036,
@@ -603,34 +721,16 @@
     1.38703
    ],
    [
-    0.00834,
-    -0.99988,
-    -0.01297,
-    0.01711
+    0.95912,
+    -0.24712,
+    0.1379,
+    1.35787
    ],
    [
-    0.36671,
-    -0.58745,
-    -0.72141,
-    0.86372
-   ],
-   [
-    0.61356,
-    -0.58385,
-    -0.53166,
-    1.1117
-   ],
-   [
-    0.75413,
-    -0.06538,
-    -0.65346,
-    1.37682
-   ],
-   [
-    0.89466,
-    -0.11757,
-    -0.43099,
-    1.47807
+    0.97075,
+    -0.17229,
+    -0.1672,
+    1.48219
    ],
    [
     0.9004,
@@ -639,116 +739,436 @@
     1.47703
    ],
    [
-    0.00161,
+    0.89466,
+    -0.11757,
+    -0.43099,
+    1.47807
+   ],
+   [
+    0.90848,
+    0.11178,
+    -0.40271,
+    1.5028
+   ],
+   [
+    0.97036,
+    0.17089,
+    -0.17088,
+    1.50635
+   ],
+   [
+    0.97642,
+    0.18314,
+    -0.1143,
+    1.49377
+   ],
+   [
+    0.00163,
     -1,
-    -0.00023,
-    0.00164
+    -0.00024,
+    0.00168
    ],
    [
-    0.19686,
-    0.95605,
-    0.21728,
-    2.14068
-   ],
-   [
-    -0.19866,
-    -0.22074,
-    0.95489,
-    0.70257
-   ],
-   [
-    -0.65908,
-    -0.19622,
-    0.72602,
-    1.22851
-   ],
-   [
-    -0.66019,
-    -0.19757,
-    0.72465,
-    1.22675
-   ],
-   [
-    0.8036,
-    -0.58385,
-    0.11554,
-    1.13166
-   ],
-   [
-    0.95912,
-    -0.24712,
-    0.1379,
-    1.35787
-   ],
-   [
-    0.89978,
-    -0.20657,
-    0.38436,
-    1.20111
-   ],
-   [
-    0.88248,
-    -0.24252,
-    0.40301,
-    1.16991
-   ],
-   [
-    0.7385,
-    -0.58385,
-    0.33726,
-    0.97294
-   ],
-   [
-    0.73849,
-    -0.58385,
-    0.33726,
-    0.97294
-   ],
-   [
-    0.61356,
-    -0.58385,
-    -0.53166,
-    1.11169
-   ],
-   [
-    0.7385,
-    -0.58385,
-    -0.33726,
-    1.20396
+    0.00211,
+    -1,
+    -0.00097,
+    0.00267
    ],
    [
     0.73849,
     -0.58385,
     -0.33726,
     1.20396
-   ],
-   [
-    0.00204,
-    -1,
-    -0.00093,
-    0.00255
-   ],
-   [
-    0.00293,
-    -0.99999,
-    -0.00254,
-    0.00452
    ]
   ],
-  "tris": 5304
+  "tris": 5400
  },
- "thumb": null,
  "category": "From the code: buildings and props",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-19T08:11:17.482Z",
  "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -0.2285,
+     0,
+     -0.1425
+    ],
+    "note": "the middle of its footprint on the ground: the frame its scene places it in, its drawing’s and its voxels’"
+   },
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     -0.2285,
+     0,
+     -0.1425
+    ],
+    "kind": "stall",
+    "groups": [
+     "Post (oak, drawn)",
+     "Counter (board, drawn)",
+     "Front (board, drawn)",
+     "Awning (cloth, drawn)",
+     "Oak (oak, drawn)",
+     "Basket (straw, drawn)",
+     "Petal (petal, drawn)",
+     "Board (board, drawn)",
+     "Coil (rope, drawn)"
+    ],
+    "pieces": [
+     {
+      "g": 0,
+      "n": 28,
+      "name": "post",
+      "key": "oak",
+      "tint": [
+       0.8935873,
+       0.7975708,
+       0.7012829
+      ]
+     },
+     {
+      "g": 0,
+      "n": 28,
+      "name": "post",
+      "key": "oak",
+      "tint": [
+       0.8935873,
+       0.7975708,
+       0.7012829
+      ]
+     },
+     {
+      "g": 0,
+      "n": 28,
+      "name": "post",
+      "key": "oak",
+      "tint": [
+       0.8935873,
+       0.7975708,
+       0.7012829
+      ]
+     },
+     {
+      "g": 0,
+      "n": 28,
+      "name": "post",
+      "key": "oak",
+      "tint": [
+       0.8935873,
+       0.7975708,
+       0.7012829
+      ]
+     },
+     {
+      "g": 1,
+      "n": 224,
+      "name": "counter",
+      "key": "board",
+      "tint": [
+       0.8935873,
+       0.7975708,
+       0.7012829
+      ]
+     },
+     {
+      "g": 2,
+      "n": 448,
+      "name": "front",
+      "key": "board",
+      "tint": [
+       0.8042286,
+       0.7178137,
+       0.6311546
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.8529532,
+       0.2307799,
+       0.171625
+      ],
+      "tintWhen": [
+       [
+        {
+         "param": "stripes",
+         "is": "blue"
+        },
+        [
+         0.2508686,
+         0.4195998,
+         0.7151044
+        ]
+       ]
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.95,
+       0.92,
+       0.85
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.8285254,
+       0.2271071,
+       0.1820786
+      ],
+      "tintWhen": [
+       [
+        {
+         "param": "stripes",
+         "is": "blue"
+        },
+        [
+         0.243684,
+         0.412922,
+         0.7586608
+        ]
+       ]
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.95,
+       0.92,
+       0.85
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.8119313,
+       0.226057,
+       0.1884835
+      ],
+      "tintWhen": [
+       [
+        {
+         "param": "stripes",
+         "is": "blue"
+        },
+        [
+         0.2388033,
+         0.4110128,
+         0.7853477
+        ]
+       ]
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.95,
+       0.92,
+       0.85
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.8490967,
+       0.209237,
+       0.1736107
+      ],
+      "tintWhen": [
+       [
+        {
+         "param": "stripes",
+         "is": "blue"
+        },
+        [
+         0.2497343,
+         0.3804309,
+         0.7233781
+        ]
+       ]
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.95,
+       0.92,
+       0.85
+      ]
+     },
+     {
+      "g": 3,
+      "n": 36,
+      "name": "awning",
+      "key": "cloth",
+      "tint": [
+       0.8107785,
+       0.2174281,
+       0.1779927
+      ],
+      "tintWhen": [
+       [
+        {
+         "param": "stripes",
+         "is": "blue"
+        },
+        [
+         0.2384643,
+         0.3953238,
+         0.7416361
+        ]
+       ]
+      ]
+     },
+     {
+      "g": 4,
+      "n": 56,
+      "name": "",
+      "key": "oak",
+      "tint": [
+       0.8935873,
+       0.7975708,
+       0.7012829
+      ]
+     },
+     {
+      "g": 5,
+      "n": 140,
+      "name": "basket",
+      "key": "straw",
+      "tint": [
+       0.85,
+       0.7,
+       0.5
+      ]
+     },
+     {
+      "g": 6,
+      "n": 960,
+      "name": "",
+      "key": "petal",
+      "tint": [
+       0.85,
+       0.15,
+       0.1
+      ],
+      "follow": 16
+     },
+     {
+      "g": 5,
+      "n": 140,
+      "name": "basket",
+      "key": "straw",
+      "tint": [
+       0.85,
+       0.7,
+       0.5
+      ]
+     },
+     {
+      "g": 6,
+      "n": 480,
+      "name": "",
+      "key": "petal",
+      "tint": [
+       0.55,
+       0.75,
+       0.3
+      ],
+      "follow": 18
+     },
+     {
+      "g": 5,
+      "n": 140,
+      "name": "basket",
+      "key": "straw",
+      "tint": [
+       0.85,
+       0.7,
+       0.5
+      ]
+     },
+     {
+      "g": 7,
+      "n": 960,
+      "name": "",
+      "key": "board",
+      "tint": [
+       0.75,
+       0.5,
+       0.25
+      ],
+      "follow": 20
+     },
+     {
+      "g": 8,
+      "n": 1320,
+      "name": "coil",
+      "key": "rope",
+      "tint": [
+       0.9878075,
+       0.9671495,
+       0.9464915
+      ]
+     }
+    ],
+    "marks": [],
+    "note": "what render/villageDrawing.js draws: each part of the file’s groups (its triangles in order), its tint (tintWhen: by a parameter), what it follows and when it is shown"
+   }
+  },
+  "parts": []
+ },
+ "params": {
+  "stripes": {
+   "value": "red",
+   "options": [
+    "red",
+    "blue"
+   ],
+   "label": "Awning stripes"
+  },
+  "tint": {
+   "value": "#ffffff",
+   "color": true,
+   "label": "Tint (its colours times this)"
+  }
+ },
  "motion": {
   "model": "plant",
   "parts": [
    {
-    "name": "Post",
+    "name": "Wood (voxels)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -761,7 +1181,7 @@
     }
    },
    {
-    "name": "Counter",
+    "name": "Fabric (voxels)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -774,7 +1194,7 @@
     }
    },
    {
-    "name": "Front",
+    "name": "Wood (voxels) 2",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -787,7 +1207,7 @@
     }
    },
    {
-    "name": "Awning",
+    "name": "Post (oak, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -800,7 +1220,7 @@
     }
    },
    {
-    "name": "Oak",
+    "name": "Counter (board, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -813,33 +1233,7 @@
     }
    },
    {
-    "name": "Basket",
-    "phys": {
-     "role": "leaves",
-     "body": "cloth",
-     "wind": "flutter",
-     "stiffness": 0.1,
-     "hit": "weak",
-     "bounce": 0,
-     "friction": 0.5,
-     "damping": 0.5
-    }
-   },
-   {
-    "name": "Petal",
-    "phys": {
-     "role": "leaves",
-     "body": "cloth",
-     "wind": "flutter",
-     "stiffness": 0.1,
-     "hit": "weak",
-     "bounce": 0,
-     "friction": 0.5,
-     "damping": 0.5
-    }
-   },
-   {
-    "name": "Board",
+    "name": "Front (board, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -852,7 +1246,72 @@
     }
    },
    {
-    "name": "Coil",
+    "name": "Awning (cloth, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Oak (oak, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Basket (straw, drawn)",
+    "phys": {
+     "role": "branch",
+     "body": "rigid",
+     "wind": "bend",
+     "stiffness": 0.35,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Petal (petal, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Board (board, drawn)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Coil (rope, drawn)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -874,8 +1333,8 @@
  },
  "hitZones": [
   {
-   "id": "zone-post",
-   "name": "Post",
+   "id": "zone-wood-voxels-",
+   "name": "Wood (voxels)",
    "shape": "box",
    "center": [
     -0.229,
@@ -883,90 +1342,14 @@
     -0.142
    ],
    "size": [
-    2.29,
+    2.3,
     2.2,
-    1.19
+    1.2
    ],
    "multiplier": 1,
    "hp": 80,
-   "effect": "none",
-   "linkedPart": "Post"
-  },
-  {
-   "id": "zone-awning",
-   "name": "Awning",
-   "shape": "box",
-   "center": [
-    -0.229,
-    1.893,
-    0.013
-   ],
-   "size": [
-    2.5,
-    0.575,
-    1.61
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Awning"
-  },
-  {
-   "id": "zone-oak",
-   "name": "Oak",
-   "shape": "box",
-   "center": [
-    -0.229,
-    1.945,
-    -0.005
-   ],
-   "size": [
-    2.5,
-    0.52,
-    1.625
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Oak"
-  },
-  {
-   "id": "zone-counter",
-   "name": "Counter",
-   "shape": "box",
-   "center": [
-    -0.229,
-    0.88,
-    -0.178
-   ],
-   "size": [
-    2.3,
-    0.05,
-    1.03
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Counter"
-  },
-  {
-   "id": "zone-basket",
-   "name": "Basket",
-   "shape": "box",
-   "center": [
-    -0.228,
-    0.97,
-    -0.142
-   ],
-   "size": [
-    1.868,
-    0.14,
-    0.48
-   ],
-   "multiplier": 1.2,
-   "hp": 40,
-   "effect": "none",
-   "linkedPart": "Basket"
+   "effect": "break",
+   "linkedPart": "Wood (voxels)"
   }
  ],
  "lod": {
@@ -977,8 +1360,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 2122,
-    "vertices": 1162,
+    "triangles": 2160,
+    "vertices": 1197,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -990,8 +1373,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 612,
-    "vertices": 383,
+    "triangles": 624,
+    "vertices": 405,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1005,8 +1388,8 @@
  },
  "pieces": [
   {
-   "id": "piece-post",
-   "name": "Post",
+   "id": "piece-wood-voxels-",
+   "name": "Wood (voxels)",
    "regions": [
     0
    ],
@@ -1024,12 +1407,12 @@
    "tags": []
   },
   {
-   "id": "piece-counter",
-   "name": "Counter",
+   "id": "piece-fabric-voxels-",
+   "name": "Fabric (voxels)",
    "regions": [
     1
    ],
-   "material": "wood",
+   "material": "fabric",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1043,8 +1426,8 @@
    "tags": []
   },
   {
-   "id": "piece-front",
-   "name": "Front",
+   "id": "piece-wood-voxels-2",
+   "name": "Wood (voxels) 2",
    "regions": [
     2
    ],
@@ -1062,12 +1445,12 @@
    "tags": []
   },
   {
-   "id": "piece-awning",
-   "name": "Awning",
+   "id": "piece-post-oak-drawn-",
+   "name": "Post (oak, drawn)",
    "regions": [
     3
    ],
-   "material": "fabric",
+   "material": "oak",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -1081,8 +1464,8 @@
    "tags": []
   },
   {
-   "id": "piece-oak",
-   "name": "Oak",
+   "id": "piece-counter-board-drawn-",
+   "name": "Counter (board, drawn)",
    "regions": [
     4
    ],
@@ -1100,48 +1483,10 @@
    "tags": []
   },
   {
-   "id": "piece-basket",
-   "name": "Basket",
+   "id": "piece-front-board-drawn-",
+   "name": "Front (board, drawn)",
    "regions": [
     5
-   ],
-   "material": "grass",
-   "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-petal",
-   "name": "Petal",
-   "regions": [
-    6
-   ],
-   "material": "leaves",
-   "phys": {
-    "role": "leaves",
-    "body": "cloth",
-    "wind": "flutter",
-    "stiffness": 0.1,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-board",
-   "name": "Board",
-   "regions": [
-    7
    ],
    "material": "wood",
    "phys": {
@@ -1157,10 +1502,105 @@
    "tags": []
   },
   {
-   "id": "piece-coil",
-   "name": "Coil",
+   "id": "piece-awning-cloth-drawn-",
+   "name": "Awning (cloth, drawn)",
+   "regions": [
+    6
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-oak-drawn-",
+   "name": "Oak (oak, drawn)",
+   "regions": [
+    7
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-basket-straw-drawn-",
+   "name": "Basket (straw, drawn)",
    "regions": [
     8
+   ],
+   "material": "twigs",
+   "phys": {
+    "role": "branch",
+    "body": "rigid",
+    "wind": "bend",
+    "stiffness": 0.35,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-petal-petal-drawn-",
+   "name": "Petal (petal, drawn)",
+   "regions": [
+    9
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-board-board-drawn-",
+   "name": "Board (board, drawn)",
+   "regions": [
+    10
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-coil-rope-drawn-",
+   "name": "Coil (rope, drawn)",
+   "regions": [
+    11
    ],
    "material": "fabric",
    "phys": {
@@ -1175,6 +1615,5 @@
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T19:11:40.084Z"
+ ]
 }
