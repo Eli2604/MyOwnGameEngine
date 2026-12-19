@@ -3264,8 +3264,9 @@ tips), table corals (a plate on a short stem) and sea fans (set across the curre
 life draws its coral and sea grass with the same shapes. On the bed, by its zones, shells at their
 own sizes (cowries 2–8 cm, conches 10–30 cm, clams, scallops, urchins' tests; half sunk in the
 sand, spotted, banded, ribbed), coral
-rubble, sponges and stones: each kind one small file in render/seabed and one instanced mesh
-(the Objects library has them as *nature/sea/sea-bed*). Their sim materials: the shells, the tests
+rubble, sponges and stones: each kind a geometry of the Objects library's *nature/sea/sea-bed* (its
+figure.glb, with each kind's sizes, colours and zones: render/coverFigures.js, FEAT-200) and one instanced
+mesh. Their sim materials: the shells, the tests
 and the rubble are calcium carbonate, the sim's `stone` (limestone); the sponges `foam`; the sea
 grass `seagrass`. The blades move with the water: they lean downstream in the current
 (`world.sea.current`, a river's or a whirlpool's where the eye is), flutter, and swing back and forth

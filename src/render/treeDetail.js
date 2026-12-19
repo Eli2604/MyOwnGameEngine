@@ -4,7 +4,7 @@ import { cullDynamic } from './culling.js';
 import { mat } from './materials.js';
 import { barkGeometry, barkMaterial } from './trees.js';
 import { barkKey } from './barkLook.js';
-import { MUSHROOM_MESHES } from './groundCoverMeshes.js';
+import { coverGeometry } from './coverFigures.js';
 import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, closeSet, climberSeason, litterSeason, onTrunk } from '../sim/treeDetail.js';
 
 /**
@@ -18,7 +18,7 @@ import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trun
  *              look, moss and wet as the stem), a tapering flange from the bole into the ground; one
  *              pool a bark kind in reach
  *   brackets   shelf fungi in banded tiers, a birch's pale hoof, a conifer's red-belted conk
- *   mushrooms  honey fungus round the foot (render/groundCoverMeshes.js MUSHROOM_MESHES.honey)
+ *   mushrooms  honey fungus round the foot (its file's: render/coverFigures.js, nature/plants/mushrooms' honey)
  *   stems      a climber's stems on the bark
  *   leaves     its leaves (ivy's lobed leaf; a creeper's the same, crimson in autumn, none in
  *              winter), and the fallen leaves at a broadleaf's foot (by the season)
@@ -324,7 +324,7 @@ export class TreeDetailRenderer {
     };
     const fungus = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.8, vary: 0.3 });
     const leafM = mat('foliage', { color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, rough: 0.45, vary: 0.25 });
-    const honey = MUSHROOM_MESHES.honey();
+    const honey = coverGeometry('mushrooms', 'honey');
     this.pools = {
       shelf: pool(bracketGeometry('shelf'), fungus, CAP.brackets, { shadow: true }),
       hoof: pool(bracketGeometry('hoof'), fungus, 96, { shadow: true }),
@@ -422,6 +422,8 @@ export class TreeDetailRenderer {
 
   fill(S, treesR, season, shadows) {
     const t0 = performance.now();
+    // (made once the mushrooms' file is read: render/coverFigures.js; the scene waits on it)
+    if (!this.pools && !coverGeometry('mushrooms', 'honey')) return;
     if (!this.pools) this.build();
     const P = this.pools, T = this.tier, st = this.stats;
     const n = { shelf: 0, hoof: 0, conk: 0, mushrooms: 0, stems: 0, leaves: 0, pads: 0, lichen: 0, mistletoe: 0, resin: 0, nest: 0 };

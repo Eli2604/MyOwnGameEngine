@@ -554,7 +554,8 @@ sim/groundCover.js) each is kept by its **ecology**:
 kind `k`). Each heat step (a quarter of them in turn) what stands in air over 55 °C wilts (`wilt`
 0..1: it droops and browns), over 200 °C it burns (`gone`); the flowers of a colour too.
 
-**Drawn** (render/groundCover.js, the meshes in render/groundCoverMeshes.js): each kind one
+**Drawn** (render/groundCover.js, the meshes their files': figure.glb beside nature/plants/mushrooms, grass-tufts and
+flower-bed, render/coverFigures.js, FEAT-200): each kind one
 instanced mesh of a small detailed model at its real size, its colours in its vertices (the fly
 agaric's red cap flecked with white warts, white gills, its ring and bulb; the porcini's brown bun
 and netted stem; the chanterelle's wavy apricot funnel; the bracket's bands), so a forest floor is

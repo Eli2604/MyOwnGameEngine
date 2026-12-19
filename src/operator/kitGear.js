@@ -11,7 +11,7 @@ import { attachPoints } from '../rig/attachPoints.js';
 import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
 import { wearGarment, garmentFrame, unwearGarments } from './garmentWear.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { objectModel, drawsFrom } from '../render/objectFiles.js';
+import { objectModel, wantObjectFile } from '../render/objectFiles.js';
 
 /**
  * What an agent carries and wears, drawn on the operator figure (PLAN3 EV; the choices: ai/agentKit.js, the Rig's Agent
@@ -284,19 +284,50 @@ const WEAPON_OBJECTS = {
   mace: 'kit/weapons/mace', warHammer: 'kit/weapons/war-hammer', spear: 'kit/weapons/spear', bannerSpear: 'kit/weapons/spear', pike: 'kit/weapons/pike',
   crossbow: 'kit/weapons/crossbow',
 };
-drawsFrom(...new Set(Object.values(WEAPON_OBJECTS)));
+
+/**
+ * A kit object drawn from its file (FEAT-200, FEAT-210): make(M) at once where its file is read already (node reads it
+ * at once; M: render/objectFiles.js objectModel), else a group made now and make(M) put in it when the file comes. A
+ * page does not read the 29 tool, wand and weapon files before a scene opens (903 KB with their levels): a figure asks
+ * for one when it first carries it, and the simulation never waits for it. The late meshes cast shadows unless put()
+ * said the group is small (g.userData.kitShadow).
+ */
+function fromFile(id, make) {
+  const M = objectModel(id);
+  if (M) return make(M) ?? new THREE.Group();
+  const g = new THREE.Group();
+  const fill = (M) => {
+    const inner = M ? make(M) : null;
+    if (!inner) return;
+    const cs = g.userData.kitShadow ?? true;
+    inner.traverse((m) => {
+      if (m.isMesh && !cs) m.castShadow = false;
+    });
+    g.add(inner);
+  };
+  wantObjectFile(id)
+    .then(() => fill(objectModel(id)))
+    .catch((e) => console.warn('kit file', id, e?.message ?? e));
+  return g;
+}
 
 /**
  * A hand weapon (ai/agentKit.js HAND_WEAPONS) in the grip's frame: the fist round the origin, the blade or the haft's
  * head up +y, an edge towards +x (as operator/rig.js holds the knife). Its kit object's file (FEAT-200, PLAN3 HN:
  * WEAPON_OBJECTS, made from the builder kitGear had and held to it), its meshes merged by material; a crossbow's
  * string and a banner spear's banner (its colour the gear's) drawn here. null: one the figure draws itself (a
- * longsword, a katana, the gladius, the machete, the bow: OperatorFigure.setSword; the firearms: setPrimary), or its
- * file not read yet.
+ * longsword, a katana, the gladius, the machete, the bow: OperatorFigure.setSword; the firearms: setPrimary). Its
+ * file not read yet: the group now, the weapon in it when the file comes (fromFile).
  */
 export function weaponModel(kind, G = null) {
-  const M = WEAPON_OBJECTS[kind] ? objectModel(WEAPON_OBJECTS[kind]) : null;
-  if (!M) return null;
+  if (!WEAPON_OBJECTS[kind]) return null;
+  const out = fromFile(WEAPON_OBJECTS[kind], (M) => weaponOf(M, kind, G));
+  // (merged by material: mergeByMaterial's group, or the one its file is coming into)
+  out.userData.kind = kind;
+  return out;
+}
+/** The weapon from its file (M), with what is drawn here: the crossbow's string, a banner spear's banner. */
+function weaponOf(M, kind, G) {
   const g = new THREE.Group();
   g.userData.kind = kind;
   const list = [];
@@ -511,33 +542,33 @@ const SHIELD_HOLD = { at: [0.2, 1.08, 0.34], rot: [0, 0.32, 0], back: [0, 1.25, 
 /**
  * A kit object drawn from its file (FEAT-200, PLAN3 HN: public/library/objects/<id>/, made from the builder kitGear had
  * and held to it: every point, the same shared materials, render/materials.js mat) in its own frame: a copy of its
- * meshes (its file's geometry and materials, shared), casting shadows. null: its file not read yet (a page reads it
- * before a scene opens: drawsFrom below; node at once).
+ * meshes (its file's geometry and materials, shared), casting shadows; dress(M.group) once it is there. A group now:
+ * its model in it when its file is read (fromFile: node at once, a page when a figure first carries it).
  */
-function kitFileModel(id) {
-  const M = objectModel(id);
-  if (!M) return null;
-  const g = M.group;
-  g.traverse((m) => {
-    if (m.isMesh) (m.castShadow = true), (m.receiveShadow = false);
+function kitFileModel(id, dress = null) {
+  return fromFile(id, (M) => {
+    const g = M.group;
+    g.traverse((m) => {
+      if (m.isMesh) (m.castShadow = true), (m.receiveShadow = false);
+    });
+    dress?.(g);
+    return g;
   });
-  return g;
 }
 /** The kit objects a tool or a wand is (ai/agentKit.js TOOLS, WANDS keys). */
 const toolObject = (id) => `kit/tools/${id}`;
 const wandObject = (kind) => (kind === 'staff' ? 'kit/weapons/staff' : 'kit/weapons/wand');
-drawsFrom(...Object.keys(TOOLS).map(toolObject), wandObject('wand'), wandObject('staff'));
 
 /** A tool (ai/agentKit.js TOOLS) as a group: its handle's top at the origin and its length down −y (hung or held). */
 export function toolModel(id) {
   if (!TOOLS[id]) return null;
-  const g = kitFileModel(toolObject(id));
-  if (!g) return null;
+  // (the torch's flame casts no shadow)
+  const g = kitFileModel(toolObject(id), id === 'torch' ? (t) => {
+    for (const m of t.getObjectByName('Light')?.children ?? []) if (m.isMesh) (m.castShadow = false), (m.userData.flame = true);
+  } : null);
   g.userData.kind = id;
-  // (a lantern, a torch: a light he carries; the torch's flame casts no shadow)
+  // (a lantern, a torch: a light he carries)
   if (TOOLS[id].use === 'light') g.userData.light = true;
-  if (id === 'torch')
-    for (const m of g.getObjectByName('Light')?.children ?? []) if (m.isMesh) (m.castShadow = false), (m.userData.flame = true);
   return g;
 }
 /** Where the belt's slots are (figure space, on the hips bone): right front, right back, back, left back, left front. */
@@ -547,7 +578,7 @@ const BACK_SLOT = { at: [0.05, 1.45, -0.19], rot: [0, 0, 0.5] };
 
 /** A wand or a staff (ai/agentKit.js WANDS) as a group, held at its grip (the origin), from its kit object's file. */
 export function wandModel(kind) {
-  return kitFileModel(wandObject(kind)) ?? new THREE.Group();
+  return kitFileModel(wandObject(kind));
 }
 
 /* (the hat's brim and the glasses' lenses: their objects' files now, kit/headgear/hat and kit/headgear/glasses, FEAT-198, FEAT-200) */
@@ -988,6 +1019,8 @@ export function wearKitGear(fig, kit) {
     }
     if (rot) obj.rotation.set(rot[0], rot[1], rot[2]);
     if (scale) obj.scale.set(scale[0], scale[1], scale[2]);
+    // (a kit file's group filled when its file comes: its meshes then cast shadows as these, fromFile)
+    if (small) obj.userData.kitShadow = false;
     obj.traverse?.((o) => {
       if (o.isMesh) o.castShadow = !small;
     });

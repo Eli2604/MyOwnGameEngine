@@ -231,81 +231,6 @@ async function tree(kind) {
 
 /* ------------------------------------------------------------------ nature */
 
-async function groundCover(kind) {
-  const G = await import('../render/groundCoverMeshes.js');
-  const set = { mushrooms: G.MUSHROOM_MESHES, grass: G.GRASS_MESHES, flowers: G.FLOWER_MESHES }[kind];
-  const root = new THREE.Group();
-  const parts = [];
-  const keys = Object.keys(set);
-  const gap = kind === 'mushrooms' ? 0.09 : kind === 'grass' ? 0.35 : 0.22;
-  const cols = Math.ceil(Math.sqrt(keys.length));
-  keys.forEach((k, i) => {
-    const g = new THREE.Group();
-    g.position.set(((i % cols) - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (Math.ceil(keys.length / cols) - 1) / 2) * gap);
-    g.add(new THREE.Mesh(set[k](), bakeMaterial({ color: 0xffffff, vertexColors: true })));
-    root.add(g);
-    parts.push([k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()), g]);
-  });
-  // (grass the sim's grass; flowers and mushrooms living, moist plant tissue: leaves)
-  const material = Object.fromEntries(parts.map(([n]) => [n, kind === 'grass' ? 'grass' : 'leaves']));
-  return bakeObject(root, parts, { material, hp: 5, zones: 2 });
-}
-
-/** A reef's bed (render/seabed, PLAN3 HG): a shell of each kind, rubble, a sponge and a stone in a row, each a piece (their sim materials: the shells, tests and rubble calcium carbonate, the sim's limestone `stone`; the sponge `foam`). */
-async function seaBed() {
-  const { SEABED_KINDS } = await import('../render/seabed/index.js');
-  const root = new THREE.Group();
-  const parts = [];
-  let x = 0;
-  for (const K of SEABED_KINDS) {
-    const s = (K.size[0] + K.size[1]) / 2;
-    const g = new THREE.Group();
-    g.position.set(x + s / 2, 0, 0);
-    x += s + 0.06;
-    const c = K.colours[0];
-    const m = new THREE.Mesh(K.geometry(), bakeMaterial({ color: new THREE.Color(c[0], c[1], c[2]).getHex() }));
-    m.scale.setScalar(s);
-    g.add(m);
-    root.add(g);
-    parts.push([K.label, g]);
-  }
-  root.position.x = -(x - 0.06) / 2; // (the row centred)
-  return bakeObject(root, parts, { material: Object.fromEntries(SEABED_KINDS.map((K) => [K.label, K.material])), hp: 20, zones: 2 });
-}
-
-async function spiderWeb(kind) {
-  const { webGeometry } = await import('../render/webs.js');
-  const { w, origin } = await placed('spiderWeb', { kind, dew: 'none' }, { size: [4, 4, 4], h: 0.02 });
-  const web = w.webs[0];
-  // (hung in its frame: anchored all round at its radius, as on the twigs or the walls round it: sim/webs.js anchorWeb)
-  const { webBasis } = await import('../sim/webs.js');
-  const [u, v] = Object.values(webBasis(web.n)).slice(0, 2);
-  web.anchors = Array.from({ length: 7 }, (_, k) => {
-    const a = (k / 7) * TAU + 0.2, r = web.radius * (1.05 + 0.15 * ((k * 37) % 5) / 5);
-    return { a, r, p: [0, 1, 2].map((i) => web.p[i] + (Math.cos(a) * (u?.[i] ?? 0) + Math.sin(a) * (v?.[i] ?? 0)) * r) };
-  });
-  const geo = webGeometry(web);
-  const root = new THREE.Group();
-  const g = new THREE.Group();
-  g.position.set(-origin[0], -origin[1], -origin[2]);
-  const silk = bakeMaterial({ color: 0xe8e8ec, transparent: true, opacity: 0.85 });
-  // (its threads, the renderer's line segments, as thin ribbons in the web's plane: 1.5 mm across, both faces)
-  const S = geo.pos, out = [];
-  const n = new THREE.Vector3(...web.n), d = new THREE.Vector3(), x = new THREE.Vector3();
-  for (let i = 0; i + 5 < S.length; i += 6) {
-    d.set(S[i + 3] - S[i], S[i + 4] - S[i + 1], S[i + 5] - S[i + 2]);
-    x.crossVectors(d, n).normalize().multiplyScalar(0.00075);
-    const a0 = [S[i] - x.x, S[i + 1] - x.y, S[i + 2] - x.z], a1 = [S[i] + x.x, S[i + 1] + x.y, S[i + 2] + x.z];
-    const b0 = [S[i + 3] - x.x, S[i + 4] - x.y, S[i + 5] - x.z], b1 = [S[i + 3] + x.x, S[i + 4] + x.y, S[i + 5] + x.z];
-    out.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1, ...a0, ...b1, ...b0, ...a0, ...a1, ...b1);
-  }
-  const G = new THREE.BufferGeometry();
-  G.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(out), 3));
-  g.add(new THREE.Mesh(G, silk));
-  root.add(g);
-  return bakeObject(root, [['Silk', g]], { material: { Silk: 'cotton' }, hp: 2, zones: 1, effect: 'break' });
-}
-
 async function climbRock() {
   const { rockSpec } = await import('../models/climbRock.js');
   const { rockFaceMesh } = await import('../render/climbRock.js');
@@ -496,18 +421,12 @@ export const BAKED_MODEL_RECIPES = [
   { id: 'nature/trees/dead-stump', name: 'Tree stump', tags: ['stump', 'deadwood', 'nature', 'wood'], category: N, kind: 'thing', kg: 80, notes: 'A rotting stump (models/deadWood.js, stump) baked as an object.', build: M('deadWood', { kind: 'stump', length: 0.7, radius: 0.3 }, { partOf: () => 'Stump', hp: 150, zones: 1 }) },
   { id: 'nature/rocks/boulder', name: 'Boulder', tags: ['boulder', 'rock', 'stone', 'nature'], category: N, kind: 'thing', kg: 900, notes: 'A boulder of models/boulder.js (its three lumps of hill rock) baked as an object.', build: M('boulder', { size: 0.9 }, { partOf: () => 'Rock', seg: 20, hp: 4000, zones: 1 }) },
   { id: 'nature/rocks/climb-rock', name: 'Climbing boulder', tags: ['climbing', 'rock', 'boulder', 'nature'], category: N, kind: 'thing', kg: 20000, notes: 'A climbing boulder (models/climbRock.js boulder) as the world draws its face (render/climbRock.js rockFaceMesh: its relief and holds), baked as an object.', build: climbRock },
-  { id: 'nature/plants/mushrooms', name: 'Mushrooms', tags: ['mushroom', 'fungus', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.3, notes: 'The forest floor’s mushrooms (render/groundCoverMeshes.js MUSHROOM_MESHES): fly agaric, porcini, chanterelle, honey fungus, champignon and a bracket, each a piece.', build: () => groundCover('mushrooms') },
-  { id: 'nature/plants/grass-tufts', name: 'Grass tufts', tags: ['grass', 'tuft', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.5, notes: 'The ground cover’s grasses (render/groundCoverMeshes.js GRASS_MESHES): a tussock, seed heads, sedge and fescue, each a piece.', build: () => groundCover('grass') },
-  { id: 'nature/sea/sea-bed', name: 'Sea bed (shells, rubble, sponge, stone)', tags: ['shell', 'cowrie', 'conch', 'clam', 'scallop', 'urchin', 'rubble', 'sponge', 'stone', 'reef', 'sea', 'nature'], category: N, kind: 'thing', kg: 3, notes: 'What lies on a painted reef’s bed (render/seabed, one small file a kind; drawn instanced by render/underseaDressing.js): a cowrie, a conch, a clam, a scallop, an urchin’s test, coral rubble, a sponge and a stone, each a piece. The shells, the test and the rubble are calcium carbonate: the sim’s limestone, stone; the sponge foam.', build: () => seaBed() },
-  { id: 'nature/plants/flower-bed', name: 'Flower bed (sample)', tags: ['flowers', 'flowerbed', 'nature', 'groundcover'], category: N, kind: 'thing', kg: 0.5, notes: 'The wild flowers the world draws in its beds and meadows (render/groundCoverMeshes.js FLOWER_MESHES): daisy, poppy, cornflower, buttercup, bluebell, clover and foxglove, each a piece.', build: () => groundCover('flowers') },
   // props
   { id: 'props/lights/burner', name: 'Gas burner', tags: ['burner', 'gas', 'fire', 'prop'], category: P, kind: 'thing', kg: 6, notes: 'The gas burner of models/burner.js baked as an object.', build: M('burner', {}, { partOf: () => 'Burner', hp: 30, zones: 1 }) },
   { id: 'props/lights/candle', name: 'Candle', tags: ['candle', 'wax', 'fire', 'prop'], category: P, kind: 'thing', kg: 0.1, notes: 'A candle (models/candle.js) as the world draws it (render/torches.js buildCandle): its wax and wick; its flame is the fire’s.', build: candle },
   { id: 'props/metal-bar', name: 'Metal bar on bricks', tags: ['metal', 'bar', 'heat', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'The heated steel bar on its bricks (models/metalBar.js) baked as an object.', build: M('metalBar', {}, { hp: 60, zones: 2 }) },
   { id: 'props/containers/gas-cylinder', name: 'Gas cylinder', tags: ['gas', 'cylinder', 'propane', 'prop'], category: P, kind: 'thing', kg: 20, notes: 'A propane cylinder (models/gasCylinder.js) baked as an object: its steel shell, collar and valve.', build: M('gasCylinder', {}, { skip: (p) => !p.material || p.material === 'propane' || p.material === 'butane', partOf: (p, i) => (i === 0 ? 'Shell' : 'Fittings'), hp: 80, zones: 1 }) },
   { id: 'props/signs/spike-strip', name: 'Spike strip', tags: ['spikes', 'stinger', 'road', 'police', 'prop'], category: P, kind: 'thing', kg: 8, notes: 'A spike strip across a road (models/spikeStrip.js) as the world draws it (render/tyres.js): its hinged strip and its rows of hollow spikes.', build: spikeStrip },
-  { id: 'nature/spider-web-orb', name: 'Spider web (orb)', tags: ['web', 'spider', 'nature', 'prop'], category: N, kind: 'thing', kg: 0.001, notes: 'An orb web (models/spiderWeb.js) as the world draws it (render/webs.js webGeometry): its radials and spiral.', build: () => spiderWeb('orb') },
-  { id: 'nature/spider-web-tangle', name: 'Spider web (tangle)', tags: ['web', 'spider', 'cobweb', 'nature', 'prop'], category: N, kind: 'thing', kg: 0.001, notes: 'A tangle web (models/spiderWeb.js) as the world draws it (render/webs.js webGeometry).', build: () => spiderWeb('tangle') },
   { id: 'props/range/range-target', name: 'Range target (steel)', tags: ['target', 'range', 'shooting', 'prop'], category: P, kind: 'thing', kg: 90, notes: 'A shooting range’s steel target plate (models/rangeTarget.js) baked as an object.', build: M('rangeTarget', {}, { partOf: () => 'Plate', hp: 2000, zones: 1 }) },
   { id: 'props/range/range-target-wood', name: 'Range target (pine)', tags: ['target', 'range', 'shooting', 'wood', 'prop'], category: P, kind: 'thing', kg: 30, notes: 'A pine target board (models/rangeTarget.js, pine) baked as an object.', build: M('rangeTarget', { material: 'pine' }, { partOf: () => 'Board', hp: 200, zones: 1, effect: 'break' }) },
   { id: 'props/range/gun-rest', name: 'Gun rest', tags: ['gun', 'rest', 'range', 'shooting', 'prop'], category: P, kind: 'thing', kg: 25, notes: 'A shooting bench’s rest (models/gunRest.js) baked as an object.', build: M('gunRest', {}, { partOf: () => 'Rest', hp: 80, zones: 1 }) },

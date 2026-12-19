@@ -16,6 +16,11 @@
    "size": 100716
   },
   {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 43164
+  },
+  {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
    "size": 33792

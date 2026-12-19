@@ -8,8 +8,9 @@ import { KIT_FOLLOW, kitAnchors } from '../src/operator/kitFollow.js';
 import { loadObjectFiles, worldObjectFiles } from '../src/render/objectFiles.js';
 import '../src/render/cars.js';
 
-// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
-await loadObjectFiles(worldObjectFiles());
+// (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens; and the
+// shuriken his hand holds, which operator/kitGear.js reads when a figure first carries it: read before the seeded run)
+await loadObjectFiles([...worldObjectFiles(), 'kit/weapons/shuriken']);
 
 /**
  * The kit worn on his back stays on it when his back bends (operator/kitFollow.js; the report: "the
