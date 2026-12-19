@@ -26,6 +26,17 @@
    ]
   },
   {
+   "id": "ships/ships/carrier-deck",
+   "name": "Aircraft carrier flight deck",
+   "rev": 3,
+   "savedAt": "2026-12-19T08:27:12.652Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "props/city/alarm-bell",
    "name": "Alarm (bell)",
    "rev": 4,

@@ -13,6 +13,10 @@
  *   ctx.colors      { <part name>: colour }: its colour the scene's (a city building's walls by its seed)
  *   vary:<0..1>     its colour's noise (else the world's for its material)
  *   moisture:<kg/kg> its water (else its material's: pine's 0.45 is a living tree's; a house's dried timber 0.12)
+ *   fill:<0..1>     its voxels a share of those it covers, at random (a woodpile's logs)
+ *   surface:<look>  its own voxels' surface drawn as <look> (a carrier's painted steel: models/voxelizer.js `finish`)
+ *   hull            a ship's shell (models/voxelizer.js `hull`: the sea keeps out of it)
+ *   (a part's `when`: shown under that condition on the ctx, src/rig/rigLayout.js layoutHolds; a village prop's count)
  *   density:<0..1>  its share of what its mesh holds (a frame of posts and boards drawn as its box: a mill's hurst)
  *   fill            only where the world is empty (a footing down into a bank wherever it is lower)
  *   hidden          voxels not drawn (a mill's axle: drawn turning by its own model)
@@ -68,7 +72,7 @@ export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'bui
 /** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'buildings/furnished-house', 'buildings/office-block'];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck'];
 
 /** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
@@ -238,7 +242,7 @@ function unshift(prims, o) {
 }
 
 /** The library's looks a finish may be (render/pbr.js PBR_NAMES), by their lower-case names: a part's tags are lower case. */
-const FINISH_NAMES = new Map('stoneAshlar stoneRubble brick plaster timberPlanks timberBeam floorTiles roofTiles concrete paving clay'.split(' ').map((n) => [n.toLowerCase(), n]));
+const FINISH_NAMES = new Map('stoneAshlar stoneRubble brick plaster timberPlanks timberBeam floorTiles roofTiles concrete paving clay paintedSteel nonSkid'.split(' ').map((n) => [n.toLowerCase(), n]));
 const finishName = (t) => (t ? FINISH_NAMES.get(t.toLowerCase()) ?? t : t);
 
 /** The prims of a building's parts from its file at voxel size h (null: its file is not read); ctx: what its scene says. */
@@ -267,6 +271,11 @@ export function buildingPrims(id, h, ctx = {}) {
     if (tags.includes('fill')) q.mode = 'fill';
     if (tags.includes('hidden')) q.hidden = true;
     if (tags.includes('doors')) q.doors = true;
+    // (a ship's shell: what the sea and the hull's drawing read, models/voxelizer.js `hull`; PLAN3 HN, the carrier)
+    if (tags.includes('hull')) q.hull = true;
+    // (its own voxels' surface drawn as a look of the library: painted steel, non-skid; not a finish over another part's)
+    const surf = tag('surface');
+    if (surf) q.finish = finishName(surf);
     const share = parseFloat(tag('density'));
     if (Number.isFinite(share)) q.density = share;
     const vary = parseFloat(tag('vary'));

@@ -229,5 +229,6 @@ test('the carrier deck’s markings a decal of their own (crisp far off), the de
   assert.ok(D && D.marks.length > 60, `${D?.marks.length} marks`);
   assert.ok(D.marks.some((k) => k.color[0] > 0.7 && k.color[1] < 0.2), 'the foul line’s red');
   assert.ok(D.marks.some((k) => k.disc && !k.clear) && D.marks.some((k) => k.disc && k.clear), 'the spots’ rings: a disc, its middle cleared');
-  for (const q of R.prims.filter((q) => q.material === 'deckSteel')) assert.deepEqual(q.color, [0.36, 0.37, 0.38]);
+  // (its file's colours 8 bits a channel)
+  for (const q of R.prims.filter((q) => q.material === 'deckSteel')) assert.ok(q.color.every((v, i) => Math.abs(v - [0.36, 0.37, 0.38][i]) < 1 / 255), String(q.color));
 });
