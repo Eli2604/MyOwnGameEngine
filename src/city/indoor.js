@@ -22,7 +22,9 @@ export function buildingIn(city, bi) {
   const C = (city.bcache ??= new Map());
   if (C.has(bi)) return C.get(bi);
   const b = framed(city.layout.buildings[bi]);
-  const plan = floorPlan({ id: b.id, width: b.width, depth: b.depth, floors: b.floors, floorH: b.floorH, kind: b.kind, mixed: b.mixed, seed: b.seed });
+  // (its plan its file's where the city has its files, models/cityBuilding.js cityPlanOf; a city laid out here and now,
+  // a test's: the generator's)
+  const plan = city.opts?.planOf?.(b) ?? floorPlan({ id: b.id, width: b.width, depth: b.depth, floors: b.floors, floorH: b.floorH, kind: b.kind, mixed: b.mixed, seed: b.seed });
   const [ox, oy, oz] = city.S.O;
   const toPlace = local(b.x, b.z, b.rotation ?? 0);
   const a = ((b.rotation ?? 0) * Math.PI) / 180;

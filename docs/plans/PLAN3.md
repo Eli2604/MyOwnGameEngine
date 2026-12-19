@@ -11384,9 +11384,9 @@ tagged `doors`: buildingPrims cuts that part into one door per door point carryi
 and the rooms as spaces in the storeys' frames `f<k>`. The storeys, the band (floorFrom/floorTo) and the detail are
 the context: `f<k>`/`t<k>`/`y<k>`, `inside`, `coarse` (shell on a grid of 0.5 m or more: whole slabs, no core),
 `fine` (h 0.3 or less: the canopy), `roofed`; `ctx.colors` gives the walls' and curtains' colours per building.
-models/cityBuilding.js builds the fabric from the file when its set's file is read (`cityFileOf`), else from code as
-before; the furniture, portals, spawn and the city summary stay code (furnish.js). scripts/makeBuildingFiles.mjs
-writes the sets in `CITY_SETS`; loadBuildingFiles reads `buildings/houses/` and `buildings/city/` from the index.
+models/cityBuilding.js builds only from the file (the code fabric deleted, below: "The Port city from its files");
+the portals, spawn and the city summary stay code, the furniture is the file's data where the scene stores it.
+scripts/makeCity.mjs writes the sets; the page reads a scene's city files before it builds the scene.
 - **The sets written**: shop 10x8 one storey, house 8x8 two, apartments 14x10 three (the baked examples' and the
   tests'): 29 objects, 1.1 MB. A three-storey block makes 11 files, about 408 KB, in 0.3-0.6 s. The baked examples
   rebuilt from them: city-apartments object.glb 1279 to 858 KB, city-house 1333 to 1056, city-shop 699 to 497.
@@ -11404,11 +11404,55 @@ writes the sets in `CITY_SETS`; loadBuildingFiles reads `buildings/houses/` and 
 - **Tests**, each file alone: cityBuildingFile 4 (new: the pieces shared; doors, furniture and seats code against
   file; an offices band; a house shell on a 1 m grid), cityBuildings 10, buildingFiles 4, docksFiles 5,
   furnishedHouseFile 2, officeBlockFile 2, portCity 7.
-- **Open**: only the three sets are written; the Port City (seed 1: 113 buildings, 61 sets, about 300 KB a set) is
-  built from code until its sets are written (by the generator at startup or per city); the `box` detail stays code;
+- **Open** (at the time; the Port city's sets since written, below): the `box` detail stays code;
   curtains one colour per building; the aluminium frames lose their voxels to the panes (shop and offices: no
   aluminium); the roof felt is absent where it shares the slab's voxel. test/unbundled.test.js fails on
   getBuiltinModule here as on plan-humans-world (not this work).
+
+**The Port city from its files** (HI, FEAT-205 (e) 8 and 9; commits f6a97adf, 354471d2, b9794394).
+- **Every set a file, the pieces shared.** `node scripts/makeCity.mjs buildings` writes the library's three sets, the
+  model's default and every cityBuilding of the Port city's file: 52 sets, 344 pieces, 396 files, 15.8 MB (the
+  insides' .glb about 7.7 MB, the mains 2.9 MB written on one line). A piece is stored once for all sets, by its
+  shape: `buildings/city/parts/<name>-<hash>` (a hash of its parts' names, materials, colours, tags and vertices
+  about its middle), so two sets with the same stair, slab, roof, facade or inside share it; the windows one piece per
+  size (glass and frames), placed by `repeat`. The files of sets nothing places are removed. Each building of the
+  scene names its file (`file`). models/cityBuilding.js lost its code fabric (walls, windows, doors, slabs, stairs,
+  roofs, curtains); the `box` detail is the shell. Without its file node throws (write it), the page warns, makes it
+  in memory and rebuilds the scene.
+- **The rules a data file.** src/data/cityRules.json: the roads, the grid, the blocks, the civic buildings, the kinds,
+  the buildings' sizes and floors, the plans' sizes (walls, corridor, core, treads), the streets (crossings, kerbs,
+  the lights' cycle), the walls' materials and palettes; read by layout.js, plan.js, streets.js and
+  cityBuildingDesign.js (the same city as before for seeds 1, 2, 3, 9 and the Port city's).
+- **The generated city in the scene's file.** `node scripts/makeCity.mjs scene` (src/city/cityMake.js cityOfZone,
+  the generator as a tool: the page loads none of it) makes the city and Eastgate again from their seeds and writes
+  their layout (`city.layout`: the crowd, traffic, police, riot, pursuit and life read it), the streets' layout
+  (cityStreets `layout`: roads, car parks, parks, stations), the buildings and their files, and each inside's
+  furniture where it stands (furnish.js furnishData: `[[piece, ...args], quarter, x, z]` per room, the ignition
+  point; furnishFrom lays them without packing; numbers to 1e-4), and the insides as places. The people's plans come
+  from the files (cityBuilding.js cityPlanOf, given to indoor.js by createSimulation). Opened from the file nothing is
+  generated: plan.js GENERATOR_RUNS stays 0 (layouts, plans, rooms). The scene file 737 705 to 2 253 948 bytes (the
+  furniture 1.48 MB of it, in the building's child place and in the lifted place: both copies kept as before).
+- **Compared** (test/cityFromFile.test.js): the generator's zones equal the file's (city 64 insides, Eastgate 62);
+  built from the file and from the generator the same: the city 239 059 voxels, 88 doors, 160 seats, 65 portals;
+  city-b20 239 982 voxels, 48 doors, 281 furniture, 65 seats, 2 portals; per material and spawn the same; the people
+  (homes, jobs, schools, where they start) the same, the 122 plans from the files equal floorPlan's. Code fabric
+  against file (before the delete): city-b0 (a house) 27 897 to 23 471 voxels (plaster 1996 to 0: the 0.2 m
+  partitions miss the voxel middles at h 0.2; wood 2720 to 988), city-b20 257 196 to 239 982, the city 244 067 to
+  239 059; doors, furniture, seats, portals and spawn the same.
+- **The terminal** (src/harbour/terminal.js): its only places of its own were the carriers' lanes (TERMINAL.lanes:
+  the apron lane z 82, the yard front 66.5, the queue z 90, the turns x 36, 184, 230, 236, the queue's places and
+  entry): now the harbour's `terminal.lanes` in the file; the cranes, ship, blocks and ground were the file's. The
+  same run (two calls of 48 moves in 56.2 and 56.3 min, the carriers 55.6 km).
+- **Readiness and load.** The page reads the scene's city files before it builds (main.js load, the prebuild worker);
+  sceneReady's `files` waits for them. Browser (session.sh loadcheck, ready): portCity (the harbour) 17 s before, 18 s
+  after; the city 38 s before, 33 s after (files true); city-b20 17 s. Node: the city zone built warm 500 ms (code)
+  against 820 ms (files), its first build 1342 against 468 ms.
+- **Tests**, each file alone: cityFromFile 3 (new), cityBuildingFile 6, cityBuildings 10, cityLife 9, cityPolice 5,
+  cityPursuit 2, crowdPaths 2, buildingFiles 4, portCity 7, portTerminal 4, simCore 6, unbundled 2.
+- **Open**: the house's 0.2 m partitions lost at h 0.2; a building from its file builds about 1.6 times slower warm
+  than the code did; the furniture's data stored twice (1.48 MB); the harbour's `files` is false at ready (not the
+  city's files: another kind's); a city or building placed in the editor still runs the generator (the editor path:
+  cityStreets without its `layout`, a cityBuilding without `furniture`).
 
 **For FEAT-210: how much of a building's load is its inside** (HI, measured in node; not implemented). World build
 and mean step, furnished against not: the furnished house at h 0.1, 416 against 394 ms, 34.4 against 32.5 ms a step

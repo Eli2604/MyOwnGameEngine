@@ -8,6 +8,13 @@ import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { EnemyAI } from '../src/ai/enemies.js';
 import { MAT } from '../src/sim/materials.js';
+import { cityBuildingFileFor } from '../src/models/cityBuildingDesign.js';
+import { loadCityFiles } from '../src/models/cityBuilding.js';
+
+// (a building is built from its set's file, FEAT-205: the sets these tests make up are made in memory first, the
+// generator's way, scripts/makeCity.mjs; the Port city's are the library's)
+const DEF = Object.fromEntries(Object.entries(MODELS.cityBuilding.params).map(([k, v]) => [k, v.value]));
+const fileFor = (p) => cityBuildingFileFor({ ...DEF, detail: 'full', seed: 3, mixed: false, ...p });
 
 const SIZE = [400, 400];
 
@@ -139,25 +146,28 @@ function walkBuilding(params) {
   return { world, P, reached, built, ox, oz, p };
 }
 
-test('a block of flats in full: every floor and every room reached on foot by its stairs and doors', () => {
+test('a block of flats in full: every floor and every room reached on foot by its stairs and doors', async () => {
+  await fileFor({ kind: 'apartments', width: 24, depth: 14, floors: 4, floorH: 2.8 });
   const { P, reached } = walkBuilding({ kind: 'apartments', width: 24, depth: 14, floors: 4, floorH: 2.8 });
   for (const L of P.levels) {
     for (const r of L.rooms) assert.ok(reached(r, L.floor), `floor ${L.floor}: the ${r.kind} at ${r.rect} reached`);
   }
 });
 
-test('a terraced house, an office block, a fire station: every room reached', () => {
+test('a terraced house, an office block, a fire station: every room reached', async () => {
   for (const params of [
     { kind: 'house', width: 8, depth: 10, floors: 3, floorH: 2.8 },
     { kind: 'offices', width: 30, depth: 16, floors: 3, floorH: 3.6, mixed: true },
     { kind: 'fire', width: 24, depth: 16, floors: 2, floorH: 4.0 },
   ]) {
+    await fileFor(params);
     const { P, reached } = walkBuilding(params);
     for (const L of P.levels) for (const r of L.rooms) assert.ok(reached(r, L.floor), `${params.kind}: floor ${L.floor} ${r.kind} reached`);
   }
 });
 
-test('a building in full: doors between its rooms and onto its stairs, windows in its outer walls, its flats furnished', () => {
+test('a building in full: doors between its rooms and onto its stairs, windows in its outer walls, its flats furnished', async () => {
+  await fileFor({ kind: 'apartments', width: 24, depth: 14, floors: 3, floorH: 2.8 });
   const { world, P, built, ox, oz, p } = walkBuilding({ kind: 'apartments', width: 24, depth: 14, floors: 3, floorH: 2.8 });
   // a door (sim/doors.js) for every door of the plan with a leaf; the stairs open onto each floor's corridor
   const leaves = P.levels.flatMap((L) => L.doors.filter((d) => d.kind !== 'open'));
@@ -214,12 +224,13 @@ test('a building in full: doors between its rooms and onto its stairs, windows i
   for (const m of ['books', 'foam', 'fabric', 'wood', 'plaster', 'glass', 'ceramic']) assert.ok(mats.has(MAT[m]), m);
 });
 
-test('an office block and a hospital in full: desks as counted, the beds of the wards', () => {
+test('an office block and a hospital in full: desks as counted, the beds of the wards', async () => {
   for (const params of [
     { kind: 'offices', width: 30, depth: 16, floors: 2, floorH: 3.6 },
     { kind: 'hospital', width: 30, depth: 18, floors: 2, floorH: 3.6 },
   ]) {
     const P = floorPlan({ ...params, seed: 3 });
+    await fileFor(params);
     const built = MODELS.cityBuilding.build({ ...params, mixed: false, seed: 3, detail: 'full', color: '', doorTo: '', exitTo: '', floorFrom: 0, floorTo: 0, upTo: '', downTo: '' }, { h: 0.2 });
     const items = built.city.items;
     const desks = P.units.reduce((a, u) => a + u.desks, 0);
@@ -231,14 +242,16 @@ test('an office block and a hospital in full: desks as counted, the beds of the 
   }
 });
 
-test('the city place: shells in its coarse world, built in time; the insides near the camera, places of their own', () => {
+test('the city place: shells in its coarse world, built in time; the insides near the camera, places of their own', async () => {
   let t = performance.now();
-  const C = cityPlace({ seed: 1, size: SIZE });
+  // (the Port city's: its buildings' files are the library's)
+  const C = cityPlace({ seed: 7, size: [300, 300], rail: { from: 'e', name: 'Port City Central' } });
   assert.ok(performance.now() - t < 500);
   assert.equal(C.objects.filter((o) => o.type === 'cityBuilding').length, C.layout.buildings.length);
   assert.ok(C.objects.every((o) => o.type !== 'cityBuilding' || o.params.detail === 'shell'));
   assert.ok(C.world.h >= 1 && C.world.size[1] >= Math.max(...C.layout.buildings.map((b) => b.height)));
   const scene = liftPlaces({ zones: { city: { name: 'City', origin: [0, 0, 0], world: C.world, objects: C.objects } }, zone: 'city', startZone: 'city' });
+  await loadCityFiles(scene);
   t = performance.now();
   const sim = createSimulation({ ...scene, noFire: true });
   const ms = performance.now() - t;
@@ -250,7 +263,7 @@ test('the city place: shells in its coarse world, built in time; the insides nea
   sim.step();
   assert.ok(performance.now() - t < 2000);
   // the insides within 40 m of a camera on the main avenue in the middle: built as their own places
-  const near = interiorsNear(scene.zones, 'city', [200, 1.7, 200]);
+  const near = interiorsNear(scene.zones, 'city', [150, 1.7, 150]);
   assert.ok(near.length >= 3, `${near.length} near`);
   for (const { name } of near.slice(0, 2)) {
     const s = createSimulation({ ...scene, zone: name, noFire: true });
@@ -260,7 +273,7 @@ test('the city place: shells in its coarse world, built in time; the insides nea
   }
 });
 
-test('a tall building inside: bands of floors, their stairs portals up and down', () => {
+test('a tall building inside: bands of floors, their stairs portals up and down', async () => {
   const L = cityLayout({ seed: 1, size: SIZE });
   const tall = { ...L.buildings.find((b) => b.kind === 'offices'), floors: 11, floorH: 3.6, width: 36, depth: 18 };
   const bands = interiorPlaces(tall, 'tower');
@@ -270,6 +283,7 @@ test('a tall building inside: bands of floors, their stairs portals up and down'
   assert.equal(params.at(-1).floorTo, 11);
   for (let k = 1; k < params.length; k++) assert.equal(params[k].floorFrom, params[k - 1].floorTo);
   for (const b of bands) assert.ok(b.world.size.reduce((a, v) => a * v, 1) / b.world.h ** 3 <= INTERIOR_MAX_CELLS * 1.05);
+  await fileFor(params[1]);
   const mid = MODELS.cityBuilding.build({ ...params[1], color: '' }, { h: 0.2 });
   assert.deepEqual(mid.portals.map((q) => q.to).sort(), [bands[0].key, bands[2]?.key].filter(Boolean).sort());
   assert.ok(mid.spawn, 'arriving by the stairs');

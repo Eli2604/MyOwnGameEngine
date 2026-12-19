@@ -11,8 +11,10 @@
  *     round the well at the top, each one piece;
  *   - the roof (a flat roof's parapet, its felt and the plant on it; a terraced house's boards, tiles and gable ends);
  *   - the entrance's canopy;
- *   - the windows: the library's pane and frame members (buildings/parts/pane, frame-wood | frame-aluminium) a row a
- *     wall a storey, repeated along it; the curtains (buildings/parts/curtain); the inner doors' leaves
+ *   each piece's file named by what it is (buildings/city/parts/<name>-<hash of its shape>): a piece the same in many sets
+ *   (the stair of a storey height, the slab of a footprint, the upper floors' facade of a block) stored once for all;
+ *   - the windows: a window of each size (its pane in a frame of four members, wood or aluminium) a row a wall a
+ *     storey, repeated along it; the curtains (buildings/parts/curtain); the inner doors' leaves
  *     (buildings/parts/door-leaf), each its own name.
  *
  * Each storey has its frame (f0 … : at "$y<k>"): the model (models/cityBuilding.js) builds a band of its floors by its
@@ -24,24 +26,17 @@
  *   CITY_WALLS                     the walls by kind: [material, palette]
  *   cityFabric(p)                  the parameters that make the fabric (the rest, its colour and furniture, the seed's)
  *   cityBuildingFileId(p)          its file's id: buildings/city/<kind>-<W>x<D>-<F>x<H>[-mixed]-<its plan's hash>
- *   cityBuildingDesign(p)          { main: { b, layout, … } (bakeBuilding's), pieces: [{ id, R }] }
+ *   cityBuildingDesign(p)          { main: { b, layout, plan, … } (bakeBuilding's), pieces: [{ id, R }] }
  *   makeCityBuildingFiles(p)       → [{ id, entry, files }]: its pieces' files and its own (the caller writes them)
  *   cityBuildingFileFor(p)         node and the page: the files made and kept in memory unless read; its id
  */
 import * as THREE from 'three';
 import { Building, bakeBuilding } from './buildingDesign.js';
 import { floorPlan, WT, IW, CORE_W } from '../city/plan.js';
+import RULES from '../data/cityRules.json' with { type: 'json' };
 
-export const CITY_WALLS = {
-  apartments: ['brick', ['#8a4b3a', '#9a6a4f', '#7a5a4a', '#b49a7a', '#a35a40']],
-  house: ['brick', ['#8a4b3a', '#7d3f30', '#a0705a', '#6f5a50']],
-  offices: ['concrete', ['#9aa0a6', '#b5b2aa', '#7f8790', '#c8c4ba']],
-  shop: ['concrete', ['#c9c0b0', '#b0a898', '#d8d0c0']],
-  school: ['brick', ['#a0603a']],
-  hospital: ['concrete', ['#e2e2dc']],
-  police: ['brick', ['#6f6a66']],
-  fire: ['brick', ['#9a3a2a']],
-};
+/** The walls by kind: [material, palette] (src/data/cityRules.json's walls). */
+export const CITY_WALLS = Object.fromEntries(Object.entries(RULES.walls).filter(([k]) => k !== 'note'));
 
 const ST = 0.2; // a floor slab
 const PT = 0.25; // a flat roof's parapet
@@ -64,6 +59,35 @@ const hash = (s) => {
   for (let k = 0; k < s.length; k++) x = Math.imul(x ^ s.charCodeAt(k), 16777619) >>> 0;
   return x.toString(36).slice(0, 6);
 };
+/** Where the city buildings' shared pieces are (their ids: <name>-<hash of their shape>). */
+export const CITY_PARTS = 'buildings/city/parts/';
+
+/** A piece's shape about its middle (its parts' names, materials, colours, tags and every corner): its file's hash. */
+function shapeHash(b, mid) {
+  b.root.updateMatrixWorld(true);
+  const out = [];
+  const v = new THREE.Vector3();
+  for (const [n, P] of b.parts) {
+    out.push(n, P.material, P.mat.color.getHexString(), (P.tags ?? []).join(','));
+    P.g.traverse((m) => {
+      if (!m.isMesh) return;
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        out.push(r4(v.x - mid[0]), r4(v.y - mid[1]), r4(v.z - mid[2]));
+      }
+    });
+  }
+  const s = out.join(' ');
+  // (two hashes of it: 60 bits, no two pieces of the city's hundreds alike by chance)
+  let a = 2166136261, c = 5381;
+  for (let k = 0; k < s.length; k++) {
+    a = Math.imul(a ^ s.charCodeAt(k), 16777619) >>> 0;
+    c = (Math.imul(c, 33) + s.charCodeAt(k)) >>> 0;
+  }
+  return a.toString(36).padStart(6, '0').slice(0, 6) + c.toString(36).padStart(6, '0').slice(0, 6);
+}
+
 /** What of the plan its fabric is (its rooms' kinds, rects and outer sides, its doors, its core): two seeds with one plan share a file. */
 const planKey = (P) => JSON.stringify([P.W, P.D, P.floorH, P.core.rect, P.core.entry, P.levels.map((L) => [L.rooms.map((r) => [r.kind, r.rect, r.outer, r.unit]), L.doors.map((d) => [d.id, d.a, d.b, d.p, d.axis, d.w, d.kind])])]);
 
@@ -164,15 +188,18 @@ export function cityBuildingDesign(p = {}, id = null) {
   const pieces = new Map(); // key → { id, R, middle }
   const layout = { frames: {}, points: {}, spaces: {}, parts: [] };
   const put = (o) => layout.parts.push(o);
-  /** A piece stored once (its key: what it is made of), its id. */
+  /**
+   * A piece stored once (its key: what it is made of in this building), its id: its file's name its shape's (what it
+   * is made of about its middle: buildings/city/parts/<name>-<hash>), so a piece the same in another set is that file.
+   */
   const stored = (key, name, make, R) => {
     if (pieces.has(key)) return pieces.get(key);
     const pc = piece(name);
     make(pc.b);
     const mid = pc.middle();
     if (!mid) return null;
-    const pid = `${id}-${name}`;
-    const S = { id: pid, middle: mid, R: { b: pc.b, kg: R?.kg ?? 1000, hp: 2000, zones: 1, name: `${R?.label ?? name} (${id.split('/').pop()})`, tags: ['city', 'building', 'piece'], category: 'Buildings', notes: `A piece of the city building ${id} (models/cityBuildingDesign.js), stored once, placed by its layout.` } };
+    const pid = `${CITY_PARTS}${name.replace(/-\d+$/, '')}-${shapeHash(pc.b, mid)}`;
+    const S = { id: pid, middle: mid, R: { b: pc.b, kg: R?.kg ?? 1000, hp: 2000, zones: 1, name: `City ${(R?.label ?? name).replace(/ of storey \d+$/, '').toLowerCase()} (${pid.split('-').pop()})`, tags: ['city', 'building', 'piece'], category: 'Buildings', levels: false, notes: 'A piece of the city’s buildings (models/cityBuildingDesign.js), stored once for every set it is in, placed by their layouts.' } };
     pieces.set(key, S);
     return S;
   };
@@ -225,11 +252,18 @@ export function cityBuildingDesign(p = {}, id = null) {
       const at = (u, y, v = 0) => v4(alongX ? [u, y, mid + v] : [mid + v, y, u]);
       const size = (su, sy, sn) => v4(alongX ? [su, sy, sn] : [sn, sy, su]);
       const repeat = { axis: alongX ? 'x' : 'z', at: R.at.map(r4) };
-      put({ object: 'buildings/parts/pane', into: 'Window glass', frame: `f${k}`, at: at(0, ym), scale: size(R.w, wh, 0.006), repeat, when: `f${k}` });
-      if (R.w - 2 * fw > 0.1) {
-        for (const sg of [-1, 1]) put({ object: frameId, into: 'Window frames', frame: `f${k}`, at: at(sg * (R.w / 2 - fw / 2), ym), scale: size(fw, wh, fth), repeat, when: `f${k}` });
-        for (const y of [R.y0 + fw / 2, R.y1 - fw / 2]) put({ object: frameId, into: 'Window frames', frame: `f${k}`, at: at(0, y), scale: size(R.w - 2 * fw, fw, fth), repeat, when: `f${k}` });
-      }
+      // (a window of its size: its pane in a frame of four members, one piece for every set that has it, along x; turned
+      // for a wall along z)
+      const win = stored(`window:${R.w}|${wh}|${frameId}`, 'window', (b) => {
+        b.part('Window glass', 'glass', [0.82, 0.9, 0.92]);
+        b.box('Window glass', [-R.w / 2, -wh / 2, -0.003], [R.w / 2, wh / 2, 0.003]);
+        if (R.w - 2 * fw > 0.1) {
+          b.part('Window frames', frameWood ? 'wood' : 'aluminium', frameWood ? [0.92, 0.9, 0.86] : [0.55, 0.56, 0.58]);
+          for (const sg of [-1, 1]) b.box('Window frames', [sg * (R.w / 2 - fw / 2) - fw / 2, -wh / 2, -fth / 2], [sg * (R.w / 2 - fw / 2) + fw / 2, wh / 2, fth / 2]);
+          for (const sg of [-1, 1]) b.box('Window frames', [-R.w / 2 + fw, sg * (wh / 2 - fw / 2) - fw / 2, -fth / 2], [R.w / 2 - fw, sg * (wh / 2 - fw / 2) + fw / 2, fth / 2]);
+        }
+      }, { label: 'Window', kg: R.w * wh * 15 });
+      if (win) put({ object: win.id, frame: `f${k}`, at: at(0, ym), ...(alongX ? {} : { rot: [0, 90, 0] }), repeat, when: `f${k}` });
       // (a curtain half drawn to one side, inside on its rail, in the living rooms and bedrooms: its inside's)
       if (R.curtain) {
         const u0 = -R.w / 2 - 0.15, u1 = -R.w / 2 + Math.max(0.3, R.w * 0.35);
@@ -381,17 +415,37 @@ export function cityBuildingDesign(p = {}, id = null) {
     zones: Math.max(1, F),
     name: `${LABEL[f.kind] ?? f.kind} (${r4(W)} × ${r4(D)} m, ${F} floor${F > 1 ? 's' : ''})`,
     tags: ['city', 'building', f.kind],
-    generator: { kind: 'cityBuilding', params: { kind: f.kind, width: f.width, depth: f.depth, floors: f.floors, floorH: f.floorH, mixed: f.mixed, seed: f.seed } },
-    notes: `A city building from its plan (models/cityBuildingDesign.js; src/city/plan.js): its storeys' facades, slabs, insides and stairs pieces stored once (${pieces.size} for ${F} storeys), its windows the library's pane and frames a row a wall, its doors' leaves; its band of floors, its detail and its colour the scene's (models/cityBuilding.js).`,
+    generator: { model: 'cityBuilding', params: { kind: f.kind, width: f.width, depth: f.depth, floors: f.floors, floorH: f.floorH, mixed: f.mixed, seed: f.seed } },
+    // (its plan: its storeys' rooms and doors, its units, its stair core, its entrances: what its model furnishes and
+    // where its portals are, what the city's people walk, src/city/indoor.js; read from here, not made again)
+    plan: planData(P),
+    levels: false,
+    notes: `A city building from its plan (models/cityBuildingDesign.js; src/city/plan.js): its storeys' facades, slabs, insides and stairs pieces (${pieces.size} for ${F} storeys, in ${CITY_PARTS}, shared with the other sets), its windows the library's pane and frames a row a wall, its doors' leaves; its band of floors, its detail and its colour the scene's (models/cityBuilding.js).`,
   };
   return { main, pieces: [...pieces.values()] };
 }
 
-/** Its files: its pieces' and its own (→ [{ id, entry, files }], its own last). */
-export async function makeCityBuildingFiles(p = {}, id = null) {
+/** A plan as its file keeps it (src/city/plan.js floorPlan's, less what is made again from it: the rooms' desks' grid). */
+export function planData(P) {
+  return {
+    W: P.W, D: P.D, floorH: P.floorH, floors: P.floors, plan: P.plan, core: P.core, entrances: P.entrances,
+    levels: P.levels.map((L) => ({ floor: L.floor, rooms: L.rooms.map((r) => ({ ...r })), doors: L.doors.map((d) => ({ ...d })) })),
+    units: P.units,
+  };
+}
+
+/**
+ * Its files: its pieces' and its own (→ [{ id, entry, files }], its own last). skip: the ids of pieces already made (a
+ * set of them, filled in): a piece shared with a set made before is not made again.
+ */
+export async function makeCityBuildingFiles(p = {}, id = null, skip = new Set()) {
   const { main, pieces } = cityBuildingDesign(p, id);
   const out = [];
-  for (const S of pieces) out.push({ id: S.id, ...(await bakeBuilding(S.id, S.R)) });
+  for (const S of pieces) {
+    if (skip.has(S.id)) continue;
+    skip.add(S.id);
+    out.push({ id: S.id, ...(await bakeBuilding(S.id, S.R)) });
+  }
   const mid = id ?? cityBuildingFileId(p);
   out.push({ id: mid, ...(await bakeBuilding(mid, main)) });
   return out;
@@ -399,10 +453,14 @@ export async function makeCityBuildingFiles(p = {}, id = null) {
 
 /** The files of these parameters kept in memory (read as files would be) unless they are read: its id. */
 export async function cityBuildingFileFor(p = {}) {
-  const { hasBuildingFile, registerBuildingFile, loadBuildingFiles } = await import('./buildingFile.js');
+  const { registerBuildingFile, loadBuildingFiles, buildingRig } = await import('./buildingFile.js');
   const id = cityBuildingFileId(p);
-  if (!hasBuildingFile(id) && typeof window !== 'undefined') await loadBuildingFiles([id]).catch(() => {});
-  if (hasBuildingFile(id)) return id;
-  for (const F of await makeCityBuildingFiles(p, id)) registerBuildingFile(F.id, F.entry, F.files);
+  if (!buildingRig(id) && typeof window !== 'undefined') await loadBuildingFiles([id]).catch(() => {});
+  if (buildingRig(id)) return id;
+  // (its pieces read where the library has them: only those it has not made here)
+  const { pieces } = cityBuildingDesign(p, id);
+  const want = [...new Set(pieces.map((S) => S.id))];
+  if (typeof window !== 'undefined') await Promise.all(want.map((q) => loadBuildingFiles([q]).catch(() => {})));
+  for (const F of await makeCityBuildingFiles(p, id, new Set(want.filter((q) => buildingRig(q))))) registerBuildingFile(F.id, F.entry, F.files);
   return id;
 }

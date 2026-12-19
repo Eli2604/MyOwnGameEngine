@@ -4,10 +4,13 @@
  */
 import { buildWorld } from './createSimulation.js';
 import { packBuilt } from './prebuild.js';
+import { loadCityFiles } from '../models/cityBuilding.js';
 
-self.onmessage = (e) => {
+self.onmessage = async (e) => {
   const { id, desc } = e.data;
   try {
+    // (its city buildings' files read here first: a worker has none of the page's, models/cityBuilding.js)
+    await loadCityFiles(desc);
     const t0 = performance.now();
     const { msg, transfer } = packBuilt(buildWorld(desc));
     msg.id = id;

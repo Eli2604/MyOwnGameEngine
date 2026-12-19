@@ -8,8 +8,9 @@ import { rng } from './layout.js';
  *
  *   cityPlace({ seed, size: [w, d], origin, entry, h }) -> { objects, layout, world, interiors }
  *
- * A plain module (no top-level await, nothing of the scenarios): the Port city world loads it
- * as it loads.
+ * The generator's (an editor and script tool: src/city/cityMake.js, scripts/makeCity.mjs scene):
+ * what it makes is written into the scene's file (the Port city's), which the page reads as it
+ * opens; the page runs none of it (FEAT-205 (e) 8, PLAN3 HI).
  *
  *  - objects: the place's objects in its own frame (metres from its corner): its streets
  *    (models/cityStreets.js: roads, pavements, markings, crossings, street lights, car parks,

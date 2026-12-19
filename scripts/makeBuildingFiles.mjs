@@ -9,7 +9,7 @@
  * Helpers (src/models/buildingDesign.js, shared with the editor's house generator, models/houseGenerator.js): Building()
  * part, box, hexa (8 corners), prism, gable (a roof's two slopes), plate and wall (round their openings); bakeBuilding.
  * The scenes' houses are written here by the house generator from their parameters (SCENE_HOUSES); the city's
- * buildings by theirs (CITY_SETS: models/cityBuildingDesign.js, a file a parameter set and its pieces).
+ * buildings by scripts/makeCity.mjs (models/cityBuildingDesign.js, a file a parameter set, their pieces shared).
  */
 import { Building, bakeBuilding, standBuilding } from '../src/models/buildingDesign.js';
 import { houseDesign } from '../src/models/houseGenerator.js';
@@ -19,7 +19,6 @@ import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../src/m
 import { DOCK_DESIGNS } from '../src/models/docksDesign.js';
 import { furnishedHouseDesign, FURNISHED_HOUSE_FILE } from '../src/models/furnishedHouseDesign.js';
 import { officeBlockDesign, OFFICE_BLOCK_FILE } from '../src/models/officeBlockDesign.js';
-import { makeCityBuildingFiles, cityBuildingFileId } from '../src/models/cityBuildingDesign.js';
 import { readGlbMesh } from '../src/render/fileModels.js';
 import { writeObject } from '../scripts/devObjects.mjs';
 import { readFile } from 'node:fs/promises';
@@ -955,22 +954,8 @@ B[FURNISHED_HOUSE_FILE] = furnishedHouseDesign;
 // (the office block: its parts at their real thickness, its furniture, its points the office movie reads)
 B[OFFICE_BLOCK_FILE] = officeBlockDesign;
 
-// ---- the city's buildings (PLAN3 HI group 5): a file a parameter set, its storeys' facades, slabs, insides and stairs
-// pieces stored once (models/cityBuildingDesign.js); models/cityBuilding.js builds from it when it is there. These: the
-// library's three city buildings' sets (a shop, a terraced house, a block of flats).
-const CITY_SETS = [
-  { kind: 'shop', width: 10, depth: 8, floors: 1 },
-  { kind: 'house', width: 8, depth: 8, floors: 2 },
-  { kind: 'apartments', width: 14, depth: 10, floors: 3 },
-];
-
-const want = process.argv.slice(2).length ? process.argv.slice(2) : [...Object.keys(B), ...CITY_SETS.map((p) => cityBuildingFileId(p))];
-for (const p of CITY_SETS.filter((q) => want.includes(cityBuildingFileId(q)))) {
-  for (const F of await makeCityBuildingFiles(p)) {
-    await writeObject(ROOT, { entry: F.entry, files: F.files });
-    console.log(F.id, F.entry.parts.map((q) => `${q.name}=${q.material}`).join(', '), F.files.map((f) => `${f.name} ${Math.round((f.data.length * 3) / 4 / 1024)} KB`).join(', '));
-  }
-}
+// (the city's buildings: scripts/makeCity.mjs writes them, a file a parameter set, their pieces shared in buildings/city/parts/)
+const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(B);
 for (const id of want.filter((i) => B[i])) {
   const R = await B[id]();
   const old = await readFile(`${ROOT}/public/library/objects/${id}/entry.json`, 'utf8').then(JSON.parse).catch(() => null);

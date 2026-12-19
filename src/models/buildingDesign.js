@@ -9,7 +9,8 @@
  *                                 a building being made
  *   standBuilding(b)              stood as the bake stands it (a building made about its own origin): → p ↦ baked p
  *   bakeBuilding(id, R, old)      → { entry, files: [{ name, data (base64) }] }: R is what a maker returns:
- *                                   { b, layout?, kg, hp, zones, name, tags, notes, category?, pivots?, generator? }
+ *                                   { b, layout?, kg, hp, zones, name, tags, notes, category?, pivots?, generator?,
+ *                                     plan? (kept in its entry), levels? (false: no levels of detail) }
  *   materialColor(m)              a sim material's own colour (sRGB 0..1), for a part that has no paint
  */
 import * as THREE from 'three';
@@ -201,7 +202,8 @@ export async function bakeBuilding(id, R, old = null) {
   const entry = { ...built, id, name: R.name, tags: R.tags, category: R.category ?? old?.category ?? 'Buildings', kind: R.kind ?? 'building', kg: R.kg, notes: R.notes, created: old?.created ?? T0, rev: (old?.rev ?? 0) + 1 };
   const store = new ModelStore();
   let E = await saveDesign(store, mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: R.name, design: { from: 'example' } });
-  const L = exampleLevelsOf(id, E);
+  // (its levels of detail: none for what is only voxelized, a city building's pieces: R.levels false)
+  const L = R.levels === false ? null : exampleLevelsOf(id, E);
   if (L) E = await saveLod(store, id, { levels: L.levels, thresholds: L.thresholds });
   // (its parts' tags: what they are in the world, models/buildingFile.js)
   const tagOf = new Map([...b.parts].map(([n, P]) => [n, P.tags]));
@@ -210,6 +212,7 @@ export async function bakeBuilding(id, R, old = null) {
   const files = (await store.files(id)).map((f) => ({ name: f.name, data: b64(f.data) }));
   if (R.layout) E = { ...E, layout: R.layout };
   if (R.generator) E = { ...E, generator: R.generator };
+  if (R.plan) E = { ...E, plan: R.plan };
   // (a piece that is also a boat of the library: the yard's launch, PLAN3 GW)
   if (R.physics) E = { ...E, physics: R.physics };
   return { entry: E, files };

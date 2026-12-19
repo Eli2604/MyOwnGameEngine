@@ -73,22 +73,24 @@ export const ENTRY_FILES = ['scans/gothic-statue'];
 
 const FILES = new Map(); // id → { entry, mesh }
 const ENTRIES = new Map(); // id → entry (read without its mesh)
+// (the library's folder: the page's, by its address; a worker's (sim/prebuild.worker.js) by this module's, its own address being the worker's)
+const LIB = typeof document === 'undefined' && typeof self !== 'undefined' && typeof self.importScripts === 'function' ? new URL('../../library/objects/', import.meta.url).href : 'library/objects/';
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 
 /** Its entry and mesh, read from the project's folder (a browser: fetched; node: from the disk). */
 export async function loadBuildingFiles(ids = null) {
   if (ids == null) {
-    // (and every house the generator wrote to the library: the editor's, PLAN3 HI; and the city's buildings' files,
-    // models/cityBuildingDesign.js: a city building whose parameters have one is built from it)
+    // (and every house the generator wrote to the library: the editor's, PLAN3 HI; not the city's buildings' files,
+    // read with the scene that places them: models/cityBuilding.js loadCityFiles)
     const more = await fetch('library/objects/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    ids = [...new Set([...BUILDING_FILES, ...(more?.items ?? []).map((x) => x.id).filter((id) => /^buildings\/(houses|city)\//.test(id))])];
+    ids = [...new Set([...BUILDING_FILES, ...(more?.items ?? []).map((x) => x.id).filter((id) => /^buildings\/houses\//.test(id))])];
     await loadObjectEntries(ENTRY_FILES);
   }
   await Promise.all(
     ids.map(resolveObjectId).map(async (id) => {
       if (FILES.has(id)) return;
       const get = async (n) => {
-        const r = await fetch(`library/objects/${objectPath(id)}/${encodeURIComponent(n)}`);
+        const r = await fetch(`${LIB}${objectPath(id)}/${encodeURIComponent(n)}`);
         if (!r.ok) throw new Error(`${id}/${n}: ${r.status}`);
         return new Uint8Array(await r.arrayBuffer());
       };

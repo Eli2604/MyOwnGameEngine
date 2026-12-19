@@ -60,14 +60,273 @@
    ]
   },
   {
+   "id": "buildings/city/apartments-12_98x14-3x2_8-12mwm5",
+   "name": "Apartments (12.98 × 14 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.939Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-13_38x14-7x3_2-mixed-13ip86",
+   "name": "Apartments (13.38 × 14 m, 7 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.381Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/city/apartments-14x10-3x2_8-49n0hu",
    "name": "Apartments (14 × 10 m, 3 floors)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.218Z",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.207Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-15_38x13-4x2_8-ynjnmt",
+   "name": "Apartments (15.38 × 13 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.385Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-18_77x15-3x2_8-zaydwg",
+   "name": "Apartments (18.77 × 15 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.915Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-19x14-3x2_8-1jw3zv",
+   "name": "Apartments (19 × 14 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.321Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-19x15-4x2_8-qfy765",
+   "name": "Apartments (19 × 15 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.262Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-20x13-5x2_8-1sriym",
+   "name": "Apartments (20 × 13 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.255Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-20x14-3x2_8-1dc6fw",
+   "name": "Apartments (20 × 14 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.335Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-20_86x14-5x2_8-b15qog",
+   "name": "Apartments (20.86 × 14 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.702Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-20_91x15-3x2_8-1xgnf8",
+   "name": "Apartments (20.91 × 15 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.660Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-21_98x14-5x2_8-1nuttl",
+   "name": "Apartments (21.98 × 14 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.662Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-23_91x14-3x2_8-1wphw0",
+   "name": "Apartments (23.91 × 14 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.065Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-26x13-5x2_8-12wivm",
+   "name": "Apartments (26 × 13 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.548Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-26_91x14-4x2_8-yzzgyo",
+   "name": "Apartments (26.91 × 14 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.402Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-27x14-3x2_8-176wea",
+   "name": "Apartments (27 × 14 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.082Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-27x14-4x2_8-ytrrbj",
+   "name": "Apartments (27 × 14 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.687Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-27x14-5x2_8-1820my",
+   "name": "Apartments (27 × 14 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.026Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-27_48x13-3x2_8-14tyio",
+   "name": "Apartments (27.48 × 13 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.812Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-28x13-4x2_8-1nyizd",
+   "name": "Apartments (28 × 13 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.576Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-28_48x13-7x3_2-mixed-5dbj18",
+   "name": "Apartments (28.48 × 13 m, 7 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.884Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-29x14-4x2_8-y41wcx",
+   "name": "Apartments (29 × 14 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.630Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-30_48x14-6x2_8-li9aul",
+   "name": "Apartments (30.48 × 14 m, 6 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.320Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-31x13-5x2_8-139s8c",
+   "name": "Apartments (31 × 13 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.779Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-31x14-7x3_2-mixed-d1jsh2",
+   "name": "Apartments (31 × 14 m, 7 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.771Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-31_99x14-4x2_8-10n1dw",
+   "name": "Apartments (31.99 × 14 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.081Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-32_38x13-5x3_2-mixed-12ipng",
+   "name": "Apartments (32.38 × 13 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.136Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-34_38x14-4x3_2-mixed-grn9iw",
+   "name": "Apartments (34.38 × 14 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.557Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-39_48x14-3x2_8-104frf",
+   "name": "Apartments (39.48 × 14 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.496Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/apartments-40x14-4x2_8-glkk26",
+   "name": "Apartments (40 × 14 m, 4 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.463Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -477,28 +736,6 @@
    ]
   },
   {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-canopy",
-   "name": "Canopy (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.161Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/shop-10x8-1x2_8-1y451r-canopy",
-   "name": "Canopy (shop-10x8-1x2_8-1y451r)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.723Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "kit/headgear/cap",
    "name": "Cap",
    "rev": 2,
@@ -745,6 +982,33 @@
    ]
   },
   {
+   "id": "buildings/city/parts/canopy-10d9r713ji1q",
+   "name": "City canopy (10d9r713ji1q)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.920Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/canopy-moh12scscmru",
+   "name": "City canopy (moh12scscmru)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.782Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/canopy-xjduekemtgya",
+   "name": "City canopy (xjduekemtgya)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.182Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/road/city-sedan",
    "name": "City car (traffic)",
    "rev": 4,
@@ -756,6 +1020,2994 @@
    ]
   },
   {
+   "id": "buildings/city/parts/facade-104bq658a3x8",
+   "name": "City facade (104bq658a3x8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.276Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-10iegq16xpea",
+   "name": "City facade (10iegq16xpea)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.006Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-121nn9u73kpq",
+   "name": "City facade (121nn9u73kpq)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.431Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-123b7y13g4jz",
+   "name": "City facade (123b7y13g4jz)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.438Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-13fm9m18ui6g",
+   "name": "City facade (13fm9m18ui6g)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.577Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-13lkf4lqv8mu",
+   "name": "City facade (13lkf4lqv8mu)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.378Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-144nva19o7hw",
+   "name": "City facade (144nva19o7hw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.374Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-14n4ek1o8lb9",
+   "name": "City facade (14n4ek1o8lb9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.201Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-14qgsi0pfz5p",
+   "name": "City facade (14qgsi0pfz5p)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.877Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-15a5hu25e4y4",
+   "name": "City facade (15a5hu25e4y4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.187Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-15ghxr5y2q8i",
+   "name": "City facade (15ghxr5y2q8i)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.770Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-15s3qn1tn8w8",
+   "name": "City facade (15s3qn1tn8w8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.460Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-17gofi9h1raa",
+   "name": "City facade (17gofi9h1raa)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.785Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-186z2fu0s5u3",
+   "name": "City facade (186z2fu0s5u3)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.144Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-199ae9wufl1y",
+   "name": "City facade (199ae9wufl1y)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.897Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1asdut16tqsu",
+   "name": "City facade (1asdut16tqsu)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.041Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1bg1bd1km04l",
+   "name": "City facade (1bg1bd1km04l)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.355Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1c161vp5hs7m",
+   "name": "City facade (1c161vp5hs7m)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.668Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1dgdaa1npnp4",
+   "name": "City facade (1dgdaa1npnp4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.660Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1f8gr51viqhy",
+   "name": "City facade (1f8gr51viqhy)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.539Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1g39lm1e67ph",
+   "name": "City facade (1g39lm1e67ph)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.550Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1g473lbf3z98",
+   "name": "City facade (1g473lbf3z98)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.278Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1gc8iwjvdtgk",
+   "name": "City facade (1gc8iwjvdtgk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.454Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1h7tly1blr31",
+   "name": "City facade (1h7tly1blr31)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.883Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1hty4s1vhyc0",
+   "name": "City facade (1hty4s1vhyc0)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.015Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1imywidjkdby",
+   "name": "City facade (1imywidjkdby)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.029Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1itz1l4slpu0",
+   "name": "City facade (1itz1l4slpu0)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.872Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1jfwzxekjbfw",
+   "name": "City facade (1jfwzxekjbfw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.418Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1jnt2g18b60c",
+   "name": "City facade (1jnt2g18b60c)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.359Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1kkyz114qgto",
+   "name": "City facade (1kkyz114qgto)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.284Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1lya2lw5847s",
+   "name": "City facade (1lya2lw5847s)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.726Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1mbhic1wnnvk",
+   "name": "City facade (1mbhic1wnnvk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.504Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1mjuwelpdl3y",
+   "name": "City facade (1mjuwelpdl3y)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.997Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1mwo6x6dy0te",
+   "name": "City facade (1mwo6x6dy0te)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.512Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1os9l11wo8d2",
+   "name": "City facade (1os9l11wo8d2)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.441Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1ouebh1759lz",
+   "name": "City facade (1ouebh1759lz)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.282Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1pfj6r35l1xi",
+   "name": "City facade (1pfj6r35l1xi)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.635Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1tjzdc1rvha2",
+   "name": "City facade (1tjzdc1rvha2)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.535Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1ukg611x9h2u",
+   "name": "City facade (1ukg611x9h2u)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.586Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1wb7ktg1to0y",
+   "name": "City facade (1wb7ktg1to0y)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.268Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1wbx561quo51",
+   "name": "City facade (1wbx561quo51)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.990Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1wqz0o6nhl48",
+   "name": "City facade (1wqz0o6nhl48)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.832Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1wsigw12jwd8",
+   "name": "City facade (1wsigw12jwd8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.355Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1x3ser0z9b0w",
+   "name": "City facade (1x3ser0z9b0w)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.365Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-1x64b516ty0f",
+   "name": "City facade (1x64b516ty0f)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.308Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-26vkii17vwvb",
+   "name": "City facade (26vkii17vwvb)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.629Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-2e7o6a12p9h3",
+   "name": "City facade (2e7o6a12p9h3)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.736Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-377zpo1rjchg",
+   "name": "City facade (377zpo1rjchg)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.188Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-3cppne0erb2a",
+   "name": "City facade (3cppne0erb2a)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.841Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-3d1zjb1ltla9",
+   "name": "City facade (3d1zjb1ltla9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.855Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-3yusqefq95i4",
+   "name": "City facade (3yusqefq95i4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.022Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-54h99u6ntswu",
+   "name": "City facade (54h99u6ntswu)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.359Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-5n8nr21mjn70",
+   "name": "City facade (5n8nr21mjn70)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.907Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-66xjfe1y8jem",
+   "name": "City facade (66xjfe1y8jem)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.505Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-6dmgki2ioqyw",
+   "name": "City facade (6dmgki2ioqyw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.196Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-6p2nsuwxx14k",
+   "name": "City facade (6p2nsuwxx14k)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.435Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-73kh0i1vzxq9",
+   "name": "City facade (73kh0i1vzxq9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.901Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-96of4895g8cg",
+   "name": "City facade (96of4895g8cg)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.762Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-a458z41a4gpi",
+   "name": "City facade (a458z41a4gpi)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.985Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-aj69ak18htdk",
+   "name": "City facade (aj69ak18htdk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.847Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-arg73q7l6rpm",
+   "name": "City facade (arg73q7l6rpm)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.178Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-az8vd2kldcu4",
+   "name": "City facade (az8vd2kldcu4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.620Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-btlye41i2sl1",
+   "name": "City facade (btlye41i2sl1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.430Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-d986teqdhzdm",
+   "name": "City facade (d986teqdhzdm)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.108Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-derpno1ampvk",
+   "name": "City facade (derpno1ampvk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.740Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-ewg3tk191pv5",
+   "name": "City facade (ewg3tk191pv5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.610Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-f30wge736tr4",
+   "name": "City facade (f30wge736tr4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.304Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-fd3xz242m338",
+   "name": "City facade (fd3xz242m338)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.990Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-g4dlzvi1k1lv",
+   "name": "City facade (g4dlzvi1k1lv)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.272Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-gx48yg2fgagm",
+   "name": "City facade (gx48yg2fgagm)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.122Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-h111cu1808ar",
+   "name": "City facade (h111cu1808ar)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.036Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-irnr66awrekw",
+   "name": "City facade (irnr66awrekw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.169Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-izdgo2nganhy",
+   "name": "City facade (izdgo2nganhy)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.443Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-kod6dk1thrx9",
+   "name": "City facade (kod6dk1thrx9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.700Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-l8csmb1z0wmf",
+   "name": "City facade (l8csmb1z0wmf)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.703Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-meqyn6ztshme",
+   "name": "City facade (meqyn6ztshme)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.205Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-noxy5qebnn4w",
+   "name": "City facade (noxy5qebnn4w)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.014Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-orxmcc1vvk45",
+   "name": "City facade (orxmcc1vvk45)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.138Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-qulzay199uiu",
+   "name": "City facade (qulzay199uiu)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.500Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-t2pljy5v3492",
+   "name": "City facade (t2pljy5v3492)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.626Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-tqg7e212ej2d",
+   "name": "City facade (tqg7e212ej2d)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.594Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-udu12a13dy4q",
+   "name": "City facade (udu12a13dy4q)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.744Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-ue49tq11r6hk",
+   "name": "City facade (ue49tq11r6hk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.027Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-upodwqoj0uw6",
+   "name": "City facade (upodwqoj0uw6)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.369Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-xec12qm77jak",
+   "name": "City facade (xec12qm77jak)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.546Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-xjmje6198kjh",
+   "name": "City facade (xjmje6198kjh)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.779Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-xromxm7b9eq8",
+   "name": "City facade (xromxm7b9eq8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.099Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-y368qt1d8zt4",
+   "name": "City facade (y368qt1d8zt4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.437Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-y5p91ae83a92",
+   "name": "City facade (y5p91ae83a92)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.600Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-z4sy03190zhp",
+   "name": "City facade (z4sy03190zhp)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.196Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/facade-zox6fu183qxj",
+   "name": "City facade (zox6fu183qxj)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.877Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-10qwcl1ubg3r",
+   "name": "City floor slab (10qwcl1ubg3r)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.447Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-11w7yglft539",
+   "name": "City floor slab (11w7yglft539)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.554Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-135e3v4l05r9",
+   "name": "City floor slab (135e3v4l05r9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.288Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-13d0hog56sn1",
+   "name": "City floor slab (13d0hog56sn1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.590Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-15uwiga7yvb1",
+   "name": "City floor slab (15uwiga7yvb1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.214Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-17vw081te2i2",
+   "name": "City floor slab (17vw081te2i2)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.311Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1dasgb15n527",
+   "name": "City floor slab (1dasgb15n527)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.996Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1dk7lb0sxhsd",
+   "name": "City floor slab (1dk7lb0sxhsd)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.889Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1dscxvnkwu11",
+   "name": "City floor slab (1dscxvnkwu11)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.199Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1fc7fv4qpzqt",
+   "name": "City floor slab (1fc7fv4qpzqt)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.372Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1h6nkfk2lx6d",
+   "name": "City floor slab (1h6nkfk2lx6d)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.749Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1hh9wasvt5v9",
+   "name": "City floor slab (1hh9wasvt5v9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.912Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1iw88s1xtr0m",
+   "name": "City floor slab (1iw88s1xtr0m)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.442Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1j3ivp1k8mff",
+   "name": "City floor slab (1j3ivp1k8mff)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.789Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1kfjzxndnmkd",
+   "name": "City floor slab (1kfjzxndnmkd)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.187Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1ktub1mxzxo5",
+   "name": "City floor slab (1ktub1mxzxo5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.924Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1l7gsi107a1h",
+   "name": "City floor slab (1l7gsi107a1h)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.438Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1lhwt3fry3xh",
+   "name": "City floor slab (1lhwt3fry3xh)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.446Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1mgc2oijktnh",
+   "name": "City floor slab (1mgc2oijktnh)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.707Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1n3wcea7drl1",
+   "name": "City floor slab (1n3wcea7drl1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.047Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1o4xy9j28vph",
+   "name": "City floor slab (1o4xy9j28vph)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.861Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1swe4he3mf25",
+   "name": "City floor slab (1swe4he3mf25)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.744Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1upo8e1yiz46",
+   "name": "City floor slab (1upo8e1yiz46)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.507Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1v0361174d86",
+   "name": "City floor slab (1v0361174d86)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.542Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-1v95z4316dk5",
+   "name": "City floor slab (1v95z4316dk5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.113Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-2zssrp16a8dg",
+   "name": "City floor slab (2zssrp16a8dg)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.604Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-4xr6q51wfr1g",
+   "name": "City floor slab (4xr6q51wfr1g)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.033Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-5d0y0l15llk7",
+   "name": "City floor slab (5d0y0l15llk7)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.212Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-98ugkhuum4o5",
+   "name": "City floor slab (98ugkhuum4o5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.884Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-br30ld1s33fd",
+   "name": "City floor slab (br30ld1s33fd)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.033Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-clhagl1775m2",
+   "name": "City floor slab (clhagl1775m2)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.632Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-ctx5px1wjg3n",
+   "name": "City floor slab (ctx5px1wjg3n)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.673Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-j0mh998ph3s5",
+   "name": "City floor slab (j0mh998ph3s5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.788Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-kacaal2qhlnx",
+   "name": "City floor slab (kacaal2qhlnx)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.130Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-kxgdet157pn8",
+   "name": "City floor slab (kxgdet157pn8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.382Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-m5x0f51jtb9y",
+   "name": "City floor slab (m5x0f51jtb9y)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.467Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-o0m5i91gunwy",
+   "name": "City floor slab (o0m5i91gunwy)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.151Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-p0l4ah1d38qb",
+   "name": "City floor slab (p0l4ah1d38qb)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.641Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-qlluu5b7e3md",
+   "name": "City floor slab (qlluu5b7e3md)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.024Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-r3im9pzixd3p",
+   "name": "City floor slab (r3im9pzixd3p)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.848Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-11hdfccm519h",
+   "name": "City floor slab (round the stair core) (11hdfccm519h)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.222Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-11iiv51shkan",
+   "name": "City floor slab (round the stair core) (11iiv51shkan)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.927Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-12hfrcx85vc5",
+   "name": "City floor slab (round the stair core) (12hfrcx85vc5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.750Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-13ugt0o2zup9",
+   "name": "City floor slab (round the stair core) (13ugt0o2zup9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.202Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-14e0k1105g1x",
+   "name": "City floor slab (round the stair core) (14e0k1105g1x)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.296Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1769jn1fn5n9",
+   "name": "City floor slab (round the stair core) (1769jn1fn5n9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.315Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-18e3rc5ziv6t",
+   "name": "City floor slab (round the stair core) (18e3rc5ziv6t)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.620Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-19o8si1cr7en",
+   "name": "City floor slab (round the stair core) (19o8si1cr7en)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.451Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1a1cqowode6x",
+   "name": "City floor slab (round the stair core) (1a1cqowode6x)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.364Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1aso3oyoz08p",
+   "name": "City floor slab (round the stair core) (1aso3oyoz08p)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.544Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1cug5x66hrr1",
+   "name": "City floor slab (round the stair core) (1cug5x66hrr1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.038Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1dck2ifcfl1l",
+   "name": "City floor slab (round the stair core) (1dck2ifcfl1l)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.608Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1h7yar18spyg",
+   "name": "City floor slab (round the stair core) (1h7yar18spyg)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.222Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1hqd2810q19i",
+   "name": "City floor slab (round the stair core) (1hqd2810q19i)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.510Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1i7yqx125l4s",
+   "name": "City floor slab (round the stair core) (1i7yqx125l4s)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.445Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1jfj6mbdrw6p",
+   "name": "City floor slab (round the stair core) (1jfj6mbdrw6p)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.596Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1jrgsd1nhiyi",
+   "name": "City floor slab (round the stair core) (1jrgsd1nhiyi)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.918Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1l9a4d1ovzhg",
+   "name": "City floor slab (round the stair core) (1l9a4d1ovzhg)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.375Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1ndts84qvvkp",
+   "name": "City floor slab (round the stair core) (1ndts84qvvkp)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.038Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1p58p31pkima",
+   "name": "City floor slab (round the stair core) (1p58p31pkima)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.472Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1r99y1pwynd1",
+   "name": "City floor slab (round the stair core) (1r99y1pwynd1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.524Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1t3t9w19956w",
+   "name": "City floor slab (round the stair core) (1t3t9w19956w)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.558Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1w5q34xvnbj5",
+   "name": "City floor slab (round the stair core) (1w5q34xvnbj5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.191Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1wgjy816g27h",
+   "name": "City floor slab (round the stair core) (1wgjy816g27h)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.450Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-1x6vm3u3wk39",
+   "name": "City floor slab (round the stair core) (1x6vm3u3wk39)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.368Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-2g66ob1trgsi",
+   "name": "City floor slab (round the stair core) (2g66ob1trgsi)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.034Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-31nf615q4yel",
+   "name": "City floor slab (round the stair core) (31nf615q4yel)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.870Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-492v371au22v",
+   "name": "City floor slab (round the stair core) (492v371au22v)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.888Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-5ssagz1xjdoi",
+   "name": "City floor slab (round the stair core) (5ssagz1xjdoi)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.385Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-69qfaj818d2h",
+   "name": "City floor slab (round the stair core) (69qfaj818d2h)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.895Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-80b6rx1ad2z2",
+   "name": "City floor slab (round the stair core) (80b6rx1ad2z2)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.157Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-8ehpnv1ncr4e",
+   "name": "City floor slab (round the stair core) (8ehpnv1ncr4e)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.053Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-9yzy6jkoglgp",
+   "name": "City floor slab (round the stair core) (9yzy6jkoglgp)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.444Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-a6oi3v1v1d3h",
+   "name": "City floor slab (round the stair core) (a6oi3v1v1d3h)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.006Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-cqhmd1twt7rp",
+   "name": "City floor slab (round the stair core) (cqhmd1twt7rp)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.855Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-eudkwz159q31",
+   "name": "City floor slab (round the stair core) (eudkwz159q31)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.646Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-hns1y9n5g8c5",
+   "name": "City floor slab (round the stair core) (hns1y9n5g8c5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.117Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-jwvmrd17f6e8",
+   "name": "City floor slab (round the stair core) (jwvmrd17f6e8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.278Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-k5a05fe281bd",
+   "name": "City floor slab (round the stair core) (k5a05fe281bd)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.679Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-lei5md1k1bf2",
+   "name": "City floor slab (round the stair core) (lei5md1k1bf2)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.001Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-lng09v15gbzo",
+   "name": "City floor slab (round the stair core) (lng09v15gbzo)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.294Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-mrw1ar1p2y5x",
+   "name": "City floor slab (round the stair core) (mrw1ar1p2y5x)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.638Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-mxfepvyom4l5",
+   "name": "City floor slab (round the stair core) (mxfepvyom4l5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.753Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-ng9t9j6rc23l",
+   "name": "City floor slab (round the stair core) (ng9t9j6rc23l)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.713Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-rx02h10rdbyl",
+   "name": "City floor slab (round the stair core) (rx02h10rdbyl)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.137Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-wuo6rxez3a3x",
+   "name": "City floor slab (round the stair core) (wuo6rxez3a3x)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.794Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-core-y2zjzt87umat",
+   "name": "City floor slab (round the stair core) (y2zjzt87umat)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.793Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-rxzwi9paxg3x",
+   "name": "City floor slab (rxzwi9paxg3x)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.616Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-sqaxrl1shutq",
+   "name": "City floor slab (sqaxrl1shutq)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.002Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-t5run585ybz9",
+   "name": "City floor slab (t5run585ybz9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.362Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-vcgxxt17nfld",
+   "name": "City floor slab (vcgxxt17nfld)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.518Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-vouwfd1dadr1",
+   "name": "City floor slab (vouwfd1dadr1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.274Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-w3wt7l1ejmif",
+   "name": "City floor slab (w3wt7l1ejmif)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.363Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/slab-xqdzt1e1uinx",
+   "name": "City floor slab (xqdzt1e1uinx)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.290Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-11m5wh16m4ve",
+   "name": "City inside (11m5wh16m4ve)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.199Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-121ah3ikypig",
+   "name": "City inside (121ah3ikypig)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.916Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-12m6z3tuj9m4",
+   "name": "City inside (12m6z3tuj9m4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.124Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-16dapp1dgm4a",
+   "name": "City inside (16dapp1dgm4a)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.692Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-170l6qt6h6c4",
+   "name": "City inside (170l6qt6h6c4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.653Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1dgs31sr6bec",
+   "name": "City inside (1dgs31sr6bec)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.213Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1emk6d1qnplh",
+   "name": "City inside (1emk6d1qnplh)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.934Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1gazuldya4sc",
+   "name": "City inside (1gazuldya4sc)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.928Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1gebq2tumxr8",
+   "name": "City inside (1gebq2tumxr8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.287Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1goiyiwa87t0",
+   "name": "City inside (1goiyiwa87t0)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.565Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1i55b3t76wa4",
+   "name": "City inside (1i55b3t76wa4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.650Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1k43mc2525wk",
+   "name": "City inside (1k43mc2525wk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.607Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1kch0t1lmpmq",
+   "name": "City inside (1kch0t1lmpmq)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.933Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1lhldo14rrps",
+   "name": "City inside (1lhldo14rrps)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.323Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1lkfwimo8yn8",
+   "name": "City inside (1lkfwimo8yn8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.724Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1maf9m1crsjp",
+   "name": "City inside (1maf9m1crsjp)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.542Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1mezk21ye9zz",
+   "name": "City inside (1mezk21ye9zz)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.074Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1mip2dcar24s",
+   "name": "City inside (1mip2dcar24s)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.869Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1n7zfk1mradu",
+   "name": "City inside (1n7zfk1mradu)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.657Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1njq41xy7jgw",
+   "name": "City inside (1njq41xy7jgw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.061Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1o46kp1q07tn",
+   "name": "City inside (1o46kp1q07tn)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.284Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1okljjir0ic4",
+   "name": "City inside (1okljjir0ic4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.801Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1ow3yw18l143",
+   "name": "City inside (1ow3yw18l143)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.454Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1phd1rtyu7ds",
+   "name": "City inside (1phd1rtyu7ds)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.766Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1qb1iqjhaww4",
+   "name": "City inside (1qb1iqjhaww4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.896Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1qdgje1ldcin",
+   "name": "City inside (1qdgje1ldcin)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.625Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1qgobt1v2k5u",
+   "name": "City inside (1qgobt1v2k5u)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.878Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1ru01915jq4l",
+   "name": "City inside (1ru01915jq4l)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.375Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1spb8q193jrw",
+   "name": "City inside (1spb8q193jrw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.458Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1t5ecf1ppt26",
+   "name": "City inside (1t5ecf1ppt26)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.380Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1thfx6xa2rnk",
+   "name": "City inside (1thfx6xa2rnk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.698Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1uoxqs1x6u9c",
+   "name": "City inside (1uoxqs1x6u9c)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.247Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1usliztrepjg",
+   "name": "City inside (1usliztrepjg)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.381Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1v2drw1efa9e",
+   "name": "City inside (1v2drw1efa9e)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.881Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1vp01i12ttfc",
+   "name": "City inside (1vp01i12ttfc)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.490Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1yc1991w63vs",
+   "name": "City inside (1yc1991w63vs)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.239Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-1ymt8fz8lcro",
+   "name": "City inside (1ymt8fz8lcro)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.451Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-2980so1ynslz",
+   "name": "City inside (2980so1ynslz)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.902Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-2aqg4g1ot33i",
+   "name": "City inside (2aqg4g1ot33i)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.326Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-2zq9us159rf1",
+   "name": "City inside (2zq9us159rf1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.313Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-491z4o1aanny",
+   "name": "City inside (491z4o1aanny)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.805Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-4w2flk1bimn7",
+   "name": "City inside (4w2flk1bimn7)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.250Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-53uloww6cgeg",
+   "name": "City inside (53uloww6cgeg)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.554Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-7hxgy69q8tks",
+   "name": "City inside (7hxgy69q8tks)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.516Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-8fo2ds1wwfh6",
+   "name": "City inside (8fo2ds1wwfh6)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.483Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-8m9vv8p7wm0o",
+   "name": "City inside (8m9vv8p7wm0o)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.128Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-8ysvpstdbl60",
+   "name": "City inside (8ysvpstdbl60)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.720Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-9m1wfouf5bm8",
+   "name": "City inside (9m1wfouf5bm8)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.021Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-a5k1himee1nw",
+   "name": "City inside (a5k1himee1nw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.371Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-aajx921he23d",
+   "name": "City inside (aajx921he23d)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.809Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-aomf24yqu49s",
+   "name": "City inside (aomf24yqu49s)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.457Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-b197to1bydg4",
+   "name": "City inside (b197to1bydg4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.047Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-b76ytw1s746m",
+   "name": "City inside (b76ytw1s746m)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.238Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-ba62yg1tzbzx",
+   "name": "City inside (ba62yg1tzbzx)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.314Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-bpd3281tcpuy",
+   "name": "City inside (bpd3281tcpuy)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.058Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-ek2d54n6khi4",
+   "name": "City inside (ek2d54n6khi4)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.629Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-h7r4sc1h8t8x",
+   "name": "City inside (h7r4sc1h8t8x)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.535Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-hdg4ck1evkpd",
+   "name": "City inside (hdg4ck1evkpd)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.050Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-i4uwqy6isoz0",
+   "name": "City inside (i4uwqy6isoz0)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.461Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-ifyis486t6aw",
+   "name": "City inside (ifyis486t6aw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.657Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-k4gaa8cbye2c",
+   "name": "City inside (k4gaa8cbye2c)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.307Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-kgafp41x6b6w",
+   "name": "City inside (kgafp41x6b6w)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.210Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-koxi641l0ymn",
+   "name": "City inside (koxi641l0ymn)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.619Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-l63p6g1phosd",
+   "name": "City inside (l63p6g1phosd)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.450Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-mbkv7srusi2o",
+   "name": "City inside (mbkv7srusi2o)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.398Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-mdj9r0ip7k6s",
+   "name": "City inside (mdj9r0ip7k6s)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.763Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-pbwrucppby44",
+   "name": "City inside (pbwrucppby44)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.308Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-pzsa7kmpkq6g",
+   "name": "City inside (pzsa7kmpkq6g)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.604Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-q6unb81fqj0w",
+   "name": "City inside (q6unb81fqj0w)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.392Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-qpdd9k190ajh",
+   "name": "City inside (qpdd9k190ajh)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.152Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-rur190z8ao8k",
+   "name": "City inside (rur190z8ao8k)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.066Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-sne2is1nzi4l",
+   "name": "City inside (sne2is1nzi4l)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.010Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-stf458r3566s",
+   "name": "City inside (stf458r3566s)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.886Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-svu3gk1ntd0j",
+   "name": "City inside (svu3gk1ntd0j)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.168Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-t5bhec1yjmyf",
+   "name": "City inside (t5bhec1yjmyf)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.196Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-tb4rma1eny1o",
+   "name": "City inside (tb4rma1eny1o)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.462Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-tjioa8fom81c",
+   "name": "City inside (tjioa8fom81c)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.769Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-tvnvve147g6q",
+   "name": "City inside (tvnvve147g6q)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.762Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-txu3w01y6zio",
+   "name": "City inside (txu3w01y6zio)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.014Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-uq2uxsva36kk",
+   "name": "City inside (uq2uxsva36kk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.376Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-ve77i01qy3c2",
+   "name": "City inside (ve77i01qy3c2)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.909Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-vu6krk7vqbd0",
+   "name": "City inside (vu6krk7vqbd0)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.550Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-xy87j4162qq6",
+   "name": "City inside (xy87j4162qq6)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.055Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-z0exeowi33dg",
+   "name": "City inside (z0exeowi33dg)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.017Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/inside-zoy92w1rejao",
+   "name": "City inside (zoy92w1rejao)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.572Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-107xst13srtk",
+   "name": "City roof (107xst13srtk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.319Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-127v1fh2216x",
+   "name": "City roof (127v1fh2216x)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.012Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-145k8h1179tx",
+   "name": "City roof (145k8h1179tx)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.922Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-163yii1wynwj",
+   "name": "City roof (163yii1wynwj)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.802Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-18h20h4k4xe1",
+   "name": "City roof (18h20h4k4xe1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.644Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-19oris1ml1qd",
+   "name": "City roof (19oris1ml1qd)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.005Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-19qe6v1i48qw",
+   "name": "City roof (19qe6v1i48qw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.454Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1a06h01uukw6",
+   "name": "City roof (1a06h01uukw6)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.861Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1a5quovhkx49",
+   "name": "City roof (1a5quovhkx49)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.798Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1amwonb2948a",
+   "name": "City roof (1amwonb2948a)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.206Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1dw0s91o5ajw",
+   "name": "City roof (1dw0s91o5ajw)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.281Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1gg76a150k98",
+   "name": "City roof (1gg76a150k98)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.561Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1h4984buxbzi",
+   "name": "City roof (1h4984buxbzi)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.378Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1hcxdn7v27de",
+   "name": "City roof (1hcxdn7v27de)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.624Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1hqupr1dhmjo",
+   "name": "City roof (1hqupr1dhmjo)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.193Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1j64673w0zup",
+   "name": "City roof (1j64673w0zup)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.613Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1lmwbkri193e",
+   "name": "City roof (1lmwbkri193e)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.454Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1paao81pr40h",
+   "name": "City roof (1paao81pr40h)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.758Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1pz6gp16wkd6",
+   "name": "City roof (1pz6gp16wkd6)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.717Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1t6czdjn495d",
+   "name": "City roof (1t6czdjn495d)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.389Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1tx9eqtfb716",
+   "name": "City roof (1tx9eqtfb716)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.162Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1v0hsm1lf06b",
+   "name": "City roof (1v0hsm1lf06b)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.058Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1v50a11160lf",
+   "name": "City roof (1v50a11160lf)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.875Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-1x6qz845qz0h",
+   "name": "City roof (1x6qz845qz0h)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.547Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-3v6lc2noutwi",
+   "name": "City roof (3v6lc2noutwi)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.145Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-4clk21b6c341",
+   "name": "City roof (4clk21b6c341)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.530Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-5dmooe1pqtda",
+   "name": "City roof (5dmooe1pqtda)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.042Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-5g7vyhkgiqq1",
+   "name": "City roof (5g7vyhkgiqq1)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.231Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-6t54sh3vjvvl",
+   "name": "City roof (6t54sh3vjvvl)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.300Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-7qbvgd16fnfk",
+   "name": "City roof (7qbvgd16fnfk)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.121Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-auowi5prtqpl",
+   "name": "City roof (auowi5prtqpl)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.902Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-bsrje5g78oap",
+   "name": "City roof (bsrje5g78oap)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.372Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-d1vwcl5x4e8h",
+   "name": "City roof (d1vwcl5x4e8h)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.686Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-es5xrlqbb6b5",
+   "name": "City roof (es5xrlqbb6b5)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.650Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-f3auma13jb6i",
+   "name": "City roof (f3auma13jb6i)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.601Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-h79aqtreee8x",
+   "name": "City roof (h79aqtreee8x)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.302Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-hgl4451svyt2",
+   "name": "City roof (hgl4451svyt2)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.892Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-i13dx21wrs0y",
+   "name": "City roof (i13dx21wrs0y)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.930Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-l4tgdx2a7a29",
+   "name": "City roof (l4tgdx2a7a29)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.447Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-oulyg2wx84aa",
+   "name": "City roof (oulyg2wx84aa)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.042Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-saeak51bwi3z",
+   "name": "City roof (saeak51bwi3z)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.368Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-sq9cl516xrd6",
+   "name": "City roof (sq9cl516xrd6)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.231Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-te619x80jrnt",
+   "name": "City roof (te619x80jrnt)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.756Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-tq2c0iwso2ni",
+   "name": "City roof (tq2c0iwso2ni)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.513Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-uifg0l1lsudd",
+   "name": "City roof (uifg0l1lsudd)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:13.042Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-vz38xe16c7mq",
+   "name": "City roof (vz38xe16c7mq)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.447Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/roof-y9qm3t1wd9sm",
+   "name": "City roof (y9qm3t1wd9sm)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.478Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-198065ej6opi",
+   "name": "City stair (a storey) (198065ej6opi)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.331Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-19ooo23jqave",
+   "name": "City stair (a storey) (19ooo23jqave)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.132Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-1cgha11xb2xs",
+   "name": "City stair (a storey) (1cgha11xb2xs)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.774Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-1jwtik15blsa",
+   "name": "City stair (a storey) (1jwtik15blsa)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.907Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-1kcnq01oa8nv",
+   "name": "City stair (a storey) (1kcnq01oa8nv)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.937Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-1uxzrv1bx58v",
+   "name": "City stair (a storey) (1uxzrv1bx58v)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.610Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-gghhb411l72a",
+   "name": "City stair (a storey) (gghhb411l72a)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.464Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-hyedt0uuphyq",
+   "name": "City stair (a storey) (hyedt0uuphyq)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.729Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-iblrrcymd9oq",
+   "name": "City stair (a storey) (iblrrcymd9oq)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.202Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-m5thouob0bva",
+   "name": "City stair (a storey) (m5thouob0bva)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.018Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-n7xj8eebktdy",
+   "name": "City stair (a storey) (n7xj8eebktdy)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.633Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-ogirh8ngd8ma",
+   "name": "City stair (a storey) (ogirh8ngd8ma)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.050Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/stair-wz8i9g1ljmgp",
+   "name": "City stair (a storey) (wz8i9g1ljmgp)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.379Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/rail-1v8dko1go2cu",
+   "name": "City stair rail (1v8dko1go2cu)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.940Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/rail-qewhw289m654",
+   "name": "City stair rail (qewhw289m654)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.053Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/road/city-van",
    "name": "City van (traffic)",
    "rev": 4,
@@ -764,6 +4016,87 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-0ffn593m1xu9",
+   "name": "City window (0ffn593m1xu9)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.909Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-1dbdyyhgmaf7",
+   "name": "City window (1dbdyyhgmaf7)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.174Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-1eiti6pzt43f",
+   "name": "City window (1eiti6pzt43f)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.103Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-1gfalbpynm0z",
+   "name": "City window (1gfalbpynm0z)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.023Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-1snrpe18e8ti",
+   "name": "City window (1snrpe18e8ti)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.912Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-4oue4dpqlkqp",
+   "name": "City window (4oue4dpqlkqp)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.192Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-m3pqad1o5spf",
+   "name": "City window (m3pqad1o5spf)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.018Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-o0q85h1ouzkf",
+   "name": "City window (o0q85h1ouzkf)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.915Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/parts/window-zg7b6h1v0ohj",
+   "name": "City window (zg7b6h1v0ohj)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.775Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -1148,61 +4481,6 @@
    ]
   },
   {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-facade-0",
-   "name": "Facade of storey 0 (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.148Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/house-8x8-2x2_8-1kc17m-facade-0",
-   "name": "Facade of storey 0 (house-8x8-2x2_8-1kc17m)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.879Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/shop-10x8-1x2_8-1y451r-facade-0",
-   "name": "Facade of storey 0 (shop-10x8-1x2_8-1y451r)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.705Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-facade-1",
-   "name": "Facade of storey 1 (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.154Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/house-8x8-2x2_8-1kc17m-facade-1",
-   "name": "Facade of storey 1 (house-8x8-2x2_8-1kc17m)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.888Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "buildings/village/range-farmhouse",
    "name": "Farmhouse (the armour range’s)",
    "rev": 3,
@@ -1304,6 +4582,15 @@
    ]
   },
   {
+   "id": "buildings/city/fire-24x16-2x4-1mv7ng",
+   "name": "Fire station (24 × 16 m, 2 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.817Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/weapons/mace",
    "name": "Flanged mace",
    "rev": 4,
@@ -1341,72 +4628,6 @@
    "name": "Floor lamp",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.332Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-slab",
-   "name": "Floor slab (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.167Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/house-8x8-2x2_8-1kc17m-slab",
-   "name": "Floor slab (house-8x8-2x2_8-1kc17m)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.895Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-slab-core",
-   "name": "Floor slab (round the stair core) (apartments-14x10-3x2_8-49",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.174Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/house-8x8-2x2_8-1kc17m-slab-core",
-   "name": "Floor slab (round the stair core) (house-8x8-2x2_8-1kc17m)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.904Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/shop-10x8-1x2_8-1y451r-slab-core",
-   "name": "Floor slab (round the stair core) (shop-10x8-1x2_8-1y451r)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.735Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/shop-10x8-1x2_8-1y451r-slab",
-   "name": "Floor slab (shop-10x8-1x2_8-1y451r)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.729Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -1884,6 +5105,15 @@
    ]
   },
   {
+   "id": "buildings/city/hospital-42x18-5x3_6-1dkwzb",
+   "name": "Hospital (42 × 18 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.614Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/house",
    "name": "House",
    "rev": 2,
@@ -1935,50 +5165,6 @@
    "files": [
     "object.glb",
     "figure.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-inside-0",
-   "name": "Inside of storey 0 (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.189Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/house-8x8-2x2_8-1kc17m-inside-0",
-   "name": "Inside of storey 0 (house-8x8-2x2_8-1kc17m)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.927Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/shop-10x8-1x2_8-1y451r-inside-0",
-   "name": "Inside of storey 0 (shop-10x8-1x2_8-1y451r)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.746Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-inside-1",
-   "name": "Inside of storey 1 (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.199Z",
-   "files": [
-    "object.glb",
     "lod1.glb",
     "lod2.glb"
    ]
@@ -2423,6 +5609,69 @@
    ]
   },
   {
+   "id": "buildings/city/offices-19_38x16-6x3_6-le2ity",
+   "name": "Offices (19.38 × 16 m, 6 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.892Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/offices-24x19-6x3_6-mixed-demm77",
+   "name": "Offices (24 × 19 m, 6 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.735Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/offices-25x16-6x3_6-mixed-rh8ymv",
+   "name": "Offices (25 × 16 m, 6 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.217Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/offices-27x16-6x3_6-12g8t0",
+   "name": "Offices (27 × 16 m, 6 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.290Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/offices-27x19-7x3_6-10mktm",
+   "name": "Offices (27 × 19 m, 7 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.066Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/offices-32x18-5x3_6-mixed-1d9q19",
+   "name": "Offices (32 × 18 m, 5 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.456Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/offices-34x17-6x3_6-mixed-1oph5v",
+   "name": "Offices (34 × 17 m, 6 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.026Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "ships/parts/outboard-motor",
    "name": "Outboard motor",
    "rev": 2,
@@ -2588,6 +5837,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/police-24x14-3x3_2-jd96ut",
+   "name": "Police station (24 × 14 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.922Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -2826,39 +6084,6 @@
    ]
   },
   {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-roof",
-   "name": "Roof (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.182Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/house-8x8-2x2_8-1kc17m-roof",
-   "name": "Roof (house-8x8-2x2_8-1kc17m)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.916Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/shop-10x8-1x2_8-1y451r-roof",
-   "name": "Roof (shop-10x8-1x2_8-1y451r)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.741Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "kit/tools/rope",
    "name": "Rope coil",
    "rev": 4,
@@ -2999,6 +6224,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/school-38x16-3x3_6-196t29",
+   "name": "School (38 × 16 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.466Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -3183,12 +6417,37 @@
   {
    "id": "buildings/city/shop-10x8-1x2_8-1y451r",
    "name": "Shop (10 × 8 m, 1 floor)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.766Z",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:07.944Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-15x14-1x4-18m2qc",
+   "name": "Shop (15 × 14 m, 1 floor)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:09.636Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-24x15-1x4-1pqqdi",
+   "name": "Shop (24 × 15 m, 1 floor)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.158Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/shop-31_99x17-2x4-10dbus",
+   "name": "Shop (31.99 × 17 m, 2 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:11.175Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -3429,72 +6688,6 @@
    ]
   },
   {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-stair",
-   "name": "Stair (a storey) (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.206Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/house-8x8-2x2_8-1kc17m-stair",
-   "name": "Stair (a storey) (house-8x8-2x2_8-1kc17m)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.936Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/shop-10x8-1x2_8-1y451r-stair",
-   "name": "Stair (a storey) (shop-10x8-1x2_8-1y451r)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.752Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/apartments-14x10-3x2_8-49n0hu-rail",
-   "name": "Stair rail (apartments-14x10-3x2_8-49n0hu)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:01.212Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/house-8x8-2x2_8-1kc17m-rail",
-   "name": "Stair rail (house-8x8-2x2_8-1kc17m)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.946Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
-   "id": "buildings/city/shop-10x8-1x2_8-1y451r-rail",
-   "name": "Stair rail (shop-10x8-1x2_8-1y451r)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.759Z",
-   "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
-   ]
-  },
-  {
    "id": "creatures/birds/starling",
    "name": "Starling",
    "rev": 2,
@@ -3715,14 +6908,66 @@
    ]
   },
   {
+   "id": "buildings/city/house-7_5x10-2x2_8-1mz65r",
+   "name": "Terraced house (7.5 × 10 m, 2 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:12.514Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-7_5x10-3x2_8-8wxpih",
+   "name": "Terraced house (7.5 × 10 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.467Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x10-2x2_8-uedi37",
+   "name": "Terraced house (8 × 10 m, 2 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.384Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8x10-3x2_8-sbycdd",
+   "name": "Terraced house (8 × 10 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.390Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/city/house-8x8-2x2_8-1kc17m",
    "name": "Terraced house (8 × 8 m, 2 floors)",
-   "rev": 3,
-   "savedAt": "2026-12-18T18:34:00.956Z",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.056Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8_5x10-2x2_8-1tipv8",
+   "name": "Terraced house (8.5 × 10 m, 2 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:08.520Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/city/house-8_5x10-3x2_8-1fgget",
+   "name": "Terraced house (8.5 × 10 m, 3 floors)",
+   "rev": 2,
+   "savedAt": "2026-12-18T21:35:10.396Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
