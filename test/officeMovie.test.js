@@ -7,7 +7,7 @@ import { FilmDirector as OfficeDirector, seeded } from '../src/cinema/filmDirect
 import { OFFICE_SCRIPT } from './officeFrame.mjs';
 import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE, GUARDS } from './officeFrame.mjs';
 import { OFFICE_BLOCK } from '../src/models/officeBlock.js';
-import { OFFICE_FILM } from '../src/cinema/films.js';
+import { OFFICE_FILM, FILM_KINDS } from '../src/cinema/films.js';
 import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 import { cameraState } from '../src/sim/surveil.js';
@@ -53,7 +53,8 @@ test('the office movie is a scenario: a motorway and an office building with a l
   assert.ok(sc.officeMovie && sc.places && sc.zones[MOTORWAY_PLACE] && sc.zones[OFFICE_PLACE]);
   assert.equal(sc.startZone, MOTORWAY_PLACE);
   assert.ok(MODELS.officeBlock, 'the building is a model');
-  assert.ok(OFFICE_FILM.Director === OfficeDirector && OFFICE_FILM.script === OFFICE_SCRIPT, 'the browser plays the same director and script');
+  // (the browser plays the one director, and its script is the scene file's film: cinema/films.js FILM_KINDS.office)
+  assert.ok(OFFICE_FILM.Director === OfficeDirector && FILM_KINDS.office.base === OFFICE_FILM && FILM_KINDS.office.file?.scene?.film, 'the browser plays the same director, its script from the scene file');
   const objs = sc.zones[OFFICE_PLACE].objects;
   const n = (t) => objs.filter((o) => o.type === t).length;
   assert.ok(n('window') >= 30, `a glazed building (${n('window')} windows)`);
