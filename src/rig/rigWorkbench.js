@@ -189,7 +189,7 @@ export const SPECIES_KEYS = Object.keys(SPECIES_GROOM_PRESETS);
 /**
  * A species as a groom preset (FEAT-180): its coat's colours and markings as the groom's region fields (root, tip,
  * pattern, patCol), read from data (sim/groomPresets.js: this browser's kept preset, else
- * public/examples/grooms/species.groom.json), so it opens in Groom and can be brushed further.
+ * public/library/grooms/species.groom.json), so it opens in Groom and can be brushed further.
  */
 export function speciesGroomPreset(species, coat = null) {
   if (!SPECIES[species]) throw new Error(`No species “${species}” (${SPECIES_KEYS.join(', ')}).`);

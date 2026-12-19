@@ -2,7 +2,7 @@
  * Animal species as presets of the groom (FEAT-180, PLAN3 GS): each species and coat a groom (sim/groom.js) whose
  * regions carry the coat's colours (root, tip) and its markings (pattern, patCol), as data, not a look in code.
  *
- *   public/examples/grooms/species.groom.json   the presets that come with the project (`fireSim.groomPresets`
+ *   public/library/grooms/species.groom.json   the presets that come with the project (`fireSim.groomPresets`
  *                                                v1: presets { 'species/coat': { species, coat, label, groom } })
  *   speciesPreset(species, coat)                 the one to start from: this browser's kept one, else the file's
  *   keepGroomPreset(species, coat, groom)        saved (the Rig: Groom, Save as species preset): every animal of
@@ -17,7 +17,7 @@
  */
 import { SPECIES, COATS } from '../models/animal.js';
 import { normalizeGroom } from './groom.js';
-import BUILTIN from '../../public/examples/grooms/species.groom.json' with { type: 'json' };
+import BUILTIN from '../../public/library/grooms/species.groom.json' with { type: 'json' };
 
 export const GROOM_PRESETS_FORMAT = 'fireSim.groomPresets';
 export const GROOM_PRESETS_KEY = 'fireSim.groomPresets';
@@ -116,7 +116,7 @@ export function speciesPreset(species, coat, storage) {
   if (kept) return { species, coat: c, label: B?.label ?? `${SPECIES[species].label} — ${c}`, groom: kept, kept: true };
   return B ? { ...B, kept: false } : null;
 }
-/** The project's presets with the kept ones over them, as a file (to put in public/examples/grooms/). */
+/** The project's presets with the kept ones over them, as a file (to put in public/library/grooms/). */
 export function groomPresetsFile(storage) {
   const presets = { ...BUILTIN_GROOM_PRESETS };
   for (const p of keptGroomPresets(storage)) presets[presetKey(p.species, p.coat)] = { species: p.species, coat: p.coat, label: BUILTIN_GROOM_PRESETS[presetKey(p.species, p.coat)]?.label ?? `${SPECIES[p.species].label} — ${p.coat}`, groom: p.groom };

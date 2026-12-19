@@ -1,4 +1,4 @@
-// FEAT-180 (PLAN3 GS): animal species as presets of the groom, as data (public/examples/grooms/species.groom.json),
+// FEAT-180 (PLAN3 GS): animal species as presets of the groom, as data (public/library/grooms/species.groom.json),
 // opened and brushed in Groom, kept for a species and drawn on its animals by the renderer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ const memory = () => {
 };
 
 test('the species presets are a file: every species and coat, its coat and markings as region fields', () => {
-  const file = JSON.parse(readFileSync(new URL('../public/examples/grooms/species.groom.json', import.meta.url), 'utf8'));
+  const file = JSON.parse(readFileSync(new URL('../public/library/grooms/species.groom.json', import.meta.url), 'utf8'));
   assert.equal(file.format, 'fireSim.groomPresets');
   const keys = Object.keys(BUILTIN_GROOM_PRESETS);
   assert.equal(keys.length, Object.keys(file.presets).length, 'every preset of the file reads');

@@ -181,7 +181,7 @@ test('the showcase host opens a project link in its frame, and showcase.html?pro
 test('public/examples/ holds scenes/ and the kinds’ folders; the old layout (public/examples/<id>/) is still read', async () => {
   const { readdir } = await import('node:fs/promises');
   const top = (await readdir(new URL('public/examples/', ROOT))).sort();
-  assert.deepEqual(top, ['README.md', 'agents', 'grooms', 'groups', 'rigs', 'scenes', 'stories']);
+  assert.deepEqual(top, ['README.md', 'agents', 'groups', 'rigs', 'scenes', 'stories']);
   assert.deepEqual(exampleUrls('crag', 'project.json'), ['examples/scenes/crag/project.json', 'examples/crag/project.json']);
   assert.equal(movedExampleUrl('examples/temple/temple.scene.json'), 'examples/scenes/temple/temple.scene.json');
   assert.equal(movedExampleUrl('http://localhost:5173/examples/index.json'), 'http://localhost:5173/examples/scenes/index.json');
