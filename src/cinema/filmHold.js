@@ -1,5 +1,5 @@
 /**
- * A film held while its place comes in (src/intro/introPlayer.js): after a jump, or when the film
+ * A film held while its place comes in (cinema/filmPlayer.js): after a jump, or when the film
  * moves to another place, the new place's surface is meshed, its shader programs compile in the
  * background (render/asyncCompile.js: what is still compiling is drawn with plain stand-ins) and
  * the full figures load. Played on meanwhile, a beat that waits on an event went on without

@@ -6,12 +6,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { makeOfficeStage } from '../src/office/officeStage.js';
-import { OfficeDirector, seeded } from '../src/office/officeMovie.js';
-import { OFFICE_SCRIPT } from '../src/office/officeScript.js';
-import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE } from '../src/office/officeScript.js';
-import { FilmHold } from '../src/intro/filmHold.js';
-import { IntroPlayer } from '../src/intro/introPlayer.js';
+import { makeOfficeStage } from '../src/cinema/filmRuns.js';
+import { FilmDirector as OfficeDirector, seeded } from '../src/cinema/filmDirector.js';
+import { OFFICE_SCRIPT } from './officeFrame.mjs';
+import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE } from './officeFrame.mjs';
+import { FilmHold } from '../src/cinema/filmHold.js';
+import { FilmPlayer as IntroPlayer } from '../src/cinema/filmPlayer.js';
 import { standInScale } from '../src/render/asyncCompile.js';
 import { buildHeliMesh, poseHeli, rotorLook, HELI_OBJECT } from '../src/render/heliMesh.js';
 import { loadObjectFiles } from '../src/render/objectFiles.js';

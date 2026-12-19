@@ -1,6 +1,6 @@
 // PLAN3 HE: the films as the code played them before their hooks became the film script's generic actions
 // (cinema/filmScript.js): each beat of the intro and of the office raid jumped to and played to its end
-// (headless: src/intro/introStage.js, src/office/officeStage.js), its marks, and every 5 s the cast, the camera
+// (headless: cinema/filmRuns.js), its marks, and every 5 s the cast, the camera
 // and the ships recorded. test/filmGolden.test.js plays them again and compares with test/fixtures/filmGolden.json,
 // recorded from the old code (`node test/filmGolden.mjs --write [intro|office] [beat …]` before a move).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -34,10 +34,10 @@ function sampler() {
 /** One beat of a film played from its start to its end: { log, samples }. */
 export async function playBeat(film, beat) {
   const S = sampler();
-  const { beats } = film === 'intro' ? (await import('../src/intro/introScript.js')).INTRO_SCRIPT : (await import('../src/office/officeScript.js')).OFFICE_SCRIPT;
+  const { beats } = film === 'intro' ? (await import('./introFrame.mjs')).INTRO_SCRIPT : (await import('./officeFrame.mjs')).OFFICE_SCRIPT;
   const i = beats.findIndex((B) => B.id === beat);
   const until = beats[i + 1]?.id ?? null;
-  const run = film === 'intro' ? (await import('../src/intro/introStage.js')).runIntro : (await import('../src/office/officeStage.js')).runOffice;
+  const run = film === 'intro' ? (await import('../src/cinema/filmRuns.js')).runIntro : (await import('../src/cinema/filmRuns.js')).runOffice;
   const t0 = performance.now();
   const R = run({ from: beat, until, onStep: S.onStep, maxT: 2000 });
   const log = R.I.log.map((e) => ({ t: r2(e.t), beat: e.beat, kind: e.kind, who: e.who ?? null, text: e.text ?? null }));

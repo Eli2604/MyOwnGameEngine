@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runIntro, makeNodeStage } from '../src/intro/introStage.js';
-import { IntroDirector, seeded } from '../src/intro/introMovie.js';
-import { INTRO_SCRIPT } from '../src/intro/introScript.js';
-import { SEA_PLACE, DOCK_PLACE, WRECK } from '../src/intro/introScript.js';
+import { runIntro, makeIntroStage } from '../src/cinema/filmRuns.js';
+import { FilmDirector as IntroDirector, seeded } from '../src/cinema/filmDirector.js';
+import { INTRO_SCRIPT } from './introFrame.mjs';
+import { SEA_PLACE, DOCK_PLACE, WRECK } from './introFrame.mjs';
 import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 import { wreckCoastAt, WRECK_COAST } from '../src/models/wreckCoast.js';
@@ -127,7 +127,7 @@ test('the costs per beat (node, 0.2 s steps, the camera far off: no cloth)', () 
 });
 
 test('the skip lands at the start of the game: the morning on the beach, control handed over', () => {
-  const stage = makeNodeStage();
+  const stage = makeIntroStage();
   const I = new IntroDirector(stage, { script: INTRO_SCRIPT });
   I.update(0.2);
   stage.sim(stage.current()).step(0.2);
@@ -170,7 +170,7 @@ test("a jump back to the kraken's beat after the wreck has played lands in it, t
   Math.random = gen;
   const simGen = simSource(gen); // (the simulation's stream from the same generator: the film as before, sim/rng.js)
   try {
-    const stage = makeNodeStage();
+    const stage = makeIntroStage();
     const I = new IntroDirector(stage, { script: INTRO_SCRIPT });
     // (as fire.intro.jump: the beat set up, then `at` s of it played, the world stepped alongside)
     const jump = (id, at) => {

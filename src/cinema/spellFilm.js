@@ -12,9 +12,10 @@
  *
  *   spellFilm(saved?)   the film's data
  *   SPELL_HOOKS         reset, prep, cast, then, handOver
- *   spellScript(film)   the film hydrated for the director (spellHall/spellDirector.js)
+ *   spellScript(film)   the film hydrated for the director (cinema/filmDirector.js, cinema/spellActions.js)
  */
-import { hydrateFilm } from '../cinema/filmScript.js';
+import { hydrateFilm } from './filmScript.js';
+import { reset, castNow, throwHeld, toss, at, shootFrom, throwStone } from './spellActions.js';
 import { HALL, magicNodes, ruleOf, TARGETS } from './spellRules.js';
 
 /** The ground's top in the court (the paving): the shots' heights over it. */
@@ -98,6 +99,8 @@ function shotsOf(R) {
 }
 
 const hook = (name, args = {}) => ({ act: 'hook', name, ...args });
+/** How the director plays it (cinema/filmDirector.js; headless, cinema/filmStage.js runFilm): its seed, the world stepped at its own dt within each step, the hall built before a jump, the cast left to the zones of magic. */
+const DIRECTOR = { seed: 2412, substep: true, build: true, magic: true };
 
 /** One beat: a node of the Magic branch cast. */
 export function spellBeat(node, k, n) {
@@ -141,7 +144,7 @@ export function spellFilm(saved = null) {
   const nodes = magicNodes();
   const n = nodes.length;
   const fresh = [introBeat(n), ...nodes.map((N, k) => spellBeat(N, k + 1, n)), endBeat(n)];
-  if (!saved?.beats?.length) return { hooks: 'spellHall', handOver: { hook: 'handOver' }, beats: fresh };
+  if (!saved?.beats?.length) return { hooks: 'spellHall', handOver: { hook: 'handOver' }, director: DIRECTOR, beats: fresh };
   const ids = new Set(nodes.map((N) => `spell:${N.id}`));
   const beats = saved.beats.filter((B) => !String(B.id).startsWith('spell:') || ids.has(B.id));
   const have = new Set(beats.map((B) => B.id));
@@ -150,7 +153,7 @@ export function spellFilm(saved = null) {
   beats.splice(end < 0 ? beats.length : end, 0, ...missing.filter((B) => B.id !== 'intro' && B.id !== 'end'));
   if (!have.has('intro')) beats.unshift(missing.find((B) => B.id === 'intro'));
   if (!have.has('end')) beats.push(missing.find((B) => B.id === 'end'));
-  return { hooks: 'spellHall', handOver: { hook: 'handOver' }, ...saved, beats };
+  return { hooks: 'spellHall', handOver: { hook: 'handOver' }, director: DIRECTOR, ...saved, beats };
 }
 
 // ---------------------------------------------------------------- the film's code (by name)
@@ -160,7 +163,7 @@ export const PREPS = {
   /** A grey, misty sky (for the clear sky to clear). */
   overcast: (I) => I.weather({ clouds: 1, cloudKind: 'stratus', sunshine: 0.12, fog: 0.35, rain: 2, humidity: 0.92 }),
   /** A heavy zone on the brutes, to dispel. */
-  zoneFirst: (I) => I.castNow('heavy', { target: 'brutes' }),
+  zoneFirst: (I) => castNow(I, 'heavy', { target: 'brutes' }),
   /** The brutes walking west across where the zone will be. */
   walkBrutes: (I) => {
     for (const id of ['brute1', 'brute2', 'brute3']) {
@@ -170,7 +173,7 @@ export const PREPS = {
   },
   /** His apprentices walking round him, twice. */
   circleApprentices: (I) => {
-    const c = I.at(HALL.mark);
+    const c = at(I, HALL.mark);
     ['ada', 'bo'].forEach((id, j) => {
       const pts = [];
       for (let k = 1; k <= 16; k++) {
@@ -188,42 +191,42 @@ export const PASS_ACTS = {
   /** He walks into the fluid wall and out of its north face, a step aside (out of the round's way). */
   walkThrough: (I) => {
     const [x, z] = W0();
-    I.walk('magus', [I.at([x, z + 1.0]), I.at([x, z - 1.4]), I.at([x + 1.6, z - 2.2])], { speed: 1.1, anim: 'idle' });
+    I.walk('magus', [at(I, [x, z + 1.0]), at(I, [x, z - 1.4]), at(I, [x + 1.6, z - 2.2])], { speed: 1.1, anim: 'idle' });
   },
   /** A rifle round from the court through the doorway (a ring in, a ring out: sim/wounds.js shoot). */
   shootThrough: (I) => {
     const [x, z] = W0();
-    const g = I.at([x - 0.15, z + 5.5], 1.25);
-    I.shoot?.(g, [0.0, -0.005, -1], { weapon: 'rifle', range: 20 });
+    const g = at(I, [x - 0.15, z + 5.5], 1.25);
+    shootFrom(I, g, [0.0, -0.005, -1], { weapon: 'rifle', range: 20 });
   },
   /** A stone thrown through it, slowed in it (sim/explosions.js). */
   throwThrough: (I) => {
     const [x, z] = W0();
-    I.throwStone?.(I.at([x + 0.25, z + 3.2], 1.5), [0, 2.2, -7.5]);
+    throwStone(I, at(I, [x + 0.25, z + 3.2], 1.5), [0, 2.2, -7.5]);
   },
 };
 
 export const SPELL_HOOKS = {
   reset(I, a = {}) {
-    I.reset(a.spell ?? null);
+    reset(I, a.spell ?? null);
   },
   prep(I, a = {}) {
     const R = ruleOf(a.spell);
     PREPS[R.prep]?.(I, R);
   },
   cast(I, a = {}) {
-    I.castNow(a.spell);
+    castNow(I, a.spell);
   },
   then(I, a = {}) {
     const R = ruleOf(a.spell);
     const then = a.then ?? R.then;
-    if (then === 'throw') I.throwHeld(R.throwAt);
-    else if (then === 'toss') I.toss();
+    if (then === 'throw') throwHeld(I, R.throwAt);
+    else if (then === 'toss') toss(I);
     else PASS_ACTS[then]?.(I, R);
   },
   handOver(I) {
     const s = HALL.mark;
-    I.stage.handOver?.({ p: I.at([s[0], 24]), yaw: Math.PI });
+    I.stage.handOver?.({ p: at(I, [s[0], 24]), yaw: Math.PI });
   },
 };
 

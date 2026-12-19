@@ -11,7 +11,7 @@ import { setDrawbridge } from '../sim/castleCourt.js';
  *   preview   Edit world: one camera's move played (the world stands still)
  *   sequence  Edit world: a sequence at the timeline's playhead, or played from it (world still)
  *   movie     a sequence, in Play
- *   script    a scripted film (src/intro/introPlayer.js: the intro movie): each frame its camera,
+ *   script    a scripted film (cinema/filmPlayer.js: the intro movie): each frame its camera,
  *             lens, look and fade from the script (frame(dt) → { pos, target, params, black, cut })
  * The view calls update(dt) before it draws and afterRender() after (render/view.js); when not
  * active neither does anything.
@@ -441,7 +441,7 @@ export class Director {
   }
 
   /**
-   * Play a scripted film (src/intro/introPlayer.js): its frame(dt) gives the camera each frame
+   * Play a scripted film (cinema/filmPlayer.js): its frame(dt) gives the camera each frame
    * ({ pos, target, params (models/camera.js), black 0..1, cut }; null: it is over). The world runs
    * as it is (Play); Esc stops it (onStop('script')).
    */

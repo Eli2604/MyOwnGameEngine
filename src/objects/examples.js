@@ -28,7 +28,7 @@ export const OBJECT_EXAMPLES = [
   ...KIT_EXAMPLES,
   // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204), its file its source
   ...FIGURE_EXAMPLES,
-  // the intro movie's (src/intro/): baked from the code that builds them, rigged (build → { mesh, rig }); one frigate:
+  // the intro movie's (public/examples/scenes/intro/): baked from the code that builds them, rigged (build → { mesh, rig }); one frigate:
   // the pirate and the British ship were the same hull and rig under other flags, stored twice more (ship/nations.js
   // has their flags; the world's frigates take theirs from it)
   {

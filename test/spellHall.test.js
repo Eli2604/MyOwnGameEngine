@@ -6,14 +6,15 @@ import { DISCIPLINES } from '../src/ai/skills.js';
 import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
 import { hasMovie, defaultStart } from '../src/editor/sceneFile.js';
-import { spellFilm, spellScript } from '../src/spellHall/spellFilm.js';
-import { magicNodes, ruleOf, DEFAULT_RULE, SPELL_RULES } from '../src/spellHall/spellRules.js';
-import { runSpellHall, makeSpellStage } from '../src/spellHall/spellStage.js';
-import { SpellDirector } from '../src/spellHall/spellDirector.js';
+import { spellFilm, spellScript } from '../src/cinema/spellFilm.js';
+import { magicNodes, ruleOf, DEFAULT_RULE, SPELL_RULES } from '../src/cinema/spellRules.js';
+import { runSpellHall, makeSpellStage } from '../src/cinema/filmRuns.js';
+import { FilmDirector as SpellDirector } from '../src/cinema/filmDirector.js';
+import { body } from '../src/cinema/spellActions.js';
 import { SPELL_FILM } from '../src/cinema/films.js';
 import { missingHooks } from '../src/cinema/filmScript.js';
-import { SPELL_HOOKS } from '../src/spellHall/spellFilm.js';
-import { HALL } from '../src/spellHall/spellRules.js';
+import { SPELL_HOOKS } from '../src/cinema/spellFilm.js';
+import { HALL } from '../src/cinema/spellRules.js';
 
 const F_BURNING = 8;
 const finite = (a) => Array.isArray(a) && a.every(Number.isFinite);
@@ -34,7 +35,7 @@ function film() {
         let burn = 0;
         for (let i = 0; i < w.N; i++) if (w.flags[i] & F_BURNING) burn++;
         const W = sim.weather;
-        B.first = { burn, rain: W.rain ?? 0, fog: W.fog ?? 0, time: W.time, ambient: W.ambient, zones: (w.gravityZones?.length ?? 0) + (w.timeZones?.length ?? 0) + (w.weatherZones?.filter((Z) => Z.spell).length ?? 0), men: Object.fromEntries([...I.cast.entries()].map(([k, c]) => [k, c.e.p.slice()])), chair: I.body('chair')?.pos.slice() };
+        B.first = { burn, rain: W.rain ?? 0, fog: W.fog ?? 0, time: W.time, ambient: W.ambient, zones: (w.gravityZones?.length ?? 0) + (w.timeZones?.length ?? 0) + (w.weatherZones?.filter((Z) => Z.spell).length ?? 0), men: Object.fromEntries([...I.cast.entries()].map(([k, c]) => [k, c.e.p.slice()])), chair: body(I, 'chair')?.pos.slice() };
       }
       let burn = 0;
       for (let i = 0; i < w.N; i++) if (w.flags[i] & F_BURNING) burn++;

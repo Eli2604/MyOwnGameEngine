@@ -294,8 +294,8 @@ test('a building of many stuffs bears its floors by each row’s own: plaster on
 
 test('a building stands as it was built: the office block looked at anywhere is neither crushed nor sagging (plaster partitions under slabs, a 4 m lintel); a row of it shot mostly away is crushed; a concrete slab spans by its depth', async () => {
   const { loadCheck, spanOf } = await import('../src/sim/collapse.js');
-  const { makeOfficeStage } = await import('../src/office/officeStage.js');
-  const { OFFICE_PLACE } = await import('../src/office/officeScript.js');
+  const { makeOfficeStage } = await import('../src/cinema/filmRuns.js');
+  const { OFFICE_PLACE } = await import('./officeFrame.mjs');
   const sim = makeOfficeStage().sim(OFFICE_PLACE);
   const w = sim.world;
   const at = [21.875, 5.375, 16.125]; // (the upstairs corridor's wall, where the guard's rounds go in the film)

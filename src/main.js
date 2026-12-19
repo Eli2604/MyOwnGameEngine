@@ -81,7 +81,7 @@ import { installCustom } from './ai/customAnims.js';
 import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { anatReady } from './operator/clothFigure.js';
 import { people } from './render/people.js';
-import { IntroPlayer } from './intro/introPlayer.js';
+import { FilmPlayer } from './cinema/filmPlayer.js';
 import { workers } from './ui/workers.js';
 /** A scene that is a film played by the intro's player (the intro, the office raid, the spell hall), by its kind: cinema/films.js (PLAN3 HE). */
 import { isFilm, filmOf, filmEndTitle } from './cinema/films.js';
@@ -822,7 +822,7 @@ function updatePlaces(dt) {
   // or out of a ship, an island or orbit
   nearTimer -= dt;
   const group = scene.zones[scene.zone].group;
-  // (nor while the intro movie plays: it takes its ship from place to place itself, src/intro/)
+  // (nor while the intro movie plays: it takes its ship from place to place itself, public/examples/scenes/intro/)
   if (!group || editor.mode !== 'play' || walk.active || nearTimer > 0 || view.cinema?.kind === 'script') return;
   nearTimer = 0.4;
   const near = placeNear(
@@ -1705,7 +1705,7 @@ function frame(now) {
   lap('input, story'); // (the profiler: sim/profile.js)
   input.poll(dt); // (the gamepad: ui/input.js)
   // (the game held: its menu open while you walk, or a scene loading)
-  // (and a film held while its place comes in: src/intro/filmHold.js)
+  // (and a film held while its place comes in: cinema/filmHold.js)
   const held = (gameMenu.isOpen && walk.active) || loading.busy || !!intro?.holding;
   view.loadingHold = loading.busy;
   // a story being played (story/runner.js): the world's events through its graph, its choices' actions
@@ -2434,14 +2434,14 @@ document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had not
 }
 /**
  * The intro movie (?scenario=intro; the Movie panel's ▶ Play intro): the game's opening, played by
- * the engine (src/intro/introPlayer.js); at its end, or skipped (Esc), you walk from where you woke.
+ * the engine (cinema/filmPlayer.js); at its end, or skipped (Esc), you walk from where you woke.
  */
 let intro = null;
 /** opts: { skippable (false: a story's movie that cannot be skipped), onEnd(how: 'ended' | 'skipped') } */
 function playIntro(opts = {}) {
   if (!isFilm(scene)) return null;
   if (walk.active) walk.exit();
-  intro = new IntroPlayer({
+  intro = new FilmPlayer({
     scene,
     view,
     zones: zonesApi,
@@ -2520,7 +2520,7 @@ function figuresStatus() {
   return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files };
 }
 
-/** Whether the figures are still coming (not in, their sculpt's parts out with a worker heard from in the last 20 s): the film's start holds on (src/intro/filmHold.js busyMax). */
+/** Whether the figures are still coming (not in, their sculpt's parts out with a worker heard from in the last 20 s): the film's start holds on (cinema/filmHold.js busyMax). */
 function figuresBusy() {
   const s = figuresStatus();
   if (s.ready) return false;

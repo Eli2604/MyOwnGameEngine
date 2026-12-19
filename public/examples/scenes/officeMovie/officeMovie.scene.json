@@ -2566,12 +2566,155 @@
     "grade": "Teal & orange",
     "gradeAmount": 0.45
    },
-   "setup": {
-    "hook": "setup"
-   },
-   "handOver": {
-    "hook": "handOver"
-   },
+   "setup": [
+    {
+     "act": "if",
+     "cond": {
+      "place": "office"
+     },
+     "do": [
+      {
+       "act": "adopt",
+       "squad": "Bravo",
+       "order": [
+        "CMD",
+        "MG",
+        "R1",
+        "R2"
+       ],
+       "as": [
+        "b1",
+        "b2",
+        "b3",
+        "b4"
+       ]
+      },
+      {
+       "act": "adopt",
+       "guards": {
+        "not": [
+         "Bravo",
+         "Hawk"
+        ]
+       },
+       "as": [
+        "monitors",
+        "hallUp",
+        "roomN",
+        "roomS",
+        "labHall",
+        "lab",
+        "labOffice",
+        "gunner",
+        "hood"
+       ],
+       "arms": {
+        "roomS": "pistol",
+        "labOffice": "unarmed",
+        "hood": "pistol"
+       }
+      },
+      {
+       "act": "stations",
+       "posts": {
+        "monitors": [
+         27,
+         0.5,
+         19.7
+        ],
+        "hallUp": [
+         21.5,
+         4,
+         17.2
+        ],
+        "roomN": [
+         27,
+         4,
+         13.4
+        ],
+        "roomS": [
+         29.5,
+         4,
+         20.8
+        ],
+        "labHall": [
+         36.2,
+         0.5,
+         16.6
+        ],
+        "lab": [
+         33.5,
+         0.5,
+         13.6
+        ],
+        "labOffice": [
+         37.2,
+         0.5,
+         20.3
+        ],
+        "gunner": [
+         36,
+         4,
+         22.9
+        ],
+        "hood": [
+         37.2,
+         0.5,
+         11.4
+        ]
+       },
+       "dies": {
+        "hallUp": "upstairs",
+        "roomN": "upstairs",
+        "roomS": "upstairs",
+        "gunner": "carPark",
+        "monitors": "lab",
+        "labHall": "lab",
+        "lab": "lab"
+       },
+       "anim": {
+        "monitors": "deskSit"
+       },
+       "face": {
+        "gunner": [
+         36,
+         5.4,
+         30
+        ],
+        "hood": [
+         37.2,
+         1.7,
+         10
+        ],
+        "monitors": [
+         27,
+         1.9,
+         18
+        ],
+        "*": [
+         28,
+         1.9,
+         17
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "handOver": [
+    {
+     "act": "handOver",
+     "place": "office",
+     "p": [
+      36,
+      0.5,
+      17.2
+     ],
+     "yaw": -1.5707963267948966,
+     "kit": "soldier",
+     "mask": true
+    }
+   ],
    "marks": [
     {
      "event": "breach",
@@ -2631,9 +2774,64 @@
       "exposure": 0,
       "whiteBalance": 5600
      },
-     "enter": {
-      "hook": "motorway.enter"
-     },
+     "enter": [
+      {
+       "act": "drive",
+       "car": "van",
+       "set": {
+        "x": 14,
+        "z": 17.8,
+        "yaw": 0,
+        "u": 0,
+        "vx": 0,
+        "vz": 0
+       },
+       "engine": true,
+       "after": {
+        "u": 21,
+        "vx": 21
+       },
+       "to": [
+        392,
+        0,
+        17.8
+       ],
+       "speed": 23,
+       "direct": true,
+       "radius": 6,
+       "wipers": true
+      },
+      {
+       "act": "ground",
+       "wet": 1
+      },
+      {
+       "act": "adopt",
+       "everyone": {
+        "car": "van",
+        "driver": "driver",
+        "aboard": "mate",
+        "rest": "civ"
+       }
+      },
+      {
+       "act": "drive",
+       "car": "oncoming",
+       "all": true,
+       "engine": true,
+       "after": {
+        "u": 18,
+        "vx": -18
+       },
+       "to": [
+        5,
+        0,
+        null
+       ],
+       "speed": 20,
+       "direct": true
+      }
+     ],
      "cues": [
       {
        "at": 0.6,
@@ -2657,8 +2855,9 @@
        "at": 6,
        "do": [
         {
-         "act": "hook",
-         "name": "motorway.cue2"
+         "act": "car",
+         "car": "van",
+         "mark": "wipers"
         }
        ]
       },
@@ -2666,8 +2865,9 @@
        "at": 9,
        "do": [
         {
-         "act": "hook",
-         "name": "motorway.cue3"
+         "act": "car",
+         "car": "van",
+         "washer": 1.2
         }
        ]
       },
@@ -2714,9 +2914,24 @@
        ]
       }
      ],
-     "step": {
-      "hook": "motorway.step"
-     },
+     "step": [
+      {
+       "act": "car",
+       "car": "van",
+       "rainGlass": true
+      },
+      {
+       "act": "watch",
+       "car": "van",
+       "speedOver": 15,
+       "mark": "vanAtSpeed"
+      },
+      {
+       "act": "watch",
+       "spray": 20,
+       "mark": "spray"
+      }
+     ],
      "shots": [
       {
        "at": 0,
@@ -2865,9 +3080,55 @@
      "look": {
       "exposure": 0.2
      },
-     "enter": {
-      "hook": "arrival.enter"
-     },
+     "enter": [
+      {
+       "act": "surveil"
+      },
+      {
+       "act": "ground",
+       "wet": 1
+      },
+      {
+       "act": "drive",
+       "car": "van",
+       "empty": true,
+       "set": {
+        "x": 3,
+        "z": 45.2,
+        "yaw": 0,
+        "vx": 0,
+        "vz": 0,
+        "u": 0,
+        "v": 0,
+        "r": 0,
+        "drive": null
+       },
+       "brake": true,
+       "engine": true,
+       "wipers": true
+      },
+      {
+       "act": "embark",
+       "vehicle": "van",
+       "who": [
+        "b4",
+        "b1",
+        "b2",
+        "b3"
+       ]
+      },
+      {
+       "act": "drive",
+       "car": "van",
+       "to": [
+        27.5,
+        0.25,
+        36
+       ],
+       "speed": 3.5,
+       "radius": 1.2
+      }
+     ],
      "cues": [
       {
        "at": 0.5,
@@ -2889,12 +3150,182 @@
       },
       {
        "at": {
-        "hook": "arrival.cue2.at"
+        "any": [
+         {
+          "car": "van",
+          "is": "arrived"
+         },
+         {
+          "past": 20
+         }
+        ]
        },
        "do": [
         {
-         "act": "hook",
-         "name": "arrival.cue2"
+         "act": "drive",
+         "car": "van",
+         "brake": true
+        },
+        {
+         "act": "car",
+         "car": "van",
+         "arrived": "vanArrived"
+        },
+        {
+         "act": "later",
+         "after": 0.6,
+         "do": [
+          {
+           "act": "disembark",
+           "who": "b1",
+           "vehicle": "van",
+           "at": [
+            0.4,
+            -0.2,
+            1.55
+           ],
+           "y": 0.25,
+           "clip": "carExit",
+           "dur": 1
+          },
+          {
+           "act": "walk",
+           "who": "b1",
+           "to": [
+            [
+             25.6,
+             0.25,
+             38.6
+            ]
+           ],
+           "speed": 1.6,
+           "anim": "crouchAim",
+           "face": [
+            28,
+            2,
+            17
+           ],
+           "delay": 0.9
+          }
+         ]
+        },
+        {
+         "act": "later",
+         "after": 1.5,
+         "do": [
+          {
+           "act": "disembark",
+           "who": "b2",
+           "vehicle": "van",
+           "at": [
+            -0.19999999999999996,
+            -0.2,
+            1.55
+           ],
+           "y": 0.25,
+           "clip": "carExit",
+           "dur": 1
+          },
+          {
+           "act": "walk",
+           "who": "b2",
+           "to": [
+            [
+             26.900000000000002,
+             0.25,
+             38.6
+            ]
+           ],
+           "speed": 1.6,
+           "anim": "crouchAim",
+           "face": [
+            28,
+            2,
+            17
+           ],
+           "delay": 0.9
+          }
+         ]
+        },
+        {
+         "act": "later",
+         "after": 2.4,
+         "do": [
+          {
+           "act": "disembark",
+           "who": "b3",
+           "vehicle": "van",
+           "at": [
+            -0.7999999999999999,
+            -0.2,
+            1.55
+           ],
+           "y": 0.25,
+           "clip": "carExit",
+           "dur": 1
+          },
+          {
+           "act": "walk",
+           "who": "b3",
+           "to": [
+            [
+             28.200000000000003,
+             0.25,
+             38.6
+            ]
+           ],
+           "speed": 1.6,
+           "anim": "crouchAim",
+           "face": [
+            28,
+            2,
+            17
+           ],
+           "delay": 0.9
+          }
+         ]
+        },
+        {
+         "act": "later",
+         "after": 3.3000000000000003,
+         "do": [
+          {
+           "act": "disembark",
+           "who": "b4",
+           "vehicle": "van",
+           "at": [
+            -1.4,
+            -0.2,
+            1.55
+           ],
+           "y": 0.25,
+           "clip": "carExit",
+           "dur": 1
+          },
+          {
+           "act": "walk",
+           "who": "b4",
+           "to": [
+            [
+             29.5,
+             0.25,
+             38.6
+            ]
+           ],
+           "speed": 1.6,
+           "anim": "crouchAim",
+           "face": [
+            28,
+            2,
+            17
+           ],
+           "delay": 0.9
+          },
+          {
+           "act": "mark",
+           "kind": "dismounted"
+          }
+         ]
         }
        ]
       },
@@ -2913,9 +3344,22 @@
        ]
       }
      ],
-     "step": {
-      "hook": "arrival.step"
-     },
+     "step": [
+      {
+       "act": "car",
+       "car": "van",
+       "rainGlass": true
+      },
+      {
+       "act": "watch",
+       "camera": "Car park",
+       "sees": {
+        "car": "van",
+        "up": 1
+       },
+       "mark": "watched"
+      }
+     ],
      "shots": [
       {
        "cctv": "Car park",
@@ -3036,16 +3480,163 @@
      "place": "office",
      "dur": 30,
      "holdPlace": true,
-     "enter": {
-      "hook": "heliCall.enter"
-     },
+     "enter": [
+      {
+       "act": "if",
+       "cond": {
+        "jumped": true
+       },
+       "do": [
+        {
+         "act": "drive",
+         "car": "van",
+         "empty": true,
+         "set": {
+          "x": 27.5,
+          "z": 36,
+          "yaw": 0,
+          "vx": 0,
+          "vz": 0,
+          "u": 0,
+          "v": 0,
+          "r": 0,
+          "drive": null
+         },
+         "brake": true
+        },
+        {
+         "act": "put",
+         "who": "b1",
+         "at": [
+          25.6,
+          0.25,
+          38.6
+         ],
+         "anim": "crouchAim",
+         "face": [
+          28,
+          2,
+          17
+         ]
+        },
+        {
+         "act": "put",
+         "who": "b2",
+         "at": [
+          26.900000000000002,
+          0.25,
+          38.6
+         ],
+         "anim": "crouchAim",
+         "face": [
+          28,
+          2,
+          17
+         ]
+        },
+        {
+         "act": "put",
+         "who": "b3",
+         "at": [
+          28.200000000000003,
+          0.25,
+          38.6
+         ],
+         "anim": "crouchAim",
+         "face": [
+          28,
+          2,
+          17
+         ]
+        },
+        {
+         "act": "put",
+         "who": "b4",
+         "at": [
+          29.5,
+          0.25,
+          38.6
+         ],
+         "anim": "crouchAim",
+         "face": [
+          28,
+          2,
+          17
+         ]
+        }
+       ]
+      },
+      {
+       "act": "put",
+       "who": "b1",
+       "at": [
+        27.4,
+        0.25,
+        38.7
+       ],
+       "anim": "idle",
+       "face": [
+        20,
+        30,
+        -40
+       ]
+      }
+     ],
      "cues": [
       {
        "at": 1,
        "do": [
         {
-         "act": "hook",
-         "name": "heliCall.cue0"
+         "act": "play",
+         "who": "b1",
+         "clip": "radio",
+         "dur": 3.5
+        },
+        {
+         "act": "say",
+         "who": "b1",
+         "name": "Bravo one",
+         "text": "Hawk, Bravo. We’re in position. You’re cleared in: the roof, two ropes, over."
+        },
+        {
+         "act": "mark",
+         "kind": "radioed"
+        },
+        {
+         "act": "heli",
+         "mission": "insert",
+         "lz": [
+          25,
+          7.5,
+          18
+         ],
+         "from": [
+          -300,
+          0,
+          -60
+         ],
+         "team": [
+          "a1",
+          "a2",
+          "a3",
+          "a4"
+         ],
+         "spec": {
+          "side": "friendly",
+          "soldiers": 6,
+          "doorGuns": "both",
+          "airborne": true,
+          "altitude": 32,
+          "cruise": 38,
+          "hoverAlt": 11,
+          "ropeLength": 14,
+          "orbitRadius": 55,
+          "callsign": "Hawk",
+          "color": "#3b4136",
+          "seed": 4,
+          "troopSkill": "elite",
+          "pilotSkill": "elite"
+         }
         }
        ]
       },
@@ -3070,9 +3661,31 @@
        ]
       }
      ],
-     "step": {
-      "hook": "heliCall.step"
-     },
+     "step": [
+      {
+       "act": "watch",
+       "heli": true,
+       "near": [
+        25,
+        7.5,
+        18
+       ],
+       "within": 150,
+       "mark": "heliSeen"
+      },
+      {
+       "act": "watch",
+       "heli": true,
+       "near": [
+        25,
+        7.5,
+        18
+       ],
+       "within": 6,
+       "notMode": "transit",
+       "mark": "heliOverRoof"
+      }
+     ],
      "until": {
       "after": "heliOverRoof",
       "wait": 1.5
@@ -3167,14 +3780,281 @@
      "look": {
       "exposure": 0.4
      },
-     "enter": {
-      "hook": "roof.enter"
-     },
-     "step": {
-      "hook": "roof.step"
-     },
+     "enter": [
+      {
+       "act": "ropeEntry",
+       "team": [
+        "a1",
+        "a2",
+        "a3",
+        "a4"
+       ],
+       "unit": "Hawk",
+       "anim": "crouchAim",
+       "roof": 7.5,
+       "wall": {
+        "x": 16,
+        "out": [
+         -1,
+         0
+        ]
+       },
+       "windows": [
+        13,
+        21
+       ],
+       "room": {
+        "x": 19.5,
+        "y": 4
+       },
+       "heli": {
+        "lz": [
+         25,
+         7.5,
+         18
+        ],
+        "from": [
+         -300,
+         0,
+         -60
+        ],
+        "team": [
+         "a1",
+         "a2",
+         "a3",
+         "a4"
+        ],
+        "spec": {
+         "side": "friendly",
+         "soldiers": 6,
+         "doorGuns": "both",
+         "airborne": true,
+         "altitude": 32,
+         "cruise": 38,
+         "hoverAlt": 11,
+         "ropeLength": 14,
+         "orbitRadius": 55,
+         "callsign": "Hawk",
+         "color": "#3b4136",
+         "seed": 4,
+         "troopSkill": "elite",
+         "pilotSkill": "elite"
+        }
+       },
+       "hover": [
+        21,
+        18.5,
+        18
+       ],
+       "back": 0.85,
+       "speed": 2.4,
+       "ropeFace": 10,
+       "cover": [
+        [
+         24,
+         7.5,
+         10.9
+        ],
+        [
+         31,
+         7.5,
+         23.1
+        ]
+       ],
+       "coverFace": [
+        [
+         24,
+         7.5,
+         0
+        ],
+        [
+         31,
+         7.5,
+         40
+        ]
+       ],
+       "lines": {
+        "edges": {
+         "who": "a1",
+         "name": "Hawk one",
+         "text": "On the roof. Ropes over the west side, two windows. Three, four, the edges."
+        },
+        "go": {
+         "who": "a1",
+         "name": "Hawk one",
+         "text": "Set. Two, on me… Go!"
+        }
+       },
+       "breakerName": "Hawk one sets a glass breaker",
+       "goAfter": 1.6,
+       "inside": {
+        "split": 17,
+        "step": 1.6,
+        "z": {
+         "a1": [
+          11.6,
+          19.4
+         ],
+         "a2": [
+          14.6,
+          22.4
+         ],
+         "a3": [
+          14.6,
+          19.4
+         ],
+         "a4": [
+          14.6,
+          19.4
+         ]
+        },
+        "face": [
+         24,
+         13,
+         21
+        ]
+       }
+      }
+     ],
+     "step": [
+      {
+       "act": "ropeEntry",
+       "team": [
+        "a1",
+        "a2",
+        "a3",
+        "a4"
+       ],
+       "unit": "Hawk",
+       "anim": "crouchAim",
+       "roof": 7.5,
+       "wall": {
+        "x": 16,
+        "out": [
+         -1,
+         0
+        ]
+       },
+       "windows": [
+        13,
+        21
+       ],
+       "room": {
+        "x": 19.5,
+        "y": 4
+       },
+       "heli": {
+        "lz": [
+         25,
+         7.5,
+         18
+        ],
+        "from": [
+         -300,
+         0,
+         -60
+        ],
+        "team": [
+         "a1",
+         "a2",
+         "a3",
+         "a4"
+        ],
+        "spec": {
+         "side": "friendly",
+         "soldiers": 6,
+         "doorGuns": "both",
+         "airborne": true,
+         "altitude": 32,
+         "cruise": 38,
+         "hoverAlt": 11,
+         "ropeLength": 14,
+         "orbitRadius": 55,
+         "callsign": "Hawk",
+         "color": "#3b4136",
+         "seed": 4,
+         "troopSkill": "elite",
+         "pilotSkill": "elite"
+        }
+       },
+       "hover": [
+        21,
+        18.5,
+        18
+       ],
+       "back": 0.85,
+       "speed": 2.4,
+       "ropeFace": 10,
+       "cover": [
+        [
+         24,
+         7.5,
+         10.9
+        ],
+        [
+         31,
+         7.5,
+         23.1
+        ]
+       ],
+       "coverFace": [
+        [
+         24,
+         7.5,
+         0
+        ],
+        [
+         31,
+         7.5,
+         40
+        ]
+       ],
+       "lines": {
+        "edges": {
+         "who": "a1",
+         "name": "Hawk one",
+         "text": "On the roof. Ropes over the west side, two windows. Three, four, the edges."
+        },
+        "go": {
+         "who": "a1",
+         "name": "Hawk one",
+         "text": "Set. Two, on me… Go!"
+        }
+       },
+       "breakerName": "Hawk one sets a glass breaker",
+       "goAfter": 1.6,
+       "inside": {
+        "split": 17,
+        "step": 1.6,
+        "z": {
+         "a1": [
+          11.6,
+          19.4
+         ],
+         "a2": [
+          14.6,
+          22.4
+         ],
+         "a3": [
+          14.6,
+          19.4
+         ],
+         "a4": [
+          14.6,
+          19.4
+         ]
+        },
+        "face": [
+         24,
+         13,
+         21
+        ]
+       }
+      }
+     ],
      "until": {
-      "hook": "roof.until"
+      "clock": "inside",
+      "over": 3
      },
      "shots": [
       {
@@ -3214,7 +4094,23 @@
         20.5
        ],
        "look": {
-        "hook": "roof.shot1.look"
+        "spot": "near",
+        "of": {
+         "spot": "agent",
+         "unit": "Hawk",
+         "role": "troop",
+         "roped": true,
+         "add": [
+          0,
+          1.2,
+          0
+         ]
+        },
+        "or": [
+         25,
+         7.5,
+         18
+        ]
        },
        "lookLag": 0.25,
        "lens": {
@@ -3368,9 +4264,108 @@
      "look": {
       "exposure": 0.85
      },
-     "enter": {
-      "hook": "upstairs.enter"
-     },
+     "enter": [
+      {
+       "act": "heliTeam",
+       "as": [
+        "a1",
+        "a2",
+        "a3",
+        "a4"
+       ],
+       "at": [
+        [
+         18.4,
+         4,
+         12
+        ],
+        [
+         18.4,
+         4,
+         22.3
+        ],
+        [
+         17.6,
+         4,
+         14.4
+        ],
+        [
+         17.6,
+         4,
+         19.6
+        ]
+       ],
+       "anim": "crouchAim",
+       "or": [
+        20,
+        4,
+        17
+       ],
+       "heli": {
+        "lz": [
+         25,
+         7.5,
+         18
+        ],
+        "from": [
+         -300,
+         0,
+         -60
+        ],
+        "team": [
+         "a1",
+         "a2",
+         "a3",
+         "a4"
+        ],
+        "spec": {
+         "side": "friendly",
+         "soldiers": 6,
+         "doorGuns": "both",
+         "airborne": true,
+         "altitude": 32,
+         "cruise": 38,
+         "hoverAlt": 11,
+         "ropeLength": 14,
+         "orbitRadius": 55,
+         "callsign": "Hawk",
+         "color": "#3b4136",
+         "seed": 4,
+         "troopSkill": "elite",
+         "pilotSkill": "elite"
+        }
+       }
+      },
+      {
+       "act": "floorboard",
+       "at": [
+        23,
+        4,
+        17
+       ],
+       "loose": 0.95,
+       "age": 0.9
+      },
+      {
+       "act": "walk",
+       "who": "hallUp",
+       "to": [
+        [
+         22.6,
+         4,
+         17.1
+        ]
+       ],
+       "speed": 1,
+       "anim": "aim",
+       "face": [
+        19,
+        5.2,
+        17
+       ],
+       "gait": "aimWalk"
+      }
+     ],
      "cues": [
       {
        "at": 0.5,
@@ -3749,8 +4744,31 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "upstairs.cue14"
+         "act": "blocked",
+         "squad": [
+          "Hawk",
+          "Bravo"
+         ],
+         "by": "a2",
+         "at": [
+          37.2,
+          4,
+          17
+         ],
+         "kind": "obstacle",
+         "mark": "blocked"
+        },
+        {
+         "act": "play",
+         "who": "a2",
+         "clip": "radio",
+         "dur": 2.5
+        },
+        {
+         "act": "say",
+         "who": "a2",
+         "name": "Hawk two",
+         "text": "Corridor’s barricaded at the east end. No way through. Going round by the rooms."
         }
        ]
       },
@@ -4040,9 +5058,219 @@
      "look": {
       "exposure": 0.3
      },
-     "enter": {
-      "hook": "carPark.enter"
-     },
+     "enter": [
+      {
+       "act": "if",
+       "cond": {
+        "jumped": true
+       },
+       "do": [
+        {
+         "act": "drive",
+         "car": "van",
+         "empty": true,
+         "set": {
+          "x": 27.5,
+          "z": 36,
+          "yaw": 0,
+          "vx": 0,
+          "vz": 0,
+          "u": 0,
+          "v": 0,
+          "r": 0,
+          "drive": null
+         },
+         "brake": true
+        },
+        {
+         "act": "charges",
+         "clear": true
+        },
+        {
+         "act": "unbusy",
+         "who": [
+          "b1",
+          "b2",
+          "b3",
+          "b4"
+         ]
+        }
+       ]
+      },
+      {
+       "act": "put",
+       "who": "b1",
+       "at": [
+        25.6,
+        0.25,
+        38.6
+       ],
+       "anim": "crouchAim",
+       "face": [
+        34,
+        2,
+        26
+       ]
+      },
+      {
+       "act": "put",
+       "who": "b2",
+       "at": [
+        26.900000000000002,
+        0.25,
+        38.6
+       ],
+       "anim": "crouchAim",
+       "face": [
+        34,
+        2,
+        26
+       ]
+      },
+      {
+       "act": "put",
+       "who": "b3",
+       "at": [
+        28.200000000000003,
+        0.25,
+        38.6
+       ],
+       "anim": "crouchAim",
+       "face": [
+        34,
+        2,
+        26
+       ]
+      },
+      {
+       "act": "put",
+       "who": "b4",
+       "at": [
+        29.5,
+        0.25,
+        38.6
+       ],
+       "anim": "crouchAim",
+       "face": [
+        34,
+        2,
+        26
+       ]
+      },
+      {
+       "act": "heliTeam",
+       "as": [
+        "a1",
+        "a2",
+        "a3",
+        "a4"
+       ],
+       "at": [
+        [
+         22,
+         4,
+         16.8
+        ],
+        [
+         23,
+         4,
+         17.6
+        ],
+        [
+         26,
+         4,
+         17
+        ],
+        [
+         27.2,
+         4,
+         18.4
+        ]
+       ],
+       "anim": "crouchAim",
+       "or": [
+        20,
+        4,
+        17
+       ],
+       "heli": {
+        "lz": [
+         25,
+         7.5,
+         18
+        ],
+        "from": [
+         -300,
+         0,
+         -60
+        ],
+        "team": [
+         "a1",
+         "a2",
+         "a3",
+         "a4"
+        ],
+        "spec": {
+         "side": "friendly",
+         "soldiers": 6,
+         "doorGuns": "both",
+         "airborne": true,
+         "altitude": 32,
+         "cruise": 38,
+         "hoverAlt": 11,
+         "ropeLength": 14,
+         "orbitRadius": 55,
+         "callsign": "Hawk",
+         "color": "#3b4136",
+         "seed": 4,
+         "troopSkill": "elite",
+         "pilotSkill": "elite"
+        }
+       }
+      },
+      {
+       "act": "heli",
+       "mission": "overwatch",
+       "keep": true,
+       "retask": "overwatch",
+       "lz": [
+        25,
+        7.5,
+        18
+       ],
+       "from": [
+        -300,
+        0,
+        -60
+       ],
+       "team": [
+        "a1",
+        "a2",
+        "a3",
+        "a4"
+       ],
+       "spec": {
+        "side": "friendly",
+        "soldiers": 6,
+        "doorGuns": "both",
+        "airborne": true,
+        "altitude": 32,
+        "cruise": 38,
+        "hoverAlt": 11,
+        "ropeLength": 14,
+        "orbitRadius": 55,
+        "callsign": "Hawk",
+        "color": "#3b4136",
+        "seed": 4,
+        "troopSkill": "elite",
+        "pilotSkill": "elite"
+       }
+      },
+      {
+       "act": "laser",
+       "reset": true
+      }
+     ],
      "cues": [
       {
        "at": 0.4,
@@ -4153,8 +5381,26 @@
        "at": 5,
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue1"
+         "act": "shatter",
+         "near": [
+          36,
+          5,
+          23.9
+         ],
+         "speed": 3,
+         "side": -1
+        },
+        {
+         "act": "fire",
+         "who": "gunner",
+         "at": "b2",
+         "rounds": 8,
+         "gap": 0.12,
+         "miss": true
+        },
+        {
+         "act": "mark",
+         "kind": "underFire"
         }
        ]
       },
@@ -4258,8 +5504,20 @@
        "at": 10,
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue4"
+         "act": "laser",
+         "who": "b1",
+         "at": "gunner",
+         "squad": "Bravo",
+         "kind": "heli",
+         "describe": "one man in a window, second floor, east end",
+         "anim": "kneelAim",
+         "mark": "laserMarked"
+        },
+        {
+         "act": "say",
+         "who": "b1",
+         "name": "Bravo one",
+         "text": "Hawk, Bravo. Laser on target: one man, window, second floor, east end. Clear to engage, over."
         }
        ]
       },
@@ -4282,8 +5540,50 @@
        "at": 18,
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue6"
+         "act": "if",
+         "cond": {
+          "alive": "gunner"
+         },
+         "do": [
+          {
+           "act": "strafe",
+           "from": {
+            "heli": [
+             0.5,
+             0.8,
+             1.4
+            ],
+            "or": [
+             36,
+             30,
+             50
+            ]
+           },
+           "at": "gunner",
+           "rounds": 14,
+           "gap": 0.07,
+           "spread": 0.6,
+           "up": 1,
+           "weapon": "mg",
+           "range": 160,
+           "spare": "blue"
+          },
+          {
+           "act": "later",
+           "after": 0.5,
+           "do": [
+            {
+             "act": "kill",
+             "who": "gunner",
+             "how": "gun run"
+            }
+           ]
+          },
+          {
+           "act": "mark",
+           "kind": "gunRun"
+          }
+         ]
         }
        ]
       },
@@ -4291,8 +5591,15 @@
        "at": 20.5,
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue7"
+         "act": "laser",
+         "who": "b1",
+         "off": true
+        },
+        {
+         "act": "say",
+         "who": "b1",
+         "name": "Bravo one",
+         "text": "Good hits. Move."
         }
        ]
       },
@@ -4418,8 +5725,30 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue9"
+         "act": "play",
+         "who": "b3",
+         "clip": "laserCut",
+         "dur": 2.4
+        },
+        {
+         "act": "later",
+         "after": 2,
+         "do": [
+          {
+           "act": "power",
+           "cabinet": "Cabinet A",
+           "off": true,
+           "cut": 0.6,
+           "by": "b3",
+           "mark": "powerCut"
+          },
+          {
+           "act": "say",
+           "who": "b3",
+           "name": "Bravo three",
+           "text": "Power’s off. Cameras are down."
+          }
+         ]
         }
        ]
       },
@@ -4430,14 +5759,110 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "carPark.cue10"
+         "act": "put",
+         "who": "b2",
+         "at": [
+          41.2,
+          0.25,
+          17.6
+         ],
+         "anim": "crouch"
+        },
+        {
+         "act": "charge",
+         "who": "b2",
+         "at": [
+          40.02,
+          1.6,
+          17
+         ],
+         "n": [
+          1,
+          0,
+          0
+         ],
+         "kg": 0.05,
+         "cover": [
+          41.1,
+          0.25,
+          23.4
+         ]
+        },
+        {
+         "act": "say",
+         "who": "b2",
+         "name": "Bravo two",
+         "text": "Charge on the door. Stand by."
+        },
+        {
+         "act": "walk",
+         "who": "b1",
+         "to": [
+          [
+           40.9,
+           0.25,
+           22.6
+          ]
+         ],
+         "speed": 1.2,
+         "anim": "crouchAim",
+         "face": [
+          40,
+          1,
+          17
+         ]
+        },
+        {
+         "act": "walk",
+         "who": "b4",
+         "to": [
+          [
+           41,
+           0.25,
+           24.1
+          ]
+         ],
+         "speed": 1.2,
+         "anim": "crouchAim",
+         "face": [
+          40,
+          1,
+          17
+         ]
+        },
+        {
+         "act": "walk",
+         "who": "b3",
+         "to": [
+          [
+           41.4,
+           0.25,
+           24.8
+          ]
+         ],
+         "speed": 1.6,
+         "anim": "crouchAim",
+         "face": [
+          40,
+          1,
+          17
+         ]
         }
        ]
       },
       {
        "at": {
-        "hook": "carPark.cue11.at"
+        "all": [
+         {
+          "world": "charges",
+          "min": 1
+         },
+         {
+          "not": {
+           "saw": "chargeSet"
+          }
+         }
+        ]
        },
        "do": [
         {
@@ -4591,9 +6016,13 @@
        ]
       }
      ],
-     "step": {
-      "hook": "carPark.step"
-     },
+     "step": [
+      {
+       "act": "laser",
+       "who": "b1",
+       "follow": true
+      }
+     ],
      "until": {
       "after": "entered",
       "wait": 2
@@ -4725,7 +6154,7 @@
        ],
        "at": 31,
        "when": {
-        "hook": "carPark.shot6.when"
+        "saw": "powerCut"
        }
       },
       {
@@ -4784,9 +6213,175 @@
      "look": {
       "exposure": -0.7
      },
-     "enter": {
-      "hook": "lab.enter"
-     },
+     "enter": [
+      {
+       "act": "if",
+       "cond": {
+        "jumped": true
+       },
+       "do": [
+        {
+         "act": "put",
+         "who": "b1",
+         "at": [
+          37.6,
+          0.5,
+          16.5
+         ],
+         "anim": "crouchAim",
+         "face": [
+          30,
+          1.7,
+          17
+         ]
+        },
+        {
+         "act": "put",
+         "who": "b2",
+         "at": [
+          36.9,
+          0.5,
+          17.5
+         ],
+         "anim": "crouchAim",
+         "face": [
+          30,
+          1.7,
+          17
+         ]
+        },
+        {
+         "act": "put",
+         "who": "b3",
+         "at": [
+          36.2,
+          0.5,
+          16.5
+         ],
+         "anim": "crouchAim",
+         "face": [
+          30,
+          1.7,
+          17
+         ]
+        },
+        {
+         "act": "put",
+         "who": "b4",
+         "at": [
+          35.5,
+          0.5,
+          17.5
+         ],
+         "anim": "crouchAim",
+         "face": [
+          30,
+          1.7,
+          17
+         ]
+        },
+        {
+         "act": "power",
+         "cabinet": "Cabinet A",
+         "off": true
+        }
+       ]
+      },
+      {
+       "act": "heliTeam",
+       "as": [
+        "a1",
+        "a2",
+        "a3",
+        "a4"
+       ],
+       "at": [
+        [
+         22,
+         0.5,
+         16.8
+        ],
+        [
+         21,
+         0.5,
+         17.4
+        ],
+        [
+         20,
+         0.5,
+         16.6
+        ],
+        [
+         19,
+         0.5,
+         17.4
+        ]
+       ],
+       "anim": "crouchAim",
+       "or": [
+        20,
+        4,
+        17
+       ],
+       "heli": {
+        "lz": [
+         25,
+         7.5,
+         18
+        ],
+        "from": [
+         -300,
+         0,
+         -60
+        ],
+        "team": [
+         "a1",
+         "a2",
+         "a3",
+         "a4"
+        ],
+        "spec": {
+         "side": "friendly",
+         "soldiers": 6,
+         "doorGuns": "both",
+         "airborne": true,
+         "altitude": 32,
+         "cruise": 38,
+         "hoverAlt": 11,
+         "ropeLength": 14,
+         "orbitRadius": 55,
+         "callsign": "Hawk",
+         "color": "#3b4136",
+         "seed": 4,
+         "troopSkill": "elite",
+         "pilotSkill": "elite"
+        }
+       }
+      },
+      {
+       "act": "kit",
+       "who": "b4",
+       "mask": false
+      },
+      {
+       "act": "set",
+       "who": [
+        "b1",
+        "b2",
+        "b3",
+        "b4"
+       ],
+       "fields": {
+        "maskOn": false,
+        "maskAt": null,
+        "gasDose": 0
+       }
+      },
+      {
+       "act": "gas",
+       "reset": true
+      }
+     ],
      "cues": [
       {
        "at": 0.6,
@@ -4941,8 +6536,39 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue5"
+         "act": "push",
+         "kind": "desk",
+         "near": [
+          37,
+          21.4
+         ],
+         "r": 0.8,
+         "force": [
+          0,
+          -300,
+          900
+         ],
+         "at": [
+          37,
+          1.24,
+          21.2
+         ],
+         "dt": 0.08
+        },
+        {
+         "act": "knock",
+         "near": [
+          37,
+          1.3,
+          21.4
+         ],
+         "r": 1.2,
+         "vel": [
+          0.4,
+          1.2,
+          2.6
+         ],
+         "breakAfter": 0.3
         }
        ]
       },
@@ -5008,8 +6634,30 @@
        "at": 15.5,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue8"
+         "act": "fire",
+         "who": "lab",
+         "at": "b1",
+         "rounds": 7,
+         "gap": 0.12,
+         "miss": true
+        },
+        {
+         "act": "smash",
+         "from": {
+          "spot": "near",
+          "of": "lab",
+          "set": [
+           null,
+           1.8,
+           null
+          ]
+         },
+         "to": [
+          32,
+          1.6,
+          15.6
+         ],
+         "r": 0.5
         }
        ]
       },
@@ -5017,8 +6665,29 @@
        "at": 16.6,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue9"
+         "act": "fire",
+         "who": "b1",
+         "at": "lab",
+         "rounds": 4,
+         "gap": 0.1
+        },
+        {
+         "act": "smash",
+         "from": {
+          "spot": "near",
+          "of": "b1",
+          "set": [
+           null,
+           1.8,
+           null
+          ]
+         },
+         "to": [
+          36.5,
+          1.5,
+          11.2
+         ],
+         "r": 0.45
         }
        ]
       },
@@ -5112,8 +6781,24 @@
        "at": 19.5,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue12"
+         "act": "play",
+         "who": "hood",
+         "clip": "pickupOne",
+         "dur": 1.2
+        },
+        {
+         "act": "say",
+         "who": "hood",
+         "name": "The man at the hood",
+         "text": "You want it? Then breathe it!"
+        },
+        {
+         "act": "gas",
+         "start": true
+        },
+        {
+         "act": "mark",
+         "kind": "gasReleased"
         }
        ]
       },
@@ -5132,8 +6817,39 @@
        "at": 34,
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue14"
+         "act": "kit",
+         "who": "b4",
+         "mask": true,
+         "maskIn": 2.5
+        },
+        {
+         "act": "walk",
+         "who": "b3",
+         "to": [
+          {
+           "spot": "near",
+           "of": "b4",
+           "set": [
+            null,
+            0.5,
+            null
+           ],
+           "add": [
+            0.6,
+            0,
+            0.4
+           ]
+          }
+         ],
+         "speed": 1.8,
+         "anim": "crouch",
+         "face": "b4"
+        },
+        {
+         "act": "say",
+         "who": "b3",
+         "name": "Bravo three",
+         "text": "Four! Here, take mine — the spare — breathe!"
         }
        ]
       },
@@ -5178,8 +6894,25 @@
        },
        "do": [
         {
-         "act": "hook",
-         "name": "lab.cue16"
+         "act": "flare",
+         "who": "b1",
+         "yaw": 1.5707963267948966,
+         "kind": "signal",
+         "colour": "red",
+         "squad": "Bravo",
+         "free": true,
+         "dir": [
+          0.12,
+          0.99,
+          0
+         ],
+         "mark": "flare"
+        },
+        {
+         "act": "say",
+         "who": "b1",
+         "name": "Bravo one",
+         "text": "Hawk, Bravo! Red star over the east door: gas in the lab, we need you down here!"
         }
        ]
       },
@@ -5415,9 +7148,120 @@
        ]
       }
      ],
-     "step": {
-      "hook": "lab.step"
-     },
+     "step": [
+      {
+       "act": "gas",
+       "vents": [
+        [
+         32,
+         3.05,
+         13
+        ],
+        [
+         35.5,
+         3.05,
+         13
+        ],
+        [
+         38.5,
+         3.05,
+         14
+        ]
+       ],
+       "rate": 0.003,
+       "dur": 26,
+       "tint": [
+        0.62,
+        0.66,
+        0.48
+       ],
+       "sense": [
+        {
+         "at": [
+          30.5,
+          2,
+          11.5
+         ],
+         "over": 5,
+         "mark": "gasSpread",
+         "s": true
+        },
+        {
+         "at": [
+          33.5,
+          2,
+          17
+         ],
+         "over": 1,
+         "mark": "gasInCorridor",
+         "digits": 1
+        }
+       ],
+       "cast": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "hood",
+        "lab"
+       ]
+      },
+      {
+       "act": "if",
+       "cond": {
+        "all": [
+         {
+          "saw": "melee:hipThrow"
+         },
+         {
+          "not": {
+           "saw": "thrownOverDesk"
+          }
+         },
+         {
+          "where": "labOffice",
+          "over": [
+           null,
+           null,
+           21.799999999999997
+          ],
+          "standing": true
+         }
+        ]
+       },
+       "do": [
+        {
+         "act": "mark",
+         "kind": "thrownOverDesk"
+        },
+        {
+         "act": "down",
+         "who": "labOffice",
+         "for": 600,
+         "clip": "woundedDown"
+        },
+        {
+         "act": "walk",
+         "who": "b3",
+         "to": [
+          [
+           37.4,
+           0.5,
+           21.9
+          ]
+         ],
+         "speed": 1.2,
+         "anim": "crouchAim",
+         "face": "labOffice",
+         "delay": 0.8
+        }
+       ]
+      }
+     ],
      "onEvents": true,
      "shots": [
       {
@@ -5581,7 +7425,12 @@
         22
        ],
        "look": {
-        "hook": "lab.shot7.look"
+        "spot": "flare",
+        "or": [
+         42,
+         12,
+         17
+        ]
        },
        "lookLag": 0.3,
        "lens": {
@@ -5641,7 +7490,10 @@
       }
      ]
     }
-   ]
+   ],
+   "director": {
+    "seed": 1990
+   }
   }
  }
 }

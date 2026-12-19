@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { periodMan, periodWords, radioOf, hasRadio } from '../src/ai/comms.js';
 import { SquadAI } from '../src/ai/squad.js';
 import { SCENARIOS } from './scenes.js';
-import { DOCK_PLACE, SEA_PLACE } from '../src/intro/introScript.js';
+import { DOCK_PLACE, SEA_PLACE } from './introFrame.mjs';
 
 test('men of the 1780s carry no radio, whatever their kit says', () => {
   assert.equal(radioOf({ outfit: { id: 'sailor' }, kit: { radio: 'handheld' } }), 'none');

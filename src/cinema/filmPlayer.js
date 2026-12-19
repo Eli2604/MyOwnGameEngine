@@ -1,25 +1,24 @@
 /**
- * The intro movie in the browser (?scenario=intro, or ▶ Play intro): the glue between the
- * director of the script (src/intro/introMovie.js) and the app (main.js): its stage is the world
+ * A film of places in the browser (?scenario=intro, officeMovie, spellHall; ▶ Play): the glue between the
+ * director of the script (cinema/filmDirector.js, its script cinema/films.js filmOf) and the app (main.js): its stage is the world
  * of places (the running place, the others built as the movie gets to them, our ship carried
  * between them), the picture is the cinema director's (src/cinema/director.js playScript: the
  * camera, its lens and look, the fades), the lines go in the dialogue box (story/dialogueBox.js),
  * the captions over the picture. Esc or the skip button: straight to the start of the game. At the
  * end you are put down where you woke, walking (the walk-through, in your own clothes).
  *
- *   const P = new IntroPlayer(ctx).start()
+ *   const P = new FilmPlayer(ctx, filmOf(scene)).start()
  *   ctx: { scene, view, zones (main.js zonesApi), activateZone, weatherHere, syncWeather, prebuild(name),
  *          startWalk({ p, yaw }), dialogueBox, onEnd, held() (the loading screen up), ready() (the scene all in:
  *          main.js sceneReady), skippable (false: no skip button, Esc does nothing: a story's movie node) }
  *   P.skipped: it was skipped (Esc, the button) rather than played to its end
  *
- * Held (src/intro/filmHold.js) while a place comes in: after a jump, and when the film moves to
+ * Held (cinema/filmHold.js) while a place comes in: after a jump, and when the film moves to
  * another place, the film and the world wait (P.holding: main.js holds the world too) till the
  * scene is all in (its programs compiled, the full figures), so what a beat waits on is not missed
  * and nothing is filmed in its stand-ins.
  */
-import { IntroDirector } from './introMovie.js';
-import { INTRO_SCRIPT } from './introScript.js';
+import { FilmDirector } from './filmDirector.js';
 import { IntroSound } from '../audio/introSound.js';
 import { FilmHold } from './filmHold.js';
 import * as THREE from 'three';
@@ -29,15 +28,15 @@ import { RigPointLight } from '../render/lightRig.js';
 /** The places the intro keeps built while it plays (its docks while it is at sea): render/view.js keptPlaces. */
 export const INTRO_KEEP = 1;
 
-export class IntroPlayer {
+export class FilmPlayer {
   /**
-   * film: another film played the same way (the office movie: src/office/officeMovie.js), { Director,
-   * script, sound (IntroSound's options), skipLabel }; the intro's when none is given.
+   * film: the film it plays (cinema/films.js filmOf: { Director?, script,
+   * sound (IntroSound's options), skipLabel }).
    */
   constructor(ctx, film = {}) {
     this.ctx = ctx;
     this.done = false;
-    this.film = { Director: IntroDirector, script: INTRO_SCRIPT, sound: {}, skipLabel: 'Skip intro ▸▸ (Esc)', ...film };
+    this.film = { Director: FilmDirector, sound: {}, skipLabel: 'Skip the film ▸▸ (Esc)', ...film };
     this.hold = new FilmHold();
     this.landed = null;
   }
@@ -85,7 +84,7 @@ export class IntroPlayer {
     this.I = new this.film.Director(this.stage(), { script: this.film.script });
     // its sound: each beat's ambience, the world's guns and the kraken, a voice under each line (audio/introSound.js)
     this.sound = new IntroSound(this.film.sound).start();
-    // a shot's own light (a lantern by the faces, a fill, the moon through the rack: introMovie.js shotLight);
+    // a shot's own light (a lantern by the faces, a fill, the moon through the rack: cinema/filmDirector.js shotLight);
     // one, made as the film starts, its intensity 0 between such shots
     this.light = new RigPointLight(0xffc98a, 0, 10, 1.6);
     this.light.name = 'intro:shot light';
